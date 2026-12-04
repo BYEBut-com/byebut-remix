@@ -9,7 +9,7 @@ const cardVariants = cva(
     variants: {
       variant: {
         default: '',
-        elevated: 'shadow-lg hover:shadow-xl',
+        elevated: 'shadow-lg hover:',
         flat: 'bg-surface border-border-medium',
       },
     },

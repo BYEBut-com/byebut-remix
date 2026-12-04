@@ -32,38 +32,38 @@ export default function VideoStudioPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 to-gray-800 flex items-center justify-center">
+      <div className="min-h-screen bg-[#09090b] flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-4 border-white border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+    <main className="public-page min-h-screen bg-[#09090b]">
       <Header />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">Video Studio</h1>
-          <p className="text-gray-600">
-            Create, edit, and schedule your video content with professional tools
+          <h1 className="text-4xl font-bold text-zinc-100 mb-2">Estudio de Video</h1>
+          <p className="text-zinc-400">
+            Creá, editá y programá tus videos con herramientas profesionales
           </p>
         </div>
 
         {/* Tabs Navigation */}
-        <div className="mb-6 bg-white rounded-lg shadow">
-          <div className="flex border-b border-gray-200">
+        <div className="mb-6 bg-zinc-900 rounded-lg shadow">
+          <div className="flex border-b border-white/10">
             {/* Library Tab */}
             <button
               onClick={() => setActiveTab('library')}
               className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 font-medium transition-colors ${
                 activeTab === 'library'
-                  ? 'text-blue-600 border-b-2 border-blue-600'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'text-emerald-400 border-b-2 border-emerald-500'
+                  : 'text-gray-400 hover:text-gray-100'
               }`}
             >
               <Play className="w-5 h-5" />
-              Video Library
+              Biblioteca
             </button>
 
             {/* Composer Tab */}
@@ -71,12 +71,12 @@ export default function VideoStudioPage() {
               onClick={() => setActiveTab('composer')}
               className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 font-medium transition-colors ${
                 activeTab === 'composer'
-                  ? 'text-blue-600 border-b-2 border-blue-600'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'text-emerald-400 border-b-2 border-emerald-500'
+                  : 'text-gray-400 hover:text-gray-100'
               }`}
             >
               <Edit className="w-5 h-5" />
-              Video Composer
+              Editor
             </button>
 
             {/* Scheduler Tab */}
@@ -84,8 +84,8 @@ export default function VideoStudioPage() {
               onClick={() => setActiveTab('scheduler')}
               className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 font-medium transition-colors ${
                 activeTab === 'scheduler'
-                  ? 'text-blue-600 border-b-2 border-blue-600'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'text-emerald-400 border-b-2 border-emerald-500'
+                  : 'text-gray-400 hover:text-gray-100'
               }`}
             >
               <Clock className="w-5 h-5" />
@@ -96,8 +96,8 @@ export default function VideoStudioPage() {
               onClick={() => setActiveTab('image-generator')}
               className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 font-medium transition-colors ${
                 activeTab === 'image-generator'
-                  ? 'text-blue-600 border-b-2 border-blue-600'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'text-emerald-400 border-b-2 border-emerald-500'
+                  : 'text-gray-400 hover:text-gray-100'
               }`}
             >
               <ImageIcon className="w-5 h-5" />
@@ -109,8 +109,8 @@ export default function VideoStudioPage() {
               onClick={() => setActiveTab('video-generator')}
               className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 font-medium transition-colors ${
                 activeTab === 'video-generator'
-                  ? 'text-purple-600 border-b-2 border-purple-600'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'text-emerald-400 border-b-2 border-emerald-500'
+                  : 'text-gray-400 hover:text-gray-100'
               }`}
             >
               <Video className="w-5 h-5" />
@@ -312,11 +312,11 @@ function LibraryTabContent() {
             </p>
           )}
           {isLoadingVideos ? (
-            <p className="text-sm text-gray-500 py-8 text-center">Cargando biblioteca…</p>
+            <p className="text-sm text-zinc-400 py-8 text-center">Cargando biblioteca…</p>
           ) : (
             <div className="space-y-2 max-h-[600px] overflow-y-auto">
               {filteredItems.length === 0 ? (
-                <div className="text-center text-gray-500 py-8">
+                <div className="text-center text-zinc-400 py-8">
                   {videos.length === 0
                     ? 'Todavía no tenés videos. Generá uno en la pestaña «Video Generator» o subilo desde «Schedule Publishing».'
                     : 'No se encontraron videos con esos filtros.'}
@@ -327,7 +327,7 @@ function LibraryTabContent() {
                     key={item.id}
                     onClick={() => setSelectedId(item.id)}
                     className={`rounded-lg overflow-hidden transition-all ${
-                      selectedId === item.id ? 'ring-2 ring-blue-500 shadow-lg' : 'hover:shadow-md'
+                      selectedId === item.id ? 'ring-2 ring-emerald-500 shadow-lg' : 'hover:shadow-md'
                     }`}
                   >
                     {item.thumbnail_url ? (
@@ -340,13 +340,13 @@ function LibraryTabContent() {
                         onClick={() => setSelectedId(item.id)}
                       />
                     ) : (
-                      <div className="flex h-32 w-full cursor-pointer items-center justify-center bg-gray-800 text-gray-500">
+                      <div className="flex h-32 w-full cursor-pointer items-center justify-center bg-gray-800 text-zinc-400">
                         <Video className="w-8 h-8" aria-hidden="true" />
                       </div>
                     )}
-                    <div className="p-2 bg-white">
-                      <p className="text-xs font-medium text-gray-900 truncate">{item.title}</p>
-                      <p className="text-xs text-gray-500">
+                    <div className="p-2 bg-zinc-900">
+                      <p className="text-xs font-medium text-zinc-100 truncate">{item.title}</p>
+                      <p className="text-xs text-zinc-400">
                         {STATUS_LABELS[item.status] ?? item.status}
                         {item.scheduled_at ? ` · ${formatVideoDate(item.scheduled_at)}` : ''}
                       </p>
@@ -367,8 +367,8 @@ function LibraryTabContent() {
  */
 function ComposerTabContent() {
   return (
-    <div className="bg-white rounded-lg shadow-lg p-6">
-      <h2 className="text-2xl font-bold text-gray-900 mb-6">Editor Avanzado</h2>
+    <div className="bg-zinc-900 rounded-lg shadow-lg p-6">
+      <h2 className="text-2xl font-bold text-zinc-100 mb-6">Editor Avanzado</h2>
       <VideoComposerAdvanced />
     </div>
   );
@@ -472,14 +472,14 @@ function VideoGeneratorTabContent() {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-lg p-8 space-y-6 max-w-3xl mx-auto">
+    <div className="bg-zinc-900 rounded-lg shadow-lg p-8 space-y-6 max-w-3xl mx-auto">
       <div className="flex items-center gap-3 mb-2">
-        <div className="p-2 bg-purple-100 rounded-lg">
-          <Video className="w-6 h-6 text-purple-600" />
+        <div className="p-2 bg-emerald-500/10 rounded-lg">
+          <Video className="w-6 h-6 text-emerald-400" />
         </div>
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Video Generator AI</h2>
-          <p className="text-sm text-gray-500">
+          <h2 className="text-2xl font-bold text-zinc-100">Video Generator AI</h2>
+          <p className="text-sm text-zinc-400">
             Describe el video que querés crear y el motor lo genera automáticamente.
           </p>
         </div>
@@ -496,7 +496,7 @@ function VideoGeneratorTabContent() {
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           placeholder="Ej: Un time-lapse de la ciudad de Buenos Aires al amanecer, con el obelisco en primer plano, estilo cinemático..."
-          className="w-full border border-gray-300 rounded-lg p-4 text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none transition-shadow"
+          className="w-full border border-white/15 rounded-lg p-4 text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent resize-none transition-shadow"
         />
       </div>
 
@@ -510,7 +510,7 @@ function VideoGeneratorTabContent() {
             id="video-style"
             value={style}
             onChange={(e) => setStyle(e.target.value as any)}
-            className="w-full border border-gray-300 rounded-lg p-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
+            className="w-full border border-white/15 rounded-lg p-3 text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
           >
             <option value="cinematic">Cinemático</option>
             <option value="animated">Animado</option>
@@ -529,7 +529,7 @@ function VideoGeneratorTabContent() {
             id="video-duration"
             value={duration}
             onChange={(e) => setDuration(e.target.value as any)}
-            className="w-full border border-gray-300 rounded-lg p-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
+            className="w-full border border-white/15 rounded-lg p-3 text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
           >
             <option value="5s">5 segundos</option>
             <option value="10s">10 segundos</option>
@@ -541,18 +541,18 @@ function VideoGeneratorTabContent() {
 
       {/* Error */}
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+        <div className="bg-red-500/10 border border-red-500/30 text-red-300 px-4 py-3 rounded-lg text-sm">
           {error}
         </div>
       )}
 
       {/* Result */}
       {result && (
-        <div className="bg-green-50 border border-green-200 text-green-800 px-4 py-4 rounded-lg">
+        <div className="bg-green-500/10 border border-green-500/30 text-green-300 px-4 py-4 rounded-lg">
           <p className="font-medium">{result.message}</p>
           {result.job_id && (
-            <p className="text-sm text-green-600 mt-1">
-              Job ID: <code className="bg-green-100 px-1 rounded">{result.job_id}</code>
+            <p className="text-sm text-green-400 mt-1">
+              Job ID: <code className="bg-green-500/10 px-1 rounded">{result.job_id}</code>
             </p>
           )}
         </div>
@@ -562,7 +562,7 @@ function VideoGeneratorTabContent() {
       <button
         onClick={handleGenerate}
         disabled={isGenerating || !prompt.trim()}
-        className="w-full flex items-center justify-center gap-3 py-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-xl"
+        className="w-full flex items-center justify-center gap-3 py-4 bg-zinc-900 from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 disabled:from-zinc-700 disabled:to-zinc-700 disabled:cursor-not-allowed text-zinc-950 font-semibold rounded-xl transition-all shadow-lg hover:"
       >
         {isGenerating ? (
           <>

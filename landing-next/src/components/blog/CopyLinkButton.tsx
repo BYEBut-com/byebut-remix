@@ -19,11 +19,11 @@ export function CopyLinkButton({ url }: CopyLinkButtonProps) {
   return (
     <button
       onClick={handleCopy}
-      className="premium-control flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm transition-colors hover:text-blue-500 dark:bg-slate-800 dark:text-slate-400 dark:hover:text-blue-400"
+      className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 transition-colors hover:text-emerald-400 hover:border-emerald-500/30"
       title="Copiar enlace"
       aria-label="Copiar enlace"
     >
-      {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+      {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
     </button>
   );
 }

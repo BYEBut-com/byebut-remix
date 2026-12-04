@@ -14,7 +14,7 @@ export default function OfflinePage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-slate-900 to-slate-800 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-zinc-900 from-zinc-900 to-zinc-800 p-4">
       <div className="text-center space-y-6 max-w-md">
         {/* Icon */}
         <div className="flex justify-center">
@@ -39,12 +39,12 @@ export default function OfflinePage() {
         <h1 className="text-3xl md:text-4xl font-bold text-white">Sin conexión</h1>
 
         {/* Message */}
-        <p className="text-lg text-slate-300">
+        <p className="text-lg text-zinc-300">
           No hay conexión a internet. Por favor, verifica tu conexión y vuelve a intentar.
         </p>
 
         {/* Additional info */}
-        <div className="bg-slate-800/50 rounded-lg p-4 text-sm text-slate-400">
+        <div className="bg-zinc-800/50 rounded-lg p-4 text-sm text-zinc-400">
           <p>
             Si tienes una conexión activa, intenta recargar la página. Si el problema persiste,
             contacta a soporte.
@@ -54,7 +54,7 @@ export default function OfflinePage() {
         {/* Retry Button */}
         <button
           onClick={handleRetry}
-          className="inline-flex items-center justify-center px-6 py-3 rounded-lg font-semibold text-white bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl active:scale-95"
+          className="inline-flex items-center justify-center px-6 py-3 rounded-lg font-semibold text-white bg-zinc-900 from-emerald-500 to-blue-700 hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover: active:scale-95"
         >
           <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -68,8 +68,8 @@ export default function OfflinePage() {
         </button>
 
         {/* Footer */}
-        <div className="pt-6 border-t border-slate-700">
-          <p className="text-xs text-slate-500">ByeBut © 2024 • Soporte: support@byebut.com</p>
+        <div className="pt-6 border-t border-zinc-700">
+          <p className="text-xs text-zinc-500">ByeBut © 2024 • Soporte: support@byebut.com</p>
         </div>
       </div>
     </div>

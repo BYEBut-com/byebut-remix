@@ -189,23 +189,23 @@ export function ConciergeLayer({ avatarId = 'neo' }: ConciergeLayerProps) {
       aria-label={`Guía ${avatarName} de ByeBut`}
       className="fixed bottom-4 right-4 z-50 w-[min(92vw,400px)] animate-in fade-in slide-in-from-bottom-4 duration-300"
     >
-      <div className="rounded-2xl border border-emerald-500/20 bg-[#0B1120]/90 backdrop-blur-xl shadow-[0_8px_40px_rgba(16,185,129,0.15)] p-4">
+      <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-4 shadow-sm">
         <div className="flex items-start gap-3">
           <GuideAvatar speaking={speaking} avatar={avatarId} />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-white leading-snug">
+            <p className="text-sm font-semibold text-zinc-100 leading-snug">
               {action.headline}
               <span className="ml-2 text-[10px] font-normal uppercase tracking-wider text-emerald-400/70">
                 {avatarName}
               </span>
             </p>
-            <p className="mt-1 text-xs text-slate-400 leading-relaxed">{action.body}</p>
+            <p className="mt-1 text-xs text-zinc-400 leading-relaxed">{action.body}</p>
           </div>
           <button
             type="button"
             onClick={handleDismiss}
             aria-label="Descartar sugerencia"
-            className="shrink-0 rounded-full p-1 text-slate-500 hover:text-slate-300 hover:bg-white/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            className="shrink-0 rounded-full p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
           >
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
               <path
@@ -220,9 +220,9 @@ export function ConciergeLayer({ avatarId = 'neo' }: ConciergeLayerProps) {
 
         {/* Respuesta del guía */}
         {(reply || chatLoading) && (
-          <div className="mt-3 ml-[52px] rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-xs text-slate-200 leading-relaxed">
+          <div className="mt-3 ml-[52px] rounded-xl bg-zinc-800/60 border border-zinc-800 px-3 py-2 text-xs text-zinc-200 leading-relaxed">
             {chatLoading ? (
-              <span className="flex items-center gap-2 text-slate-400">
+              <span className="flex items-center gap-2 text-zinc-400">
                 <span className="w-3 h-3 border-2 border-emerald-400/40 border-t-emerald-300 rounded-full animate-spin" />
                 {avatarName} está pensando…
               </span>
@@ -243,7 +243,7 @@ export function ConciergeLayer({ avatarId = 'neo' }: ConciergeLayerProps) {
             <button
               type="button"
               onClick={handleCta}
-              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/90 hover:bg-emerald-400 text-[#04110B] text-xs font-semibold px-4 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-semibold px-4 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
             >
               {action.cta_label || 'Ver más'}
               <span aria-hidden="true">→</span>
@@ -261,7 +261,7 @@ export function ConciergeLayer({ avatarId = 'neo' }: ConciergeLayerProps) {
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-40 ${
               speaking
                 ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'
-                : 'border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/[0.05]'
+                : 'border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800'
             }`}
           >
             {speaking ? 'Silenciar' : 'Escuchar'}
@@ -270,7 +270,7 @@ export function ConciergeLayer({ avatarId = 'neo' }: ConciergeLayerProps) {
             type="button"
             onClick={() => setChatOpen((v) => !v)}
             aria-expanded={chatOpen}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-2 text-xs font-semibold text-slate-400 hover:text-slate-200 hover:bg-white/[0.05] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
           >
             Preguntar
           </button>
@@ -294,13 +294,13 @@ export function ConciergeLayer({ avatarId = 'neo' }: ConciergeLayerProps) {
               aria-label={`Mensaje para ${avatarName}`}
               autoComplete="off"
               maxLength={500}
-              className="flex-1 min-w-0 rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-emerald-500/50 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+              className="flex-1 min-w-0 rounded-xl bg-zinc-800/60 border border-zinc-800 px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 outline-none focus:border-emerald-500/50 focus:ring-2 focus:ring-emerald-500/20 transition-all"
             />
             <button
               type="submit"
               disabled={chatLoading || !chatInput.trim()}
               aria-label="Enviar pregunta"
-              className="shrink-0 rounded-xl bg-emerald-500/90 hover:bg-emerald-400 disabled:opacity-40 text-[#04110B] text-xs font-bold px-3 transition-colors"
+              className="shrink-0 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-zinc-950 text-xs font-bold px-3 transition-colors"
             >
               →
             </button>

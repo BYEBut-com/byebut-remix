@@ -40,9 +40,8 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
     }
   };
   return (
-    <footer className="bg-transparent text-white relative overflow-hidden border-t border-white/5">
-      {/* Subtle top ambient glow line */}
-      <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent" />
+    <footer className="bg-transparent text-zinc-100 relative overflow-hidden border-t border-zinc-800/60">
+      <div className="absolute top-0 inset-x-0 h-px bg-zinc-800" />
 
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 py-20 sm:py-24 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-6 gap-12 mb-16">
@@ -58,7 +57,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 priority
               />
             </Link>
-            <p className="text-sm text-slate-400 font-light leading-relaxed max-w-sm">
+            <p className="text-sm text-zinc-400 font-light leading-relaxed max-w-sm">
               La plataforma de bienestar y equilibrio consciente que devuelve horas reales a tu vida
               diaria y familiar. Resultados medibles y verificables.
             </p>
@@ -69,7 +68,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             <div className="pt-4">
               <label
                 htmlFor="newsletter-email"
-                className="block text-xs text-slate-300 mb-2 font-semibold"
+                className="block text-xs text-zinc-300 mb-2 font-semibold"
               >
                 Newsletter
               </label>
@@ -84,12 +83,12 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                   onChange={(e) => setNewsletterEmail(e.target.value)}
                   placeholder="tu@email.com"
                   aria-label="Email para newsletter"
-                  className="bg-white/5 border border-white/10 rounded px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
+                  className="bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500/50"
                 />
                 <button
                   type="submit"
                   disabled={newsletterStatus === 'loading' || newsletterStatus === 'success'}
-                  className="bg-emerald-500/20 text-emerald-400 px-4 py-2 rounded text-sm font-medium transition-colors hover:bg-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="bg-emerald-500/20 text-emerald-400 px-4 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {newsletterStatus === 'loading'
                     ? 'Enviando…'
@@ -111,10 +110,10 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
 
           {/* Experiencias */}
           <div className="space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-slate-200">
+            <h4 className="font-display text-xs font-medium tracking-wide text-zinc-200">
               Experiencias
             </h4>
-            <ul className="space-y-2.5 text-sm text-slate-400">
+            <ul className="space-y-2.5 text-sm text-zinc-400">
               <li>
                 <Link href="/dashboard/family" className="hover:text-emerald-400 transition-colors">
                   Familias
@@ -154,18 +153,18 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
 
           {/* Plataforma */}
           <div className="space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-slate-200">
+            <h4 className="font-display text-xs font-medium tracking-wide text-zinc-200">
               Plataforma
             </h4>
-            <ul className="space-y-2.5 text-sm text-slate-400">
+            <ul className="space-y-2.5 text-sm text-zinc-400">
               <li>
                 <Link href="/dashboard" className="hover:text-emerald-400 transition-colors">
-                  Dashboard
+                  Panel
                 </Link>
               </li>
               <li>
                 <Link href="/signup" className="hover:text-emerald-400 transition-colors">
-                  Comenzar Prueba
+                  Crear cuenta gratis Probá
                 </Link>
               </li>
               <li>
@@ -193,8 +192,8 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
 
           {/* Recursos */}
           <div className="space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-slate-200">Recursos</h4>
-            <ul className="space-y-2.5 text-sm text-slate-400">
+            <h4 className="font-display text-xs font-medium tracking-wide text-zinc-200">Recursos</h4>
+            <ul className="space-y-2.5 text-sm text-zinc-400">
               <li>
                 <Link href="/resources" className="hover:text-emerald-400 transition-colors">
                   Documentación
@@ -235,8 +234,8 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
 
           {/* Legal */}
           <div className="space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-slate-200">Legal</h4>
-            <ul className="space-y-2.5 text-sm text-slate-400">
+            <h4 className="font-display text-xs font-medium tracking-wide text-zinc-200">Legal</h4>
+            <ul className="space-y-2.5 text-sm text-zinc-400">
               <li>
                 <Link
                   href="/legal/terms-of-service"
@@ -294,9 +293,9 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
         </div>
 
         {/* Bottom Sub-bar */}
-        <div className="border-t border-white/5 pt-8">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400 font-mono mb-6">
-            <p>© 2026 ByeBut Remix. Todos los derechos reservados.</p>
+        <div className="border-t border-zinc-800/60 pt-8">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400 font-mono mb-6">
+            <p>© {new Date().getFullYear()} ByeBut. Todos los derechos reservados.</p>
             <div className="flex items-center gap-6">
               <span>DISEÑADO CON EXCELENCIA</span>
               <span>•</span>
@@ -304,7 +303,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             </div>
           </div>
           {/* Social Media Links */}
-          <div className="flex items-center justify-center gap-6 text-sm text-slate-400">
+          <div className="flex items-center justify-center gap-6 text-sm text-zinc-400">
             <a
               href="https://twitter.com/byebut"
               target="_blank"

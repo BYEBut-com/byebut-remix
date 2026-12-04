@@ -55,6 +55,12 @@ const menuItems: MenuItem[] = [
     label: 'Producto',
     submenu: [
       {
+        label: 'Para familias',
+        description: 'Bienestar digital en casa, sin compromiso',
+        href: '/families',
+        tag: 'Hogar',
+      },
+      {
         label: 'FactCheck API',
         description: 'Verificación factual soberana, lista para B2B',
         href: '/factcheck',
@@ -65,11 +71,6 @@ const menuItems: MenuItem[] = [
         description: 'Medí el ahorro en energía y huella de carbono',
         href: '/roi',
         tag: 'Calculá',
-      },
-      {
-        label: 'Energy Discovery',
-        description: 'Descubrimiento y gestión energética',
-        href: '/energy-discovery',
       },
       {
         label: 'Video Studio',
@@ -109,10 +110,10 @@ function MegaMenu({ items, onNavigate }: { items: SubMenuItem[]; onNavigate: () 
           key={item.href + item.label}
           href={item.href}
           onClick={onNavigate}
-          className="flex items-start justify-between gap-3 p-3 rounded-xl hover:bg-white/[0.06] transition-colors group"
+          className="flex items-start justify-between gap-3 p-3 rounded-xl hover:bg-zinc-800 transition-colors group"
         >
           <div className="min-w-0">
-            <div className="text-sm font-semibold text-slate-100 group-hover:text-emerald-300 transition-colors flex items-center gap-2">
+            <div className="text-sm font-semibold text-zinc-100 group-hover:text-emerald-300 transition-colors flex items-center gap-2">
               {item.label}
               {item.tag && (
                 <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
@@ -121,12 +122,12 @@ function MegaMenu({ items, onNavigate }: { items: SubMenuItem[]; onNavigate: () 
               )}
             </div>
             {item.description && (
-              <div className="text-xs text-slate-400 mt-0.5 leading-snug">{item.description}</div>
+              <div className="text-xs text-zinc-400 mt-0.5 leading-snug">{item.description}</div>
             )}
           </div>
           <span
             aria-hidden="true"
-            className="text-slate-600 group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all text-sm mt-0.5"
+            className="text-zinc-600 group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all text-sm mt-0.5"
           >
             →
           </span>
@@ -243,7 +244,7 @@ export function UnfoldingHeader() {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-50 bg-[#070A12]/80 backdrop-blur-xl border-b border-white/5">
+      <header className="fixed top-0 left-0 right-0 z-50 bg-[#09090b]/90 border-b border-zinc-800/80">
         <nav ref={navRef} className="max-w-7xl mx-auto px-4 sm:px-6">
           {/* Grid 1fr/auto/1fr → el nav queda centrado de verdad,
               sin depender del ancho de logo y CTAs. */}
@@ -263,7 +264,7 @@ export function UnfoldingHeader() {
                   className="rounded-xl"
                   priority
                 />
-                <span className="text-[15px] font-black tracking-tight text-white leading-none">
+                <span className="text-[15px] font-display font-bold tracking-tight text-zinc-50 leading-none">
                   byebut<span className="text-emerald-400">.com</span>
                 </span>
               </Link>
@@ -291,8 +292,8 @@ export function UnfoldingHeader() {
                       onClick={() => setActiveMenu(isOpen ? null : item.id)}
                       className={`px-4 py-2 text-sm font-medium rounded-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
                         isOpen
-                          ? 'text-emerald-300 bg-emerald-500/10 shadow-[0_0_20px_rgba(16,185,129,0.15)]'
-                          : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
+                          ? 'text-emerald-300 bg-emerald-500/10'
+                          : 'text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800/60'
                       }`}
                     >
                       {item.label}
@@ -309,7 +310,7 @@ export function UnfoldingHeader() {
                         id={`nav-menu-${item.id}`}
                         role="region"
                         aria-label={`Menú ${item.label}`}
-                        className={`absolute top-full z-[60] mt-2 w-[min(440px,calc(100vw-2rem))] bg-[#0C1220]/95 backdrop-blur-xl rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.6)] border border-white/10 p-3 animate-in fade-in slide-in-from-top-1 duration-200 ${align}`}
+                        className={`absolute top-full z-[60] mt-2 w-[min(440px,calc(100vw-2rem))] bg-zinc-900 border border-zinc-800 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.6)] p-3 ${align}`}
                       >
                         <MegaMenu items={item.submenu} onNavigate={() => setActiveMenu(null)} />
                       </div>
@@ -321,7 +322,7 @@ export function UnfoldingHeader() {
               {/* Precios: link directo, alto intent */}
               <Link
                 href="/pricing"
-                className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-emerald-300 rounded-lg transition-colors"
+                className="px-4 py-2 text-sm font-medium text-zinc-300 hover:text-emerald-300 rounded-lg transition-colors"
               >
                 Precios
               </Link>
@@ -337,28 +338,28 @@ export function UnfoldingHeader() {
                     aria-expanded={userMenuOpen}
                     aria-haspopup="true"
                     aria-label={`Abrir menú de ${userName}`}
-                    className="flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    className="flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-zinc-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
                     <span className="w-7 h-7 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-xs font-semibold text-emerald-300">
                       {userInitial}
                     </span>
-                    <span className="hidden lg:inline text-sm font-medium text-slate-200 max-w-[120px] truncate">
+                    <span className="hidden lg:inline text-sm font-medium text-zinc-200 max-w-[120px] truncate">
                       {userName}
                     </span>
                     <ChevronDown
-                      className={`w-4 h-4 text-slate-400 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`}
+                      className={`w-4 h-4 text-zinc-400 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`}
                     />
                   </button>
                   {userMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-56 rounded-xl border border-white/10 bg-[#0C1220]/95 backdrop-blur-xl py-2 shadow-2xl animate-in fade-in duration-200">
-                      <div className="px-4 py-3 border-b border-white/10">
-                        <p className="text-sm font-semibold text-slate-100 truncate">{userName}</p>
-                        <p className="text-xs text-slate-400 truncate">{user?.email}</p>
+                    <div className="absolute right-0 mt-2 w-56 rounded-xl border border-zinc-800 bg-zinc-900 py-2">
+                      <div className="px-4 py-3 border-b border-zinc-800">
+                        <p className="text-sm font-semibold text-zinc-100 truncate">{userName}</p>
+                        <p className="text-xs text-zinc-400 truncate">{user?.email}</p>
                       </div>
                       <Link
                         href="/dashboard"
                         onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-3 px-4 py-2 text-sm text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
+                        className="flex items-center gap-3 px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 transition-colors"
                       >
                         <User className="w-4 h-4" /> Dashboard
                       </Link>
@@ -366,7 +367,7 @@ export function UnfoldingHeader() {
                         <Link
                           href="/admin/internal/settings"
                           onClick={() => setUserMenuOpen(false)}
-                          className="flex items-center gap-3 px-4 py-2 text-sm text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
+                          className="flex items-center gap-3 px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 transition-colors"
                         >
                           <Settings className="w-4 h-4" /> Ajustes
                         </Link>
@@ -374,11 +375,11 @@ export function UnfoldingHeader() {
                       <Link
                         href="/dashboard/billing"
                         onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-3 px-4 py-2 text-sm text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
+                        className="flex items-center gap-3 px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 transition-colors"
                       >
                         <CreditCard className="w-4 h-4" /> Suscripción
                       </Link>
-                      <div className="border-t border-white/10 mt-2 pt-2">
+                      <div className="border-t border-zinc-800 mt-2 pt-2">
                         <button
                           type="button"
                           onClick={handleLogout}
@@ -395,14 +396,14 @@ export function UnfoldingHeader() {
                   <button
                     type="button"
                     onClick={() => openAuth('login')}
-                    className="hidden sm:inline-flex px-4 py-2 text-sm font-medium text-slate-300 hover:text-white rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    className="hidden sm:inline-flex px-4 py-2 text-sm font-medium text-zinc-300 hover:text-zinc-100 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
                     Iniciar Sesión
                   </button>
                   <button
                     type="button"
                     onClick={() => openAuth('register')}
-                    className="hidden sm:inline-flex px-4 sm:px-5 py-2 text-sm font-semibold text-white rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 transition-all shadow-[0_0_24px_rgba(16,185,129,0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                    className="hidden sm:inline-flex px-4 sm:px-5 py-2 text-sm font-semibold text-zinc-950 rounded-lg bg-emerald-500 hover:bg-emerald-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
                   >
                     Crear Cuenta
                   </button>
@@ -413,7 +414,7 @@ export function UnfoldingHeader() {
                 aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
                 aria-expanded={mobileOpen}
                 onClick={() => setMobileOpen((v) => !v)}
-                className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-slate-300 hover:text-white hover:bg-white/[0.06] transition-colors"
+                className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
               >
                 <svg
                   width="20"
@@ -437,7 +438,7 @@ export function UnfoldingHeader() {
           {/* Menú móvil — dentro de navRef para que el click-afuera no lo
               cierre en mousedown antes de que el link navegue. */}
           {mobileOpen && (
-            <div className="md:hidden border-t border-white/5 mt-3 rounded-2xl bg-[#0C1220]/95 backdrop-blur-xl">
+            <div className="md:hidden border-t border-zinc-800 mt-3 rounded-xl bg-zinc-900">
               <div className="max-h-[70vh] overflow-y-auto px-4 py-4 space-y-1">
                 {menuItems.map((group) => (
                   <div key={group.id}>
@@ -449,10 +450,10 @@ export function UnfoldingHeader() {
                         key={item.href + item.label}
                         href={item.href}
                         onClick={() => setMobileOpen(false)}
-                        className="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm text-slate-300 hover:text-white hover:bg-white/[0.05] transition-colors"
+                        className="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
                       >
                         <span>{item.label}</span>
-                        <span className="text-slate-600 text-xs">→</span>
+                        <span className="text-zinc-600 text-xs">→</span>
                       </Link>
                     ))}
                   </div>
@@ -460,18 +461,18 @@ export function UnfoldingHeader() {
                 <Link
                   href="/pricing"
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold text-emerald-300 hover:bg-white/[0.05] transition-colors"
+                  className="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold text-emerald-300 hover:bg-zinc-800 transition-colors"
                 >
                   <span>Precios</span>
                   <span className="text-emerald-400/60 text-xs">→</span>
                 </Link>
-                <div className="border-t border-white/5 mt-2 pt-3 grid grid-cols-2 gap-2">
+                <div className="border-t border-zinc-800/60 mt-2 pt-3 grid grid-cols-2 gap-2">
                   {isAuthenticated ? (
                     <>
                       <Link
                         href="/dashboard"
                         onClick={() => setMobileOpen(false)}
-                        className="px-3 py-2.5 text-center text-sm font-medium text-slate-200 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] transition-colors"
+                        className="px-3 py-2.5 text-center text-sm font-medium text-zinc-200 rounded-lg bg-zinc-800 hover:bg-zinc-700 transition-colors"
                       >
                         Mi Dashboard
                       </Link>
@@ -494,7 +495,7 @@ export function UnfoldingHeader() {
                           setMobileOpen(false);
                           openAuth('login');
                         }}
-                        className="px-3 py-2.5 text-center text-sm font-medium text-slate-200 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] transition-colors"
+                        className="px-3 py-2.5 text-center text-sm font-medium text-zinc-200 rounded-lg bg-zinc-800 hover:bg-zinc-700 transition-colors"
                       >
                         Iniciar Sesión
                       </button>
@@ -504,7 +505,7 @@ export function UnfoldingHeader() {
                           setMobileOpen(false);
                           openAuth('register');
                         }}
-                        className="px-3 py-2.5 text-center text-sm font-semibold text-white rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 transition-colors"
+                        className="px-3 py-2.5 text-center text-sm font-semibold text-zinc-950 rounded-lg bg-emerald-500 transition-colors"
                       >
                         Crear Cuenta
                       </button>
@@ -519,7 +520,7 @@ export function UnfoldingHeader() {
         {/* Barra de progreso de scroll — microinteracción distintiva sutil */}
         <div
           aria-hidden="true"
-          className="absolute bottom-0 left-0 h-[2px] bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.55)] transition-[width] duration-150 ease-out"
+          className="absolute bottom-0 left-0 h-[2px] bg-emerald-500 transition-[width] duration-150 ease-out"
           style={{ width: `${scrollProgress * 100}%` }}
         />
       </header>
@@ -530,7 +531,7 @@ export function UnfoldingHeader() {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="Volver arriba"
-          className="fixed bottom-6 right-6 z-40 flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-2xl hover:shadow-emerald-500/50 transition-all duration-300 hover:scale-110 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="fixed bottom-6 left-6 z-40 flex items-center justify-center w-12 h-12 rounded-full bg-emerald-600 text-zinc-950 shadow-lg transition-all duration-300 hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
         >
           <ArrowUp className="w-5 h-5" />
         </button>

@@ -63,13 +63,13 @@ function statusBadge(status: LegalCase['status']) {
   switch (status) {
     case 'activo':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
           <Clock className="w-3 h-3" /> Activo
         </span>
       );
     case 'en_revision':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
           <AlertTriangle className="w-3 h-3" /> En revisión
         </span>
       );
@@ -81,7 +81,7 @@ function statusBadge(status: LegalCase['status']) {
       );
     default:
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-700/50 text-slate-400 border border-slate-600/50">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-700/50 text-zinc-400 border border-zinc-600/50">
           Archivado
         </span>
       );
@@ -104,7 +104,7 @@ export function LegalTable({ searchQuery = '' }: LegalTableProps) {
     <div className="overflow-x-auto">
       <table className="w-full text-left border-collapse">
         <thead>
-          <tr className="border-b border-slate-800 text-slate-400 text-xs font-medium uppercase tracking-wider">
+          <tr className="border-b border-zinc-800 text-zinc-400 text-xs font-medium uppercase tracking-wider">
             <th className="py-3 px-4">Caso</th>
             <th className="py-3 px-4">Tipo</th>
             <th className="py-3 px-4">Estado</th>
@@ -112,35 +112,35 @@ export function LegalTable({ searchQuery = '' }: LegalTableProps) {
             <th className="py-3 px-4 text-right">Actualización</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-800/60 text-sm">
+        <tbody className="divide-y divide-zinc-800/60 text-sm">
           {items.length === 0 ? (
             <tr>
-              <td colSpan={5} className="py-8 text-center text-slate-500">
+              <td colSpan={5} className="py-8 text-center text-zinc-500">
                 No se encontraron casos
               </td>
             </tr>
           ) : (
             items.map((item) => (
-              <tr key={item.id} className="hover:bg-slate-800/30 transition-colors">
+              <tr key={item.id} className="hover:bg-zinc-800/30 transition-colors">
                 <td className="py-4 px-4">
                   <div className="flex items-center gap-3">
                     <FileText className="w-4 h-4 text-indigo-400 shrink-0" />
                     <div>
-                      <div className="font-medium text-slate-200">{item.title}</div>
-                      <div className="text-xs text-slate-500 font-mono">{item.id}</div>
+                      <div className="font-medium text-zinc-200">{item.title}</div>
+                      <div className="text-xs text-zinc-500 font-mono">{item.id}</div>
                     </div>
                   </div>
                 </td>
-                <td className="py-4 px-4 text-slate-300">{item.type}</td>
+                <td className="py-4 px-4 text-zinc-300">{item.type}</td>
                 <td className="py-4 px-4">{statusBadge(item.status)}</td>
                 <td className="py-4 px-4">
                   <span
-                    className={`text-sm font-medium ${item.factCheckScore >= 95 ? 'text-emerald-400' : item.factCheckScore >= 85 ? 'text-amber-400' : 'text-rose-400'}`}
+                    className={`text-sm font-medium ${item.factCheckScore >= 95 ? 'text-emerald-400' : item.factCheckScore >= 85 ? 'text-emerald-400' : 'text-rose-400'}`}
                   >
                     {item.factCheckScore}%
                   </span>
                 </td>
-                <td className="py-4 px-4 text-right text-slate-400 text-xs">{item.updatedAt}</td>
+                <td className="py-4 px-4 text-right text-zinc-400 text-xs">{item.updatedAt}</td>
               </tr>
             ))
           )}

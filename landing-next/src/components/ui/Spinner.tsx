@@ -49,7 +49,7 @@ export const Spinner: React.FC<SpinnerProps> = ({ size = 'md', className = '', l
           d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
         />
       </svg>
-      {label && <p className="text-sm text-gray-600 dark:text-gray-400 animate-pulse">{label}</p>}
+      {label && <p className="text-sm text-zinc-400 dark:text-gray-400 animate-pulse">{label}</p>}
     </div>
   );
 };
@@ -58,7 +58,7 @@ export const Spinner: React.FC<SpinnerProps> = ({ size = 'md', className = '', l
  * FullPageSpinner - Spinner that covers the entire viewport
  */
 export const FullPageSpinner: React.FC<{ label?: string }> = ({ label }) => (
-  <div className="fixed inset-0 flex items-center justify-center bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm z-50">
+  <div className="fixed inset-0 flex items-center justify-center bg-white/80 dark:bg-gray-900/80 z-50">
     <Spinner size="xl" label={label} />
   </div>
 );

@@ -53,10 +53,10 @@ export function AgentActionCard({ action, onExecute }: AgentActionCardProps) {
     >
       <span className="text-xl flex-shrink-0">{icon}</span>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-slate-200 truncate">{action.title}</p>
-        <p className="text-xs text-slate-500 mt-0.5">Ejecutar acción sugerida</p>
+        <p className="text-sm font-medium text-zinc-200 truncate">{action.title}</p>
+        <p className="text-xs text-zinc-500 mt-0.5">Ejecutar acción sugerida</p>
       </div>
-      <span className="text-slate-500 group-hover:text-slate-300 transition-colors text-xs">→</span>
+      <span className="text-zinc-500 group-hover:text-zinc-300 transition-colors text-xs">→</span>
     </button>
   );
 }

@@ -8,3 +8,11 @@ import { proxyToBackend } from '@/lib/proxyBackend';
 export async function GET(req: NextRequest) {
   return proxyToBackend(req, '/energy/discoveries');
 }
+
+/**
+ * POST /api/v1/energy/discover
+ * Dispara el discovery engine: POST /api/v1/energy/discover (Express → rust-sidecar).
+ */
+export async function POST(req: NextRequest) {
+  return proxyToBackend(req, '/energy/discover', { method: 'POST' });
+}

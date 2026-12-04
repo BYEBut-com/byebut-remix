@@ -78,14 +78,14 @@ export default function OfficeOnboardingWizard() {
   const handleComplete = () => router.push('/dashboard/office');
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-100 py-12 px-4">
+    <div className="min-h-screen bg-zinc-900 from-indigo-50 to-purple-100 py-12 px-4">
       <div className="max-w-4xl mx-auto">
         <div className="mb-8">
           <div className="flex items-center justify-between">
             {steps.map((step, index) => (
               <div key={step} className="flex items-center">
                 <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center ${index <= currentStepIndex ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-600'}`}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center ${index <= currentStepIndex ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-zinc-400'}`}
                 >
                   {index < currentStepIndex ? (
                     <Check className="w-5 h-5" />
@@ -103,7 +103,7 @@ export default function OfficeOnboardingWizard() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-lg p-8">
+        <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
           {currentStep === 'welcome' && (
             <WelcomeStep data={onboardingData} setData={handleSetData} onNext={handleNext} />
           )}
@@ -151,10 +151,10 @@ export default function OfficeOnboardingWizard() {
 function WelcomeStep({ data, setData, onNext }: OfficeStepProps) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">
         Mejora Productividad y Wellbeing en el Office
       </h1>
-      <p className="text-lg text-gray-600 mb-8">
+      <p className="text-lg text-zinc-400 mb-8">
         Configura ByeBut Office para mejorar focus staff y reducir burnout.
       </p>
 
@@ -172,10 +172,10 @@ function WelcomeStep({ data, setData, onNext }: OfficeStepProps) {
             <button
               key={option.value}
               onClick={() => setData({ ...data, priority: option.value })}
-              className={`p-4 rounded-lg border-2 text-left transition-colors ${data.priority === option.value ? 'border-indigo-600 bg-indigo-50' : 'border-gray-200 hover:border-gray-300'}`}
+              className={`p-4 rounded-lg border-2 text-left transition-colors ${data.priority === option.value ? 'border-indigo-600 bg-indigo-50' : 'border-zinc-800 hover:border-zinc-700'}`}
             >
-              <div className="font-semibold text-gray-900">{option.label}</div>
-              <div className="text-sm text-gray-600">{option.desc}</div>
+              <div className="font-semibold text-zinc-100">{option.label}</div>
+              <div className="text-sm text-zinc-400">{option.desc}</div>
             </button>
           ))}
         </div>
@@ -194,8 +194,8 @@ function WelcomeStep({ data, setData, onNext }: OfficeStepProps) {
 function OfficeStep({ data, setData, onNext, onBack }: OfficeStepProps) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura tu Office</h1>
-      <p className="text-lg text-gray-600 mb-8">Ingresa los datos básicos de tu office.</p>
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Configura tu Office</h1>
+      <p className="text-lg text-zinc-400 mb-8">Ingresa los datos básicos de tu office.</p>
 
       <div className="space-y-6">
         <div>
@@ -210,7 +210,7 @@ function OfficeStep({ data, setData, onNext, onBack }: OfficeStepProps) {
             type="text"
             value={data.office.name}
             onChange={(e) => setData({ ...data, office: { ...data.office, name: e.target.value } })}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500"
           />
         </div>
         <div>
@@ -227,7 +227,7 @@ function OfficeStep({ data, setData, onNext, onBack }: OfficeStepProps) {
             onChange={(e) =>
               setData({ ...data, office: { ...data.office, employees: parseInt(e.target.value) } })
             }
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500"
           />
         </div>
         <div>
@@ -244,7 +244,7 @@ function OfficeStep({ data, setData, onNext, onBack }: OfficeStepProps) {
             onChange={(e) =>
               setData({ ...data, office: { ...data.office, officeSize: parseInt(e.target.value) } })
             }
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500"
           />
         </div>
         <div>
@@ -260,7 +260,7 @@ function OfficeStep({ data, setData, onNext, onBack }: OfficeStepProps) {
             onChange={(e) =>
               setData({ ...data, office: { ...data.office, hybridWorkPolicy: e.target.value } })
             }
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500"
           >
             <option value="flexible">Flexible</option>
             <option value="hybrid">Hybrid</option>
@@ -290,8 +290,8 @@ function OfficeStep({ data, setData, onNext, onBack }: OfficeStepProps) {
 function StaffPoliciesStep({ data, setData, onNext, onBack }: OfficeStepProps) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Staff Policies</h1>
-      <p className="text-lg text-gray-600 mb-8">Configura políticas de dispositivos para staff.</p>
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Setup Staff Policies</h1>
+      <p className="text-lg text-zinc-400 mb-8">Configura políticas de dispositivos para staff.</p>
 
       <div className="space-y-6">
         <div>
@@ -311,13 +311,13 @@ function StaffPoliciesStep({ data, setData, onNext, onBack }: OfficeStepProps) {
                 staffPolicies: { ...data.staffPolicies, breakScreenTime: parseInt(e.target.value) },
               })
             }
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500"
           />
         </div>
-        <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+        <div className="flex items-center justify-between p-4 bg-zinc-950 rounded-lg">
           <div>
-            <div className="font-semibold text-gray-900">Wellness Program Integration</div>
-            <div className="text-sm text-gray-600">Integración con programa wellbeing</div>
+            <div className="font-semibold text-zinc-100">Wellness Program Integration</div>
+            <div className="text-sm text-zinc-400">Integración con programa wellbeing</div>
           </div>
           <button
             onClick={() =>
@@ -332,7 +332,7 @@ function StaffPoliciesStep({ data, setData, onNext, onBack }: OfficeStepProps) {
             className={`w-12 h-6 rounded-full transition-colors ${data.staffPolicies.wellnessProgram ? 'bg-indigo-600' : 'bg-gray-300'}`}
           >
             <div
-              className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.staffPolicies.wellnessProgram ? 'translate-x-6' : 'translate-x-1'}`}
+              className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.staffPolicies.wellnessProgram ? 'translate-x-6' : 'translate-x-1'}`}
             />
           </button>
         </div>
@@ -359,8 +359,8 @@ function StaffPoliciesStep({ data, setData, onNext, onBack }: OfficeStepProps) {
 function EnergyTrackingStep({ data, setData, onNext, onBack }: OfficeStepProps) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Energy Tracking</h1>
-      <p className="text-lg text-gray-600 mb-8">Configura enrollment de devices y meters.</p>
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Setup Energy Tracking</h1>
+      <p className="text-lg text-zinc-400 mb-8">Configura enrollment de devices y meters.</p>
 
       <div className="space-y-4">
         {[
@@ -370,9 +370,9 @@ function EnergyTrackingStep({ data, setData, onNext, onBack }: OfficeStepProps) 
         ].map((feature) => (
           <div
             key={feature.key}
-            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+            className="flex items-center justify-between p-4 bg-zinc-950 rounded-lg"
           >
-            <div className="font-semibold text-gray-900">{feature.label}</div>
+            <div className="font-semibold text-zinc-100">{feature.label}</div>
             <button
               onClick={() =>
                 setData({
@@ -387,7 +387,7 @@ function EnergyTrackingStep({ data, setData, onNext, onBack }: OfficeStepProps) 
               className={`w-12 h-6 rounded-full transition-colors ${data.energyTracking[feature.key as keyof typeof data.energyTracking] ? 'bg-indigo-600' : 'bg-gray-300'}`}
             >
               <div
-                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.energyTracking[feature.key as keyof typeof data.energyTracking] ? 'translate-x-6' : 'translate-x-1'}`}
+                className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.energyTracking[feature.key as keyof typeof data.energyTracking] ? 'translate-x-6' : 'translate-x-1'}`}
               />
             </button>
           </div>
@@ -415,8 +415,8 @@ function EnergyTrackingStep({ data, setData, onNext, onBack }: OfficeStepProps) 
 function FeaturesStep({ data, setData, onNext, onBack }: OfficeStepProps) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Habilita Features</h1>
-      <p className="text-lg text-gray-600 mb-8">Activa tracking y reporting.</p>
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Habilita Features</h1>
+      <p className="text-lg text-zinc-400 mb-8">Activa tracking y reporting.</p>
 
       <div className="space-y-4">
         {[
@@ -427,9 +427,9 @@ function FeaturesStep({ data, setData, onNext, onBack }: OfficeStepProps) {
         ].map((feature) => (
           <div
             key={feature.key}
-            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+            className="flex items-center justify-between p-4 bg-zinc-950 rounded-lg"
           >
-            <div className="font-semibold text-gray-900">{feature.label}</div>
+            <div className="font-semibold text-zinc-100">{feature.label}</div>
             <button
               onClick={() =>
                 setData({
@@ -444,7 +444,7 @@ function FeaturesStep({ data, setData, onNext, onBack }: OfficeStepProps) {
               className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key as keyof typeof data.features] ? 'bg-indigo-600' : 'bg-gray-300'}`}
             >
               <div
-                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.features[feature.key as keyof typeof data.features] ? 'translate-x-6' : 'translate-x-1'}`}
+                className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.features[feature.key as keyof typeof data.features] ? 'translate-x-6' : 'translate-x-1'}`}
               />
             </button>
           </div>
@@ -482,22 +482,22 @@ function CompleteStep({
         <div className="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
           <Check className="w-10 h-10 text-indigo-600" />
         </div>
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">¡Configuración Office Completada!</h1>
-        <p className="text-lg text-gray-600">
+        <h1 className="text-3xl font-bold text-zinc-100 mb-4">¡Configuración Office Completada!</h1>
+        <p className="text-lg text-zinc-400">
           Tu office está listo para mejorar productividad y wellbeing.
         </p>
       </div>
 
-      <div className="bg-gray-50 rounded-lg p-6 mb-8">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Resumen</h2>
+      <div className="bg-zinc-950 rounded-lg p-6 mb-8">
+        <h2 className="text-lg font-semibold text-zinc-100 mb-4">Resumen</h2>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
-            <span className="text-gray-600">Office:</span>
-            <span className="text-gray-900 font-medium">{data.office.name}</span>
+            <span className="text-zinc-400">Office:</span>
+            <span className="text-zinc-100 font-medium">{data.office.name}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Employees:</span>
-            <span className="text-gray-900 font-medium">{data.office.employees}</span>
+            <span className="text-zinc-400">Employees:</span>
+            <span className="text-zinc-100 font-medium">{data.office.employees}</span>
           </div>
         </div>
       </div>

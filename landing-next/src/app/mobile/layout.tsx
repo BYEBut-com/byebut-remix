@@ -30,7 +30,7 @@ export default function MobileLayout({ children }: { children: ReactNode }) {
         paddingBottom: 'env(safe-area-inset-bottom)',
         paddingLeft: 'env(safe-area-inset-left)',
         paddingRight: 'env(safe-area-inset-right)',
-        backgroundColor: '#0B0F19',
+        backgroundColor: '#09090b',
         color: '#ffffff',
         overflow: 'hidden',
       }}

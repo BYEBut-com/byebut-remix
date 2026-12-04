@@ -120,7 +120,7 @@ export function InnovationHub({ currentSector, className = '' }: InnovationHubPr
       case 'beta':
         return 'bg-blue-100 text-blue-800 border-blue-200';
       case 'coming-soon':
-        return 'bg-gray-100 text-gray-800 border-gray-200';
+        return 'bg-zinc-900 text-zinc-100 border-zinc-800';
     }
   };
 
@@ -136,17 +136,17 @@ export function InnovationHub({ currentSector, className = '' }: InnovationHubPr
   };
 
   return (
-    <div className={`min-h-screen bg-gray-50 ${className}`}>
+    <div className={`min-h-screen bg-zinc-950 ${className}`}>
       {/* Header */}
-      <div className="bg-white border-b border-gray-200">
+      <div className="bg-zinc-900 border-b border-zinc-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-zinc-900 from-emerald-500 to-indigo-600 flex items-center justify-center">
               <Sparkles className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">Innovation Hub</h1>
-              <p className="text-gray-600">
+              <h1 className="text-3xl font-bold text-zinc-100">Innovation Hub</h1>
+              <p className="text-zinc-400">
                 {currentSector
                   ? `Innovaciones para ${SECTOR_LABELS[currentSector]}`
                   : 'Explora todas las innovaciones por sector'}
@@ -165,7 +165,7 @@ export function InnovationHub({ currentSector, className = '' }: InnovationHubPr
                 id="fld-sector"
                 value={selectedSector}
                 onChange={(e) => setSelectedSector(e.target.value as Sector | 'all')}
-                className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                className="px-3 py-2 border border-zinc-700 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
               >
                 <option value="all">Todos los Sectores</option>
                 {SECTORS.map((sector) => (
@@ -185,7 +185,7 @@ export function InnovationHub({ currentSector, className = '' }: InnovationHubPr
                 id="fld-estado"
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value as any)}
-                className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                className="px-3 py-2 border border-zinc-700 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
               >
                 <option value="all">Todos</option>
                 <option value="live">Live</option>
@@ -205,7 +205,7 @@ export function InnovationHub({ currentSector, className = '' }: InnovationHubPr
             return (
               <div
                 key={feature.id}
-                className="bg-white rounded-lg shadow hover:shadow-lg transition-shadow p-6 border border-gray-200"
+                className="bg-zinc-900 rounded-lg shadow hover:shadow-lg transition-shadow p-6 border border-zinc-800"
               >
                 <div className="flex items-start justify-between mb-4">
                   <div className="w-12 h-12 rounded-lg bg-indigo-50 flex items-center justify-center">
@@ -222,8 +222,8 @@ export function InnovationHub({ currentSector, className = '' }: InnovationHubPr
                   </div>
                 </div>
 
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h3>
-                <p className="text-sm text-gray-600 mb-4">{feature.description}</p>
+                <h3 className="text-lg font-semibold text-zinc-100 mb-2">{feature.title}</h3>
+                <p className="text-sm text-zinc-400 mb-4">{feature.description}</p>
 
                 <div className="flex items-center justify-between">
                   <div className="flex flex-wrap gap-1">
@@ -263,7 +263,7 @@ export function InnovationHub({ currentSector, className = '' }: InnovationHubPr
         {filteredFeatures.length === 0 && (
           <div className="text-center py-12">
             <Sparkles className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <p className="text-gray-600">
+            <p className="text-zinc-400">
               No hay innovaciones que coincidan con los filtros seleccionados.
             </p>
           </div>

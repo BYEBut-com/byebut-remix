@@ -12,7 +12,7 @@ import Link from 'next/link';
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <AuthProvider>
-      <div className="dark relative min-h-screen flex flex-col bg-[#070A12] text-slate-100 overflow-hidden">
+      <div className="dark relative min-h-screen flex flex-col bg-[#09090b] text-zinc-100 overflow-hidden">
         {/* Aurora estática — sin animaciones de fondo */}
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute -top-40 -right-40 w-96 h-96 rounded-full bg-emerald-500/[0.08] blur-[120px]" />
@@ -26,7 +26,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           </Link>
           <Link
             href="/"
-            className="text-xs sm:text-sm text-slate-400 hover:text-emerald-300 transition-colors font-medium"
+            className="text-xs sm:text-sm text-zinc-400 hover:text-emerald-300 transition-colors font-medium"
           >
             ← Volver a la landing
           </Link>
@@ -35,7 +35,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         {/* Main content area */}
         <main className="relative z-10 flex-1 w-full max-w-md mx-auto px-4 py-8">{children}</main>
 
-        <footer className="relative z-10 pb-6 text-center text-xs text-slate-600">
+        <footer className="relative z-10 pb-6 text-center text-xs text-zinc-600">
           <p>© {new Date().getFullYear()} ByeBut. Todos los derechos reservados.</p>
         </footer>
       </div>

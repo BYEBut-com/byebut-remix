@@ -244,7 +244,7 @@ export default function CommunityPage() {
               className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
                 segment === seg
                   ? 'bg-black text-white shadow-lg'
-                  : 'bg-white text-[#4B5563] border border-[#E2E8F0] hover:border-[#0D1117]'
+                  : 'bg-zinc-900 text-[#4B5563] border border-[#E2E8F0] hover:border-[#09090b]'
               }`}
             >
               {seg === 'families' && '👨‍👩‍👧‍👦 Familias'}
@@ -262,12 +262,12 @@ export default function CommunityPage() {
           ))}
         </div>
 
-        <h1 className="text-4xl font-bold text-[#0D1117] mb-6">{community.title}</h1>
+        <h1 className="text-4xl font-bold text-[#09090b] mb-6">{community.title}</h1>
 
         <p className="text-xl text-[#4B5563] mb-8">{community.description}</p>
 
-        <div className="bg-white rounded-2xl p-8 border border-[#E2E8F0] mb-8">
-          <h2 className="text-2xl font-bold text-[#0D1117] mb-4">🚧 Comunidad en Desarrollo</h2>
+        <div className="bg-zinc-900 rounded-2xl p-8 border border-[#E2E8F0] mb-8">
+          <h2 className="text-2xl font-bold text-[#09090b] mb-4">🚧 Comunidad en Desarrollo</h2>
           <p className="text-[#6B7280] mb-6">
             Estamos construyendo una comunidad donde{' '}
             {segment === 'families'
@@ -289,7 +289,7 @@ export default function CommunityPage() {
 
           <div className="bg-white/[0.04] border border-white/10 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-white mb-3">Mientras tanto</h3>
-            <p className="text-slate-400 text-sm mb-4">Podés:</p>
+            <p className="text-zinc-400 text-sm mb-4">Podés:</p>
             <div className="space-y-3">
               {community.alternativeActions.map((action, idx) => (
                 <Link
@@ -305,7 +305,7 @@ export default function CommunityPage() {
         </div>
 
         <div className="bg-[#1A5F1A]/10 rounded-xl p-6 border border-[#1A5F1A]/20">
-          <h3 className="text-lg font-semibold text-[#0D1117] mb-3">📧 Mantenete Informado</h3>
+          <h3 className="text-lg font-semibold text-[#09090b] mb-3">📧 Mantenete Informado</h3>
           <p className="text-[#4B5563] text-sm">
             Suscribite a nuestro newsletter para recibir actualizaciones sobre la comunidad, nuevas
             funcionalidades y contenido exclusivo.

@@ -30,7 +30,7 @@ export default function ComponentsShowcasePage() {
   const scrollProgress = useScrollProgress();
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-zinc-950 dark:bg-gray-900">
       {/* Scroll Progress Bar */}
       <div className="fixed top-0 left-0 right-0 z-50">
         <ProgressBar progress={scrollProgress} size="sm" color="accent" />
@@ -38,7 +38,7 @@ export default function ComponentsShowcasePage() {
 
       <div className="container mx-auto px-4 py-20">
         <h1 className="text-5xl font-bold text-center mb-4">Component Library Showcase</h1>
-        <p className="text-center text-gray-600 dark:text-gray-400 mb-16">
+        <p className="text-center text-zinc-400 dark:text-gray-400 mb-16">
           Illustrations, Animations, and Micro-interactions
         </p>
 
@@ -46,27 +46,27 @@ export default function ComponentsShowcasePage() {
         <ScrollAnimatedSection animation="fade-in-up" className="mb-20">
           <h2 className="text-3xl font-bold mb-8">🎨 Custom Illustrations</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-6 text-center">
+            <div className="bg-zinc-900 dark:bg-gray-800 rounded-lg p-6 text-center">
               <ErrorIllustration type="404" className="mb-4" />
               <h3 className="font-semibold">404 Not Found</h3>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-6 text-center">
+            <div className="bg-zinc-900 dark:bg-gray-800 rounded-lg p-6 text-center">
               <ErrorIllustration type="500" className="mb-4" />
               <h3 className="font-semibold">500 Server Error</h3>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-6 text-center">
+            <div className="bg-zinc-900 dark:bg-gray-800 rounded-lg p-6 text-center">
               <ErrorIllustration type="no-connection" className="mb-4" />
               <h3 className="font-semibold">No Connection</h3>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-6 text-center">
+            <div className="bg-zinc-900 dark:bg-gray-800 rounded-lg p-6 text-center">
               <ErrorIllustration type="empty" className="mb-4" />
               <h3 className="font-semibold">Empty State</h3>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-6 text-center">
+            <div className="bg-zinc-900 dark:bg-gray-800 rounded-lg p-6 text-center">
               <ErrorIllustration type="success" className="mb-4" />
               <h3 className="font-semibold">Success</h3>
             </div>
@@ -76,7 +76,7 @@ export default function ComponentsShowcasePage() {
         {/* Spinners Section */}
         <ScrollAnimatedSection animation="slide-in-left" className="mb-20">
           <h2 className="text-3xl font-bold mb-8">⏳ Loading Spinners</h2>
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-8">
+          <div className="bg-zinc-900 dark:bg-gray-800 rounded-lg p-8">
             <div className="flex items-center justify-around gap-8">
               <div className="text-center">
                 <Spinner size="sm" />
@@ -124,14 +124,14 @@ export default function ComponentsShowcasePage() {
 
             <div>
               <h3 className="font-semibold mb-4">Text Skeleton</h3>
-              <div className="bg-white dark:bg-gray-800 rounded-lg p-6">
+              <div className="bg-zinc-900 dark:bg-gray-800 rounded-lg p-6">
                 <SkeletonText lines={5} />
               </div>
             </div>
 
             <div>
               <h3 className="font-semibold mb-4">Avatar Skeleton</h3>
-              <div className="bg-white dark:bg-gray-800 rounded-lg p-6 flex items-center gap-4">
+              <div className="bg-zinc-900 dark:bg-gray-800 rounded-lg p-6 flex items-center gap-4">
                 <SkeletonAvatar size={60} />
                 <div className="flex-1">
                   <Skeleton className="h-4 w-3/4 mb-2" />
@@ -142,7 +142,7 @@ export default function ComponentsShowcasePage() {
 
             <div>
               <h3 className="font-semibold mb-4">Table Skeleton</h3>
-              <div className="bg-white dark:bg-gray-800 rounded-lg p-6">
+              <div className="bg-zinc-900 dark:bg-gray-800 rounded-lg p-6">
                 <SkeletonTable rows={4} cols={3} />
               </div>
             </div>
@@ -152,7 +152,7 @@ export default function ComponentsShowcasePage() {
         {/* Progress Bars Section */}
         <ScrollAnimatedSection animation="scale-in" className="mb-20">
           <h2 className="text-3xl font-bold mb-8">📊 Progress Indicators</h2>
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-8 space-y-6">
+          <div className="bg-zinc-900 dark:bg-gray-800 rounded-lg p-8 space-y-6">
             <div>
               <h3 className="font-semibold mb-2">Linear Progress</h3>
               <ProgressBar progress={progress} showLabel />
@@ -199,7 +199,7 @@ export default function ComponentsShowcasePage() {
         {/* Ripple Buttons Section */}
         <ScrollAnimatedSection animation="fade-in-up" className="mb-20">
           <h2 className="text-3xl font-bold mb-8">🌊 Ripple Effect Buttons</h2>
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-8">
+          <div className="bg-zinc-900 dark:bg-gray-800 rounded-lg p-8">
             <div className="flex flex-wrap gap-4">
               <RippleButton className="px-6 py-3 bg-accent text-white rounded-lg">
                 Primary Button
@@ -234,26 +234,26 @@ export default function ComponentsShowcasePage() {
           <h2 className="text-3xl font-bold mb-8">🎬 Scroll Animations</h2>
 
           <StaggeredList className="space-y-4">
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-6">
+            <div className="bg-zinc-900 dark:bg-gray-800 rounded-lg p-6">
               <h3 className="font-semibold">Item 1 - Staggered Animation</h3>
-              <p className="text-gray-600 dark:text-gray-400">
+              <p className="text-zinc-400 dark:text-gray-400">
                 Each item animates in sequence as you scroll
               </p>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-6">
+            <div className="bg-zinc-900 dark:bg-gray-800 rounded-lg p-6">
               <h3 className="font-semibold">Item 2 - Staggered Animation</h3>
-              <p className="text-gray-600 dark:text-gray-400">Creates a smooth cascading effect</p>
+              <p className="text-zinc-400 dark:text-gray-400">Creates a smooth cascading effect</p>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-6">
+            <div className="bg-zinc-900 dark:bg-gray-800 rounded-lg p-6">
               <h3 className="font-semibold">Item 3 - Staggered Animation</h3>
-              <p className="text-gray-600 dark:text-gray-400">Perfect for lists and card grids</p>
+              <p className="text-zinc-400 dark:text-gray-400">Perfect for lists and card grids</p>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-6">
+            <div className="bg-zinc-900 dark:bg-gray-800 rounded-lg p-6">
               <h3 className="font-semibold">Item 4 - Staggered Animation</h3>
-              <p className="text-gray-600 dark:text-gray-400">Enhances perceived performance</p>
+              <p className="text-zinc-400 dark:text-gray-400">Enhances perceived performance</p>
             </div>
           </StaggeredList>
         </div>
@@ -261,7 +261,7 @@ export default function ComponentsShowcasePage() {
         {/* Footer */}
         <ScrollAnimatedSection animation="fade-in" className="text-center py-12">
           <h2 className="text-2xl font-bold mb-4">Showcase complete</h2>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="text-zinc-400 dark:text-gray-400">
             All visual polish components are ready for production use.
           </p>
         </ScrollAnimatedSection>

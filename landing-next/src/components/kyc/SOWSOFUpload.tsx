@@ -78,27 +78,27 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
     <div className="space-y-6">
       <div>
         <h3 className="text-xl font-semibold mb-2">Origen de Fondos y Riqueza</h3>
-        <p className="text-slate-600 mb-4">
+        <p className="text-zinc-600 mb-4">
           Para cumplir con las regulaciones AML/CTF, necesitamos documentar el origen de tus fondos
           y riqueza. Esto ayuda a prevenir el lavado de dinero y financiamiento del terrorismo.
         </p>
       </div>
 
       {/* Source of Funds (SOF) */}
-      <div className="bg-slate-50 rounded-lg p-6">
+      <div className="bg-zinc-950 rounded-lg p-6">
         <div className="flex items-center gap-2 mb-4">
-          <DollarSign className="w-6 h-6 text-blue-600" />
-          <h4 className="text-lg font-semibold text-slate-900">Origen de Fondos (SOF)</h4>
+          <DollarSign className="w-6 h-6 text-emerald-400" />
+          <h4 className="text-lg font-semibold text-zinc-100">Origen de Fondos (SOF)</h4>
         </div>
 
-        <p className="text-sm text-slate-600 mb-4">
+        <p className="text-sm text-zinc-600 mb-4">
           Documenta el origen específico de los fondos que utilizarás para trading.
         </p>
 
         <div className="space-y-4">
           <div>
             <label
-              className="block text-sm font-medium text-slate-700 mb-2"
+              className="block text-sm font-medium text-zinc-700 mb-2"
               htmlFor="fld-tipo-de-documento"
             >
               Tipo de Documento
@@ -114,7 +114,7 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
                   },
                 })
               }
-              className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-4 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-emerald-500"
             >
               {sofDocumentTypes.map((type) => (
                 <option key={type.value} value={type.value}>
@@ -124,7 +124,7 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
             </select>
           </div>
 
-          <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors">
+          <div className="border-2 border-dashed border-zinc-300 rounded-lg p-6 text-center hover:border-emerald-500 transition-colors">
             {data.sourceOfFunds?.url ? (
               <div className="flex items-center justify-center gap-2 text-emerald-600">
                 <Check className="w-5 h-5" />
@@ -132,8 +132,8 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
               </div>
             ) : (
               <div className="space-y-3">
-                <FileText className="w-12 h-12 text-slate-400 mx-auto" />
-                <p className="text-slate-900 font-medium">
+                <FileText className="w-12 h-12 text-zinc-400 mx-auto" />
+                <p className="text-zinc-100 font-medium">
                   {uploadingSOF ? 'Subiendo documento...' : 'Sube tu documento SOF'}
                 </p>
                 <Button
@@ -158,11 +158,11 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
       </div>
 
       {/* Source of Wealth (SOW) - Toggle */}
-      <div className="bg-slate-50 rounded-lg p-6">
+      <div className="bg-zinc-950 rounded-lg p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-6 h-6 text-purple-600" />
-            <h4 className="text-lg font-semibold text-slate-900">Origen de Riqueza (SOW)</h4>
+            <TrendingUp className="w-6 h-6 text-emerald-400" />
+            <h4 className="text-lg font-semibold text-zinc-100">Origen de Riqueza (SOW)</h4>
           </div>
           <Button variant="outline" size="sm" onClick={() => setShowSOW(!showSOW)}>
             {showSOW ? 'Ocultar' : 'Mostrar'}
@@ -170,7 +170,7 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
         </div>
 
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4 flex gap-3">
-          <Info className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+          <Info className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
           <div>
             <p className="font-medium text-blue-900">¿Cuándo requerir SOW?</p>
             <p className="text-sm text-blue-700 mt-1">
@@ -182,13 +182,13 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
 
         {showSOW && (
           <div className="space-y-4">
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-zinc-600">
               Documenta cómo acumulaste tu riqueza a lo largo del tiempo (historial financiero).
             </p>
 
             <div>
               <label
-                className="block text-sm font-medium text-slate-700 mb-2"
+                className="block text-sm font-medium text-zinc-700 mb-2"
                 htmlFor="fld-tipo-de-documento-2"
               >
                 Tipo de Documento
@@ -204,7 +204,7 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
                     },
                   })
                 }
-                className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-4 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-emerald-500"
               >
                 {sowDocumentTypes.map((type) => (
                   <option key={type.value} value={type.value}>
@@ -214,7 +214,7 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
               </select>
             </div>
 
-            <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors">
+            <div className="border-2 border-dashed border-zinc-300 rounded-lg p-6 text-center hover:border-emerald-500 transition-colors">
               {data.sourceOfWealth?.url ? (
                 <div className="flex items-center justify-center gap-2 text-emerald-600">
                   <Check className="w-5 h-5" />
@@ -222,8 +222,8 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <FileText className="w-12 h-12 text-slate-400 mx-auto" />
-                  <p className="text-slate-900 font-medium">
+                  <FileText className="w-12 h-12 text-zinc-400 mx-auto" />
+                  <p className="text-zinc-100 font-medium">
                     {uploadingSOW ? 'Subiendo documento...' : 'Sube tu documento SOW'}
                   </p>
                   <Button
@@ -249,12 +249,12 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
       </div>
 
       {/* Requirements */}
-      <div className="bg-slate-50 rounded-lg p-4">
-        <h4 className="font-medium text-slate-900 mb-3 flex items-center gap-2">
-          <AlertCircle className="w-5 h-5 text-slate-600" />
+      <div className="bg-zinc-950 rounded-lg p-4">
+        <h4 className="font-medium text-zinc-100 mb-3 flex items-center gap-2">
+          <AlertCircle className="w-5 h-5 text-zinc-600" />
           Requisitos de Documentación
         </h4>
-        <ul className="text-sm text-slate-600 space-y-2">
+        <ul className="text-sm text-zinc-600 space-y-2">
           <li className="flex items-start gap-2">
             <span className="text-emerald-600 mt-0.5">✓</span>
             <span>Documentos recientes (máx. 6 meses de antigüedad)</span>
@@ -276,7 +276,7 @@ export default function SOWSOFUpload({ data, onUpdate }: SOWSOFUploadProps) {
 
       {/* Privacy Notice */}
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
-        <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+        <AlertCircle className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
         <div>
           <p className="font-medium text-blue-900">Protección de Datos Financieros</p>
           <p className="text-sm text-blue-700 mt-1">

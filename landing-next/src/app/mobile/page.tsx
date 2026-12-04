@@ -124,12 +124,12 @@ export default function MobilePage() {
   const getTrendIcon = (trend: string) => {
     if (trend === 'up') return <TrendingUp className="w-4 h-4 text-green-500" />;
     if (trend === 'down') return <TrendingDown className="w-4 h-4 text-red-500" />;
-    return <span className="w-4 h-4 text-gray-500">—</span>;
+    return <span className="w-4 h-4 text-zinc-400">—</span>;
   };
 
   if (loading) {
     return (
-      <div className="flex flex-col h-screen bg-[#0B0F19] text-white">
+      <div className="flex flex-col h-screen bg-[#09090b] text-white">
         <div className="animate-pulse space-y-4 p-4">
           <div className="h-12 bg-gray-800 rounded" />
           <div className="h-24 bg-gray-800 rounded" />
@@ -143,9 +143,9 @@ export default function MobilePage() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-[#0B0F19] text-white overflow-y-auto">
+    <div className="flex flex-col h-screen bg-[#09090b] text-white overflow-y-auto">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-[#0B0F19] border-b border-gray-800 px-4 py-3 flex items-center justify-between">
+      <header className="sticky top-0 z-50 bg-[#09090b] border-b border-gray-800 px-4 py-3 flex items-center justify-between">
         <div className="text-xl font-bold">ByeBut</div>
         <div className="flex items-center gap-3">
           {isInternalAdmin && (
@@ -285,7 +285,7 @@ export default function MobilePage() {
 
         {/* CTA */}
         <Link href="/dashboard/enterprise">
-          <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-colors touch-target mt-4">
+          <button className="w-full bg-emerald-500 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-colors touch-target mt-4">
             View Full Dashboard
           </button>
         </Link>

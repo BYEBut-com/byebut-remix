@@ -16,10 +16,10 @@ function StatusBadge({ status }: { status?: string }) {
   if (!status) return null;
   const styles: Record<string, string> = {
     approved: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-    pending: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+    pending: 'bg-emerald-500/20 text-amber-300 border-emerald-500/40',
     rejected: 'bg-red-500/20 text-red-300 border-red-500/40',
     refunded: 'bg-red-500/20 text-red-300 border-red-500/40',
-    cancelled: 'bg-slate-500/20 text-slate-300 border-slate-500/40',
+    cancelled: 'bg-zinc-500/20 text-zinc-300 border-zinc-500/40',
   };
   return (
     <span
@@ -60,12 +60,12 @@ function SuccessInner() {
       {approved ? (
         <CheckCircle2 className="w-16 h-16 text-emerald-400 mx-auto mb-4" />
       ) : (
-        <Loader2 className="w-16 h-16 text-amber-400 mx-auto mb-4 animate-spin" />
+        <Loader2 className="w-16 h-16 text-emerald-400 mx-auto mb-4 animate-spin" />
       )}
       <h1 className="text-2xl font-bold mb-2">{approved ? '¡Pago aprobado!' : 'Pago recibido'}</h1>
 
       {loading && (
-        <p className="text-slate-400 text-sm mb-4 flex items-center justify-center gap-2">
+        <p className="text-zinc-400 text-sm mb-4 flex items-center justify-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin" /> Verificando estado…
         </p>
       )}
@@ -74,18 +74,18 @@ function SuccessInner() {
         <div className="mb-4">
           <StatusBadge status={purchase.status} />
           {purchase.email && (
-            <p className="text-slate-400 text-sm mt-2">License key enviada a {purchase.email}</p>
+            <p className="text-zinc-400 text-sm mt-2">License key enviada a {purchase.email}</p>
           )}
         </div>
       )}
 
-      <p className="text-slate-300 mb-6">
+      <p className="text-zinc-300 mb-6">
         {approved
           ? 'Tu licencia de Code Clone Army está lista. Revisá tu email — incluye tu license key y las instrucciones de activación.'
           : 'Estamos procesando tu pago. Apenas Mercado Pago lo apruebe, recibirás tu license key por email automáticamente.'}
       </p>
 
-      <ol className="text-left text-sm text-slate-300 space-y-2 mb-8">
+      <ol className="text-left text-sm text-zinc-300 space-y-2 mb-8">
         <li>1. Revisá tu email (incluido spam)</li>
         <li>
           2. Activá con <code className="text-emerald-300">cca license --key TU_KEY</code>
@@ -96,11 +96,11 @@ function SuccessInner() {
         </li>
       </ol>
 
-      {paymentId && <p className="text-xs text-slate-500 mb-4">Payment ID: {paymentId}</p>}
+      {paymentId && <p className="text-xs text-zinc-500 mb-4">Payment ID: {paymentId}</p>}
 
       <Link
         href="/code-clone-army"
-        className="inline-block px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold transition-colors"
+        className="inline-block px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold transition-colors"
       >
         Volver a Code Clone Army
       </Link>
@@ -110,7 +110,7 @@ function SuccessInner() {
 
 export default function CcaSuccessPage() {
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white flex items-center justify-center px-6">
+    <main className="min-h-screen bg-zinc-900 from-zinc-950 via-zinc-900 to-emerald-950 text-white flex items-center justify-center px-6">
       <Suspense
         fallback={
           <div className="max-w-md w-full bg-white/5 border border-white/10 rounded-2xl p-10 text-center">

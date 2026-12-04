@@ -45,11 +45,11 @@ export default function SchoolsPage() {
   const organizationId = 'org_school_default';
   const brandColor = '#3B82F6';
   return (
-    <main className="public-page">
+    <main className="public-page bg-[#09090b]">
       <HeaderSegmentedTheme segment="schools" />
 
       {/* Hero Section */}
-      <section className={`bg-gradient-to-br ${GRADIENTS.schools.hero} text-white ${SPACING.hero}`}>
+      <section className={`bg-zinc-900 ${GRADIENTS.schools.hero} text-white ${SPACING.hero}`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center">
             <h1 className="text-5xl font-bold mb-6">
@@ -62,7 +62,7 @@ export default function SchoolsPage() {
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href="/contact?plan=schools-pilot&type=schools"
-                className="bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
+                className="bg-emerald-500 text-zinc-950 px-8 py-4 rounded-lg font-semibold hover:bg-emerald-400 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-emerald-300 transition-colors"
               >
                 Calcular Ahorro Energético
               </Link>
@@ -70,7 +70,7 @@ export default function SchoolsPage() {
                 href="/contact?plan=schools-pilot&type=schools"
                 className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
               >
-                Más Información
+                Ver planes para escuelas
               </Link>
             </div>
           </div>
@@ -78,13 +78,13 @@ export default function SchoolsPage() {
       </section>
 
       {/* Problem Section */}
-      <section className={`${SPACING.section} bg-white`}>
+      <section className={`${SPACING.section} bg-zinc-900`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
+            <h2 className="text-3xl font-bold text-zinc-100 mb-4">
               Las Escuelas Gastan Miles en Energía de Dispositivos Encendidos
             </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            <p className="text-xl text-zinc-400 max-w-3xl mx-auto">
               Pantallas de aulas y laboratorios permanecen encendidas 24/7 consumiendo energía
               innecesaria. La escuela pierde dinero y no mide su impacto ambiental real.
             </p>
@@ -128,55 +128,55 @@ export default function SchoolsPage() {
       </section>
 
       {/* Solution Section */}
-      <section id="como-funciona" className={`${SPACING.section} bg-gray-50`}>
+      <section id="como-funciona" className={`${SPACING.section} bg-zinc-950`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
+            <h2 className="text-3xl font-bold text-zinc-100 mb-4">
               ByeBut: Control de Dispositivos + Bienestar Estudiantil + Sostenibilidad
             </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            <p className="text-xl text-zinc-400 max-w-3xl mx-auto">
               Controlamos las pantallas de cada aula, medimos el bienestar estudiantil y estamos
               desarrollando la certificación de huella de carbono de la institución educativa.
             </p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-white rounded-lg p-6 shadow-md">
+            <div className="bg-zinc-900 rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">�️</div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              <h3 className="text-lg font-semibold text-zinc-100 mb-2">
                 Control de Pantallas por Aula
               </h3>
-              <p className="text-gray-600 text-sm">
+              <p className="text-zinc-400 text-sm">
                 Apagado automático de monitores y dispositivos por horario de clase
               </p>
             </div>
 
-            <div className="bg-white rounded-lg p-6 shadow-md">
+            <div className="bg-zinc-900 rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">⚡</div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              <h3 className="text-lg font-semibold text-zinc-100 mb-2">
                 Ahorro Energético Medible
               </h3>
-              <p className="text-gray-600 text-sm">
+              <p className="text-zinc-400 text-sm">
                 Reducción del consumo eléctrico de laboratorios y aulas (estimación en desarrollo)
               </p>
             </div>
 
-            <div className="bg-white rounded-lg p-6 shadow-md">
+            <div className="bg-zinc-900 rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">🌱</div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              <h3 className="text-lg font-semibold text-zinc-100 mb-2">
                 Huella de Carbono de la Escuela
               </h3>
-              <p className="text-gray-600 text-sm">
+              <p className="text-zinc-400 text-sm">
                 Medición de CO₂ por dispositivo con certificación ESG (en desarrollo)
               </p>
             </div>
 
-            <div className="bg-white rounded-lg p-6 shadow-md">
+            <div className="bg-zinc-900 rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">📊</div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              <h3 className="text-lg font-semibold text-zinc-100 mb-2">
                 Bienestar Estudiantil Medible
               </h3>
-              <p className="text-gray-600 text-sm">
+              <p className="text-zinc-400 text-sm">
                 Análisis de patrones de comportamiento e impacto en salud mental
               </p>
             </div>
@@ -185,18 +185,18 @@ export default function SchoolsPage() {
       </section>
 
       {/* Trust Section - Beneficios reales para escuelas */}
-      <section id="docentes" className={`${SPACING.section} bg-white`}>
+      <section id="docentes" className={`${SPACING.section} bg-zinc-900`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
+            <h2 className="text-3xl font-bold text-zinc-100 mb-4">
               Por Qué Escuelas Eligen ByeBut
             </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            <p className="text-xl text-zinc-400 max-w-3xl mx-auto">
               Soluciones diseñadas específicamente para entornos educativos
             </p>
           </div>
 
-          <div className={`bg-gradient-to-r ${GRADIENTS.schools.hero} rounded-2xl p-8 text-white`}>
+          <div className={`bg-zinc-900 ${GRADIENTS.schools.hero} rounded-2xl p-8 text-white`}>
             <div className="grid md:grid-cols-4 gap-6 text-center">
               <div>
                 <div className="text-4xl font-bold mb-2">Tus</div>
@@ -219,7 +219,7 @@ export default function SchoolsPage() {
         </div>
       </section>
 
-      {/* Pricing Section (SSOT @byebut/pricing) */}
+      {/* Planes Section (SSOT @byebut/pricing) */}
       <VerticalPricingSection segment="schools" />
 
       {/* Trust + Social Proof Section */}
@@ -228,14 +228,14 @@ export default function SchoolsPage() {
 
       {/* CTA Section */}
       <section
-        className={`${SPACING.section} bg-gradient-to-r ${GRADIENTS.schools.hero} text-white`}
+        className={`${SPACING.section} bg-zinc-900 ${GRADIENTS.schools.hero} text-white`}
       >
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl font-bold mb-4">
             ¿Listo para Transformar el Entorno de Aprendizaje Digital de tu Escuela?
           </h2>
           <p className="text-xl text-white/90 mb-8">
-            Inicia tu piloto escolar de 60 días y descubre cómo ByeBut puede ayudar a los docentes a
+            Inicia tu piloto escolar de 60 días y descubrí cómo ByeBut puede ayudar a los docentes a
             enfocarse en enseñar mientras asegura un aprendizaje digital productivo
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -244,7 +244,7 @@ export default function SchoolsPage() {
               href="/contact?plan=schools-pilot&type=schools"
               className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
             >
-              Más Información
+              Ver planes para escuelas
             </Link>
           </div>
         </div>

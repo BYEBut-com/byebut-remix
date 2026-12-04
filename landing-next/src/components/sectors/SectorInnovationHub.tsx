@@ -86,11 +86,11 @@ export default function SectorInnovationHub({
   const gradient = GRADIENTS[segment as keyof typeof GRADIENTS]?.hero || GRADIENTS.enterprise.hero;
 
   return (
-    <section className="bg-white py-16">
+    <section className="bg-zinc-900 py-16">
       <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-gray-900 mb-4">{title}</h2>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+          <h2 className="text-3xl font-bold text-zinc-100 mb-4">{title}</h2>
+          <p className="text-xl text-zinc-400 max-w-3xl mx-auto">
             Motores de innovación especializados para {segment}
           </p>
         </div>
@@ -99,7 +99,7 @@ export default function SectorInnovationHub({
           {relevantEngines.map((engine, index) => (
             <div
               key={index}
-              className={`bg-gradient-to-br ${gradient} rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-shadow duration-300`}
+              className={`bg-zinc-900 ${gradient} rounded-xl p-6 text-white shadow-lg hover: transition-shadow duration-300`}
             >
               <div className="text-4xl mb-4">{engine.icon}</div>
               <h3 className="text-xl font-bold mb-2">{engine.name}</h3>

@@ -81,7 +81,7 @@ const FAQS: FAQItem[] = [
   {
     tag: 'Empresas',
     q: '¿Cómo funciona el reporte ESG automático?',
-    a: 'ByeBut mide en tiempo real el CO₂ evitado por el equipo a través del uso reducido de dispositivos. Ese dato se convierte en un certificado de impacto exportable en PDF o CSV, listo para incluir en informes de sostenibilidad. No hace falta contratar una consultora para eso.',
+    a: 'ByeBut estima el CO₂ evitado a partir del uso reducido de dispositivos. Hoy el módulo de certificación de huella de carbono está en desarrollo (roadmap 2026): cuando esté disponible, el dato medido se convertirá en un certificado de impacto exportable en PDF o CSV, listo para informes de sostenibilidad.',
   },
   {
     tag: 'Privacidad',
@@ -95,7 +95,7 @@ export function FAQ() {
   const toggle = (i: number) => setOpenIndex(openIndex === i ? null : i);
 
   return (
-    <section id="faq" className="border-t border-[#E5E7EB] bg-white py-12 sm:py-16">
+    <section id="faq" className="border-t border-[#E5E7EB] bg-zinc-900 py-12 sm:py-16">
       <div className="mx-auto max-w-3xl px-5 sm:px-8">
         {/* Encabezado */}
         <div className="mb-8 flex items-end justify-between gap-6">
@@ -103,7 +103,7 @@ export function FAQ() {
             <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[#1A5F1A]">
               Preguntas frecuentes
             </p>
-            <h2 className="text-2xl font-bold leading-tight text-[#0D1117] sm:text-3xl">
+            <h2 className="text-2xl font-bold leading-tight text-[#09090b] sm:text-3xl">
               Preguntas frecuentes
             </h2>
           </div>
@@ -125,8 +125,8 @@ export function FAQ() {
                 key={i}
                 className={`rounded-xl border transition-all duration-200 ${
                   isOpen
-                    ? 'border-[#1A5F1A]/30 bg-white shadow-sm'
-                    : 'border-[#EAECEB] bg-white hover:border-[#1A5F1A]/20'
+                    ? 'border-[#1A5F1A]/30 bg-zinc-900 shadow-sm'
+                    : 'border-[#EAECEB] bg-zinc-900 hover:border-[#1A5F1A]/20'
                 }`}
               >
                 <button
@@ -140,7 +140,7 @@ export function FAQ() {
                         {tag}
                       </span>
                     )}
-                    <span className="font-semibold text-[#0D1117] text-base leading-snug">{q}</span>
+                    <span className="font-semibold text-[#09090b] text-base leading-snug">{q}</span>
                   </div>
                   <span className="flex-shrink-0 mt-0.5 text-[#4B5563]">
                     {isOpen ? <Minus className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
@@ -162,7 +162,7 @@ export function FAQ() {
                         ))}
                         {i === 0 && (
                           <Link
-                            href="/api/v1/downloads/windows/exe"
+                            href="/api/download/agent/windows"
                             className="inline-block mt-3 text-[#1A5F1A] font-medium hover:underline"
                           >
                             Descargar para Windows →

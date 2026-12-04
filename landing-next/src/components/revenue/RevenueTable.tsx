@@ -79,7 +79,7 @@ function statusBadge(status: RevenueItem['status']) {
       );
     case 'trialing':
       return (
-        <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">
+        <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
           Trial
         </span>
       );
@@ -91,7 +91,7 @@ function statusBadge(status: RevenueItem['status']) {
       );
     default:
       return (
-        <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-slate-700/50 text-slate-400 border border-slate-600/50">
+        <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-700/50 text-zinc-400 border border-zinc-600/50">
           Cancelado
         </span>
       );
@@ -106,7 +106,7 @@ export function RevenueTable({ items, limit, isLoading = false }: RevenueTablePr
     <div className="overflow-x-auto">
       <table className="w-full text-left border-collapse">
         <thead>
-          <tr className="border-b border-slate-800 text-slate-400 text-xs font-medium uppercase tracking-wider">
+          <tr className="border-b border-zinc-800 text-zinc-400 text-xs font-medium uppercase tracking-wider">
             <th className="py-3 px-4">Suscripción</th>
             <th className="py-3 px-4">Plan</th>
             <th className="py-3 px-4">Monto</th>
@@ -114,25 +114,25 @@ export function RevenueTable({ items, limit, isLoading = false }: RevenueTablePr
             <th className="py-3 px-4">Estado</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-800/60 text-sm">
+        <tbody className="divide-y divide-zinc-800/60 text-sm">
           {isLoading ? (
             <tr>
-              <td colSpan={5} className="py-8 text-center text-slate-500">
+              <td colSpan={5} className="py-8 text-center text-zinc-500">
                 <RefreshCw className="w-5 h-5 animate-spin inline mr-2" /> Cargando suscripciones...
               </td>
             </tr>
           ) : shown.length === 0 ? (
             <tr>
-              <td colSpan={5} className="py-8 text-center text-slate-500">
+              <td colSpan={5} className="py-8 text-center text-zinc-500">
                 No hay suscripciones
               </td>
             </tr>
           ) : (
             shown.map((item) => (
-              <tr key={item.id} className="hover:bg-slate-800/30 transition-colors">
-                <td className="py-4 px-4 font-medium text-slate-200">{item.name}</td>
+              <tr key={item.id} className="hover:bg-zinc-800/30 transition-colors">
+                <td className="py-4 px-4 font-medium text-zinc-200">{item.name}</td>
                 <td className="py-4 px-4">
-                  <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-xs font-medium">
+                  <span className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 text-xs font-medium">
                     {item.plan}
                   </span>
                 </td>
@@ -142,7 +142,7 @@ export function RevenueTable({ items, limit, isLoading = false }: RevenueTablePr
                     {(item.amount / 100).toLocaleString('es-AR')}
                   </span>
                 </td>
-                <td className="py-4 px-4 text-slate-300">{item.billingCycle}</td>
+                <td className="py-4 px-4 text-zinc-300">{item.billingCycle}</td>
                 <td className="py-4 px-4">{statusBadge(item.status)}</td>
               </tr>
             ))

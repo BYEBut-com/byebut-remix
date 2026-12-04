@@ -17,7 +17,6 @@
 
 import { SPACING } from '@/lib/design-constants';
 import { useRef, useState, useEffect, useMemo } from 'react';
-import { PREMIUM_SHADOWS, getGlowShadow } from '@/lib/design-system-v2';
 import { type Segment } from '@/lib/segments';
 import { useLandingPredictor } from '@/hooks/useLandingPredictor';
 
@@ -75,7 +74,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
     families: {
       title: 'Vista preliminar familiar [DEMO]',
       subtitle: 'Esta sección no refleja actividad real ni dispositivos conectados.',
-      heroText: 'DEMO FAMILIAR',
+      heroText: 'Demo familiar',
       heroDescription:
         'La interfaz es ilustrativa; no muestra mediciones, resultados ni controles activos.',
       metrics: [
@@ -96,7 +95,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
     schools: {
       title: 'Seguridad para Estudiantes',
       subtitle: 'Protección diseñada específicamente para entornos educativos.',
-      heroText: 'DATOS EN TU ESCUELA',
+      heroText: 'Datos en tu escuela',
       heroDescription: 'Información estudiantil siempre bajo control de la institución.',
       metrics: [
         {
@@ -116,7 +115,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
     enterprise: {
       title: 'Seguridad Corporativa',
       subtitle: 'Protección de nivel empresarial con garantías reales.',
-      heroText: 'SEGURIDAD EMPRESARIAL',
+      heroText: 'Seguridad empresarial',
       heroDescription:
         'Cifrado en tránsito y en reposo, control de acceso y despliegue on-premises disponible para máxima soberanía.',
       metrics: [
@@ -137,7 +136,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
     healthcare: {
       title: 'Protección de Datos Médicos',
       subtitle: 'Seguridad diseñada para entornos de salud sensibles.',
-      heroText: 'DATOS SEGUROS',
+      heroText: 'Datos seguros',
       heroDescription: 'Protección de información sensible de pacientes.',
       metrics: [
         {
@@ -157,7 +156,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
     government: {
       title: 'Seguridad Gubernamental',
       subtitle: 'Protección de nivel gubernamental con soberanía de datos.',
-      heroText: 'SOBERANÍA DE DATOS',
+      heroText: 'Soberanía de datos',
       heroDescription: 'Despliegue on-premises disponible para residencia de datos soberana.',
       metrics: [
         {
@@ -177,7 +176,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
     casino: {
       title: 'Eficiencia Energética Casino',
       subtitle: 'Gestión inteligente de displays con pago según energía medida.',
-      heroText: 'ECO-DIMMING',
+      heroText: 'Eco-dimming',
       heroDescription: 'Ajuste automático de brillo y métricas energéticas por display y zona.',
       metrics: [
         {
@@ -197,7 +196,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
     retail: {
       title: 'Bienestar Retail',
       subtitle: 'Señales de bienestar y carga laboral para equipos de tienda.',
-      heroText: 'BIENESTAR EQUIPO',
+      heroText: 'Bienestar del equipo',
       heroDescription: 'Métricas de fatiga y productividad por empleado y por tienda.',
       metrics: [
         {
@@ -217,7 +216,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
     office: {
       title: 'Productividad Office',
       subtitle: 'Prevención de burnout y optimización de productividad.',
-      heroText: 'MODO ENFOQUE',
+      heroText: 'Modo enfoque',
       heroDescription: 'Bloqueo de distracciones y señales de sobrecarga para equipos.',
       metrics: [
         {
@@ -238,9 +237,6 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
 
   const config = segment ? segmentConfig[segment] : segmentConfig.families;
   if (!config) return null;
-  const primaryColor = useMemo(() => {
-    return '#10B981';
-  }, [segment]);
 
   // Dynamic metrics from landing predictor
   const dynamicMetrics = useMemo(() => {
@@ -256,109 +252,64 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
   }, [landingMetrics]);
 
   return (
-    <section ref={sectionRef} className={`${SPACING.section} bg-[#070A12]`}>
+    <section
+      ref={sectionRef}
+      className={`${SPACING.section} bg-transparent text-zinc-100 border-t border-zinc-800/60`}
+    >
       <div className={SPACING.container}>
         <div className="text-center mb-12">
-          <h2
-            className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-4"
-            style={{ letterSpacing: '-0.02em' }}
-          >
+          <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-zinc-50 tracking-tight mb-4">
             {config.title}
           </h2>
-          <p
-            className="text-base sm:text-lg text-slate-400 max-w-2xl mx-auto"
-            style={{ lineHeight: '1.6' }}
-          >
+          <p className="text-base sm:text-lg text-zinc-400 max-w-2xl mx-auto leading-relaxed">
             {config.subtitle}
           </p>
         </div>
 
         {/* Hero capability - EN VEZ DE ESTADÍSTICA INVENTADA */}
         <div className="max-w-4xl mx-auto mb-12">
-          <div
-            className="bg-[#0D1220]/80 border-white/10 rounded-3xl p-8 sm:p-12 border-white/10 backdrop-blur-xl text-center transition-all duration-300 hover:scale-[1.01]"
-            style={{
-              borderColor: `${primaryColor}30`,
-              boxShadow: PREMIUM_SHADOWS.elevated,
-            }}
-          >
+          <div className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-8 sm:p-12 text-center transition-colors hover:border-zinc-700">
             <div className="mb-4">
-              <span
-                className="text-5xl sm:text-6xl font-bold text-white tabular-nums"
-                style={{
-                  color: primaryColor,
-                  fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
-                  letterSpacing: '-0.03em',
-                }}
-              >
+              <span className="font-display text-5xl sm:text-6xl font-bold text-emerald-400 tabular-nums tracking-tight">
                 {config.heroText}
               </span>
             </div>
-            <h3
-              className="text-xl sm:text-2xl font-semibold text-white mb-2"
-              style={{ fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" }}
-            >
+            <h3 className="font-display text-xl sm:text-2xl font-semibold text-zinc-100 mb-2">
               {segment === 'families'
                 ? 'Alcance de la demostración'
-                : 'Capacidad Técnica Verificada'}
+                : 'Capacidad técnica verificada'}
             </h3>
-            <p
-              className="text-sm sm:text-base text-slate-400 max-w-lg mx-auto"
-              style={{
-                lineHeight: '1.7',
-                fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-              }}
-            >
+            <p className="text-sm sm:text-base text-zinc-400 max-w-lg mx-auto leading-relaxed">
               {config.heroDescription}
             </p>
           </div>
         </div>
 
         {/* Metrics grid - CARACTERÍSTICAS VERIFICABLES, NO NÚMEROS INVENTADOS */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 mb-12">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-12">
           {config.metrics.map((metric: { text: string; description: string }, idx: number) => (
             <div
               key={idx}
-              className="bg-[#0D1220]/80 border-white/10 rounded-2xl p-6 border-white/10 backdrop-blur-xl text-center transition-all duration-300 hover:-translate-y-1 hover:scale-[1.02]"
-              style={{
-                borderColor: `${primaryColor}20`,
-                boxShadow: PREMIUM_SHADOWS.base,
-              }}
+              className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-6 text-center transition-colors hover:border-zinc-700"
             >
-              <div
-                className="text-lg font-bold text-white mb-1"
-                style={{
-                  fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
-                }}
-              >
+              <div className="font-display text-lg font-bold text-zinc-100 mb-1">
                 {metric.text}
               </div>
-              <p
-                className="text-sm text-slate-400"
-                style={{
-                  fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-                  lineHeight: 1.6,
-                }}
-              >
-                {metric.description}
-              </p>
+              <p className="text-sm text-zinc-400 leading-relaxed">{metric.description}</p>
             </div>
           ))}
         </div>
 
         {/* Trust signals específicos por segmento */}
-        <div className="text-center pt-8 border-t border-white/10">
-          <p
-            className="text-sm text-slate-400 mb-4"
-            style={{ fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}
-          >
+        <div className="text-center pt-8 border-t border-zinc-800/60">
+          <p className="text-sm text-zinc-400 mb-4">
             {segment === 'families'
               ? 'La privacidad y el almacenamiento dependen del modo configurado en tu cuenta.'
               : segment === 'enterprise' || segment === 'government'
                 ? 'Controles de seguridad y privacidad configurables'
                 : 'Protegido por estándares de seguridad y privacidad'}
           </p>
-          <div className="flex justify-center gap-4 flex-wrap">
+          <div className="flex justify-center gap-3 flex-wrap">
             {(segment === 'families'
               ? ['[DEMO] Vista previa', 'Sin datos reales', 'Acceso beta pendiente']
               : [
@@ -373,13 +324,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
             ).map((signal) => (
               <span
                 key={signal}
-                className="text-xs text-slate-400 px-4 py-2 rounded-full transition-all duration-300 hover:scale-105"
-                style={{
-                  backgroundColor: `${primaryColor}10`,
-                  borderColor: `${primaryColor}30`,
-                  border: '1px solid',
-                  fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-                }}
+                className="text-xs text-emerald-300 px-4 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/30"
               >
                 {signal}
               </span>
@@ -390,39 +335,35 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
         {/* Dynamic metrics from landing predictor */}
         {dynamicMetrics && (
           <div
-            className={`mt-8 rounded-2xl border border-white/10 bg-[#0D1220]/80 p-6 backdrop-blur-xl transition-all duration-700 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
-            style={{
-              borderColor: `${primaryColor}20`,
-              boxShadow: PREMIUM_SHADOWS.base,
-            }}
+            className={`mt-8 rounded-xl border border-zinc-800 bg-zinc-900/50 p-6 transition-[opacity,transform] duration-300 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
           >
-            <h4 className="text-sm font-semibold text-white mb-4">
-              Métricas de Landing en Tiempo Real
+            <h4 className="font-display text-sm font-semibold text-zinc-100 mb-4">
+              Métricas de landing en tiempo real
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div className="text-center">
-                <div className="text-2xl font-bold tabular-nums" style={{ color: primaryColor }}>
+                <div className="font-display text-2xl font-bold text-emerald-400 tabular-nums">
                   {dynamicMetrics.totalVisitors}
                 </div>
-                <div className="text-xs text-slate-500">Visitantes totales</div>
+                <div className="text-xs text-zinc-500">Visitantes totales</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold tabular-nums" style={{ color: primaryColor }}>
+                <div className="font-display text-2xl font-bold text-emerald-400 tabular-nums">
                   {dynamicMetrics.avgScrollDepth}
                 </div>
-                <div className="text-xs text-slate-500">Scroll promedio</div>
+                <div className="text-xs text-zinc-500">Scroll promedio</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold tabular-nums" style={{ color: primaryColor }}>
+                <div className="font-display text-2xl font-bold text-emerald-400 tabular-nums">
                   {dynamicMetrics.avgTimeOnPage}
                 </div>
-                <div className="text-xs text-slate-500">Tiempo en página</div>
+                <div className="text-xs text-zinc-500">Tiempo en página</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold tabular-nums" style={{ color: primaryColor }}>
+                <div className="font-display text-2xl font-bold text-emerald-400 tabular-nums">
                   {dynamicMetrics.topSection}
                 </div>
-                <div className="text-xs text-slate-500">Sección top</div>
+                <div className="text-xs text-zinc-500">Sección top</div>
               </div>
             </div>
           </div>

@@ -5,8 +5,6 @@ import dynamic from 'next/dynamic';
 import { UnfoldingHeader } from '@/components/interactive/UnfoldingHeader';
 import { ScrollReveal } from '@/components/interactive/ScrollReveal';
 import { HeroInnovation } from '@/components/sections/HeroInnovation';
-import { HeroQuantumCanvas } from '@/components/sections/HeroQuantumCanvas';
-import { useLandingPredictor } from '@/hooks/useLandingPredictor';
 import { useBehaviorTracking } from '@/hooks/useBehaviorTracking';
 import { useLandingAnalytics } from '@/hooks/useLandingAnalytics';
 import { useLandingContent } from '@/hooks/useLandingContent';
@@ -31,6 +29,9 @@ const PricingReal = dynamic(() =>
 );
 const LandingFAQ = dynamic(() =>
   import('@/components/sections/LandingFAQ').then((m) => m.LandingFAQ)
+);
+const HowItWorks = dynamic(() =>
+  import('@/components/sections/HowItWorks').then((m) => m.HowItWorks)
 );
 const FooterPremium = dynamic(() =>
   import('@/components/sections/FooterPremium').then((m) => m.FooterPremium)
@@ -99,25 +100,20 @@ function SegmentSelector({
   return (
     <section
       id="segmentos"
-      className="relative py-14 sm:py-20 bg-transparent border-t border-b border-white/5 overflow-hidden"
+      className="relative py-14 sm:py-20 bg-transparent border-t border-b border-zinc-800/60 overflow-hidden"
     >
-      {/* Misma firma visual del hero: aura esmeralda + grid sutil, sin el
-          salto a gris pizarra que rompía la continuidad. */}
-      <div className="absolute inset-0 bg-grid-pattern opacity-[0.15] pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] bg-emerald-500/[0.07] blur-[140px] pointer-events-none rounded-full" />
-
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6 md:px-8 z-10">
         <div className="text-center mb-10">
-          <span className="inline-block px-4 py-1.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+          <p className="text-xs font-medium text-emerald-400 tracking-wide mb-2">
             Elegí Tu Experiencia
-          </span>
+          </p>
           <h2
             id="segment-heading"
-            className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-3"
+            className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-zinc-100 tracking-tight mb-3"
           >
             Tu Espacio, Tu Decisión
           </h2>
-          <p className="text-base sm:text-lg text-slate-400 max-w-xl mx-auto font-normal">
+          <p className="text-base sm:text-lg text-zinc-400 max-w-xl mx-auto font-normal">
             Un camino para cada contexto. Tocá el que suene tuyo.
           </p>
         </div>
@@ -133,10 +129,10 @@ function SegmentSelector({
                   setActiveGroup(group.id);
                   segmentRefs.current = [];
                 }}
-                className={`rounded-full border px-4 py-1.5 text-xs font-semibold uppercase tracking-wider transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
                   activeGroup === group.id
-                    ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,0.2)]'
-                    : 'border-white/10 bg-white/[0.02] text-slate-400 hover:bg-white/[0.06] hover:text-slate-200'
+                    ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-300'
+                    : 'border-zinc-700 bg-transparent text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200'
                 }`}
               >
                 {group.label}
@@ -164,10 +160,10 @@ function SegmentSelector({
                   aria-checked={isSelected}
                   aria-label={segment.description}
                   tabIndex={isSelected || (!selectedInGroup && idx === 0) ? 0 : -1}
-                  className={`group relative p-5 rounded-2xl border text-left transition-all duration-300 backdrop-blur-xl focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none hover:-translate-y-0.5 w-full sm:w-[calc(50%-8px)] lg:w-[calc(33.333%-11px)] xl:w-[calc(25%-12px)] ${
+                  className={`group relative p-5 rounded-xl border text-left transition-all duration-300 focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none hover:-translate-y-0.5 w-full sm:w-[calc(50%-8px)] lg:w-[calc(33.333%-11px)] xl:w-[calc(25%-12px)] ${
                     isSelected
-                      ? 'border-emerald-400/70 bg-emerald-500/[0.08] shadow-[0_0_35px_rgba(16,185,129,0.18)]'
-                      : 'border-white/[0.07] bg-white/[0.02] hover:border-emerald-400/30 hover:bg-white/[0.05]'
+                      ? 'border-emerald-500/60 bg-emerald-500/[0.07]'
+                      : 'border-zinc-800 bg-zinc-900/40 hover:border-zinc-700 hover:bg-zinc-900/70'
                   }`}
                 >
                   {/* Línea de energía lateral al hover/selección — microinteracción
@@ -175,31 +171,29 @@ function SegmentSelector({
                   <span
                     aria-hidden="true"
                     className={`absolute left-0 top-4 bottom-4 w-[2px] rounded-full transition-all duration-300 ${
-                      isSelected
-                        ? 'bg-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.8)]'
-                        : 'bg-emerald-400/0 group-hover:bg-emerald-400/40'
+                      isSelected ? 'bg-emerald-400' : 'bg-transparent group-hover:bg-emerald-400/40'
                     }`}
                   />
 
                   <div className="flex items-center justify-between mb-3 pl-2">
-                    <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.18em] text-emerald-400/80">
+                    <span className="font-mono text-[11px] font-medium text-emerald-400/80">
                       {SEGMENT_METADATA[segment.id].label}
                     </span>
                     {isSelected && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-400/30">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold text-emerald-950 bg-emerald-400">
                         Activo
                       </span>
                     )}
                   </div>
 
-                  <h3 className="text-base font-bold text-white mb-1.5 pl-2 tracking-tight group-hover:text-emerald-200 transition-colors">
+                  <h3 className="font-display text-base font-bold text-zinc-100 mb-1.5 pl-2 tracking-tight group-hover:text-emerald-300 transition-colors">
                     {segment.label}
                   </h3>
-                  <p className="text-xs leading-relaxed text-slate-400 group-hover:text-slate-300 transition-colors pl-2">
+                  <p className="text-xs leading-relaxed text-zinc-400 group-hover:text-zinc-300 transition-colors pl-2">
                     {segment.description}
                   </p>
 
-                  <div className="mt-4 pl-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400/90 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all">
+                  <div className="mt-4 pl-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all">
                     <span>Explorar</span>
                     <span aria-hidden="true">→</span>
                   </div>
@@ -215,23 +209,13 @@ function SegmentSelector({
 
 export default function LandingPageClient() {
   const [selectedSegment, setSelectedSegment] = useState<LandingSegment | null>(null);
-  const {
-    recommendations: landingRecommendations,
-    recommendationBasis,
-    fetchForSegment,
-    usingFallback: predictorFallback,
-    isLoading: predictorLoading,
-  } = useLandingPredictor();
 
-  // Telemetría real: comportamiento + content store + recomendaciones
-  // data-driven. Todo fire-and-forget — la landing funciona igual si el
-  // backend está caído (fallbacks locales en cada hook).
+  // Telemetría real: comportamiento + content store. Todo fire-and-forget
+  // — la landing funciona igual si el backend está caído.
   const {
     trackBehavior,
     trackSectionView,
     trackClick,
-    recommendations: publicRecommendations,
-    fetchRecommendations: fetchPublicRecommendations,
   } = useLandingAnalytics(selectedSegment);
   const { get: getLandingSection } = useLandingContent(selectedSegment);
 
@@ -265,18 +249,6 @@ export default function LandingPageClient() {
     return () => observer.disconnect();
   }, [trackSectionView]);
 
-  // Recomendaciones data-driven por engagement real (complementa al
-  // predictor Rust basado en reglas; gana la fuente con datos reales).
-  useEffect(() => {
-    void fetchPublicRecommendations(selectedSegment);
-  }, [fetchPublicRecommendations, selectedSegment]);
-
-  const topPublicRec = publicRecommendations[0] || null;
-  const heroSuggestion = topPublicRec
-    ? `${topPublicRec.section}: ${topPublicRec.views} vistas, ${topPublicRec.clicks} clicks observados`
-    : landingRecommendations[0]?.action;
-  const heroBasis = topPublicRec ? 'real_engagement_data' : recommendationBasis;
-
   // Memoized segment selection handler
   const handleSegmentSelect = useCallback(
     (segment: LandingSegment) => {
@@ -292,23 +264,15 @@ export default function LandingPageClient() {
   // and pre-paint flashes never expose the global white background.
   useEffect(() => {
     const previous = document.body.style.backgroundColor;
-    document.body.style.backgroundColor = '#070A12';
+    document.body.style.backgroundColor = '#09090b';
     return () => {
       document.body.style.backgroundColor = previous;
     };
   }, []);
 
-  // Query the landing predictor with the active audience instead of a generic code-analysis context.
-  useEffect(() => {
-    void fetchForSegment(selectedSegment);
-  }, [fetchForSegment, selectedSegment]);
 
   return (
-    <main className="public-page antialiased relative bg-[#070A12] min-h-screen">
-      {/* Fondo de red neuronal detrás de todo el contenido (absolute, no fixed) */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <HeroQuantumCanvas segment={selectedSegment} />
-      </div>
+    <main className="public-page antialiased relative bg-[#09090b] min-h-screen text-zinc-100">
 
       {/* Structured Data for SEO — Organization/WebSite los emite el layout
           raíz (una sola vez, global). Acá solo los schemas propios de la
@@ -324,10 +288,6 @@ export default function LandingPageClient() {
         <ScrollReveal>
           <HeroInnovation
             segment={selectedSegment}
-            predictorSuggestion={heroSuggestion}
-            predictorBasis={heroBasis}
-            predictorLoading={predictorLoading}
-            predictorFallback={topPublicRec ? false : predictorFallback}
             content={getLandingSection('hero')}
           />
         </ScrollReveal>
@@ -339,6 +299,9 @@ export default function LandingPageClient() {
         </ScrollReveal>
         <ScrollReveal>
           <BenefitsPremium segment={selectedSegment} content={getLandingSection('benefits')} />
+        </ScrollReveal>
+        <ScrollReveal>
+          <HowItWorks />
         </ScrollReveal>
         <ScrollReveal>
           <PricingReal segment={selectedSegment} />

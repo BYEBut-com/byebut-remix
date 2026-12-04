@@ -18,30 +18,30 @@ interface VerticalPricingCardsProps {
 
 export default function VerticalPricingCards({
   tiers,
-  gradient = 'from-indigo-600 to-purple-600',
+  gradient = 'from-indigo-600 to-emerald-500',
 }: VerticalPricingCardsProps) {
   return (
-    <section className="bg-gray-50 py-16">
+    <section className="bg-zinc-950 py-16">
       <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-gray-900 mb-4">Precios por Tamaño</h2>
-          <p className="text-xl text-gray-600">Planes diseñados para cada etapa de crecimiento</p>
+          <h2 className="text-3xl font-bold text-zinc-100 mb-4">Precios por Tamaño</h2>
+          <p className="text-xl text-zinc-400">Planes diseñados para cada etapa de crecimiento</p>
         </div>
 
         <div className="grid md:grid-cols-3 gap-8">
           {tiers.map((tier, index) => (
             <div
               key={index}
-              className={`bg-white rounded-2xl shadow-lg p-8 ${
+              className={`bg-zinc-900 rounded-2xl shadow-lg p-8 ${
                 tier.popular ? 'border-2 border-indigo-500' : ''
               }`}
             >
-              {tier.popular && <div className="text-slate-900 font-semibold mb-2">Más Popular</div>}
-              <h3 className="text-2xl font-bold text-gray-900 mb-2">{tier.name}</h3>
-              <p className="text-gray-600 mb-4">{tier.description}</p>
-              <div className="text-4xl font-bold text-slate-900 mb-4">
+              {tier.popular && <div className="text-zinc-100 font-semibold mb-2">Más Popular</div>}
+              <h3 className="text-2xl font-bold text-zinc-100 mb-2">{tier.name}</h3>
+              <p className="text-zinc-400 mb-4">{tier.description}</p>
+              <div className="text-4xl font-bold text-zinc-100 mb-4">
                 {tier.price}
-                {tier.period && <span className="text-lg text-gray-500">{tier.period}</span>}
+                {tier.period && <span className="text-lg text-zinc-400">{tier.period}</span>}
               </div>
               <ul className="space-y-3 mb-6">
                 {tier.features.map((feature, idx) => (
@@ -65,9 +65,9 @@ export default function VerticalPricingCards({
               </ul>
               <Link
                 href={tier.ctaLink || '/contact'}
-                className={`block text-center bg-gradient-to-r ${gradient} text-white py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity`}
+                className={`block text-center bg-zinc-900 ${gradient} text-white py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity`}
               >
-                {tier.ctaText || 'Get Started'}
+                {tier.ctaText || 'Empezar gratis'}
               </Link>
             </div>
           ))}

@@ -540,7 +540,7 @@ export default function SmartTVAmbientPage() {
 
   const connectionBadge = () => {
     const map: Record<ConnectionStatus, { label: string; cls: string }> = {
-      connecting: { label: 'Conectando…', cls: 'bg-slate-800 text-slate-400 border-slate-700' },
+      connecting: { label: 'Conectando…', cls: 'bg-zinc-800 text-zinc-400 border-zinc-700' },
       online: {
         label: 'En línea',
         cls: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/40',
@@ -579,21 +579,21 @@ export default function SmartTVAmbientPage() {
 
   return (
     <div
-      className={`min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between p-8 md:p-14 overflow-hidden select-none font-sans transition-all duration-700 ${
+      className={`min-h-screen bg-zinc-950 text-zinc-100 flex flex-col justify-between p-8 md:p-14 overflow-hidden select-none font-sans transition-all duration-700 ${
         isEcoDimmed && !isPoweredOff ? 'brightness-50 saturate-75' : 'brightness-100'
       } ${isPoweredOff ? 'bg-black' : ''}`}
     >
       {/* Standby total: power_off remoto. Pantalla negra honesta. */}
       {isPoweredOff ? (
         <div className="my-auto flex flex-col items-center gap-6 text-center">
-          <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 text-slate-500">
+          <div className="p-6 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-500">
             <Power className="w-16 h-16" />
           </div>
           <div>
-            <h2 className="text-3xl font-black text-slate-300 tracking-wide">
+            <h2 className="text-3xl font-bold text-zinc-300 tracking-wide">
               ByeBut TV — standby
             </h2>
-            <p className="text-sm text-slate-500 mt-2 max-w-md">
+            <p className="text-sm text-zinc-500 mt-2 max-w-md">
               Apagado remoto recibido del panel. La sesión sigue reportándose como standby para
               acreditar el ahorro de energía.
             </p>
@@ -603,7 +603,7 @@ export default function SmartTVAmbientPage() {
               setIsPoweredOff(false);
               showToast('Pantalla reactivada localmente');
             }}
-            className="px-6 py-3 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm hover:bg-emerald-400 transition cursor-pointer"
+            className="px-6 py-3 rounded-2xl bg-emerald-500 text-zinc-950 font-bold text-sm hover:bg-emerald-400 transition cursor-pointer"
           >
             Reactivar pantalla
           </button>
@@ -611,28 +611,28 @@ export default function SmartTVAmbientPage() {
       ) : (
         <>
           {/* Top Header Bar for TV */}
-          <header className="flex items-center justify-between border-b border-slate-800/80 pb-6">
+          <header className="flex items-center justify-between border-b border-zinc-800/80 pb-6">
             <div className="flex items-center gap-4">
               <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
                 <Tv className="w-10 h-10" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-3xl md:text-4xl font-black tracking-tight bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
+                  <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-emerald-400">
                     ByeBut TV Engine
                   </h1>
                   {isEcoDimmed && (
-                    <span className="px-3 py-1 rounded-full bg-emerald-500 text-slate-950 text-xs font-black animate-pulse flex items-center gap-1">
+                    <span className="px-3 py-1 rounded-full bg-emerald-500 text-zinc-950 text-xs font-bold animate-pulse flex items-center gap-1">
                       <Leaf className="w-3.5 h-3.5" /> ECO-DIMMING 50% ACTIVO (-105W)
                     </span>
                   )}
                   {isLocked && (
-                    <span className="px-3 py-1 rounded-full bg-amber-500 text-slate-950 text-xs font-black flex items-center gap-1">
+                    <span className="px-3 py-1 rounded-full bg-emerald-500 text-zinc-950 text-xs font-bold flex items-center gap-1">
                       <Lock className="w-3.5 h-3.5" /> LOCKDOWN
                     </span>
                   )}
                 </div>
-                <p className="text-sm md:text-base text-slate-400 flex items-center gap-2">
+                <p className="text-sm md:text-base text-zinc-400 flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-400" /> Protocolo Universal BEDS-2026
                   • Eficiencia por Inactividad
                 </p>
@@ -644,7 +644,7 @@ export default function SmartTVAmbientPage() {
               {connectionBadge()}
 
               {/* Environment Mode Switcher */}
-              <div className="bg-slate-900 border border-slate-800 p-1 rounded-2xl flex gap-1 text-xs">
+              <div className="bg-zinc-900 border border-zinc-800 p-1 rounded-2xl flex gap-1 text-xs">
                 <button
                   onClick={() => {
                     setCommercialMode('casino');
@@ -653,8 +653,8 @@ export default function SmartTVAmbientPage() {
                   }}
                   className={`px-3 py-2 rounded-xl font-bold transition cursor-pointer flex items-center gap-1.5 ${
                     commercialMode === 'casino'
-                      ? 'bg-amber-500 text-slate-950 shadow-md'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-emerald-500 text-zinc-950 shadow-md'
+                      : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
                   🏢 Flotas Comerciales / Displays
@@ -666,8 +666,8 @@ export default function SmartTVAmbientPage() {
                   }}
                   className={`px-3 py-2 rounded-xl font-bold transition cursor-pointer flex items-center gap-1.5 ${
                     commercialMode === 'residential'
-                      ? 'bg-emerald-500 text-slate-950 shadow-md'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-emerald-500 text-zinc-950 shadow-md'
+                      : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
                   🏠 Modo Hogar
@@ -675,15 +675,15 @@ export default function SmartTVAmbientPage() {
               </div>
 
               {(pairingCode || tvId) && (
-                <div className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-2xl bg-slate-900 border border-emerald-500/30 text-xs font-mono">
+                <div className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-2xl bg-zinc-900 border border-emerald-500/30 text-xs font-mono">
                   <Radio className="w-4 h-4 text-emerald-400 animate-pulse" />
-                  <span className="text-slate-400">ID:</span>
-                  <span className="text-emerald-300 font-black text-sm">{pairingCode || tvId}</span>
+                  <span className="text-zinc-400">ID:</span>
+                  <span className="text-emerald-300 font-bold text-sm">{pairingCode || tvId}</span>
                   {pairingCode && (
                     <button
                       onClick={copyPairingCode}
                       title="Copiar código de emparejamiento"
-                      className="ml-1 p-1 rounded-lg text-slate-400 hover:text-emerald-300 hover:bg-slate-800 transition cursor-pointer"
+                      className="ml-1 p-1 rounded-lg text-zinc-400 hover:text-emerald-300 hover:bg-zinc-800 transition cursor-pointer"
                     >
                       {copiedCode ? (
                         <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -697,7 +697,7 @@ export default function SmartTVAmbientPage() {
 
               {/* Big TV Clock */}
               <div className="text-right">
-                <div className="text-4xl md:text-5xl font-black tracking-wider font-mono text-slate-100">
+                <div className="text-4xl md:text-5xl font-bold tracking-wider font-mono text-zinc-100">
                   {time || '12:00'}
                 </div>
                 <div className="text-xs md:text-sm text-emerald-400 font-medium flex items-center justify-end gap-1.5 mt-1">
@@ -714,31 +714,31 @@ export default function SmartTVAmbientPage() {
             <div className="my-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center max-w-7xl mx-auto w-full">
               {/* Left Hero Card */}
               <div className="lg:col-span-7 flex flex-col items-center">
-                <div className="w-full max-w-lg h-84 md:h-96 rounded-3xl relative overflow-hidden border-2 border-amber-500/40 bg-slate-950 shadow-2xl group flex flex-col justify-between p-6">
+                <div className="w-full max-w-lg h-84 md:h-96 rounded-xl relative overflow-hidden border-2 border-emerald-500/40 bg-zinc-950 group flex flex-col justify-between p-6">
                   <div className="flex items-center justify-between">
-                    <span className="px-3 py-1 rounded-xl bg-amber-500/20 border border-amber-500/50 text-amber-300 text-xs font-mono font-bold">
+                    <span className="px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-500/50 text-amber-300 text-xs font-mono font-bold">
                       ESTÁNDAR CASINO BEDS-2026
                     </span>
-                    <span className="text-xs font-mono text-slate-400 flex items-center gap-1.5">
-                      <Clock className="w-4 h-4 text-amber-400" /> Inactividad: {idleSeconds}s{' '}
+                    <span className="text-xs font-mono text-zinc-400 flex items-center gap-1.5">
+                      <Clock className="w-4 h-4 text-emerald-400" /> Inactividad: {idleSeconds}s{' '}
                       {isEcoDimmed ? '(Atenuado)' : '(Activo)'}
                     </span>
                   </div>
 
                   <div className="my-auto text-center">
-                    <h3 className="text-3xl md:text-4xl font-black text-slate-100 mb-2">
+                    <h3 className="text-3xl md:text-4xl font-bold text-zinc-100 mb-2">
                       {isEcoDimmed ? '🍃 Eco-Dimming 50% Activo' : '✨ Pantalla en Alta Definición'}
                     </h3>
-                    <p className="text-slate-300 text-sm md:text-base max-w-md mx-auto">
+                    <p className="text-zinc-300 text-sm md:text-base max-w-md mx-auto">
                       {isEcoDimmed
                         ? 'Atenuación inteligente por inactividad. Presiona cualquier tecla o toca la pantalla para reactivar el 100% de brillo al instante.'
                         : 'Brillo activo (800 nits). Si no hay interacción en 10s, se optimiza el consumo ahorrando 105 Watts/hora automáticamente.'}
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between text-xs">
+                  <div className="p-4 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-between text-xs">
                     <div>
-                      <span className="text-slate-400 block mb-0.5">
+                      <span className="text-zinc-400 block mb-0.5">
                         Potencia Reducida (diseño)
                       </span>
                       <span className="text-emerald-400 font-bold font-mono">
@@ -746,17 +746,17 @@ export default function SmartTVAmbientPage() {
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block mb-0.5">Reactivación</span>
-                      <span className="text-slate-200 font-bold">&lt; 0.2 segundos</span>
+                      <span className="text-zinc-400 block mb-0.5">Reactivación</span>
+                      <span className="text-zinc-200 font-bold">&lt; 0.2 segundos</span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block mb-0.5">Marco de reporte ESG</span>
-                      <span className="text-amber-400 font-bold font-mono">
+                      <span className="text-zinc-400 block mb-0.5">Marco de reporte ESG</span>
+                      <span className="text-emerald-400 font-bold font-mono">
                         Scope 2 / ISO 14064
                       </span>
                     </div>
                   </div>
-                  <p className="text-[10px] text-slate-500 mt-2 text-center">
+                  <p className="text-[10px] text-zinc-500 mt-2 text-center">
                     Valores de especificación del protocolo BEDS-2026 — estimación de ingeniería, no
                     medición en campo.
                   </p>
@@ -765,13 +765,13 @@ export default function SmartTVAmbientPage() {
 
               {/* Right Metrics Cards (Monetization & Savings) */}
               <div className="lg:col-span-5 space-y-4">
-                <div className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-300 text-[11px] font-bold text-center">
+                <div className="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-amber-300 text-[11px] font-bold text-center">
                   ⚠ ESCENARIO ILUSTRATIVO — valores estimados por el modelo comercial, no telemetría
                   medida
                 </div>
 
-                <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 shadow-xl backdrop-blur-xl">
-                  <div className="flex items-center justify-between text-slate-400 text-sm font-semibold mb-2">
+                <div className="p-6 rounded-xl bg-zinc-900/80 border border-zinc-800">
+                  <div className="flex items-center justify-between text-zinc-400 text-sm font-semibold mb-2">
                     <span>
                       AHORRO ESTIMADO EN FLOTA (
                       {roiScenario ? roiScenario.screenCount.toLocaleString('es-ES') : '—'}{' '}
@@ -779,52 +779,52 @@ export default function SmartTVAmbientPage() {
                     </span>
                     <DollarSign className="w-5 h-5 text-emerald-400" />
                   </div>
-                  <div className="text-4xl md:text-5xl font-black text-emerald-400 font-mono">
+                  <div className="text-4xl md:text-5xl font-bold text-emerald-400 font-mono">
                     {roiData
                       ? `$${Math.round(roiData.totalCustomerAnnualBenefitUSD).toLocaleString('es-ES')}`
                       : '—'}{' '}
                     <span className="text-xl text-emerald-300">USD/año</span>
                   </div>
-                  <p className="text-xs text-slate-400 mt-2">
+                  <p className="text-xs text-zinc-400 mt-2">
                     {roiData
                       ? `$${Math.round(roiData.annualCustomerElectricitySavingsUSD).toLocaleString('es-ES')} de ahorro de luz + $${Math.round(roiData.annualHardwareLifespanSavingsUSD).toLocaleString('es-ES')} por extensión de vida útil de paneles (supuesto del modelo)`
                       : 'Cargando escenario del modelo comercial…'}
                   </p>
                 </div>
 
-                <div className="p-6 rounded-3xl bg-slate-900/80 border border-amber-500/30 shadow-xl backdrop-blur-xl bg-gradient-to-br from-amber-950/20 to-slate-900">
+                <div className="p-6 rounded-xl bg-zinc-900/80 border border-emerald-500/30 bg-zinc-900 from-amber-950/20 to-zinc-900">
                   <div className="flex items-center justify-between text-amber-300 text-sm font-semibold mb-2">
                     <span>
                       FACTURACIÓN BYEBUT ENTERPRISE
                       {roiScenario ? ` ($${roiScenario.pricePerScreenMonthlyUSD}/PANTALLA)` : ''}
                     </span>
-                    <Coins className="w-5 h-5 text-amber-400" />
+                    <Coins className="w-5 h-5 text-emerald-400" />
                   </div>
-                  <div className="text-4xl md:text-5xl font-black text-amber-400 font-mono">
+                  <div className="text-4xl md:text-5xl font-bold text-emerald-400 font-mono">
                     {roiData
                       ? `+$${Math.round(roiData.byebutAnnualRevenueUSD).toLocaleString('es-ES')}`
                       : '—'}{' '}
                     <span className="text-xl text-amber-300">USD/año</span>
                   </div>
-                  <p className="text-xs text-slate-400 mt-2">
+                  <p className="text-xs text-zinc-400 mt-2">
                     {roiData
                       ? `ROI estimado del cliente: ${roiData.customerROI}% • Modelo SaaS por pantalla (escenario, no contrato)`
                       : 'Cargando escenario del modelo comercial…'}
                   </p>
                 </div>
 
-                <div className="p-6 rounded-3xl bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 shadow-xl flex items-center justify-between">
+                <div className="p-6 rounded-xl bg-zinc-900 from-emerald-950/40 to-zinc-900 border border-emerald-500/30 flex items-center justify-between">
                   <div>
                     <span className="text-xs text-emerald-300 font-bold block mb-1">
                       CO₂ EVITADO (ESCENARIO FLOTA)
                     </span>
-                    <span className="text-2xl font-black text-slate-100">
+                    <span className="text-2xl font-bold text-zinc-100">
                       {roiData ? `${roiData.annualCO2AvoidedTons} Toneladas / año` : '—'}
                     </span>
                   </div>
                   <div className="text-right">
-                    <span className="text-xs text-slate-400 block mb-1">EQUIVALENCIA</span>
-                    <span className="text-xl font-black text-emerald-400">
+                    <span className="text-xs text-zinc-400 block mb-1">EQUIVALENCIA</span>
+                    <span className="text-xl font-bold text-emerald-400">
                       {roiData
                         ? `${roiData.equivalentTreesPlanted.toLocaleString('es-ES')} Árboles`
                         : '—'}
@@ -835,14 +835,14 @@ export default function SmartTVAmbientPage() {
             </div>
           ) : isLocked ? (
             /* RESIDENTIAL LOCKDOWN */
-            <div className="my-auto py-12 px-8 rounded-3xl bg-slate-900/90 border border-emerald-500/40 text-center max-w-3xl mx-auto shadow-2xl backdrop-blur-xl animate-in zoom-in-95 duration-300">
-              <div className="w-20 h-20 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-6">
+            <div className="my-auto py-12 px-8 rounded-xl bg-zinc-900/90 border border-emerald-500/40 text-center max-w-3xl mx-auto animate-in zoom-in-95 duration-300">
+              <div className="w-20 h-20 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-6">
                 <Lock className="w-10 h-10" />
               </div>
-              <h2 className="text-3xl md:text-4xl font-extrabold text-slate-100 mb-3">
+              <h2 className="text-3xl md:text-4xl font-extrabold text-zinc-100 mb-3">
                 Tiempo de Convivencia Familiar
               </h2>
-              <p className="text-slate-300 text-lg md:text-xl max-w-xl mx-auto mb-8">
+              <p className="text-zinc-300 text-lg md:text-xl max-w-xl mx-auto mb-8">
                 La televisión se encuentra en pausa por el horario de cena y descanso
                 {curfewLockedRef.current
                   ? ` (${bedtimeStart}–${bedtimeEnd} hora local)`
@@ -851,8 +851,8 @@ export default function SmartTVAmbientPage() {
                 desconexión!
               </p>
 
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-6 p-6 rounded-2xl bg-slate-950/80 border border-slate-800 max-w-lg mx-auto">
-                <div className="p-3 bg-white rounded-xl shadow-md">
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-6 p-6 rounded-2xl bg-zinc-950/80 border border-zinc-800 max-w-lg mx-auto">
+                <div className="p-3 bg-zinc-900 rounded-xl shadow-md">
                   {qrDataUrl ? (
                     // QR real generado desde el qrPayload de /init
                     // eslint-disable-next-line @next/next/no-img-element
@@ -863,11 +863,11 @@ export default function SmartTVAmbientPage() {
                     />
                   ) : (
                     // Sin payload (device ya paired o backend offline): placeholder honesto
-                    <QrCode className="w-24 h-24 text-slate-950" />
+                    <QrCode className="w-24 h-24 text-zinc-950" />
                   )}
                 </div>
-                <div className="text-left text-sm text-slate-400">
-                  <span className="font-bold text-slate-200 block mb-1">
+                <div className="text-left text-sm text-zinc-400">
+                  <span className="font-bold text-zinc-200 block mb-1">
                     {qrDataUrl ? 'Escanear para desbloquear' : 'Código de emparejamiento'}
                   </span>
                   Código:{' '}
@@ -882,79 +882,79 @@ export default function SmartTVAmbientPage() {
             /* RESIDENTIAL AMBIENT DISPLAY */
             <div className="my-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center max-w-7xl mx-auto w-full">
               <div className="lg:col-span-7 flex flex-col items-center">
-                <div className="w-full max-w-md h-80 md:h-96 rounded-3xl relative overflow-hidden border-2 border-emerald-500/40 bg-gradient-to-br from-slate-900 to-slate-950 shadow-2xl group flex flex-col items-center justify-center gap-4 p-8 text-center">
-                  <div className="p-6 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+                <div className="w-full max-w-md h-80 md:h-96 rounded-xl relative overflow-hidden border-2 border-emerald-500/40 bg-zinc-900 from-zinc-900 to-zinc-950 group flex flex-col items-center justify-center gap-4 p-8 text-center">
+                  <div className="p-6 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
                     <Tv className="w-16 h-16" />
                   </div>
                   <div>
                     <span className="text-xs uppercase tracking-widest text-emerald-400 font-mono font-bold block mb-1">
                       NODO AMBIENT SIN MINERO VINCULADO
                     </span>
-                    <h3 className="text-2xl font-black text-slate-100">
+                    <h3 className="text-2xl font-bold text-zinc-100">
                       Pantalla en modo ambiente
                     </h3>
-                    <p className="text-sm text-slate-400 mt-2 max-w-xs mx-auto">
+                    <p className="text-sm text-zinc-400 mt-2 max-w-xs mx-auto">
                       {isPaired
                         ? 'Televisor emparejado. Las sesiones se reportan como ambient para acreditar el ahorro de energía.'
                         : 'Este televisor no tiene una cuenta emparejada ni un minero asignado. Escanea el código de emparejamiento para vincularlo a tu familia.'}
                     </p>
                   </div>
-                  <div className="px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-500/50 text-slate-400 text-xs font-mono">
+                  <div className="px-3 py-1.5 rounded-xl bg-zinc-900/90 border border-zinc-500/50 text-zinc-400 text-xs font-mono">
                     {isPaired ? 'Emparejada — reportando sesiones' : 'PoD Inactivo'}
                   </div>
                 </div>
               </div>
 
               <div className="lg:col-span-5 space-y-4">
-                <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 shadow-xl backdrop-blur-xl">
-                  <div className="flex items-center justify-between text-slate-400 text-sm font-semibold mb-2">
+                <div className="p-6 rounded-xl bg-zinc-900/80 border border-zinc-800">
+                  <div className="flex items-center justify-between text-zinc-400 text-sm font-semibold mb-2">
                     <span>TIEMPO DE PANTALLA RESTANTE</span>
-                    <Clock className="w-5 h-5 text-amber-400" />
+                    <Clock className="w-5 h-5 text-emerald-400" />
                   </div>
-                  <div className="text-4xl md:text-5xl font-black text-slate-100 font-mono">
-                    <span className="text-3xl text-slate-500">—</span>
+                  <div className="text-4xl md:text-5xl font-bold text-zinc-100 font-mono">
+                    <span className="text-3xl text-zinc-500">—</span>
                   </div>
-                  <p className="text-xs text-slate-400 mt-2">
+                  <p className="text-xs text-zinc-400 mt-2">
                     Sin fuente de datos: el límite diario vive en my-tvs (requiere auth del padre) y
                     no está disponible en esta PWA.
                   </p>
                 </div>
 
-                <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 shadow-xl backdrop-blur-xl">
-                  <div className="flex items-center justify-between text-slate-400 text-sm font-semibold mb-2">
+                <div className="p-6 rounded-xl bg-zinc-900/80 border border-zinc-800">
+                  <div className="flex items-center justify-between text-zinc-400 text-sm font-semibold mb-2">
                     <span>CO₂ EVITADO HOY EN EL SALÓN</span>
                     <Leaf className="w-5 h-5 text-emerald-400" />
                   </div>
-                  <div className="text-4xl md:text-5xl font-black text-emerald-400 font-mono">
+                  <div className="text-4xl md:text-5xl font-bold text-emerald-400 font-mono">
                     {co2SavedToday !== null ? (
                       <>
                         +{co2SavedToday.toFixed(2)}{' '}
                         <span className="text-xl text-emerald-300">kg CO₂</span>
                       </>
                     ) : (
-                      <span className="text-3xl text-slate-500">— sin datos</span>
+                      <span className="text-3xl text-zinc-500">— sin datos</span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-400 mt-2">
+                  <p className="text-xs text-zinc-400 mt-2">
                     {co2SavedToday !== null
                       ? 'Acumulado real de sesiones registradas por este televisor'
                       : 'Se acumulará cuando el televisor reporte sesiones al backend.'}
                   </p>
                 </div>
 
-                <div className="p-6 rounded-3xl bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 shadow-xl flex items-center justify-between opacity-70">
+                <div className="p-6 rounded-xl bg-zinc-900 from-emerald-950/40 to-zinc-900 border border-emerald-500/30 flex items-center justify-between opacity-70">
                   <div>
                     <span className="text-xs text-emerald-300 font-bold block mb-1">
                       YIELD GENERADO HOY
                     </span>
-                    <span className="text-3xl font-black text-slate-500">—</span>
-                    <span className="text-[10px] text-slate-500 block mt-1">
+                    <span className="text-3xl font-bold text-zinc-500">—</span>
+                    <span className="text-[10px] text-zinc-500 block mt-1">
                       Sin minero vinculado
                     </span>
                   </div>
                   <div className="text-right">
-                    <span className="text-xs text-slate-400 block mb-1">RACHA FAMILIAR</span>
-                    <span className="text-2xl font-black text-slate-500">—</span>
+                    <span className="text-xs text-zinc-400 block mb-1">RACHA FAMILIAR</span>
+                    <span className="text-2xl font-bold text-zinc-500">—</span>
                   </div>
                 </div>
               </div>
@@ -962,9 +962,9 @@ export default function SmartTVAmbientPage() {
           )}
 
           {/* TV Footer Bar & Remote Instructions */}
-          <footer className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-800/80 pt-6 text-xs text-slate-400">
+          <footer className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-zinc-800/80 pt-6 text-xs text-zinc-400">
             <div className="flex items-center gap-3">
-              <span className="px-2.5 py-1 rounded-lg bg-slate-800 font-mono text-slate-200">
+              <span className="px-2.5 py-1 rounded-lg bg-zinc-800 font-mono text-zinc-200">
                 Interactúa con el mouse/teclas
               </span>
               <span>
@@ -973,7 +973,7 @@ export default function SmartTVAmbientPage() {
                   : 'Alterna Modo Descanso / Ambient'}
               </span>
             </div>
-            <div className="font-mono text-slate-400">
+            <div className="font-mono text-zinc-400">
               ByeBut Commercial Engine v2.4 • Estándar BEDS-2026
             </div>
           </footer>
@@ -982,7 +982,7 @@ export default function SmartTVAmbientPage() {
 
       {/* Toast de comandos remotos (notify / confirmaciones) */}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-5 py-3 rounded-2xl bg-slate-900 border border-emerald-500/40 shadow-2xl text-sm text-slate-100 animate-in fade-in slide-in-from-bottom-4 duration-300">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-5 py-3 rounded-2xl bg-zinc-900 border border-emerald-500/40 text-sm text-zinc-100 animate-in fade-in slide-in-from-bottom-4 duration-300">
           <Bell className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toast.message}</span>
         </div>

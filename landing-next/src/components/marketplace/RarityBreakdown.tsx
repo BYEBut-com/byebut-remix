@@ -24,20 +24,20 @@ const RARITY_CONFIG: Record<NFTRarity, RarityConfig> = {
   common: {
     label: 'Common',
     badgeClass:
-      'bg-gray-100 text-gray-700 border border-gray-300 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600',
+      'bg-zinc-900 text-gray-700 border border-zinc-700 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600',
     dotClass: 'bg-gray-400',
   },
   rare: {
     label: 'Rare',
     badgeClass:
       'bg-blue-100 text-blue-700 border border-blue-300 dark:bg-blue-900 dark:text-blue-300 dark:border-blue-700',
-    dotClass: 'bg-blue-500',
+    dotClass: 'bg-emerald-500',
   },
   epic: {
     label: 'Epic',
     badgeClass:
       'bg-purple-100 text-purple-700 border border-purple-300 dark:bg-purple-900 dark:text-purple-300 dark:border-purple-700',
-    dotClass: 'bg-purple-500',
+    dotClass: 'bg-emerald-500',
   },
   legendary: {
     label: 'Legendary',

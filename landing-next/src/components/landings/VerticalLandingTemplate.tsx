@@ -109,11 +109,11 @@ export default function VerticalLandingTemplate({
   }, [segment, fetchRecommendations]);
 
   return (
-    <main className="public-page dark">
+    <main className="public-page dark bg-[#09090b]">
       <HeaderSegmentedTheme segment={segment} />
 
       {/* Hero Section */}
-      <section className={`bg-gradient-to-br ${heroGradient} text-white ${SPACING.hero}`}>
+      <section className={`bg-zinc-900 ${heroGradient} text-white ${SPACING.hero}`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center">
             <h1 className="text-5xl font-bold mb-6">{hero.title}</h1>
@@ -121,7 +121,7 @@ export default function VerticalLandingTemplate({
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href={hero.ctaLink}
-                className="bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
+                className="bg-emerald-500 text-zinc-950 px-8 py-4 rounded-lg font-semibold hover:bg-emerald-400 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-emerald-300 transition-colors"
               >
                 {hero.ctaText}
               </Link>
@@ -131,11 +131,11 @@ export default function VerticalLandingTemplate({
       </section>
 
       {/* Problem Section */}
-      <section className={`${SPACING.section} bg-white`}>
+      <section className={`${SPACING.section} bg-zinc-900`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">{problem.title}</h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">{problem.subtitle}</p>
+            <h2 className="text-3xl font-bold text-zinc-100 mb-4">{problem.title}</h2>
+            <p className="text-xl text-zinc-400 max-w-3xl mx-auto">{problem.subtitle}</p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
@@ -150,19 +150,19 @@ export default function VerticalLandingTemplate({
       </section>
 
       {/* Solution Section */}
-      <section className={`${SPACING.section} bg-gray-50`}>
+      <section className={`${SPACING.section} bg-zinc-950`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">{solution.title}</h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">{solution.subtitle}</p>
+            <h2 className="text-3xl font-bold text-zinc-100 mb-4">{solution.title}</h2>
+            <p className="text-xl text-zinc-400 max-w-3xl mx-auto">{solution.subtitle}</p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             {solution.features.map((feature, index) => (
-              <div key={index} className="bg-white rounded-lg p-6 shadow-md">
+              <div key={index} className="bg-zinc-900 rounded-lg p-6 shadow-md">
                 <div className="text-3xl mb-3">{feature.icon}</div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h3>
-                <p className="text-gray-600 text-sm">{feature.description}</p>
+                <h3 className="text-lg font-semibold text-zinc-100 mb-2">{feature.title}</h3>
+                <p className="text-zinc-400 text-sm">{feature.description}</p>
               </div>
             ))}
           </div>
@@ -197,14 +197,14 @@ export default function VerticalLandingTemplate({
 
       {/* CTA Final */}
       {ctaFinal && (
-        <section className={`${SPACING.section} bg-gradient-to-r ${heroGradient} text-white`}>
+        <section className={`${SPACING.section} bg-zinc-900 ${heroGradient} text-white`}>
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <h2 className="text-3xl font-bold mb-4">{ctaFinal.title}</h2>
             <p className="text-xl mb-8">{ctaFinal.subtitle}</p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href={ctaFinal.ctaLink}
-                className="inline-block bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+                className="inline-block bg-emerald-500 text-zinc-950 px-8 py-4 rounded-lg font-semibold hover:bg-emerald-400 transition-colors"
               >
                 {ctaFinal.ctaText}
               </Link>

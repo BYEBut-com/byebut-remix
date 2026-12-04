@@ -96,10 +96,10 @@ export function ApprovalQueuePanel() {
   };
 
   return (
-    <section className="rounded-xl border border-white/10 bg-[#111827] p-5 text-slate-100">
+    <section className="rounded-xl border border-white/10 bg-[#111827] p-5 text-zinc-100">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h3 className="text-lg font-semibold">Acciones que requieren aprobación</h3>
-        <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-sm text-amber-200">
+        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-sm text-amber-200">
           {approvals.length} pendientes
         </span>
       </div>
@@ -107,9 +107,9 @@ export function ApprovalQueuePanel() {
       {error ? <p className="mb-3 text-sm text-rose-300">{error}</p> : null}
 
       {loading ? (
-        <p className="text-sm text-slate-400">Cargando aprobaciones…</p>
+        <p className="text-sm text-zinc-400">Cargando aprobaciones…</p>
       ) : approvals.length === 0 ? (
-        <p className="rounded-lg border border-white/10 bg-slate-950/40 p-4 text-sm text-slate-400">
+        <p className="rounded-lg border border-white/10 bg-zinc-950/40 p-4 text-sm text-zinc-400">
           No hay acciones pendientes de aprobación.
         </p>
       ) : (
@@ -117,19 +117,19 @@ export function ApprovalQueuePanel() {
           {approvals.map((approval) => (
             <article
               key={approval.id}
-              className="rounded-lg border border-amber-400/20 bg-amber-400/5 p-4"
+              className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-medium">{approval.action}</p>
-                  <p className="mt-1 text-xs text-slate-400">Agente: {approval.agent}</p>
+                  <p className="mt-1 text-xs text-zinc-400">Agente: {approval.agent}</p>
                   {approval.task_id ? (
-                    <p className="mt-1 break-all text-xs text-slate-500">
+                    <p className="mt-1 break-all text-xs text-zinc-500">
                       Tarea: {approval.task_id}
                     </p>
                   ) : null}
                 </div>
-                <div className="text-right text-xs text-slate-400">
+                <div className="text-right text-xs text-zinc-400">
                   <p>Riesgo: {approval.risk}</p>
                   <p className="mt-1">Solicitada: {formatDate(approval.requested_at)}</p>
                 </div>

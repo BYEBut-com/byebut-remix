@@ -27,6 +27,7 @@ export async function POST(request: NextRequest) {
     const predictionSidecarUrl = process.env.PREDICTION_SIDECAR_URL || 'http://localhost:8087';
 
     let recommendations: PredictionResponse;
+    let source: 'rust-sidecar' | 'fallback' = 'fallback';
 
     try {
       const response = await fetch(
@@ -43,6 +44,7 @@ export async function POST(request: NextRequest) {
 
       if (response.ok) {
         recommendations = await response.json();
+        source = 'rust-sidecar';
       } else {
         throw new Error('Prediction sidecar unavailable');
       }
@@ -129,7 +131,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       recommendations: recommendedPosts,
-      source: recommendations ? 'rust-sidecar' : 'fallback',
+      source,
     });
   } catch (error) {
     console.error('Error in blog recommendations:', error);

@@ -69,16 +69,16 @@ export function LandingFAQ({ content }: { content?: Record<string, unknown> }) {
     <section
       id="faq-home"
       ref={sectionRef}
-      className="relative py-24 sm:py-32 bg-transparent text-white overflow-hidden border-t border-white/5"
+      className="relative py-24 sm:py-32 bg-transparent text-zinc-100 overflow-hidden border-t border-zinc-800/60"
     >
       <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-14">
-          <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+          <span className="inline-block text-xs font-medium tracking-wide text-emerald-400 mb-4">
             Preguntas frecuentes
           </span>
-          <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight uppercase leading-[1.1]">
+          <h2 className="font-display text-3xl sm:text-5xl font-bold text-zinc-50 tracking-tight leading-[1.1]">
             Lo que todos preguntan.{' '}
-            <span className="text-slate-500">Respondido sin letra chica.</span>
+            <span className="text-zinc-500">Respondido sin letra chica.</span>
           </h2>
         </div>
 
@@ -91,10 +91,10 @@ export function LandingFAQ({ content }: { content?: Record<string, unknown> }) {
                 initial={{ opacity: 0, y: 16 }}
                 animate={visible ? { opacity: 1, y: 0 } : {}}
                 transition={{ duration: 0.4, delay: idx * 0.06 }}
-                className={`rounded-2xl border transition-all duration-300 overflow-hidden ${
+                className={`rounded-lg border transition-colors duration-200 overflow-hidden ${
                   isOpen
-                    ? 'bg-[#0D1220] border-emerald-500/25'
-                    : 'bg-[#0D1220]/60 border-white/10 hover:border-white/20'
+                    ? 'bg-zinc-900 border-emerald-500/25'
+                    : 'bg-zinc-900/60 border-zinc-800 hover:border-zinc-700'
                 }`}
               >
                 <button
@@ -102,20 +102,20 @@ export function LandingFAQ({ content }: { content?: Record<string, unknown> }) {
                   aria-expanded={isOpen}
                   className="w-full flex items-center justify-between gap-4 px-6 py-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                 >
-                  <span className="text-base font-semibold text-white">{item.q}</span>
+                  <span className="font-display text-base font-semibold text-zinc-100">{item.q}</span>
                   <span
-                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 ${
-                      isOpen ? 'bg-emerald-500/15 rotate-45' : 'bg-white/5'
+                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-[transform,background-color,color] duration-200 ${
+                      isOpen ? 'bg-emerald-500/15 rotate-45' : 'bg-zinc-800'
                     }`}
                   >
-                    <Plus className={`w-4 h-4 ${isOpen ? 'text-emerald-400' : 'text-slate-400'}`} />
+                    <Plus className={`w-4 h-4 ${isOpen ? 'text-emerald-400' : 'text-zinc-400'}`} />
                   </span>
                 </button>
                 <div
-                  className={`grid transition-all duration-300 ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
+                  className={`grid transition-[grid-template-rows] duration-200 ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
                 >
                   <div className="overflow-hidden">
-                    <p className="px-6 pb-6 text-sm leading-relaxed text-slate-400">{item.a}</p>
+                    <p className="px-6 pb-6 text-sm leading-relaxed text-zinc-400">{item.a}</p>
                   </div>
                 </div>
               </motion.div>
@@ -123,7 +123,7 @@ export function LandingFAQ({ content }: { content?: Record<string, unknown> }) {
           })}
         </div>
 
-        <p className="mt-8 text-center text-sm text-slate-500">
+        <p className="mt-8 text-center text-sm text-zinc-500">
           ¿Tenés otra pregunta?{' '}
           <Link href="/faq" className="text-emerald-400 hover:text-emerald-300 font-semibold">
             Ver el FAQ completo

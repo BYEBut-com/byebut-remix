@@ -112,7 +112,7 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
   ];
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200/80 shadow-md overflow-hidden">
+    <div className="bg-zinc-900 rounded-xl border border-zinc-200/80 shadow-md overflow-hidden">
       {/* Toast */}
       {toast && (
         <div
@@ -127,7 +127,7 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
       )}
 
       {/* Header */}
-      <div className="bg-gradient-to-r from-slate-900 to-slate-800 p-6 md:p-8">
+      <div className="bg-zinc-900 from-zinc-900 to-zinc-800 p-6 md:p-8">
         <div className="flex items-center gap-3 mb-2">
           <div className="p-3 bg-orange-500/20 rounded-xl">
             <ShieldCheck className="w-6 h-6 text-orange-400" />
@@ -140,7 +140,7 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
                   ? 'Privacy Center'
                   : 'Centro de Privacidade'}
             </h1>
-            <p className="text-slate-400 text-sm">
+            <p className="text-zinc-400 text-sm">
               {currentLang === 'es'
                 ? 'Gestión completa de tus datos y consentimientos'
                 : currentLang === 'en'
@@ -152,7 +152,7 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-slate-200 bg-slate-50">
+      <div className="border-b border-zinc-200 bg-zinc-950">
         <div className="flex overflow-x-auto">
           {tabs.map((tab) => (
             <button
@@ -160,8 +160,8 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-6 py-4 text-sm font-medium transition-colors whitespace-nowrap ${
                 activeTab === tab.id
-                  ? 'text-orange-600 border-b-2 border-orange-600 bg-white'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'text-orange-600 border-b-2 border-orange-600 bg-zinc-900'
+                  : 'text-zinc-600 hover:text-zinc-100 hover:bg-zinc-100'
               }`}
             >
               <tab.icon className="w-4 h-4" />
@@ -177,7 +177,7 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
           <div className="space-y-6">
             {/* Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-2xl p-5 border border-emerald-200">
+              <div className="bg-zinc-900 from-emerald-50 to-emerald-100 rounded-2xl p-5 border border-emerald-200">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="p-2 bg-emerald-500/20 rounded-lg">
                     <CheckCircle2 className="w-5 h-5 text-emerald-600" />
@@ -192,100 +192,100 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
                 </p>
               </div>
 
-              <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl p-5 border border-blue-200">
+              <div className="bg-zinc-900 from-blue-50 to-blue-100 rounded-2xl p-5 border border-blue-200">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 bg-blue-500/20 rounded-lg">
-                    <Download className="w-5 h-5 text-blue-600" />
+                  <div className="p-2 bg-emerald-500/20 rounded-lg">
+                    <Download className="w-5 h-5 text-emerald-400" />
                   </div>
                   <span className="text-blue-800 font-bold text-lg">{dataStats.exportCount}</span>
                 </div>
                 <p className="text-blue-700 text-sm font-medium">Exportaciones realizadas</p>
-                <p className="text-blue-600 text-xs mt-1">Última: {dataStats.lastExport}</p>
+                <p className="text-emerald-400 text-xs mt-1">Última: {dataStats.lastExport}</p>
               </div>
 
-              <div className="bg-gradient-to-br from-amber-50 to-amber-100 rounded-2xl p-5 border border-amber-200">
+              <div className="bg-zinc-900 from-amber-50 to-amber-100 rounded-2xl p-5 border border-amber-200">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 bg-amber-500/20 rounded-lg">
-                    <Database className="w-5 h-5 text-amber-600" />
+                  <div className="p-2 bg-emerald-500/20 rounded-lg">
+                    <Database className="w-5 h-5 text-emerald-400" />
                   </div>
                   <span className="text-amber-800 font-bold text-lg">
                     {dataStats.dataCategories}
                   </span>
                 </div>
                 <p className="text-amber-700 text-sm font-medium">Categorías de datos</p>
-                <p className="text-amber-600 text-xs mt-1">Almacenadas en tus dispositivos</p>
+                <p className="text-emerald-400 text-xs mt-1">Almacenadas en tus dispositivos</p>
               </div>
             </div>
 
             {/* Quick Actions */}
             <div>
-              <h3 className="text-lg font-bold text-slate-900 mb-4">Acciones Rápidas</h3>
+              <h3 className="text-lg font-bold text-zinc-100 mb-4">Acciones Rápidas</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <button
                   onClick={() => setActiveTab('data')}
-                  className="flex items-center gap-3 p-4 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors text-left"
+                  className="flex items-center gap-3 p-4 bg-zinc-950 hover:bg-zinc-100 rounded-xl border border-zinc-200 transition-colors text-left"
                 >
-                  <div className="p-2 bg-blue-500/20 rounded-lg">
-                    <Download className="w-5 h-5 text-blue-600" />
+                  <div className="p-2 bg-emerald-500/20 rounded-lg">
+                    <Download className="w-5 h-5 text-emerald-400" />
                   </div>
                   <div>
-                    <p className="font-semibold text-slate-900">Exportar mis datos</p>
-                    <p className="text-xs text-slate-600">
+                    <p className="font-semibold text-zinc-100">Exportar mis datos</p>
+                    <p className="text-xs text-zinc-600">
                       Descargar todos tus datos en formato JSON
                     </p>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-slate-400 ml-auto" />
+                  <ChevronRight className="w-5 h-5 text-zinc-400 ml-auto" />
                 </button>
 
                 <button
                   onClick={() => setActiveTab('consents')}
-                  className="flex items-center gap-3 p-4 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors text-left"
+                  className="flex items-center gap-3 p-4 bg-zinc-950 hover:bg-zinc-100 rounded-xl border border-zinc-200 transition-colors text-left"
                 >
                   <div className="p-2 bg-emerald-500/20 rounded-lg">
                     <Users className="w-5 h-5 text-emerald-600" />
                   </div>
                   <div>
-                    <p className="font-semibold text-slate-900">Gestionar consentimientos</p>
-                    <p className="text-xs text-slate-600">Revisar y cambiar tus preferencias</p>
+                    <p className="font-semibold text-zinc-100">Gestionar consentimientos</p>
+                    <p className="text-xs text-zinc-600">Revisar y cambiar tus preferencias</p>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-slate-400 ml-auto" />
+                  <ChevronRight className="w-5 h-5 text-zinc-400 ml-auto" />
                 </button>
 
                 <button
                   onClick={() => setActiveTab('cookies')}
-                  className="flex items-center gap-3 p-4 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors text-left"
+                  className="flex items-center gap-3 p-4 bg-zinc-950 hover:bg-zinc-100 rounded-xl border border-zinc-200 transition-colors text-left"
                 >
                   <div className="p-2 bg-orange-500/20 rounded-lg">
                     <Cookie className="w-5 h-5 text-orange-600" />
                   </div>
                   <div>
-                    <p className="font-semibold text-slate-900">Configurar cookies</p>
-                    <p className="text-xs text-slate-600">Gestionar preferencias de cookies</p>
+                    <p className="font-semibold text-zinc-100">Configurar cookies</p>
+                    <p className="text-xs text-zinc-600">Gestionar preferencias de cookies</p>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-slate-400 ml-auto" />
+                  <ChevronRight className="w-5 h-5 text-zinc-400 ml-auto" />
                 </button>
 
                 <button
                   onClick={() => setActiveTab('gdpr')}
-                  className="flex items-center gap-3 p-4 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors text-left"
+                  className="flex items-center gap-3 p-4 bg-zinc-950 hover:bg-zinc-100 rounded-xl border border-zinc-200 transition-colors text-left"
                 >
-                  <div className="p-2 bg-purple-500/20 rounded-lg">
-                    <Globe className="w-5 h-5 text-purple-600" />
+                  <div className="p-2 bg-emerald-500/20 rounded-lg">
+                    <Globe className="w-5 h-5 text-emerald-400" />
                   </div>
                   <div>
-                    <p className="font-semibold text-slate-900">Derechos GDPR</p>
-                    <p className="text-xs text-slate-600">
+                    <p className="font-semibold text-zinc-100">Derechos GDPR</p>
+                    <p className="text-xs text-zinc-600">
                       Ejercer tus derechos de protección de datos
                     </p>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-slate-400 ml-auto" />
+                  <ChevronRight className="w-5 h-5 text-zinc-400 ml-auto" />
                 </button>
               </div>
             </div>
 
             {/* Legal Documents */}
             <div>
-              <h3 className="text-lg font-bold text-slate-900 mb-4">Documentos Legales</h3>
+              <h3 className="text-lg font-bold text-zinc-100 mb-4">Documentos Legales</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {legalDocuments.map((doc) => (
                   <a
@@ -293,13 +293,13 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
                     href={doc.route}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-3 p-4 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors"
+                    className="flex items-center gap-3 p-4 bg-zinc-950 hover:bg-zinc-100 rounded-xl border border-zinc-200 transition-colors"
                   >
-                    <div className="p-2 bg-slate-200 rounded-lg">
-                      <doc.icon className="w-5 h-5 text-slate-600" />
+                    <div className="p-2 bg-zinc-200 rounded-lg">
+                      <doc.icon className="w-5 h-5 text-zinc-600" />
                     </div>
-                    <span className="font-medium text-slate-900">{doc.title}</span>
-                    <ExternalLink className="w-4 h-4 text-slate-400 ml-auto" />
+                    <span className="font-medium text-zinc-100">{doc.title}</span>
+                    <ExternalLink className="w-4 h-4 text-zinc-400 ml-auto" />
                   </a>
                 ))}
               </div>
@@ -311,7 +311,7 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
           <div className="space-y-6">
             <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl">
               <div className="flex items-start gap-3">
-                <Info className="w-5 h-5 text-blue-600 mt-0.5" />
+                <Info className="w-5 h-5 text-emerald-400 mt-0.5" />
                 <div>
                   <p className="font-semibold text-blue-900">Gestión de Consentimientos</p>
                   <p className="text-sm text-blue-700 mt-1">
@@ -323,14 +323,14 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
             </div>
 
             <div className="text-center py-12">
-              <Users className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-              <h3 className="text-lg font-bold text-slate-900 mb-2">Gestión de Consentimientos</h3>
-              <p className="text-slate-600 mb-4">
+              <Users className="w-16 h-16 text-zinc-300 mx-auto mb-4" />
+              <h3 className="text-lg font-bold text-zinc-100 mb-2">Gestión de Consentimientos</h3>
+              <p className="text-zinc-600 mb-4">
                 Esta sección se conectará con el componente ConsentModal
               </p>
               <button
                 onClick={() => setActiveTab('overview')}
-                className="px-6 py-2 bg-slate-900 text-white rounded-xl font-medium hover:bg-slate-800 transition-colors"
+                className="px-6 py-2 bg-zinc-900 text-white rounded-xl font-medium hover:bg-zinc-800 transition-colors"
               >
                 Volver al resumen
               </button>
@@ -342,7 +342,7 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
           <div className="space-y-6">
             <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl">
               <div className="flex items-start gap-3">
-                <Info className="w-5 h-5 text-blue-600 mt-0.5" />
+                <Info className="w-5 h-5 text-emerald-400 mt-0.5" />
                 <div>
                   <p className="font-semibold text-blue-900">Portabilidad y Eliminación de Datos</p>
                   <p className="text-sm text-blue-700 mt-1">
@@ -353,14 +353,14 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
             </div>
 
             <div className="text-center py-12">
-              <Database className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-              <h3 className="text-lg font-bold text-slate-900 mb-2">Gestión de Datos</h3>
-              <p className="text-slate-600 mb-4">
+              <Database className="w-16 h-16 text-zinc-300 mx-auto mb-4" />
+              <h3 className="text-lg font-bold text-zinc-100 mb-2">Gestión de Datos</h3>
+              <p className="text-zinc-600 mb-4">
                 Esta sección se conectará con GDPRDataPortability
               </p>
               <button
                 onClick={() => setActiveTab('overview')}
-                className="px-6 py-2 bg-slate-900 text-white rounded-xl font-medium hover:bg-slate-800 transition-colors"
+                className="px-6 py-2 bg-zinc-900 text-white rounded-xl font-medium hover:bg-zinc-800 transition-colors"
               >
                 Volver al resumen
               </button>
@@ -372,7 +372,7 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
           <div className="space-y-6">
             <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl">
               <div className="flex items-start gap-3">
-                <Info className="w-5 h-5 text-blue-600 mt-0.5" />
+                <Info className="w-5 h-5 text-emerald-400 mt-0.5" />
                 <div>
                   <p className="font-semibold text-blue-900">Preferencias de Cookies</p>
                   <p className="text-sm text-blue-700 mt-1">
@@ -383,12 +383,12 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
             </div>
 
             <div className="text-center py-12">
-              <Cookie className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-              <h3 className="text-lg font-bold text-slate-900 mb-2">Configuración de Cookies</h3>
-              <p className="text-slate-600 mb-4">Esta sección se conectará con CookieBanner</p>
+              <Cookie className="w-16 h-16 text-zinc-300 mx-auto mb-4" />
+              <h3 className="text-lg font-bold text-zinc-100 mb-2">Configuración de Cookies</h3>
+              <p className="text-zinc-600 mb-4">Esta sección se conectará con CookieBanner</p>
               <button
                 onClick={() => setActiveTab('overview')}
-                className="px-6 py-2 bg-slate-900 text-white rounded-xl font-medium hover:bg-slate-800 transition-colors"
+                className="px-6 py-2 bg-zinc-900 text-white rounded-xl font-medium hover:bg-zinc-800 transition-colors"
               >
                 Volver al resumen
               </button>
@@ -400,7 +400,7 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
           <div className="space-y-6">
             <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl">
               <div className="flex items-start gap-3">
-                <Info className="w-5 h-5 text-blue-600 mt-0.5" />
+                <Info className="w-5 h-5 text-emerald-400 mt-0.5" />
                 <div>
                   <p className="font-semibold text-blue-900">Documentación Técnica GDPR</p>
                   <p className="text-sm text-blue-700 mt-1">
@@ -411,7 +411,7 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
             </div>
 
             <div>
-              <h3 className="text-lg font-bold text-slate-900 mb-4">Documentos Técnicos</h3>
+              <h3 className="text-lg font-bold text-zinc-100 mb-4">Documentos Técnicos</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {technicalDocuments.map((doc) => (
                   <a
@@ -419,13 +419,13 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
                     href={doc.route}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-3 p-4 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors"
+                    className="flex items-center gap-3 p-4 bg-zinc-950 hover:bg-zinc-100 rounded-xl border border-zinc-200 transition-colors"
                   >
-                    <div className="p-2 bg-slate-200 rounded-lg">
-                      <doc.icon className="w-5 h-5 text-slate-600" />
+                    <div className="p-2 bg-zinc-200 rounded-lg">
+                      <doc.icon className="w-5 h-5 text-zinc-600" />
                     </div>
-                    <span className="font-medium text-slate-900">{doc.title}</span>
-                    <ExternalLink className="w-4 h-4 text-slate-400 ml-auto" />
+                    <span className="font-medium text-zinc-100">{doc.title}</span>
+                    <ExternalLink className="w-4 h-4 text-zinc-400 ml-auto" />
                   </a>
                 ))}
               </div>
@@ -437,7 +437,7 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
           <div className="space-y-6">
             <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl">
               <div className="flex items-start gap-3">
-                <Info className="w-5 h-5 text-blue-600 mt-0.5" />
+                <Info className="w-5 h-5 text-emerald-400 mt-0.5" />
                 <div>
                   <p className="font-semibold text-blue-900">Historial de Cambios Legales</p>
                   <p className="text-sm text-blue-700 mt-1">
@@ -450,8 +450,8 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
 
             <Suspense fallback={null}>
               {/* <LegalVersionHistory /> */}
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <p className="text-slate-600 text-sm">
+              <div className="p-4 bg-zinc-950 rounded-xl border border-zinc-200">
+                <p className="text-zinc-600 text-sm">
                   Historial de versiones no disponible temporalmente
                 </p>
               </div>
@@ -463,7 +463,7 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
           <div className="space-y-6">
             <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl">
               <div className="flex items-start gap-3">
-                <Info className="w-5 h-5 text-blue-600 mt-0.5" />
+                <Info className="w-5 h-5 text-emerald-400 mt-0.5" />
                 <div>
                   <p className="font-semibold text-blue-900">Configuración de Idioma</p>
                   <p className="text-sm text-blue-700 mt-1">
@@ -476,8 +476,8 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
 
             <Suspense fallback={null}>
               {/* <LegalLanguageSelector /> */}
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <p className="text-slate-600 text-sm">
+              <div className="p-4 bg-zinc-950 rounded-xl border border-zinc-200">
+                <p className="text-zinc-600 text-sm">
                   Selector de idioma no disponible temporalmente
                 </p>
               </div>

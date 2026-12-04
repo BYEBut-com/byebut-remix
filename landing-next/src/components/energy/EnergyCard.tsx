@@ -28,15 +28,15 @@ export function EnergyCard({
   const isDown = trend === 'down' || isPositive === false;
 
   return (
-    <div className="p-5 rounded-2xl bg-slate-900/50 border border-slate-800/80 backdrop-blur-xl">
+    <div className="p-5 rounded-2xl bg-zinc-900/50 border border-zinc-800/80">
       <div className="flex items-center justify-between">
-        <span className="text-slate-400 text-sm font-medium">{title}</span>
-        {icon && <span className="text-slate-400">{icon}</span>}
+        <span className="text-zinc-400 text-sm font-medium">{title}</span>
+        {icon && <span className="text-zinc-400">{icon}</span>}
       </div>
       <div className="mt-3 flex items-baseline gap-2">
         <span className="text-2xl font-bold text-white">
           {value}
-          {unit && <span className="text-sm font-normal text-slate-400 ml-1">{unit}</span>}
+          {unit && <span className="text-sm font-normal text-zinc-400 ml-1">{unit}</span>}
         </span>
       </div>
       {(change || description) && (
@@ -44,7 +44,7 @@ export function EnergyCard({
           {change && (
             <span
               className={`inline-flex items-center gap-0.5 font-medium ${
-                isUp ? 'text-emerald-400' : isDown ? 'text-rose-400' : 'text-slate-400'
+                isUp ? 'text-emerald-400' : isDown ? 'text-rose-400' : 'text-zinc-400'
               }`}
             >
               {isUp ? (
@@ -57,7 +57,7 @@ export function EnergyCard({
               {change}
             </span>
           )}
-          {description && <span className="text-slate-500">{description}</span>}
+          {description && <span className="text-zinc-500">{description}</span>}
         </div>
       )}
     </div>

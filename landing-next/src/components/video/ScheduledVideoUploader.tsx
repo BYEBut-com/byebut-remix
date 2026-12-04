@@ -200,21 +200,21 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
         return <CheckCircle className="w-5 h-5 text-green-500" />;
       case 'uploading':
       case 'pending':
-        return <Loader className="w-5 h-5 text-blue-500 animate-spin" />;
+        return <Loader className="w-5 h-5 text-emerald-400 animate-spin" />;
       case 'failed':
         return <AlertCircle className="w-5 h-5 text-red-500" />;
       case 'scheduled':
-        return <Calendar className="w-5 h-5 text-purple-500" />;
+        return <Calendar className="w-5 h-5 text-emerald-400" />;
     }
   };
 
   return (
-    <div className={`bg-white rounded-lg shadow p-6 ${className}`}>
+    <div className={`bg-zinc-900 rounded-lg shadow p-6 ${className}`}>
       {/* Header */}
-      <h2 className="text-2xl font-bold text-gray-900 mb-6">Scheduled Video Upload</h2>
+      <h2 className="text-2xl font-bold text-zinc-100 mb-6">Scheduled Video Upload</h2>
 
       {/* Main Upload Section */}
-      <div className="space-y-6 mb-8 pb-8 border-b border-gray-200">
+      <div className="space-y-6 mb-8 pb-8 border-b border-zinc-800">
         {/* Video Input */}
         <div>
           <input
@@ -226,12 +226,12 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
           />
           <button
             onClick={() => videoInputRef.current?.click()}
-            className="w-full px-6 py-8 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-500 transition-colors flex flex-col items-center gap-3 cursor-pointer"
+            className="w-full px-6 py-8 border-2 border-dashed border-zinc-700 rounded-lg hover:border-emerald-500 transition-colors flex flex-col items-center gap-3 cursor-pointer"
           >
             <FileVideo className="w-12 h-12 text-gray-400" />
             <div className="text-center">
               <p className="font-semibold text-gray-700">Upload Video</p>
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="text-sm text-zinc-400 mt-1">
                 {videoFile
                   ? `${videoFile.name} (${formatFileSize(videoFile.size)})`
                   : 'Click or drag to select a video file (max 5GB)'}
@@ -253,7 +253,7 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
                 value={metadata.title}
                 onChange={(e) => setMetadata({ ...metadata, title: e.target.value })}
                 placeholder="Enter video title"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
 
@@ -270,7 +270,7 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
                 onChange={(e) => setMetadata({ ...metadata, description: e.target.value })}
                 placeholder="Enter video description (optional)"
                 rows={3}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
               />
             </div>
 
@@ -285,7 +285,7 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
               />
               <button
                 onClick={() => thumbnailInputRef.current?.click()}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-sm font-medium"
+                className="w-full px-4 py-2 border border-zinc-700 rounded-lg text-gray-700 hover:bg-zinc-950 transition-colors text-sm font-medium"
               >
                 {thumbnailPreview ? 'Change Thumbnail' : 'Add Custom Thumbnail'}
               </button>
@@ -293,7 +293,7 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
                 <img
                   src={thumbnailPreview}
                   alt="Thumbnail preview"
-                  className="mt-3 w-full h-40 object-cover rounded-lg border border-gray-300"
+                  className="mt-3 w-full h-40 object-cover rounded-lg border border-zinc-700"
                 />
               )}
             </div>
@@ -305,11 +305,11 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
           <div>
             <div className="flex justify-between text-sm mb-2">
               <span className="text-gray-700">Uploading...</span>
-              <span className="text-gray-500">{Math.floor(uploadProgress)}%</span>
+              <span className="text-zinc-400">{Math.floor(uploadProgress)}%</span>
             </div>
             <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
               <div
-                className="h-full bg-blue-600 transition-all duration-300"
+                className="h-full bg-emerald-500 transition-all duration-300"
                 style={{ width: `${uploadProgress}%` }}
               />
             </div>
@@ -336,7 +336,7 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
       {/* Scheduling Section (if video selected) */}
       {videoFile && (
         <div className="space-y-4 mb-6">
-          <h3 className="text-lg font-semibold text-gray-900">Schedule Publication</h3>
+          <h3 className="text-lg font-semibold text-zinc-100">Schedule Publication</h3>
 
           <div className="flex items-start gap-2 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm">
             <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
@@ -354,7 +354,7 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
                 type="date"
                 value={scheduledDate}
                 onChange={(e) => setScheduledDate(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
 
@@ -367,7 +367,7 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
                 type="time"
                 value={scheduledTime}
                 onChange={(e) => setScheduledTime(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
           </div>
@@ -399,18 +399,18 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
       {/* Scheduled Videos List */}
       {scheduledVideos.length > 0 && (
         <div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Scheduled Videos</h3>
+          <h3 className="text-lg font-semibold text-zinc-100 mb-4">Scheduled Videos</h3>
           <div className="space-y-3">
             {scheduledVideos.map((video) => (
               <div
                 key={video.id}
-                className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                className="flex items-center justify-between p-4 border border-zinc-800 rounded-lg hover:bg-zinc-950 transition-colors"
               >
                 <div className="flex items-center gap-3 flex-1">
                   {getStatusIcon(video.status)}
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-gray-900 truncate">{video.title}</p>
-                    <p className="text-sm text-gray-500">
+                    <p className="font-medium text-zinc-100 truncate">{video.title}</p>
+                    <p className="text-sm text-zinc-400">
                       {video.status === 'scheduled' && video.scheduledAt
                         ? `Scheduled for ${video.scheduledAt.toLocaleString()}`
                         : `Uploaded ${video.uploadedAt.toLocaleString()}`}
@@ -419,7 +419,7 @@ export const ScheduledVideoUploader: React.FC<ScheduledVideoUploaderProps> = ({
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <span className="text-xs text-gray-500">{formatFileSize(video.fileSize)}</span>
+                  <span className="text-xs text-zinc-400">{formatFileSize(video.fileSize)}</span>
                   {video.status === 'scheduled' && (
                     <button
                       onClick={() => deleteScheduledVideo(video.id)}

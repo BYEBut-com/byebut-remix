@@ -14,11 +14,11 @@ export default function ArchitectureSection({
   const heroGradient = gradient || GRADIENTS.enterprise.hero;
 
   return (
-    <section className={`${SPACING.section} bg-gray-50`}>
+    <section className={`${SPACING.section} bg-zinc-950`}>
       <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-gray-900 mb-4">Arquitectura Híbrida Flexible</h2>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+          <h2 className="text-3xl font-bold text-zinc-100 mb-4">Arquitectura Híbrida Flexible</h2>
+          <p className="text-xl text-zinc-400 max-w-3xl mx-auto">
             Despliegue según tus necesidades: cloud-first para rapidez, on-prem para soberanía de
             datos
           </p>
@@ -26,9 +26,9 @@ export default function ArchitectureSection({
 
         <div className="grid md:grid-cols-2 gap-8">
           {cloudFirst && (
-            <div className="bg-white rounded-2xl shadow-lg p-8">
-              <h3 className="text-2xl font-bold text-gray-900 mb-4">Cloud-First</h3>
-              <p className="text-gray-600 mb-4">
+            <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
+              <h3 className="text-2xl font-bold text-zinc-100 mb-4">Cloud-First</h3>
+              <p className="text-zinc-400 mb-4">
                 Ideal para empresas que buscan implementación rápida y mínima infraestructura
                 propia.
               </p>
@@ -102,9 +102,9 @@ export default function ArchitectureSection({
           )}
 
           {onPrem && (
-            <div className="bg-white rounded-2xl shadow-lg p-8">
-              <h3 className="text-2xl font-bold text-gray-900 mb-4">On-Prem/Local-First</h3>
-              <p className="text-gray-600 mb-4">
+            <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
+              <h3 className="text-2xl font-bold text-zinc-100 mb-4">On-Prem/Local-First</h3>
+              <p className="text-zinc-400 mb-4">
                 Para empresas con requisitos de soberanía de datos o normativas estrictas.
               </p>
               <ul className="space-y-3">

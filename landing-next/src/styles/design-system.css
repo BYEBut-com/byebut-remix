@@ -43,8 +43,8 @@
   --color-border-medium: rgba(255, 255, 255, 0.2);
 
   /* ============= TYPOGRAPHY ============= */
-  --font-family: 'Inter Variable', system-ui, -apple-system, sans-serif;
-  --font-family-mono: 'Fira Code', 'Courier New', monospace;
+  --font-family: var(--font-dm-sans, 'DM Sans'), 'Inter Variable', system-ui, -apple-system, sans-serif;
+  --font-family-mono: var(--font-mono-jb, 'JetBrains Mono'), 'Fira Code', 'Courier New', monospace;
 
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;

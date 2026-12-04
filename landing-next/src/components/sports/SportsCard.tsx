@@ -21,9 +21,9 @@ export function SportsCard({
   icon,
 }: SportsCardProps) {
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-lg hover:border-slate-700 transition-all duration-200">
+    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 shadow-lg hover:border-zinc-700 transition-all duration-200">
       <div className="flex items-center justify-between">
-        <span className="text-slate-400 text-sm font-medium">{title}</span>
+        <span className="text-zinc-400 text-sm font-medium">{title}</span>
         <div className="p-2 bg-indigo-500/10 rounded-lg text-indigo-400">{icon}</div>
       </div>
       <div className="mt-4 flex items-baseline justify-between">
@@ -43,7 +43,7 @@ export function SportsCard({
           </div>
         )}
       </div>
-      {description && <p className="text-xs text-slate-500 mt-2">{description}</p>}
+      {description && <p className="text-xs text-zinc-500 mt-2">{description}</p>}
     </div>
   );
 }

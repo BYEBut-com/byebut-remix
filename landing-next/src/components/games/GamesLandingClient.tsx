@@ -131,11 +131,11 @@ export function GamesLandingClient() {
   return (
     <div className="relative min-h-screen bg-[#0c0c0e] text-white">
       {/* ══ TOP BAR / RAIL ══ */}
-      <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-[#0c0c0e]/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-[#0c0c0e]/85">
         <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6">
           <Link href="/games" className="flex shrink-0 items-center gap-2.5" onMouseEnter={tick}>
             <BrandMark size={34} />
-            <span className="hidden text-sm font-black uppercase tracking-[0.28em] text-amber-200 sm:inline">
+            <span className="hidden text-sm font-bold uppercase tracking-[0.28em] text-amber-200 sm:inline">
               ByeBut <span className="text-emerald-400">Games</span>
             </span>
           </Link>
@@ -154,7 +154,7 @@ export function GamesLandingClient() {
                   }}
                   className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${
                     active
-                      ? 'bg-amber-400/15 text-amber-200 shadow-[inset_0_0_0_1px_rgba(245,197,66,0.4)]'
+                      ? 'bg-emerald-500/15 text-amber-200 shadow-[inset_0_0_0_1px_rgba(245,197,66,0.4)]'
                       : 'text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-200'
                   }`}
                 >
@@ -173,7 +173,7 @@ export function GamesLandingClient() {
               onChange={(e) => setQuery(e.target.value)}
               onFocus={tick}
               placeholder="Buscar juegos…"
-              className="w-full rounded-lg border border-zinc-700/80 bg-zinc-900/70 py-2 pl-9 pr-3 text-xs text-zinc-200 placeholder-zinc-500 outline-none transition-colors focus:border-amber-400/60"
+              className="w-full rounded-lg border border-zinc-700/80 bg-zinc-900/70 py-2 pl-9 pr-3 text-xs text-zinc-200 placeholder-zinc-500 outline-none transition-colors focus:border-emerald-500/60"
             />
           </div>
 
@@ -182,7 +182,7 @@ export function GamesLandingClient() {
           <Link
             href="/games/casino"
             onMouseEnter={tick}
-            className="hidden shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 px-4 py-2 text-xs font-black uppercase tracking-wider text-zinc-950 shadow-[0_0_20px_rgba(245,197,66,0.3)] transition-transform hover:scale-[1.03] sm:inline-flex"
+            className="hidden shrink-0 items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-bold uppercase tracking-wider text-zinc-950 shadow-[0_0_20px_rgba(245,197,66,0.3)] transition-all hover:brightness-110 sm:inline-flex"
           >
             Jugar demo
             <ArrowRight className="h-3.5 w-3.5" />
@@ -197,15 +197,15 @@ export function GamesLandingClient() {
           <CasinoScene3DLazy />
         </div>
         <ParticleBurst burst={burst} kind="sparks" intensity={0.4} originX={0.5} originY={0.95} />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0c0c0e]" />
+        <div className="pointer-events-none absolute inset-0 bg-zinc-900 from-transparent via-transparent to-[#0c0c0e]" />
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 pb-16 pt-14 sm:px-6">
           <div className="mb-8 text-center">
             <p className="text-[11px] font-bold uppercase tracking-[0.35em] text-emerald-400">
               Lobby · Play-money
             </p>
-            <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-5xl">
-              <span className="bg-gradient-to-b from-amber-200 via-amber-400 to-amber-600 bg-clip-text text-transparent">
+            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl">
+              <span className="text-emerald-400">
                 BYEBUT GAMES
               </span>
             </h1>
@@ -218,7 +218,7 @@ export function GamesLandingClient() {
           <Link
             href="/games/casino"
             onMouseEnter={tick}
-            className="group relative mx-auto flex max-w-4xl flex-col overflow-hidden rounded-3xl border backdrop-blur transition-transform duration-300 hover:-translate-y-1 sm:flex-row"
+            className="group relative mx-auto flex max-w-4xl flex-col overflow-hidden rounded-xl border transition-transform duration-300 hover:-translate-y-1 sm:flex-row"
             style={{
               borderColor: `${featuredSkin.colors.primary}66`,
               background: `linear-gradient(120deg, ${featuredSkin.machineBg}, rgba(12,12,14,0.92) 70%)`,
@@ -234,7 +234,7 @@ export function GamesLandingClient() {
                 {(featured.symbols ?? ['wild_star', 'seven', 'bell']).map((sym, i) => (
                   <div
                     key={i}
-                    className={`flex h-16 w-16 items-center justify-center rounded-xl bg-gradient-to-b sm:h-20 sm:w-20 ${featuredSkin.reelClass}`}
+                    className={`flex h-16 w-16 items-center justify-center rounded-xl bg-zinc-900 sm:h-20 sm:w-20 ${featuredSkin.reelClass}`}
                   >
                     <SlotIcon
                       id={sym}
@@ -246,7 +246,7 @@ export function GamesLandingClient() {
               </div>
               {featured.badge && (
                 <span
-                  className="absolute left-4 top-4 rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.18em]"
+                  className="absolute left-4 top-4 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em]"
                   style={{
                     borderColor: featuredSkin.colors.primary,
                     color: featuredSkin.colors.accent,
@@ -266,7 +266,7 @@ export function GamesLandingClient() {
               >
                 Destacado · {featured.typeLabel} · {featuredSkin.label}
               </p>
-              <h2 className="text-3xl font-black tracking-tight text-white sm:text-4xl">
+              <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
                 {featured.name}
               </h2>
               <p className="max-w-md text-sm leading-relaxed text-zinc-300">{featured.tagline}</p>
@@ -283,7 +283,7 @@ export function GamesLandingClient() {
               </div>
               <div className="mt-4">
                 <span
-                  className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-black uppercase tracking-wider text-zinc-950 transition-transform group-hover:scale-[1.04]"
+                  className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold uppercase tracking-wider text-zinc-950 transition-all group-hover:brightness-110"
                   style={{
                     background: `linear-gradient(180deg, ${featuredSkin.colors.accent}, ${featuredSkin.colors.primary})`,
                     boxShadow: `0 0 28px ${featuredSkin.colors.primarySoft}`,
@@ -308,7 +308,7 @@ export function GamesLandingClient() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar juegos…"
-              className="w-full rounded-lg border border-zinc-700/80 bg-zinc-900/70 py-2.5 pl-10 pr-3 text-sm text-zinc-200 placeholder-zinc-500 outline-none focus:border-amber-400/60"
+              className="w-full rounded-lg border border-zinc-700/80 bg-zinc-900/70 py-2.5 pl-10 pr-3 text-sm text-zinc-200 placeholder-zinc-500 outline-none focus:border-emerald-500/60"
             />
           </div>
 
@@ -317,7 +317,7 @@ export function GamesLandingClient() {
               <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-emerald-400">
                 Sala principal
               </p>
-              <h2 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">
+              <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
                 Todos los juegos
               </h2>
             </div>
@@ -359,7 +359,7 @@ export function GamesLandingClient() {
             <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-emerald-400">
               Mesa en vivo · próximamente
             </p>
-            <h2 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">Baccarat Pro</h2>
+            <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Baccarat Pro</h2>
             <p className="mx-auto mt-2 max-w-lg text-sm text-zinc-400">
               La mesa verde llega al lobby: Player, Banker y Tie con odds de casino real. Esta es la
               vista previa del tapete.
@@ -381,16 +381,14 @@ export function GamesLandingClient() {
             <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-emerald-400">
               Fairness verificable
             </p>
-            <h2 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">
+            <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
               Commit → Round → Verify
             </h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             {FAIRNESS_STEPS.map((s) => (
               <div key={s.n} className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
-                <span className="bg-gradient-to-b from-amber-300 to-amber-600 bg-clip-text text-2xl font-black text-transparent">
-                  {s.n}
-                </span>
+                <span className="text-2xl font-bold text-emerald-400">{s.n}</span>
                 <h3 className="mt-2 flex items-center gap-2 text-base font-bold text-white">
                   <ShieldCheck className="h-4 w-4 text-emerald-400" />
                   {s.title}
@@ -435,7 +433,7 @@ export function GamesLandingClient() {
           <div className="flex items-center gap-3">
             <BrandMark size={40} />
             <div className="text-left">
-              <p className="text-sm font-black uppercase tracking-[0.25em] text-amber-200">
+              <p className="text-sm font-bold uppercase tracking-[0.25em] text-amber-200">
                 ByeBut Games
               </p>
               <p className="text-[10px] uppercase tracking-[0.2em] text-zinc-500">

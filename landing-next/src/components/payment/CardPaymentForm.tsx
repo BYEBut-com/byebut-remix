@@ -167,29 +167,29 @@ export function CardPaymentForm({
         }
       `}</style>
 
-      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+      <div className="bg-zinc-900 border border-zinc-200 rounded-xl p-6 shadow-sm">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2">
-            <CreditCard className="w-5 h-5 text-blue-600" />
-            <h3 className="font-semibold text-slate-900">Método de Pago</h3>
+            <CreditCard className="w-5 h-5 text-emerald-400" />
+            <h3 className="font-semibold text-zinc-100">Método de Pago</h3>
           </div>
-          <div className="flex items-center gap-1 text-xs text-slate-500">
+          <div className="flex items-center gap-1 text-xs text-zinc-500">
             <Lock className="w-3 h-3" />
             <span>Pago seguro</span>
           </div>
         </div>
 
         {/* Amount Display */}
-        <div className="bg-slate-50 rounded-lg p-4 mb-6">
+        <div className="bg-zinc-950 rounded-lg p-4 mb-6">
           <div className="flex justify-between items-center">
-            <span className="text-sm text-slate-600">Total a pagar</span>
-            <span className="text-2xl font-bold text-slate-900">
+            <span className="text-sm text-zinc-600">Total a pagar</span>
+            <span className="text-2xl font-bold text-zinc-100">
               {currency === 'USD' ? '$' : 'U$'}
               {amount.toFixed(2)}
             </span>
           </div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-zinc-500 mt-1">
             {billingCycle === 'annual' ? 'Facturación anual' : 'Facturación mensual'}
           </div>
         </div>
@@ -200,7 +200,7 @@ export function CardPaymentForm({
         {/* Email Input (not in CardForm, needed for Mercado Pago) */}
         <div className="mb-6">
           <label
-            className="block text-sm font-medium text-slate-700 mb-2"
+            className="block text-sm font-medium text-zinc-700 mb-2"
             htmlFor="fld-email-del-pagador"
           >
             Email del pagador
@@ -211,7 +211,7 @@ export function CardPaymentForm({
             value={payerEmail}
             autoComplete="email"
             readOnly
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-slate-50 text-slate-600"
+            className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-zinc-950 text-zinc-600"
             placeholder="email@ejemplo.com"
           />
         </div>
@@ -265,7 +265,7 @@ export function CardPaymentForm({
 
         {/* Security Notice */}
         <div className="mt-4 text-center">
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-zinc-500">
             Tus datos de tarjeta están protegidos con encriptación de 256-bit. ByeBut no almacena
             tus datos de tarjeta.
           </p>

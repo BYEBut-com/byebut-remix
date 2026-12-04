@@ -30,7 +30,7 @@ export function SalesTable({
     <div className="overflow-x-auto">
       <table className="w-full text-left border-collapse">
         <thead>
-          <tr className="border-b border-slate-800 text-slate-400 text-xs font-medium uppercase tracking-wider">
+          <tr className="border-b border-zinc-800 text-zinc-400 text-xs font-medium uppercase tracking-wider">
             {columns.map((col) => (
               <th key={col.key} className="py-3 px-4">
                 {col.label}
@@ -38,24 +38,24 @@ export function SalesTable({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-800/60 text-sm">
+        <tbody className="divide-y divide-zinc-800/60 text-sm">
           {loading ? (
             <tr>
-              <td colSpan={columns.length} className="py-8 text-center text-slate-500">
+              <td colSpan={columns.length} className="py-8 text-center text-zinc-500">
                 Cargando datos...
               </td>
             </tr>
           ) : items.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="py-8 text-center text-slate-500">
+              <td colSpan={columns.length} className="py-8 text-center text-zinc-500">
                 No hay datos disponibles
               </td>
             </tr>
           ) : (
             items.map((item, idx) => (
-              <tr key={item.id || idx} className="hover:bg-slate-800/30 transition-colors">
+              <tr key={item.id || idx} className="hover:bg-zinc-800/30 transition-colors">
                 {columns.map((col) => (
-                  <td key={col.key} className="py-4 px-4 text-slate-300">
+                  <td key={col.key} className="py-4 px-4 text-zinc-300">
                     {item[col.key]}
                   </td>
                 ))}

@@ -151,7 +151,7 @@ export const KeyManagementSection: React.FC = () => {
                 </Button>
               </DialogTrigger>
             </Tooltip>
-            <DialogContent className="sm:max-w-lg border-zinc-800 bg-zinc-950/90 backdrop-blur-xl">
+            <DialogContent className="sm:max-w-lg border-zinc-800 bg-zinc-950/90">
               <DialogHeader>
                 <DialogTitle>Gestión de Clave Privada</DialogTitle>
                 <DialogDescription>
@@ -180,7 +180,7 @@ export const KeyManagementSection: React.FC = () => {
                     disabled={isGenerating}
                     className="justify-start text-left p-4 h-auto"
                   >
-                    <Sparkles className="mr-3 h-5 w-5 text-amber-400" />
+                    <Sparkles className="mr-3 h-5 w-5 text-emerald-400" />
                     <div>
                       <p className="font-semibold text-white">
                         {isGenerating ? 'Generando entropía...' : 'Generar Nueva Clave Maestra'}
@@ -195,7 +195,7 @@ export const KeyManagementSection: React.FC = () => {
                     onClick={() => setViewStep('import')}
                     className="justify-start text-left p-4 h-auto"
                   >
-                    <Upload className="mr-3 h-5 w-5 text-blue-400" />
+                    <Upload className="mr-3 h-5 w-5 text-emerald-400" />
                     <div>
                       <p className="font-semibold text-white">Importar Clave Privada</p>
                       <p className="text-xs text-muted-foreground">

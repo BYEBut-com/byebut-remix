@@ -712,7 +712,7 @@ const Logo: React.FC<LogoProps> = ({
       return (
         <div
           onClick={onClick}
-          className={`shrink-0 select-none transition-all duration-300 hover:scale-105 rounded-[22%] overflow-hidden ${onClick ? 'cursor-pointer' : ''} ${className}`}
+          className={`shrink-0 select-none transition-all duration-300 rounded-[22%] overflow-hidden ${onClick ? 'cursor-pointer' : ''} ${className}`}
           style={{ width: px, height: px }}
           role={onClick ? 'button' : undefined}
           aria-label={ariaLabel}
@@ -731,7 +731,7 @@ const Logo: React.FC<LogoProps> = ({
     return (
       <div
         onClick={onClick}
-        className={`shrink-0 select-none transition-all duration-300 hover:scale-105 rounded-[22%] overflow-hidden ${onClick ? 'cursor-pointer' : ''} ${className}`}
+        className={`shrink-0 select-none transition-all duration-300 rounded-[22%] overflow-hidden ${onClick ? 'cursor-pointer' : ''} ${className}`}
         style={{ width: px, height: px }}
         role={onClick ? 'button' : undefined}
         aria-label={ariaLabel}
@@ -750,7 +750,7 @@ const Logo: React.FC<LogoProps> = ({
         role={onClick ? 'button' : undefined}
         aria-label={ariaLabel}
       >
-        <div className="transition-transform duration-300 group-hover:scale-105 rounded-[22%] overflow-hidden">
+        <div className="transition-transform duration-300 group- rounded-[22%] overflow-hidden">
           {IconNode}
         </div>
         <Wordmark px={px} theme={theme} />
@@ -767,7 +767,7 @@ const Logo: React.FC<LogoProps> = ({
       aria-label={ariaLabel}
       tabIndex={onClick ? 0 : undefined}
     >
-      <div className="shrink-0 transition-transform duration-300 group-hover:scale-105 rounded-[22%] overflow-hidden">
+      <div className="shrink-0 transition-transform duration-300 group- rounded-[22%] overflow-hidden">
         {IconNode}
       </div>
       <Wordmark px={px} theme={theme} />

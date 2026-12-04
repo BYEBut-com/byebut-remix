@@ -12,7 +12,7 @@ export const metadata = {
 
 export default function BedsBadgePage() {
   return (
-    <main className="min-h-screen bg-[#0B0F19] text-white">
+    <main className="min-h-screen bg-[#09090b] text-white">
       <Header />
 
       <section className="mx-auto max-w-5xl px-5 pb-10 pt-20 text-center">
@@ -22,9 +22,9 @@ export default function BedsBadgePage() {
         <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">
           Badge <span className="text-cyan-300">Powered by BEDS</span>
         </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-slate-400">
+        <p className="mx-auto mt-4 max-w-2xl text-zinc-400">
           El distintivo oficial para mostrar que tu dispositivo, pantalla o flota reporta{' '}
-          <strong className="text-slate-200">eficiencia energética verificada</strong> por el
+          <strong className="text-zinc-200">eficiencia energética verificada</strong> por el
           estándar BEDS-2026 — telemetría real + evidencia MRV, no solo un eco-mode.
         </p>
       </section>
@@ -37,22 +37,22 @@ export default function BedsBadgePage() {
               key={variant.id}
               className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-5"
             >
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-300">
                 Variante {variant.name}
               </h2>
-              <p className="mt-1 text-xs text-slate-500">{variant.tagline}</p>
+              <p className="mt-1 text-xs text-zinc-500">{variant.tagline}</p>
 
               <div
                 className={`mt-5 flex min-h-[88px] items-center justify-center rounded-xl p-4 ${
                   variant.id === 'dark'
-                    ? 'bg-[#0B0F19]'
+                    ? 'bg-[#09090b]'
                     : variant.id === 'light'
-                      ? 'bg-white'
+                      ? 'bg-zinc-900'
                       : 'bg-[repeating-conic-gradient(#1e293b_0%_25%,#0B0F19_0%_50%)] bg-[length:16px_16px]'
                 }`}
               >
                 <div
-                  className={variant.id === 'minimal' ? 'text-slate-100' : ''}
+                  className={variant.id === 'minimal' ? 'text-zinc-100' : ''}
                   dangerouslySetInnerHTML={{ __html: variant.svg }}
                 />
               </div>
@@ -62,13 +62,13 @@ export default function BedsBadgePage() {
                 <CopyButton text={html} label="Copiar HTML" />
               </div>
 
-              <p className="mt-4 text-[11px] uppercase tracking-wider text-slate-500">
+              <p className="mt-4 text-[11px] uppercase tracking-wider text-zinc-500">
                 Snippet HTML
               </p>
-              <pre className="mt-1 max-h-40 overflow-auto rounded-lg border border-white/10 bg-black/40 p-3 text-[10px] leading-relaxed text-slate-400">
+              <pre className="mt-1 max-h-40 overflow-auto rounded-lg border border-white/10 bg-black/40 p-3 text-[10px] leading-relaxed text-zinc-400">
                 {html}
               </pre>
-              <p className="mt-2 text-[11px] text-slate-500">
+              <p className="mt-2 text-[11px] text-zinc-500">
                 El link apunta a <code className="text-cyan-300">/verify/beds/&lt;ref&gt;</code> —
                 la URL pública de verificación de tu badge emitido (ver emisor abajo). Reemplazá{' '}
                 <code className="text-cyan-300">beds-&lt;orgId&gt;</code> por el{' '}
@@ -86,27 +86,27 @@ export default function BedsBadgePage() {
       <section className="mx-auto max-w-5xl px-5 pb-16">
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8">
           <h2 className="text-xl font-semibold">Cómo funciona la verificación</h2>
-          <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-slate-400">
+          <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-zinc-400">
             <li>
-              <strong className="text-slate-200">Telemetría real.</strong> El agente BEDS (Smart TV
+              <strong className="text-zinc-200">Telemetría real.</strong> El agente BEDS (Smart TV
               / DOOH) reporta sesiones de consumo con su metodología:{' '}
               <code className="text-cyan-300">measured_agent_reported</code> cuando reporta watts
               reales, o <code className="text-cyan-300">estimated_spec</code> cuando estima por
               especificación de panel.
             </li>
             <li>
-              <strong className="text-slate-200">Anclaje en L1.</strong> Al emitir el badge, el
+              <strong className="text-zinc-200">Anclaje en L1.</strong> Al emitir el badge, el
               snapshot (dispositivos, sesiones, kWh y CO₂ evitados, metodología) se ancla en la
               blockchain (cadena de bloques) verificable de ByeBut como atestación{' '}
               <code className="text-cyan-300">kind=beds</code> — inmutable y fechada.
             </li>
             <li>
-              <strong className="text-slate-200">Verificación pública.</strong> Cualquiera puede
+              <strong className="text-zinc-200">Verificación pública.</strong> Cualquiera puede
               abrir <code className="text-cyan-300">/verify/beds/&lt;ref&gt;</code> y comprobar el
               hash SHA-256 del snapshot anclado, sin login ni intermediarios.
             </li>
           </ol>
-          <p className="mt-4 text-xs leading-relaxed text-slate-500">
+          <p className="mt-4 text-xs leading-relaxed text-zinc-500">
             <strong className="text-amber-300/90">Estado del programa: beta / piloto.</strong> El
             badge BEDS-2026 es una auto-atestación criptográfica del estándar — prueba integridad e
             inmutabilidad de los datos reportados, no equivale a certificación formal ni a auditoría
@@ -125,24 +125,24 @@ export default function BedsBadgePage() {
       </section>
 
       <section className="mx-auto max-w-3xl px-5 pb-20 text-center">
-        <div className="rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-8">
+        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-8">
           <h2 className="text-xl font-semibold">¿Qué significa el badge?</h2>
-          <p className="mt-3 text-sm leading-relaxed text-slate-400">
+          <p className="mt-3 text-sm leading-relaxed text-zinc-400">
             Este dispositivo, pantalla o reporte de eficiencia energética está verificado por el
-            estándar <strong className="text-slate-200">BEDS-2026</strong> de ByeBut: cada sesión
+            estándar <strong className="text-zinc-200">BEDS-2026</strong> de ByeBut: cada sesión
             reporta telemetría de consumo y genera evidencia MRV (Measurement, Reporting &
             Verification) auditable — no un simple modo ahorro sin datos detrás.
           </p>
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <a
               href="/contact"
-              className="rounded-lg bg-cyan-400 px-6 py-2.5 text-sm font-semibold text-[#0B0F19] transition-colors hover:bg-cyan-300"
+              className="rounded-lg bg-emerald-500 px-6 py-2.5 text-sm font-semibold text-[#09090b] transition-colors hover:bg-cyan-300"
             >
               Solicitar verificación BEDS
             </a>
             <a
               href="/tv"
-              className="rounded-lg border border-white/15 px-6 py-2.5 text-sm font-medium text-slate-200 transition-colors hover:bg-white/5"
+              className="rounded-lg border border-white/15 px-6 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/5"
             >
               Ver el agente TV
             </a>

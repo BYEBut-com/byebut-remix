@@ -54,12 +54,12 @@ export function QuantumHandAtomLogo({
             <span className="font-extrabold tracking-wider text-white text-base md:text-lg">
               BYEBUT
             </span>
-            <span className="text-[10px] font-mono text-cyan-400 bg-cyan-950/60 border border-cyan-500/30 px-1.5 py-0.5 rounded-full">
+            <span className="text-[10px] font-mono text-emerald-400 bg-cyan-950/60 border border-emerald-500/30 px-1.5 py-0.5 rounded-full">
               .com
             </span>
           </div>
           {slogan && (
-            <span className="text-[9px] font-mono tracking-[0.22em] uppercase text-slate-400 mt-0.5 font-medium">
+            <span className="text-[9px] font-mono tracking-[0.22em] uppercase text-zinc-400 mt-0.5 font-medium">
               {slogan}
             </span>
           )}

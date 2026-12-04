@@ -131,9 +131,9 @@ export function SportsDashboard() {
   const filteredItems = filter === 'todos' ? items : items.filter((i) => i.status === filter);
 
   return (
-    <div className="space-y-8 text-slate-100">
+    <div className="space-y-8 text-zinc-100">
       {/* Encabezado del Dashboard */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-slate-900/60 border border-slate-800 p-6 rounded-2xl backdrop-blur-md">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-zinc-900/60 border border-zinc-800 p-6 rounded-2xl">
         <div>
           <div className="flex items-center gap-2 text-indigo-400 text-sm font-semibold mb-1">
             <Trophy className="w-4 h-4" />
@@ -142,7 +142,7 @@ export function SportsDashboard() {
           <h1 className="text-3xl font-extrabold text-white tracking-tight">
             Panel de Control Deportivo
           </h1>
-          <p className="text-slate-400 text-sm mt-1">
+          <p className="text-zinc-400 text-sm mt-1">
             Monitoreá el engagement de los fans, torneos en vivo y conectá dinámicas con el Casino
             de ByeBut.
           </p>
@@ -151,7 +151,7 @@ export function SportsDashboard() {
         <div className="flex items-center gap-3">
           <button
             onClick={handleExportData}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium rounded-xl border border-slate-700 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-medium rounded-xl border border-zinc-700 transition-colors"
           >
             <Download className="w-4 h-4" />
             <span>Exportar</span>
@@ -188,14 +188,14 @@ export function SportsDashboard() {
           value="18.4%"
           change="+3.1%"
           isPositive={true}
-          icon={<TrendingUp className="w-5 h-5 text-cyan-400" />}
+          icon={<TrendingUp className="w-5 h-5 text-emerald-400" />}
         />
         <SportsCard
           title="Torneos Activos"
           value="12"
           change="0.0%"
           isPositive={true}
-          icon={<Gamepad2 className="w-5 h-5 text-amber-400" />}
+          icon={<Gamepad2 className="w-5 h-5 text-emerald-400" />}
         />
       </div>
 
@@ -203,27 +203,27 @@ export function SportsDashboard() {
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <Flame className="w-5 h-5 text-amber-500" />
+            <Flame className="w-5 h-5 text-emerald-400" />
             <h2 className="text-xl font-bold text-white">Campañas y Torneos en Curso</h2>
           </div>
 
           {/* Filtros de estado */}
-          <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 p-1 rounded-xl">
+          <div className="flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 p-1 rounded-xl">
             <button
               onClick={() => setFilter('todos')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${filter === 'todos' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${filter === 'todos' ? 'bg-indigo-600 text-white' : 'text-zinc-400 hover:text-white'}`}
             >
               Todos
             </button>
             <button
               onClick={() => setFilter('activo')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${filter === 'activo' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${filter === 'activo' ? 'bg-indigo-600 text-white' : 'text-zinc-400 hover:text-white'}`}
             >
               Activos
             </button>
             <button
               onClick={() => setFilter('pausado')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${filter === 'pausado' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${filter === 'pausado' ? 'bg-indigo-600 text-white' : 'text-zinc-400 hover:text-white'}`}
             >
               Pausados
             </button>
@@ -231,9 +231,9 @@ export function SportsDashboard() {
         </div>
 
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center p-16 bg-slate-900/40 border border-slate-800 rounded-2xl">
+          <div className="flex flex-col items-center justify-center p-16 bg-zinc-900/40 border border-zinc-800 rounded-2xl">
             <RefreshCw className="w-8 h-8 text-indigo-500 animate-spin mb-3" />
-            <p className="text-slate-400 text-sm">Cargando experiencias del Sports Hub...</p>
+            <p className="text-zinc-400 text-sm">Cargando experiencias del Sports Hub...</p>
           </div>
         ) : (
           <SportsTable
@@ -244,14 +244,14 @@ export function SportsDashboard() {
       </div>
 
       {/* Banner de integración con Casino */}
-      <div className="bg-gradient-to-r from-indigo-950/80 via-slate-900 to-slate-900 border border-indigo-900/50 rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
+      <div className="bg-zinc-900 from-indigo-950/80 via-zinc-900 to-zinc-900 border border-indigo-900/50 rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-semibold border border-indigo-500/20">
             <Zap className="w-3.5 h-3.5" />
             <span>Sinergia Activa</span>
           </div>
           <h3 className="text-lg font-bold text-white">Conexión con el Módulo de Casino</h3>
-          <p className="text-slate-400 text-sm max-w-xl">
+          <p className="text-zinc-400 text-sm max-w-xl">
             Potenciá la retención de usuarios cruzando datos de apuestas deportivas con los juegos
             de azar y predicciones en tiempo real.
           </p>

@@ -263,23 +263,23 @@ export default function NeuralStudioSovereign() {
             <h1 className="text-3xl font-extrabold tracking-tight text-white">
               Neural Media Studio Soberano
             </h1>
-            <span className="text-[10px] uppercase font-mono px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
+            <span className="text-[10px] uppercase font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
               BSRE v1.0 • Rust Local
             </span>
           </div>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-zinc-400 mt-1">
             Motor soberano determinístico: 0 APIs externas, 0 costo, latencia ultra-baja.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
+          <div className="flex bg-zinc-900 p-1 rounded-xl border border-zinc-800">
             <button
               onClick={() => setActiveTab('image')}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === 'image'
-                  ? 'bg-cyan-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-emerald-500 text-white shadow-sm'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
               <Palette className="w-4 h-4" />
@@ -289,8 +289,8 @@ export default function NeuralStudioSovereign() {
               onClick={() => setActiveTab('video')}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === 'video'
-                  ? 'bg-cyan-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-emerald-500 text-white shadow-sm'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
               <Film className="w-4 h-4" />
@@ -300,8 +300,8 @@ export default function NeuralStudioSovereign() {
               onClick={() => setActiveTab('timeline')}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === 'timeline'
-                  ? 'bg-violet-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-emerald-500 text-white shadow-sm'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
               <Clapperboard className="w-4 h-4" />
@@ -311,8 +311,8 @@ export default function NeuralStudioSovereign() {
               onClick={() => setActiveTab('adaptive')}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === 'adaptive'
-                  ? 'bg-amber-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-emerald-500 text-white shadow-sm'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
               <Sparkles className="w-4 h-4" />
@@ -323,7 +323,7 @@ export default function NeuralStudioSovereign() {
               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === 'library'
                   ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
               <Layers className="w-4 h-4" />
@@ -369,21 +369,21 @@ export default function NeuralStudioSovereign() {
       {activeTab === 'adaptive' ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div
-            className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card} space-y-5 border border-amber-500/30`}
+            className={`p-6 rounded-xl ${DASHBOARD_TOKENS.surfaces.card} space-y-5 border border-emerald-500/30`}
           >
             <div className="flex items-center justify-between">
               <span className="text-sm font-bold text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-400" />
+                <Sparkles className="w-4 h-4 text-emerald-400" />
                 Perfil de render adaptativo
               </span>
-              <span className="text-xs font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">
+              <span className="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-amber-300">
                 Confidence: {(confidenceScore * 100).toFixed(0)}%
               </span>
             </div>
 
             <div>
               <label
-                className="text-xs font-medium text-slate-300 block mb-2"
+                className="text-xs font-medium text-zinc-300 block mb-2"
                 htmlFor="fld-prompt-adaptativo"
               >
                 Prompt Adaptativo
@@ -393,13 +393,13 @@ export default function NeuralStudioSovereign() {
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 rows={3}
-                className="w-full p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 text-white text-xs outline-none resize-none"
+                className="w-full p-3.5 rounded-2xl bg-zinc-950/80 border border-zinc-800 text-white text-xs outline-none resize-none"
               />
             </div>
 
             <div>
               <label
-                className="text-xs font-medium text-slate-300 block mb-2"
+                className="text-xs font-medium text-zinc-300 block mb-2"
                 htmlFor="fld-puntaje-de-confianza-entrada-m"
               >
                 Puntaje de confianza (entrada manual)
@@ -414,12 +414,12 @@ export default function NeuralStudioSovereign() {
                 onChange={(e) => setConfidenceScore(parseFloat(e.target.value))}
                 className="w-full accent-amber-500"
               />
-              <div className="flex justify-between text-[10px] text-slate-500 mt-1">
+              <div className="flex justify-between text-[10px] text-zinc-500 mt-1">
                 <span>0.4 (480p Eco)</span>
                 <span>0.6 (720p Equilibrado)</span>
                 <span>0.8+ (1080p Cine)</span>
               </div>
-              <p className="text-[11px] text-slate-500 mt-2">
+              <p className="text-[11px] text-zinc-500 mt-2">
                 El puntaje lo proporciona esta interfaz; todavía no está conectado al Prediction
                 Engine.
               </p>
@@ -428,7 +428,7 @@ export default function NeuralStudioSovereign() {
             <button
               onClick={handleAdaptiveGenerate}
               disabled={isGenerating}
-              className="w-full py-3 bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-amber-600/20 transition disabled:opacity-50"
+              className="w-full py-3 bg-emerald-500 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-amber-600/20 transition disabled:opacity-50"
             >
               {isGenerating ? 'Renderizando MP4 en Rust...' : 'Generar video adaptativo'}
             </button>
@@ -440,37 +440,37 @@ export default function NeuralStudioSovereign() {
           </div>
 
           <div
-            className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card} space-y-4 border border-slate-800`}
+            className={`p-6 rounded-xl ${DASHBOARD_TOKENS.surfaces.card} space-y-4 border border-zinc-800`}
           >
             <span className="text-sm font-bold text-white block">Pipeline y Estado de Render</span>
             {adaptiveJob ? (
               <div className="space-y-3 font-mono text-xs">
-                <div className="p-3 bg-slate-900 rounded-xl">
-                  <span className="text-slate-500 block mb-1">JOB ID:</span>
-                  <span className="text-cyan-400">{adaptiveJob.job_id}</span>
+                <div className="p-3 bg-zinc-900 rounded-xl">
+                  <span className="text-zinc-500 block mb-1">JOB ID:</span>
+                  <span className="text-emerald-400">{adaptiveJob.job_id}</span>
                 </div>
-                <div className="p-3 bg-slate-900 rounded-xl">
-                  <span className="text-slate-500 block mb-1">RESOLUCIÓN ADAPTADA:</span>
+                <div className="p-3 bg-zinc-900 rounded-xl">
+                  <span className="text-zinc-500 block mb-1">RESOLUCIÓN ADAPTADA:</span>
                   <span className="text-emerald-400 font-bold">
                     {adaptiveJob.adapted_config.resolution}
                   </span>
                 </div>
-                <div className="p-3 bg-slate-900 rounded-xl">
-                  <span className="text-slate-500 block mb-1">CALIDAD / FPS:</span>
-                  <span className="text-amber-400 font-bold">
+                <div className="p-3 bg-zinc-900 rounded-xl">
+                  <span className="text-zinc-500 block mb-1">CALIDAD / FPS:</span>
+                  <span className="text-emerald-400 font-bold">
                     {adaptiveJob.adapted_config.quality} / {adaptiveJob.adapted_config.fps} fps
                   </span>
                 </div>
-                <div className="p-3 bg-slate-900 rounded-xl">
-                  <span className="text-slate-500 block mb-1">DURACIÓN / TIEMPO DE RENDER:</span>
-                  <span className="text-amber-400 font-bold">
+                <div className="p-3 bg-zinc-900 rounded-xl">
+                  <span className="text-zinc-500 block mb-1">DURACIÓN / TIEMPO DE RENDER:</span>
+                  <span className="text-emerald-400 font-bold">
                     {adaptiveJob.duration_seconds}s / {adaptiveJob.execution_time_ms}ms
                   </span>
                 </div>
                 <div className="p-3 bg-emerald-950/40 border border-emerald-800/40 rounded-xl text-emerald-300">
                   {adaptiveJob.adaptation_reason}
                 </div>
-                <p className="text-slate-500">
+                <p className="text-zinc-500">
                   Fuente de adaptación: {adaptiveJob.adaptation_source}
                 </p>
                 <video
@@ -480,7 +480,7 @@ export default function NeuralStudioSovereign() {
                 />
               </div>
             ) : (
-              <div className="h-64 flex flex-col items-center justify-center text-slate-500 border border-dashed border-slate-800 rounded-2xl">
+              <div className="h-64 flex flex-col items-center justify-center text-zinc-500 border border-dashed border-zinc-800 rounded-2xl">
                 <Sparkles className="w-10 h-10 opacity-30 mb-2" />
                 <p className="text-xs">El MP4 generado se mostrará aquí.</p>
               </div>
@@ -490,12 +490,12 @@ export default function NeuralStudioSovereign() {
       ) : activeTab === 'timeline' ? (
         /* Fase 2: Timeline Multi-Track + Motion Brush */
         <div
-          className={`rounded-3xl overflow-hidden ${DASHBOARD_TOKENS.surfaces.card}`}
+          className={`rounded-xl overflow-hidden ${DASHBOARD_TOKENS.surfaces.card}`}
           style={{ height: 560 }}
         >
           <Suspense
             fallback={
-              <div className="flex h-full items-center justify-center text-slate-400 text-sm">
+              <div className="flex h-full items-center justify-center text-zinc-400 text-sm">
                 <RefreshCw className="w-5 h-5 animate-spin mr-2" /> Cargando Timeline…
               </div>
             }
@@ -512,7 +512,7 @@ export default function NeuralStudioSovereign() {
             </span>
             <button
               onClick={() => void loadLibrary()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-medium transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${libraryLoading ? 'animate-spin' : ''}`} />
               Recargar
@@ -520,7 +520,7 @@ export default function NeuralStudioSovereign() {
           </div>
 
           {libraryAssets.length === 0 ? (
-            <div className="p-10 rounded-3xl border border-dashed border-slate-800 text-center text-slate-500">
+            <div className="p-10 rounded-xl border border-dashed border-zinc-800 text-center text-zinc-500">
               <Layers className="w-10 h-10 mx-auto mb-3 opacity-30" />
               <p className="text-xs">
                 Todavía no hay assets guardados. Cada render de imagen o video se persiste
@@ -533,12 +533,12 @@ export default function NeuralStudioSovereign() {
                 <button
                   key={asset.id}
                   onClick={() => void openAssetPreview(asset)}
-                  className="group relative aspect-square rounded-2xl bg-slate-950/80 border border-slate-800 overflow-hidden hover:border-cyan-500/50 transition-colors text-left"
+                  className="group relative aspect-square rounded-2xl bg-zinc-950/80 border border-zinc-800 overflow-hidden hover:border-emerald-500/50 transition-colors text-left"
                 >
                   <AssetThumb asset={asset} />
-                  <div className="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="absolute inset-x-0 bottom-0 p-2 bg-zinc-900 from-black/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
                     <p className="text-[10px] text-white truncate">{asset.prompt || '—'}</p>
-                    <p className="text-[9px] text-slate-400 font-mono">
+                    <p className="text-[9px] text-zinc-400 font-mono">
                       {asset.kind} · {new Date(asset.created_at).toLocaleDateString()}
                     </p>
                   </div>
@@ -553,7 +553,7 @@ export default function NeuralStudioSovereign() {
               onClick={() => setPreviewAsset(null)}
             >
               <div
-                className="max-w-4xl w-full bg-slate-900 rounded-2xl border border-slate-700 p-4"
+                className="max-w-4xl w-full bg-zinc-900 rounded-2xl border border-zinc-700 p-4"
                 onClick={(e) => e.stopPropagation()}
               >
                 {previewAsset.kind.startsWith('video') ? (
@@ -570,7 +570,7 @@ export default function NeuralStudioSovereign() {
                 <div className="flex justify-end mt-3">
                   <button
                     onClick={() => setPreviewAsset(null)}
-                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium"
+                    className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-medium"
                   >
                     Cerrar
                   </button>
@@ -582,15 +582,15 @@ export default function NeuralStudioSovereign() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Panel de Controles */}
-          <div className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card} space-y-5`}>
+          <div className={`p-6 rounded-xl ${DASHBOARD_TOKENS.surfaces.card} space-y-5`}>
             <div className="flex items-center gap-2 text-white font-bold text-sm">
-              <Sliders className="w-4 h-4 text-cyan-400" />
+              <Sliders className="w-4 h-4 text-emerald-400" />
               Parámetros del Director
             </div>
 
             <div>
               <label
-                className="text-xs font-medium text-slate-300 block mb-2"
+                className="text-xs font-medium text-zinc-300 block mb-2"
                 htmlFor="fld-prompt-de-escena"
               >
                 Prompt de Escena
@@ -600,14 +600,14 @@ export default function NeuralStudioSovereign() {
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 rows={3}
-                className="w-full p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:ring-2 focus:ring-cyan-500 outline-none resize-none"
+                className="w-full p-3.5 rounded-2xl bg-zinc-950/80 border border-zinc-800 text-white text-xs focus:ring-2 focus:ring-cyan-500 outline-none resize-none"
                 placeholder="Describe el concepto visual..."
               />
             </div>
 
             <div>
               <label
-                className="text-xs font-medium text-slate-300 block mb-2"
+                className="text-xs font-medium text-zinc-300 block mb-2"
                 htmlFor="fld-estilo-determinado"
               >
                 Estilo Determinado
@@ -616,7 +616,7 @@ export default function NeuralStudioSovereign() {
                 id="fld-estilo-determinado"
                 value={style}
                 onChange={(e) => setStyle(e.target.value)}
-                className="w-full p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:ring-2 focus:ring-cyan-500 outline-none"
+                className="w-full p-3 rounded-xl bg-zinc-950/80 border border-zinc-800 text-white text-xs focus:ring-2 focus:ring-cyan-500 outline-none"
               >
                 <option value="cyberpunk">Cyberpunk (Neón / Dark Violet)</option>
                 <option value="cinematic">Cinematic (Blue Hour / Amber)</option>
@@ -629,7 +629,7 @@ export default function NeuralStudioSovereign() {
             {activeTab === 'image' && (
               <div>
                 <label
-                  className="text-xs font-medium text-slate-300 block mb-2"
+                  className="text-xs font-medium text-zinc-300 block mb-2"
                   htmlFor="fld-resolucion"
                 >
                   Resolución
@@ -638,7 +638,7 @@ export default function NeuralStudioSovereign() {
                   id="fld-resolucion"
                   value={size}
                   onChange={(e) => setSize(e.target.value)}
-                  className="w-full p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:ring-2 focus:ring-cyan-500 outline-none"
+                  className="w-full p-3 rounded-xl bg-zinc-950/80 border border-zinc-800 text-white text-xs focus:ring-2 focus:ring-cyan-500 outline-none"
                 >
                   <option value="256x256">256x256 (Ultra Rápido - 12ms)</option>
                   <option value="512x512">512x512 (Estándar - 35ms)</option>
@@ -650,7 +650,7 @@ export default function NeuralStudioSovereign() {
             <button
               onClick={handleGenerate}
               disabled={isGenerating}
-              className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-cyan-900/30 transition-all disabled:opacity-50"
+              className="w-full py-3.5 px-4 rounded-2xl bg-zinc-900 from-emerald-500 to-emerald-500 hover:from-emerald-500 hover:to-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-cyan-900/30 transition-all disabled:opacity-50"
             >
               {isGenerating ? (
                 <>
@@ -674,11 +674,11 @@ export default function NeuralStudioSovereign() {
 
           {/* Viewport Principal */}
           <div
-            className={`lg:col-span-2 p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card} flex flex-col justify-between`}
+            className={`lg:col-span-2 p-6 rounded-xl ${DASHBOARD_TOKENS.surfaces.card} flex flex-col justify-between`}
           >
             <div>
               <div className="flex items-center justify-between mb-4">
-                <span className="text-xs font-semibold text-slate-300">
+                <span className="text-xs font-semibold text-zinc-300">
                   Viewport de Renderizado
                 </span>
                 {currentResult && (
@@ -688,7 +688,7 @@ export default function NeuralStudioSovereign() {
                 )}
               </div>
 
-              <div className="w-full aspect-square max-h-[460px] bg-slate-950/80 rounded-2xl border border-slate-800/80 flex items-center justify-center overflow-hidden relative">
+              <div className="w-full aspect-square max-h-[460px] bg-zinc-950/80 rounded-2xl border border-zinc-800/80 flex items-center justify-center overflow-hidden relative">
                 {currentResult?.image_base64 ? (
                   <img
                     src={currentResult.image_base64}
@@ -704,7 +704,7 @@ export default function NeuralStudioSovereign() {
                     className="w-full h-full object-contain"
                   />
                 ) : (
-                  <div className="text-center p-8 text-slate-500">
+                  <div className="text-center p-8 text-zinc-500">
                     <Play className="w-12 h-12 mx-auto mb-3 opacity-30" />
                     <p className="text-xs">
                       El renderizado nativo aparecerá aquí instantáneamente al presionar Renderizar.
@@ -715,13 +715,13 @@ export default function NeuralStudioSovereign() {
             </div>
 
             {currentResult && (
-              <div className="flex items-center justify-between mt-4 pt-4 border-t border-slate-800/60">
-                <div className="text-xs text-slate-400 truncate max-w-md font-mono">
+              <div className="flex items-center justify-between mt-4 pt-4 border-t border-zinc-800/60">
+                <div className="text-xs text-zinc-400 truncate max-w-md font-mono">
                   ID: {currentResult.id}
                 </div>
                 <button
                   onClick={handleDownload}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-medium transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Descargar
@@ -765,7 +765,7 @@ function AssetThumb({ asset }: { asset: LibraryAsset }) {
 
   if (!objectUrl) {
     return (
-      <div className="w-full h-full flex items-center justify-center text-slate-600">
+      <div className="w-full h-full flex items-center justify-center text-zinc-600">
         {asset.kind === 'video' ? (
           <Film className="w-6 h-6" />
         ) : asset.kind === 'audio' ? (
@@ -784,8 +784,8 @@ function AssetThumb({ asset }: { asset: LibraryAsset }) {
   }
   if (asset.mime_type.startsWith('audio/')) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-slate-900">
-        <Play className="w-8 h-8 text-cyan-500/60" />
+      <div className="w-full h-full flex items-center justify-center bg-zinc-900">
+        <Play className="w-8 h-8 text-emerald-400/60" />
       </div>
     );
   }

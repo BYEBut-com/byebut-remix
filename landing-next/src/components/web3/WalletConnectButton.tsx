@@ -143,7 +143,7 @@ export const walletStyles = `
 
   .wallet-btn--connect {
     background: linear-gradient(135deg, #00c896 0%, #00ff88 100%);
-    color: #0d1117;
+    color: #09090b;
     box-shadow: 0 0 20px rgba(0, 200, 150, 0.3);
   }
 

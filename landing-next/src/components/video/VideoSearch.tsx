@@ -56,7 +56,7 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
           placeholder="Buscar videos por título, descripción..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          className="w-full pl-10 pr-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         />
       </div>
 
@@ -65,8 +65,8 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
         onClick={() => setShowFilters(!showFilters)}
         className={`flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors ${
           showFilters
-            ? 'border-blue-500 bg-blue-50 text-blue-700'
-            : 'border-gray-300 bg-white hover:bg-gray-50'
+            ? 'border-emerald-500 bg-blue-50 text-blue-700'
+            : 'border-zinc-700 bg-zinc-900 hover:bg-zinc-950'
         }`}
       >
         <Filter className="w-4 h-4" />
@@ -75,7 +75,7 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
 
       {/* Filters Panel */}
       {showFilters && (
-        <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg space-y-4">
+        <div className="p-4 bg-zinc-950 border border-zinc-800 rounded-lg space-y-4">
           {/* Status Filter */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-estado">
@@ -85,7 +85,7 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
               id="fld-estado"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500"
             >
               <option value="">Todos los estados</option>
               <option value="draft">Borrador</option>
@@ -109,7 +109,7 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
                   type="date"
                   value={dateFrom}
                   onChange={(e) => setDateFrom(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg"
+                  className="w-full pl-10 pr-4 py-2 border border-zinc-700 rounded-lg"
                 />
               </div>
             </div>
@@ -125,7 +125,7 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
                   type="date"
                   value={dateTo}
                   onChange={(e) => setDateTo(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg"
+                  className="w-full pl-10 pr-4 py-2 border border-zinc-700 rounded-lg"
                 />
               </div>
             </div>

@@ -207,7 +207,7 @@ export function VoiceRecorder({
             ${
               state.isRecording
                 ? 'bg-red-500 hover:bg-red-600 text-white animate-pulse'
-                : 'bg-blue-500 hover:bg-blue-600 text-white'
+                : 'bg-emerald-500 hover:bg-emerald-500 text-white'
             }
             ${disabled || state.isProcessing ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
           `}
@@ -216,7 +216,7 @@ export function VoiceRecorder({
           {state.isProcessing ? (
             <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
           ) : state.isRecording ? (
-            <div className="h-4 w-4 rounded-sm bg-white" />
+            <div className="h-4 w-4 rounded-sm bg-zinc-900" />
           ) : (
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -233,13 +233,13 @@ export function VoiceRecorder({
           <span className="text-sm font-mono text-red-400">{durationFormatted}</span>
         )}
 
-        {state.isProcessing && <span className="text-sm text-slate-400">Procesando audio...</span>}
+        {state.isProcessing && <span className="text-sm text-zinc-400">Procesando audio...</span>}
       </div>
 
       {state.error && <div className="text-xs text-red-400">{state.error}</div>}
 
       {state.transcript && (
-        <div className="text-xs text-slate-300 italic">"{state.transcript}"</div>
+        <div className="text-xs text-zinc-300 italic">"{state.transcript}"</div>
       )}
     </div>
   );

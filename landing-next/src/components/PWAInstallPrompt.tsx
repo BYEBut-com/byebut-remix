@@ -32,7 +32,15 @@ export function PWAInstallPrompt({ suppress = false }: PWAInstallPromptProps) {
     const handleBeforeInstallPrompt = (event: BeforeInstallPromptEvent) => {
       event.preventDefault();
       setDeferredPrompt(event);
-      setShowPrompt(true);
+      // Diferir el prompt: no interrumpir la primera impresión del usuario.
+      // Se muestra una sola vez por sesión, ~8s después de que el browser lo ofrece.
+      if (sessionStorage.getItem('pwa-prompt-shown')) return;
+      setTimeout(() => {
+        if (!sessionStorage.getItem('pwa-prompt-shown')) {
+          sessionStorage.setItem('pwa-prompt-shown', '1');
+          setShowPrompt(true);
+        }
+      }, 8000);
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -68,7 +76,7 @@ export function PWAInstallPrompt({ suppress = false }: PWAInstallPromptProps) {
   // iOS manual installation guide
   if (isIOS) {
     return (
-      <div className="fixed bottom-3 left-1/2 z-50 w-[calc(100vw-1.5rem)] max-w-md -translate-x-1/2 rounded-2xl border border-gray-700 bg-gray-900/95 p-3 text-sm text-white shadow-2xl backdrop-blur-xl">
+      <div className="fixed bottom-3 left-1/2 z-50 w-[calc(100vw-1.5rem)] max-w-md -translate-x-1/2 rounded-xl border border-zinc-700 bg-zinc-900/95 p-3 text-sm text-zinc-100">
         <div className="flex items-start justify-between">
           <div className="flex-1">
             <div className="font-semibold">Agregar a pantalla de inicio</div>
@@ -78,7 +86,7 @@ export function PWAInstallPrompt({ suppress = false }: PWAInstallPromptProps) {
           </div>
           <button
             onClick={handleDismiss}
-            className="ml-2 p-1 hover:bg-gray-800 rounded touch-target"
+            className="ml-2 p-1.5 hover:bg-zinc-800 rounded-lg touch-target"
             aria-label="Dismiss"
           >
             <X className="w-4 h-4" />
@@ -90,10 +98,10 @@ export function PWAInstallPrompt({ suppress = false }: PWAInstallPromptProps) {
 
   // Android Chrome install prompt
   return (
-    <div className="fixed bottom-3 left-1/2 z-50 w-[calc(100vw-1.5rem)] max-w-md -translate-x-1/2 rounded-2xl border border-blue-500/50 bg-gray-900/95 p-3 text-white shadow-2xl backdrop-blur-xl">
+    <div className="fixed bottom-3 left-1/2 z-50 w-[calc(100vw-1.5rem)] max-w-md -translate-x-1/2 rounded-xl border border-emerald-500/40 bg-zinc-900/95 p-3 text-zinc-100">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-3 flex-1">
-          <Download className="w-5 h-5 text-blue-500 flex-shrink-0" />
+          <Download className="w-5 h-5 text-emerald-400 flex-shrink-0" />
           <div>
             <div className="font-semibold">Instalar App</div>
             <div className="text-xs text-gray-400">Instalá ByeBut en tu pantalla de inicio</div>
@@ -102,13 +110,13 @@ export function PWAInstallPrompt({ suppress = false }: PWAInstallPromptProps) {
         <div className="flex items-center gap-1">
           <button
             onClick={handleInstall}
-            className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl touch-target whitespace-nowrap"
+            className="px-3 py-2 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold rounded-lg touch-target whitespace-nowrap"
           >
             Instalar
           </button>
           <button
             onClick={handleDismiss}
-            className="p-2 hover:bg-gray-800 rounded touch-target"
+            className="p-1.5 hover:bg-zinc-800 rounded-lg touch-target"
             aria-label="Dismiss"
           >
             <X className="w-4 h-4" />

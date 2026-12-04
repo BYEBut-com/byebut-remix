@@ -7,24 +7,24 @@ export const dynamic = 'force-static';
 
 export default function TechStartupsPage() {
   return (
-    <main>
+    <main className="public-page">
       <Header />
 
       {/* Hero Section */}
-      <section className="bg-gradient-to-r from-slate-700 to-slate-800 text-white py-20">
+      <section className="bg-zinc-900 from-zinc-700 to-zinc-800 text-white py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h1 className="text-5xl font-bold mb-6">
               Productividad de Ingeniería y Cumplimiento de Impacto Digital
             </h1>
-            <p className="text-xl text-slate-300 max-w-3xl mx-auto mb-8">
+            <p className="text-xl text-zinc-300 max-w-3xl mx-auto mb-8">
               Recuperá tiempo de ingeniería perdido en distracciones digitales y medí el consumo
               energético de tus equipos. Diseñado para startups tecnológicas en crecimiento.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href="/contact"
-                className="bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+                className="bg-emerald-500 text-zinc-950 px-8 py-4 rounded-lg font-semibold hover:bg-emerald-400 transition-colors"
               >
                 Solicitar Demo
               </Link>
@@ -40,13 +40,13 @@ export default function TechStartupsPage() {
       </section>
 
       {/* Problem Section */}
-      <section className="py-20 bg-white">
+      <section className="py-20 bg-zinc-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
+            <h2 className="text-3xl font-bold text-zinc-100 mb-4">
               La Crisis de Productividad de Ingeniería
             </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            <p className="text-xl text-zinc-400 max-w-3xl mx-auto">
               Las distracciones digitales fragmentan la atención de los equipos de ingeniería y
               suman costos energéticos evitables.
             </p>
@@ -84,47 +84,47 @@ export default function TechStartupsPage() {
       </section>
 
       {/* Solution Section */}
-      <section className="py-20 bg-gray-50">
+      <section className="py-20 bg-zinc-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
+            <h2 className="text-3xl font-bold text-zinc-100 mb-4">
               ByeBut: Diseñado para Equipos de Ingeniería
             </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            <p className="text-xl text-zinc-400 max-w-3xl mx-auto">
               Plataforma de bienestar digital con IA que crea entornos de ingeniería productivos
               mientras protege el bienestar del equipo.
             </p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-white rounded-lg p-6 shadow-md">
+            <div className="bg-zinc-900 rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">🎯</div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Seguimiento Inteligente</h3>
-              <p className="text-gray-600 text-sm">
+              <h3 className="text-lg font-semibold text-zinc-100 mb-2">Seguimiento Inteligente</h3>
+              <p className="text-zinc-400 text-sm">
                 Monitoreo automatizado sin invasión de privacidad
               </p>
             </div>
 
-            <div className="bg-white rounded-lg p-6 shadow-md">
+            <div className="bg-zinc-900 rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">⚡</div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Modo Enfoque</h3>
-              <p className="text-gray-600 text-sm">
+              <h3 className="text-lg font-semibold text-zinc-100 mb-2">Modo Enfoque</h3>
+              <p className="text-zinc-400 text-sm">
                 Bloquea distracciones durante sesiones de trabajo profundo
               </p>
             </div>
 
-            <div className="bg-white rounded-lg p-6 shadow-md">
+            <div className="bg-zinc-900 rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">🌱</div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Optimización Energética</h3>
-              <p className="text-gray-600 text-sm">
+              <h3 className="text-lg font-semibold text-zinc-100 mb-2">Optimización Energética</h3>
+              <p className="text-zinc-400 text-sm">
                 Reducción del consumo en estaciones de trabajo (medición en desarrollo)
               </p>
             </div>
 
-            <div className="bg-white rounded-lg p-6 shadow-md">
+            <div className="bg-zinc-900 rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">📊</div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Reportes de Impacto</h3>
-              <p className="text-gray-600 text-sm">
+              <h3 className="text-lg font-semibold text-zinc-100 mb-2">Reportes de Impacto</h3>
+              <p className="text-zinc-400 text-sm">
                 Métricas de sostenibilidad (huella de carbono en desarrollo)
               </p>
             </div>
@@ -133,17 +133,17 @@ export default function TechStartupsPage() {
       </section>
 
       {/* Capabilities Section */}
-      <section className="py-20 bg-white">
+      <section className="py-20 bg-zinc-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Qué podés medir con ByeBut</h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            <h2 className="text-3xl font-bold text-zinc-100 mb-4">Qué podés medir con ByeBut</h2>
+            <p className="text-xl text-zinc-400 max-w-3xl mx-auto">
               Señales de productividad y sostenibilidad que tu equipo puede verificar en el panel,
               sin métricas inventadas.
             </p>
           </div>
 
-          <div className="bg-gradient-to-r from-slate-700 to-slate-800 rounded-2xl p-8 text-white">
+          <div className="bg-zinc-900 from-zinc-700 to-zinc-800 rounded-2xl p-8 text-white">
             <div className="grid md:grid-cols-4 gap-6 text-center">
               <div>
                 <div className="text-2xl font-bold mb-2">Tiempo de enfoque</div>
@@ -175,20 +175,20 @@ export default function TechStartupsPage() {
       </section>
 
       {/* Architecture Section */}
-      <section className="py-20 bg-gray-50">
+      <section className="py-20 bg-zinc-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Arquitectura Híbrida Flexible</h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            <h2 className="text-3xl font-bold text-zinc-100 mb-4">Arquitectura Híbrida Flexible</h2>
+            <p className="text-xl text-zinc-400 max-w-3xl mx-auto">
               Despliegue según tus necesidades: cloud-first para rapidez, on-prem para soberanía de
               datos
             </p>
           </div>
 
           <div className="grid md:grid-cols-2 gap-8">
-            <div className="bg-white rounded-2xl shadow-lg p-8">
-              <h3 className="text-2xl font-bold text-gray-900 mb-4">Cloud-First</h3>
-              <p className="text-gray-600 mb-4">
+            <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
+              <h3 className="text-2xl font-bold text-zinc-100 mb-4">Cloud-First</h3>
+              <p className="text-zinc-400 mb-4">
                 Ideal para startups que buscan implementación rápida y mínima infraestructura
                 propia.
               </p>
@@ -260,9 +260,9 @@ export default function TechStartupsPage() {
               </ul>
             </div>
 
-            <div className="bg-white rounded-2xl shadow-lg p-8">
-              <h3 className="text-2xl font-bold text-gray-900 mb-4">On-Prem/Local-First</h3>
-              <p className="text-gray-600 mb-4">
+            <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
+              <h3 className="text-2xl font-bold text-zinc-100 mb-4">On-Prem/Local-First</h3>
+              <p className="text-zinc-400 mb-4">
                 Para empresas con requisitos de soberanía de datos o normativas estrictas.
               </p>
               <ul className="space-y-3">
@@ -344,7 +344,7 @@ export default function TechStartupsPage() {
       />
 
       {/* CTA Section */}
-      <section className="py-20 bg-gradient-to-r from-slate-700 to-slate-800 text-white">
+      <section className="py-20 bg-zinc-900 from-zinc-700 to-zinc-800 text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl font-bold mb-4">
             ¿Listo para Transformar la Productividad de tu Equipo de Ingeniería?
@@ -356,7 +356,7 @@ export default function TechStartupsPage() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href="/enterprise"
-              className="bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+              className="bg-emerald-500 text-zinc-950 px-8 py-4 rounded-lg font-semibold hover:bg-emerald-400 transition-colors"
             >
               Ver Planes Empresariales
             </Link>

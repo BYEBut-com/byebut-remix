@@ -4,7 +4,7 @@ export default function FailurePage() {
   return (
     <div className="min-h-screen bg-red-50 flex items-center justify-center py-12 px-4">
       <div className="max-w-2xl mx-auto text-center">
-        <div className="bg-white rounded-2xl shadow-lg p-8">
+        <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
           <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
             <svg
               className="w-10 h-10 text-red-600"
@@ -21,9 +21,9 @@ export default function FailurePage() {
             </svg>
           </div>
 
-          <h1 className="text-3xl font-bold text-gray-900 mb-4">Pago Fallido</h1>
+          <h1 className="text-3xl font-bold text-zinc-100 mb-4">Pago Fallido</h1>
 
-          <p className="text-xl text-gray-600 mb-8">
+          <p className="text-xl text-zinc-400 mb-8">
             Hubo un error al procesar tu pago. Por favor intenta nuevamente o contacta a soporte.
           </p>
 
@@ -64,8 +64,8 @@ export default function FailurePage() {
             </Link>
           </div>
 
-          <div className="mt-8 pt-8 border-t border-gray-200">
-            <p className="text-sm text-gray-600">
+          <div className="mt-8 pt-8 border-t border-zinc-800">
+            <p className="text-sm text-zinc-400">
               ¿Necesitas ayuda? Contacta a soporte en{' '}
               <a href="mailto:soporte@byebut.com" className="text-indigo-600 hover:underline">
                 soporte@byebut.com

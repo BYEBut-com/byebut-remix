@@ -33,7 +33,7 @@ export function avatarForSegment(segment?: string | null): AvatarId {
   }
 }
 
-const INK = '#0B1120';
+const INK = '#09090b';
 
 function Eyes({
   speaking,
@@ -142,7 +142,7 @@ function Face({ id, speaking }: { id: AvatarId; speaking: boolean }) {
             stroke="#EAB308"
             strokeWidth="1.5"
           />
-          <rect x="13" y="13" width="18" height="6" rx="3" fill="#0B1120" />
+          <rect x="13" y="13" width="18" height="6" rx="3" fill="#09090b" />
           <Eyes speaking color="#FDE047" lit="#FACC15" />
           <rect x="14" y="26" width="16" height="3" rx="1.5" fill="#2563EB" opacity="0.8" />
           <rect x="15" y="30" width="14" height="3" rx="1.5" fill="#2563EB" opacity="0.6" />
@@ -215,7 +215,7 @@ function Face({ id, speaking }: { id: AvatarId; speaking: boolean }) {
             stroke="#16A34A"
             strokeWidth="1.5"
           />
-          <ellipse cx="22" cy="24" rx="9" ry="10" fill="#0B1120" />
+          <ellipse cx="22" cy="24" rx="9" ry="10" fill="#09090b" />
           <Eyes speaking color="#86EFAC" lit="#22C55E" />
           <path
             d="M17 31 Q22 35 27 30"

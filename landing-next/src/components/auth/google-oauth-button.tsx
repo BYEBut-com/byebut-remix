@@ -43,11 +43,11 @@ export default function GoogleOAuthButton({
       type="button"
       onClick={handleGoogleSignIn}
       disabled={isLoading}
-      className={`w-full py-2.5 px-4 bg-[#0D1117] hover:bg-[#161B22] border border-slate-800 hover:border-slate-700 text-slate-200 text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 ${className}`}
+      className={`w-full py-2.5 px-4 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 hover:border-zinc-600 text-zinc-200 text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 ${className}`}
     >
       {isLoading ? (
         <>
-          <Loader2 className="w-4 h-4 animate-spin text-[#10B981]" />
+          <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
           <span>Conectando con Google...</span>
         </>
       ) : (

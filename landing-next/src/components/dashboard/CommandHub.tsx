@@ -22,6 +22,7 @@ import {
   Settings,
   Cpu,
   KeyRound,
+  Fingerprint,
   Code2,
   ArrowUpRight,
   LayoutDashboard,
@@ -134,6 +135,15 @@ const ENTRIES: HubEntry[] = [
     icon: KeyRound,
     accent: 'text-slate-300',
     keywords: 'zkp privacidad pruebas',
+    group: 'ecosistema',
+  },
+  {
+    href: '/dashboard/identity',
+    label: 'Identidad',
+    description: 'DID soberano, credenciales y recovery',
+    icon: Fingerprint,
+    accent: 'text-emerald-400',
+    keywords: 'identidad did credenciales soberana recovery',
     group: 'ecosistema',
   },
   // ── Gestión: operación y cuenta ──────────────────────────────────────────

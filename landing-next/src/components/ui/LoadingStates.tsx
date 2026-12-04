@@ -35,15 +35,15 @@ export function LoadingState({ variant, message, progress, size = 'md' }: Loadin
     },
     device: {
       icon: CheckCircle,
-      color: 'text-blue-500',
-      bg: 'bg-blue-500/10',
-      border: 'border-blue-500/20',
+      color: 'text-emerald-400',
+      bg: 'bg-emerald-500/10',
+      border: 'border-emerald-500/20',
     },
     payment: {
       icon: Sparkles,
-      color: 'text-purple-500',
-      bg: 'bg-purple-500/10',
-      border: 'border-purple-500/20',
+      color: 'text-emerald-400',
+      bg: 'bg-emerald-500/10',
+      border: 'border-emerald-500/20',
     },
     general: {
       icon: Loader2,

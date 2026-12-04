@@ -1,7 +1,8 @@
 import { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { Header } from '@/components/sections/Header';
+import { UnfoldingHeader } from '@/components/interactive/UnfoldingHeader';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import { getBlogPostBySlug, BLOG_POSTS, getRelatedBlogPosts } from '@/data/blogPosts';
 import { generateMetadata as seoGenerateMetadata } from '@/lib/seo';
@@ -9,21 +10,20 @@ import { StructuredData } from '@/lib/structured-data';
 import { CopyLinkButton } from '@/components/blog/CopyLinkButton';
 import { TableOfContents } from '@/components/blog/TableOfContents';
 import { PredictedRecommendations } from '@/components/blog/PredictedRecommendations';
+import { ReadingProgress } from '@/components/blog/ReadingProgress';
 import {
   ArrowLeft,
   Calendar,
   Clock,
-  User,
   Share2,
   Twitter,
   Linkedin,
   Mail,
-  BookOpen,
   ShieldCheck,
   Sparkles,
   AlertTriangle,
-  TrendingUp,
   Lightbulb,
+  Info,
 } from 'lucide-react';
 
 export const dynamic = 'force-static';
@@ -55,6 +55,32 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     canonical: `/blog/${post.slug}`,
   });
 }
+
+const CALLOUT_STYLES: Record<
+  string,
+  { wrapper: string; icon: ReactNode; titleClass: string }
+> = {
+  info: {
+    wrapper: 'border-zinc-700 bg-zinc-900/60',
+    icon: <Info className="w-4 h-4 text-zinc-400" />,
+    titleClass: 'text-zinc-300',
+  },
+  warning: {
+    wrapper: 'border-emerald-500/30 bg-emerald-500/5',
+    icon: <AlertTriangle className="w-4 h-4 text-emerald-400" />,
+    titleClass: 'text-amber-300',
+  },
+  tip: {
+    wrapper: 'border-emerald-500/30 bg-emerald-500/5',
+    icon: <Sparkles className="w-4 h-4 text-emerald-400" />,
+    titleClass: 'text-emerald-300',
+  },
+  quote: {
+    wrapper: 'border-zinc-700 bg-transparent',
+    icon: null,
+    titleClass: 'text-zinc-300',
+  },
+};
 
 export default async function BlogPostPage({ params }: PageProps) {
   const { slug } = await params;
@@ -99,134 +125,125 @@ export default async function BlogPostPage({ params }: PageProps) {
   return (
     <div className="dark">
       <StructuredData schema={articleSchema} />
-      <Header />
+      <UnfoldingHeader />
+      <ReadingProgress />
 
-      {/* Reading progress bar */}
-      <div className="fixed top-0 left-0 w-full h-1 bg-slate-100 dark:bg-slate-800 z-50">
-        <div
-          className="h-full bg-gradient-to-r from-slate-600 to-slate-700"
-          style={{ width: '0%' }} // Will be controlled dynamically if client scripts run, fallback to static
-          id="scroll-indicator"
-        />
-      </div>
-
-      <main className="public-page min-h-screen bg-[#070A12] text-slate-100 font-sans noise-overlay relative py-24">
-        {/* Glow ambient meshes */}
-        <div className="absolute top-20 left-1/4 w-96 h-96 bg-blue-400/10 dark:bg-blue-600/5 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute top-1/3 right-1/4 w-96 h-96 bg-violet-400/10 dark:bg-violet-600/5 rounded-full blur-3xl pointer-events-none" />
-
+      <main className="public-page min-h-screen bg-[#09090b] text-zinc-100 font-sans relative">
         {/* Table of Contents - Floating Sidebar */}
         <TableOfContents sections={post.content.sections} />
 
-        <div className="max-w-4xl mx-auto px-5 relative z-10">
+        <article className="relative z-10 max-w-3xl mx-auto px-5 pt-28 sm:pt-36 pb-20">
           {/* Breadcrumbs & Back button */}
-          <div className="mb-8 flex items-center justify-between">
+          <div className="mb-10 flex items-center justify-between">
             <Link
               href="/blog"
-              className="inline-flex items-center gap-2 text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 transition-colors text-sm font-semibold group"
+              className="inline-flex items-center gap-2 text-zinc-500 hover:text-emerald-400 transition-colors text-sm font-medium group"
             >
               <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-              Volver al Blog
+              Volver al blog
             </Link>
 
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              <span>Inicio</span>
+            <nav
+              aria-label="Miga de pan"
+              className="hidden sm:flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-zinc-600"
+            >
+              <Link href="/" className="hover:text-zinc-400 transition-colors">
+                Inicio
+              </Link>
               <span>/</span>
-              <span>Blog</span>
+              <Link href="/blog" className="hover:text-zinc-400 transition-colors">
+                Blog
+              </Link>
               <span>/</span>
-              <span className="text-blue-600 dark:text-blue-400">{post.category}</span>
-            </div>
+              <span className="text-emerald-400">{post.category}</span>
+            </nav>
           </div>
 
-          {/* Hero Header Card */}
-          <article className="glass-light dark:glass rounded-3xl p-8 md:p-12 mb-12 shadow-2xl border border-slate-200/50 dark:border-slate-800/50 relative overflow-hidden">
-            {/* Category badge */}
-            <div className="inline-flex mb-6">
+          {/* Article header */}
+          <header className="mb-10 space-y-6">
+            <div className="flex flex-wrap items-center gap-3">
               <span
-                className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest border ${post.categoryColor.bg} ${post.categoryColor.border}`}
+                className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold border ${post.categoryColor.bg} ${post.categoryColor.border}`}
               >
                 {post.category}
               </span>
+              {post.featured && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                  <Sparkles className="w-3 h-3" />
+                  Destacado
+                </span>
+              )}
             </div>
 
-            {/* Title */}
-            <h1 className="text-3xl md:text-5xl font-extrabold font-display leading-tight tracking-tight text-slate-950 dark:text-white mb-6">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold leading-[1.1] tracking-tight text-zinc-50">
               {post.title}
             </h1>
 
-            {/* Excerpt description */}
-            <p className="text-lg md:text-xl text-slate-600 dark:text-slate-300 leading-relaxed font-light mb-8">
+            <p className="text-lg md:text-xl text-zinc-400 leading-relaxed">
               {post.excerpt}
             </p>
 
-            <hr className="border-slate-200 dark:border-slate-800 mb-8" />
-
-            {/* Metadata and Author */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-              <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-4 pt-2">
+              <div className="flex items-center gap-3">
                 <img
                   src={post.author.avatar}
                   alt={post.author.name}
-                  className="w-12 h-12 rounded-full border-2 border-blue-500/20 shadow-md object-cover"
+                  className="w-11 h-11 rounded-full border border-zinc-700 object-cover"
                 />
                 <div>
-                  <h3 className="font-bold text-slate-950 dark:text-white text-base">
-                    {post.author.name}
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{post.author.role}</p>
+                  <p className="text-sm font-semibold text-zinc-100">{post.author.name}</p>
+                  <p className="text-xs text-zinc-500">{post.author.role}</p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-6 text-slate-500 dark:text-slate-400 text-sm">
-                <span className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-blue-500" />
+              <div className="flex items-center gap-5 text-sm text-zinc-500 ml-auto">
+                <span className="flex items-center gap-1.5">
+                  <Calendar className="w-4 h-4" />
                   {post.date}
                 </span>
-                <span className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-violet-500" />
+                <span className="flex items-center gap-1.5">
+                  <Clock className="w-4 h-4" />
                   {post.readTime}
-                </span>
-                <span className="flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-emerald-500" />
-                  {post.keyTakeaways.length} puntos clave
                 </span>
               </div>
             </div>
-          </article>
+          </header>
 
-          {/* Table of Contents & Key Takeaways */}
-          <div className="glass-light dark:glass rounded-3xl p-6 md:p-8 mb-12 border border-blue-500/10 dark:border-blue-500/20 bg-blue-500/5 glow-pulse relative overflow-hidden">
-            <div className="absolute top-0 right-0 p-4 opacity-10 dark:opacity-20 pointer-events-none">
-              <BookOpen className="w-24 h-24 text-blue-500" />
-            </div>
-            <h3 className="text-xl font-bold font-display text-blue-900 dark:text-blue-400 flex items-center gap-2 mb-4">
-              <ShieldCheck className="w-5 h-5 text-blue-500" />
-              Puntos Clave del Artículo
-            </h3>
+          <hr className="border-zinc-800 mb-12" />
+
+          {/* Key takeaways */}
+          <aside className="mb-12 rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
+            <h2 className="text-base font-display font-semibold text-zinc-100 flex items-center gap-2 mb-4">
+              <ShieldCheck className="w-5 h-5 text-emerald-400" />
+              Puntos clave
+            </h2>
             <ul className="space-y-3">
               {post.keyTakeaways.map((takeaway, idx) => (
                 <li
                   key={idx}
-                  className="flex gap-3 text-slate-700 dark:text-slate-300 leading-relaxed text-sm md:text-base"
+                  className="flex gap-3 text-sm md:text-base text-zinc-300 leading-relaxed"
                 >
-                  <span className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs">
+                  <span className="flex-shrink-0 w-6 h-6 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-semibold text-xs font-mono">
                     {idx + 1}
                   </span>
                   <span>{takeaway}</span>
                 </li>
               ))}
             </ul>
-          </div>
+          </aside>
 
-          {/* Main Content Flow */}
-          <div className="prose prose-slate dark:prose-invert max-w-none text-slate-800 dark:text-slate-200 leading-extra-relaxed space-y-8 text-base md:text-lg">
-            <p className="font-medium text-slate-900 dark:text-slate-100 text-lg md:text-xl border-l-4 border-blue-500 pl-4 py-1">
+          {/* Article body */}
+          <div className="prose prose-invert prose-zinc max-w-none text-zinc-300 leading-relaxed">
+            <p className="text-lg md:text-xl text-zinc-200 font-medium border-l-2 border-emerald-500 pl-5">
               {post.content.introduction}
             </p>
 
             {post.content.sections.map((section, idx) => (
-              <section key={idx} id={`section-${idx}`} className="space-y-6 pt-4 scroll-mt-32">
-                <h2 className="text-2xl md:text-3xl font-bold font-display text-slate-950 dark:text-white tracking-tight">
+              <section key={idx} className="pt-4 space-y-4">
+                <h2
+                  id={`section-${idx}`}
+                  className="text-2xl md:text-3xl font-display font-bold text-zinc-50 tracking-tight !mt-10 scroll-mt-28"
+                >
                   {section.heading}
                 </h2>
 
@@ -235,67 +252,76 @@ export default async function BlogPostPage({ params }: PageProps) {
                 ))}
 
                 {section.bulletPoints && (
-                  <ul className="space-y-3 pl-6 list-disc text-slate-700 dark:text-slate-300">
+                  <ul className="space-y-2 pl-1">
                     {section.bulletPoints.map((point, ptIdx) => (
-                      <li key={ptIdx}>{point}</li>
+                      <li key={ptIdx} className="flex gap-3">
+                        <span className="mt-2.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-emerald-500" />
+                        <span>{point}</span>
+                      </li>
                     ))}
                   </ul>
                 )}
 
-                {section.callout && (
-                  <div
-                    className={`p-6 rounded-2xl border my-8 relative overflow-hidden ${
-                      section.callout.type === 'warning'
-                        ? 'bg-amber-500/5 border-amber-500/20 text-amber-900 dark:text-amber-300'
-                        : section.callout.type === 'tip'
-                          ? 'bg-emerald-500/5 border-emerald-500/20 text-emerald-900 dark:text-emerald-300'
-                          : section.callout.type === 'quote'
-                            ? 'bg-slate-500/5 border-slate-500/20 italic text-slate-700 dark:text-slate-300'
-                            : 'bg-blue-500/5 border-blue-500/20 text-blue-900 dark:text-blue-300'
-                    }`}
-                  >
-                    {section.callout.title && (
-                      <h4 className="font-bold text-sm md:text-base uppercase tracking-wider mb-2 flex items-center gap-2">
-                        {section.callout.type === 'warning' && (
-                          <AlertTriangle className="w-5 h-5 text-amber-500" />
+                {section.callout &&
+                  (() => {
+                    const style =
+                      CALLOUT_STYLES[section.callout.type] ?? CALLOUT_STYLES.info;
+                    const isQuote = section.callout.type === 'quote';
+                    return (
+                      <div
+                        className={`my-6 rounded-xl border p-5 ${style.wrapper} ${
+                          isQuote ? 'border-l-2 border-l-zinc-500' : ''
+                        }`}
+                      >
+                        {section.callout.title && (
+                          <h3
+                            className={`text-xs font-semibold uppercase tracking-wider mb-2 flex items-center gap-2 ${style.titleClass}`}
+                          >
+                            {style.icon}
+                            {section.callout.title}
+                          </h3>
                         )}
-                        {section.callout.type === 'tip' && (
-                          <Sparkles className="w-5 h-5 text-emerald-500" />
-                        )}
-                        {section.callout.title}
-                      </h4>
-                    )}
-                    <p
-                      className={
-                        section.callout.type === 'quote'
-                          ? 'text-xl font-light'
-                          : 'text-sm md:text-base'
-                      }
-                    >
-                      {section.callout.text}
-                    </p>
-                  </div>
-                )}
+                        <p
+                          className={
+                            isQuote
+                              ? 'text-lg md:text-xl text-zinc-200 font-display italic'
+                              : 'text-sm md:text-base text-zinc-300'
+                          }
+                        >
+                          {section.callout.text}
+                        </p>
+                      </div>
+                    );
+                  })()}
               </section>
             ))}
+
+            {post.content.conclusion && (
+              <section className="pt-4">
+                <h2 className="text-2xl md:text-3xl font-display font-bold text-zinc-50 tracking-tight !mt-10">
+                  Conclusión
+                </h2>
+                <p>{post.content.conclusion}</p>
+              </section>
+            )}
           </div>
 
-          <hr className="border-slate-200 dark:border-slate-800 my-12" />
+          <hr className="border-zinc-800 my-12" />
 
-          {/* Social Share & Interaction Panel */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-6 p-6 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <div className="text-slate-600 dark:text-slate-400 text-sm font-semibold flex items-center gap-2">
-              <Share2 className="w-4 h-4 text-blue-500" />
-              ¿Te resultó útil este artículo? Compartilo con otros:
+          {/* Share panel */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-5 rounded-xl border border-zinc-800 bg-zinc-900/50 px-6 py-5">
+            <div className="text-sm text-zinc-400 flex items-center gap-2">
+              <Share2 className="w-4 h-4 text-emerald-400" />
+              ¿Te resultó útil? Compartilo:
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <CopyLinkButton url={articleUrl} />
               <a
                 href={`https://twitter.com/intent/tweet?url=${encodedArticleUrl}&text=${encodedTitle}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="premium-control flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm transition-colors hover:text-blue-500 dark:bg-slate-800 dark:text-slate-400 dark:hover:text-blue-400"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-700 text-zinc-400 transition-colors hover:text-zinc-100 hover:border-zinc-500"
                 title="Compartir en X"
                 aria-label="Compartir en X"
               >
@@ -305,7 +331,7 @@ export default async function BlogPostPage({ params }: PageProps) {
                 href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodedArticleUrl}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="premium-control flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm transition-colors hover:text-blue-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:text-blue-600"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-700 text-zinc-400 transition-colors hover:text-zinc-100 hover:border-zinc-500"
                 title="Compartir en LinkedIn"
                 aria-label="Compartir en LinkedIn"
               >
@@ -313,7 +339,7 @@ export default async function BlogPostPage({ params }: PageProps) {
               </a>
               <a
                 href={`mailto:?subject=${encodedTitle}&body=${encodedArticleUrl}`}
-                className="premium-control flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm transition-colors hover:text-emerald-500 dark:bg-slate-800 dark:text-slate-400 dark:hover:text-emerald-400"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-700 text-zinc-400 transition-colors hover:text-zinc-100 hover:border-zinc-500"
                 title="Compartir por correo"
                 aria-label="Compartir por correo"
               >
@@ -322,129 +348,89 @@ export default async function BlogPostPage({ params }: PageProps) {
             </div>
           </div>
 
-          {/* Author Biography box */}
+          {/* Author bio */}
           {post.author.bio && (
-            <div className="mt-12 p-8 rounded-3xl glass-light dark:glass border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-center md:items-start gap-6 shadow-lg">
+            <div className="mt-10 flex flex-col sm:flex-row items-center sm:items-start gap-5 rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
               <img
                 src={post.author.avatar}
                 alt={post.author.name}
-                className="w-20 h-20 rounded-full border-4 border-white dark:border-slate-800 shadow-xl object-cover"
+                className="w-16 h-16 rounded-full border border-zinc-700 object-cover flex-shrink-0"
               />
-              <div className="text-center md:text-left space-y-2">
-                <div className="flex items-center justify-center md:justify-start gap-2">
-                  <h4 className="font-bold text-lg text-slate-950 dark:text-white">
-                    Acerca de {post.author.name}
-                  </h4>
-                  <span className="bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 text-xxs font-black px-2 py-0.5 rounded-full">
-                    AUTOR VERIFICADO
-                  </span>
-                </div>
-                <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
-                  {post.author.role}
-                </p>
-                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {post.author.bio}
-                </p>
+              <div className="text-center sm:text-left space-y-1.5">
+                <h3 className="font-display font-semibold text-zinc-100">
+                  {post.author.name}
+                </h3>
+                <p className="text-xs text-emerald-400 font-medium">{post.author.role}</p>
+                <p className="text-sm text-zinc-400 leading-relaxed">{post.author.bio}</p>
               </div>
             </div>
           )}
 
-          {/* CTA Box */}
-          <div className="mt-16 bg-gradient-to-r from-slate-700 to-slate-800 text-white rounded-3xl p-8 md:p-12 text-center relative overflow-hidden shadow-2xl">
-            <div className="absolute inset-0 opacity-10 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-white via-slate-900 to-black pointer-events-none" />
-            <h3 className="text-2xl md:text-3xl font-extrabold font-display mb-4 relative z-10">
-              ¿Querés proteger a tu familia hoy mismo?
+          {/* CTA */}
+          <div className="mt-14 rounded-xl border border-zinc-800 bg-zinc-900/50 p-8 md:p-10 text-center">
+            <h3 className="text-2xl md:text-3xl font-display font-bold text-zinc-50 mb-3">
+              Tus datos, tus reglas.
             </h3>
-            <p className="text-slate-100 text-base md:text-lg max-w-xl mx-auto mb-8 relative z-10 font-light">
-              Descargá ByeBut y configurá alertas de seguridad inteligentes en menos de 3 minutos.
-              Privacidad por diseño con arquitectura híbrida flexible.
+            <p className="text-zinc-400 text-base md:text-lg max-w-xl mx-auto mb-8">
+              Sumate a ByeBut y descubrí una forma distinta de gestionar tu vida digital — local,
+              privada y sin que nadie más toque tus datos.
             </p>
-            <div className="flex flex-col sm:flex-row justify-center gap-4 relative z-10">
+            <div className="flex flex-col sm:flex-row justify-center gap-3">
               <Link
                 href="/signup"
-                className="bg-white text-blue-700 hover:bg-slate-100 font-bold px-8 py-4 rounded-full transition-all shadow-lg text-base"
+                className="bg-emerald-500 text-zinc-950 hover:bg-emerald-400 font-semibold px-8 py-3.5 rounded-lg transition-colors text-sm"
               >
-                Descargar Gratis
+                Empezar gratis
               </Link>
               <Link
                 href="/#pricing"
-                className="bg-blue-700/50 hover:bg-blue-700/80 text-white border border-white/20 font-bold px-8 py-4 rounded-full transition-all text-base"
+                className="border border-zinc-700 text-zinc-200 hover:border-zinc-500 hover:text-white font-medium px-8 py-3.5 rounded-lg transition-colors text-sm"
               >
-                Ver Planes Premium
+                Ver planes
               </Link>
             </div>
           </div>
 
-          {/* Related Articles Carousel/Grid */}
-          <div className="mt-20">
-            <h3 className="text-2xl font-bold font-display text-slate-950 dark:text-white mb-8">
-              Artículos Relacionados
-            </h3>
-            <div className="grid md:grid-cols-3 gap-6">
-              {relatedPosts.map((rPost) => (
-                <Link
-                  href={`/blog/${rPost.slug}`}
-                  key={rPost.id}
-                  className="group flex flex-col h-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/50 dark:border-slate-800/50 hover:border-blue-500/30 dark:hover:border-blue-500/30 shadow-md hover:shadow-xl transition-all overflow-hidden"
-                >
-                  <div className="p-6 flex flex-col justify-between flex-grow space-y-4">
-                    <div>
-                      <span
-                        className={`inline-block px-2.5 py-0.5 rounded text-xxs font-bold uppercase tracking-wider mb-3 border ${rPost.categoryColor.bg} ${rPost.categoryColor.border}`}
-                      >
-                        {rPost.category}
-                      </span>
-                      <h4 className="font-bold font-display text-slate-900 dark:text-white text-base group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2">
-                        {rPost.title}
-                      </h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 line-clamp-3 leading-relaxed">
-                        {rPost.excerpt}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center justify-between text-slate-400 text-xxs pt-4 border-t border-slate-100 dark:border-slate-800/50">
+          {/* Related articles */}
+          {relatedPosts.length > 0 && (
+            <div className="mt-16">
+              <h2 className="text-2xl font-display font-bold text-zinc-50 mb-6">
+                Seguir leyendo
+              </h2>
+              <div className="grid sm:grid-cols-3 gap-4">
+                {relatedPosts.map((rPost) => (
+                  <Link
+                    href={`/blog/${rPost.slug}`}
+                    key={rPost.id}
+                    className="group flex flex-col rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 hover:border-zinc-600 transition-colors"
+                  >
+                    <span
+                      className={`inline-block self-start px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider mb-3 border ${rPost.categoryColor.bg} ${rPost.categoryColor.border}`}
+                    >
+                      {rPost.category}
+                    </span>
+                    <h3 className="font-display font-semibold text-zinc-100 text-sm leading-snug group-hover:text-emerald-400 transition-colors line-clamp-2 mb-2">
+                      {rPost.title}
+                    </h3>
+                    <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed mb-4 flex-grow">
+                      {rPost.excerpt}
+                    </p>
+                    <div className="flex items-center justify-between text-[11px] text-zinc-600 pt-3 border-t border-zinc-800/60">
                       <span>{rPost.date}</span>
                       <span>{rPost.readTime}</span>
                     </div>
-                  </div>
-                </Link>
-              ))}
+                  </Link>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* AI-Powered Recommendations */}
           <PredictedRecommendations currentPost={post} allPosts={BLOG_POSTS} />
-        </div>
+        </article>
       </main>
 
       <FooterPremium />
-
-      {/* Scroll indicator controller client script */}
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `
-        (function() {
-          window.addEventListener('scroll', function() {
-            var winScroll = document.body.scrollTop || document.documentElement.scrollTop;
-            var height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-            var scrolled = (winScroll / height) * 100;
-            var indicator = document.getElementById('scroll-indicator');
-            if (indicator) {
-              indicator.style.width = scrolled + '%';
-            }
-          });
-          
-          var copyBtn = document.getElementById('copy-link-btn');
-          if (copyBtn) {
-            copyBtn.addEventListener('click', function() {
-              navigator.clipboard.writeText(window.location.href);
-              alert('¡Enlace copiado al portapapeles!');
-            });
-          }
-        })();
-      `,
-        }}
-      />
     </div>
   );
 }

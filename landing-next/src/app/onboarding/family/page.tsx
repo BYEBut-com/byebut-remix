@@ -111,7 +111,7 @@ export default function FamilyOnboardingWizard() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-12 px-4">
+    <div className="min-h-screen bg-zinc-900 from-blue-50 to-indigo-100 py-12 px-4">
       <div className="max-w-4xl mx-auto">
         {/* Progress Steps */}
         <div className="mb-8">
@@ -126,7 +126,7 @@ export default function FamilyOnboardingWizard() {
                   className={`w-10 h-10 rounded-full flex items-center justify-center ${
                     index <= currentStepIndex
                       ? 'bg-indigo-600 text-white'
-                      : 'bg-gray-200 text-gray-600'
+                      : 'bg-gray-200 text-zinc-400'
                   }`}
                   aria-current={index === currentStepIndex ? 'step' : undefined}
                 >
@@ -175,7 +175,7 @@ export default function FamilyOnboardingWizard() {
         )}
 
         {/* Step Content */}
-        <div className="bg-white rounded-2xl shadow-lg p-8">
+        <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
           {currentStep === 'welcome' && (
             <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />
           )}
@@ -215,8 +215,8 @@ export default function FamilyOnboardingWizard() {
 function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNext: () => void }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Protege a tu familia digitalmente</h1>
-      <p className="text-lg text-gray-600 mb-8">
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Protege a tu familia digitalmente</h1>
+      <p className="text-lg text-zinc-400 mb-8">
         Configura ByeBut para controlar el tiempo de pantalla, filtrar contenido y ahorrar energía.
       </p>
 
@@ -237,11 +237,11 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
               className={`p-4 rounded-lg border-2 text-left transition-colors ${
                 data.priority === option.value
                   ? 'border-indigo-600 bg-indigo-50'
-                  : 'border-gray-200 hover:border-gray-300'
+                  : 'border-zinc-800 hover:border-zinc-700'
               }`}
             >
-              <div className="font-semibold text-gray-900">{option.label}</div>
-              <div className="text-sm text-gray-600">{option.desc}</div>
+              <div className="font-semibold text-zinc-100">{option.label}</div>
+              <div className="text-sm text-zinc-400">{option.desc}</div>
             </button>
           ))}
         </div>
@@ -283,8 +283,8 @@ function DevicesStep({
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Registra tus dispositivos</h1>
-      <p className="text-lg text-gray-600 mb-8">
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Registra tus dispositivos</h1>
+      <p className="text-lg text-zinc-400 mb-8">
         Agrega las TVs, laptops y phones que quieres controlar.
       </p>
 
@@ -295,7 +295,7 @@ function DevicesStep({
             value={newDevice}
             onChange={(e) => setNewDevice(e.target.value)}
             placeholder="Ej: TV Sala, Laptop Juan, Phone Sofia"
-            className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="flex-1 px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
           <button
             onClick={addDevice}
@@ -309,9 +309,9 @@ function DevicesStep({
           {data.devices.map((device: string, index: number) => (
             <div
               key={index}
-              className="flex items-center justify-between bg-gray-50 p-3 rounded-lg"
+              className="flex items-center justify-between bg-zinc-950 p-3 rounded-lg"
             >
-              <span className="text-gray-900">{device}</span>
+              <span className="text-zinc-100">{device}</span>
               <button
                 onClick={() => removeDevice(index)}
                 className="text-red-600 hover:text-red-700"
@@ -354,8 +354,8 @@ function RulesStep({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura las reglas</h1>
-      <p className="text-lg text-gray-600 mb-8">
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Configura las reglas</h1>
+      <p className="text-lg text-zinc-400 mb-8">
         Define horarios, límites de tiempo y filtrado de contenido.
       </p>
 
@@ -374,7 +374,7 @@ function RulesStep({
             onChange={(e) =>
               setData({ ...data, rules: { ...data.rules, curfewTime: e.target.value } })
             }
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
         </div>
 
@@ -397,7 +397,7 @@ function RulesStep({
             }
             min="1"
             max="12"
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
         </div>
 
@@ -414,7 +414,7 @@ function RulesStep({
             onChange={(e) =>
               setData({ ...data, rules: { ...data.rules, contentFilter: e.target.value } })
             }
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           >
             <option value="basic">Básico (bloqueo por categoría)</option>
             <option value="advanced">Avanzado (bloqueo por sitio/app específico)</option>
@@ -453,8 +453,8 @@ function FeaturesStep({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Habilita features adicionales</h1>
-      <p className="text-lg text-gray-600 mb-8">
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Habilita features adicionales</h1>
+      <p className="text-lg text-zinc-400 mb-8">
         Activa tracking de energía, huella de carbono y reportes.
       </p>
 
@@ -474,11 +474,11 @@ function FeaturesStep({
         ].map((feature) => (
           <div
             key={feature.key}
-            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+            className="flex items-center justify-between p-4 bg-zinc-950 rounded-lg"
           >
             <div>
-              <div className="font-semibold text-gray-900">{feature.label}</div>
-              <div className="text-sm text-gray-600">{feature.desc}</div>
+              <div className="font-semibold text-zinc-100">{feature.label}</div>
+              <div className="text-sm text-zinc-400">{feature.desc}</div>
             </div>
             <button
               onClick={() =>
@@ -492,7 +492,7 @@ function FeaturesStep({
               }`}
             >
               <div
-                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+                className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${
                   data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
@@ -534,34 +534,34 @@ function CompleteStep({
         <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
           <Check className="w-10 h-10 text-green-600" />
         </div>
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">¡Configuración Completada!</h1>
-        <p className="text-lg text-gray-600">
+        <h1 className="text-3xl font-bold text-zinc-100 mb-4">¡Configuración Completada!</h1>
+        <p className="text-lg text-zinc-400">
           Tu familia está protegida. Ya puedes comenzar a usar ByeBut.
         </p>
       </div>
 
-      <div className="bg-gray-50 rounded-lg p-6 mb-8">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Resumen de Configuración</h2>
+      <div className="bg-zinc-950 rounded-lg p-6 mb-8">
+        <h2 className="text-lg font-semibold text-zinc-100 mb-4">Resumen de Configuración</h2>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
-            <span className="text-gray-600">Prioridad:</span>
-            <span className="text-gray-900 font-medium">{data.priority}</span>
+            <span className="text-zinc-400">Prioridad:</span>
+            <span className="text-zinc-100 font-medium">{data.priority}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Dispositivos:</span>
-            <span className="text-gray-900 font-medium">{data.devices.length}</span>
+            <span className="text-zinc-400">Dispositivos:</span>
+            <span className="text-zinc-100 font-medium">{data.devices.length}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Curfew:</span>
-            <span className="text-gray-900 font-medium">{data.rules.curfewTime}</span>
+            <span className="text-zinc-400">Curfew:</span>
+            <span className="text-zinc-100 font-medium">{data.rules.curfewTime}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Límite de tiempo:</span>
-            <span className="text-gray-900 font-medium">{data.rules.screenTimeLimit}h/día</span>
+            <span className="text-zinc-400">Límite de tiempo:</span>
+            <span className="text-zinc-100 font-medium">{data.rules.screenTimeLimit}h/día</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Filtrado:</span>
-            <span className="text-gray-900 font-medium">{data.rules.contentFilter}</span>
+            <span className="text-zinc-400">Filtrado:</span>
+            <span className="text-zinc-100 font-medium">{data.rules.contentFilter}</span>
           </div>
         </div>
       </div>

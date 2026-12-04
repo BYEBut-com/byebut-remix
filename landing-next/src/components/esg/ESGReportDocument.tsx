@@ -60,7 +60,7 @@ export interface ESGReportData {
 // ─── Paleta de colores ────────────────────────────────────────────────────────
 
 const COLORS = {
-  darkBg: '#0d1117',
+  darkBg: '#09090b',
   cardBg: '#161b22',
   border: '#21262d',
   green: '#00c896',

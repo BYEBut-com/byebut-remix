@@ -126,22 +126,22 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
           <div className="space-y-6">
             <div>
               <h3 className="text-xl font-semibold mb-4">Verificación de Contacto</h3>
-              <p className="text-slate-600 mb-6">
+              <p className="text-zinc-600 mb-6">
                 Necesitamos verificar tu email y teléfono para asegurar tu cuenta.
               </p>
             </div>
 
             <div className="space-y-4">
-              <div className="bg-slate-50 rounded-lg p-4">
+              <div className="bg-zinc-950 rounded-lg p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-medium">Email</span>
                   {kycData.emailVerified ? (
                     <Check className="w-5 h-5 text-emerald-600" />
                   ) : (
-                    <AlertCircle className="w-5 h-5 text-amber-600" />
+                    <AlertCircle className="w-5 h-5 text-emerald-400" />
                   )}
                 </div>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-zinc-600">
                   {kycData.emailVerified
                     ? 'Email verificado'
                     : 'Te enviaremos un código de verificación'}
@@ -158,16 +158,16 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
                 )}
               </div>
 
-              <div className="bg-slate-50 rounded-lg p-4">
+              <div className="bg-zinc-950 rounded-lg p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-medium">Teléfono</span>
                   {kycData.phoneVerified ? (
                     <Check className="w-5 h-5 text-emerald-600" />
                   ) : (
-                    <AlertCircle className="w-5 h-5 text-amber-600" />
+                    <AlertCircle className="w-5 h-5 text-emerald-400" />
                   )}
                 </div>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-zinc-600">
                   {kycData.phoneVerified
                     ? 'Teléfono verificado'
                     : 'Te enviaremos un SMS con código de verificación'}
@@ -206,7 +206,7 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
           <div className="space-y-6">
             <div>
               <h3 className="text-xl font-semibold mb-4">Declaración PEP</h3>
-              <p className="text-slate-600 mb-6">
+              <p className="text-zinc-600 mb-6">
                 Las Personas Expuestas Políticamente (PEP) son individuos que ocupan cargos públicos
                 importantes o tienen influencia política significativa.
               </p>
@@ -214,7 +214,7 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
 
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
               <div className="flex gap-3">
-                <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <AlertCircle className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="font-medium text-amber-900">¿Eres una PEP?</p>
                   <p className="text-sm text-amber-700 mt-1">
@@ -257,18 +257,18 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
           <div className="space-y-6">
             <div>
               <h3 className="text-xl font-semibold mb-4">Documentos Corporativos</h3>
-              <p className="text-slate-600 mb-6">
+              <p className="text-zinc-600 mb-6">
                 Para cuentas institucionales, necesitamos documentación adicional de la empresa.
               </p>
             </div>
 
             <div className="space-y-4">
-              <div className="bg-slate-50 rounded-lg p-4">
+              <div className="bg-zinc-950 rounded-lg p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <FileText className="w-5 h-5 text-slate-600" />
+                  <FileText className="w-5 h-5 text-zinc-600" />
                   <span className="font-medium">Registro de Empresa</span>
                 </div>
-                <p className="text-sm text-slate-600 mb-3">
+                <p className="text-sm text-zinc-600 mb-3">
                   Certificado de incorporación o registro comercial
                 </p>
                 <Button variant="outline" size="sm">
@@ -277,12 +277,12 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
                 </Button>
               </div>
 
-              <div className="bg-slate-50 rounded-lg p-4">
+              <div className="bg-zinc-950 rounded-lg p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <Shield className="w-5 h-5 text-slate-600" />
+                  <Shield className="w-5 h-5 text-zinc-600" />
                   <span className="font-medium">Identificación UBO</span>
                 </div>
-                <p className="text-sm text-slate-600 mb-3">
+                <p className="text-sm text-zinc-600 mb-3">
                   Documentos de identificación de los beneficiarios finales (25%+)
                 </p>
                 <Button variant="outline" size="sm">
@@ -291,12 +291,12 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
                 </Button>
               </div>
 
-              <div className="bg-slate-50 rounded-lg p-4">
+              <div className="bg-zinc-950 rounded-lg p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <FileText className="w-5 h-5 text-slate-600" />
+                  <FileText className="w-5 h-5 text-zinc-600" />
                   <span className="font-medium">Opinión Legal</span>
                 </div>
-                <p className="text-sm text-slate-600 mb-3">
+                <p className="text-sm text-zinc-600 mb-3">
                   Carta de opinión legal de un abogado autorizado
                 </p>
                 <Button variant="outline" size="sm">
@@ -337,12 +337,12 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8">
+    <div className="min-h-screen bg-zinc-950 py-8">
       <div className="max-w-4xl mx-auto px-4">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-900 mb-2">Verificación KYC</h1>
-          <p className="text-slate-600">
+          <h1 className="text-3xl font-bold text-zinc-100 mb-2">Verificación KYC</h1>
+          <p className="text-zinc-600">
             Completa el proceso de verificación para desbloquear todas las funciones
           </p>
         </div>
@@ -365,8 +365,8 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
                     index < currentStep
                       ? 'bg-emerald-600 text-white'
                       : index === currentStep
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-slate-200 text-slate-600'
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-zinc-200 text-zinc-600'
                   }`}
                 >
                   {index < currentStep ? <Check className="w-5 h-5" /> : <span>{index + 1}</span>}
@@ -374,19 +374,19 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
                 {index < steps.length - 1 && (
                   <div
                     className={`flex-1 h-1 mx-2 ${
-                      index < currentStep ? 'bg-emerald-600' : 'bg-slate-200'
+                      index < currentStep ? 'bg-emerald-600' : 'bg-zinc-200'
                     }`}
                   />
                 )}
               </div>
             ))}
           </div>
-          <div className="flex justify-between text-sm text-slate-600">
+          <div className="flex justify-between text-sm text-zinc-600">
             {steps.map((step, index) => (
               <span
                 key={index}
                 className={`flex-1 text-center ${
-                  index === currentStep ? 'font-semibold text-blue-600' : ''
+                  index === currentStep ? 'font-semibold text-emerald-400' : ''
                 }`}
               >
                 {step.title}
@@ -396,7 +396,7 @@ export default function KYCFlow({ currentTier = 1, onComplete }: KYCFlowProps) {
         </div>
 
         {/* Current Step */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">{renderStep()}</div>
+        <div className="bg-zinc-900 rounded-xl shadow-sm p-6 mb-6">{renderStep()}</div>
 
         {/* Navigation */}
         <div className="flex justify-between">

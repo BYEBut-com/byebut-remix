@@ -20,14 +20,14 @@ export default function ParentingGuidePage() {
           </Link>
         </div>
 
-        <h1 className="text-4xl font-bold text-[#0D1117] mb-6">Guía de Padres</h1>
+        <h1 className="text-4xl font-bold text-[#09090b] mb-6">Guía de Padres</h1>
 
         <p className="text-xl text-[#4B5563] mb-8">
           Cómo establecer acuerdos digitales saludables con tus hijos usando ByeBut
         </p>
 
-        <div className="bg-white rounded-2xl p-8 border border-[#E2E8F0] mb-8">
-          <h2 className="text-2xl font-bold text-[#0D1117] mb-4">🚧 Próximamente</h2>
+        <div className="bg-zinc-900 rounded-2xl p-8 border border-[#E2E8F0] mb-8">
+          <h2 className="text-2xl font-bold text-[#09090b] mb-4">🚧 Próximamente</h2>
           <p className="text-[#6B7280] mb-4">
             Estamos desarrollando esta guía completa con consejos prácticos, ejemplos de
             configuraciones y estrategias de comunicación para familias.
@@ -49,20 +49,20 @@ export default function ParentingGuidePage() {
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
-          <div className="bg-white rounded-xl p-6 border border-[#E2E8F0]">
-            <h3 className="text-lg font-semibold text-[#0D1117] mb-3">📱 Configuración Básica</h3>
+          <div className="bg-zinc-900 rounded-xl p-6 border border-[#E2E8F0]">
+            <h3 className="text-lg font-semibold text-[#09090b] mb-3">📱 Configuración Básica</h3>
             <p className="text-[#6B7280] text-sm">
               Guía paso a paso para configurar tu primer dispositivo
             </p>
           </div>
 
-          <div className="bg-white rounded-xl p-6 border border-[#E2E8F0]">
-            <h3 className="text-lg font-semibold text-[#0D1117] mb-3">🤝 Acuerdos Familiares</h3>
+          <div className="bg-zinc-900 rounded-xl p-6 border border-[#E2E8F0]">
+            <h3 className="text-lg font-semibold text-[#09090b] mb-3">🤝 Acuerdos Familiares</h3>
             <p className="text-[#6B7280] text-sm">Cómo crear el contrato digital con tus hijos</p>
           </div>
 
-          <div className="bg-white rounded-xl p-6 border border-[#E2E8F0]">
-            <h3 className="text-lg font-semibold text-[#0D1117] mb-3">
+          <div className="bg-zinc-900 rounded-xl p-6 border border-[#E2E8F0]">
+            <h3 className="text-lg font-semibold text-[#09090b] mb-3">
               🎯 Zonas Libres de Pantallas
             </h3>
             <p className="text-[#6B7280] text-sm">
@@ -70,8 +70,8 @@ export default function ParentingGuidePage() {
             </p>
           </div>
 
-          <div className="bg-white rounded-xl p-6 border border-[#E2E8F0]">
-            <h3 className="text-lg font-semibold text-[#0D1117] mb-3">🌟 Sistema de Brotes</h3>
+          <div className="bg-zinc-900 rounded-xl p-6 border border-[#E2E8F0]">
+            <h3 className="text-lg font-semibold text-[#09090b] mb-3">🌟 Sistema de Brotes</h3>
             <p className="text-[#6B7280] text-sm">
               Cómo funcionan las recompensas para los menores
             </p>

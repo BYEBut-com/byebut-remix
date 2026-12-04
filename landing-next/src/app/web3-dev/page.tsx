@@ -39,7 +39,7 @@ export default function Web3DevPage() {
     <div
       style={{
         minHeight: '100vh',
-        backgroundColor: '#0D1117',
+        backgroundColor: '#09090b',
         color: '#e6edf3',
         fontFamily: 'system-ui, -apple-system, sans-serif',
         padding: '2rem',
@@ -244,7 +244,7 @@ function InfoRow({ label, value, mono }: { label: string; value: string; mono?: 
         justifyContent: 'space-between',
         alignItems: 'center',
         padding: '0.5rem 0.75rem',
-        backgroundColor: '#0d1117',
+        backgroundColor: '#09090b',
         borderRadius: '6px',
         fontSize: '0.85rem',
       }}
@@ -311,7 +311,7 @@ function ContractStatus({
         justifyContent: 'space-between',
         alignItems: 'center',
         padding: '0.75rem 1rem',
-        backgroundColor: '#0d1117',
+        backgroundColor: '#09090b',
         borderRadius: '8px',
         border: `1px solid ${deployed ? '#23863630' : '#30363d'}`,
       }}

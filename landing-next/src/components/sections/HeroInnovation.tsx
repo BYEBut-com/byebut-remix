@@ -9,18 +9,13 @@
  */
 
 import Link from 'next/link';
-import type { MouseEvent as ReactMouseEvent } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { SEGMENT_METADATA, type Segment } from '@/lib/segments';
 import { ArrowRight, ShieldCheck, Sparkles, Star, Trophy, Clock } from 'lucide-react';
-import { VolumetricCTAButton } from '@/components/ui/VolumetricCTAButton';
 
 type SegmentType = Segment | null;
 interface HeroInnovationProps {
   segment?: SegmentType;
-  predictorSuggestion?: string;
-  predictorBasis?: string | null;
-  predictorLoading?: boolean;
-  predictorFallback?: boolean;
   /** Override desde el content store (landing_content live). Gana sobre el copy hardcodeado. */
   content?: Record<string, unknown>;
 }
@@ -33,7 +28,7 @@ const ASPIRATIONAL_COPY: Record<
     subtitle: string;
     cta: string;
     ctaHref: string;
-    proofPills: { icon: any; text: string }[];
+    proofPills: { icon: LucideIcon; text: string }[];
     cardTitle: string;
     cardTagline: string;
     impactBullets: { title: string; desc: string }[];
@@ -41,7 +36,7 @@ const ASPIRATIONAL_COPY: Record<
 > = {
   families: {
     badge: 'La Experiencia Premium para tu Hogar',
-    headline: 'TIEMPO DE CALIDAD. HOGARES EN CALMA.',
+    headline: 'Tiempo de calidad. Hogares en calma.',
     subtitle:
       'Descubrí la forma más inteligente y natural de disfrutar la tecnología en familia. Hábitos positivos, noches de descanso profundo y momentos reales compartidos cada día.',
     cta: 'Comenzar Experiencia Premium',
@@ -70,7 +65,7 @@ const ASPIRATIONAL_COPY: Record<
   },
   enterprise: {
     badge: 'Productividad Inteligente de Alto Nivel',
-    headline: 'EQUIPOS CON MÁS FOCO. BIENESTAR SOSTENIBLE.',
+    headline: 'Equipos con más foco. Bienestar sostenible.',
     subtitle:
       'Elevá el rendimiento de tu organización con un estándar de trabajo enfocado y sostenible. Máximo impacto en cada proyecto con colaboradores motivados y enfocados.',
     cta: 'Desbloquear Potencial Corporativo',
@@ -99,7 +94,7 @@ const ASPIRATIONAL_COPY: Record<
   },
   schools: {
     badge: 'Educación Inspiradora del Futuro',
-    headline: 'APRENDIZAJE APASIONANTE. AULAS CONECTADAS.',
+    headline: 'Aprendizaje apasionante. Aulas conectadas.',
     subtitle:
       'Inspirá la curiosidad y la participación de tus estudiantes. Entornos donde la concentración florece y cada clase se convierte en una oportunidad de descubrimiento.',
     cta: 'Impulsar tu Institución',
@@ -128,7 +123,7 @@ const ASPIRATIONAL_COPY: Record<
   },
   null: {
     badge: 'La Plataforma de Bienestar Soberano',
-    headline: 'TU TIEMPO VALE ORO. DISFRUTALO AL MÁXIMO.',
+    headline: 'Tu tiempo vale oro. Disfrutalo al máximo.',
     subtitle:
       'Elegí una relación positiva y consciente con tus dispositivos. Más energía para tus metas, serenidad diaria y el poder de decidir dónde enfocas tu vida.',
     cta: 'Acceder',
@@ -163,7 +158,7 @@ export function HeroInnovation({ segment, content }: HeroInnovationProps) {
       ? {
           ...ASPIRATIONAL_COPY.null,
           badge: `Solución para ${SEGMENT_METADATA[segment].label}`,
-          headline: `BIENESTAR DIGITAL PARA ${SEGMENT_METADATA[segment].label.toUpperCase()}.`,
+          headline: `Bienestar digital para ${SEGMENT_METADATA[segment].label}.`,
           subtitle:
             'Explora las opciones disponibles y consulta al equipo sobre el alcance para este contexto.',
           cta: 'Consultar esta solución',
@@ -232,132 +227,164 @@ export function HeroInnovation({ segment, content }: HeroInnovationProps) {
   };
 
   return (
-    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden bg-transparent text-white pt-24 pb-16 lg:pt-32 lg:pb-24">
-      {/* Atmospheric Radial Aura */}
-      <div
-        className="absolute inset-0 pointer-events-none opacity-40 transition-all duration-1000"
-        style={{
-          background:
-            segment === 'enterprise'
-              ? 'radial-gradient(ellipse 80% 50% at 50% 20%, rgba(168, 85, 247, 0.25) 0%, transparent 80%)'
-              : segment === 'schools'
-                ? 'radial-gradient(ellipse 80% 50% at 50% 20%, rgba(59, 130, 246, 0.25) 0%, transparent 80%)'
-                : 'radial-gradient(ellipse 80% 50% at 50% 20%, rgba(16, 185, 129, 0.25) 0%, transparent 80%)',
-        }}
-      />
-
+    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden bg-transparent text-zinc-100 pt-24 pb-16 lg:pt-32 lg:pb-24">
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
           {/* Left Column: Aspiración y Monetización */}
-          <div
-            className={`${hasSegment ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-8 text-center ${hasSegment ? 'lg:text-left' : 'lg:text-center'}`}
-          >
-            {/* Pill Badge */}
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.05] border border-white/10 backdrop-blur-xl shadow-lg">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-xs sm:text-sm font-semibold tracking-wide text-slate-200 uppercase">
-                {copy.badge}
-              </span>
-            </div>
+          <div className="lg:col-span-7 space-y-8 text-center lg:text-left">
+            {/* Label estilo exists.global: texto plano emerald, sin pill */}
+            <p className="text-xs font-medium text-emerald-400 tracking-wide">
+              {copy.badge}
+            </p>
 
             {/* Main Headline */}
-            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.08] text-white uppercase drop-shadow-2xl">
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08] text-zinc-50">
               {copy.headline}
             </h1>
 
             {/* Subtitle */}
-            <p
-              className={`text-lg sm:text-xl text-slate-300 font-light leading-relaxed max-w-2xl ${hasSegment ? 'mx-auto lg:mx-0' : 'mx-auto'}`}
-            >
+            <p className="text-lg sm:text-xl text-zinc-400 font-normal leading-relaxed max-w-2xl mx-auto lg:mx-0">
               {copy.subtitle}
             </p>
 
             {/* CTA & Trust */}
-            <div
-              className={`pt-2 flex flex-col sm:flex-row items-center ${hasSegment ? 'justify-center lg:justify-start' : 'justify-center'} gap-4`}
-            >
-              <VolumetricCTAButton
+            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+              <Link
                 href={copy.ctaHref}
                 onClick={
                   !hasSegment
-                    ? (e: ReactMouseEvent<HTMLAnchorElement>) => {
+                    ? (e) => {
                         e.preventDefault();
                         openAuthModal('login');
                       }
                     : undefined
                 }
-                variant={
-                  segment === 'enterprise' ? 'purple' : segment === 'schools' ? 'cyan' : 'emerald'
-                }
-                pulse={true}
-                className="!px-8 !py-4 text-base uppercase font-bold tracking-wide shadow-[0_0_30px_rgba(16,185,129,0.3)]"
+                className="inline-flex items-center justify-center gap-2 bg-emerald-500 text-zinc-950 hover:bg-emerald-400 active:scale-[0.98] font-semibold px-8 py-4 rounded-lg transition-[background-color,transform] duration-150 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
               >
                 <span>{copy.cta}</span>
-                <ArrowRight className="w-5 h-5 ml-1" />
-              </VolumetricCTAButton>
+                <ArrowRight className="w-5 h-5" />
+              </Link>
 
-              <span className="text-xs sm:text-sm text-slate-400 font-medium">
+              <span className="text-xs sm:text-sm text-zinc-500 font-medium">
                 Elegí la solución adecuada para tu contexto
               </span>
             </div>
 
-            {/* Proof of Value Badges */}
-            <div className="pt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-white/10">
+            {/* Proof of Value — fila de texto con separadores (estilo exists) */}
+            <div className="pt-6 flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-2 text-xs text-zinc-500">
               {copy.proofPills.map((pill, i) => {
                 const IconComponent = pill.icon;
                 return (
-                  <div
-                    key={i}
-                    className="flex items-center gap-2.5 p-3 rounded-xl bg-white/[0.03] border border-white/5 backdrop-blur-md"
-                  >
-                    <IconComponent className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                    <span className="text-xs font-semibold text-slate-200">{pill.text}</span>
-                  </div>
+                  <span key={i} className="inline-flex items-center gap-2">
+                    {i > 0 && <span aria-hidden="true" className="text-zinc-700">·</span>}
+                    <IconComponent className="w-3.5 h-3.5 text-emerald-500" />
+                    <span className="font-medium text-zinc-400">{pill.text}</span>
+                  </span>
                 );
               })}
             </div>
           </div>
 
-          {/* Right Column: solo cuando hay segmento elegido — contenido
-              personalizado, no tarjeta genérica para el visitante nuevo. */}
-          {hasSegment && (
+          {/* Right Column: preview visual del panel cuando no hay segmento, o tarjeta personalizada */}
+          {hasSegment ? (
             <div className="lg:col-span-5">
-              <div className="relative p-1 rounded-3xl bg-gradient-to-b from-white/15 via-white/5 to-transparent backdrop-blur-2xl shadow-[0_0_60px_rgba(0,0,0,0.8)] border border-white/10">
-                <div className="p-8 sm:p-10 rounded-[22px] bg-[#0A0E1A]/90 space-y-6">
-                  <div className="border-b border-white/10 pb-5">
-                    <div className="text-xs font-mono uppercase tracking-widest text-emerald-400 mb-1">
-                      SOLUCIONES PARA EXPLORAR
-                    </div>
-                    <h3 className="text-2xl font-bold text-white tracking-tight">
-                      {copy.cardTitle}
-                    </h3>
-                    <p className="text-xs text-slate-400">{copy.cardTagline}</p>
-                  </div>
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6 sm:p-8">
+                <div className="border-b border-zinc-800 pb-5 mb-5">
+                  <p className="text-xs font-medium text-emerald-400 mb-1 tracking-wide">
+                    Soluciones para explorar
+                  </p>
+                  <h3 className="font-display text-xl font-bold text-zinc-50 tracking-tight">
+                    {copy.cardTitle}
+                  </h3>
+                  <p className="text-xs text-zinc-500 mt-1">{copy.cardTagline}</p>
+                </div>
 
-                  <div className="space-y-4">
-                    {copy.impactBullets.map((bullet, idx) => (
-                      <div
-                        key={idx}
-                        className="p-4 rounded-xl bg-white/[0.02] border border-white/5 hover:border-white/15 transition-all duration-300 group"
-                      >
-                        <div className="text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
-                          {bullet.title}
-                        </div>
-                        <div className="text-xs text-slate-400 mt-1 leading-relaxed">
-                          {bullet.desc}
-                        </div>
+                <div className="divide-y divide-zinc-800/80">
+                  {copy.impactBullets.map((bullet, idx) => (
+                    <div key={idx} className="py-3.5 first:pt-0 last:pb-0">
+                      <div className="text-sm font-semibold text-zinc-200">
+                        {bullet.title}
                       </div>
-                    ))}
-                  </div>
+                      <div className="text-xs text-zinc-500 mt-1 leading-relaxed">
+                        {bullet.desc}
+                      </div>
+                    </div>
+                  ))}
+                </div>
 
-                  <div className="pt-2 text-center">
-                    <Link
-                      href={copy.ctaHref}
-                      className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 tracking-wide uppercase inline-flex items-center gap-1.5 transition-colors"
-                    >
-                      <span>Descubrir todos los beneficios</span>
-                      <span>→</span>
-                    </Link>
+                <div className="pt-4 mt-4 border-t border-zinc-800">
+                  <Link
+                    href={copy.ctaHref}
+                    className="text-xs font-medium text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1.5 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                  >
+                    <span>Descubrir todos los beneficios</span>
+                    <span>→</span>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="lg:col-span-5">
+              <div
+                aria-label="Vista previa ilustrativa del panel ByeBut"
+                className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 sm:p-6"
+              >
+                <div className="flex items-center justify-between border-b border-zinc-800 pb-3 mb-4">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                    <span className="text-xs font-semibold text-zinc-200">Panel ByeBut</span>
+                  </div>
+                  <span className="text-[11px] font-mono text-zinc-500 bg-zinc-800/80 px-2 py-0.5 rounded">
+                    Vista ilustrativa
+                  </span>
+                </div>
+
+                {/* Mini gráfico de barras SVG */}
+                <div className="rounded-lg bg-zinc-950/70 border border-zinc-800/80 p-4 mb-4">
+                  <div className="flex items-center justify-between text-xs text-zinc-400 mb-3">
+                    <span>Uso semanal por dispositivo</span>
+                    <span className="text-emerald-400 font-medium">Equilibrado</span>
+                  </div>
+                  <svg viewBox="0 0 280 72" className="w-full h-16" role="img" aria-label="Gráfico semanal de uso">
+                    {[
+                      { x: 12, h: 48, label: 'L' },
+                      { x: 50, h: 40, label: 'M' },
+                      { x: 88, h: 54, label: 'X' },
+                      { x: 126, h: 32, label: 'J' },
+                      { x: 164, h: 28, label: 'V' },
+                      { x: 202, h: 36, label: 'S' },
+                      { x: 240, h: 24, label: 'D' },
+                    ].map((bar) => (
+                      <g key={bar.label}>
+                        <rect
+                          x={bar.x}
+                          y={56 - bar.h}
+                          width="22"
+                          height={bar.h}
+                          rx="4"
+                          fill="#10b981"
+                          fillOpacity="0.8"
+                        />
+                        <text x={bar.x + 11} y="69" textAnchor="middle" fill="#71717a" fontSize="9">
+                          {bar.label}
+                        </text>
+                      </g>
+                    ))}
+                  </svg>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2.5 text-center">
+                  <div className="rounded-lg bg-zinc-950/60 border border-zinc-800/70 p-2.5">
+                    <div className="text-xs text-zinc-500">Reglas</div>
+                    <div className="text-sm font-bold text-zinc-100 mt-0.5">Acordadas</div>
+                  </div>
+                  <div className="rounded-lg bg-zinc-950/60 border border-zinc-800/70 p-2.5">
+                    <div className="text-xs text-zinc-500">Energía</div>
+                    <div className="text-sm font-bold text-emerald-400 mt-0.5">Medible</div>
+                  </div>
+                  <div className="rounded-lg bg-zinc-950/60 border border-zinc-800/70 p-2.5">
+                    <div className="text-xs text-zinc-500">Privacidad</div>
+                    <div className="text-sm font-bold text-zinc-100 mt-0.5">Local-first</div>
                   </div>
                 </div>
               </div>

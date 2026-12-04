@@ -104,7 +104,7 @@ export default function DocumentUpload({
         <h3 className="text-xl font-semibold mb-2">
           {isGovernmentId ? 'Identificación Gubernamental' : 'Comprobante de Domicilio'}
         </h3>
-        <p className="text-slate-600 mb-4">
+        <p className="text-zinc-600 mb-4">
           {isGovernmentId
             ? 'Sube una foto clara de tu documento de identificación válido. Asegúrate que todos los datos sean legibles.'
             : 'Sube un comprobante de domicilio reciente (no más de 3 meses) con tu nombre y dirección completa.'}
@@ -115,7 +115,7 @@ export default function DocumentUpload({
       {isGovernmentId && (
         <div>
           <label
-            className="block text-sm font-medium text-slate-700 mb-2"
+            className="block text-sm font-medium text-zinc-700 mb-2"
             htmlFor="fld-tipo-de-documento"
           >
             Tipo de Documento
@@ -131,7 +131,7 @@ export default function DocumentUpload({
                 },
               })
             }
-            className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full px-4 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-emerald-500"
           >
             {documentTypes.map((type) => (
               <option key={type.value} value={type.value}>
@@ -143,7 +143,7 @@ export default function DocumentUpload({
       )}
 
       {/* Upload Area */}
-      <div className="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center hover:border-blue-400 transition-colors">
+      <div className="border-2 border-dashed border-zinc-300 rounded-lg p-8 text-center hover:border-emerald-500 transition-colors">
         {previewUrl ? (
           <div className="space-y-4">
             <div className="relative inline-block">
@@ -167,13 +167,13 @@ export default function DocumentUpload({
         ) : (
           <div className="space-y-4">
             <div className="flex justify-center">
-              <FileText className="w-16 h-16 text-slate-400" />
+              <FileText className="w-16 h-16 text-zinc-400" />
             </div>
             <div>
-              <p className="text-slate-900 font-medium mb-1">
+              <p className="text-zinc-100 font-medium mb-1">
                 {uploading ? 'Subiendo documento...' : 'Arrastra tu documento aquí'}
               </p>
-              <p className="text-sm text-slate-600">o haz clic para seleccionar un archivo</p>
+              <p className="text-sm text-zinc-600">o haz clic para seleccionar un archivo</p>
             </div>
             <div className="flex justify-center gap-3">
               <Button
@@ -201,12 +201,12 @@ export default function DocumentUpload({
       </div>
 
       {/* Requirements */}
-      <div className="bg-slate-50 rounded-lg p-4">
-        <h4 className="font-medium text-slate-900 mb-3 flex items-center gap-2">
-          <AlertCircle className="w-5 h-5 text-slate-600" />
+      <div className="bg-zinc-950 rounded-lg p-4">
+        <h4 className="font-medium text-zinc-100 mb-3 flex items-center gap-2">
+          <AlertCircle className="w-5 h-5 text-zinc-600" />
           Requisitos del Documento
         </h4>
-        <ul className="text-sm text-slate-600 space-y-2">
+        <ul className="text-sm text-zinc-600 space-y-2">
           <li className="flex items-start gap-2">
             <span className="text-emerald-600 mt-0.5">✓</span>
             <span>Formato: JPG, PNG o PDF (máx. 10MB)</span>
@@ -234,7 +234,7 @@ export default function DocumentUpload({
 
       {/* Privacy Notice */}
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
-        <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+        <AlertCircle className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
         <div>
           <p className="font-medium text-blue-900">Privacidad y Seguridad</p>
           <p className="text-sm text-blue-700 mt-1">

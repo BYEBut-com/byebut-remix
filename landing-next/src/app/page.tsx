@@ -11,9 +11,10 @@
  * 4. SegmentSelector   → bifurcación por segmento (familias, escuelas, empresas, etc.)
  * 5. ProblemDark       → planteo del problema
  * 6. BenefitsPremium   → beneficios contextualizados por segmento
- * 7. PricingReal       → planes
- * 8. LandingFAQ        → preguntas frecuentes
- * 9. FooterPremium     → enlaces y legal
+ * 7. HowItWorks        → "Cómo funciona" en 3 pasos + preview del panel
+ * 8. PricingReal       → planes
+ * 9. LandingFAQ        → preguntas frecuentes
+ * 10. FooterPremium    → enlaces y legal
  * 10. ConciergeLayer + Avatar3D → asistente/mascota flotante
  *
  * Structured data JSON-LD: Organization + WebSite los emite el layout raíz
@@ -30,7 +31,7 @@ import LandingPageClient from './LandingPageClient';
 
 // SEO Metadata completa para landing principal
 export const metadata: Metadata = {
-  title: 'ByeBut | Bienestar Digital Inteligente - Innovation Hub',
+  title: 'ByeBut | Soberanía digital local-first: tus datos, tus reglas',
   description:
     'Plataforma de bienestar digital para familias, escuelas, empresas y organizaciones públicas. Equilibrio de pantallas, hábitos saludables, ahorro medible y reportes de impacto verificables.',
   keywords: [
@@ -63,7 +64,7 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'es_ES',
     url: 'https://byebut.com',
-    title: 'ByeBut | Bienestar Digital Inteligente',
+    title: 'ByeBut | Soberanía digital local-first: tus datos, tus reglas',
     description:
       'Plataforma de bienestar digital para familias, escuelas, empresas y organizaciones. Equilibrio de pantallas, hábitos saludables y ahorro medible.',
     siteName: 'ByeBut',
@@ -78,7 +79,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ByeBut | Bienestar Digital Inteligente',
+    title: 'ByeBut | Soberanía digital local-first: tus datos, tus reglas',
     description:
       'Plataforma de bienestar digital para familias, escuelas, empresas y organizaciones. Equilibrio de pantallas, hábitos saludables y ahorro medible.',
     images: ['https://byebut.com/og-landing.jpg'],

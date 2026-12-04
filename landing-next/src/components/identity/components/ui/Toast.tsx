@@ -64,7 +64,7 @@ const ToastIcon: React.FC<{ variant: ToastVariant }> = ({ variant }) => {
       return <XCircle className={`${iconClasses} text-red-500`} />;
     case 'info':
     default:
-      return <Info className={`${iconClasses} text-blue-500`} />;
+      return <Info className={`${iconClasses} text-emerald-400`} />;
   }
 };
 
@@ -84,7 +84,7 @@ export const Toaster: React.FC = () => {
             className="
               relative flex items-start w-full p-4 pr-10
               border rounded-lg shadow-lg
-              bg-zinc-900/80 border-zinc-800 backdrop-blur-md
+              bg-zinc-900/80 border-zinc-800
               animate-enter-from-top
             "
           >

@@ -73,7 +73,7 @@ export default function DevicesPage() {
             {showRules ? 'Ocultar reglas' : 'Reglas'}
           </button>
           <button
-            onClick={() => (window.location.href = '/api/v1/downloads/windows/exe')}
+            onClick={() => (window.location.href = '/api/download/agent/windows')}
             className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors shadow-sm whitespace-nowrap"
           >
             <Download className="w-4 h-4" />

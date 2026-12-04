@@ -20,16 +20,16 @@ export default function FAQFamiliesPage() {
           </Link>
         </div>
 
-        <h1 className="text-4xl font-bold text-[#0D1117] mb-6">FAQ Familias</h1>
+        <h1 className="text-4xl font-bold text-[#09090b] mb-6">FAQ Familias</h1>
 
         <p className="text-xl text-[#4B5563] mb-8">
           Preguntas frecuentes sobre ByeBut para familias
         </p>
 
-        <div className="bg-white rounded-2xl p-8 border border-[#E2E8F0]">
+        <div className="bg-zinc-900 rounded-2xl p-8 border border-[#E2E8F0]">
           <div className="space-y-6">
             <div className="border-b border-[#E2E8F0] pb-6">
-              <h3 className="text-lg font-semibold text-[#0D1117] mb-2">
+              <h3 className="text-lg font-semibold text-[#09090b] mb-2">
                 ¿Cómo instalo ByeBut en los dispositivos de mis hijos?
               </h3>
               <p className="text-[#6B7280] text-sm">
@@ -44,7 +44,7 @@ export default function FAQFamiliesPage() {
             </div>
 
             <div className="border-b border-[#E2E8F0] pb-6">
-              <h3 className="text-lg font-semibold text-[#0D1117] mb-2">
+              <h3 className="text-lg font-semibold text-[#09090b] mb-2">
                 ¿ByeBut funciona sin conexión a internet?
               </h3>
               <p className="text-[#6B7280] text-sm">
@@ -54,7 +54,7 @@ export default function FAQFamiliesPage() {
             </div>
 
             <div className="border-b border-[#E2E8F0] pb-6">
-              <h3 className="text-lg font-semibold text-[#0D1117] mb-2">
+              <h3 className="text-lg font-semibold text-[#09090b] mb-2">
                 ¿Puedo ver el contenido de los mensajes de mis hijos?
               </h3>
               <p className="text-[#6B7280] text-sm">
@@ -64,7 +64,7 @@ export default function FAQFamiliesPage() {
             </div>
 
             <div className="pb-6">
-              <h3 className="text-lg font-semibold text-[#0D1117] mb-2">
+              <h3 className="text-lg font-semibold text-[#09090b] mb-2">
                 ¿Qué pasa si uno de mis hijos intenta desactivar ByeBut?
               </h3>
               <p className="text-[#6B7280] text-sm">

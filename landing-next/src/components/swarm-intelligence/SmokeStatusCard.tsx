@@ -53,7 +53,7 @@ export function SmokeStatusCard() {
 
   const tone =
     !loaded || report === null
-      ? 'border-white/10 bg-white/[0.03] text-slate-400'
+      ? 'border-white/10 bg-white/[0.03] text-zinc-400'
       : report.failed === 0
         ? 'border-emerald-500/25 bg-emerald-500/10'
         : 'border-rose-500/25 bg-rose-500/10';
@@ -70,7 +70,7 @@ export function SmokeStatusCard() {
       </div>
 
       {!loaded ? (
-        <p className="mt-2 text-sm text-slate-500">Cargando…</p>
+        <p className="mt-2 text-sm text-zinc-500">Cargando…</p>
       ) : report !== null ? (
         <>
           <p className="mt-2 text-2xl font-semibold text-white">

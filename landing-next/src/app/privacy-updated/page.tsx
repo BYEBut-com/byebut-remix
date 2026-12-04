@@ -7,14 +7,14 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4">
-      <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-lg p-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-6">Privacy Policy</h1>
-        <p className="text-sm text-gray-500 mb-8">Last updated: August 15, 2026</p>
+    <div className="min-h-screen bg-zinc-950 py-12 px-4">
+      <div className="max-w-4xl mx-auto bg-zinc-900 rounded-2xl shadow-lg p-8">
+        <h1 className="text-3xl font-bold text-zinc-100 mb-6">Privacy Policy</h1>
+        <p className="text-sm text-zinc-400 mb-8">Last updated: August 15, 2026</p>
 
         <div className="prose prose-lg max-w-none space-y-6">
           <section>
-            <h2 className="text-xl font-semibold text-gray-900">1. Information We Collect</h2>
+            <h2 className="text-xl font-semibold text-zinc-100">1. Information We Collect</h2>
             <p className="text-gray-700">ByeBut collects the following types of information:</p>
             <ul className="list-disc pl-6 text-gray-700 space-y-2">
               <li>
@@ -35,7 +35,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-gray-900">2. How We Use Your Data</h2>
+            <h2 className="text-xl font-semibold text-zinc-100">2. How We Use Your Data</h2>
             <p className="text-gray-700">We use your data for the following purposes:</p>
             <ul className="list-disc pl-6 text-gray-700 space-y-2">
               <li>Provide and improve our digital wellness services</li>
@@ -47,7 +47,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-gray-900">
+            <h2 className="text-xl font-semibold text-zinc-100">
               3. Data Sharing and Aggregated Insights
             </h2>
             <p className="text-gray-700">
@@ -72,7 +72,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-gray-900">4. Data Storage and Security</h2>
+            <h2 className="text-xl font-semibold text-zinc-100">4. Data Storage and Security</h2>
             <p className="text-gray-700">
               <strong>Hybrid Architecture:</strong> We offer cloud-first mode for families and
               on-prem/local-first mode for institutions requiring data sovereignty.
@@ -87,7 +87,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-gray-900">5. Your Rights</h2>
+            <h2 className="text-xl font-semibold text-zinc-100">5. Your Rights</h2>
             <p className="text-gray-700">You have the following rights regarding your data:</p>
             <ul className="list-disc pl-6 text-gray-700 space-y-2">
               <li>
@@ -109,7 +109,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-gray-900">6. Children's Privacy (COPPA)</h2>
+            <h2 className="text-xl font-semibold text-zinc-100">6. Children's Privacy (COPPA)</h2>
             <p className="text-gray-700">
               <strong>
                 We DO NOT collect data from children under 13 without parental consent.
@@ -124,7 +124,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-gray-900">7. GDPR Compliance</h2>
+            <h2 className="text-xl font-semibold text-zinc-100">7. GDPR Compliance</h2>
             <p className="text-gray-700">For users in the European Union, we comply with GDPR:</p>
             <ul className="list-disc pl-6 text-gray-700 space-y-2">
               <li>Lawful basis for processing: Consent and Legitimate Interest</li>
@@ -135,7 +135,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-gray-900">8. Contact Us</h2>
+            <h2 className="text-xl font-semibold text-zinc-100">8. Contact Us</h2>
             <p className="text-gray-700">For privacy-related questions, contact us at:</p>
             <ul className="list-none pl-6 text-gray-700 space-y-2">
               <li>

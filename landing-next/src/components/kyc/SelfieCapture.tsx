@@ -131,14 +131,14 @@ export default function SelfieCapture({ data, onUpdate }: SelfieCaptureProps) {
     <div className="space-y-6">
       <div>
         <h3 className="text-xl font-semibold mb-2">Selfie con Verificación de Liveness</h3>
-        <p className="text-slate-600 mb-4">
+        <p className="text-zinc-600 mb-4">
           Toma una selfie clara de tu rostro. Nuestro sistema verificará que seas una persona real
           en tiempo real para prevenir fraudes.
         </p>
       </div>
 
       {/* Camera/Preview Area */}
-      <div className="relative bg-slate-900 rounded-lg overflow-hidden aspect-[4/3]">
+      <div className="relative bg-zinc-900 rounded-lg overflow-hidden aspect-[4/3]">
         {capturing ? (
           <div className="relative w-full h-full">
             <video
@@ -177,8 +177,8 @@ export default function SelfieCapture({ data, onUpdate }: SelfieCaptureProps) {
             )}
           </div>
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-slate-800">
-            <div className="text-center text-slate-400">
+          <div className="w-full h-full flex items-center justify-center bg-zinc-800">
+            <div className="text-center text-zinc-400">
               <Camera className="w-16 h-16 mx-auto mb-4" />
               <p>Presha el botón para iniciar la cámara</p>
             </div>
@@ -248,7 +248,7 @@ export default function SelfieCapture({ data, onUpdate }: SelfieCaptureProps) {
 
       {selfieUrl && !livenessVerified && !processing && (
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-center gap-3">
-          <AlertCircle className="w-5 h-5 text-amber-600" />
+          <AlertCircle className="w-5 h-5 text-emerald-400" />
           <div>
             <p className="font-medium text-amber-900">Verificación en Proceso</p>
             <p className="text-sm text-amber-700">Tu selfie está siendo verificada</p>
@@ -257,12 +257,12 @@ export default function SelfieCapture({ data, onUpdate }: SelfieCaptureProps) {
       )}
 
       {/* Guidelines */}
-      <div className="bg-slate-50 rounded-lg p-4">
-        <h4 className="font-medium text-slate-900 mb-3 flex items-center gap-2">
-          <Shield className="w-5 h-5 text-slate-600" />
+      <div className="bg-zinc-950 rounded-lg p-4">
+        <h4 className="font-medium text-zinc-100 mb-3 flex items-center gap-2">
+          <Shield className="w-5 h-5 text-zinc-600" />
           Guía para una Buena Selfie
         </h4>
-        <ul className="text-sm text-slate-600 space-y-2">
+        <ul className="text-sm text-zinc-600 space-y-2">
           <li className="flex items-start gap-2">
             <span className="text-emerald-600 mt-0.5">✓</span>
             <span>Iluminación uniforme, sin sombras en el rostro</span>
@@ -288,7 +288,7 @@ export default function SelfieCapture({ data, onUpdate }: SelfieCaptureProps) {
 
       {/* Privacy Notice */}
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
-        <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+        <AlertCircle className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
         <div>
           <p className="font-medium text-blue-900">Tecnología de Liveness</p>
           <p className="text-sm text-blue-700 mt-1">

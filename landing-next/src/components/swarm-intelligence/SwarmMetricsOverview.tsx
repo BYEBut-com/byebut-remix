@@ -28,7 +28,7 @@ function KpiCard({
   const toneClasses = {
     blue: 'border-sky-500/25 bg-sky-500/10 text-sky-300',
     green: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300',
-    amber: 'border-amber-500/25 bg-amber-500/10 text-amber-300',
+    amber: 'border-emerald-500/25 bg-emerald-500/10 text-amber-300',
     red: 'border-rose-500/25 bg-rose-500/10 text-rose-300',
   };
 
@@ -67,16 +67,16 @@ export function SwarmMetricsOverview({ agentMetrics, loading }: SwarmMetricsOver
   );
 
   return (
-    <section className="mb-8 rounded-2xl border border-white/10 bg-[#111827] p-5 text-slate-100 sm:p-6">
+    <section className="mb-8 rounded-2xl border border-white/10 bg-[#111827] p-5 text-zinc-100 sm:p-6">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold">Actividad real del enjambre</h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-zinc-400">
             Ejecuciones observadas por agente · datos agregados entre repositorios · actualización
             cada 30 s
           </p>
         </div>
-        <span className="rounded-full border border-slate-600/60 px-3 py-1 text-xs text-slate-300">
+        <span className="rounded-full border border-zinc-600/60 px-3 py-1 text-xs text-zinc-300">
           {loading
             ? 'Actualizando…'
             : hasRegistryData
@@ -135,11 +135,11 @@ export function SwarmMetricsOverview({ agentMetrics, loading }: SwarmMetricsOver
       </div>
 
       <div className="mt-5 grid gap-4 xl:grid-cols-2">
-        <section className="rounded-xl border border-white/10 bg-slate-950/40 p-4">
-          <h3 className="text-sm font-semibold text-slate-200">Ejecuciones y resultados</h3>
+        <section className="rounded-xl border border-white/10 bg-zinc-950/40 p-4">
+          <h3 className="text-sm font-semibold text-zinc-200">Ejecuciones y resultados</h3>
           <div className="mt-4 space-y-3">
             {observedAgents.length === 0 ? (
-              <p className="text-sm text-slate-500">Todavía no hay ejecuciones registradas.</p>
+              <p className="text-sm text-zinc-500">Todavía no hay ejecuciones registradas.</p>
             ) : (
               observedAgents.slice(0, 12).map((agent) => {
                 const total = Math.max(1, agent.total_tasks);
@@ -157,13 +157,13 @@ export function SwarmMetricsOverview({ agentMetrics, loading }: SwarmMetricsOver
                     className="grid grid-cols-[minmax(105px,150px)_1fr_auto] items-center gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-medium text-slate-200">
+                      <p className="truncate text-xs font-medium text-zinc-200">
                         {agent.agent_id}
                       </p>
-                      <p className="text-[11px] text-slate-500">{agent.total_tasks} ejecuciones</p>
+                      <p className="text-[11px] text-zinc-500">{agent.total_tasks} ejecuciones</p>
                     </div>
                     <div
-                      className="h-3 overflow-hidden rounded-full bg-slate-800"
+                      className="h-3 overflow-hidden rounded-full bg-zinc-800"
                       aria-label={`${agent.agent_id}: ${agent.successful_tasks} éxitos, ${agent.failed_tasks} fallos`}
                     >
                       <div className="flex h-full" style={{ width: `${scale}%` }}>
@@ -181,7 +181,7 @@ export function SwarmMetricsOverview({ agentMetrics, loading }: SwarmMetricsOver
                         />
                       </div>
                     </div>
-                    <span className="text-[11px] tabular-nums text-slate-400">
+                    <span className="text-[11px] tabular-nums text-zinc-400">
                       {agent.success_rate === null
                         ? '—'
                         : `${(agent.success_rate * 100).toFixed(0)}%`}
@@ -191,7 +191,7 @@ export function SwarmMetricsOverview({ agentMetrics, loading }: SwarmMetricsOver
               })
             )}
           </div>
-          <div className="mt-4 flex flex-wrap gap-4 text-[11px] text-slate-400">
+          <div className="mt-4 flex flex-wrap gap-4 text-[11px] text-zinc-400">
             <span>
               <i className="mr-1 inline-block h-2 w-2 rounded-full bg-emerald-400" />
               Éxito
@@ -207,14 +207,14 @@ export function SwarmMetricsOverview({ agentMetrics, loading }: SwarmMetricsOver
           </div>
         </section>
 
-        <section className="rounded-xl border border-white/10 bg-slate-950/40 p-4">
-          <h3 className="text-sm font-semibold text-slate-200">Tiempo de respuesta p95</h3>
-          <p className="mt-1 text-xs text-slate-500">
+        <section className="rounded-xl border border-white/10 bg-zinc-950/40 p-4">
+          <h3 className="text-sm font-semibold text-zinc-200">Tiempo de respuesta p95</h3>
+          <p className="mt-1 text-xs text-zinc-500">
             En el 95% de las ejecuciones medidas, el tiempo fue igual o menor.
           </p>
           <div className="mt-4 space-y-3">
             {slowestAgents.length === 0 ? (
-              <p className="text-sm text-slate-500">Todavía no hay muestras de latencia.</p>
+              <p className="text-sm text-zinc-500">Todavía no hay muestras de latencia.</p>
             ) : (
               slowestAgents.map((agent) => {
                 const p95 = agent.p95_execution_time_ms ?? 0;
@@ -223,14 +223,14 @@ export function SwarmMetricsOverview({ agentMetrics, loading }: SwarmMetricsOver
                     key={agent.agent_id}
                     className="grid grid-cols-[minmax(105px,150px)_1fr_auto] items-center gap-3"
                   >
-                    <span className="truncate text-xs text-slate-300">{agent.agent_id}</span>
-                    <div className="h-2.5 overflow-hidden rounded-full bg-slate-800">
+                    <span className="truncate text-xs text-zinc-300">{agent.agent_id}</span>
+                    <div className="h-2.5 overflow-hidden rounded-full bg-zinc-800">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-violet-400 to-fuchsia-400"
+                        className="h-full rounded-full bg-zinc-900 from-emerald-500 via-violet-400 to-fuchsia-400"
                         style={{ width: `${Math.max(3, (p95 / maxP95) * 100)}%` }}
                       />
                     </div>
-                    <span className="text-[11px] tabular-nums text-slate-400">
+                    <span className="text-[11px] tabular-nums text-zinc-400">
                       {formatDuration(p95)}
                     </span>
                   </div>
@@ -241,22 +241,22 @@ export function SwarmMetricsOverview({ agentMetrics, loading }: SwarmMetricsOver
         </section>
       </div>
 
-      <section className="mt-5 rounded-xl border border-white/10 bg-slate-950/40 p-4">
+      <section className="mt-5 rounded-xl border border-white/10 bg-zinc-950/40 p-4">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-slate-200">Registro de agentes</h3>
-            <p className="mt-1 text-xs text-slate-500">
+            <h3 className="text-sm font-semibold text-zinc-200">Registro de agentes</h3>
+            <p className="mt-1 text-xs text-zinc-500">
               Actividad medida, muestras, resultados y percentil 95.
             </p>
           </div>
-          <span className="text-xs text-slate-500">{registryRows.length} registrados</span>
+          <span className="text-xs text-zinc-500">{registryRows.length} registrados</span>
         </div>
         {registryRows.length === 0 ? (
-          <p className="text-sm text-slate-500">No hay datos del registro para mostrar.</p>
+          <p className="text-sm text-zinc-500">No hay datos del registro para mostrar.</p>
         ) : (
           <div className="max-h-[440px] overflow-auto rounded-lg border border-white/5">
             <table className="w-full min-w-[760px] border-collapse text-left text-xs">
-              <thead className="sticky top-0 bg-slate-900 text-slate-400">
+              <thead className="sticky top-0 bg-zinc-900 text-zinc-400">
                 <tr>
                   <th className="px-3 py-2 font-medium">Agente</th>
                   <th className="px-3 py-2 font-medium">Estado de evidencia</th>
@@ -282,10 +282,10 @@ export function SwarmMetricsOverview({ agentMetrics, loading }: SwarmMetricsOver
                       ? 'text-cyan-300'
                       : status === 'Esperando resultado'
                         ? 'text-amber-300'
-                        : 'text-slate-500';
+                        : 'text-zinc-500';
 
                   return (
-                    <tr key={agent.agent_id} className="border-t border-white/5 text-slate-300">
+                    <tr key={agent.agent_id} className="border-t border-white/5 text-zinc-300">
                       <td className="px-3 py-2 font-medium">{agent.agent_id}</td>
                       <td className={`px-3 py-2 ${statusTone}`}>{status}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{agent.total_tasks}</td>
@@ -312,7 +312,7 @@ export function SwarmMetricsOverview({ agentMetrics, loading }: SwarmMetricsOver
         )}
       </section>
 
-      <p className="mt-4 text-xs text-slate-500">
+      <p className="mt-4 text-xs text-zinc-500">
         Estos datos miden actividad y respuesta técnica; todavía no miden cuánto mejoró el producto
         o el negocio. Una sola muestra no alcanza para calificar a un agente.
       </p>

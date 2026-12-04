@@ -103,7 +103,7 @@ function ScoreRing({ label, score, color }: { label: string; score: number; colo
           {Math.round(score)}
         </span>
       </div>
-      <span className="text-[10px] text-slate-500">{label}</span>
+      <span className="text-[10px] text-zinc-500">{label}</span>
     </div>
   );
 }
@@ -156,8 +156,8 @@ function FindingCard({
               {category.icon} {category.label}
             </span>
           </div>
-          <p className="text-xs text-slate-400 truncate mt-0.5">{finding.description}</p>
-          <div className="flex items-center gap-3 mt-1 text-[10px] text-slate-500 font-mono">
+          <p className="text-xs text-zinc-400 truncate mt-0.5">{finding.description}</p>
+          <div className="flex items-center gap-3 mt-1 text-[10px] text-zinc-500 font-mono">
             <span>
               {finding.file_path}:{finding.line_start}
             </span>
@@ -178,7 +178,7 @@ function FindingCard({
               {isKillSwitchActive ? '🔒 Bloqueado' : '✨ Fix disponible'}
             </span>
           )}
-          <span className="text-slate-500 text-xs">{expanded ? '▲' : '▼'}</span>
+          <span className="text-zinc-500 text-xs">{expanded ? '▲' : '▼'}</span>
         </div>
       </button>
 
@@ -187,8 +187,8 @@ function FindingCard({
         <div className="px-4 pb-4 pt-1 space-y-3" style={{ borderTop: '1px solid #21262D' }}>
           {finding.original_code && (
             <div className="rounded-lg overflow-hidden">
-              <div className="px-3 py-1 text-[10px] text-slate-500 bg-[#0D1117]">Código actual</div>
-              <pre className="px-3 py-2 text-xs text-red-400/80 bg-[#0D1117] overflow-x-auto">
+              <div className="px-3 py-1 text-[10px] text-zinc-500 bg-[#09090b]">Código actual</div>
+              <pre className="px-3 py-2 text-xs text-red-400/80 bg-[#09090b] overflow-x-auto">
                 <code>{finding.original_code}</code>
               </pre>
             </div>
@@ -196,10 +196,10 @@ function FindingCard({
 
           {finding.suggested_fix && (
             <div className="rounded-lg overflow-hidden">
-              <div className="px-3 py-1 text-[10px] text-slate-500 bg-[#0D1117]">
+              <div className="px-3 py-1 text-[10px] text-zinc-500 bg-[#09090b]">
                 Sugerencia de fix
               </div>
-              <pre className="px-3 py-2 text-xs text-emerald-400/80 bg-[#0D1117] overflow-x-auto">
+              <pre className="px-3 py-2 text-xs text-emerald-400/80 bg-[#09090b] overflow-x-auto">
                 <code>{finding.suggested_fix}</code>
               </pre>
             </div>
@@ -288,7 +288,7 @@ export function CodeInspectionPanel({
         </div>
         <div className="text-center">
           <p className="text-sm text-white font-medium">Inspeccionando código…</p>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-[11px] text-zinc-500 mt-1">
             Analizando seguridad, rendimiento, SEO y accesibilidad en Rust (&lt;2ms)
           </p>
         </div>
@@ -302,7 +302,7 @@ export function CodeInspectionPanel({
     <div
       className="flex flex-col rounded-2xl overflow-hidden"
       style={{
-        background: 'linear-gradient(160deg, #0D1117 0%, #0a0f1a 60%, #0D1117 100%)',
+        background: 'linear-gradient(160deg, #09090b 0%, #0a0f1a 60%, #09090b 100%)',
         border: '1px solid #21262D',
         maxHeight: '70vh',
       }}
@@ -311,7 +311,7 @@ export function CodeInspectionPanel({
       <div
         className="flex items-center justify-between px-5 py-4 flex-shrink-0"
         style={{
-          background: 'linear-gradient(90deg, #0D1117, #161B22)',
+          background: 'linear-gradient(90deg, #09090b, #161B22)',
           borderBottom: '1px solid #21262D',
         }}
       >
@@ -327,7 +327,7 @@ export function CodeInspectionPanel({
           </div>
           <div>
             <h2 className="text-white font-semibold text-sm">Inspección de Código</h2>
-            <p className="text-slate-500 text-[10px]">
+            <p className="text-zinc-500 text-[10px]">
               {report.files_analyzed} archivo{report.files_analyzed !== 1 && 's'} ·{' '}
               {report.total_findings} hallazgo{report.total_findings !== 1 && 's'} ·{' '}
               {(report.latency_us / 1000).toFixed(1)}ms
@@ -369,7 +369,7 @@ export function CodeInspectionPanel({
           )}
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-white hover:bg-white/5 transition-colors"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 hover:text-white hover:bg-white/5 transition-colors"
           >
             ✕
           </button>
@@ -446,7 +446,7 @@ export function CodeInspectionPanel({
           <div className="flex flex-col items-center justify-center py-12 text-center">
             <span className="text-3xl mb-3">✅</span>
             <p className="text-sm text-white font-medium">Sin hallazgos</p>
-            <p className="text-[11px] text-slate-500 mt-1">
+            <p className="text-[11px] text-zinc-500 mt-1">
               {filterSeverity || filterCategory
                 ? 'No hay resultados para estos filtros.'
                 : '¡El código pasa todas las inspecciones!'}
@@ -470,7 +470,7 @@ export function CodeInspectionPanel({
         className="flex-shrink-0 px-5 py-2 text-center"
         style={{ borderTop: '1px solid #21262D' }}
       >
-        <p className="text-[10px] text-slate-700">
+        <p className="text-[10px] text-zinc-700">
           Motor de Inspección · Procesado en Rust · Zero Privacy Egress · Determinístico
         </p>
       </div>

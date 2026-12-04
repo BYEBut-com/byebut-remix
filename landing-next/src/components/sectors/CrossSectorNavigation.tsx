@@ -105,23 +105,23 @@ export default function CrossSectorNavigation({
   if (otherSectors.length === 0) return null;
 
   return (
-    <section className="bg-gray-50 py-16">
+    <section className="bg-zinc-950 py-16">
       <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-        <h2 className="text-3xl font-bold text-gray-900 mb-8 text-center">{title}</h2>
+        <h2 className="text-3xl font-bold text-zinc-100 mb-8 text-center">{title}</h2>
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
           {otherSectors.map(([segment, info]) => (
             <Link
               key={segment}
               href={info.path}
-              className="group bg-white rounded-xl p-6 shadow-md hover:shadow-lg transition-all duration-300 border border-gray-200 hover:border-indigo-300"
+              className="group bg-zinc-900 rounded-xl p-6 shadow-md hover:shadow-lg transition-all duration-300 border border-zinc-800 hover:border-indigo-300"
             >
-              <div className="text-4xl mb-4 group-hover:scale-110 transition-transform duration-300">
+              <div className="text-4xl mb-4 group- transition-transform duration-300">
                 {info.icon}
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2 group-hover:text-indigo-600 transition-colors">
+              <h3 className="text-xl font-semibold text-zinc-100 mb-2 group-hover:text-indigo-600 transition-colors">
                 {info.name}
               </h3>
-              <p className="text-gray-600 text-sm">{info.description}</p>
+              <p className="text-zinc-400 text-sm">{info.description}</p>
               <div className="mt-4 text-indigo-600 font-medium text-sm group-hover:translate-x-2 transition-transform duration-300">
                 Explorar →
               </div>

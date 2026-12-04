@@ -156,14 +156,14 @@ function AgentRunDetails({ run }: { run: AgentRun }) {
             />
             <Metric label="Origen" value={sourceLabel(performance.source)} />
           </div>
-          <p className="mt-2 text-[11px] text-slate-500">
+          <p className="mt-2 text-[11px] text-zinc-500">
             El puntaje sirve para comparar agentes; no es una probabilidad.
           </p>
         </div>
       ) : null}
 
       {timing ? (
-        <div className="rounded-xl border border-cyan-400/25 bg-cyan-400/5 p-4">
+        <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
           <h3 className="text-sm font-semibold text-cyan-100">Predicción de duración</h3>
           <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
             <Metric label="Estimado" value={formatDuration(asNumber(timing.predicted_ms))} />
@@ -182,11 +182,11 @@ function AgentRunDetails({ run }: { run: AgentRun }) {
         </div>
       ) : null}
 
-      <div className="rounded-xl border border-violet-400/25 bg-violet-400/5 p-4">
+      <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
         <h3 className="text-sm font-semibold text-violet-100">Cómo se eligió el agente</h3>
         {instinct ? (
           <>
-            <p className="mt-2 text-xs text-slate-300">
+            <p className="mt-2 text-xs text-zinc-300">
               Regla inicial: <strong>{String(instinct.winner ?? 'Sin dato')}</strong> · Ejecutó:{' '}
               <strong>{String(instinct.chosen ?? run.agent_name ?? 'Sin dato')}</strong>
               {instinct.overridden === true
@@ -198,7 +198,7 @@ function AgentRunDetails({ run }: { run: AgentRun }) {
                 {candidates.map((candidate, index) => (
                   <span
                     key={`${String(candidate.agent)}-${index}`}
-                    className="rounded-full border border-white/10 bg-slate-950/50 px-2 py-1 text-[11px] text-slate-300"
+                    className="rounded-full border border-white/10 bg-zinc-950/50 px-2 py-1 text-[11px] text-zinc-300"
                   >
                     {String(candidate.agent ?? 'Agente')}:{' '}
                     {formatPercent(candidate.predicted_score)} · {asNumber(candidate.samples) ?? 0}{' '}
@@ -209,48 +209,48 @@ function AgentRunDetails({ run }: { run: AgentRun }) {
             ) : null}
           </>
         ) : selectionMode === 'explicit' ? (
-          <p className="mt-2 text-xs text-slate-300">
+          <p className="mt-2 text-xs text-zinc-300">
             El agente fue indicado en la tarea; esta ejecución no evaluó una selección automática.
           </p>
         ) : selectionMode === 'rule_based' ? (
-          <p className="mt-2 text-xs text-slate-300">
+          <p className="mt-2 text-xs text-zinc-300">
             El enrutamiento usó reglas. No se registró una comparación automática de candidatos.
           </p>
         ) : selectionMode === 'prediction_based' ? (
-          <p className="mt-2 text-xs text-slate-300">
+          <p className="mt-2 text-xs text-zinc-300">
             La selección predictiva se activó, pero no devolvió una comparación para esta tarea.
           </p>
         ) : (
-          <p className="mt-2 text-xs text-slate-300">
+          <p className="mt-2 text-xs text-zinc-300">
             No se informó el modo de selección del agente.
           </p>
         )}
       </div>
 
       {risk ? (
-        <div className="rounded-xl border border-amber-400/25 bg-amber-400/5 p-4">
+        <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
           <h3 className="text-sm font-semibold text-amber-100">Predicción técnica</h3>
-          <p className="mt-2 text-xs text-slate-300">
+          <p className="mt-2 text-xs text-zinc-300">
             Riesgo: {riskLabel(risk.risk_level)} · confianza {formatPercent(risk.confidence)}
           </p>
           {typeof risk.suggested_action === 'string' ? (
-            <p className="mt-1 text-xs text-slate-400">Sugerencia: {risk.suggested_action}</p>
+            <p className="mt-1 text-xs text-zinc-400">Sugerencia: {risk.suggested_action}</p>
           ) : null}
         </div>
       ) : null}
 
       {timingEntries.length > 0 ? (
-        <div className="rounded-xl border border-white/10 bg-slate-950/40 p-4 lg:col-span-2">
-          <h3 className="text-sm font-semibold text-slate-200">Demora por etapa</h3>
+        <div className="rounded-xl border border-white/10 bg-zinc-950/40 p-4 lg:col-span-2">
+          <h3 className="text-sm font-semibold text-zinc-200">Demora por etapa</h3>
           <div className="mt-3 grid gap-x-5 gap-y-2 sm:grid-cols-2 xl:grid-cols-3">
             {timingEntries.map(([key, value]) => (
               <div key={key} className="flex items-center justify-between gap-3 text-xs">
-                <span className="text-slate-400">{timingLabels[key] ?? key}</span>
-                <span className="tabular-nums text-slate-200">{formatDuration(value)}</span>
+                <span className="text-zinc-400">{timingLabels[key] ?? key}</span>
+                <span className="tabular-nums text-zinc-200">{formatDuration(value)}</span>
               </div>
             ))}
           </div>
-          <p className="mt-2 text-[11px] text-slate-500">
+          <p className="mt-2 text-[11px] text-zinc-500">
             La retroalimentación del predictor se envía en segundo plano; por eso no aparece como
             demora de la respuesta.
           </p>
@@ -262,9 +262,9 @@ function AgentRunDetails({ run }: { run: AgentRun }) {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-lg bg-slate-950/45 p-2">
-      <p className="text-slate-500">{label}</p>
-      <p className="mt-1 break-words font-medium text-slate-200">{value}</p>
+    <div className="min-w-0 rounded-lg bg-zinc-950/45 p-2">
+      <p className="text-zinc-500">{label}</p>
+      <p className="mt-1 break-words font-medium text-zinc-200">{value}</p>
     </div>
   );
 }
@@ -304,11 +304,11 @@ export function RecentAgentRuns() {
   }, [refresh]);
 
   return (
-    <section className="mb-8 rounded-2xl border border-white/10 bg-[#111827] p-5 text-slate-100 sm:p-6">
+    <section className="mb-8 rounded-2xl border border-white/10 bg-[#111827] p-5 text-zinc-100 sm:p-6">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold">Salidas recientes del orquestador</h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-zinc-400">
             Tareas asíncronas, resultado, predicciones y demora medida por etapa.
           </p>
         </div>
@@ -316,7 +316,7 @@ export function RecentAgentRuns() {
           type="button"
           onClick={() => void refresh()}
           disabled={loading}
-          className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-300 transition hover:bg-white/5 disabled:opacity-50"
+          className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-zinc-300 transition hover:bg-white/5 disabled:opacity-50"
         >
           {loading ? 'Actualizando…' : 'Actualizar tareas'}
         </button>
@@ -325,7 +325,7 @@ export function RecentAgentRuns() {
       {error ? <p className="mb-3 text-sm text-rose-300">{error}</p> : null}
 
       {runs.length === 0 ? (
-        <p className="rounded-xl border border-white/10 bg-slate-950/40 p-4 text-sm text-slate-400">
+        <p className="rounded-xl border border-white/10 bg-zinc-950/40 p-4 text-sm text-zinc-400">
           {loading ? 'Cargando tareas…' : 'Todavía no hay tareas asíncronas registradas.'}
         </p>
       ) : (
@@ -334,7 +334,7 @@ export function RecentAgentRuns() {
             const failed = run.status === 'failed' || run.response?.success === false;
             const running = run.status === 'running';
             const tone = running
-              ? 'border-amber-400/30 bg-amber-400/10 text-amber-300'
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-amber-300'
               : failed
                 ? 'border-rose-400/30 bg-rose-400/10 text-rose-300'
                 : 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300';
@@ -342,25 +342,25 @@ export function RecentAgentRuns() {
             return (
               <article
                 key={run.task_id}
-                className="rounded-xl border border-white/10 bg-slate-950/40 p-4"
+                className="rounded-xl border border-white/10 bg-zinc-950/40 p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-slate-100">
+                    <span className="font-medium text-zinc-100">
                       {run.agent_name || 'Agente sin nombre'}
                     </span>
                     <span className={`rounded-full border px-2 py-0.5 text-[11px] ${tone}`}>
                       {running ? 'En curso' : failed ? 'Falló' : 'Completada'}
                     </span>
                   </div>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-zinc-500">
                     {formatDate(run.completed_at || run.created_at)}
                   </span>
                 </div>
-                <p className="mt-2 break-words text-sm leading-6 text-slate-300">
+                <p className="mt-2 break-words text-sm leading-6 text-zinc-300">
                   {previewResult(run)}
                 </p>
-                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-zinc-500">
                   <span>ID: {run.task_id}</span>
                   {typeof run.response?.execution_time_ms === 'number' ? (
                     <span>Duración total: {formatDuration(run.response.execution_time_ms)}</span>

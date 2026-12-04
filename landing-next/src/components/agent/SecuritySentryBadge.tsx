@@ -114,8 +114,8 @@ export const SecuritySentryBadge: React.FC<SecuritySentryBadgeProps> = ({
           onClick={() => setShowDetails(!showDetails)}
           className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
             showDetails
-              ? 'bg-slate-800 text-white'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+              ? 'bg-zinc-800 text-white'
+              : 'text-zinc-400 hover:text-white hover:bg-zinc-800/70'
           }`}
           title={
             isArmed
@@ -128,7 +128,7 @@ export const SecuritySentryBadge: React.FC<SecuritySentryBadgeProps> = ({
         </button>
       ) : (
         /* Badge Button */
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/60 shadow-inner backdrop-blur-md">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900/90 border border-zinc-700/60 shadow-inner">
           <button
             onClick={() => setShowDetails(!showDetails)}
             className="flex items-center gap-2 text-xs font-mono tracking-wider transition-colors hover:text-white"
@@ -147,7 +147,7 @@ export const SecuritySentryBadge: React.FC<SecuritySentryBadgeProps> = ({
             )}
           </button>
 
-          <span className="h-4 w-[1px] bg-slate-700 mx-0.5" />
+          <span className="h-4 w-[1px] bg-zinc-700 mx-0.5" />
 
           {/* Action Toggle */}
           <button
@@ -171,22 +171,22 @@ export const SecuritySentryBadge: React.FC<SecuritySentryBadgeProps> = ({
 
       {/* Details Dropdown Modal */}
       {showDetails && (
-        <div className="absolute top-full right-0 mt-2 w-80 p-4 rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl z-50 text-xs backdrop-blur-xl animate-in fade-in slide-in-from-top-2 duration-200">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-3">
+        <div className="absolute top-full right-0 mt-2 w-80 p-4 rounded-2xl bg-zinc-900 border border-zinc-700/80 z-50 text-xs animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="flex items-center justify-between pb-2 border-b border-zinc-800 mb-3">
             <div className="flex items-center gap-2">
               <span className="text-base">🛡️</span>
               <span className="font-semibold text-white">Security Sentry Guard</span>
             </div>
             <button
               onClick={() => setShowDetails(false)}
-              className="text-slate-400 hover:text-white text-xs px-1"
+              className="text-zinc-400 hover:text-white text-xs px-1"
             >
               ✕
             </button>
           </div>
 
-          <p className="text-slate-300 mb-3 leading-relaxed text-[11px]">
-            Centinela local soberano en Rust (<code className="text-cyan-400">:8080</code>).
+          <p className="text-zinc-300 mb-3 leading-relaxed text-[11px]">
+            Centinela local soberano en Rust (<code className="text-emerald-400">:8080</code>).
             Previene escrituras no autorizadas y congela el sistema ante anomalías.
           </p>
 
@@ -204,9 +204,9 @@ export const SecuritySentryBadge: React.FC<SecuritySentryBadgeProps> = ({
             </button>
           )}
 
-          <div className="space-y-2 mb-3 bg-slate-950/80 p-2.5 rounded-xl border border-slate-800/60 font-mono text-[10px]">
+          <div className="space-y-2 mb-3 bg-zinc-950/80 p-2.5 rounded-xl border border-zinc-800/60 font-mono text-[10px]">
             <div className="flex justify-between">
-              <span className="text-slate-400">Estado:</span>
+              <span className="text-zinc-400">Estado:</span>
               <span
                 className={
                   isArmed ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold'
@@ -216,20 +216,20 @@ export const SecuritySentryBadge: React.FC<SecuritySentryBadgeProps> = ({
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-400">Bloqueos totales:</span>
+              <span className="text-zinc-400">Bloqueos totales:</span>
               <span className="text-cyan-300 font-semibold">
                 {status?.blocked_attempts_count ?? 0}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-400">Snapshots automáticos:</span>
+              <span className="text-zinc-400">Snapshots automáticos:</span>
               <span className="text-emerald-400">Activo (.bak)</span>
             </div>
           </div>
 
           {status && status.recent_violations.length > 0 && (
             <div>
-              <span className="text-slate-400 font-semibold block mb-1 text-[10px]">
+              <span className="text-zinc-400 font-semibold block mb-1 text-[10px]">
                 Últimos bloqueos registrados:
               </span>
               <div className="max-h-24 overflow-y-auto space-y-1 pr-1 font-mono text-[9px]">
@@ -239,7 +239,7 @@ export const SecuritySentryBadge: React.FC<SecuritySentryBadgeProps> = ({
                     className="p-1 rounded bg-rose-950/40 border border-rose-900/40 text-rose-300"
                   >
                     <div className="truncate font-semibold">{v.path}</div>
-                    <div className="text-slate-400 truncate">{v.reason}</div>
+                    <div className="text-zinc-400 truncate">{v.reason}</div>
                   </div>
                 ))}
               </div>

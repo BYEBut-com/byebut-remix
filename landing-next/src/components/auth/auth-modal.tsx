@@ -129,7 +129,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
   // Password strength meter
   const regPassword = registerForm.watch('password') || '';
   const getStrength = (pass: string) => {
-    if (!pass) return { score: 0, label: '', color: 'bg-slate-700' };
+    if (!pass) return { score: 0, label: '', color: 'bg-zinc-700' };
     let score = 0;
     if (pass.length >= 8) score += 1;
     if (/[A-Z]/.test(pass)) score += 1;
@@ -139,7 +139,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
     if (score <= 1) return { score: 25, label: 'Débil', color: 'bg-rose-500' };
     if (score === 2) return { score: 50, label: 'Media', color: 'bg-amber-500' };
     if (score === 3) return { score: 75, label: 'Buena', color: 'bg-emerald-400' };
-    return { score: 100, label: 'Excelente', color: 'bg-[#10B981]' };
+    return { score: 100, label: 'Excelente', color: 'bg-emerald-500' };
   };
   const strength = getStrength(regPassword);
 
@@ -222,16 +222,16 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
   ];
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-3xl border border-[#059669]/40 bg-[#0E1424] p-6 text-slate-100 shadow-2xl animate-in zoom-in-95 duration-200 sm:p-8">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/70 animate-in fade-in duration-200">
+      <div className="relative max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-900 p-6 text-zinc-100 animate-in zoom-in-95 duration-200 sm:p-8">
         {/* Glow corner */}
-        <div className="absolute -top-20 -right-20 w-48 h-48 bg-[#10B981]/20 rounded-full blur-2xl pointer-events-none" />
-        <div className="absolute -bottom-20 -left-20 w-48 h-48 bg-[#2DD4BF]/10 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -top-20 -right-20 w-48 h-48 bg-emerald-500/20 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -bottom-20 -left-20 w-48 h-48 bg-emerald-400/10 rounded-full blur-2xl pointer-events-none" />
 
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors z-20 cursor-pointer"
+          className="absolute top-5 right-5 p-2 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors z-20 cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -241,22 +241,22 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
           <div className="flex justify-center mb-2">
             <Logo variant="icon" size={36} theme="dark" />
           </div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#059669]/30 border border-[#10B981]/30 text-[#10B981] text-xs font-semibold mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-[#2DD4BF]" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-2">
+            <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
             {authMode === 'login'
               ? 'Bienvenido de nuevo'
               : authMode === 'register'
                 ? 'Acceso a tu cuenta'
                 : 'Recuperar Cuenta'}
           </div>
-          <h2 className="text-2xl font-black text-white tracking-tight">
+          <h2 className="text-2xl font-bold text-zinc-100 tracking-tight">
             {authMode === 'login'
               ? 'Iniciar Sesión'
               : authMode === 'register'
                 ? 'Crear Cuenta'
                 : 'Recuperar Contraseña'}
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-zinc-400 mt-1">
             {authMode === 'login'
               ? 'Accede a tu panel central de bienestar digital'
               : authMode === 'register'
@@ -268,7 +268,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
         {/* User Type Tabs (Registro) */}
         {authMode === 'register' && (
           <div className="mb-5">
-            <span className="block text-[11px] font-semibold text-slate-300 mb-1.5">
+            <span className="block text-[11px] font-semibold text-zinc-300 mb-1.5">
               Perfil de uso:
             </span>
             <div className="grid gap-2 sm:grid-cols-3">
@@ -279,25 +279,25 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                     key={type}
                     type="button"
                     onClick={() => setUserType(type)}
-                    className={`min-h-[88px] rounded-2xl border p-3 text-left transition-all cursor-pointer flex flex-col justify-between ${
+                    className={`min-h-[88px] rounded-xl border p-3 text-left transition-all cursor-pointer flex flex-col justify-between ${
                       isSelected
-                        ? 'bg-[#0B3527] border-[#10B981] text-white shadow-[0_0_0_1px_rgba(16,185,129,.15)]'
-                        : 'bg-[#0A0F1E] border-slate-800 text-slate-400 hover:border-slate-600 hover:bg-[#131B2E]'
+                        ? 'bg-emerald-500/15 border-emerald-500/60 text-emerald-300'
+                        : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:bg-zinc-800'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span
-                        className={`flex h-7 w-7 items-center justify-center rounded-lg ${isSelected ? 'bg-[#10B981]/15' : 'bg-white/5'}`}
+                        className={`flex h-7 w-7 items-center justify-center rounded-lg ${isSelected ? 'bg-emerald-500/15' : 'bg-zinc-800'}`}
                       >
                         <Icon
-                          className={`h-4 w-4 ${isSelected ? 'text-[#2DD4BF]' : 'text-slate-500'}`}
+                          className={`h-4 w-4 ${isSelected ? 'text-emerald-400' : 'text-zinc-500'}`}
                         />
                       </span>
-                      {isSelected && <Check className="h-3.5 w-3.5 text-[#10B981]" />}
+                      {isSelected && <Check className="h-3.5 w-3.5 text-emerald-400" />}
                     </div>
                     <span className="mt-2 block text-xs font-bold">{label}</span>
                     <span
-                      className={`mt-0.5 block text-[10px] leading-tight ${isSelected ? 'text-white/65' : 'text-slate-500'}`}
+                      className={`mt-0.5 block text-[10px] leading-tight ${isSelected ? 'text-zinc-300' : 'text-zinc-500'}`}
                     >
                       {desc}
                     </span>
@@ -318,10 +318,10 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
 
             <div className="relative my-4">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-slate-800"></div>
+                <div className="w-full border-t border-zinc-800"></div>
               </div>
               <div className="relative flex justify-center text-[11px]">
-                <span className="px-2 bg-[#0E1424] text-slate-500 font-medium">
+                <span className="px-2 bg-zinc-900 text-zinc-500 font-medium">
                   o con tu correo
                 </span>
               </div>
@@ -339,8 +339,8 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
 
         {/* Success Alert */}
         {actionSuccess && (
-          <div className="mb-4 p-3 rounded-xl bg-emerald-950/40 border border-[#10B981]/40 flex items-center gap-2 text-emerald-200 text-xs">
-            <Check className="w-4 h-4 text-[#10B981] shrink-0" />
+          <div className="mb-4 p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 flex items-center gap-2 text-emerald-200 text-xs">
+            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>
               {authMode === 'forgot'
                 ? 'Enlace enviado. Revisa tu casilla de correo.'
@@ -363,18 +363,18 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
             <div>
               <label
                 htmlFor="auth-modal-login-email"
-                className="block text-xs font-semibold text-slate-300 mb-1"
+                className="block text-xs font-semibold text-zinc-300 mb-1"
               >
                 Email
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
                   id="auth-modal-login-email"
                   type="email"
                   placeholder="tu@email.com"
                   autoComplete="email"
-                  className="w-full pl-9 pr-4 py-2 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                  className="w-full pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-xs sm:text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                   {...loginForm.register('email')}
                   disabled={actionLoading}
                 />
@@ -390,7 +390,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
               <div className="flex items-center justify-between mb-1">
                 <label
                   htmlFor="auth-modal-login-password"
-                  className="block text-xs font-semibold text-slate-300"
+                  className="block text-xs font-semibold text-zinc-300"
                 >
                   Contraseña
                 </label>
@@ -400,26 +400,26 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                     setAuthMode('forgot');
                     clearActionState();
                   }}
-                  className="text-[10px] text-[#10B981] hover:underline cursor-pointer"
+                  className="text-[10px] text-emerald-400 hover:underline cursor-pointer"
                 >
                   ¿Olvidaste la clave?
                 </button>
               </div>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
                   id="auth-modal-login-password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
                   autoComplete="current-password"
-                  className="w-full pl-9 pr-9 py-2 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                  className="w-full pl-9 pr-9 py-2 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-xs sm:text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                   {...loginForm.register('password')}
                   disabled={actionLoading}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
                 >
                   {showPassword ? (
                     <EyeOff className="w-3.5 h-3.5" />
@@ -438,7 +438,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
             <button
               type="submit"
               disabled={actionLoading}
-              className="w-full mt-2 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 hover:opacity-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full mt-2 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs sm:text-sm font-bold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {actionLoading ? 'Iniciando...' : 'Iniciar Sesión'}
             </button>
@@ -451,18 +451,18 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
             <div>
               <label
                 htmlFor="auth-modal-register-name"
-                className="block text-xs font-semibold text-slate-300 mb-1"
+                className="block text-xs font-semibold text-zinc-300 mb-1"
               >
                 Nombre Completo
               </label>
               <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
                   id="auth-modal-register-name"
                   type="text"
                   placeholder="Ej. Juan Pérez"
                   autoComplete="name"
-                  className="w-full pl-9 pr-4 py-2 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                  className="w-full pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-xs sm:text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                   {...registerForm.register('fullName')}
                   disabled={actionLoading}
                 />
@@ -477,18 +477,18 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
             <div>
               <label
                 htmlFor="auth-modal-register-email"
-                className="block text-xs font-semibold text-slate-300 mb-1"
+                className="block text-xs font-semibold text-zinc-300 mb-1"
               >
                 Email
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
                   id="auth-modal-register-email"
                   type="email"
                   placeholder="tu@email.com"
                   autoComplete="email"
-                  className="w-full pl-9 pr-4 py-2 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                  className="w-full pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-xs sm:text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                   {...registerForm.register('email')}
                   disabled={actionLoading}
                 />
@@ -503,25 +503,25 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
             <div>
               <label
                 htmlFor="auth-modal-register-password"
-                className="block text-xs font-semibold text-slate-300 mb-1"
+                className="block text-xs font-semibold text-zinc-300 mb-1"
               >
                 Contraseña
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
                   id="auth-modal-register-password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Mínimo 8 caracteres"
                   autoComplete="new-password"
-                  className="w-full pl-9 pr-9 py-2 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                  className="w-full pl-9 pr-9 py-2 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-xs sm:text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                   {...registerForm.register('password')}
                   disabled={actionLoading}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
                 >
                   {showPassword ? (
                     <EyeOff className="w-3.5 h-3.5" />
@@ -538,11 +538,11 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
 
               {regPassword.length > 0 && (
                 <div className="mt-1.5 space-y-1">
-                  <div className="flex items-center justify-between text-[10px] text-slate-400">
+                  <div className="flex items-center justify-between text-[10px] text-zinc-400">
                     <span>Seguridad:</span>
-                    <span className="font-bold text-slate-200">{strength.label}</span>
+                    <span className="font-bold text-zinc-200">{strength.label}</span>
                   </div>
-                  <div className="h-1 w-full bg-slate-800 rounded-full overflow-hidden">
+                  <div className="h-1 w-full bg-zinc-800 rounded-full overflow-hidden">
                     <div
                       className={`h-full ${strength.color} transition-all duration-300`}
                       style={{ width: `${strength.score}%` }}
@@ -555,7 +555,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
             <button
               type="submit"
               disabled={actionLoading}
-              className="w-full mt-2 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 hover:opacity-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full mt-2 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs sm:text-sm font-bold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {actionLoading ? 'Creando cuenta...' : 'Crear Cuenta Gratis'}
             </button>
@@ -568,18 +568,18 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
             <div>
               <label
                 htmlFor="auth-modal-forgot-email"
-                className="block text-xs font-semibold text-slate-300 mb-1"
+                className="block text-xs font-semibold text-zinc-300 mb-1"
               >
                 Email
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
                   id="auth-modal-forgot-email"
                   type="email"
                   placeholder="tu@email.com"
                   autoComplete="email"
-                  className="w-full pl-9 pr-4 py-2 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                  className="w-full pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-xs sm:text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                   {...forgotForm.register('email')}
                   disabled={actionLoading}
                 />
@@ -594,7 +594,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
             <button
               type="submit"
               disabled={actionLoading}
-              className="w-full mt-2 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 hover:opacity-95 text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full mt-2 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs sm:text-sm font-bold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {actionLoading ? 'Enviando...' : 'Enviar Enlace'}
             </button>
@@ -602,7 +602,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
         )}
 
         {/* Switch mode footer */}
-        <div className="mt-5 pt-4 border-t border-slate-800/80 text-center text-xs text-slate-400">
+        <div className="mt-5 pt-4 border-t border-zinc-800/80 text-center text-xs text-zinc-400">
           {authMode === 'register' ? (
             <p>
               ¿Ya tienes cuenta?{' '}
@@ -612,7 +612,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                   setAuthMode('login');
                   clearActionState();
                 }}
-                className="text-[#10B981] font-bold hover:underline cursor-pointer"
+                className="text-emerald-400 font-bold hover:underline cursor-pointer"
               >
                 Inicia sesión →
               </button>
@@ -626,7 +626,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                   setAuthMode('register');
                   clearActionState();
                 }}
-                className="text-[#10B981] font-bold hover:underline cursor-pointer"
+                className="text-emerald-400 font-bold hover:underline cursor-pointer"
               >
                 Regístrate gratis →
               </button>
@@ -638,7 +638,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                 setAuthMode('login');
                 clearActionState();
               }}
-              className="text-[#10B981] font-bold hover:underline cursor-pointer"
+              className="text-emerald-400 font-bold hover:underline cursor-pointer"
             >
               ← Volver a inicio de sesión
             </button>

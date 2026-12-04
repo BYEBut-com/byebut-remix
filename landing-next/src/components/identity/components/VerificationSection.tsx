@@ -104,7 +104,7 @@ export const VerificationSection: React.FC = () => {
   };
 
   return (
-    <section className="identity-scope w-full py-20 px-4 bg-zinc-900/20 border-y border-zinc-800/30 backdrop-blur-sm relative z-10">
+    <section className="identity-scope w-full py-20 px-4 bg-zinc-900/20 border-y border-zinc-800/30 relative z-10">
       <div className="container mx-auto max-w-3xl">
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono mb-4">
@@ -120,7 +120,7 @@ export const VerificationSection: React.FC = () => {
           </p>
         </div>
 
-        <Card className="bg-zinc-950/70 border-zinc-800/80 shadow-2xl backdrop-blur-md">
+        <Card className="bg-zinc-950/70 border-zinc-800/80">
           <CardContent className="pt-6">
             <form onSubmit={handleVerify} className="flex flex-col sm:flex-row gap-3">
               <Tooltip content="Formato estándar W3C: did:zk:<hash-fingerprint>">

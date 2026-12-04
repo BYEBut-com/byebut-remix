@@ -7,16 +7,16 @@ export default function GDPRPage() {
   return (
     <main>
       <Header />
-      <div className="min-h-screen bg-white py-20">
+      <div className="min-h-screen bg-zinc-900 py-20">
         <div className="max-w-4xl mx-auto px-5">
-          <h1 className="text-4xl font-black text-slate-900 mb-6">Cumplimiento GDPR y CCPA</h1>
-          <p className="text-slate-600 leading-relaxed mb-8">Última actualización: Agosto 2026</p>
+          <h1 className="text-4xl font-bold text-zinc-100 mb-6">Cumplimiento GDPR y CCPA</h1>
+          <p className="text-zinc-600 leading-relaxed mb-8">Última actualización: Agosto 2026</p>
 
           <div className="prose prose-slate max-w-none">
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">
               Compromiso con la Privacidad
             </h2>
-            <p className="text-slate-600 leading-relaxed mb-4">
+            <p className="text-zinc-600 leading-relaxed mb-4">
               ByeBut cumple con el Reglamento General de Protección de Datos (GDPR) de la UE y la
               Ley de Privacidad del Consumidor de California (CCPA). Nuestra arquitectura híbrida
               permite adaptarse a diferentes regulaciones: cloud-first con estándares de seguridad
@@ -24,13 +24,13 @@ export default function GDPRPage() {
               soberanía de datos.
             </p>
 
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">
               Datos Personales que Recopilamos
             </h2>
-            <p className="text-slate-600 leading-relaxed mb-4">
+            <p className="text-zinc-600 leading-relaxed mb-4">
               Según el modo de operación, recopilamos datos mínimos necesarios:
             </p>
-            <ul className="list-disc pl-6 text-slate-600 space-y-2 mb-6">
+            <ul className="list-disc pl-6 text-zinc-600 space-y-2 mb-6">
               <li>
                 <strong>Correo electrónico:</strong> Solo si te registras para servicios en la nube
                 opcionales
@@ -44,13 +44,13 @@ export default function GDPRPage() {
               </li>
             </ul>
 
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">
               Base Legal para el Procesamiento
             </h2>
-            <p className="text-slate-600 leading-relaxed mb-4">
+            <p className="text-zinc-600 leading-relaxed mb-4">
               Procesamos tus datos basándonos en:
             </p>
-            <ul className="list-disc pl-6 text-slate-600 space-y-2 mb-6">
+            <ul className="list-disc pl-6 text-zinc-600 space-y-2 mb-6">
               <li>
                 <strong>Consentimiento:</strong> Tu consentimiento explícito para servicios
                 específicos
@@ -63,11 +63,11 @@ export default function GDPRPage() {
               </li>
             </ul>
 
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Tus Derechos GDPR</h2>
-            <p className="text-slate-600 leading-relaxed mb-4">
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Tus Derechos GDPR</h2>
+            <p className="text-zinc-600 leading-relaxed mb-4">
               Bajo el GDPR, tienes los siguientes derechos:
             </p>
-            <ul className="list-disc pl-6 text-slate-600 space-y-2 mb-6">
+            <ul className="list-disc pl-6 text-zinc-600 space-y-2 mb-6">
               <li>
                 <strong>Derecho de Acceso:</strong> Solicitar una copia de tus datos personales
               </li>
@@ -89,11 +89,11 @@ export default function GDPRPage() {
               </li>
             </ul>
 
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Tus Derechos CCPA</h2>
-            <p className="text-slate-600 leading-relaxed mb-4">
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Tus Derechos CCPA</h2>
+            <p className="text-zinc-600 leading-relaxed mb-4">
               Bajo la CCPA, tienes los siguientes derechos:
             </p>
-            <ul className="list-disc pl-6 text-slate-600 space-y-2 mb-6">
+            <ul className="list-disc pl-6 text-zinc-600 space-y-2 mb-6">
               <li>
                 <strong>Derecho a Saber:</strong> Información sobre qué datos recopilamos y cómo se
                 usan
@@ -111,16 +111,16 @@ export default function GDPRPage() {
               </li>
             </ul>
 
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">
               Cómo Ejercer tus Derechos
             </h2>
-            <p className="text-slate-600 leading-relaxed mb-4">
+            <p className="text-zinc-600 leading-relaxed mb-4">
               Para ejercer tus derechos GDPR o CCPA:
             </p>
-            <ol className="list-decimal pl-6 text-slate-600 space-y-2 mb-6">
+            <ol className="list-decimal pl-6 text-zinc-600 space-y-2 mb-6">
               <li>
                 Envía un correo electrónico a{' '}
-                <a href="mailto:privacy@byebut.com" className="text-blue-600 hover:underline">
+                <a href="mailto:privacy@byebut.com" className="text-emerald-400 hover:underline">
                   privacy@byebut.com
                 </a>
               </li>
@@ -129,47 +129,47 @@ export default function GDPRPage() {
               <li>Responderemos dentro de 30 días (GDPR) o 45 días (CCPA)</li>
             </ol>
 
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">
               Transferencias Internacionales de Datos
             </h2>
-            <p className="text-slate-600 leading-relaxed mb-4">
+            <p className="text-zinc-600 leading-relaxed mb-4">
               En modo cloud-first, los datos se alojan en regiones que cumplen con estándares GDPR.
               Para transferencias internacionales (como procesamiento de pagos), utilizamos
               mecanismos adecuados según el GDPR. En modo on-prem, los datos no salen de la
               infraestructura del cliente, eliminando transferencias internacionales desde ByeBut.
             </p>
 
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Retención de Datos</h2>
-            <p className="text-slate-600 leading-relaxed mb-4">
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Retención de Datos</h2>
+            <p className="text-zinc-600 leading-relaxed mb-4">
               Retenemos tus datos personales solo el tiempo necesario para los fines para los que
               fueron recopilados, o según lo requiera la ley. Los datos locales en tu dispositivo se
               conservan hasta que decidas eliminarlos.
             </p>
 
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Seguridad de Datos</h2>
-            <p className="text-slate-600 leading-relaxed mb-4">
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Seguridad de Datos</h2>
+            <p className="text-zinc-600 leading-relaxed mb-4">
               Implementamos medidas de seguridad técnicas y organizativas para proteger tus datos
               personales, incluyendo encriptación, autenticación segura y monitoreo continuo.
             </p>
 
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">
               Autoridad de Protección de Datos
             </h2>
-            <p className="text-slate-600 leading-relaxed mb-4">
+            <p className="text-zinc-600 leading-relaxed mb-4">
               Si consideras que hemos violado tus derechos de privacidad, tienes derecho a presentar
               una queja ante la autoridad de proteccióncción de datos competente en tu jurisdicción.
             </p>
 
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Actualizaciones</h2>
-            <p className="text-slate-600 leading-relaxed mb-4">
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Actualizaciones</h2>
+            <p className="text-zinc-600 leading-relaxed mb-4">
               Esta política se actualiza periódicamente para reflejar cambios en la legislación y
               nuestras prácticas. Notificaremos a los usuarios sobre cambios importantes.
             </p>
 
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Contacto</h2>
-            <p className="text-slate-600 leading-relaxed">
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Contacto</h2>
+            <p className="text-zinc-600 leading-relaxed">
               Para asuntos de GDPR/CCPA, contáctanos en{' '}
-              <a href="mailto:privacy@byebut.com" className="text-blue-600 hover:underline">
+              <a href="mailto:privacy@byebut.com" className="text-emerald-400 hover:underline">
                 privacy@byebut.com
               </a>
             </p>

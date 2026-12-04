@@ -28,6 +28,7 @@ import {
   Wallet,
   Gem,
   ShieldCheck,
+  Fingerprint,
   Tv,
   MessageCircle,
   type LucideProps,
@@ -63,6 +64,7 @@ const ICON_MAP: Record<NavIconName, (props: LucideProps) => React.JSX.Element> =
   Wallet: (p: LucideProps) => <Wallet {...p} />,
   Gem: (p: LucideProps) => <Gem {...p} />,
   ShieldCheck: (p: LucideProps) => <ShieldCheck {...p} />,
+  Fingerprint: (p: LucideProps) => <Fingerprint {...p} />,
   Tv: (p: LucideProps) => <Tv {...p} />,
   MessageCircle: (p: LucideProps) => <MessageCircle {...p} />,
 };
@@ -106,6 +108,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       'navigation.wallet': 'Wallet',
       'navigation.nft': 'NFT',
       'navigation.zkp': 'ZKP',
+      'navigation.identity': 'Identidad',
       'navigation.tvFleet': 'TV Fleet',
     };
     return map[key] ?? key;
@@ -408,6 +411,7 @@ function Breadcrumb({ pathname }: { pathname: string }) {
     nft: 'NFT',
     wallet: 'Wallet',
     zkp: 'ZKP',
+    identity: 'Identidad',
     predictions: 'Predicciones',
     valuation: 'Valuación',
     monitoring: 'Monitoreo',

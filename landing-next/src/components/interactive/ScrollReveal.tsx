@@ -24,6 +24,11 @@ export function ScrollReveal({ children, className = '', delay = 0 }: ScrollReve
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setVisible(true);
+      return;
+    }
+
     const el = ref.current;
     if (!el) return;
 

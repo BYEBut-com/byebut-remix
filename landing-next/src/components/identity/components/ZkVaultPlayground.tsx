@@ -133,7 +133,7 @@ export const ZkVaultPlayground: React.FC = () => {
 
           {/* Right Column: ZK Proof Circuit Execution */}
           <div className="lg:col-span-7">
-            <Card className="bg-zinc-950/70 border-zinc-800/90 shadow-2xl backdrop-blur-md">
+            <Card className="bg-zinc-950/70 border-zinc-800/90">
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">

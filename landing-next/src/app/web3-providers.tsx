@@ -45,7 +45,7 @@ export function Web3Providers({ children }: Web3ProvidersProps) {
         <RainbowKitProvider
           theme={darkTheme({
             accentColor: '#00c896',
-            accentColorForeground: '#0d1117',
+            accentColorForeground: '#09090b',
             borderRadius: 'large',
             fontStack: 'system',
             overlayBlur: 'small',

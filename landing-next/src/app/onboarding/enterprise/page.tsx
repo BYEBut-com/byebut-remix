@@ -86,7 +86,7 @@ export default function EnterpriseOnboardingWizard() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-100 py-12 px-4">
+    <div className="min-h-screen bg-zinc-900 from-indigo-50 to-purple-100 py-12 px-4">
       <div className="max-w-4xl mx-auto">
         {/* Progress Steps */}
         <div className="mb-8">
@@ -97,7 +97,7 @@ export default function EnterpriseOnboardingWizard() {
                   className={`w-10 h-10 rounded-full flex items-center justify-center ${
                     index <= currentStepIndex
                       ? 'bg-indigo-600 text-white'
-                      : 'bg-gray-200 text-gray-600'
+                      : 'bg-gray-200 text-zinc-400'
                   }`}
                 >
                   {index < currentStepIndex ? (
@@ -119,7 +119,7 @@ export default function EnterpriseOnboardingWizard() {
         </div>
 
         {/* Step Content */}
-        <div className="bg-white rounded-2xl shadow-lg p-8">
+        <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
           {currentStep === 'welcome' && (
             <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />
           )}
@@ -175,10 +175,10 @@ export default function EnterpriseOnboardingWizard() {
 function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNext: () => void }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">
         Reduce Burnout Digital + Automatiza ESG Reporting
       </h1>
-      <p className="text-lg text-gray-600 mb-8">
+      <p className="text-lg text-zinc-400 mb-8">
         Configura ByeBut Enterprise para reducir turnover 20-30% ($100k-$300k savings) y automatizar
         reportes ESG.
       </p>
@@ -200,11 +200,11 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
               className={`p-4 rounded-lg border-2 text-left transition-colors ${
                 data.priority === option.value
                   ? 'border-indigo-600 bg-indigo-50'
-                  : 'border-gray-200 hover:border-gray-300'
+                  : 'border-zinc-800 hover:border-zinc-700'
               }`}
             >
-              <div className="font-semibold text-gray-900">{option.label}</div>
-              <div className="text-sm text-gray-600">{option.desc}</div>
+              <div className="font-semibold text-zinc-100">{option.label}</div>
+              <div className="text-sm text-zinc-400">{option.desc}</div>
             </button>
           ))}
         </div>
@@ -233,8 +233,8 @@ function CompanyStep({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura tu Empresa</h1>
-      <p className="text-lg text-gray-600 mb-8">Ingresa los datos básicos de tu organización.</p>
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Configura tu Empresa</h1>
+      <p className="text-lg text-zinc-400 mb-8">Ingresa los datos básicos de tu organización.</p>
 
       <div className="space-y-6">
         <div>
@@ -252,7 +252,7 @@ function CompanyStep({
               setData({ ...data, company: { ...data.company, name: e.target.value } })
             }
             placeholder="Acme Corporation"
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
         </div>
 
@@ -274,7 +274,7 @@ function CompanyStep({
               })
             }
             min="10"
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
         </div>
 
@@ -288,7 +288,7 @@ function CompanyStep({
             onChange={(e) =>
               setData({ ...data, company: { ...data.company, segment: e.target.value } })
             }
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           >
             <option value="tech">Tech</option>
             <option value="finance">Finance</option>
@@ -313,7 +313,7 @@ function CompanyStep({
               setData({ ...data, company: { ...data.company, billingEmail: e.target.value } })
             }
             placeholder="billing@acme.com"
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
         </div>
       </div>
@@ -349,14 +349,14 @@ function EmployeesStep({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Employee Access</h1>
-      <p className="text-lg text-gray-600 mb-8">Configura cómo tus employees accederán a ByeBut.</p>
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Setup Employee Access</h1>
+      <p className="text-lg text-zinc-400 mb-8">Configura cómo tus employees accederán a ByeBut.</p>
 
       <div className="space-y-4">
-        <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+        <div className="flex items-center justify-between p-4 bg-zinc-950 rounded-lg">
           <div>
-            <div className="font-semibold text-gray-900">Bulk Invite (CSV)</div>
-            <div className="text-sm text-gray-600">Importar lista de employees</div>
+            <div className="font-semibold text-zinc-100">Bulk Invite (CSV)</div>
+            <div className="text-sm text-zinc-400">Importar lista de employees</div>
           </div>
           <button
             onClick={() =>
@@ -370,17 +370,17 @@ function EmployeesStep({
             }`}
           >
             <div
-              className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+              className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${
                 data.employees.bulkInvite ? 'translate-x-6' : 'translate-x-1'
               }`}
             />
           </button>
         </div>
 
-        <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+        <div className="flex items-center justify-between p-4 bg-zinc-950 rounded-lg">
           <div>
-            <div className="font-semibold text-gray-900">SSO Integration</div>
-            <div className="text-sm text-gray-600">Single Sign-On (SAML/OIDC)</div>
+            <div className="font-semibold text-zinc-100">SSO Integration</div>
+            <div className="text-sm text-zinc-400">Single Sign-On (SAML/OIDC)</div>
           </div>
           <button
             onClick={() =>
@@ -394,7 +394,7 @@ function EmployeesStep({
             }`}
           >
             <div
-              className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+              className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${
                 data.employees.ssoEnabled ? 'translate-x-6' : 'translate-x-1'
               }`}
             />
@@ -433,8 +433,8 @@ function PoliciesStep({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura Políticas</h1>
-      <p className="text-lg text-gray-600 mb-8">
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Configura Políticas</h1>
+      <p className="text-lg text-zinc-400 mb-8">
         Define reglas de uso de dispositivos durante y después del trabajo.
       </p>
 
@@ -458,14 +458,14 @@ function PoliciesStep({
             }
             min="0"
             max="8"
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
         </div>
 
-        <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+        <div className="flex items-center justify-between p-4 bg-zinc-950 rounded-lg">
           <div>
-            <div className="font-semibold text-gray-900">Curfew después del trabajo</div>
-            <div className="text-sm text-gray-600">
+            <div className="font-semibold text-zinc-100">Curfew después del trabajo</div>
+            <div className="text-sm text-zinc-400">
               Desactivar dispositivos fuera de horario laboral
             </div>
           </div>
@@ -481,7 +481,7 @@ function PoliciesStep({
             }`}
           >
             <div
-              className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+              className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${
                 data.policies.curfewAfterWork ? 'translate-x-6' : 'translate-x-1'
               }`}
             />
@@ -501,7 +501,7 @@ function PoliciesStep({
             onChange={(e) =>
               setData({ ...data, policies: { ...data.policies, allowedApps: e.target.value } })
             }
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           >
             <option value="all">Todas las apps</option>
             <option value="work">Solo apps de trabajo</option>
@@ -541,8 +541,8 @@ function FeaturesStep({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Habilita Features</h1>
-      <p className="text-lg text-gray-600 mb-8">
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Habilita Features</h1>
+      <p className="text-lg text-zinc-400 mb-8">
         Activa burnout detection, ESG reporting y energy tracking.
       </p>
 
@@ -563,11 +563,11 @@ function FeaturesStep({
         ].map((feature) => (
           <div
             key={feature.key}
-            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+            className="flex items-center justify-between p-4 bg-zinc-950 rounded-lg"
           >
             <div>
-              <div className="font-semibold text-gray-900">{feature.label}</div>
-              <div className="text-sm text-gray-600">{feature.desc}</div>
+              <div className="font-semibold text-zinc-100">{feature.label}</div>
+              <div className="text-sm text-zinc-400">{feature.desc}</div>
             </div>
             <button
               onClick={() =>
@@ -581,7 +581,7 @@ function FeaturesStep({
               }`}
             >
               <div
-                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+                className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${
                   data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
@@ -621,8 +621,8 @@ function IntegrationsStep({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Integraciones</h1>
-      <p className="text-lg text-gray-600 mb-8">Conecta ByeBut con tus herramientas existentes.</p>
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Integraciones</h1>
+      <p className="text-lg text-zinc-400 mb-8">Conecta ByeBut con tus herramientas existentes.</p>
 
       <div className="space-y-4">
         {[
@@ -633,11 +633,11 @@ function IntegrationsStep({
         ].map((integration) => (
           <div
             key={integration.key}
-            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+            className="flex items-center justify-between p-4 bg-zinc-950 rounded-lg"
           >
             <div>
-              <div className="font-semibold text-gray-900">{integration.label}</div>
-              <div className="text-sm text-gray-600">{integration.desc}</div>
+              <div className="font-semibold text-zinc-100">{integration.label}</div>
+              <div className="text-sm text-zinc-400">{integration.desc}</div>
             </div>
             <button
               onClick={() =>
@@ -654,7 +654,7 @@ function IntegrationsStep({
               }`}
             >
               <div
-                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+                className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${
                   data.integrations[integration.key] ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
@@ -688,32 +688,32 @@ function CompleteStep({ data, onComplete }: { data: any; onComplete: () => void 
         <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
           <Check className="w-10 h-10 text-green-600" />
         </div>
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">
+        <h1 className="text-3xl font-bold text-zinc-100 mb-4">
           ¡Configuración Enterprise Completada!
         </h1>
-        <p className="text-lg text-gray-600">
+        <p className="text-lg text-zinc-400">
           Tu empresa está lista para reducir burnout y automatizar ESG reporting.
         </p>
       </div>
 
-      <div className="bg-gray-50 rounded-lg p-6 mb-8">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Resumen de Configuración</h2>
+      <div className="bg-zinc-950 rounded-lg p-6 mb-8">
+        <h2 className="text-lg font-semibold text-zinc-100 mb-4">Resumen de Configuración</h2>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
-            <span className="text-gray-600">Empresa:</span>
-            <span className="text-gray-900 font-medium">{data.company.name}</span>
+            <span className="text-zinc-400">Empresa:</span>
+            <span className="text-zinc-100 font-medium">{data.company.name}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Employees:</span>
-            <span className="text-gray-900 font-medium">{data.company.employees}</span>
+            <span className="text-zinc-400">Employees:</span>
+            <span className="text-zinc-100 font-medium">{data.company.employees}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Segmento:</span>
-            <span className="text-gray-900 font-medium">{data.company.segment}</span>
+            <span className="text-zinc-400">Segmento:</span>
+            <span className="text-zinc-100 font-medium">{data.company.segment}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Prioridad:</span>
-            <span className="text-gray-900 font-medium">{data.priority}</span>
+            <span className="text-zinc-400">Prioridad:</span>
+            <span className="text-zinc-100 font-medium">{data.priority}</span>
           </div>
         </div>
       </div>

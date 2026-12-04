@@ -178,7 +178,7 @@ export function ActionsPopover({
   return (
     <div
       ref={popoverRef}
-      className="fixed z-50 w-[320px] max-h-[400px] overflow-y-auto rounded-xl shadow-2xl"
+      className="fixed z-50 w-[320px] max-h-[400px] overflow-y-auto rounded-xl"
       style={{
         top: position.top,
         left: position.left,
@@ -190,8 +190,8 @@ export function ActionsPopover({
       aria-label="Acciones del agente"
     >
       {/* Filters section */}
-      <div className="p-3 border-b border-slate-700">
-        <div className="text-[10px] text-slate-500 mb-2 font-medium uppercase tracking-wider">
+      <div className="p-3 border-b border-zinc-700">
+        <div className="text-[10px] text-zinc-500 mb-2 font-medium uppercase tracking-wider">
           Filtros
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -214,7 +214,7 @@ export function ActionsPopover({
 
       {/* Actions section */}
       <div className="p-3">
-        <div className="text-[10px] text-slate-500 mb-2 font-medium uppercase tracking-wider">
+        <div className="text-[10px] text-zinc-500 mb-2 font-medium uppercase tracking-wider">
           Acciones
         </div>
         <div className="grid grid-cols-2 gap-1.5">

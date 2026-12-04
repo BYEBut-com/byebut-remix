@@ -40,20 +40,20 @@ export default function SuccessContent() {
   }, [searchParams]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-50 to-orange-50">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl p-8 text-center">
+    <div className="min-h-screen flex items-center justify-center bg-zinc-900 from-emerald-50 to-orange-50">
+      <div className="max-w-md w-full bg-zinc-900 rounded-2xl p-8 text-center">
         {status === 'loading' && (
           <>
             <Loader2 className="w-16 h-16 animate-spin text-orange-500 mx-auto mb-4" />
-            <h1 className="text-2xl font-bold text-gray-800 mb-2">Verificando pago...</h1>
+            <h1 className="text-2xl font-bold text-zinc-100 mb-2">Verificando pago...</h1>
           </>
         )}
 
         {status === 'success' && (
           <>
             <CheckCircle className="w-16 h-16 text-emerald-500 mx-auto mb-4" />
-            <h1 className="text-3xl font-bold text-gray-800 mb-4">¡Pago confirmado!</h1>
-            <p className="text-gray-600 mb-6">
+            <h1 className="text-3xl font-bold text-zinc-100 mb-4">¡Pago confirmado!</h1>
+            <p className="text-zinc-400 mb-6">
               Tu suscripción está activa. Recibirás un email de confirmación en breve.
             </p>
             <Link
@@ -67,9 +67,9 @@ export default function SuccessContent() {
 
         {status === 'pending' && (
           <>
-            <Clock className="w-16 h-16 text-amber-500 mx-auto mb-4" />
-            <h1 className="text-2xl font-bold text-gray-800 mb-4">Pago en proceso</h1>
-            <p className="text-gray-600 mb-6">
+            <Clock className="w-16 h-16 text-emerald-400 mx-auto mb-4" />
+            <h1 className="text-2xl font-bold text-zinc-100 mb-4">Pago en proceso</h1>
+            <p className="text-zinc-400 mb-6">
               Estamos confirmando tu pago con Mercado Pago. Puede tardar unos minutos. Tu plan se
               activa automáticamente cuando se acredita.
             </p>
@@ -87,8 +87,8 @@ export default function SuccessContent() {
             <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <span className="text-red-600 text-3xl">✕</span>
             </div>
-            <h1 className="text-2xl font-bold text-gray-800 mb-4">Pago no completado</h1>
-            <p className="text-gray-600 mb-6">
+            <h1 className="text-2xl font-bold text-zinc-100 mb-4">Pago no completado</h1>
+            <p className="text-zinc-400 mb-6">
               El pago fue rechazado o cancelado. Si creés que es un error, contacta a soporte.
             </p>
             <Link

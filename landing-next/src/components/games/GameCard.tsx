@@ -36,7 +36,7 @@ function SlotsThumb({ game }: { game: ShowcaseGame }) {
       {(game.symbols ?? ['wild_star', 'seven', 'bell']).map((sym, i) => (
         <div
           key={i}
-          className={`flex h-14 w-14 items-center justify-center rounded-lg bg-gradient-to-b sm:h-16 sm:w-16 ${skin.reelClass}`}
+          className={`flex h-14 w-14 items-center justify-center rounded-lg bg-zinc-900 sm:h-16 sm:w-16 ${skin.reelClass}`}
         >
           <SlotIcon id={sym} size={40} className="drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]" />
         </div>
@@ -70,7 +70,7 @@ function RouletteThumb({ game }: { game: ShowcaseGame }) {
         }}
       />
       <div
-        className="relative flex h-12 w-12 items-center justify-center rounded-full border-2 text-[10px] font-black"
+        className="relative flex h-12 w-12 items-center justify-center rounded-full border-2 text-[10px] font-bold"
         style={{ background: '#0c0c0e', borderColor: c.primary, color: c.accent }}
       >
         0
@@ -120,7 +120,7 @@ function CrashThumb({ game }: { game: ShowcaseGame }) {
         />
       </svg>
       <span
-        className="absolute right-2 top-1 font-mono text-xs font-black"
+        className="absolute right-2 top-1 font-mono text-xs font-bold"
         style={{ color: c.accent, textShadow: `0 0 12px ${c.primarySoft}` }}
       >
         2.4×
@@ -142,7 +142,7 @@ function DiceThumb({ game }: { game: ShowcaseGame }) {
       }}
     >
       <span
-        className="text-4xl font-black"
+        className="text-4xl font-bold"
         style={{ color: c.accent, textShadow: `0 0 16px ${c.primarySoft}` }}
       >
         {game.diceValue ?? 4827}
@@ -180,7 +180,7 @@ function BaccaratThumb({ game }: { game: ShowcaseGame }) {
         {['P', 'B'].map((who) => (
           <div key={who} className="flex flex-col items-center gap-1">
             <span
-              className="text-[9px] font-black uppercase tracking-[0.2em]"
+              className="text-[9px] font-bold uppercase tracking-[0.2em]"
               style={{ color: c.accent }}
             >
               {who}
@@ -220,7 +220,7 @@ export function GameCard({ game }: { game: ShowcaseGame }) {
   return (
     <article
       onMouseEnter={hoverTick}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border bg-zinc-950/80 backdrop-blur transition-all duration-300 hover:-translate-y-1.5"
+      className="group relative flex flex-col overflow-hidden rounded-2xl border bg-zinc-950/80 transition-all duration-300 hover:-translate-y-1.5"
       style={{
         borderColor: `${c.primary}55`,
         boxShadow: `0 0 0 1px ${c.primarySoft}, 0 18px 40px -18px ${c.primarySoft}`,
@@ -239,7 +239,7 @@ export function GameCard({ game }: { game: ShowcaseGame }) {
         <Thumbnail game={game} />
         {game.badge && (
           <span
-            className="absolute left-6 top-6 rounded-full border px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.15em]"
+            className="absolute left-6 top-6 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.15em]"
             style={{ borderColor: c.primary, color: c.accent, background: 'rgba(0,0,0,0.55)' }}
           >
             {game.badge}
@@ -256,7 +256,7 @@ export function GameCard({ game }: { game: ShowcaseGame }) {
             >
               {game.typeLabel} · {skin.label}
             </p>
-            <h3 className="mt-0.5 text-lg font-black tracking-tight text-white">{game.name}</h3>
+            <h3 className="mt-0.5 text-lg font-bold tracking-tight text-white">{game.name}</h3>
           </div>
           <span className="rounded-full border border-emerald-500/50 bg-emerald-500/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-300">
             Fair

@@ -43,7 +43,7 @@ export default function CodeCloneArmyPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white">
+    <main className="min-h-screen bg-zinc-900 from-zinc-950 via-zinc-900 to-emerald-950 text-white">
       <div className="max-w-4xl mx-auto px-6 py-20">
         <div className="text-center mb-14">
           <div className="inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 rounded-full px-4 py-1.5 text-emerald-300 text-sm mb-6">
@@ -52,7 +52,7 @@ export default function CodeCloneArmyPage() {
           <h1 className="text-5xl font-bold mb-4">
             Code Clone <span className="text-emerald-400">Army</span>
           </h1>
-          <p className="text-xl text-slate-300 max-w-2xl mx-auto">
+          <p className="text-xl text-zinc-300 max-w-2xl mx-auto">
             Generá hasta 10 variaciones optimizadas de tu código fuente en un solo comando. Tu CLI
             de escritorio para Rust, TypeScript y Python.
           </p>
@@ -65,7 +65,7 @@ export default function CodeCloneArmyPage() {
             </h2>
             <ul className="space-y-3">
               {FEATURES.map((f) => (
-                <li key={f} className="flex items-start gap-3 text-slate-200">
+                <li key={f} className="flex items-start gap-3 text-zinc-200">
                   <CheckCircle2 className="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" />
                   {f}
                 </li>
@@ -75,9 +75,9 @@ export default function CodeCloneArmyPage() {
             <div className="mt-8 pt-6 border-t border-white/10">
               <div className="flex items-end gap-2">
                 <span className="text-5xl font-bold text-emerald-400">$49</span>
-                <span className="text-slate-400 mb-2">USD · pago único</span>
+                <span className="text-zinc-400 mb-2">USD · pago único</span>
               </div>
-              <p className="text-sm text-slate-400 mt-2">Sin suscripción. Licencia de por vida.</p>
+              <p className="text-sm text-zinc-400 mt-2">Sin suscripción. Licencia de por vida.</p>
             </div>
           </div>
 
@@ -85,7 +85,7 @@ export default function CodeCloneArmyPage() {
             <h2 className="text-2xl font-semibold mb-2 flex items-center gap-2">
               <Download className="w-6 h-6 text-emerald-400" /> Comprar licencia
             </h2>
-            <p className="text-sm text-slate-400 mb-6">
+            <p className="text-sm text-zinc-400 mb-6">
               Ingresá tu email — te enviamos la license key apenas se aprueba el pago.
             </p>
 
@@ -96,7 +96,7 @@ export default function CodeCloneArmyPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="tu@email.com"
-                className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                className="w-full px-4 py-3 rounded-xl bg-zinc-900 border border-white/10 text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
               />
               {error && (
                 <div className="flex items-center gap-2 text-red-400 text-sm bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">
@@ -106,7 +106,7 @@ export default function CodeCloneArmyPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 font-semibold text-slate-950 transition-colors flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 font-semibold text-zinc-950 transition-colors flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <>
@@ -118,7 +118,7 @@ export default function CodeCloneArmyPage() {
               </button>
             </form>
 
-            <div className="mt-6 flex items-center gap-2 text-xs text-slate-400">
+            <div className="mt-6 flex items-center gap-2 text-xs text-zinc-400">
               <Shield className="w-4 h-4" />
               Pago procesado por Mercado Pago. Tu key se entrega por email.
             </div>
@@ -127,7 +127,7 @@ export default function CodeCloneArmyPage() {
 
         <div className="mt-14 bg-white/5 border border-white/10 rounded-2xl p-8">
           <h2 className="text-xl font-semibold mb-4">Quick start</h2>
-          <pre className="text-sm text-emerald-300 bg-slate-950 rounded-xl p-4 overflow-x-auto">
+          <pre className="text-sm text-emerald-300 bg-zinc-950 rounded-xl p-4 overflow-x-auto">
             {`cca purchase --email tu@email.com   # checkout Mercado Pago
 cca license --key TU_KEY             # activar licencia
 cca generate -i src/main.rs -c 10    # generar variaciones

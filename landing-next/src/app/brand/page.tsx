@@ -21,10 +21,10 @@ const CONCEPTS: { id: Concept; name: string; tagline: string; palette: string[] 
 
 const SIZES = [16, 24, 32, 48, 64, 96, 128, 192];
 const THEMES: { id: LogoTheme; label: string; bg: string }[] = [
-  { id: 'default', label: 'Default', bg: 'bg-white' },
-  { id: 'dark', label: 'Dark', bg: 'bg-[#0D1117]' },
-  { id: 'white', label: 'White', bg: 'bg-[#0D1117]' },
-  { id: 'mono', label: 'Mono', bg: 'bg-slate-200' },
+  { id: 'default', label: 'Default', bg: 'bg-zinc-900' },
+  { id: 'dark', label: 'Dark', bg: 'bg-[#09090b]' },
+  { id: 'white', label: 'White', bg: 'bg-[#09090b]' },
+  { id: 'mono', label: 'Mono', bg: 'bg-zinc-200' },
 ];
 
 // ─── Helper: copy SVG source ──────────────────────────────────────────────────
@@ -63,20 +63,20 @@ export default function BrandShowcasePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0D1117] text-slate-100 py-12 px-4">
+    <div className="min-h-screen bg-[#09090b] text-zinc-100 py-12 px-4">
       <div className="max-w-5xl mx-auto">
         {/* Header */}
         <div className="mb-10 text-center">
           <p className="text-xs font-bold uppercase tracking-widest text-emerald-400 mb-3">
             Brand Identity
           </p>
-          <h1 className="text-4xl sm:text-5xl font-black text-white mb-4">
+          <h1 className="text-4xl sm:text-5xl font-bold text-white mb-4">
             ByeBut{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">
+            <span className="text-emerald-400">
               Logo Showcase
             </span>
           </h1>
-          <p className="text-slate-400 max-w-xl mx-auto text-sm">
+          <p className="text-zinc-400 max-w-xl mx-auto text-sm">
             Tres conceptos geométricos de alta fidelidad estética. Compara, selecciona tamaño y
             tema, y exporta assets listos para producción.
           </p>
@@ -91,17 +91,17 @@ export default function BrandShowcasePage() {
               className={`relative group text-left rounded-2xl border p-5 transition-all ${
                 activeConcept === c.id
                   ? 'border-orange-500/60 bg-orange-950/30 shadow-lg shadow-orange-950/30'
-                  : 'border-slate-700/60 bg-slate-900/50 hover:border-slate-600'
+                  : 'border-zinc-700/60 bg-zinc-900/50 hover:border-zinc-600'
               }`}
             >
               <div className="flex items-center gap-3 mb-3">
                 <Logo concept={c.id} variant="icon" size={40} theme="dark" />
                 <div>
                   <p className="text-sm font-bold text-white">{c.name}</p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">Concepto #{c.id}</p>
+                  <p className="text-[11px] text-zinc-500 mt-0.5">Concepto #{c.id}</p>
                 </div>
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">{c.tagline}</p>
+              <p className="text-xs text-zinc-400 leading-relaxed">{c.tagline}</p>
               <div className="flex items-center gap-1.5 mt-3">
                 {c.palette.map((color) => (
                   <PaletteDot key={color} color={color} />
@@ -115,9 +115,9 @@ export default function BrandShowcasePage() {
         </div>
 
         {/* Main Preview Area */}
-        <div className="rounded-3xl border border-slate-700/60 overflow-hidden mb-6">
+        <div className="rounded-xl border border-zinc-700/60 overflow-hidden mb-6">
           {/* Controls Bar */}
-          <div className="bg-slate-900/80 border-b border-slate-700/60 px-6 py-4 flex flex-wrap gap-4 items-center">
+          <div className="bg-zinc-900/80 border-b border-zinc-700/60 px-6 py-4 flex flex-wrap gap-4 items-center">
             {/* Variant */}
             <div className="flex gap-1.5">
               {(['icon', 'full', 'stacked'] as LogoVariant[]).map((v) => (
@@ -127,7 +127,7 @@ export default function BrandShowcasePage() {
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-all ${
                     activeVariant === v
                       ? 'bg-orange-500 text-white'
-                      : 'bg-slate-800 text-slate-400 hover:text-white'
+                      : 'bg-zinc-800 text-zinc-400 hover:text-white'
                   }`}
                 >
                   {v}
@@ -135,7 +135,7 @@ export default function BrandShowcasePage() {
               ))}
             </div>
 
-            <div className="w-px h-5 bg-slate-700" />
+            <div className="w-px h-5 bg-zinc-700" />
 
             {/* Theme */}
             <div className="flex gap-1.5">
@@ -146,7 +146,7 @@ export default function BrandShowcasePage() {
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     activeTheme === t.id
                       ? 'bg-orange-500 text-white'
-                      : 'bg-slate-800 text-slate-400 hover:text-white'
+                      : 'bg-zinc-800 text-zinc-400 hover:text-white'
                   }`}
                 >
                   {t.label}
@@ -157,7 +157,7 @@ export default function BrandShowcasePage() {
             <div className="ml-auto flex items-center gap-2">
               <button
                 onClick={handleCopySvg}
-                className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-all"
+                className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-white transition-all"
               >
                 {copied ? (
                   <>
@@ -193,7 +193,7 @@ export default function BrandShowcasePage() {
         </div>
 
         {/* Size Grid */}
-        <div className="rounded-2xl border border-slate-700/60 bg-slate-900/50 p-6 mb-6">
+        <div className="rounded-2xl border border-zinc-700/60 bg-zinc-900/50 p-6 mb-6">
           <h2 className="text-sm font-bold text-white mb-4">Resoluciones</h2>
           <div className="flex flex-wrap items-end gap-6">
             {SIZES.map((s) => (
@@ -203,15 +203,15 @@ export default function BrandShowcasePage() {
                 className={`flex flex-col items-center gap-2 p-3 rounded-xl border transition-all ${
                   activeSize === s
                     ? 'border-orange-500/60 bg-orange-950/30'
-                    : 'border-slate-700/40 bg-slate-900/60 hover:border-slate-600'
+                    : 'border-zinc-700/40 bg-zinc-900/60 hover:border-zinc-600'
                 }`}
               >
                 <Logo concept={activeConcept} variant="icon" size={s} theme="dark" />
-                <span className="text-[10px] font-mono text-slate-400">{s}px</span>
+                <span className="text-[10px] font-mono text-zinc-400">{s}px</span>
               </button>
             ))}
           </div>
-          <p className="text-xs text-slate-500 mt-4">
+          <p className="text-xs text-zinc-500 mt-4">
             Tamaño activo en la vista previa:{' '}
             <span className="font-mono text-emerald-400">{activeSize}px</span>. Haz clic en
             cualquier tamaño para seleccionarlo.
@@ -219,21 +219,21 @@ export default function BrandShowcasePage() {
         </div>
 
         {/* All Concepts Side-by-Side Comparison */}
-        <div className="rounded-2xl border border-slate-700/60 bg-slate-900/50 p-6 mb-6">
+        <div className="rounded-2xl border border-zinc-700/60 bg-zinc-900/50 p-6 mb-6">
           <h2 className="text-sm font-bold text-white mb-5">Comparativa de los 3 Conceptos</h2>
           <div className="grid grid-cols-3 gap-6">
             {CONCEPTS.map((c) => (
               <div key={c.id} className="flex flex-col items-center gap-4">
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                <p className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
                   {c.name}
                 </p>
                 {/* Dark bg */}
-                <div className="w-full flex flex-col gap-3 items-center bg-[#0D1117] rounded-xl p-4">
+                <div className="w-full flex flex-col gap-3 items-center bg-[#09090b] rounded-xl p-4">
                   <Logo concept={c.id} variant="icon" size={64} theme="dark" />
                   <Logo concept={c.id} variant="full" size={28} theme="dark" />
                 </div>
                 {/* Light bg */}
-                <div className="w-full flex flex-col gap-3 items-center bg-white rounded-xl p-4">
+                <div className="w-full flex flex-col gap-3 items-center bg-zinc-900 rounded-xl p-4">
                   <Logo concept={c.id} variant="icon" size={48} theme="default" />
                   <Logo concept={c.id} variant="full" size={22} theme="default" />
                 </div>
@@ -243,13 +243,13 @@ export default function BrandShowcasePage() {
         </div>
 
         {/* Asset Export Guide */}
-        <div className="rounded-2xl border border-slate-700/60 bg-slate-900/50 p-6">
+        <div className="rounded-2xl border border-zinc-700/60 bg-zinc-900/50 p-6">
           <h2 className="text-sm font-bold text-white mb-3">Generación Automática de Assets</h2>
-          <p className="text-xs text-slate-400 mb-4">
+          <p className="text-xs text-zinc-400 mb-4">
             Ejecuta el siguiente script para generar todos los formatos estáticos (.png, favicon,
             PWA) automáticamente:
           </p>
-          <pre className="bg-[#0D1117] text-emerald-400 text-xs font-mono p-4 rounded-xl border border-slate-800 overflow-x-auto">
+          <pre className="bg-[#09090b] text-emerald-400 text-xs font-mono p-4 rounded-xl border border-zinc-800 overflow-x-auto">
             {`# Desde landing-next/
 node scripts/generate-brand-assets.js
 

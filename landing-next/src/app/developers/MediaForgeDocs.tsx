@@ -208,13 +208,13 @@ export default function MediaForgeDocs() {
   return (
     <>
       {/* ================= HERO MEDIAFORGE ================= */}
-      <section className={`bg-gradient-to-br ${heroGradient} ${SPACING.heroCompact}`}>
+      <section className={`bg-zinc-900 ${heroGradient} ${SPACING.heroCompact}`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 text-center">
           <Badge className="mb-6 bg-white/10 text-white border-white/20 hover:bg-white/10">
             <ImageIcon className="w-3.5 h-3.5 mr-1.5" />
             API pública B2B — MediaForge
           </Badge>
-          <h2 className="text-4xl sm:text-5xl font-black tracking-tight leading-[1.05]">
+          <h2 className="text-4xl sm:text-5xl font-bold tracking-tight leading-[1.05]">
             MediaForge: imágenes y video <span className="text-fuchsia-300">por API</span>
           </h2>
           <p className="mt-6 text-lg sm:text-xl text-white/85 max-w-3xl mx-auto font-light">
@@ -237,16 +237,16 @@ export default function MediaForgeDocs() {
       </section>
 
       {/* ================= FEATURES ================= */}
-      <section className={`${SPACING.section} bg-[#0A0F1E]`}>
+      <section className={`${SPACING.section} bg-[#09090b]`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-14">
             <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-fuchsia-300 bg-fuchsia-500/10 border border-fuchsia-500/20 mb-4">
               Qué es MediaForge
             </span>
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
               Assets generados donde viven tus datos
             </h2>
-            <p className="mt-4 text-lg text-slate-300 font-light max-w-3xl mx-auto">
+            <p className="mt-4 text-lg text-zinc-300 font-light max-w-3xl mx-auto">
               MediaForge es la capa de producto sobre el motor de generación de media de ByeBut.
               Pensada para backends que necesitan imágenes y clips cortos sin salir de su stack.
             </p>
@@ -261,7 +261,7 @@ export default function MediaForgeDocs() {
                   <CardTitle className="text-white text-lg">{f.title}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <CardDescription className="text-slate-400 text-sm leading-relaxed">
+                  <CardDescription className="text-zinc-400 text-sm leading-relaxed">
                     {f.text}
                   </CardDescription>
                 </CardContent>
@@ -272,19 +272,19 @@ export default function MediaForgeDocs() {
       </section>
 
       {/* ================= QUICKSTART ================= */}
-      <section id="mediaforge-quickstart" className={`${SPACING.section} bg-[#070A12]`}>
+      <section id="mediaforge-quickstart" className={`${SPACING.section} bg-[#09090b]`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-14">
             <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-fuchsia-300 bg-fuchsia-500/10 border border-fuchsia-500/20 mb-4">
               Quickstart
             </span>
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
               Tu primera imagen en una llamada
             </h2>
-            <p className="mt-4 text-lg text-slate-300 font-light max-w-3xl mx-auto">
+            <p className="mt-4 text-lg text-zinc-300 font-light max-w-3xl mx-auto">
               Base URL: <code className="text-fuchsia-300 font-mono text-base">{API_BASE}</code>.
-              Auth: <code className="text-slate-400 font-mono text-base">X-API-Key</code> (o{' '}
-              <code className="text-slate-400 font-mono text-base">Authorization: Bearer</code>).
+              Auth: <code className="text-zinc-400 font-mono text-base">X-API-Key</code> (o{' '}
+              <code className="text-zinc-400 font-mono text-base">Authorization: Bearer</code>).
             </p>
           </div>
 
@@ -298,7 +298,7 @@ export default function MediaForgeDocs() {
                   <CardTitle className="text-white text-lg">{s.title}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <CardDescription className="text-slate-400 text-sm leading-relaxed">
+                  <CardDescription className="text-zinc-400 text-sm leading-relaxed">
                     {s.text}
                   </CardDescription>
                 </CardContent>
@@ -308,18 +308,18 @@ export default function MediaForgeDocs() {
 
           <div className="grid lg:grid-cols-2 gap-6 mb-6">
             <div>
-              <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-400 mb-3">
+              <h3 className="text-sm font-semibold uppercase tracking-widest text-zinc-400 mb-3">
                 Imagen (curl real)
               </h3>
-              <pre className="bg-slate-950 border border-white/10 rounded-lg p-4 text-xs text-fuchsia-200 overflow-x-auto">
+              <pre className="bg-zinc-950 border border-white/10 rounded-lg p-4 text-xs text-fuchsia-200 overflow-x-auto">
                 {CURL_IMAGE}
               </pre>
             </div>
             <div>
-              <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-400 mb-3">
+              <h3 className="text-sm font-semibold uppercase tracking-widest text-zinc-400 mb-3">
                 Video ≤15s (curl real)
               </h3>
-              <pre className="bg-slate-950 border border-white/10 rounded-lg p-4 text-xs text-fuchsia-200 overflow-x-auto">
+              <pre className="bg-zinc-950 border border-white/10 rounded-lg p-4 text-xs text-fuchsia-200 overflow-x-auto">
                 {CURL_VIDEO}
               </pre>
             </div>
@@ -327,21 +327,21 @@ export default function MediaForgeDocs() {
 
           <div className="grid lg:grid-cols-2 gap-6">
             <div>
-              <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-400 mb-3">
+              <h3 className="text-sm font-semibold uppercase tracking-widest text-zinc-400 mb-3">
                 Response (ejemplo — media_data truncada)
               </h3>
-              <pre className="bg-slate-950 border border-white/10 rounded-lg p-4 text-xs text-cyan-200 overflow-x-auto max-h-[420px] overflow-y-auto">
+              <pre className="bg-zinc-950 border border-white/10 rounded-lg p-4 text-xs text-cyan-200 overflow-x-auto max-h-[420px] overflow-y-auto">
                 {RESPONSE_EXAMPLE}
               </pre>
             </div>
             <div>
-              <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-400 mb-3">
+              <h3 className="text-sm font-semibold uppercase tracking-widest text-zinc-400 mb-3">
                 Consultar tu quota (curl real)
               </h3>
-              <pre className="bg-slate-950 border border-white/10 rounded-lg p-4 text-xs text-fuchsia-200 overflow-x-auto">
+              <pre className="bg-zinc-950 border border-white/10 rounded-lg p-4 text-xs text-fuchsia-200 overflow-x-auto">
                 {CURL_USAGE}
               </pre>
-              <div className="mt-6 rounded-lg border border-amber-500/25 bg-amber-500/10 p-4 flex gap-3">
+              <div className="mt-6 rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-4 flex gap-3">
                 <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
                 <p className="text-sm text-amber-100/90 leading-relaxed">
                   <strong>Sin storage_url (por ahora):</strong> el motor devuelve los bytes inline
@@ -358,16 +358,16 @@ export default function MediaForgeDocs() {
       </section>
 
       {/* ================= REFERENCIA ================= */}
-      <section id="mediaforge-referencia" className={`${SPACING.section} bg-[#0A0F1E]`}>
+      <section id="mediaforge-referencia" className={`${SPACING.section} bg-[#09090b]`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-14">
             <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-fuchsia-300 bg-fuchsia-500/10 border border-fuchsia-500/20 mb-4">
               Referencia de endpoints
             </span>
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
               Superficie completa de MediaForge v1
             </h2>
-            <p className="mt-4 text-lg text-slate-300 font-light max-w-3xl mx-auto">
+            <p className="mt-4 text-lg text-zinc-300 font-light max-w-3xl mx-auto">
               Paths relativos a <code className="font-mono text-fuchsia-300">{API_BASE}</code>. El
               catálogo en vivo está en <code className="font-mono text-fuchsia-300">GET /</code> sin
               autenticación.
@@ -378,10 +378,10 @@ export default function MediaForgeDocs() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-white/5 text-left">
-                  <th className="px-4 py-3 font-semibold text-slate-300">Método</th>
-                  <th className="px-4 py-3 font-semibold text-slate-300">Path</th>
-                  <th className="px-4 py-3 font-semibold text-slate-300">Auth</th>
-                  <th className="px-4 py-3 font-semibold text-slate-300">Descripción</th>
+                  <th className="px-4 py-3 font-semibold text-zinc-300">Método</th>
+                  <th className="px-4 py-3 font-semibold text-zinc-300">Path</th>
+                  <th className="px-4 py-3 font-semibold text-zinc-300">Auth</th>
+                  <th className="px-4 py-3 font-semibold text-zinc-300">Descripción</th>
                 </tr>
               </thead>
               <tbody>
@@ -396,8 +396,8 @@ export default function MediaForgeDocs() {
                     <td className="px-4 py-3 font-mono text-fuchsia-200 whitespace-nowrap">
                       {e.path}
                     </td>
-                    <td className="px-4 py-3 text-slate-400 whitespace-nowrap">{e.auth}</td>
-                    <td className="px-4 py-3 text-slate-300">{e.desc}</td>
+                    <td className="px-4 py-3 text-zinc-400 whitespace-nowrap">{e.auth}</td>
+                    <td className="px-4 py-3 text-zinc-300">{e.desc}</td>
                   </tr>
                 ))}
               </tbody>
@@ -413,7 +413,7 @@ export default function MediaForgeDocs() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-slate-400 leading-relaxed">
+                <p className="text-sm text-zinc-400 leading-relaxed">
                   La cuota efectiva la define{' '}
                   <code className="font-mono text-cyan-300">monthly_request_limit</code> de cada API
                   key (la configura el admin de la organización al emitirla). El plan de referencia
@@ -432,7 +432,7 @@ export default function MediaForgeDocs() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <ul className="space-y-2 text-sm text-slate-400 leading-relaxed list-disc pl-5">
+                <ul className="space-y-2 text-sm text-zinc-400 leading-relaxed list-disc pl-5">
                   <li>
                     Sin persistencia: la media viaja inline en base64. Sin URLs públicas ni storage
                     gestionado por ByeBut.
@@ -454,18 +454,18 @@ export default function MediaForgeDocs() {
       </section>
 
       {/* ================= ERRORES ================= */}
-      <section className={`${SPACING.section} bg-[#070A12]`}>
+      <section className={`${SPACING.section} bg-[#09090b]`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-14">
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">Tabla de errores</h2>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Tabla de errores</h2>
           </div>
           <div className="overflow-x-auto rounded-xl border border-white/10 max-w-5xl mx-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-white/5 text-left">
-                  <th className="px-4 py-3 font-semibold text-slate-300">Status</th>
-                  <th className="px-4 py-3 font-semibold text-slate-300">Código</th>
-                  <th className="px-4 py-3 font-semibold text-slate-300">Cuándo ocurre</th>
+                  <th className="px-4 py-3 font-semibold text-zinc-300">Status</th>
+                  <th className="px-4 py-3 font-semibold text-zinc-300">Código</th>
+                  <th className="px-4 py-3 font-semibold text-zinc-300">Cuándo ocurre</th>
                 </tr>
               </thead>
               <tbody>
@@ -480,7 +480,7 @@ export default function MediaForgeDocs() {
                     <td className="px-4 py-3 font-mono text-cyan-300 whitespace-nowrap">
                       {e.code}
                     </td>
-                    <td className="px-4 py-3 text-slate-300">{e.desc}</td>
+                    <td className="px-4 py-3 text-zinc-300">{e.desc}</td>
                   </tr>
                 ))}
               </tbody>
@@ -490,12 +490,12 @@ export default function MediaForgeDocs() {
       </section>
 
       {/* ================= CTA ================= */}
-      <section className={`${SPACING.sectionCompact} bg-[#0A0F1E]`}>
+      <section className={`${SPACING.sectionCompact} bg-[#09090b]`}>
         <div className="w-full max-w-4xl mx-auto px-6 sm:px-8 lg:px-12 text-center">
-          <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
             ¿Tu producto necesita generar media?
           </h2>
-          <p className="mt-4 text-lg text-slate-300 font-light max-w-2xl mx-auto">
+          <p className="mt-4 text-lg text-zinc-300 font-light max-w-2xl mx-auto">
             Emití una API key para tu organización y consumí MediaForge desde donde quieras. Para
             volúmenes, SLA o modelos dedicados, hablamos.
           </p>

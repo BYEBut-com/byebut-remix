@@ -134,7 +134,7 @@ export function VideoComposerAdvanced() {
     <div className="space-y-6">
       {/* Aspect Ratio Selector */}
       <div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-3">Relación de aspecto</h3>
+        <h3 className="text-lg font-semibold text-zinc-100 mb-3">Relación de aspecto</h3>
         <div className="grid grid-cols-4 gap-2">
           {ASPECT_RATIOS.map((ratio) => (
             <button
@@ -142,8 +142,8 @@ export function VideoComposerAdvanced() {
               onClick={() => setSelectedAspectRatio(ratio.name)}
               className={`p-3 rounded-lg border transition-colors ${
                 selectedAspectRatio === ratio.name
-                  ? 'border-blue-500 bg-blue-50'
-                  : 'border-gray-300 hover:border-gray-400'
+                  ? 'border-emerald-500 bg-blue-50'
+                  : 'border-zinc-700 hover:border-gray-400'
               }`}
             >
               {ratio.name}
@@ -154,9 +154,9 @@ export function VideoComposerAdvanced() {
 
       {/* Clip List */}
       <div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-3">Clips</h3>
+        <h3 className="text-lg font-semibold text-zinc-100 mb-3">Clips</h3>
         {clips.length === 0 ? (
-          <div className="p-4 bg-gray-50 rounded-lg text-center text-gray-500">
+          <div className="p-4 bg-zinc-950 rounded-lg text-center text-zinc-400">
             No hay clips. Crea o carga un clip para empezar.
           </div>
         ) : (
@@ -167,14 +167,14 @@ export function VideoComposerAdvanced() {
                 onClick={() => setSelectedClipId(clip.id)}
                 className={`p-3 rounded-lg border cursor-pointer transition-colors ${
                   selectedClipId === clip.id
-                    ? 'border-blue-500 bg-blue-50'
-                    : 'border-gray-300 hover:bg-gray-50'
+                    ? 'border-emerald-500 bg-blue-50'
+                    : 'border-zinc-700 hover:bg-zinc-950'
                 }`}
               >
                 <div className="flex justify-between items-center">
                   <div>
-                    <p className="font-medium text-gray-900">{clip.name}</p>
-                    <p className="text-sm text-gray-600">Duración: {clip.duration.toFixed(2)}s</p>
+                    <p className="font-medium text-zinc-100">{clip.name}</p>
+                    <p className="text-sm text-zinc-400">Duración: {clip.duration.toFixed(2)}s</p>
                   </div>
                   <button
                     onClick={(e) => {
@@ -195,12 +195,12 @@ export function VideoComposerAdvanced() {
 
       {/* Selected Clip Controls */}
       {selectedClip && (
-        <div className="space-y-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
-          <h3 className="font-semibold text-gray-900">Editar: {selectedClip.name}</h3>
+        <div className="space-y-6 p-4 bg-zinc-950 rounded-lg border border-zinc-800">
+          <h3 className="font-semibold text-zinc-100">Editar: {selectedClip.name}</h3>
 
           {/* Color Correction */}
           <div className="space-y-4">
-            <h4 className="font-medium text-gray-800 flex items-center gap-2">
+            <h4 className="font-medium text-zinc-100 flex items-center gap-2">
               <Settings className="w-4 h-4" />
               Corrección de color
             </h4>
@@ -253,7 +253,7 @@ export function VideoComposerAdvanced() {
 
           {/* Audio Volume */}
           <div className="space-y-2">
-            <span className="text-sm font-medium text-gray-800">
+            <span className="text-sm font-medium text-zinc-100">
               Volumen de audio: {selectedClip.audioVolume}%
             </span>
             <Slider
@@ -268,7 +268,7 @@ export function VideoComposerAdvanced() {
           {/* Fade In/Out */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-sm font-medium text-gray-800" htmlFor="fld-fade-in-s">
+              <label className="text-sm font-medium text-zinc-100" htmlFor="fld-fade-in-s">
                 Fade In (s): {selectedClip.fadeIn}
               </label>
               <input
@@ -287,11 +287,11 @@ export function VideoComposerAdvanced() {
                     )
                   )
                 }
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <div>
-              <label className="text-sm font-medium text-gray-800" htmlFor="fld-fade-out-s">
+              <label className="text-sm font-medium text-zinc-100" htmlFor="fld-fade-out-s">
                 Fade Out (s): {selectedClip.fadeOut}
               </label>
               <input
@@ -310,7 +310,7 @@ export function VideoComposerAdvanced() {
                     )
                   )
                 }
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
@@ -319,7 +319,7 @@ export function VideoComposerAdvanced() {
           <div className="space-y-3">
             <button
               onClick={() => addTextOverlay(selectedClip.id)}
-              className="flex items-center gap-2 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+              className="flex items-center gap-2 px-3 py-2 bg-emerald-500 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
             >
               <Plus className="w-4 h-4" />
               Agregar subtítulo
@@ -328,7 +328,7 @@ export function VideoComposerAdvanced() {
             {selectedClip.textOverlays?.map((overlay) => (
               <div
                 key={overlay.id}
-                className="p-3 bg-white border border-gray-200 rounded space-y-2"
+                className="p-3 bg-zinc-900 border border-zinc-800 rounded space-y-2"
               >
                 <textarea
                   value={overlay.text}
@@ -337,7 +337,7 @@ export function VideoComposerAdvanced() {
                       text: e.target.value,
                     })
                   }
-                  className="w-full px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-2 py-1 border border-zinc-700 rounded text-sm focus:ring-2 focus:ring-blue-500"
                   placeholder="Texto del subtítulo"
                   rows={2}
                 />
@@ -354,7 +354,7 @@ export function VideoComposerAdvanced() {
                       })
                     }
                     placeholder="Inicio (s)"
-                    className="px-2 py-1 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
+                    className="px-2 py-1 border border-zinc-700 rounded focus:ring-2 focus:ring-blue-500"
                   />
                   <input
                     type="number"
@@ -366,7 +366,7 @@ export function VideoComposerAdvanced() {
                       })
                     }
                     placeholder="Duración (s)"
-                    className="px-2 py-1 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
+                    className="px-2 py-1 border border-zinc-700 rounded focus:ring-2 focus:ring-blue-500"
                   />
                   <select
                     value={overlay.position}
@@ -375,7 +375,7 @@ export function VideoComposerAdvanced() {
                         position: e.target.value as TextOverlay['position'],
                       })
                     }
-                    className="px-2 py-1 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
+                    className="px-2 py-1 border border-zinc-700 rounded focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="top">Arriba</option>
                     <option value="center">Centro</option>

@@ -31,6 +31,7 @@ export type NavIconName =
   | 'Wallet'
   | 'Gem'
   | 'ShieldCheck'
+  | 'Fingerprint'
   | 'Tv'
   | 'MessageCircle';
 
@@ -107,6 +108,13 @@ export const NAV_ITEMS: NavItem[] = [
     href: '/dashboard/zkp',
     label: 'navigation.zkp',
     icon: 'ShieldCheck',
+    accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
+    roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
+  },
+  {
+    href: '/dashboard/identity',
+    label: 'navigation.identity',
+    icon: 'Fingerprint',
     accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
   },

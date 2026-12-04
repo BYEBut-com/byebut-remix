@@ -176,7 +176,7 @@ Múltiples capas de seguridad:
 
 **Audits:**
 
-- **Third-party audits:** Audits por firmas externas (CertiK, Trail of Bits, etc.)
+- **Third-party audits:** Auditorías de smart contracts por firmas externas (CertiK, Trail of Bits, etc.) — en proceso de contratación
 - **Internal audits:** Revisión por equipo de seguridad interno
 - **Bug bounty:** Bug bounty program para smart contracts
 - **Formal verification:** Verificación formal cuando sea posible
@@ -301,11 +301,13 @@ Múltiples capas de seguridad:
 
 ### 10.1 Regulatory Compliance
 
-- **GDPR:** Compliance con Reglamento General de Protección de Datos
-- **CCPA:** Compliance con California Consumer Privacy Act
-- **SOC 2 Type II:** Security and Availability compliance
-- **ISO 27001:** Information Security Management System
-- **PCI DSS:** Si aplica (para pagos)
+- **GDPR:** Controles alineados con el Reglamento General de Protección de Datos (derechos de acceso, portabilidad y supresión implementados en la plataforma)
+- **CCPA:** Controles alineados con la California Consumer Privacy Act
+- **SOC 2 Type II:** Estos son controles implementados, no una certificación. ByeBut no ostenta certificación SOC 2 a la fecha
+- **ISO 27001:** Controles de gestión de seguridad de la información implementados; ByeBut no ostenta certificación ISO 27001 a la fecha
+- **PCI DSS:** Los pagos con tarjeta se procesan a través de Mercado Pago, que actúa como procesador PCI DSS; ByeBut no almacena datos de tarjetas
+
+_Cabe aclarar: las referencias a estándares en esta política describen controles de seguridad implementados o en evaluación, no certificaciones formales obtenidas._
 
 ### 10.2 Industry Standards
 
@@ -375,7 +377,7 @@ Múltiples capas de seguridad:
 
 ### 14.1 Data Center Security
 
-- **Certifications:** SOC 1/2/3, ISO 27001 certified data centers
+- **Certificaciones:** Los data centers de nuestros proveedores cloud cuentan con certificaciones SOC/ISO; ByeBut como organización no ostenta certificaciones propias de este tipo a la fecha
 - **Access control:** Biometric access, badge readers
 - **Surveillance:** 24/7 video surveillance
 - **Environmental controls:** Fire suppression, climate control

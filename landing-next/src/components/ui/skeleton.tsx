@@ -41,7 +41,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
  * SkeletonCard - Pre-configured skeleton for card layouts
  */
 export const SkeletonCard: React.FC = () => (
-  <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-6 space-y-4">
+  <div className="border border-zinc-800 dark:border-gray-700 rounded-lg p-6 space-y-4">
     <Skeleton className="h-6 w-3/4" />
     <Skeleton className="h-4 w-1/2" />
     <Skeleton className="h-24 w-full" />
@@ -79,7 +79,7 @@ export const SkeletonTable: React.FC<{ rows?: number; cols?: number }> = ({
 }) => (
   <div className="space-y-3">
     {/* Header */}
-    <div className="flex gap-4 pb-3 border-b border-gray-200 dark:border-gray-700">
+    <div className="flex gap-4 pb-3 border-b border-zinc-800 dark:border-gray-700">
       {Array.from({ length: cols }).map((_, i) => (
         <Skeleton key={`header-${i}`} className="h-4 flex-1" />
       ))}
@@ -99,7 +99,7 @@ export const SkeletonTable: React.FC<{ rows?: number; cols?: number }> = ({
  * DeviceCardSkeleton - Placeholder for child device cards in dashboard lists
  */
 export const DeviceCardSkeleton: React.FC = () => (
-  <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 space-y-4">
+  <div className="bg-zinc-900 dark:bg-gray-800 rounded-2xl border border-zinc-800 dark:border-gray-700 p-5 space-y-4">
     <div className="flex items-center gap-4">
       <Skeleton circle width={48} height={48} />
       <div className="flex-1 space-y-2">

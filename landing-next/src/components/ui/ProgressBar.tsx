@@ -76,7 +76,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
         />
       </div>
       {showLabel && (
-        <p className="text-sm text-gray-600 dark:text-gray-400 mt-2 text-right font-medium">
+        <p className="text-sm text-zinc-400 dark:text-gray-400 mt-2 text-right font-medium">
           {clampedProgress}%
         </p>
       )}
@@ -126,7 +126,7 @@ export const CircularProgress: React.FC<{
         />
       </svg>
       {showLabel && (
-        <span className="absolute text-xl font-bold text-gray-900 dark:text-white">
+        <span className="absolute text-xl font-bold text-zinc-100 dark:text-white">
           {clampedProgress}%
         </span>
       )}

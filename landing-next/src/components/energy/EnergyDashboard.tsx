@@ -52,7 +52,7 @@ export function EnergyDashboard({
       value: '18.4 T',
       change: '+18.5%',
       trend: 'up' as const,
-      icon: <ShieldCheck className="h-5 w-5 text-cyan-400" />,
+      icon: <ShieldCheck className="h-5 w-5 text-emerald-400" />,
       description: 'Créditos verdes acumulados',
     },
     {
@@ -84,7 +84,7 @@ export function EnergyDashboard({
 
       {/* Sección central: Gráfico simulado y métricas de tv-fleet */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-6 backdrop-blur-md lg:col-span-2">
+        <div className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-6 lg:col-span-2">
           <div className="flex items-center justify-between pb-4 border-b border-neutral-800">
             <div>
               <h3 className="text-lg font-semibold text-neutral-100">
@@ -108,7 +108,7 @@ export function EnergyDashboard({
               (val, idx) => (
                 <div key={idx} className="w-full flex flex-col items-center gap-2 group">
                   <div
-                    className="w-full bg-gradient-to-t from-emerald-600/30 to-emerald-400 rounded-t-sm transition-all duration-300 group-hover:from-emerald-600 group-hover:to-emerald-300"
+                    className="w-full bg-zinc-900 from-emerald-600/30 to-emerald-400 rounded-t-sm transition-all duration-300 group-hover:from-emerald-600 group-hover:to-emerald-300"
                     style={{ height: `${val}%` }}
                   />
                   <span className="text-[10px] text-neutral-500">{idx * 2}:00</span>
@@ -119,7 +119,7 @@ export function EnergyDashboard({
         </div>
 
         {/* Panel lateral: Alertas y recomendaciones de tv-fleet */}
-        <div className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-6 backdrop-blur-md flex flex-col justify-between">
+        <div className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-6 flex flex-col justify-between">
           <div>
             <h3 className="text-lg font-semibold text-neutral-100 mb-1">Optimización tv-fleet</h3>
             <p className="text-sm text-neutral-400 mb-4">Acciones automatizadas sugeridas por IA</p>

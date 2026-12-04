@@ -77,18 +77,18 @@ export default function VerifyPage() {
   const found = (data?.count ?? 0) > 0;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-zinc-950 text-zinc-100">
       <Header />
       <div className="max-w-3xl mx-auto px-6 py-12">
         <header className="mb-10">
-          <p className="text-xs uppercase tracking-widest text-cyan-400 mb-2">
+          <p className="text-xs uppercase tracking-widest text-emerald-400 mb-2">
             Verificación pública · ByeBut Chain L1
           </p>
           <h1 className="text-3xl font-bold tracking-tight">{KIND_LABELS[kind] ?? kind}</h1>
-          <p className="mt-2 text-slate-400 font-mono text-sm break-all">{ref}</p>
+          <p className="mt-2 text-zinc-400 font-mono text-sm break-all">{ref}</p>
         </header>
 
-        {loading && <p className="text-slate-400">Verificando anclaje…</p>}
+        {loading && <p className="text-zinc-400">Verificando anclaje…</p>}
 
         {error && (
           <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
@@ -102,12 +102,12 @@ export default function VerifyPage() {
               className={`mb-8 rounded-xl border p-5 ${
                 found
                   ? 'border-emerald-500/30 bg-emerald-500/10'
-                  : 'border-amber-500/30 bg-amber-500/10'
+                  : 'border-emerald-500/30 bg-emerald-500/10'
               }`}
             >
               <div className="flex items-center gap-3">
                 <span
-                  className={`h-3 w-3 rounded-full ${found ? 'bg-emerald-400' : 'bg-amber-400'}`}
+                  className={`h-3 w-3 rounded-full ${found ? 'bg-emerald-400' : 'bg-emerald-500'}`}
                 />
                 <span className="font-semibold">
                   {found
@@ -116,7 +116,7 @@ export default function VerifyPage() {
                 </span>
               </div>
               {!found && (
-                <p className="mt-3 text-sm text-slate-400">
+                <p className="mt-3 text-sm text-zinc-400">
                   Este documento puede existir pero no haber sido anclado en la cadena, o la
                   referencia puede ser incorrecta. Verificá el identificador.
                 </p>
@@ -129,22 +129,22 @@ export default function VerifyPage() {
                   <h2 className="text-lg font-semibold mb-4">Anclaje más reciente</h2>
                   <dl className="space-y-3 text-sm">
                     <div className="flex gap-2">
-                      <dt className="w-40 shrink-0 text-slate-500">Hash (SHA-256)</dt>
+                      <dt className="w-40 shrink-0 text-zinc-500">Hash (SHA-256)</dt>
                       <dd className="font-mono text-xs break-all text-cyan-300">{latest.hash}</dd>
                     </div>
                     <div className="flex gap-2">
-                      <dt className="w-40 shrink-0 text-slate-500">Fecha</dt>
-                      <dd className="text-slate-300">
+                      <dt className="w-40 shrink-0 text-zinc-500">Fecha</dt>
+                      <dd className="text-zinc-300">
                         {new Date(latest.created_at * 1000).toLocaleString('es-UY')}
                       </dd>
                     </div>
                     <div className="flex gap-2">
-                      <dt className="w-40 shrink-0 text-slate-500">Finalidad</dt>
-                      <dd className="text-slate-300">{latest.finality}</dd>
+                      <dt className="w-40 shrink-0 text-zinc-500">Finalidad</dt>
+                      <dd className="text-zinc-300">{latest.finality}</dd>
                     </div>
                     <div className="flex gap-2">
-                      <dt className="w-40 shrink-0 text-slate-500">Nota</dt>
-                      <dd className="text-xs text-slate-400">{latest.note}</dd>
+                      <dt className="w-40 shrink-0 text-zinc-500">Nota</dt>
+                      <dd className="text-xs text-zinc-400">{latest.note}</dd>
                     </div>
                   </dl>
                 </div>
@@ -152,10 +152,10 @@ export default function VerifyPage() {
                 {latest.payload && (
                   <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
                     <h2 className="text-lg font-semibold mb-3">Contenido anclado</h2>
-                    <pre className="overflow-x-auto rounded-lg bg-black/40 p-4 text-xs text-slate-300">
+                    <pre className="overflow-x-auto rounded-lg bg-black/40 p-4 text-xs text-zinc-300">
                       {JSON.stringify(latest.payload, null, 2)}
                     </pre>
-                    <p className="mt-3 text-xs text-slate-500">
+                    <p className="mt-3 text-xs text-zinc-500">
                       El hash de arriba es SHA-256 sobre este contenido exacto. Cualquier
                       modificación del documento produciría un hash distinto.
                     </p>
@@ -164,13 +164,13 @@ export default function VerifyPage() {
 
                 <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
                   <h2 className="text-lg font-semibold mb-2">Verificación del hash</h2>
-                  <p className="text-sm text-slate-400">
+                  <p className="text-sm text-zinc-400">
                     Para comprobar la integridad criptográfica, consultá el endpoint público:
                   </p>
                   <code className="mt-2 block break-all rounded bg-black/40 p-3 text-xs text-cyan-300">
                     GET /api/v1/blockchain-l1/anchor/verify/{latest.hash}
                   </code>
-                  <p className="mt-3 text-xs text-slate-500">
+                  <p className="mt-3 text-xs text-zinc-500">
                     La cadena ByeBut L1 es un ledger (libro contable) verificable de un solo nodo.
                     Esto prueba integridad e inmutabilidad de los datos anclados; la
                     descentralización multi-nodo es un roadmap (planificación futura), no una

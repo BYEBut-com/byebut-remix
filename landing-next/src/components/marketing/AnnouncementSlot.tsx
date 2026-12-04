@@ -55,7 +55,9 @@ function pickAnnouncement(segment: string | null | undefined): Announcement | nu
       a.placement === 'banner' &&
       !dismissed.has(a.id) &&
       isWithinWindow(a, now) &&
-      (!a.audience || !segment || a.audience.includes(segment))
+      // Sin audience = todos; con audience = solo si el segmento activo está incluido
+      // (sin segmento elegido no se muestra a nadie, evita fuga a toda la audiencia).
+      (!a.audience || (!!segment && a.audience.includes(segment)))
   );
 
   // Mayor prioridad = más específico (con audience) primero; luego orden del config.
@@ -93,22 +95,22 @@ export function AnnouncementSlot({ segment }: { segment?: string | null }) {
     <div
       role="region"
       aria-label="Anuncio de ByeBut"
-      className="w-full border-b border-emerald-500/15 bg-gradient-to-r from-emerald-950/60 via-[#0B1120] to-emerald-950/60"
+      className="w-full border-b border-zinc-800 bg-zinc-900"
     >
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2 sm:px-6">
         {content.eyebrow && (
-          <span className="hidden sm:inline-flex shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+          <span className="hidden sm:inline-flex shrink-0 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
             {content.eyebrow}
           </span>
         )}
-        <p className="min-w-0 flex-1 truncate text-xs text-slate-300 sm:text-sm">
-          <span className="font-semibold text-white">{content.title}</span>
+        <p className="min-w-0 flex-1 truncate text-xs text-zinc-300 sm:text-sm">
+          <span className="font-semibold text-zinc-100">{content.title}</span>
           <span className="hidden md:inline"> — {content.body}</span>
         </p>
         {content.ctaHref && content.ctaLabel && (
           <a
             href={content.ctaHref}
-            className="shrink-0 rounded-full bg-emerald-500/90 px-3 py-1 text-[11px] font-semibold text-[#04110B] transition-colors hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+            className="shrink-0 rounded-full bg-emerald-500 px-3 py-1 text-[11px] font-semibold text-zinc-950 transition-colors hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
           >
             {content.ctaLabel}
           </a>
@@ -117,7 +119,7 @@ export function AnnouncementSlot({ segment }: { segment?: string | null }) {
           type="button"
           onClick={dismiss}
           aria-label="Cerrar anuncio"
-          className="shrink-0 rounded-full p-1 text-slate-500 transition-colors hover:bg-white/5 hover:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          className="shrink-0 rounded-full p-1 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
         >
           <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
             <path

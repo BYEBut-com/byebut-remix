@@ -170,9 +170,10 @@ function familyPlans(currency: CurrencyCode): PricingPlanCard[] {
         'Límites de tiempo y horarios flexibles',
         `Prueba de ${FAMILY_PRICING.basic.trialDays} días`,
         'Reporte semanal de hábitos',
+        'Pago con Mercado Pago, tarjeta o token $BYE',
       ],
-      cta: 'Suscribirse con $BYE',
-      ctaHref: '/contact?type=family&plan=basic',
+      cta: 'Elegir plan Básico',
+      ctaHref: '/signup?plan=family-basic',
     },
     {
       id: 'premium',
@@ -435,7 +436,8 @@ export function getPricingTables(
     title: 'Personas y familias',
     subtitle: 'Bienestar digital para el hogar, con privacidad por diseño.',
     plans: familyPlans(currency),
-    footnote: '7 días de prueba en todos los planes pagos. Cancelás cuando quieras.',
+    footnote:
+      '7 días de prueba en todos los planes pagos. El plan Premium se paga con tarjeta (Mercado Pago); el plan Básico se paga con el token $BYE del ecosistema o coordinando por contacto. Cancelás cuando quieras.',
   });
 
   tables.push({

@@ -7,7 +7,7 @@ function ToastCard({ toast }: { toast: Toast }) {
   return (
     <div
       role={destructive ? 'alert' : 'status'}
-      className={`pointer-events-auto w-full max-w-sm rounded-lg border px-4 py-3 shadow-lg backdrop-blur-sm transition-all ${
+      className={`pointer-events-auto w-full max-w-sm rounded-lg border px-4 py-3 shadow-lg transition-all ${
         destructive
           ? 'border-red-500/40 bg-red-950/90 text-red-50'
           : 'border-emerald-500/30 bg-zinc-900/90 text-zinc-50'

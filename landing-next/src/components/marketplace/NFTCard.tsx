@@ -35,7 +35,7 @@ export interface NFT {
 // ── Rarity colour map ─────────────────────────────────────────────────────────
 
 const RARITY_BADGE_CLASSES: Record<NFTRarity, string> = {
-  common: 'bg-gray-100 text-gray-700 border-gray-300 dark:bg-gray-800 dark:text-gray-300',
+  common: 'bg-zinc-900 text-gray-700 border-zinc-700 dark:bg-gray-800 dark:text-gray-300',
   rare: 'bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-900 dark:text-blue-300',
   epic: 'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-900 dark:text-purple-300',
   legendary:
@@ -43,7 +43,7 @@ const RARITY_BADGE_CLASSES: Record<NFTRarity, string> = {
 };
 
 const RARITY_BORDER_CLASSES: Record<NFTRarity, string> = {
-  common: 'border-gray-200 dark:border-gray-700',
+  common: 'border-zinc-800 dark:border-gray-700',
   rare: 'border-blue-300 dark:border-blue-700',
   epic: 'border-purple-300 dark:border-purple-700',
   legendary: 'border-yellow-400 dark:border-yellow-600',
@@ -94,7 +94,7 @@ export function NFTCard({ nft, action, onBuy, disabled = false, className }: NFT
           <img
             src={nft.image_url}
             alt={nft.name}
-            className="h-full w-full object-cover transition-transform hover:scale-105"
+            className="h-full w-full object-cover transition-transform"
           />
         ) : (
           <div

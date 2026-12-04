@@ -64,7 +64,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry('/developers', 0.7, 'weekly'),
     entry('/video-studio', 0.8, 'weekly'),
     entry('/code-clone-army', 0.8, 'weekly'),
-    entry('/energy-discovery', 0.7),
     entry('/roi', 0.7),
   ];
 

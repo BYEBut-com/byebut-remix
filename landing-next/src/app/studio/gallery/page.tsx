@@ -37,17 +37,17 @@ export default function StudioGalleryPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8">
+    <div className="min-h-screen bg-zinc-950 text-zinc-100 p-4 md:p-8">
       <div className="max-w-5xl mx-auto space-y-6">
-        <div className="pb-6 border-b border-slate-800">
+        <div className="pb-6 border-b border-zinc-800">
           <h1 className="text-3xl font-bold">Galería de Studio</h1>
-          <p className="text-slate-400 mt-2">
+          <p className="text-zinc-400 mt-2">
             Apps generadas por la comunidad con ByeBut Studio. Descargá cualquier proyecto como ZIP.
           </p>
         </div>
 
         {loading && (
-          <div className="flex items-center gap-2 text-slate-400">
+          <div className="flex items-center gap-2 text-zinc-400">
             <Loader2 size={18} className="animate-spin" /> Cargando…
           </div>
         )}
@@ -59,7 +59,7 @@ export default function StudioGalleryPage() {
         )}
 
         {!loading && !error && apps.length === 0 && (
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-400">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-8 text-center text-zinc-400">
             Todavía no hay apps publicadas.{' '}
             <a href="/studio" className="text-emerald-400 hover:underline">
               Generá la primera
@@ -72,27 +72,27 @@ export default function StudioGalleryPage() {
           {apps.map((app) => (
             <div
               key={app.id}
-              className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3 flex flex-col"
+              className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-3 flex flex-col"
             >
               <div className="flex items-start justify-between gap-2">
                 <h2 className="font-semibold text-sm leading-tight">{app.app_name}</h2>
                 {app.verification?.passed === true ? (
                   <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
                 ) : app.verification?.passed === false ? (
-                  <XCircle size={16} className="text-amber-400 shrink-0" />
+                  <XCircle size={16} className="text-emerald-400 shrink-0" />
                 ) : null}
               </div>
               {app.description && (
-                <p className="text-xs text-slate-400 line-clamp-2">{app.description}</p>
+                <p className="text-xs text-zinc-400 line-clamp-2">{app.description}</p>
               )}
               <div className="flex flex-wrap gap-1.5 text-[11px]">
                 {app.domain && (
-                  <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">
+                  <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
                     {app.domain}
                   </span>
                 )}
                 {app.file_count != null && (
-                  <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">
+                  <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
                     {app.file_count} archivos
                   </span>
                 )}

@@ -91,7 +91,7 @@ export default function InvoiceGenerator({ userId }: InvoiceGeneratorProps) {
     return (
       <div className="flex items-center justify-center py-8">
         <Loader2 className="w-6 h-6 text-gray-400 animate-spin" />
-        <span className="ml-2 text-gray-600">Cargando facturas...</span>
+        <span className="ml-2 text-zinc-400">Cargando facturas...</span>
       </div>
     );
   }
@@ -111,7 +111,7 @@ export default function InvoiceGenerator({ userId }: InvoiceGeneratorProps) {
     return (
       <div className="text-center py-8">
         <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-        <p className="text-gray-600">No hay facturas disponibles</p>
+        <p className="text-zinc-400">No hay facturas disponibles</p>
       </div>
     );
   }
@@ -121,14 +121,14 @@ export default function InvoiceGenerator({ userId }: InvoiceGeneratorProps) {
       {invoices.map((invoice) => (
         <div
           key={invoice.id}
-          className="bg-white border border-gray-200 rounded-lg p-4 flex items-center justify-between"
+          className="bg-zinc-900 border border-zinc-800 rounded-lg p-4 flex items-center justify-between"
         >
           <div className="flex-1">
             <div className="flex items-center gap-3 mb-2">
-              <FileText className="w-5 h-5 text-gray-600" />
+              <FileText className="w-5 h-5 text-zinc-400" />
               <div>
-                <p className="font-medium text-gray-900">Factura #{invoice.payment_id.slice(-8)}</p>
-                <p className="text-sm text-gray-500">
+                <p className="font-medium text-zinc-100">Factura #{invoice.payment_id.slice(-8)}</p>
+                <p className="text-sm text-zinc-400">
                   {invoice.generated_at
                     ? new Date(invoice.generated_at).toLocaleDateString('es-ES')
                     : 'Pendiente'}
@@ -136,11 +136,11 @@ export default function InvoiceGenerator({ userId }: InvoiceGeneratorProps) {
               </div>
             </div>
             <div className="flex items-center gap-4 text-sm">
-              <span className="text-gray-600">
+              <span className="text-zinc-400">
                 {invoice.currency === 'USD' ? '$' : 'U$'}
                 {invoice.amount.toFixed(2)}
               </span>
-              <span className="text-gray-500">{invoice.metadata.payment_method}</span>
+              <span className="text-zinc-400">{invoice.metadata.payment_method}</span>
               <span
                 className={`px-2 py-1 rounded-full text-xs ${
                   invoice.status === 'generated'

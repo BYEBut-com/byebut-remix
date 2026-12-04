@@ -182,7 +182,7 @@ export function ForecastPanel({
 
   return (
     <div
-      className={`rounded-2xl border border-zinc-800 bg-zinc-900/80 p-6 text-zinc-100 shadow-xl backdrop-blur-md ${className}`}
+      className={`rounded-2xl border border-zinc-800 bg-zinc-900/80 p-6 text-zinc-100 ${className}`}
     >
       <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
         <div className="flex items-center gap-3">

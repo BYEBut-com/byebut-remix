@@ -34,7 +34,7 @@ interface VirtualListProps<T> {
 export function VirtualList<T>({ items, renderItem, height, className = '' }: VirtualListProps<T>) {
   if (items.length === 0) {
     return (
-      <div className={`flex items-center justify-center h-full text-gray-500 ${className}`}>
+      <div className={`flex items-center justify-center h-full text-zinc-400 ${className}`}>
         No hay elementos para mostrar
       </div>
     );

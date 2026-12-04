@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 
-const meta: Meta<typeof button> = {
+const meta: Meta<typeof Button> = {
   title: 'Components/button',
-  component: button,
+  component: Button,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
@@ -11,7 +11,7 @@ const meta: Meta<typeof button> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof button>;
+type Story = StoryObj<typeof Button>;
 
 export const Default: Story = {
   args: {},

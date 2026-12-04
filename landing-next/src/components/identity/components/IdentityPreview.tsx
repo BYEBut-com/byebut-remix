@@ -79,7 +79,7 @@ export const IdentityPreview: React.FC = () => {
           <div className="flex-1 space-y-8 text-center lg:text-left">
             <h2 className="text-4xl md:text-5xl font-bold tracking-tighter text-white">
               Visualiza tu{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-purple-400">
+              <span className="text-emerald-400">
                 Identidad Digital
               </span>
             </h2>
@@ -88,7 +88,7 @@ export const IdentityPreview: React.FC = () => {
               genera a partir de tu entropía personal y algoritmos W3C DID Core.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-4 max-w-md mx-auto lg:mx-0 bg-zinc-900/50 p-2 rounded-xl border border-zinc-800/50 backdrop-blur-sm">
+            <div className="flex flex-col sm:flex-row gap-4 max-w-md mx-auto lg:mx-0 bg-zinc-900/50 p-2 rounded-xl border border-zinc-800/50">
               <div className="relative flex-1">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 font-mono">
                   @
@@ -133,7 +133,7 @@ export const IdentityPreview: React.FC = () => {
           <div className="flex-1 perspective-1000 relative flex justify-center w-full min-h-[400px] items-center">
             {/* Background Glow */}
             <div
-              className={`absolute inset-0 bg-gradient-to-tr ${getGradient(handle || 'soberano')} opacity-20 blur-[100px] rounded-full transition-colors duration-700`}
+              className={`absolute inset-0 bg-zinc-900 ${getGradient(handle || 'soberano')} opacity-20 blur-[100px] rounded-full transition-colors duration-700`}
             ></div>
 
             <div
@@ -147,15 +147,15 @@ export const IdentityPreview: React.FC = () => {
               }}
               className={`
                 relative w-full max-w-[380px] aspect-[1.586/1] rounded-2xl 
-                bg-gradient-to-br ${getGradient(handle || 'soberano')} 
-                border border-white/10 shadow-2xl backdrop-blur-xl
+                bg-zinc-900 ${getGradient(handle || 'soberano')} 
+                border border-white/10
                 flex flex-col p-6 justify-between overflow-hidden
                 group select-none
               `}
             >
               {/* Glossy Sheen Overlay */}
               <div
-                className="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/10 to-white/0 pointer-events-none z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                className="absolute inset-0 bg-zinc-900 from-white/0 via-white/10 to-white/0 pointer-events-none z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                 style={{
                   background: `linear-gradient(${115 + rotation.y * 2}deg, transparent 30%, rgba(255,255,255,0.1) 45%, rgba(255,255,255,0.0) 50%)`,
                 }}
@@ -185,7 +185,7 @@ export const IdentityPreview: React.FC = () => {
 
               {/* Card Chip & Strip */}
               <div className="relative z-20 flex items-center justify-between mt-4">
-                <div className="w-12 h-9 rounded bg-gradient-to-br from-yellow-200 to-yellow-600 opacity-80 border border-yellow-400/50 flex items-center justify-center overflow-hidden">
+                <div className="w-12 h-9 rounded bg-zinc-900 from-yellow-200 to-yellow-600 opacity-80 border border-yellow-400/50 flex items-center justify-center overflow-hidden">
                   <div className="w-[120%] h-[1px] bg-black/20 absolute top-1/3"></div>
                   <div className="w-[120%] h-[1px] bg-black/20 absolute bottom-1/3"></div>
                   <div className="h-[120%] w-[1px] bg-black/20 absolute left-1/3"></div>

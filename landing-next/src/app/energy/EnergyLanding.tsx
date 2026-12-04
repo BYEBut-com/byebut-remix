@@ -175,20 +175,20 @@ const FAQS = [
 
 export default function EnergyLanding() {
   return (
-    <main className="min-h-screen bg-[#0B0F19] text-white">
+    <main className="min-h-screen bg-[#09090b] text-white">
       <Header />
 
       {/* Hero */}
       <section className="relative overflow-hidden py-24 sm:py-32">
-        <div className="absolute inset-0 opacity-30 bg-gradient-to-br from-emerald-900 via-teal-900 to-slate-900" />
+        <div className="absolute inset-0 opacity-30 bg-zinc-900 from-emerald-900 via-teal-900 to-zinc-900" />
         <div className="relative z-10 max-w-5xl mx-auto px-6 text-center">
           <Badge className="mb-6 bg-emerald-500/10 text-emerald-300 border-emerald-500/30">
             BEDS-2026 · ByeBut Energy Device Standard
           </Badge>
-          <h1 className="text-4xl sm:text-6xl font-black tracking-tight leading-[1.05]">
+          <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.05]">
             El eco-mode te dice que ahorraste.
             <br />
-            <span className="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
+            <span className="text-emerald-400">
               BEDS te demuestra cuánto.
             </span>
           </h1>
@@ -224,13 +224,13 @@ export default function EnergyLanding() {
       </section>
 
       {/* Problema */}
-      <section className="relative py-20 bg-[#0A0F1E]">
+      <section className="relative py-20 bg-[#09090b]">
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-14">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-amber-300 bg-amber-500/10 border border-amber-500/20 mb-4">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-amber-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
               El problema
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.1]">
+            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.1]">
               Nadie mide el dispositivo. Todos miden la factura.
             </h2>
             <p className="mt-4 text-white/70 text-lg font-light">
@@ -241,9 +241,9 @@ export default function EnergyLanding() {
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {PROBLEMS.map((p) => (
-              <Card key={p.title} className="bg-white/5 border-white/10 backdrop-blur">
+              <Card key={p.title} className="bg-white/5 border-white/10">
                 <CardHeader>
-                  <p.icon className="w-8 h-8 text-amber-400 mb-3" />
+                  <p.icon className="w-8 h-8 text-emerald-400 mb-3" />
                   <CardTitle className="text-lg">{p.title}</CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -264,7 +264,7 @@ export default function EnergyLanding() {
             <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
               El estándar
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.1]">
+            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.1]">
               BEDS-2026: cuatro verbos, un protocolo abierto
             </h2>
             <p className="mt-4 text-white/70 text-lg font-light">
@@ -277,9 +277,9 @@ export default function EnergyLanding() {
             {VERBS.map((v) => (
               <div
                 key={v.n}
-                className="rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur"
+                className="rounded-xl border border-white/10 bg-white/5 p-6"
               >
-                <span className="text-3xl font-black text-emerald-400/60">{v.n}</span>
+                <span className="text-3xl font-bold text-emerald-400/60">{v.n}</span>
                 <h3 className="text-xl font-bold mt-2 mb-3">{v.title}</h3>
                 <p className="text-white/65 text-sm leading-relaxed font-light">{v.desc}</p>
               </div>
@@ -301,13 +301,13 @@ export default function EnergyLanding() {
       </section>
 
       {/* Verticales */}
-      <section className="relative py-20 bg-[#0A0F1E]">
+      <section className="relative py-20 bg-[#09090b]">
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-14">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 mb-4">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
               Dominios
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.1]">
+            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.1]">
               El mismo protocolo, cualquier dispositivo
             </h2>
             <p className="mt-4 text-white/70 text-lg font-light">
@@ -317,9 +317,9 @@ export default function EnergyLanding() {
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {VERTICALS.map((v) => (
-              <Card key={v.title} className="bg-white/5 border-white/10 backdrop-blur">
+              <Card key={v.title} className="bg-white/5 border-white/10">
                 <CardHeader>
-                  <v.icon className="w-8 h-8 text-cyan-400 mb-3" />
+                  <v.icon className="w-8 h-8 text-emerald-400 mb-3" />
                   <CardTitle className="text-lg">{v.title}</CardTitle>
                   <CardDescription className="text-white/50 text-xs">{v.desc}</CardDescription>
                 </CardHeader>
@@ -341,7 +341,7 @@ export default function EnergyLanding() {
             <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
               Números honestos
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.1]">
+            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.1]">
               Las cifras del modelo, con los supuestos a la vista
             </h2>
           </div>
@@ -349,9 +349,9 @@ export default function EnergyLanding() {
             {NUMBERS.map((n) => (
               <div
                 key={n.label}
-                className="rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur"
+                className="rounded-xl border border-white/10 bg-white/5 p-6"
               >
-                <p className="text-4xl sm:text-5xl font-black text-emerald-400">{n.value}</p>
+                <p className="text-4xl sm:text-5xl font-bold text-emerald-400">{n.value}</p>
                 <p className="mt-3 text-sm font-semibold text-white/85">{n.label}</p>
                 <p className="mt-2 text-xs text-white/50 leading-relaxed font-light">{n.note}</p>
               </div>
@@ -365,9 +365,9 @@ export default function EnergyLanding() {
             ].map((s) => (
               <div
                 key={s.k}
-                className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-center"
+                className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-center"
               >
-                <p className="text-2xl font-black text-amber-300">{s.k}</p>
+                <p className="text-2xl font-bold text-amber-300">{s.k}</p>
                 <p className="mt-1 text-xs text-white/60 leading-relaxed">{s.v}</p>
               </div>
             ))}
@@ -382,16 +382,16 @@ export default function EnergyLanding() {
       </section>
 
       {/* Cómo funciona */}
-      <section className="relative py-20 bg-[#0A0F1E]">
+      <section className="relative py-20 bg-[#09090b]">
         <div className="max-w-6xl mx-auto px-6">
-          <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-center mb-14">
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-center mb-14">
             Cómo funciona para tu empresa
           </h2>
           <div className="grid md:grid-cols-3 gap-8">
             {STEPS.map((s) => (
               <div key={s.n} className="text-center">
                 <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto mb-5">
-                  <span className="text-2xl font-black text-emerald-400">{s.n}</span>
+                  <span className="text-2xl font-bold text-emerald-400">{s.n}</span>
                 </div>
                 <h3 className="text-xl font-bold mb-3">{s.title}</h3>
                 <p className="text-white/65 font-light leading-relaxed">{s.desc}</p>
@@ -414,7 +414,7 @@ export default function EnergyLanding() {
       {/* Partners */}
       <section className="relative py-20">
         <div className="max-w-4xl mx-auto px-6">
-          <Card className="bg-gradient-to-br from-emerald-500/10 to-cyan-500/5 border-emerald-500/20">
+          <Card className="bg-zinc-900 from-emerald-500/10 to-emerald-500/5 border-emerald-500/20">
             <CardHeader>
               <Badge className="mb-3 bg-emerald-500/10 text-emerald-300 border-emerald-500/30 w-fit">
                 Para partners
@@ -455,9 +455,9 @@ export default function EnergyLanding() {
       </section>
 
       {/* FAQ */}
-      <section className="py-20 bg-[#0A0F1E]">
+      <section className="py-20 bg-[#09090b]">
         <div className="max-w-3xl mx-auto px-6">
-          <h2 className="text-3xl font-black tracking-tight text-center mb-12">
+          <h2 className="text-3xl font-bold tracking-tight text-center mb-12">
             Preguntas frecuentes
           </h2>
           <div className="space-y-6">
@@ -475,7 +475,7 @@ export default function EnergyLanding() {
       <section className="py-20 text-center">
         <div className="max-w-3xl mx-auto px-6">
           <Leaf className="w-12 h-12 text-emerald-400 mx-auto mb-6" />
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tight">
+          <h2 className="text-3xl sm:text-5xl font-bold tracking-tight">
             Medí el ahorro antes de prometerlo.
           </h2>
           <p className="mt-4 text-white/70 font-light">

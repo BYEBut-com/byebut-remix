@@ -97,20 +97,20 @@ const FAQS = [
 
 export default function CarbonLanding() {
   return (
-    <div className="min-h-screen bg-[#050811] text-white">
+    <div className="min-h-screen bg-[#09090b] text-white">
       <HeaderSegmentedTheme />
 
       {/* Hero */}
       <section className={`relative overflow-hidden ${SPACING.section}`}>
-        <div className={`absolute inset-0 opacity-30 bg-gradient-to-br ${GRADIENTS.esg.hero}`} />
+        <div className={`absolute inset-0 opacity-30 bg-zinc-900 ${GRADIENTS.esg.hero}`} />
         <div className="relative z-10 max-w-5xl mx-auto px-6 text-center">
           <Badge className="mb-6 bg-emerald-500/10 text-emerald-300 border-emerald-500/30">
             Carbon API · B2B
           </Badge>
-          <h1 className="text-4xl sm:text-6xl font-black tracking-tight leading-[1.05]">
+          <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.05]">
             Tu huella de carbono,
             <br />
-            <span className="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
+            <span className="text-emerald-400">
               por API y con evidencia
             </span>
           </h1>
@@ -140,14 +140,14 @@ export default function CarbonLanding() {
         </div>
       </section>
 
-      {/* Features */}
-      <section className={`relative py-20 bg-[#0A0F1E] ${SPACING.section}`}>
+      {/* Funciones */}
+      <section className={`relative py-20 bg-[#09090b] ${SPACING.section}`}>
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-14">
             <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
               Plataforma de medición
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black tracking-tight uppercase leading-[1.1]">
+            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight uppercase leading-[1.1]">
               MRV real, no offsets de mentira
             </h2>
             <p className="mt-4 text-white/70 text-lg font-light">
@@ -157,7 +157,7 @@ export default function CarbonLanding() {
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {FEATURES.map((f) => (
-              <Card key={f.title} className="bg-white/5 border-white/10 backdrop-blur">
+              <Card key={f.title} className="bg-white/5 border-white/10">
                 <CardHeader>
                   <f.icon className="w-8 h-8 text-emerald-400 mb-3" />
                   <CardTitle className="text-lg">{f.title}</CardTitle>
@@ -176,14 +176,14 @@ export default function CarbonLanding() {
       {/* How it works */}
       <section className={`py-20 ${SPACING.section}`}>
         <div className="max-w-6xl mx-auto px-6">
-          <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-center mb-14">
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-center mb-14">
             De la actividad al reporte en 3 pasos
           </h2>
           <div className="grid md:grid-cols-3 gap-8">
             {STEPS.map((s) => (
               <div key={s.n} className="text-center">
                 <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto mb-5">
-                  <span className="text-2xl font-black text-emerald-400">{s.n}</span>
+                  <span className="text-2xl font-bold text-emerald-400">{s.n}</span>
                 </div>
                 <h3 className="text-xl font-bold mb-3">{s.title}</h3>
                 <p className="text-white/65 font-light leading-relaxed">{s.desc}</p>
@@ -194,10 +194,10 @@ export default function CarbonLanding() {
       </section>
 
       {/* API example */}
-      <section className="py-20 bg-[#0A0F1E]">
+      <section className="py-20 bg-[#09090b]">
         <div className="max-w-4xl mx-auto px-6">
           <div className="text-center mb-10">
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
               Una llamada. Todo el reporte.
             </h2>
             <p className="mt-4 text-white/70 font-light">
@@ -224,10 +224,10 @@ export default function CarbonLanding() {
         </div>
       </section>
 
-      {/* Pricing */}
+      {/* Planes */}
       <section className="py-20">
         <div className="max-w-3xl mx-auto px-6">
-          <Card className="bg-gradient-to-br from-emerald-500/10 to-cyan-500/5 border-emerald-500/20">
+          <Card className="bg-zinc-900 from-emerald-500/10 to-emerald-500/5 border-emerald-500/20">
             <CardHeader className="text-center">
               <Badge className="mx-auto mb-3 bg-emerald-500/10 text-emerald-300 border-emerald-500/30 w-fit">
                 Carbon API
@@ -274,9 +274,9 @@ export default function CarbonLanding() {
       </section>
 
       {/* FAQ */}
-      <section className="py-20 bg-[#0A0F1E]">
+      <section className="py-20 bg-[#09090b]">
         <div className="max-w-3xl mx-auto px-6">
-          <h2 className="text-3xl font-black tracking-tight text-center mb-12">
+          <h2 className="text-3xl font-bold tracking-tight text-center mb-12">
             Preguntas frecuentes
           </h2>
           <div className="space-y-6">
@@ -294,7 +294,7 @@ export default function CarbonLanding() {
       <section className={`py-20 text-center ${SPACING.section}`}>
         <div className="max-w-3xl mx-auto px-6">
           <Leaf className="w-12 h-12 text-emerald-400 mx-auto mb-6" />
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tight">
+          <h2 className="text-3xl sm:text-5xl font-bold tracking-tight">
             Reportá tu huella con evidencia.
           </h2>
           <p className="mt-4 text-white/70 font-light">

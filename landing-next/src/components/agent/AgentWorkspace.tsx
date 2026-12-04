@@ -163,7 +163,7 @@ function FileIcon({ node }: { node: TreeNode }) {
     return <FileJson2 size={14} strokeWidth={1.7} className="text-yellow-300" />;
   if (node.tone === 'markdown')
     return <FileText size={14} strokeWidth={1.7} className="text-violet-300" />;
-  return <FileText size={14} strokeWidth={1.7} className="text-slate-500" />;
+  return <FileText size={14} strokeWidth={1.7} className="text-zinc-500" />;
 }
 
 function TreeItem({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
@@ -175,7 +175,7 @@ function TreeItem({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
       <button
         type="button"
         onClick={() => expandable && setOpen((value) => !value)}
-        className="group flex w-full items-center gap-1.5 px-2 py-1 text-left text-[11px] text-slate-400 transition hover:bg-white/[0.05] hover:text-slate-100"
+        className="group flex w-full items-center gap-1.5 px-2 py-1 text-left text-[11px] text-zinc-400 transition hover:bg-white/[0.05] hover:text-zinc-100"
         style={{ paddingLeft: 8 + depth * 14 }}
       >
         {expandable ? (
@@ -265,22 +265,22 @@ export function AgentWorkspace() {
   };
 
   return (
-    <main className="agent-workspace h-[calc(100vh-32px)] min-h-[680px] overflow-hidden rounded-[18px] border border-white/[0.09] bg-[#0b0f14] text-slate-100 shadow-2xl shadow-black/40">
+    <main className="agent-workspace h-[calc(100vh-32px)] min-h-[680px] overflow-hidden rounded-[18px] border border-white/[0.09] bg-[#0b0f14] text-zinc-100 shadow-black/40">
       <div className="flex h-10 items-center justify-between border-b border-white/[0.08] bg-[#10151c] px-3">
-        <div className="flex items-center gap-2 text-[11px] font-medium text-slate-300">
+        <div className="flex items-center gap-2 text-[11px] font-medium text-zinc-300">
           <div className="grid h-6 w-6 place-items-center rounded-md bg-emerald-400/10 text-emerald-300">
             <Radio size={14} />
           </div>
           <span>BYEBUT / AGENT WORKSPACE</span>
-          <span className="text-slate-600">·</span>
-          <span className="font-mono text-[10px] text-slate-500">main</span>
+          <span className="text-zinc-600">·</span>
+          <span className="font-mono text-[10px] text-zinc-500">main</span>
         </div>
-        <div className="flex items-center gap-1 text-slate-500">
+        <div className="flex items-center gap-1 text-zinc-500">
           <button
             type="button"
             disabled
             title="Próximamente"
-            className="grid h-7 w-7 place-items-center rounded-md text-slate-600 cursor-not-allowed"
+            className="grid h-7 w-7 place-items-center rounded-md text-zinc-600 cursor-not-allowed"
           >
             <Activity size={14} />
           </button>
@@ -288,7 +288,7 @@ export function AgentWorkspace() {
             type="button"
             disabled
             title="Próximamente"
-            className="grid h-7 w-7 place-items-center rounded-md text-slate-600 cursor-not-allowed"
+            className="grid h-7 w-7 place-items-center rounded-md text-zinc-600 cursor-not-allowed"
           >
             <Settings2 size={14} />
           </button>
@@ -309,13 +309,13 @@ export function AgentWorkspace() {
           className="flex shrink-0 flex-col border-r border-white/[0.08] bg-[#0d1219]"
         >
           <div className="flex h-11 items-center justify-between border-b border-white/[0.06] px-3">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
               Control plane
             </div>
             <button
               type="button"
               title="Buscar en el repositorio"
-              className="text-slate-600 hover:text-slate-200"
+              className="text-zinc-600 hover:text-zinc-200"
             >
               <Search size={14} />
             </button>
@@ -330,7 +330,7 @@ export function AgentWorkspace() {
                   type="button"
                   onClick={() => setControlView(item.id)}
                   title={item.label}
-                  className={`grid h-8 place-items-center rounded-md transition ${active ? 'bg-emerald-400/10 text-emerald-300' : 'text-slate-600 hover:bg-white/[0.05] hover:text-slate-200'}`}
+                  className={`grid h-8 place-items-center rounded-md transition ${active ? 'bg-emerald-400/10 text-emerald-300' : 'text-zinc-600 hover:bg-white/[0.05] hover:text-zinc-200'}`}
                 >
                   <Icon size={14} />
                 </button>
@@ -340,10 +340,10 @@ export function AgentWorkspace() {
           {controlView === 'explorer' ? (
             <>
               <div className="border-b border-white/[0.06] px-3 py-3">
-                <div className="flex items-center gap-2 text-[11px] text-slate-200">
+                <div className="flex items-center gap-2 text-[11px] text-zinc-200">
                   <FolderOpen size={14} className="text-amber-300/80" /> ByeBut Remix
                 </div>
-                <div className="mt-1 flex items-center gap-2 pl-5 text-[10px] text-slate-600">
+                <div className="mt-1 flex items-center gap-2 pl-5 text-[10px] text-zinc-600">
                   <GitBranch size={11} /> main · workspace local
                 </div>
               </div>
@@ -355,7 +355,7 @@ export function AgentWorkspace() {
             </>
           ) : (
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
-              <div className="mb-3 text-[11px] font-medium text-slate-200">
+              <div className="mb-3 text-[11px] font-medium text-zinc-200">
                 {controlItems.find((item) => item.id === controlView)?.label}
               </div>
               <div className="space-y-1.5">
@@ -366,17 +366,17 @@ export function AgentWorkspace() {
                         className="rounded-md border border-white/[0.06] bg-white/[0.025] p-2.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-[11px] text-slate-200">{market.id}</span>
+                          <span className="truncate text-[11px] text-zinc-200">{market.id}</span>
                           <span className="text-[9px] uppercase tracking-[0.12em] text-emerald-300/70">
                             {market.stage}
                           </span>
                         </div>
-                        <div className="mt-1 text-[9px] text-slate-600">{market.family}</div>
+                        <div className="mt-1 text-[9px] text-zinc-600">{market.family}</div>
                         <div className="mt-2 flex flex-wrap gap-1">
                           {market.capabilities.slice(0, 3).map((capability) => (
                             <span
                               key={capability}
-                              className="rounded bg-white/[0.05] px-1.5 py-0.5 text-[9px] text-slate-500"
+                              className="rounded bg-white/[0.05] px-1.5 py-0.5 text-[9px] text-zinc-500"
                             >
                               {capability}
                             </span>
@@ -395,10 +395,10 @@ export function AgentWorkspace() {
                         className="rounded-md border border-white/[0.06] bg-white/[0.025] p-2.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-[11px] text-slate-200">{name}</span>
+                          <span className="truncate text-[11px] text-zinc-200">{name}</span>
                           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
                         </div>
-                        <div className="mt-1 truncate font-mono text-[9px] text-slate-600">
+                        <div className="mt-1 truncate font-mono text-[9px] text-zinc-600">
                           {source}
                         </div>
                         <div className="mt-2 text-[9px] uppercase tracking-[0.12em] text-emerald-300/70">
@@ -413,7 +413,7 @@ export function AgentWorkspace() {
             <div className="flex items-center gap-2 text-[10px] text-emerald-300">
               <ShieldCheck size={13} /> Policy gate activo
             </div>
-            <div className="mt-1 pl-5 text-[10px] text-slate-600">
+            <div className="mt-1 pl-5 text-[10px] text-zinc-600">
               lectura · evidencia · aprobación
             </div>
           </div>
@@ -427,11 +427,11 @@ export function AgentWorkspace() {
 
         <section className="flex min-w-0 flex-1 flex-col bg-[#0b0f14]">
           <div className="flex h-10 shrink-0 items-center justify-between border-b border-white/[0.07] px-4">
-            <div className="flex items-center gap-2 text-[11px] text-slate-400">
+            <div className="flex items-center gap-2 text-[11px] text-zinc-400">
               <FileCode2 size={14} className="text-orange-300" /> Agent Console{' '}
-              <span className="text-slate-700">/</span> chat
+              <span className="text-zinc-700">/</span> chat
             </div>
-            <div className="flex items-center gap-2 text-[10px] text-slate-600">
+            <div className="flex items-center gap-2 text-[10px] text-zinc-600">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Rust sidecar · 8080
             </div>
           </div>
@@ -450,34 +450,34 @@ export function AgentWorkspace() {
                 title="Redimensionar terminal"
               />
               <div className="flex h-9 items-center justify-between border-b border-white/[0.06] px-3">
-                <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-slate-500">
+                <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-zinc-500">
                   <TerminalSquare size={13} /> Terminal
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] text-slate-600">
+                  <span className="font-mono text-[10px] text-zinc-600">
                     PowerShell · workspace root
                   </span>
                   <button
                     type="button"
                     onClick={() => setTerminalOpen(false)}
                     title="Ocultar terminal"
-                    className="text-slate-600 hover:text-slate-200"
+                    className="text-zinc-600 hover:text-zinc-200"
                   >
                     <ChevronDown size={14} />
                   </button>
                 </div>
               </div>
-              <div className="flex-1 overflow-auto p-3 font-mono text-[11px] leading-5 text-slate-500">
+              <div className="flex-1 overflow-auto p-3 font-mono text-[11px] leading-5 text-zinc-500">
                 <div>
                   <span className="text-emerald-400">PS&gt;</span> C:\Users\byebu\Desktop\ByeBut
                   Remix
                 </div>
-                <div className="text-slate-600">
+                <div className="text-zinc-600">
                   workspace ready · command execution available through authenticated agent gateway
                 </div>
                 <div>
                   <span className="text-emerald-400">PS&gt;</span>{' '}
-                  <span className="text-slate-300">_</span>
+                  <span className="text-zinc-300">_</span>
                 </div>
               </div>
             </div>
@@ -486,7 +486,7 @@ export function AgentWorkspace() {
             <button
               type="button"
               onClick={() => setTerminalOpen(true)}
-              className="flex h-8 shrink-0 items-center gap-2 border-t border-white/[0.08] px-3 text-[10px] text-slate-500 hover:text-slate-200"
+              className="flex h-8 shrink-0 items-center gap-2 border-t border-white/[0.08] px-3 text-[10px] text-zinc-500 hover:text-zinc-200"
             >
               <Play size={12} /> Mostrar terminal
             </button>

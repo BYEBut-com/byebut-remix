@@ -19,7 +19,7 @@ export function DecisionHistory({ agentMetrics, loading }: DecisionHistoryProps)
 
   if (loading) {
     return (
-      <div className="p-6 bg-white rounded-lg shadow">
+      <div className="p-6 bg-zinc-900 rounded-lg shadow">
         <div className="animate-pulse">
           <div className="h-4 bg-gray-200 rounded w-1/4 mb-4"></div>
           <div className="h-32 bg-gray-200 rounded"></div>
@@ -36,11 +36,11 @@ export function DecisionHistory({ agentMetrics, loading }: DecisionHistoryProps)
   });
 
   return (
-    <div className="p-6 bg-white rounded-lg shadow">
+    <div className="p-6 bg-zinc-900 rounded-lg shadow">
       <div className="flex justify-between items-center mb-4">
         <div>
           <h3 className="text-lg font-semibold">Métricas observadas por agente</h3>
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-1 text-xs text-zinc-400">
             Bus de eventos del sidecar · acumuladas entre repositorios · actualización cada 30 s
           </p>
         </div>
@@ -58,16 +58,16 @@ export function DecisionHistory({ agentMetrics, loading }: DecisionHistoryProps)
 
       <div className="space-y-2">
         {filteredMetrics.length === 0 ? (
-          <p className="text-gray-500 text-sm">Ningún agente coincide con este filtro</p>
+          <p className="text-zinc-400 text-sm">Ningún agente coincide con este filtro</p>
         ) : (
           filteredMetrics.map((metric) => (
             <div
               key={metric.agent_id}
-              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+              className="flex items-center justify-between p-3 bg-zinc-950 rounded-lg"
             >
               <div>
                 <p className="font-medium text-sm">{metric.agent_id}</p>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-zinc-400">
                   {metric.total_tasks} ejecuciones · {metric.successful_tasks} éxitos /{' '}
                   {metric.failed_tasks} fallidas
                   {metric.undecided_tasks ? ` / ${metric.undecided_tasks} sin resultado` : ''}
@@ -85,7 +85,7 @@ export function DecisionHistory({ agentMetrics, loading }: DecisionHistoryProps)
                 <p
                   className={`text-sm font-medium ${
                     metric.success_rate === null
-                      ? 'text-gray-500'
+                      ? 'text-zinc-400'
                       : metric.success_rate >= 0.8
                         ? 'text-green-600'
                         : 'text-red-600'
@@ -97,7 +97,7 @@ export function DecisionHistory({ agentMetrics, loading }: DecisionHistoryProps)
                       : 'Sin datos'
                     : `${(metric.success_rate * 100).toFixed(1)}%`}
                 </p>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-zinc-400">
                   {metric.success_rate === null ? 'tasa no calculable' : 'tasa de éxito observada'}
                 </p>
               </div>

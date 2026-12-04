@@ -32,7 +32,7 @@ interface StatusResponse {
 
 const STATUS_STYLE: Record<string, { dot: string; label: string }> = {
   up: { dot: 'bg-emerald-400', label: 'Operativo' },
-  degraded: { dot: 'bg-amber-400', label: 'Degradado' },
+  degraded: { dot: 'bg-emerald-500', label: 'Degradado' },
   down: { dot: 'bg-red-400', label: 'Caído' },
   asleep: { dot: 'bg-sky-400', label: 'En reposo' },
 };
@@ -69,21 +69,21 @@ export default function StatusPage() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-zinc-950 text-zinc-100">
       <Header />
       <div className="max-w-4xl mx-auto px-6 py-12">
         <header className="mb-10">
           <h1 className="text-3xl font-bold tracking-tight">Estado del Sistema</h1>
-          <p className="mt-2 text-slate-400">
+          <p className="mt-2 text-zinc-400">
             Disponibilidad medida en tiempo real por UptimeSentryAgent. Cada medición va firmada
             criptográficamente —{' '}
-            <a href="#verificacion" className="text-cyan-400 hover:underline">
+            <a href="#verificacion" className="text-emerald-400 hover:underline">
               verificable abajo
             </a>
             .
           </p>
           {lastUpdate && (
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-zinc-500">
               Actualizado {lastUpdate.toLocaleTimeString('es-UY')} · auto-refresh 60s
             </p>
           )}
@@ -95,7 +95,7 @@ export default function StatusPage() {
           </div>
         )}
 
-        {!data && !error && <p className="text-slate-400">Cargando estado…</p>}
+        {!data && !error && <p className="text-zinc-400">Cargando estado…</p>}
 
         {data && (
           <>
@@ -103,12 +103,12 @@ export default function StatusPage() {
               className={`mb-8 rounded-xl border p-5 ${
                 allUp
                   ? 'border-emerald-500/30 bg-emerald-500/10'
-                  : 'border-amber-500/30 bg-amber-500/10'
+                  : 'border-emerald-500/30 bg-emerald-500/10'
               }`}
             >
               <div className="flex items-center gap-3">
                 <span
-                  className={`h-3 w-3 rounded-full ${allUp ? 'bg-emerald-400' : 'bg-amber-400'}`}
+                  className={`h-3 w-3 rounded-full ${allUp ? 'bg-emerald-400' : 'bg-emerald-500'}`}
                 />
                 <span className="font-semibold">
                   {allUp ? 'Todos los sistemas operativos' : 'Algunos sistemas degradados'}
@@ -123,7 +123,7 @@ export default function StatusPage() {
                 const w30 = windows['30d'];
                 const status = w24?.last_status || 'unknown';
                 const style = STATUS_STYLE[status] || {
-                  dot: 'bg-slate-400',
+                  dot: 'bg-zinc-400',
                   label: status,
                 };
                 return (
@@ -135,7 +135,7 @@ export default function StatusPage() {
                       <span className={`h-2.5 w-2.5 rounded-full ${style.dot}`} />
                       <div>
                         <p className="font-medium">{name}</p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-zinc-500">
                           {w24?.last_latency_ms != null && `${w24.last_latency_ms}ms · `}
                           {w24?.last_checked_at &&
                             `último check ${new Date(w24.last_checked_at).toLocaleTimeString('es-UY')}`}
@@ -143,8 +143,8 @@ export default function StatusPage() {
                       </div>
                     </div>
                     <div className="text-right text-sm">
-                      <p className="font-mono text-slate-300">{style.label}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="font-mono text-zinc-300">{style.label}</p>
+                      <p className="text-xs text-zinc-500">
                         {w24?.uptime_pct != null && `24h ${w24.uptime_pct}% · `}
                         {w7?.uptime_pct != null && `7d ${w7.uptime_pct}% · `}
                         {w30?.uptime_pct != null && `30d ${w30.uptime_pct}%`}
@@ -156,7 +156,7 @@ export default function StatusPage() {
             </div>
 
             {services.length === 0 && (
-              <p className="text-slate-400">
+              <p className="text-zinc-400">
                 Sin mediciones registradas todavía. El agente reporta cada 60 segundos.
               </p>
             )}
@@ -166,20 +166,20 @@ export default function StatusPage() {
               className="mt-12 rounded-xl border border-white/10 bg-white/[0.02] p-6"
             >
               <h2 className="text-lg font-semibold">Verificación criptográfica</h2>
-              <p className="mt-2 text-sm text-slate-400">{data.proof.note}</p>
+              <p className="mt-2 text-sm text-zinc-400">{data.proof.note}</p>
               <dl className="mt-4 space-y-2 text-sm">
                 <div className="flex gap-2">
-                  <dt className="w-36 shrink-0 text-slate-500">Algoritmo</dt>
-                  <dd className="font-mono text-xs text-slate-300">{data.proof.algorithm}</dd>
+                  <dt className="w-36 shrink-0 text-zinc-500">Algoritmo</dt>
+                  <dd className="font-mono text-xs text-zinc-300">{data.proof.algorithm}</dd>
                 </div>
                 <div className="flex gap-2">
-                  <dt className="w-36 shrink-0 text-slate-500">Chain head</dt>
-                  <dd className="font-mono text-xs break-all text-slate-300">
+                  <dt className="w-36 shrink-0 text-zinc-500">Chain head</dt>
+                  <dd className="font-mono text-xs break-all text-zinc-300">
                     {data.proof.chain_head || 'sin checkpoints firmados aún'}
                   </dd>
                 </div>
               </dl>
-              <p className="mt-4 text-xs text-slate-500">
+              <p className="mt-4 text-xs text-zinc-500">
                 Cada checkpoint incluye el hash del anterior — alterar una medición histórica rompe
                 la cadena. Los checks sin firma aparecen como <code>signed: false</code> hasta que
                 se configure la clave del agente.

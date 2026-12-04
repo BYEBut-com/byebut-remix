@@ -13,11 +13,11 @@ export const metadata = {
 
 export default function RoiPage() {
   return (
-    <main className="min-h-screen bg-[#0B0F19] text-white">
+    <main className="min-h-screen bg-[#09090b] text-white">
       <Header />
       <Suspense
         fallback={
-          <section className="max-w-5xl mx-auto px-5 py-24 text-center text-slate-400">
+          <section className="max-w-5xl mx-auto px-5 py-24 text-center text-zinc-400">
             Cargando calculadora…
           </section>
         }

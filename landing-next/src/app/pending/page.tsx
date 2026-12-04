@@ -4,7 +4,7 @@ export default function PendingPage() {
   return (
     <div className="min-h-screen bg-yellow-50 flex items-center justify-center py-12 px-4">
       <div className="max-w-2xl mx-auto text-center">
-        <div className="bg-white rounded-2xl shadow-lg p-8">
+        <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
           <div className="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-6">
             <svg className="w-10 h-10 text-yellow-600 animate-spin" fill="none" viewBox="0 0 24 24">
               <circle
@@ -23,9 +23,9 @@ export default function PendingPage() {
             </svg>
           </div>
 
-          <h1 className="text-3xl font-bold text-gray-900 mb-4">Pago Pendiente</h1>
+          <h1 className="text-3xl font-bold text-zinc-100 mb-4">Pago Pendiente</h1>
 
-          <p className="text-xl text-gray-600 mb-8">
+          <p className="text-xl text-zinc-400 mb-8">
             Tu pago está siendo procesado por Mercado Pago. Esto puede tomar unos minutos. Por favor
             espera la redirección automática o verifica tu email.
           </p>

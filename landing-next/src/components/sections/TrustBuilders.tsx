@@ -4,7 +4,7 @@
  * P1 Goal: Generar confianza sin mentir
  */
 
-import { GRADIENTS, SPACING } from '@/lib/design-constants';
+import { SPACING } from '@/lib/design-constants';
 
 interface TrustBuilderProps {
   segment?: string;
@@ -197,35 +197,38 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
   };
 
   const data = segmentData[segment] || segmentData.families;
-  const gradient = GRADIENTS[segment as keyof typeof GRADIENTS] || GRADIENTS.families;
 
   return (
-    <section className={`${SPACING.section} bg-gradient-to-r ${gradient.light}`}>
+    <section className={`${SPACING.section} bg-transparent text-zinc-100 border-t border-zinc-800/60`}>
       <div className={SPACING.container}>
         <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">{data.title}</h2>
-          <p className="text-xl text-slate-600 max-w-2xl mx-auto">{data.subtitle}</p>
+          <h2 className="font-display text-3xl md:text-4xl font-bold text-zinc-50 tracking-tight mb-4">
+            {data.title}
+          </h2>
+          <p className="text-base sm:text-lg text-zinc-400 max-w-2xl mx-auto leading-relaxed">
+            {data.subtitle}
+          </p>
         </div>
 
         {/* Trust Items Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
           {data.items.map((item: { label: string; description: string }, idx: number) => (
             <div
               key={idx}
-              className="bg-white rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow border border-gray-100"
+              className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-6 transition-colors hover:border-zinc-700"
             >
               {/* Label */}
-              <h3 className="font-semibold text-slate-900 mb-2">{item.label}</h3>
+              <h3 className="font-display font-semibold text-zinc-100 mb-2">{item.label}</h3>
 
               {/* Description */}
-              <p className="text-sm text-slate-600 leading-relaxed">{item.description}</p>
+              <p className="text-sm text-zinc-400 leading-relaxed">{item.description}</p>
             </div>
           ))}
         </div>
 
         {/* Footer Trust Message */}
-        <div className="mt-12 pt-8 border-t border-gray-200 text-center">
-          <p className="text-slate-600 mb-4">
+        <div className="mt-12 pt-8 border-t border-zinc-800/60 text-center">
+          <p className="text-sm text-zinc-400">
             Mostramos el estado de conexión y distinguimos las estimaciones de los datos
             registrados.
           </p>

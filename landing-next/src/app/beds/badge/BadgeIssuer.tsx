@@ -30,7 +30,7 @@ const STATUS_LABEL: Record<string, { label: string; className: string }> = {
   },
   mixed: {
     label: 'Mixto — parte medido, parte estimado',
-    className: 'border-amber-400/30 bg-amber-400/10 text-amber-300',
+    className: 'border-emerald-500/30 bg-emerald-500/10 text-amber-300',
   },
   estimated: {
     label: 'Estimado — sin watts medidos del agente',
@@ -90,8 +90,8 @@ export function BadgeIssuer() {
 
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-left">
-      <h3 className="text-base font-semibold text-slate-100">Emití tu badge con telemetría real</h3>
-      <p className="mt-1 text-xs leading-relaxed text-slate-500">
+      <h3 className="text-base font-semibold text-zinc-100">Emití tu badge con telemetría real</h3>
+      <p className="mt-1 text-xs leading-relaxed text-zinc-500">
         El badge se emite sobre las sesiones BEDS ya registradas por tu flota (agente TV / DOOH). Si
         no hay telemetría, el endpoint responde 422 — no emitimos badges sobre datos inventados.
       </p>
@@ -102,13 +102,13 @@ export function BadgeIssuer() {
           value={orgId}
           onChange={(e) => setOrgId(e.target.value)}
           placeholder="orgId de tu organización (UUID)"
-          className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:border-cyan-400/50 focus:outline-none"
+          className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-500/50 focus:outline-none"
         />
         <button
           type="button"
           onClick={handleIssue}
           disabled={loading || !orgId.trim()}
-          className="rounded-lg bg-cyan-400 px-5 py-2 text-sm font-semibold text-[#0B0F19] transition-colors hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-emerald-500 px-5 py-2 text-sm font-semibold text-[#09090b] transition-colors hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading ? 'Emitiendo…' : 'Emitir badge'}
         </button>
@@ -138,7 +138,7 @@ export function BadgeIssuer() {
             >
               {STATUS_LABEL[result.badge_status]?.label ?? result.badge_status}
             </span>
-            <span className="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-400">
+            <span className="rounded-full border border-white/15 px-3 py-1 text-xs text-zinc-400">
               {result.attestation.anchored
                 ? `Anclado en L1 · ${result.attestation.hash?.slice(0, 12)}…`
                 : 'Sin anclaje (servicio de anclaje no disponible)'}
@@ -147,28 +147,28 @@ export function BadgeIssuer() {
 
           <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <div>
-              <dt className="text-[11px] uppercase tracking-wider text-slate-500">Dispositivos</dt>
-              <dd className="font-semibold text-slate-200">{result.stats.devices_reporting}</dd>
+              <dt className="text-[11px] uppercase tracking-wider text-zinc-500">Dispositivos</dt>
+              <dd className="font-semibold text-zinc-200">{result.stats.devices_reporting}</dd>
             </div>
             <div>
-              <dt className="text-[11px] uppercase tracking-wider text-slate-500">Sesiones</dt>
-              <dd className="font-semibold text-slate-200">{result.stats.sessions}</dd>
+              <dt className="text-[11px] uppercase tracking-wider text-zinc-500">Sesiones</dt>
+              <dd className="font-semibold text-zinc-200">{result.stats.sessions}</dd>
             </div>
             <div>
-              <dt className="text-[11px] uppercase tracking-wider text-slate-500">kWh evitados</dt>
-              <dd className="font-semibold text-slate-200">{result.stats.kwh_avoided}</dd>
+              <dt className="text-[11px] uppercase tracking-wider text-zinc-500">kWh evitados</dt>
+              <dd className="font-semibold text-zinc-200">{result.stats.kwh_avoided}</dd>
             </div>
             <div>
-              <dt className="text-[11px] uppercase tracking-wider text-slate-500">CO₂ evitado</dt>
-              <dd className="font-semibold text-slate-200">{result.stats.co2_g_avoided} g</dd>
+              <dt className="text-[11px] uppercase tracking-wider text-zinc-500">CO₂ evitado</dt>
+              <dd className="font-semibold text-zinc-200">{result.stats.co2_g_avoided} g</dd>
             </div>
           </dl>
 
           <div>
-            <p className="text-xs font-medium text-slate-400">URL pública de verificación</p>
+            <p className="text-xs font-medium text-zinc-400">URL pública de verificación</p>
             <a
               href={result.verify_url}
-              className="mt-1 block break-all rounded-lg border border-cyan-400/25 bg-cyan-400/5 px-3 py-2 font-mono text-xs text-cyan-300 hover:bg-cyan-400/10"
+              className="mt-1 block break-all rounded-lg border border-emerald-500/25 bg-emerald-500/5 px-3 py-2 font-mono text-xs text-cyan-300 hover:bg-emerald-500/10"
             >
               {result.verify_absolute_url}
             </a>
@@ -176,15 +176,15 @@ export function BadgeIssuer() {
 
           <div>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-medium text-slate-400">Snippet HTML para tu sitio</p>
+              <p className="text-xs font-medium text-zinc-400">Snippet HTML para tu sitio</p>
               <CopyButton text={embedHtml} label="Copiar HTML" />
             </div>
-            <pre className="mt-2 max-h-40 overflow-auto rounded-lg border border-white/10 bg-black/40 p-3 text-[10px] leading-relaxed text-slate-400">
+            <pre className="mt-2 max-h-40 overflow-auto rounded-lg border border-white/10 bg-black/40 p-3 text-[10px] leading-relaxed text-zinc-400">
               {embedHtml}
             </pre>
           </div>
 
-          <p className="text-[11px] leading-relaxed text-slate-600">
+          <p className="text-[11px] leading-relaxed text-zinc-600">
             Auto-atestación del piloto BEDS-2026 (beta): prueba integridad e inmutabilidad del
             snapshot anclado en la L1 de ByeBut. No es certificación formal ni auditoría acreditada.
           </p>

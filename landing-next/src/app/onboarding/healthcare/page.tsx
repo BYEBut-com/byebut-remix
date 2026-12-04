@@ -63,7 +63,7 @@ export default function HealthcareOnboardingWizard() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-pink-50 to-red-100 py-12 px-4">
+    <div className="min-h-screen bg-zinc-900 from-pink-50 to-red-100 py-12 px-4">
       <div className="max-w-4xl mx-auto">
         <div className="mb-8">
           <div className="flex items-center justify-between">
@@ -73,7 +73,7 @@ export default function HealthcareOnboardingWizard() {
                   className={`w-10 h-10 rounded-full flex items-center justify-center ${
                     index <= currentStepIndex
                       ? 'bg-pink-600 text-white'
-                      : 'bg-gray-200 text-gray-600'
+                      : 'bg-gray-200 text-zinc-400'
                   }`}
                 >
                   {index < currentStepIndex ? (
@@ -92,7 +92,7 @@ export default function HealthcareOnboardingWizard() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-lg p-8">
+        <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
           {currentStep === 'welcome' && (
             <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />
           )}
@@ -140,10 +140,10 @@ export default function HealthcareOnboardingWizard() {
 function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNext: () => void }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">
         Mejora el Wellbeing de Pacientes y Staff Médico
       </h1>
-      <p className="text-lg text-gray-600 mb-8">
+      <p className="text-lg text-zinc-400 mb-8">
         Configura ByeBut Healthcare para mejorar atención al paciente y reducir burnout de staff.
       </p>
 
@@ -165,10 +165,10 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
             <button
               key={option.value}
               onClick={() => setData({ ...data, priority: option.value })}
-              className={`p-4 rounded-lg border-2 text-left transition-colors ${data.priority === option.value ? 'border-pink-600 bg-pink-50' : 'border-gray-200 hover:border-gray-300'}`}
+              className={`p-4 rounded-lg border-2 text-left transition-colors ${data.priority === option.value ? 'border-pink-600 bg-pink-50' : 'border-zinc-800 hover:border-zinc-700'}`}
             >
-              <div className="font-semibold text-gray-900">{option.label}</div>
-              <div className="text-sm text-gray-600">{option.desc}</div>
+              <div className="font-semibold text-zinc-100">{option.label}</div>
+              <div className="text-sm text-zinc-400">{option.desc}</div>
             </button>
           ))}
         </div>
@@ -197,8 +197,8 @@ function HospitalStep({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura tu Hospital</h1>
-      <p className="text-lg text-gray-600 mb-8">Ingresa los datos básicos de tu hospital.</p>
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Configura tu Hospital</h1>
+      <p className="text-lg text-zinc-400 mb-8">Ingresa los datos básicos de tu hospital.</p>
 
       <div className="space-y-6">
         <div>
@@ -215,7 +215,7 @@ function HospitalStep({
             onChange={(e) =>
               setData({ ...data, hospital: { ...data.hospital, name: e.target.value } })
             }
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-pink-500"
           />
         </div>
         <div>
@@ -232,7 +232,7 @@ function HospitalStep({
             onChange={(e) =>
               setData({ ...data, hospital: { ...data.hospital, beds: parseInt(e.target.value) } })
             }
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-pink-500"
           />
         </div>
         <div>
@@ -249,7 +249,7 @@ function HospitalStep({
             onChange={(e) =>
               setData({ ...data, hospital: { ...data.hospital, staff: parseInt(e.target.value) } })
             }
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-pink-500"
           />
         </div>
       </div>
@@ -285,8 +285,8 @@ function PatientEnvironmentStep({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Patient Environment</h1>
-      <p className="text-lg text-gray-600 mb-8">
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Setup Patient Environment</h1>
+      <p className="text-lg text-zinc-400 mb-8">
         Configura control de dispositivos en habitaciones.
       </p>
 
@@ -298,9 +298,9 @@ function PatientEnvironmentStep({
         ].map((feature) => (
           <div
             key={feature.key}
-            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+            className="flex items-center justify-between p-4 bg-zinc-950 rounded-lg"
           >
-            <div className="font-semibold text-gray-900">{feature.label}</div>
+            <div className="font-semibold text-zinc-100">{feature.label}</div>
             <button
               onClick={() =>
                 setData({
@@ -314,7 +314,7 @@ function PatientEnvironmentStep({
               className={`w-12 h-6 rounded-full transition-colors ${data.patientEnvironment[feature.key] ? 'bg-pink-600' : 'bg-gray-300'}`}
             >
               <div
-                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.patientEnvironment[feature.key] ? 'translate-x-6' : 'translate-x-1'}`}
+                className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.patientEnvironment[feature.key] ? 'translate-x-6' : 'translate-x-1'}`}
               />
             </button>
           </div>
@@ -352,8 +352,8 @@ function StaffWellbeingStep({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Staff Wellbeing</h1>
-      <p className="text-lg text-gray-600 mb-8">
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Setup Staff Wellbeing</h1>
+      <p className="text-lg text-zinc-400 mb-8">
         Configura políticas de dispositivos para staff médico.
       </p>
 
@@ -365,9 +365,9 @@ function StaffWellbeingStep({
         ].map((feature) => (
           <div
             key={feature.key}
-            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+            className="flex items-center justify-between p-4 bg-zinc-950 rounded-lg"
           >
-            <div className="font-semibold text-gray-900">{feature.label}</div>
+            <div className="font-semibold text-zinc-100">{feature.label}</div>
             <button
               onClick={() =>
                 setData({
@@ -381,7 +381,7 @@ function StaffWellbeingStep({
               className={`w-12 h-6 rounded-full transition-colors ${data.staffWellbeing[feature.key] ? 'bg-pink-600' : 'bg-gray-300'}`}
             >
               <div
-                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.staffWellbeing[feature.key] ? 'translate-x-6' : 'translate-x-1'}`}
+                className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.staffWellbeing[feature.key] ? 'translate-x-6' : 'translate-x-1'}`}
               />
             </button>
           </div>
@@ -419,8 +419,8 @@ function FeaturesStep({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Habilita Features</h1>
-      <p className="text-lg text-gray-600 mb-8">Activa tracking y reporting.</p>
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Habilita Features</h1>
+      <p className="text-lg text-zinc-400 mb-8">Activa tracking y reporting.</p>
 
       <div className="space-y-4">
         {[
@@ -431,9 +431,9 @@ function FeaturesStep({
         ].map((feature) => (
           <div
             key={feature.key}
-            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+            className="flex items-center justify-between p-4 bg-zinc-950 rounded-lg"
           >
-            <div className="font-semibold text-gray-900">{feature.label}</div>
+            <div className="font-semibold text-zinc-100">{feature.label}</div>
             <button
               onClick={() =>
                 setData({
@@ -444,7 +444,7 @@ function FeaturesStep({
               className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key] ? 'bg-pink-600' : 'bg-gray-300'}`}
             >
               <div
-                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'}`}
+                className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'}`}
               />
             </button>
           </div>
@@ -476,28 +476,28 @@ function CompleteStep({ data, onComplete }: { data: any; onComplete: () => void 
         <div className="w-20 h-20 bg-pink-100 rounded-full flex items-center justify-center mx-auto mb-4">
           <Check className="w-10 h-10 text-pink-600" />
         </div>
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">
+        <h1 className="text-3xl font-bold text-zinc-100 mb-4">
           ¡Configuración Healthcare Completada!
         </h1>
-        <p className="text-lg text-gray-600">
+        <p className="text-lg text-zinc-400">
           Tu hospital está listo para mejorar wellbeing de pacientes y staff.
         </p>
       </div>
 
-      <div className="bg-gray-50 rounded-lg p-6 mb-8">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Resumen</h2>
+      <div className="bg-zinc-950 rounded-lg p-6 mb-8">
+        <h2 className="text-lg font-semibold text-zinc-100 mb-4">Resumen</h2>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
-            <span className="text-gray-600">Hospital:</span>
-            <span className="text-gray-900 font-medium">{data.hospital.name}</span>
+            <span className="text-zinc-400">Hospital:</span>
+            <span className="text-zinc-100 font-medium">{data.hospital.name}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Camas:</span>
-            <span className="text-gray-900 font-medium">{data.hospital.beds}</span>
+            <span className="text-zinc-400">Camas:</span>
+            <span className="text-zinc-100 font-medium">{data.hospital.beds}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Staff:</span>
-            <span className="text-gray-900 font-medium">{data.hospital.staff}</span>
+            <span className="text-zinc-400">Staff:</span>
+            <span className="text-zinc-100 font-medium">{data.hospital.staff}</span>
           </div>
         </div>
       </div>

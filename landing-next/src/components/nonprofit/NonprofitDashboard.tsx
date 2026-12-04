@@ -45,7 +45,7 @@ export function NonprofitDashboard({ kpis }: NonprofitDashboardProps) {
       {/* Grid de KPIs principales */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Tarjeta 1: Beneficiarios */}
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 backdrop-blur-sm transition-all hover:border-zinc-700">
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 transition-all hover:border-zinc-700">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-zinc-400">Beneficiarios Totales</span>
             <div className="rounded-lg bg-indigo-500/10 p-2.5 text-indigo-400">
@@ -65,7 +65,7 @@ export function NonprofitDashboard({ kpis }: NonprofitDashboardProps) {
         </div>
 
         {/* Tarjeta 2: Donaciones / Ingresos */}
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 backdrop-blur-sm transition-all hover:border-zinc-700">
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 transition-all hover:border-zinc-700">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-zinc-400">Fondos Canales ESG</span>
             <div className="rounded-lg bg-emerald-500/10 p-2.5 text-emerald-400">
@@ -85,7 +85,7 @@ export function NonprofitDashboard({ kpis }: NonprofitDashboardProps) {
         </div>
 
         {/* Tarjeta 3: Compensación de Carbono */}
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 backdrop-blur-sm transition-all hover:border-zinc-700">
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 transition-all hover:border-zinc-700">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-zinc-400">Compensación Carbono</span>
             <div className="rounded-lg bg-teal-500/10 p-2.5 text-teal-400">
@@ -106,10 +106,10 @@ export function NonprofitDashboard({ kpis }: NonprofitDashboardProps) {
         </div>
 
         {/* Tarjeta 4: Score ESG */}
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 backdrop-blur-sm transition-all hover:border-zinc-700">
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 transition-all hover:border-zinc-700">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-zinc-400">Compliance ESG</span>
-            <div className="rounded-lg bg-amber-500/10 p-2.5 text-amber-400">
+            <div className="rounded-lg bg-emerald-500/10 p-2.5 text-emerald-400">
               <ShieldCheck className="h-5 w-5" />
             </div>
           </div>
@@ -189,7 +189,7 @@ export function NonprofitDashboard({ kpis }: NonprofitDashboardProps) {
                 <span className="font-medium text-zinc-100">25%</span>
               </div>
               <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-zinc-800">
-                <div className="h-full rounded-full bg-amber-500" style={{ width: '25%' }} />
+                <div className="h-full rounded-full bg-emerald-500" style={{ width: '25%' }} />
               </div>
             </div>
           </div>

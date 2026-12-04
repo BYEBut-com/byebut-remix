@@ -232,13 +232,13 @@ export const AdvancedArchitectureSuite: React.FC = () => {
       <div className="container mx-auto max-w-6xl">
         {/* Section Header */}
         <div className="text-center mb-14">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-mono mb-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono mb-4">
             <Sparkles className="h-3.5 w-3.5" />
             <span>Fusión Tecnológica de Vanguardia • 4 Pilares</span>
           </div>
           <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-white mb-4">
             Los diferenciales irremplazables de <br className="hidden sm:inline" />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400">
+            <span className="text-emerald-400">
               exists.global
             </span>
           </h2>
@@ -254,7 +254,7 @@ export const AdvancedArchitectureSuite: React.FC = () => {
             onClick={() => setActiveTab('webauthn')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs md:text-sm font-medium transition-all ${
               activeTab === 'webauthn'
-                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shadow-sm'
+                ? 'bg-emerald-500/20 text-cyan-300 border border-emerald-500/30 shadow-sm'
                 : 'text-zinc-400 hover:text-white hover:bg-zinc-800/40'
             }`}
           >
@@ -290,7 +290,7 @@ export const AdvancedArchitectureSuite: React.FC = () => {
             onClick={() => setActiveTab('trust')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs md:text-sm font-medium transition-all ${
               activeTab === 'trust'
-                ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30 shadow-sm'
+                ? 'bg-emerald-500/20 text-purple-300 border border-emerald-500/30 shadow-sm'
                 : 'text-zinc-400 hover:text-white hover:bg-zinc-800/40'
             }`}
           >
@@ -308,10 +308,10 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-xl text-white flex items-center gap-2">
-                      <Fingerprint className="h-5 w-5 text-cyan-400" />
+                      <Fingerprint className="h-5 w-5 text-emerald-400" />
                       Enrolar Enclave Seguro (Cero Semillas)
                     </CardTitle>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                       W3C WebAuthn
                     </span>
                   </div>
@@ -337,7 +337,7 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                       <Button
                         onClick={handleEnrollPasskey}
                         disabled={isEnrollingPasskey || !passkeyAlias.trim()}
-                        className="bg-cyan-500 hover:bg-cyan-600 text-black font-semibold shrink-0"
+                        className="bg-emerald-500 hover:bg-emerald-500 text-black font-semibold shrink-0"
                       >
                         {isEnrollingPasskey ? (
                           <>
@@ -371,7 +371,7 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                             className="p-3 bg-zinc-950/80 border border-zinc-800 rounded-xl flex items-center justify-between"
                           >
                             <div className="flex items-center gap-3">
-                              <div className="h-8 w-8 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
+                              <div className="h-8 w-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
                                 {p.enclaveType === 'TouchID' || p.enclaveType === 'FaceID' ? (
                                   <Smartphone className="h-4 w-4" />
                                 ) : (
@@ -390,7 +390,7 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                               variant="outline"
                               onClick={() => handleTestPasskeyAuth(p.id)}
                               disabled={isSigningPasskey}
-                              className="text-xs border-cyan-500/30 hover:bg-cyan-500/10 text-cyan-300"
+                              className="text-xs border-emerald-500/30 hover:bg-emerald-500/10 text-cyan-300"
                             >
                               Firmar Desafío
                             </Button>
@@ -406,13 +406,13 @@ export const AdvancedArchitectureSuite: React.FC = () => {
               {passkeySigLog && (
                 <Card className="bg-zinc-900/30 border-zinc-800">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-xs font-mono text-cyan-400 flex items-center gap-2">
+                    <CardTitle className="text-xs font-mono text-emerald-400 flex items-center gap-2">
                       <Terminal className="h-4 w-4" />
                       Atestado Criptográfico de Hardware (Firma Verificada)
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <pre className="p-3 rounded-lg bg-black text-[11px] font-mono text-cyan-300/90 overflow-x-auto max-h-48 border border-cyan-500/20">
+                    <pre className="p-3 rounded-lg bg-black text-[11px] font-mono text-cyan-300/90 overflow-x-auto max-h-48 border border-emerald-500/20">
                       {passkeySigLog}
                     </pre>
                   </CardContent>
@@ -423,7 +423,7 @@ export const AdvancedArchitectureSuite: React.FC = () => {
             {/* Right: Technical Explanation & Irreplaceable Advantage */}
             <div className="lg:col-span-6 space-y-6">
               <div className="p-6 rounded-2xl bg-zinc-900/30 border border-zinc-800 space-y-4">
-                <div className="flex items-center gap-2 text-cyan-400">
+                <div className="flex items-center gap-2 text-emerald-400">
                   <Lock className="h-5 w-5" />
                   <h3 className="text-base font-bold text-white">
                     Por qué este pilar es irremplazable
@@ -529,7 +529,7 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                             key={k}
                             className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-zinc-400 flex items-center gap-1"
                           >
-                            <EyeOff className="h-2.5 w-2.5 text-amber-400" /> {k}
+                            <EyeOff className="h-2.5 w-2.5 text-emerald-400" /> {k}
                           </span>
                         ))}
                       </div>
@@ -772,7 +772,7 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                           isRecovering ||
                           selectedSharesForRecovery.length < currentPackage.threshold
                         }
-                        className="w-full mt-2 bg-zinc-100 hover:bg-white text-black font-semibold"
+                        className="w-full mt-2 bg-zinc-100 hover:bg-zinc-900 text-black font-semibold"
                       >
                         {isRecovering ? (
                           <>
@@ -863,10 +863,10 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-xl text-white flex items-center gap-2">
-                      <ShieldCheck className="h-5 w-5 text-purple-400" />
+                      <ShieldCheck className="h-5 w-5 text-emerald-400" />
                       Auditoría Proof-of-Humanity (EigenTrust)
                     </CardTitle>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                       Zero-Biometrics
                     </span>
                   </div>
@@ -883,8 +883,8 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                         <div className="text-xs text-zinc-400 uppercase tracking-wider mb-1 font-mono">
                           Puntaje de Soberanía Humana
                         </div>
-                        <div className="text-4xl md:text-5xl font-black text-white flex items-baseline gap-2">
-                          <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-400 to-amber-300">
+                        <div className="text-4xl md:text-5xl font-bold text-white flex items-baseline gap-2">
+                          <span className="text-emerald-400">
                             {auditReport.totalScore}
                           </span>
                           <span className="text-lg text-zinc-500 font-normal">/ 100</span>
@@ -901,7 +901,7 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                         <div className="text-xs text-zinc-400 uppercase tracking-wider mb-1 font-mono">
                           Resistencia Sybil
                         </div>
-                        <div className="text-3xl font-black text-emerald-400 font-mono">
+                        <div className="text-3xl font-bold text-emerald-400 font-mono">
                           {auditReport.sybilResistanceProbability}%
                         </div>
                         <div className="text-[11px] text-zinc-500 mt-1">
@@ -923,14 +923,14 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                           key={factor.factorId}
                           className={`p-3.5 rounded-xl border flex items-start justify-between gap-4 ${
                             factor.isVerified
-                              ? 'bg-zinc-950/80 border-purple-500/30'
+                              ? 'bg-zinc-950/80 border-emerald-500/30'
                               : 'bg-zinc-950/40 border-zinc-800/60 opacity-70'
                           }`}
                         >
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
                               <span
-                                className={`h-2 w-2 rounded-full ${factor.isVerified ? 'bg-purple-400 animate-pulse' : 'bg-zinc-600'}`}
+                                className={`h-2 w-2 rounded-full ${factor.isVerified ? 'bg-emerald-500 animate-pulse' : 'bg-zinc-600'}`}
                               ></span>
                               <h4 className="text-xs font-semibold text-white">{factor.title}</h4>
                             </div>
@@ -955,14 +955,14 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                     <Button
                       onClick={handleAddPeer}
                       variant="outline"
-                      className="border-purple-500/40 hover:bg-purple-500/10 text-purple-300 text-xs w-full"
+                      className="border-emerald-500/40 hover:bg-emerald-500/10 text-purple-300 text-xs w-full"
                     >
                       <Users className="h-4 w-4 mr-2" /> Añadir Respaldo P2P a la Red (+5 pts)
                     </Button>
                     <Button
                       onClick={refreshAudit}
                       disabled={isAuditing}
-                      className="bg-purple-600 hover:bg-purple-700 text-white text-xs shrink-0"
+                      className="bg-emerald-500 hover:bg-purple-700 text-white text-xs shrink-0"
                     >
                       <RefreshCw className={`h-4 w-4 mr-2 ${isAuditing ? 'animate-spin' : ''}`} />{' '}
                       Re-auditar Grafo
@@ -975,7 +975,7 @@ export const AdvancedArchitectureSuite: React.FC = () => {
             {/* Right: Worldcoin comparison */}
             <div className="lg:col-span-5 space-y-6">
               <div className="p-6 rounded-2xl bg-zinc-900/30 border border-zinc-800 space-y-4">
-                <div className="flex items-center gap-2 text-purple-400">
+                <div className="flex items-center gap-2 text-emerald-400">
                   <Shield className="h-5 w-5" />
                   <h3 className="text-base font-bold text-white">Por qué superamos a Worldcoin</h3>
                 </div>
@@ -999,7 +999,7 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                 </div>
                 <div className="pt-4 border-t border-zinc-800/80 flex items-center justify-between text-xs font-mono text-zinc-500">
                   <span>Algoritmo: Multi-Factor Web of Trust</span>
-                  <span className="text-purple-400">Ético y Descentralizado</span>
+                  <span className="text-emerald-400">Ético y Descentralizado</span>
                 </div>
               </div>
             </div>

@@ -156,7 +156,7 @@ export function AvatarSkinSelector({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: '#0b1120',
+          color: '#09090b',
           boxShadow: `0 0 10px ${selectedSkin.glowColor}40`,
         }}
         title="Cambiar personaje del avatar"

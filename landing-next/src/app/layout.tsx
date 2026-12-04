@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { DM_Sans, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { siteMetadata } from '@/lib/metadata';
 import { viewport } from './viewport';
@@ -17,6 +18,20 @@ import { ScrollToTop } from '@/components/ScrollToTop';
 import { Toaster } from '@/components/ui/toaster';
 import { OrganizationSchema, WebsiteSchema } from '@/components/seo/StructuredData';
 import { Analytics } from '@/components/Analytics';
+
+// Tipografía alineada a exists.global: DM Sans (cuerpo), Plus Jakarta Sans
+// (display/títulos), JetBrains Mono (datos/mono). Self-hosted por next/font.
+const dmSans = DM_Sans({ subsets: ['latin'], variable: '--font-dm-sans', display: 'swap' });
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  variable: '--font-display',
+  display: 'swap',
+});
+const jetBrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  variable: '--font-mono-jb',
+  display: 'swap',
+});
 
 // SEO: Enhanced metadata with structured data
 const enhancedMetadata: Metadata = {
@@ -71,9 +86,14 @@ export { viewport };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" suppressHydrationWarning data-scroll-behavior="smooth">
+    <html
+      lang="es"
+      suppressHydrationWarning
+      data-scroll-behavior="smooth"
+      className={`${dmSans.variable} ${plusJakarta.variable} ${jetBrainsMono.variable}`}
+    >
       <head>
-        <meta name="theme-color" content="#070A12" />
+        <meta name="theme-color" content="#09090b" />
         <meta
           name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5"

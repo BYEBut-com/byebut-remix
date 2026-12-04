@@ -152,7 +152,7 @@ export default function AuthenticationForm() {
   // Password strength meter
   const regPassword = registerForm.watch('password') || '';
   const getStrength = (pass: string) => {
-    if (!pass) return { score: 0, label: '', color: 'bg-slate-700' };
+    if (!pass) return { score: 0, label: '', color: 'bg-zinc-700' };
     let score = 0;
     if (pass.length >= 8) score += 1;
     if (/[A-Z]/.test(pass)) score += 1;
@@ -162,7 +162,7 @@ export default function AuthenticationForm() {
     if (score <= 1) return { score: 25, label: 'Débil', color: 'bg-rose-500' };
     if (score === 2) return { score: 50, label: 'Media', color: 'bg-amber-500' };
     if (score === 3) return { score: 75, label: 'Buena', color: 'bg-emerald-400' };
-    return { score: 100, label: 'Excelente', color: 'bg-[#10B981]' };
+    return { score: 100, label: 'Excelente', color: 'bg-emerald-500' };
   };
   const strength = getStrength(regPassword);
 
@@ -224,11 +224,11 @@ export default function AuthenticationForm() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0A0F1E] text-slate-100 flex flex-col justify-between p-4 relative overflow-hidden font-sans select-none">
+    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col justify-between p-4 relative overflow-hidden font-sans select-none">
       {/* Background ambient glowing spheres */}
-      <div className="absolute -top-32 -right-32 w-80 h-80 bg-[#10B981]/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-32 -left-32 w-80 h-80 bg-[#2DD4BF]/10 rounded-full blur-3xl pointer-events-none delay-1000" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl h-80 bg-[#059669]/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -top-32 -right-32 w-80 h-80 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-32 -left-32 w-80 h-80 bg-emerald-400/10 rounded-full blur-3xl pointer-events-none delay-1000" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl h-80 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Top Navbar */}
       <header className="relative z-10 max-w-4xl mx-auto w-full py-4 flex items-center justify-between">
@@ -237,7 +237,7 @@ export default function AuthenticationForm() {
         </Link>
         <Link
           href="/"
-          className="text-xs text-slate-400 hover:text-emerald-400 transition-colors font-medium"
+          className="text-xs text-zinc-400 hover:text-emerald-400 transition-colors font-medium"
         >
           ← Volver al inicio
         </Link>
@@ -245,23 +245,23 @@ export default function AuthenticationForm() {
 
       {/* Center Form Card */}
       <main className="relative z-10 w-full max-w-md mx-auto my-auto py-6">
-        <div className="bg-[#0E1424]/95 backdrop-blur-2xl rounded-3xl border border-[#059669]/40 shadow-2xl p-6 sm:p-8">
+        <div className="bg-zinc-900/95 rounded-xl border border-zinc-800 p-6 sm:p-8">
           {/* Referral registration remains unavailable until its database contract is deployed. */}
           {referralCode && authMode === 'register' && !referralBannerDismissed && (
-            <div className="mb-5 relative overflow-hidden rounded-2xl border border-[#2DD4BF]/50 bg-gradient-to-br from-[#2DD4BF]/15 via-[#059669]/10 to-[#0A0F1E] p-4">
+            <div className="mb-5 relative overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 p-4">
               {/* Ambient glow */}
-              <div className="absolute -top-4 -right-4 w-24 h-24 bg-[#2DD4BF]/20 rounded-full blur-2xl pointer-events-none" />
+              <div className="absolute -top-4 -right-4 w-24 h-24 bg-emerald-500/20 rounded-full blur-2xl pointer-events-none" />
               <div className="flex items-start gap-3">
-                <div className="shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br from-[#2DD4BF] to-[#14B8A6] flex items-center justify-center">
-                  <ShieldCheck className="w-4.5 h-4.5 text-white" />
+                <div className="shrink-0 w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center">
+                  <ShieldCheck className="w-4.5 h-4.5 text-zinc-950" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[#2DD4BF] text-xs font-black tracking-wider uppercase mb-0.5">
+                  <p className="text-emerald-400 text-xs font-semibold mb-0.5">
                     Referidos temporalmente pausados
                   </p>
-                  <p className="text-white text-sm font-bold leading-tight">
+                  <p className="text-zinc-100 text-sm font-bold leading-tight">
                     El código{' '}
-                    <span className="font-mono text-[#10B981] bg-[#10B981]/10 px-1.5 py-0.5 rounded-md">
+                    <span className="font-mono text-emerald-300 bg-emerald-500/10 px-1.5 py-0.5 rounded-md">
                       {referralCode}
                     </span>{' '}
                     no se aplicará. Puedes quitarlo para registrarte sin beneficios de referido.
@@ -273,7 +273,7 @@ export default function AuthenticationForm() {
                     clearReferral();
                     setReferralBannerDismissed(true);
                   }}
-                  className="shrink-0 text-slate-500 hover:text-slate-300 transition-colors text-lg leading-none"
+                  className="shrink-0 text-zinc-500 hover:text-zinc-300 transition-colors text-lg leading-none"
                   aria-label="Quitar código de referido"
                 >
                   ×
@@ -284,22 +284,22 @@ export default function AuthenticationForm() {
 
           {/* Card Header */}
           <div className="text-center mb-6">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#059669]/30 border border-[#10B981]/30 text-[#10B981] text-xs font-semibold mb-3">
-              <Sparkles className="w-3.5 h-3.5 text-[#2DD4BF]" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-3">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
               {authMode === 'login'
                 ? 'Bienestar Digital Seguro'
                 : authMode === 'register'
                   ? 'Acceso a tu cuenta'
                   : 'Recuperar Cuenta'}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold text-zinc-100 tracking-tight">
               {authMode === 'login'
                 ? 'Acceder'
                 : authMode === 'register'
                   ? 'Registrarse'
                   : 'Recuperar Contraseña'}
             </h1>
-            <p className="text-slate-400 text-xs sm:text-sm mt-1">
+            <p className="text-zinc-400 text-xs sm:text-sm mt-1">
               {authMode === 'login'
                 ? 'Ingresa tus credenciales para acceder al dashboard'
                 : authMode === 'register'
@@ -311,7 +311,7 @@ export default function AuthenticationForm() {
           {/* User Type Selector (Solo en Registro) */}
           {authMode === 'register' && (
             <div className="mb-6">
-              <span className="block text-xs font-semibold text-slate-300 mb-2">
+              <span className="block text-xs font-semibold text-zinc-300 mb-2">
                 Perfil de uso:
               </span>
               <div className="grid grid-cols-2 gap-2">
@@ -322,25 +322,21 @@ export default function AuthenticationForm() {
                       key={type}
                       type="button"
                       onClick={() => setUserType(type)}
-                      className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                         isSelected
-                          ? 'bg-gradient-to-br from-[#059669] to-[#10B981] border-[#10B981] text-white shadow-lg shadow-emerald-950/50'
-                          : 'bg-[#0A0F1E] border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                          ? 'bg-emerald-500/15 border-emerald-500/60 text-emerald-300'
+                          : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
                       }`}
                     >
                       <div className="flex items-center justify-between w-full mb-1">
                         <Icon
-                          className={`w-4 h-4 ${isSelected ? 'text-[#2DD4BF]' : 'text-slate-500'}`}
+                          className={`w-4 h-4 ${isSelected ? 'text-emerald-400' : 'text-zinc-500'}`}
                         />
-                        {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
+                        {isSelected && <Check className="w-3.5 h-3.5 text-emerald-400" />}
                       </div>
                       <div>
-                        <p
-                          className={`text-xs font-bold text-slate-100 ${isSelected ? 'bg-gradient-to-br' : ''}`}
-                        >
-                          {label}
-                        </p>
-                        <p className="text-[10px] text-slate-400 leading-tight">{desc}</p>
+                        <p className="text-xs font-bold text-zinc-100">{label}</p>
+                        <p className="text-[10px] text-zinc-400 leading-tight">{desc}</p>
                       </div>
                     </button>
                   );
@@ -360,10 +356,10 @@ export default function AuthenticationForm() {
               {/* Divider */}
               <div className="relative my-5">
                 <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-800"></div>
+                  <div className="w-full border-t border-zinc-800"></div>
                 </div>
                 <div className="relative flex justify-center text-xs">
-                  <span className="px-3 bg-[#0E1424] text-slate-500 font-medium">
+                  <span className="px-3 bg-zinc-900 text-zinc-500 font-medium">
                     O continúa con email
                   </span>
                 </div>
@@ -390,7 +386,7 @@ export default function AuthenticationForm() {
               <button
                 type="button"
                 onClick={redirectToDashboard}
-                className="text-slate-300 underline underline-offset-2"
+                className="text-zinc-300 underline underline-offset-2"
               >
                 Continuar al dashboard
               </button>
@@ -399,8 +395,8 @@ export default function AuthenticationForm() {
 
           {/* Success Message */}
           {actionSuccess && (
-            <div className="mb-4 p-3 rounded-2xl bg-emerald-950/40 border border-[#10B981]/40 flex items-center gap-2.5 text-emerald-200 text-xs animate-in fade-in">
-              <Check className="w-4 h-4 text-[#10B981] shrink-0" />
+            <div className="mb-4 p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 flex items-center gap-2.5 text-emerald-200 text-xs animate-in fade-in">
+              <Check className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>
                 {authMode === 'forgot'
                   ? 'Enlace de recuperación enviado. Revisa tu casilla de correo.'
@@ -422,19 +418,19 @@ export default function AuthenticationForm() {
               <div>
                 <label
                   htmlFor="auth-form-login-email"
-                  className="block text-xs font-semibold text-slate-300 mb-1.5"
+                  className="block text-xs font-semibold text-zinc-300 mb-1.5"
                 >
                   Email
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                   <input
                     id="auth-form-login-email"
                     type="email"
                     placeholder="tu@email.com"
                     aria-label="Email"
                     autoComplete="email"
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                     {...loginForm.register('email')}
                     disabled={actionLoading}
                   />
@@ -450,7 +446,7 @@ export default function AuthenticationForm() {
                 <div className="flex items-center justify-between mb-1.5">
                   <label
                     htmlFor="auth-form-login-password"
-                    className="block text-xs font-semibold text-slate-300"
+                    className="block text-xs font-semibold text-zinc-300"
                   >
                     Contraseña
                   </label>
@@ -460,27 +456,27 @@ export default function AuthenticationForm() {
                       setAuthMode('forgot');
                       clearActionState();
                     }}
-                    className="text-[11px] text-[#10B981] hover:underline cursor-pointer"
+                    className="text-[11px] text-emerald-400 hover:underline cursor-pointer"
                   >
                     ¿Olvidaste tu contraseña?
                   </button>
                 </div>
                 <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                   <input
                     id="auth-form-login-password"
                     type={showPassword ? 'text' : 'password'}
                     placeholder="••••••••"
                     autoComplete="current-password"
                     aria-label="Contraseña"
-                    className="w-full pl-10 pr-10 py-2.5 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                    className="w-full pl-10 pr-10 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                     {...loginForm.register('password')}
                     disabled={actionLoading}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -495,11 +491,11 @@ export default function AuthenticationForm() {
               <button
                 type="submit"
                 disabled={actionLoading}
-                className="w-full mt-2 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 hover:opacity-95 text-white text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full mt-2 py-3 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-sm font-bold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {actionLoading ? (
                   <>
-                    <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                    <span className="w-4 h-4 border-2 border-zinc-950/40 border-t-zinc-950 rounded-full animate-spin" />
                     <span>Iniciando sesión...</span>
                   </>
                 ) : (
@@ -526,18 +522,18 @@ export default function AuthenticationForm() {
               <div>
                 <label
                   htmlFor="auth-form-register-name"
-                  className="block text-xs font-semibold text-slate-300 mb-1.5"
+                  className="block text-xs font-semibold text-zinc-300 mb-1.5"
                 >
                   Nombre Completo
                 </label>
                 <div className="relative">
-                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                   <input
                     id="auth-form-register-name"
                     type="text"
                     placeholder="Ej. Juan Pérez"
                     autoComplete="name"
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                     {...registerForm.register('fullName')}
                     disabled={actionLoading}
                   />
@@ -552,18 +548,18 @@ export default function AuthenticationForm() {
               <div>
                 <label
                   htmlFor="auth-form-register-email"
-                  className="block text-xs font-semibold text-slate-300 mb-1.5"
+                  className="block text-xs font-semibold text-zinc-300 mb-1.5"
                 >
                   Email
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                   <input
                     id="auth-form-register-email"
                     type="email"
                     placeholder="tu@email.com"
                     autoComplete="email"
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                     {...registerForm.register('email')}
                     disabled={actionLoading}
                   />
@@ -578,25 +574,25 @@ export default function AuthenticationForm() {
               <div>
                 <label
                   htmlFor="auth-form-register-password"
-                  className="block text-xs font-semibold text-slate-300 mb-1.5"
+                  className="block text-xs font-semibold text-zinc-300 mb-1.5"
                 >
                   Contraseña
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                   <input
                     id="auth-form-register-password"
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Mínimo 8 caracteres"
                     autoComplete="new-password"
-                    className="w-full pl-10 pr-10 py-2.5 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                    className="w-full pl-10 pr-10 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                     {...registerForm.register('password')}
                     disabled={actionLoading}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -610,11 +606,11 @@ export default function AuthenticationForm() {
                 {/* Strength Meter */}
                 {regPassword.length > 0 && (
                   <div className="mt-2 space-y-1">
-                    <div className="flex items-center justify-between text-[10px] text-slate-400">
+                    <div className="flex items-center justify-between text-[10px] text-zinc-400">
                       <span>Seguridad:</span>
-                      <span className="font-bold text-slate-200">{strength.label}</span>
+                      <span className="font-bold text-zinc-200">{strength.label}</span>
                     </div>
-                    <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                    <div className="h-1.5 w-full bg-zinc-800 rounded-full overflow-hidden">
                       <div
                         className={`h-full ${strength.color} transition-all duration-300`}
                         style={{ width: `${strength.score}%` }}
@@ -627,11 +623,11 @@ export default function AuthenticationForm() {
               <button
                 type="submit"
                 disabled={actionLoading}
-                className="w-full mt-2 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 hover:opacity-95 text-white text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full mt-2 py-3 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-sm font-bold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {actionLoading ? (
                   <>
-                    <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                    <span className="w-4 h-4 border-2 border-zinc-950/40 border-t-zinc-950 rounded-full animate-spin" />
                     <span>Creando cuenta...</span>
                   </>
                 ) : (
@@ -658,18 +654,18 @@ export default function AuthenticationForm() {
               <div>
                 <label
                   htmlFor="auth-form-forgot-email"
-                  className="block text-xs font-semibold text-slate-300 mb-1.5"
+                  className="block text-xs font-semibold text-zinc-300 mb-1.5"
                 >
                   Email
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                   <input
                     id="auth-form-forgot-email"
                     type="email"
                     placeholder="tu@email.com"
                     autoComplete="email"
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#0A0F1E] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                     {...forgotForm.register('email')}
                     disabled={actionLoading}
                   />
@@ -684,11 +680,11 @@ export default function AuthenticationForm() {
               <button
                 type="submit"
                 disabled={actionLoading}
-                className="w-full mt-2 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 hover:opacity-95 text-white text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full mt-2 py-3 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-sm font-bold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {actionLoading ? (
                   <>
-                    <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                    <span className="w-4 h-4 border-2 border-zinc-950/40 border-t-zinc-950 rounded-full animate-spin" />
                     <span>Enviando enlace...</span>
                   </>
                 ) : (
@@ -702,7 +698,7 @@ export default function AuthenticationForm() {
           )}
 
           {/* Toggle between Register / Login / Forgot */}
-          <div className="mt-6 pt-5 border-t border-slate-800/80 text-center text-xs text-slate-400">
+          <div className="mt-6 pt-5 border-t border-zinc-800/80 text-center text-xs text-zinc-400">
             {authMode === 'register' ? (
               <button
                 type="button"
@@ -710,7 +706,7 @@ export default function AuthenticationForm() {
                   setAuthMode('login');
                   clearActionState();
                 }}
-                className="text-[#10B981] font-bold hover:underline cursor-pointer"
+                className="text-emerald-400 font-bold hover:underline cursor-pointer"
               >
                 ¿Ya tienes cuenta? Iniciar Sesión
               </button>
@@ -721,7 +717,7 @@ export default function AuthenticationForm() {
                   setAuthMode('register');
                   clearActionState();
                 }}
-                className="text-[#10B981] font-bold hover:underline cursor-pointer"
+                className="text-emerald-400 font-bold hover:underline cursor-pointer"
               >
                 ¿No tienes cuenta? Regístrate
               </button>
@@ -732,7 +728,7 @@ export default function AuthenticationForm() {
                   setAuthMode('login');
                   clearActionState();
                 }}
-                className="text-[#10B981] font-bold hover:underline cursor-pointer"
+                className="text-emerald-400 font-bold hover:underline cursor-pointer"
               >
                 ← Volver al inicio de sesión
               </button>
@@ -741,9 +737,9 @@ export default function AuthenticationForm() {
         </div>
 
         {/* Bottom Trust Badge */}
-        <div className="mt-6 flex items-center justify-center gap-4 text-[11px] text-slate-500">
+        <div className="mt-6 flex items-center justify-center gap-4 text-[11px] text-zinc-500">
           <span className="flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
             Encriptación TLS 256-bit
           </span>
           <span>•</span>
@@ -752,7 +748,7 @@ export default function AuthenticationForm() {
       </main>
 
       {/* Footer minimal */}
-      <footer className="relative z-10 max-w-4xl mx-auto w-full py-4 text-center text-xs text-slate-600">
+      <footer className="relative z-10 max-w-4xl mx-auto w-full py-4 text-center text-xs text-zinc-600">
         © {new Date().getFullYear()} ByeBut. Todos los derechos reservados.
       </footer>
     </div>

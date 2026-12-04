@@ -446,14 +446,14 @@ function SimpleMarkdown({ text }: { text: string }) {
           );
         if (line.startsWith('- ') || line.startsWith('* ')) {
           return (
-            <li key={i} className="ml-4 text-slate-300 text-sm list-disc">
+            <li key={i} className="ml-4 text-zinc-300 text-sm list-disc">
               {renderInlineMarkdown(line.slice(2))}
             </li>
           );
         }
         if (line.trim() === '') return <br key={i} />;
         return (
-          <p key={i} className="text-slate-300 text-sm">
+          <p key={i} className="text-zinc-300 text-sm">
             {renderInlineMarkdown(line)}
           </p>
         );
@@ -469,13 +469,13 @@ function TokenBadge({ metering }: { metering: TokenMetering }) {
       <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-900/40 text-emerald-400 border border-emerald-800/50 inline-flex items-center gap-1">
         <VectorHandAtom size={10} /> {metering.engine_source}
       </span>
-      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 text-slate-400 border border-slate-700">
+      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-zinc-800 text-zinc-400 border border-zinc-700">
         {metering.total_tokens} tokens ahorrados
       </span>
-      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-900/30 text-amber-400 border border-amber-800/40">
+      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-900/30 text-emerald-400 border border-amber-800/40">
         ${metering.estimated_savings_usd.toFixed(4)} saved
       </span>
-      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-purple-900/30 text-purple-400 border border-purple-800/40">
+      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-purple-900/30 text-emerald-400 border border-purple-800/40">
         {metering.tier} · {metering.rate_tokens_per_sec.toLocaleString()} t/s
       </span>
     </div>
@@ -510,7 +510,7 @@ function MessageBubble({
         style={{
           background: isUser
             ? 'linear-gradient(135deg, #1A5F1A, #10B981)'
-            : 'linear-gradient(135deg, #0D1117, #161B22)',
+            : 'linear-gradient(135deg, #09090b, #161B22)',
           border: isUser ? '1px solid #10B98140' : '1px solid #C9A22740',
           boxShadow: isUser ? '0 0 15px #10B98130' : '0 0 15px #C9A22730',
         }}
@@ -534,7 +534,7 @@ function MessageBubble({
           style={{
             background: isUser
               ? 'linear-gradient(135deg, rgba(26, 95, 26, 0.4), rgba(16, 185, 129, 0.2))'
-              : 'linear-gradient(135deg, #161B22, #0D1117)',
+              : 'linear-gradient(135deg, #161B22, #09090b)',
             border: isUser ? '1px solid #10B98130' : '1px solid #30363D',
             boxShadow: isUser
               ? '0 4px 20px rgba(16, 185, 129, 0.15)'
@@ -551,7 +551,7 @@ function MessageBubble({
             }}
           />
           {isUser ? (
-            <p className="text-slate-200 text-sm">{msg.content}</p>
+            <p className="text-zinc-200 text-sm">{msg.content}</p>
           ) : (
             <SimpleMarkdown text={msg.content} />
           )}
@@ -574,14 +574,14 @@ function MessageBubble({
             {msg.metadata.reasoning_trace && msg.metadata.reasoning_trace.length > 0 && (
               <button
                 onClick={() => setShowTrace(!showTrace)}
-                className="text-[10px] text-slate-600 hover:text-slate-400 transition-colors text-left mt-1"
+                className="text-[10px] text-zinc-600 hover:text-zinc-400 transition-colors text-left mt-1"
               >
                 {showTrace ? '▾' : '▸'} Traza de razonamiento
-                {latencyMs && <span className="ml-2 text-slate-700">{latencyMs}ms</span>}
+                {latencyMs && <span className="ml-2 text-zinc-700">{latencyMs}ms</span>}
               </button>
             )}
             {showTrace && msg.metadata.reasoning_trace && (
-              <div className="mt-1 p-2 rounded-lg bg-slate-900/50 border border-slate-800 text-[10px] font-mono text-slate-500 space-y-0.5">
+              <div className="mt-1 p-2 rounded-lg bg-zinc-900/50 border border-zinc-800 text-[10px] font-mono text-zinc-500 space-y-0.5">
                 {msg.metadata.reasoning_trace.map((t, i) => (
                   <p key={i}>{t}</p>
                 ))}
@@ -591,7 +591,7 @@ function MessageBubble({
         )}
 
         {/* Timestamp */}
-        <span className="text-[10px] text-slate-700 px-1">
+        <span className="text-[10px] text-zinc-700 px-1">
           {new Date(msg.timestamp).toLocaleTimeString('es-AR', {
             hour: '2-digit',
             minute: '2-digit',
@@ -1939,7 +1939,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       id="byebut-agent-console"
       className="flex flex-col h-full min-h-0 overflow-hidden relative"
       style={{
-        background: 'linear-gradient(160deg, #0D1117 0%, #0a0f1a 60%, #0D1117 100%)',
+        background: 'linear-gradient(160deg, #09090b 0%, #0a0f1a 60%, #09090b 100%)',
         minHeight: 0,
       }}
     >
@@ -1947,7 +1947,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       <header
         className="h-10 shrink-0 flex items-center gap-1.5 px-2 overflow-hidden relative"
         style={{
-          background: 'linear-gradient(90deg, #0D1117 0%, #161B22 50%, #0D1117 100%)',
+          background: 'linear-gradient(90deg, #09090b 0%, #161B22 50%, #09090b 100%)',
           borderBottom: '1px solid #21262D',
         }}
       >
@@ -1964,7 +1964,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           <div
             className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 relative overflow-hidden"
             style={{
-              background: 'linear-gradient(135deg, #0D1117, #161B22)',
+              background: 'linear-gradient(135deg, #09090b, #161B22)',
               border: '1px solid #C9A22740',
             }}
           >
@@ -1998,7 +1998,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           />
         </div>
 
-        <span className="text-[11px] font-semibold text-slate-300 truncate shrink-0">Agente</span>
+        <span className="text-[11px] font-semibold text-zinc-300 truncate shrink-0">Agente</span>
 
         {/* Actions button with badge - premium */}
         <button
@@ -2051,8 +2051,8 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           onClick={() => setIsBuildMode(!isBuildMode)}
           className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs transition-colors shrink-0 ${
             isBuildMode
-              ? 'bg-violet-500/20 text-violet-300 border border-violet-500/50'
-              : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
+              ? 'bg-emerald-500/20 text-violet-300 border border-emerald-500/50'
+              : 'text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent'
           }`}
           title={
             isBuildMode ? 'Volver a modo chat normal' : 'Activar Build Mode (Generador de Apps)'
@@ -2070,8 +2070,8 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             onClick={() => setIsHeaderMenuOpen((v) => !v)}
             className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs transition-colors ${
               isHeaderMenuOpen
-                ? 'bg-slate-800 text-white'
-                : 'text-slate-400 hover:text-white hover:bg-white/5'
+                ? 'bg-zinc-800 text-white'
+                : 'text-zinc-400 hover:text-white hover:bg-white/5'
             }`}
             title="Más opciones"
             aria-label="Más opciones del agente"
@@ -2079,7 +2079,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             ⋯
           </button>
           {isHeaderMenuOpen && (
-            <div className="absolute right-0 top-full mt-1 w-44 rounded-lg border border-slate-700/80 bg-slate-900 shadow-2xl z-50 py-1 overflow-hidden">
+            <div className="absolute right-0 top-full mt-1 w-44 rounded-lg border border-zinc-700/80 bg-zinc-900 z-50 py-1 overflow-hidden">
               <button
                 onClick={() => {
                   if (isTtsEnabled && typeof window !== 'undefined' && window.speechSynthesis) {
@@ -2088,10 +2088,10 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                   }
                   setIsTtsEnabled(!isTtsEnabled);
                 }}
-                className="w-full px-3 py-1.5 text-left text-[11px] text-slate-300 hover:bg-white/5 flex items-center justify-between"
+                className="w-full px-3 py-1.5 text-left text-[11px] text-zinc-300 hover:bg-white/5 flex items-center justify-between"
               >
                 <span>Voz (TTS)</span>
-                <span className={isTtsEnabled ? 'text-emerald-400' : 'text-slate-600'}>
+                <span className={isTtsEnabled ? 'text-emerald-400' : 'text-zinc-600'}>
                   {isTtsEnabled ? 'ON' : 'OFF'}
                 </span>
               </button>
@@ -2111,20 +2111,20 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                   setShowStats((v) => !v);
                   setIsHeaderMenuOpen(false);
                 }}
-                className="w-full px-3 py-1.5 text-left text-[11px] text-slate-300 hover:bg-white/5 flex items-center justify-between"
+                className="w-full px-3 py-1.5 text-left text-[11px] text-zinc-300 hover:bg-white/5 flex items-center justify-between"
               >
                 <span>Estadísticas</span>
-                <span className={showStats ? 'text-emerald-400' : 'text-slate-600'}>
+                <span className={showStats ? 'text-emerald-400' : 'text-zinc-600'}>
                   {showStats ? 'ON' : 'OFF'}
                 </span>
               </button>
-              <div className="my-1 border-t border-slate-800" />
+              <div className="my-1 border-t border-zinc-800" />
               <button
                 onClick={() => {
                   clearConversation();
                   setIsHeaderMenuOpen(false);
                 }}
-                className="w-full px-3 py-1.5 text-left text-[11px] text-slate-300 hover:bg-white/5"
+                className="w-full px-3 py-1.5 text-left text-[11px] text-zinc-300 hover:bg-white/5"
               >
                 🗑️ Limpiar conversación
               </button>
@@ -2175,7 +2175,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       {showStats && (
         <div
           className="px-5 py-4 shrink-0 overflow-y-auto max-h-40"
-          style={{ borderTop: '1px solid #21262D', background: '#0D1117' }}
+          style={{ borderTop: '1px solid #21262D', background: '#09090b' }}
         >
           <h3 className="text-white font-semibold text-sm mb-3">📊 Estadísticas de Sesión</h3>
           <div className="grid grid-cols-4 gap-3">
@@ -2183,14 +2183,14 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               className="p-3 rounded-xl"
               style={{ background: '#161B22', border: '1px solid #30363D' }}
             >
-              <div className="text-slate-500 text-[10px] mb-1">Mensajes</div>
+              <div className="text-zinc-500 text-[10px] mb-1">Mensajes</div>
               <div className="text-white font-mono text-lg">{messages.length}</div>
             </div>
             <div
               className="p-3 rounded-xl"
               style={{ background: '#161B22', border: '1px solid #30363D' }}
             >
-              <div className="text-slate-500 text-[10px] mb-1">Tokens Ahorrados</div>
+              <div className="text-zinc-500 text-[10px] mb-1">Tokens Ahorrados</div>
               <div className="text-emerald-400 font-mono text-lg">
                 {totalSaved.toLocaleString()}
               </div>
@@ -2199,15 +2199,15 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               className="p-3 rounded-xl"
               style={{ background: '#161B22', border: '1px solid #30363D' }}
             >
-              <div className="text-slate-500 text-[10px] mb-1">Inspecciones</div>
-              <div className="text-blue-400 font-mono text-lg">{inspectionReport ? 1 : 0}</div>
+              <div className="text-zinc-500 text-[10px] mb-1">Inspecciones</div>
+              <div className="text-emerald-400 font-mono text-lg">{inspectionReport ? 1 : 0}</div>
             </div>
             <div
               className="p-3 rounded-xl"
               style={{ background: '#161B22', border: '1px solid #30363D' }}
             >
-              <div className="text-slate-500 text-[10px] mb-1">Fixes Aplicados</div>
-              <div className="text-purple-400 font-mono text-lg">{appliedFixes.size}</div>
+              <div className="text-zinc-500 text-[10px] mb-1">Fixes Aplicados</div>
+              <div className="text-emerald-400 font-mono text-lg">{appliedFixes.size}</div>
             </div>
           </div>
           <div className="mt-3 flex gap-2">
@@ -2230,7 +2230,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       {/* ── Live Subagent Execution & Streaming Terminal - Premium ── */}
       {showLiveConsole && liveLogs.length > 0 && (
         <div
-          className="mx-4 my-2 p-3 rounded-xl shrink-0 border border-emerald-500/30 bg-[#0B0F19]/90 backdrop-blur-md shadow-xl relative overflow-hidden"
+          className="mx-4 my-2 p-3 rounded-xl shrink-0 border border-emerald-500/30 bg-[#09090b]/90 relative overflow-hidden"
           style={{
             boxShadow: '0 0 30px rgba(16, 185, 129, 0.15), inset 0 1px 0 rgba(16, 185, 129, 0.1)',
           }}
@@ -2244,7 +2244,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             }}
           />
 
-          <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 relative z-10">
+          <div className="flex items-center justify-between pb-2 mb-2 border-b border-zinc-800 relative z-10">
             <div className="flex items-center gap-2">
               <span
                 className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"
@@ -2311,7 +2311,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               )}
               <button
                 onClick={() => setShowLiveConsole(false)}
-                className="text-slate-500 hover:text-slate-300 text-xs px-1"
+                className="text-zinc-500 hover:text-zinc-300 text-xs px-1"
                 title="Minimizar stream"
               >
                 ✕
@@ -2324,12 +2324,12 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             {liveLogs.map((log, idx) => (
               <div
                 key={idx}
-                className="flex items-start gap-2 text-slate-300 leading-tight premium-message-appear"
+                className="flex items-start gap-2 text-zinc-300 leading-tight premium-message-appear"
                 style={{
                   textShadow: '0 0 10px rgba(16, 185, 129, 0.3)',
                 }}
               >
-                <span className="text-slate-600 shrink-0 text-[10px]">
+                <span className="text-zinc-600 shrink-0 text-[10px]">
                   {new Date(log.timestamp).toLocaleTimeString('es-AR', {
                     hour: '2-digit',
                     minute: '2-digit',
@@ -2337,7 +2337,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                   })}
                 </span>
                 <span
-                  className="text-blue-400 font-semibold shrink-0"
+                  className="text-emerald-400 font-semibold shrink-0"
                   style={{
                     textShadow: '0 0 8px rgba(59, 130, 246, 0.5)',
                   }}
@@ -2366,7 +2366,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         <div
           className="mx-5 p-3 rounded-xl shrink-0 relative overflow-hidden"
           style={{
-            background: 'linear-gradient(135deg, #161B22, #0D1117)',
+            background: 'linear-gradient(135deg, #161B22, #09090b)',
             border: '1px solid #30363D',
             boxShadow: '0 0 20px rgba(16, 185, 129, 0.1)',
           }}
@@ -2427,7 +2427,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                 <div
                   className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 relative overflow-hidden"
                   style={{
-                    background: 'linear-gradient(135deg, #0D1117, #161B22)',
+                    background: 'linear-gradient(135deg, #09090b, #161B22)',
                     border: '1px solid #C9A22740',
                     boxShadow: '0 0 15px #C9A22730',
                   }}
@@ -2444,7 +2444,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                 <div
                   className="px-4 py-3 rounded-2xl flex items-center gap-2 relative overflow-hidden"
                   style={{
-                    background: 'linear-gradient(135deg, #161B22, #0D1117)',
+                    background: 'linear-gradient(135deg, #161B22, #09090b)',
                     border: '1px solid #30363D',
                     boxShadow: '0 0 20px rgba(16, 185, 129, 0.15)',
                   }}
@@ -2473,7 +2473,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                     ))}
                   </div>
                   <span
-                    className="text-slate-500 text-xs relative z-10"
+                    className="text-zinc-500 text-xs relative z-10"
                     style={{
                       textShadow: '0 0 8px rgba(16, 185, 129, 0.3)',
                     }}
@@ -2547,7 +2547,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           <div
             className="flex items-end gap-3 rounded-2xl px-4 py-3 relative z-10"
             style={{
-              background: 'linear-gradient(135deg, #161B22, #0D1117)',
+              background: 'linear-gradient(135deg, #161B22, #09090b)',
               border: `1px solid ${isListening ? '#10B98160' : '#30363D'}`,
               transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
               boxShadow: isListening
@@ -2578,7 +2578,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                   : 'Escribí o hablá con el agente ByeBut…'
               }
               disabled={isLoading}
-              className="flex-1 bg-transparent text-slate-200 text-sm placeholder-slate-600 resize-none outline-none"
+              className="flex-1 bg-transparent text-zinc-200 text-sm placeholder-zinc-600 resize-none outline-none"
               style={{ maxHeight: 120, overflowY: 'auto' }}
             />
 

@@ -138,8 +138,8 @@ export function RoiSimulator() {
   })();
 
   const inputCls =
-    'w-full bg-[#151B2B] border border-slate-700/60 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-500/60 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none';
-  const labelCls = 'block text-xs font-medium text-slate-400 mb-1.5 uppercase tracking-wide';
+    'w-full bg-[#151B2B] border border-zinc-700/60 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-500/60 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none';
+  const labelCls = 'block text-xs font-medium text-zinc-400 mb-1.5 uppercase tracking-wide';
 
   return (
     <section className="max-w-6xl mx-auto px-5 py-12 md:py-20">
@@ -154,7 +154,7 @@ export function RoiSimulator() {
             ? `${nombre}: esto es lo que ${fmtNum(screens)} pantallas le ahorrarían`
             : `Esto es lo que ${fmtNum(screens)} pantallas le ahorrarían a tu operación`}
         </h1>
-        <p className="text-slate-400 max-w-2xl mx-auto text-sm md:text-base">
+        <p className="text-zinc-400 max-w-2xl mx-auto text-sm md:text-base">
           Calculadora de ROI (retorno de inversión) para flotas de pantallas en idle. Los números se
           recalculan solos cuando tocás el formulario — y podés copiar este link para mandárselo a
           tu prospecto con sus números ya cargados.
@@ -163,7 +163,7 @@ export function RoiSimulator() {
 
       <div className="grid lg:grid-cols-5 gap-6 items-start">
         {/* Formulario */}
-        <div className="lg:col-span-2 bg-[#111827] border border-slate-800 rounded-2xl p-6">
+        <div className="lg:col-span-2 bg-[#111827] border border-zinc-800 rounded-2xl p-6">
           <h2 className="text-lg font-semibold text-white mb-5 flex items-center gap-2">
             <Building2 className="w-5 h-5 text-emerald-400" />
             Tus números
@@ -248,7 +248,7 @@ export function RoiSimulator() {
                 value={precio}
                 onChange={(e) => setPrecio(e.target.value)}
               />
-              <p className="text-[11px] text-slate-500 mt-1.5">
+              <p className="text-[11px] text-zinc-500 mt-1.5">
                 Si lo dejás vacío se usa el modelo default de la industria (SaaS por pantalla o
                 gain-share según corresponda).
               </p>
@@ -256,7 +256,7 @@ export function RoiSimulator() {
 
             <button
               onClick={copyLink}
-              className="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-medium px-4 py-2.5 rounded-lg transition-colors"
+              className="w-full flex items-center justify-center gap-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-sm font-medium px-4 py-2.5 rounded-lg transition-colors"
             >
               {copied ? (
                 <Check className="w-4 h-4 text-emerald-400" />
@@ -265,7 +265,7 @@ export function RoiSimulator() {
               )}
               {copied ? '¡Link copiado!' : 'Copiar link personalizado'}
             </button>
-            <p className="text-[11px] text-slate-500 text-center">
+            <p className="text-[11px] text-zinc-500 text-center">
               Copia la URL actual con tus parámetros — ideal para mandar por mail o WhatsApp.
             </p>
           </div>
@@ -274,7 +274,7 @@ export function RoiSimulator() {
         {/* Resultados */}
         <div className="lg:col-span-3 space-y-4">
           {loading && !result && (
-            <div className="bg-[#111827] border border-slate-800 rounded-2xl p-10 text-center text-slate-400 text-sm">
+            <div className="bg-[#111827] border border-zinc-800 rounded-2xl p-10 text-center text-zinc-400 text-sm">
               Calculando…
             </div>
           )}
@@ -289,75 +289,75 @@ export function RoiSimulator() {
             <>
               {/* Cards grandes */}
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5">
-                  <div className="flex items-center gap-2 text-slate-400 text-xs mb-2">
-                    <Zap className="w-4 h-4 text-amber-400" /> kWh ahorrados/año
+                <div className="bg-[#111827] border border-zinc-800 rounded-2xl p-5">
+                  <div className="flex items-center gap-2 text-zinc-400 text-xs mb-2">
+                    <Zap className="w-4 h-4 text-emerald-400" /> kWh ahorrados/año
                   </div>
                   <div className="text-2xl md:text-3xl font-bold text-white">
                     {fmtNum(result.annualEnergySavedKWh)}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1">
+                  <div className="text-[11px] text-zinc-500 mt-1">
                     energía no consumida en idle
                   </div>
                 </div>
 
-                <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5">
-                  <div className="flex items-center gap-2 text-slate-400 text-xs mb-2">
+                <div className="bg-[#111827] border border-zinc-800 rounded-2xl p-5">
+                  <div className="flex items-center gap-2 text-zinc-400 text-xs mb-2">
                     <DollarSign className="w-4 h-4 text-emerald-400" /> Ahorro total/año
                   </div>
                   <div className="text-2xl md:text-3xl font-bold text-emerald-400">
                     {fmtUSD(result.totalCustomerAnnualBenefitUSD)}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1">
+                  <div className="text-[11px] text-zinc-500 mt-1">
                     {fmtUSD(result.annualCustomerElectricitySavingsUSD)} luz +{' '}
                     {fmtUSD(result.annualHardwareLifespanSavingsUSD)} vida útil
                   </div>
                 </div>
 
-                <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5">
-                  <div className="flex items-center gap-2 text-slate-400 text-xs mb-2">
+                <div className="bg-[#111827] border border-zinc-800 rounded-2xl p-5">
+                  <div className="flex items-center gap-2 text-zinc-400 text-xs mb-2">
                     <Leaf className="w-4 h-4 text-green-400" /> CO₂ evitado/año
                   </div>
                   <div className="text-2xl md:text-3xl font-bold text-white">
                     {result.annualCO2AvoidedTons.toFixed(1)} t
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1">
+                  <div className="text-[11px] text-zinc-500 mt-1">
                     ≈ {fmtNum(result.equivalentTreesPlanted)} árboles plantados
                   </div>
                 </div>
 
-                <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5">
-                  <div className="flex items-center gap-2 text-slate-400 text-xs mb-2">
+                <div className="bg-[#111827] border border-zinc-800 rounded-2xl p-5">
+                  <div className="flex items-center gap-2 text-zinc-400 text-xs mb-2">
                     <TrendingUp className="w-4 h-4 text-sky-400" /> ROI estimado
                   </div>
                   <div className="text-2xl md:text-3xl font-bold text-white">
                     {result.customerROI > 0 ? `${result.customerROI}%` : '—'}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1">
+                  <div className="text-[11px] text-zinc-500 mt-1">
                     neto anual sobre costo ByeBut
                   </div>
                 </div>
 
-                <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5">
-                  <div className="flex items-center gap-2 text-slate-400 text-xs mb-2">
-                    <Clock className="w-4 h-4 text-violet-400" /> Payback estimado
+                <div className="bg-[#111827] border border-zinc-800 rounded-2xl p-5">
+                  <div className="flex items-center gap-2 text-zinc-400 text-xs mb-2">
+                    <Clock className="w-4 h-4 text-emerald-400" /> Payback estimado
                   </div>
                   <div className="text-2xl md:text-3xl font-bold text-white">
                     {paybackMonths ? `~${paybackMonths} meses` : '—'}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1">
+                  <div className="text-[11px] text-zinc-500 mt-1">
                     recupero del costo del servicio
                   </div>
                 </div>
 
-                <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5">
-                  <div className="flex items-center gap-2 text-slate-400 text-xs mb-2">
-                    <DollarSign className="w-4 h-4 text-slate-400" /> Costo ByeBut/año
+                <div className="bg-[#111827] border border-zinc-800 rounded-2xl p-5">
+                  <div className="flex items-center gap-2 text-zinc-400 text-xs mb-2">
+                    <DollarSign className="w-4 h-4 text-zinc-400" /> Costo ByeBut/año
                   </div>
                   <div className="text-2xl md:text-3xl font-bold text-white">
                     {fmtUSD(result.byebutAnnualRevenueUSD)}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1">
+                  <div className="text-[11px] text-zinc-500 mt-1">
                     {result.customerNetAnnualProfitUSD >= 0
                       ? 'neto positivo para el cliente'
                       : 'revisar pricing'}
@@ -366,11 +366,11 @@ export function RoiSimulator() {
               </div>
 
               {/* Comparativa honesta */}
-              <div className="bg-gradient-to-r from-emerald-500/10 to-sky-500/10 border border-emerald-500/25 rounded-2xl p-6">
+              <div className="bg-zinc-900 from-emerald-500/10 to-sky-500/10 border border-emerald-500/25 rounded-2xl p-6">
                 <h3 className="text-white font-semibold mb-2">La diferencia con el resto</h3>
-                <p className="text-slate-300 text-sm leading-relaxed">
+                <p className="text-zinc-300 text-sm leading-relaxed">
                   Samsung AI Energy Mode, Yodeck y otros players te venden{' '}
-                  <span className="text-slate-100 font-medium">el dimming</span>. Nosotros te
+                  <span className="text-zinc-100 font-medium">el dimming</span>. Nosotros te
                   vendemos{' '}
                   <span className="text-emerald-300 font-medium">
                     la evidencia verificable + el ahorro medido
@@ -381,10 +381,10 @@ export function RoiSimulator() {
               </div>
 
               {/* CTA */}
-              <div className="bg-[#111827] border border-slate-800 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="bg-[#111827] border border-zinc-800 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-white font-semibold">¿Lo querés medir de verdad?</h3>
-                  <p className="text-slate-400 text-sm mt-1">
+                  <p className="text-zinc-400 text-sm mt-1">
                     Vinculá tus pantallas con el agente PWA y obtené telemetría real de idle, watts
                     y CO₂ — no estimaciones.
                   </p>
@@ -398,7 +398,7 @@ export function RoiSimulator() {
                   </Link>
                   <Link
                     href="/tv"
-                    className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium text-sm px-5 py-3 rounded-lg transition-colors"
+                    className="inline-flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 font-medium text-sm px-5 py-3 rounded-lg transition-colors"
                   >
                     Ver demo en vivo
                   </Link>
@@ -406,10 +406,10 @@ export function RoiSimulator() {
               </div>
 
               {/* Disclaimer honesto */}
-              <p className="text-[11px] text-slate-500 leading-relaxed flex items-start gap-1.5">
+              <p className="text-[11px] text-zinc-500 leading-relaxed flex items-start gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
                 <span>
-                  <strong className="text-slate-400">Estimación</strong> basada en el spec del
+                  <strong className="text-zinc-400">Estimación</strong> basada en el spec del
                   protocolo (105W → 55W en idle). La medición real requiere el agente/nativo
                   instalado en cada pantalla — estos números son <em>estimated</em>, no una
                   medición.

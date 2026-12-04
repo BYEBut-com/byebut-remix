@@ -290,13 +290,13 @@ export default function ImageGenerator() {
                       className="w-full h-48 object-cover"
                     />
                   ) : (
-                    <div className="w-full h-48 bg-gray-100 flex items-center justify-center">
-                      <span className="text-gray-500">{image.status}</span>
+                    <div className="w-full h-48 bg-zinc-900 flex items-center justify-center">
+                      <span className="text-zinc-400">{image.status}</span>
                     </div>
                   )}
                   <div className="p-3 space-y-2">
                     <p className="text-sm line-clamp-2">{image.prompt}</p>
-                    <div className="flex items-center justify-between text-xs text-gray-500">
+                    <div className="flex items-center justify-between text-xs text-zinc-400">
                       <span>
                         {image.format} • {image.quality}
                       </span>

@@ -136,12 +136,12 @@ export default function EnergyDiscoveryDashboard() {
   // Energy type color
   const getEnergyColor = (type: string) => {
     const colors: Record<string, string> = {
-      Quantum: 'bg-purple-500',
-      Vacuum: 'bg-blue-500',
+      Quantum: 'bg-emerald-500',
+      Vacuum: 'bg-emerald-500',
       Fusion: 'bg-orange-500',
       Kinetic: 'bg-yellow-500',
       Solar: 'bg-yellow-400',
-      Wind: 'bg-cyan-400',
+      Wind: 'bg-emerald-500',
       Geothermal: 'bg-red-500',
       Hydrogen: 'bg-green-500',
     };
@@ -149,7 +149,7 @@ export default function EnergyDiscoveryDashboard() {
   };
 
   return (
-    <div className="public-page min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+    <div className="public-page min-h-screen bg-zinc-900 from-zinc-900 via-zinc-800 to-zinc-900">
       <Header />
       <div className="max-w-7xl mx-auto p-8">
         {/* Header */}
@@ -165,7 +165,7 @@ export default function EnergyDiscoveryDashboard() {
 
         {/* Main Content */}
         <Tabs defaultValue="discover" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 bg-slate-700">
+          <TabsList className="grid w-full grid-cols-3 bg-zinc-700">
             <TabsTrigger value="discover">Discover</TabsTrigger>
             <TabsTrigger value="analyze">Analyze</TabsTrigger>
             <TabsTrigger value="simulate">Simulate</TabsTrigger>
@@ -173,7 +173,7 @@ export default function EnergyDiscoveryDashboard() {
 
           {/* Discover Tab */}
           <TabsContent value="discover" className="space-y-6">
-            <Card className="bg-slate-800 border-slate-700">
+            <Card className="bg-zinc-800 border-zinc-700">
               <CardHeader>
                 <CardTitle>Energy Source Discovery</CardTitle>
                 <CardDescription>Discover new renewable and quantum energy sources</CardDescription>
@@ -191,7 +191,7 @@ export default function EnergyDiscoveryDashboard() {
                 {discoveries.length > 0 && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
                     {discoveries.map((discovery) => (
-                      <Card key={discovery.id} className="bg-slate-700 border-slate-600">
+                      <Card key={discovery.id} className="bg-zinc-700 border-zinc-600">
                         <CardContent className="pt-6">
                           <div className="flex items-start justify-between mb-2">
                             <h3 className="text-lg font-semibold text-white">
@@ -223,7 +223,7 @@ export default function EnergyDiscoveryDashboard() {
 
           {/* Analyze Tab */}
           <TabsContent value="analyze" className="space-y-6">
-            <Card className="bg-slate-800 border-slate-700">
+            <Card className="bg-zinc-800 border-zinc-700">
               <CardHeader>
                 <CardTitle>Code-to-Energy Analyzer</CardTitle>
                 <CardDescription>Convert code patterns to energy discoveries</CardDescription>
@@ -242,20 +242,20 @@ export default function EnergyDiscoveryDashboard() {
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     placeholder="for i in 0..100 { async { thread::spawn(...) }.await; }"
-                    className="w-full h-40 p-3 bg-slate-700 border border-slate-600 rounded text-white font-mono text-sm"
+                    className="w-full h-40 p-3 bg-zinc-700 border border-zinc-600 rounded text-white font-mono text-sm"
                   />
                 </div>
                 <Button
                   onClick={handleAnalyzeCode}
                   disabled={loading || !code.trim()}
-                  className="bg-purple-500 hover:bg-purple-600 text-white"
+                  className="bg-emerald-500 hover:bg-emerald-500 text-white"
                 >
                   <Atom className="w-4 h-4 mr-2" />
                   {loading ? 'Analyzing...' : 'Analyze Code'}
                 </Button>
 
                 {codeResult && (
-                  <div className="mt-6 p-4 bg-slate-700 rounded border border-slate-600">
+                  <div className="mt-6 p-4 bg-zinc-700 rounded border border-zinc-600">
                     <h3 className="text-white font-semibold mb-3">Results</h3>
                     <div className="space-y-2 text-sm text-gray-300">
                       <p>Total Energy: {formatEnergy(codeResult.total_energy_joules)}</p>
@@ -273,7 +273,7 @@ export default function EnergyDiscoveryDashboard() {
 
           {/* Simulate Tab */}
           <TabsContent value="simulate" className="space-y-6">
-            <Card className="bg-slate-800 border-slate-700">
+            <Card className="bg-zinc-800 border-zinc-700">
               <CardHeader>
                 <CardTitle>Physics Simulation</CardTitle>
                 <CardDescription>Simulate energy systems with custom parameters</CardDescription>
@@ -298,7 +298,7 @@ export default function EnergyDiscoveryDashboard() {
                           temperature: parseFloat(e.target.value),
                         })
                       }
-                      className="bg-slate-700 border-slate-600 text-white"
+                      className="bg-zinc-700 border-zinc-600 text-white"
                     />
                   </div>
                   <div>
@@ -319,7 +319,7 @@ export default function EnergyDiscoveryDashboard() {
                           pressure: parseFloat(e.target.value),
                         })
                       }
-                      className="bg-slate-700 border-slate-600 text-white"
+                      className="bg-zinc-700 border-zinc-600 text-white"
                     />
                   </div>
                   <div>
@@ -340,7 +340,7 @@ export default function EnergyDiscoveryDashboard() {
                           iterations: parseInt(e.target.value),
                         })
                       }
-                      className="bg-slate-700 border-slate-600 text-white"
+                      className="bg-zinc-700 border-zinc-600 text-white"
                     />
                   </div>
                 </div>
@@ -356,7 +356,7 @@ export default function EnergyDiscoveryDashboard() {
 
                 {analysis && (
                   <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <Card className="bg-slate-700 border-slate-600">
+                    <Card className="bg-zinc-700 border-zinc-600">
                       <CardContent className="pt-4">
                         <p className="text-gray-400 text-sm">Total Energy</p>
                         <p className="text-2xl font-bold text-white">
@@ -364,7 +364,7 @@ export default function EnergyDiscoveryDashboard() {
                         </p>
                       </CardContent>
                     </Card>
-                    <Card className="bg-slate-700 border-slate-600">
+                    <Card className="bg-zinc-700 border-zinc-600">
                       <CardContent className="pt-4">
                         <p className="text-gray-400 text-sm">Stability</p>
                         <p className="text-2xl font-bold text-yellow-400">
@@ -372,15 +372,15 @@ export default function EnergyDiscoveryDashboard() {
                         </p>
                       </CardContent>
                     </Card>
-                    <Card className="bg-slate-700 border-slate-600">
+                    <Card className="bg-zinc-700 border-zinc-600">
                       <CardContent className="pt-4">
                         <p className="text-gray-400 text-sm">Quantum Effects</p>
-                        <p className="text-2xl font-bold text-purple-400">
+                        <p className="text-2xl font-bold text-emerald-400">
                           {(analysis.quantum_effects * 100).toFixed(1)}%
                         </p>
                       </CardContent>
                     </Card>
-                    <Card className="bg-slate-700 border-slate-600">
+                    <Card className="bg-zinc-700 border-zinc-600">
                       <CardContent className="pt-4">
                         <p className="text-gray-400 text-sm">Feasibility</p>
                         <p className="text-2xl font-bold text-green-400">
@@ -396,7 +396,7 @@ export default function EnergyDiscoveryDashboard() {
         </Tabs>
 
         {/* Info Alert */}
-        <div className="mt-8 p-4 bg-slate-800 border border-slate-700 rounded flex items-start gap-3">
+        <div className="mt-8 p-4 bg-zinc-800 border border-zinc-700 rounded flex items-start gap-3">
           <AlertCircle className="h-5 w-5 text-yellow-400 flex-shrink-0 mt-0.5" />
           <div className="text-gray-300 text-sm">
             The Energy Discovery Engine is experimental. Results are for demonstration purposes.

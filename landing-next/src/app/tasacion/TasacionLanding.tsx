@@ -267,14 +267,14 @@ function TasacionKeysPanel() {
 
   if (!authed) {
     return (
-      <Card className="bg-white/5 border-white/10 backdrop-blur">
+      <Card className="bg-white/5 border-white/10">
         <CardContent className="pt-6 text-center space-y-4">
-          <LogIn className="w-8 h-8 text-indigo-400 mx-auto" />
+          <LogIn className="w-8 h-8 text-emerald-400 mx-auto" />
           <p className="text-white/70 text-sm">
             Iniciá sesión para emitir y administrar tus API keys del Motor de Tasación.
           </p>
           <Link href="/signup">
-            <Button className="bg-indigo-500 hover:bg-indigo-600 text-white font-bold">
+            <Button className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold">
               Crear cuenta <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
           </Link>
@@ -284,10 +284,10 @@ function TasacionKeysPanel() {
   }
 
   return (
-    <Card className="bg-white/5 border-white/10 backdrop-blur">
+    <Card className="bg-white/5 border-white/10">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg">
-          <KeyRound className="w-5 h-5 text-indigo-400" /> Tus API keys
+          <KeyRound className="w-5 h-5 text-emerald-400" /> Tus API keys
         </CardTitle>
         <CardDescription className="text-white/60">
           Keys bb_* de tu organización — sirven para /tasacion y el resto de APIs públicas.
@@ -332,7 +332,7 @@ function TasacionKeysPanel() {
                     className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
                       subActive
                         ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30'
-                        : 'text-amber-300 bg-amber-500/10 border-amber-500/30'
+                        : 'text-amber-300 bg-emerald-500/10 border-emerald-500/30'
                     }`}
                   >
                     Plan API: {sub.status === 'active' ? 'activo' : sub.status}
@@ -379,7 +379,7 @@ function TasacionKeysPanel() {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10"
+                  className="border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
                   disabled={busy}
                   onClick={() => startCheckout(g.organization.id)}
                 >
@@ -403,7 +403,7 @@ function TasacionKeysPanel() {
         <Button
           onClick={createKey}
           disabled={busy || orgs.length === 0}
-          className="bg-indigo-500 hover:bg-indigo-600 text-white font-bold"
+          className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
         >
           <Plus className="w-4 h-4 mr-2" /> Emitir API key
         </Button>
@@ -414,20 +414,20 @@ function TasacionKeysPanel() {
 
 export default function TasacionLanding() {
   return (
-    <div className="min-h-screen bg-[#050811] text-white">
+    <div className="min-h-screen bg-[#09090b] text-white">
       <HeaderSegmentedTheme />
 
       {/* Hero */}
       <section className={`relative overflow-hidden ${SPACING.section}`}>
-        <div className={`absolute inset-0 opacity-30 bg-gradient-to-br ${GRADIENTS.esg.hero}`} />
+        <div className={`absolute inset-0 opacity-30 bg-zinc-900 ${GRADIENTS.esg.hero}`} />
         <div className="relative z-10 max-w-5xl mx-auto px-6 text-center">
-          <Badge className="mb-6 bg-indigo-500/10 text-indigo-300 border-indigo-500/30">
+          <Badge className="mb-6 bg-emerald-500/10 text-emerald-300 border-emerald-500/30">
             Motor de Tasación · B2B
           </Badge>
-          <h1 className="text-4xl sm:text-6xl font-black tracking-tight leading-[1.05]">
+          <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.05]">
             Proyecciones con
             <br />
-            <span className="bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">
+            <span className="text-emerald-400">
               accuracy medido y auditable
             </span>
           </h1>
@@ -437,7 +437,7 @@ export default function TasacionLanding() {
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-4">
             <Link href="/signup">
-              <Button size="lg" className="bg-indigo-500 hover:bg-indigo-600 text-white font-bold">
+              <Button size="lg" className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold">
                 <Zap className="w-5 h-5 mr-2" /> Conseguir API key
               </Button>
             </Link>
@@ -455,13 +455,13 @@ export default function TasacionLanding() {
       </section>
 
       {/* Features */}
-      <section className={`relative py-20 bg-[#0A0F1E] ${SPACING.section}`}>
+      <section className={`relative py-20 bg-[#09090b] ${SPACING.section}`}>
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-14">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 mb-4">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
               Qué se vende
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black tracking-tight uppercase leading-[1.1]">
+            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight uppercase leading-[1.1]">
               Tasá antes de decidir
             </h2>
             <p className="mt-4 text-white/70 text-lg font-light">
@@ -471,9 +471,9 @@ export default function TasacionLanding() {
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {FEATURES.map((f) => (
-              <Card key={f.title} className="bg-white/5 border-white/10 backdrop-blur">
+              <Card key={f.title} className="bg-white/5 border-white/10">
                 <CardHeader>
-                  <f.icon className="w-8 h-8 text-indigo-400 mb-3" />
+                  <f.icon className="w-8 h-8 text-emerald-400 mb-3" />
                   <CardTitle className="text-lg">{f.title}</CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -490,14 +490,14 @@ export default function TasacionLanding() {
       {/* How it works */}
       <section className={`py-20 ${SPACING.section}`}>
         <div className="max-w-6xl mx-auto px-6">
-          <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-center mb-14">
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-center mb-14">
             De la cuenta a la primera tasación en 3 pasos
           </h2>
           <div className="grid md:grid-cols-3 gap-8">
             {STEPS.map((s) => (
               <div key={s.n} className="text-center">
-                <div className="w-14 h-14 rounded-full bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center mx-auto mb-5">
-                  <span className="text-2xl font-black text-indigo-400">{s.n}</span>
+                <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto mb-5">
+                  <span className="text-2xl font-bold text-emerald-400">{s.n}</span>
                 </div>
                 <h3 className="text-xl font-bold mb-3">{s.title}</h3>
                 <p className="text-white/65 font-light leading-relaxed">{s.desc}</p>
@@ -508,10 +508,10 @@ export default function TasacionLanding() {
       </section>
 
       {/* API example */}
-      <section id="api" className="py-20 bg-[#0A0F1E]">
+      <section id="api" className="py-20 bg-[#09090b]">
         <div className="max-w-4xl mx-auto px-6">
           <div className="text-center mb-10">
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
               Una llamada. Una tasación.
             </h2>
             <p className="mt-4 text-white/70 font-light">
@@ -520,7 +520,7 @@ export default function TasacionLanding() {
             </p>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/60 p-6 overflow-x-auto">
-            <pre className="text-sm text-indigo-300 font-mono whitespace-pre">
+            <pre className="text-sm text-emerald-300 font-mono whitespace-pre">
               {PREDICT_EXAMPLE}
             </pre>
           </div>
@@ -534,7 +534,7 @@ export default function TasacionLanding() {
                 key={i.text}
                 className="flex items-center justify-center gap-2 text-white/70 text-sm"
               >
-                <i.icon className="w-4 h-4 text-indigo-400" /> {i.text}
+                <i.icon className="w-4 h-4 text-emerald-400" /> {i.text}
               </div>
             ))}
           </div>
@@ -547,9 +547,9 @@ export default function TasacionLanding() {
       {/* Pricing */}
       <section className="py-20">
         <div className="max-w-3xl mx-auto px-6">
-          <Card className="bg-gradient-to-br from-indigo-500/10 to-cyan-500/5 border-indigo-500/20">
+          <Card className="bg-zinc-900 from-emerald-500/10 to-emerald-500/5 border-emerald-500/20">
             <CardHeader className="text-center">
-              <Badge className="mx-auto mb-3 bg-indigo-500/10 text-indigo-300 border-indigo-500/30 w-fit">
+              <Badge className="mx-auto mb-3 bg-emerald-500/10 text-emerald-300 border-emerald-500/30 w-fit">
                 Motor de Tasación
               </Badge>
               <CardTitle className="text-3xl">
@@ -564,26 +564,26 @@ export default function TasacionLanding() {
             <CardContent className="text-center space-y-4">
               <ul className="text-sm text-white/70 space-y-2 text-left max-w-md mx-auto">
                 <li className="flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" /> Predict por
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" /> Predict por
                   dominio con ensemble multi-método
                 </li>
                 <li className="flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" /> Forecast de
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" /> Forecast de
                   contexto de negocio
                 </li>
                 <li className="flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" /> Accuracy
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" /> Accuracy
                   medido publicado por dominio
                 </li>
                 <li className="flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" /> API keys con
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" /> API keys con
                   quota mensual self-service
                 </li>
               </ul>
               <Link href="/signup">
                 <Button
                   size="lg"
-                  className="bg-indigo-500 hover:bg-indigo-600 text-white font-bold"
+                  className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
                 >
                   Empezar <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
@@ -594,9 +594,9 @@ export default function TasacionLanding() {
       </section>
 
       {/* FAQ */}
-      <section className="py-20 bg-[#0A0F1E]">
+      <section className="py-20 bg-[#09090b]">
         <div className="max-w-3xl mx-auto px-6">
-          <h2 className="text-3xl font-black tracking-tight text-center mb-12">
+          <h2 className="text-3xl font-bold tracking-tight text-center mb-12">
             Preguntas frecuentes
           </h2>
           <div className="space-y-6">
@@ -613,8 +613,8 @@ export default function TasacionLanding() {
       {/* CTA final */}
       <section className={`py-20 text-center ${SPACING.section}`}>
         <div className="max-w-3xl mx-auto px-6">
-          <Calculator className="w-12 h-12 text-indigo-400 mx-auto mb-6" />
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tight">
+          <Calculator className="w-12 h-12 text-emerald-400 mx-auto mb-6" />
+          <h2 className="text-3xl sm:text-5xl font-bold tracking-tight">
             Tasá con evidencia, no con fe.
           </h2>
           <p className="mt-4 text-white/70 font-light">
@@ -622,7 +622,7 @@ export default function TasacionLanding() {
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link href="/signup">
-              <Button size="lg" className="bg-indigo-500 hover:bg-indigo-600 text-white font-bold">
+              <Button size="lg" className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold">
                 Crear cuenta <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
             </Link>

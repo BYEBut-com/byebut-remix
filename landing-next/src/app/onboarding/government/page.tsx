@@ -61,7 +61,7 @@ export default function GovernmentOnboardingWizard() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-cyan-100 py-12 px-4">
+    <div className="min-h-screen bg-zinc-900 from-blue-50 to-cyan-100 py-12 px-4">
       <div className="max-w-4xl mx-auto">
         <div className="mb-8">
           <div className="flex items-center justify-between">
@@ -70,8 +70,8 @@ export default function GovernmentOnboardingWizard() {
                 <div
                   className={`w-10 h-10 rounded-full flex items-center justify-center ${
                     index <= currentStepIndex
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-200 text-gray-600'
+                      ? 'bg-emerald-500 text-white'
+                      : 'bg-gray-200 text-zinc-400'
                   }`}
                 >
                   {index < currentStepIndex ? (
@@ -83,7 +83,7 @@ export default function GovernmentOnboardingWizard() {
                 {index < steps.length - 1 && (
                   <div
                     className={`w-8 h-1 mx-1 ${
-                      index < currentStepIndex ? 'bg-blue-600' : 'bg-gray-200'
+                      index < currentStepIndex ? 'bg-emerald-500' : 'bg-gray-200'
                     }`}
                   />
                 )}
@@ -92,7 +92,7 @@ export default function GovernmentOnboardingWizard() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-lg p-8">
+        <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
           {currentStep === 'welcome' && (
             <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />
           )}
@@ -140,10 +140,10 @@ export default function GovernmentOnboardingWizard() {
 function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNext: () => void }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">
         Mejora la Salud Pública Digital de tu Comunidad
       </h1>
-      <p className="text-lg text-gray-600 mb-8">
+      <p className="text-lg text-zinc-400 mb-8">
         Configura ByeBut Government para mejorar salud mental, ESG compliance y transparency.
       </p>
 
@@ -163,12 +163,12 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
               onClick={() => setData({ ...data, priority: option.value })}
               className={`p-4 rounded-lg border-2 text-left transition-colors ${
                 data.priority === option.value
-                  ? 'border-blue-600 bg-blue-50'
-                  : 'border-gray-200 hover:border-gray-300'
+                  ? 'border-emerald-500 bg-blue-50'
+                  : 'border-zinc-800 hover:border-zinc-700'
               }`}
             >
-              <div className="font-semibold text-gray-900">{option.label}</div>
-              <div className="text-sm text-gray-600">{option.desc}</div>
+              <div className="font-semibold text-zinc-100">{option.label}</div>
+              <div className="text-sm text-zinc-400">{option.desc}</div>
             </button>
           ))}
         </div>
@@ -176,7 +176,7 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
 
       <button
         onClick={onNext}
-        className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+        className="w-full bg-emerald-500 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
       >
         Continuar
       </button>
@@ -197,8 +197,8 @@ function OrganizationStep({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura tu Organización</h1>
-      <p className="text-lg text-gray-600 mb-8">
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Configura tu Organización</h1>
+      <p className="text-lg text-zinc-400 mb-8">
         Ingresa los datos básicos de tu departamento gubernamental.
       </p>
 
@@ -217,7 +217,7 @@ function OrganizationStep({
             onChange={(e) =>
               setData({ ...data, organization: { ...data.organization, name: e.target.value } })
             }
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
@@ -237,7 +237,7 @@ function OrganizationStep({
                 organization: { ...data.organization, jurisdiction: e.target.value },
               })
             }
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500"
           >
             <option value="local">Local</option>
             <option value="regional">Regional</option>
@@ -262,7 +262,7 @@ function OrganizationStep({
                 organization: { ...data.organization, beneficiaries: parseInt(e.target.value) },
               })
             }
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500"
           />
         </div>
       </div>
@@ -276,7 +276,7 @@ function OrganizationStep({
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700"
+          className="flex-1 bg-emerald-500 text-white py-3 rounded-lg font-semibold hover:bg-blue-700"
         >
           Continuar
         </button>
@@ -298,14 +298,14 @@ function PublicDashboardStep({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Public Dashboard</h1>
-      <p className="text-lg text-gray-600 mb-8">Configura transparencia y acceso público.</p>
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Setup Public Dashboard</h1>
+      <p className="text-lg text-zinc-400 mb-8">Configura transparencia y acceso público.</p>
 
       <div className="space-y-4">
-        <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+        <div className="flex items-center justify-between p-4 bg-zinc-950 rounded-lg">
           <div>
-            <div className="font-semibold text-gray-900">Enable Public Access</div>
-            <div className="text-sm text-gray-600">Dashboard visible para comunidad</div>
+            <div className="font-semibold text-zinc-100">Enable Public Access</div>
+            <div className="text-sm text-zinc-400">Dashboard visible para comunidad</div>
           </div>
           <button
             onClick={() =>
@@ -317,10 +317,10 @@ function PublicDashboardStep({
                 },
               })
             }
-            className={`w-12 h-6 rounded-full transition-colors ${data.publicDashboard.enabled ? 'bg-blue-600' : 'bg-gray-300'}`}
+            className={`w-12 h-6 rounded-full transition-colors ${data.publicDashboard.enabled ? 'bg-emerald-500' : 'bg-gray-300'}`}
           >
             <div
-              className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.publicDashboard.enabled ? 'translate-x-6' : 'translate-x-1'}`}
+              className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.publicDashboard.enabled ? 'translate-x-6' : 'translate-x-1'}`}
             />
           </button>
         </div>
@@ -341,7 +341,7 @@ function PublicDashboardStep({
                 publicDashboard: { ...data.publicDashboard, transparencyLevel: e.target.value },
               })
             }
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500"
           >
             <option value="low">Low</option>
             <option value="medium">Medium</option>
@@ -359,7 +359,7 @@ function PublicDashboardStep({
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700"
+          className="flex-1 bg-emerald-500 text-white py-3 rounded-lg font-semibold hover:bg-blue-700"
         >
           Continuar
         </button>
@@ -381,8 +381,8 @@ function ProgramsStep({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura Programas</h1>
-      <p className="text-lg text-gray-600 mb-8">Habilita programas de wellbeing e intervención.</p>
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Configura Programas</h1>
+      <p className="text-lg text-zinc-400 mb-8">Habilita programas de wellbeing e intervención.</p>
 
       <div className="space-y-4">
         {[
@@ -392,9 +392,9 @@ function ProgramsStep({
         ].map((program) => (
           <div
             key={program.key}
-            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+            className="flex items-center justify-between p-4 bg-zinc-950 rounded-lg"
           >
-            <div className="font-semibold text-gray-900">{program.label}</div>
+            <div className="font-semibold text-zinc-100">{program.label}</div>
             <button
               onClick={() =>
                 setData({
@@ -402,10 +402,10 @@ function ProgramsStep({
                   programs: { ...data.programs, [program.key]: !data.programs[program.key] },
                 })
               }
-              className={`w-12 h-6 rounded-full transition-colors ${data.programs[program.key] ? 'bg-blue-600' : 'bg-gray-300'}`}
+              className={`w-12 h-6 rounded-full transition-colors ${data.programs[program.key] ? 'bg-emerald-500' : 'bg-gray-300'}`}
             >
               <div
-                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.programs[program.key] ? 'translate-x-6' : 'translate-x-1'}`}
+                className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.programs[program.key] ? 'translate-x-6' : 'translate-x-1'}`}
               />
             </button>
           </div>
@@ -421,7 +421,7 @@ function ProgramsStep({
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700"
+          className="flex-1 bg-emerald-500 text-white py-3 rounded-lg font-semibold hover:bg-blue-700"
         >
           Continuar
         </button>
@@ -443,8 +443,8 @@ function FeaturesStep({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-4">Habilita Features</h1>
-      <p className="text-lg text-gray-600 mb-8">Activa tracking y reporting.</p>
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Habilita Features</h1>
+      <p className="text-lg text-zinc-400 mb-8">Activa tracking y reporting.</p>
 
       <div className="space-y-4">
         {[
@@ -454,9 +454,9 @@ function FeaturesStep({
         ].map((feature) => (
           <div
             key={feature.key}
-            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+            className="flex items-center justify-between p-4 bg-zinc-950 rounded-lg"
           >
-            <div className="font-semibold text-gray-900">{feature.label}</div>
+            <div className="font-semibold text-zinc-100">{feature.label}</div>
             <button
               onClick={() =>
                 setData({
@@ -464,10 +464,10 @@ function FeaturesStep({
                   features: { ...data.features, [feature.key]: !data.features[feature.key] },
                 })
               }
-              className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key] ? 'bg-blue-600' : 'bg-gray-300'}`}
+              className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key] ? 'bg-emerald-500' : 'bg-gray-300'}`}
             >
               <div
-                className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'}`}
+                className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'}`}
               />
             </button>
           </div>
@@ -483,7 +483,7 @@ function FeaturesStep({
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700"
+          className="flex-1 bg-emerald-500 text-white py-3 rounded-lg font-semibold hover:bg-blue-700"
         >
           Continuar
         </button>
@@ -497,30 +497,30 @@ function CompleteStep({ data, onComplete }: { data: any; onComplete: () => void 
     <div>
       <div className="text-center mb-8">
         <div className="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <Check className="w-10 h-10 text-blue-600" />
+          <Check className="w-10 h-10 text-emerald-400" />
         </div>
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">
+        <h1 className="text-3xl font-bold text-zinc-100 mb-4">
           ¡Configuración Government Completada!
         </h1>
-        <p className="text-lg text-gray-600">
+        <p className="text-lg text-zinc-400">
           Tu departamento está listo para mejorar salud pública digital.
         </p>
       </div>
 
-      <div className="bg-gray-50 rounded-lg p-6 mb-8">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Resumen</h2>
+      <div className="bg-zinc-950 rounded-lg p-6 mb-8">
+        <h2 className="text-lg font-semibold text-zinc-100 mb-4">Resumen</h2>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
-            <span className="text-gray-600">Departamento:</span>
-            <span className="text-gray-900 font-medium">{data.organization.name}</span>
+            <span className="text-zinc-400">Departamento:</span>
+            <span className="text-zinc-100 font-medium">{data.organization.name}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Jurisdicción:</span>
-            <span className="text-gray-900 font-medium">{data.organization.jurisdiction}</span>
+            <span className="text-zinc-400">Jurisdicción:</span>
+            <span className="text-zinc-100 font-medium">{data.organization.jurisdiction}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Beneficiarios:</span>
-            <span className="text-gray-900 font-medium">{data.organization.beneficiaries}</span>
+            <span className="text-zinc-400">Beneficiarios:</span>
+            <span className="text-zinc-100 font-medium">{data.organization.beneficiaries}</span>
           </div>
         </div>
       </div>
@@ -533,7 +533,7 @@ function CompleteStep({ data, onComplete }: { data: any; onComplete: () => void 
 
       <button
         onClick={onComplete}
-        className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700"
+        className="w-full bg-emerald-500 text-white py-3 rounded-lg font-semibold hover:bg-blue-700"
       >
         Ir al Dashboard Government
       </button>
