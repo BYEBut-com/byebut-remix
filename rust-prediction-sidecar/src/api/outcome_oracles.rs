@@ -44,7 +44,8 @@ use uuid::Uuid;
 
 use crate::api::domain_predictors::{ensemble_shared, learning_engine_shared};
 use crate::api::oracles::{
-    find_oracle, oracle_code, oracle_label, registry, Oracle, PendingOutcome,
+    env_f64_or, env_flag, env_i64, find_oracle, oracle_code, oracle_label, registry, Oracle,
+    PendingOutcome,
 };
 use crate::prediction_modules::ensemble_forecaster::PredictionContext;
 use crate::prediction_modules::learning_engine::PredictionExecutionRecord;
@@ -79,10 +80,10 @@ fn save_pending(items: &[PendingOutcome]) {
 }
 
 // ============================================================================
-// STATS POR ORÁCULO (en memoria — se resetea al reiniciar)
+// STATS POR ORÁCULO (persistidas en .agents/state/oracle_stats.json)
 // ============================================================================
 
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone, Copy, serde::Serialize, serde::Deserialize)]
 struct OracleStats {
     created: u64,
     resolved: u64,
@@ -90,9 +91,93 @@ struct OracleStats {
     dropped: u64,
 }
 
+fn stats_path() -> PathBuf {
+    pending_path().with_file_name("oracle_stats.json")
+}
+
 fn stats() -> &'static Mutex<HashMap<String, OracleStats>> {
     static S: OnceLock<Mutex<HashMap<String, OracleStats>>> = OnceLock::new();
-    S.get_or_init(|| Mutex::new(HashMap::new()))
+    S.get_or_init(|| {
+        let mut m = HashMap::new();
+        if let Ok(c) = std::fs::read_to_string(stats_path()) {
+            if let Ok(loaded) = serde_json::from_str::<HashMap<String, OracleStats>>(&c) {
+                m = loaded;
+            }
+        }
+        Mutex::new(m)
+    })
+}
+
+/// Persiste el snapshot — llamado una vez por ciclo (no por evento).
+fn save_stats() {
+    if let Ok(m) = stats().lock() {
+        if let Ok(json) = serde_json::to_string(&*m) {
+            let path = stats_path();
+            if let Some(p) = path.parent() {
+                let _ = std::fs::create_dir_all(p);
+            }
+            let _ = std::fs::write(&path, json);
+        }
+    }
+}
+
+/// Resolve-rate del oráculo: resolved / (resolved+failed+dropped).
+/// None si todavía no tiene outcomes terminales.
+fn oracle_resolve_rate(id: &str) -> Option<f64> {
+    let m = stats().lock().ok()?;
+    let s = m.get(id)?;
+    let terminal = s.resolved + s.failed + s.dropped;
+    if terminal == 0 {
+        return None;
+    }
+    Some(s.resolved as f64 / terminal as f64)
+}
+
+/// Health gate de creación: un oráculo con suficientes outcomes
+/// terminales y resolve-rate bajo deja de CREAR pendientes nuevos —
+/// ahorra cuota de providers escasos (NASA DEMO_KEY 30/h) y slots del
+/// pending cap. Los pendientes viejos siguen resolviéndose: si el
+/// provider se recupera la tasa sube y el gate abre solo (auto-sanación,
+/// no castigo permanente). Kill switch: BYEBUT_ORACLE_HEALTH=off.
+fn health_allows(oracle: &dyn Oracle) -> bool {
+    if !env_flag("BYEBUT_ORACLE_HEALTH") {
+        return true;
+    }
+    let min_samples = env_i64("BYEBUT_ORACLE_HEALTH_MIN_SAMPLES", 8).max(1) as u64;
+    let min_rate = env_f64_or("BYEBUT_ORACLE_HEALTH_MIN_RATE", 0.4);
+    let Some(rate) = oracle_resolve_rate(oracle.id()) else {
+        return true; // sin datos → no gatear (cold start)
+    };
+    let m = stats().lock().ok();
+    let terminal = m
+        .as_ref()
+        .and_then(|mm| mm.get(oracle.id()))
+        .map(|s| s.resolved + s.failed + s.dropped)
+        .unwrap_or(0);
+    if terminal >= min_samples && rate < min_rate {
+        return false;
+    }
+    true
+}
+
+/// Variante por id para reportes (status) — misma regla que health_allows.
+fn health_allows_by_id(id: &str) -> bool {
+    if !env_flag("BYEBUT_ORACLE_HEALTH") {
+        return true;
+    }
+    let min_samples = env_i64("BYEBUT_ORACLE_HEALTH_MIN_SAMPLES", 8).max(1) as u64;
+    let min_rate = env_f64_or("BYEBUT_ORACLE_HEALTH_MIN_RATE", 0.4);
+    match oracle_resolve_rate(id) {
+        None => true,
+        Some(rate) => {
+            let terminal = stats()
+                .lock()
+                .ok()
+                .and_then(|m| m.get(id).map(|s| s.resolved + s.failed + s.dropped))
+                .unwrap_or(0);
+            !(terminal >= min_samples && rate < min_rate)
+        }
+    }
 }
 
 fn bump(id: &str, f: impl Fn(&mut OracleStats)) {
@@ -138,7 +223,7 @@ fn pending_belongs(p: &PendingOutcome, oracle: &dyn Oracle) -> bool {
 /// - si tiene min_create_interval: el pendiente propio más reciente es
 ///   más viejo que el intervalo (o no hay ninguno).
 fn can_create(oracle: &dyn Oracle, pending: &[PendingOutcome]) -> bool {
-    if !oracle.enabled() {
+    if !oracle.enabled() || !health_allows(oracle) {
         return false;
     }
     let mine: Vec<&PendingOutcome> = pending
@@ -404,6 +489,7 @@ pub async fn run_cycle() -> serde_json::Value {
     }
 
     save_pending(&pending);
+    save_stats();
 
     // Conteos por oráculo para status/report.
     let mut pending_by_oracle: HashMap<String, usize> = HashMap::new();
@@ -479,6 +565,8 @@ pub async fn status() -> actix_web::HttpResponse {
     let oracle_stats: HashMap<String, serde_json::Value> = stats_snapshot()
         .into_iter()
         .map(|(k, v)| {
+            let resolve_rate = oracle_resolve_rate(&k);
+            let health_gated = !health_allows_by_id(&k);
             (
                 k,
                 serde_json::json!({
@@ -486,6 +574,8 @@ pub async fn status() -> actix_web::HttpResponse {
                     "resolved": v.resolved,
                     "failed": v.failed,
                     "dropped": v.dropped,
+                    "resolve_rate": resolve_rate,
+                    "health_gated": health_gated,
                 }),
             )
         })

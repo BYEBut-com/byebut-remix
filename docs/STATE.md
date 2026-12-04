@@ -1,5 +1,18 @@
 # STATE — Estado actual del sistema
 
+## Dogfooding triple: fact-check interno + workforce→fusion + AgentCredentials (2026-12-04)
+
+Sesión dedicada a usar capacidades "producto" para desarrollar ByeBut (cerrar el gap dogfooding detectado en análisis de activos).
+
+- **FactTech — DocsVerifierAgent** (`rust-autonomous-sidecar/src/subagents/docs_verifier_agent.rs`, ~420 líneas): subagente registrado en `subagents/mod.rs` + `agent_contracts.rs` + `docs/SUBAGENT_REGISTRY.md`. Extrae claims verificables de `docs/*.md`/`AGENTS.md` y los chequea contra `POST :8087/api/v1/factcheck` (servicio propio de fact-check). `cargo check` limpio, 11/11 tests `agent_contracts` verdes.
+- **Workforce→Fusion loop cerrado** (`rust-shared-modules/src/llm/ollama.rs`): `OllamaClient` ahora consulta `POST :8092/api/v1/route` antes de cada generación cuando hay `task_type` ambiental (scope `LLM_TASK_TYPE` del orquestador :8084 — ya existía y viajaba en `GenerateRequest.task_type`). El router aplica env override → request → **UCB1 aprendido** sobre `llm_requests` → tabla estática; las métricas de inferencia real ahora alimentan la elección de modelo (antes el loop estaba abierto: se medía pero nadie consultaba). Cache por task_type (TTL 60s éxito / 15s fallo), timeout 3s, fallback silencioso a `config.model`. Kill-switch `BYEBUT_LLM_ROUTE_VIA_SIDECAR=off`. Doc: `docs/LLM_ROUTING.md` §2.
+- **AgentCredentials (VC para agentes)** — la feature de identidad soberana ahora se usa para auth interna:
+  - Engine (`rust-sidecar/modules/verifiable_credentials.rs`): `agent_did()` → `did:web:byebut.com:agents:{name}`, `issue_agent_credential()` (type `AgentCredential`, claims `agent_name`+`allowed_scopes` en `credentialSubject.extra`), `list_agent_credentials()`, `ensure_agent_credential()` idempotente. Refactor: `issue_signed_vc()` compartido entre emisión de usuarios y agentes. 4 tests nuevos (13/13 verdes).
+  - API (`rust-sidecar/api/verifiable_credentials.rs`): `POST /api/vc/agents/issue` {name, allowed_scopes, expiration_days, ensure} + `GET /api/vc/agents/{name}`.
+  - Bootstrap: `BYEBUT_AGENT_CREDENTIALS` (JSON) en `rust-sidecar/src/main.rs` — emite/reusa credenciales al boot.
+  - Gate (:8084 `src/agent_vc.rs` + wiring en `main.rs`): header `x-agent-vc` (VC JSON base64url) verificado delegando a `POST :8080/api/vc/verify` (firma Ed25519 + expiry + revocación reales), scope check contra `allowed_scopes`, cache 120s. Aplicado a `/autonomous/execute`, `/subagents/execute`, `/autonomous/tasks`, `/subagents/engine/{engine}/execute`+`/tasks`, `/subagents/duo/execute` — scope `subagents:execute`. Modos `BYEBUT_AGENT_VC_MODE=audit|enforce|off` (**default audit**: VC inválida → 401 siempre; ausente → warn "would-deny"); `BYEBUT_AGENT_VC_OFF=<scope>` exime scopes.
+- **Verificado**: `cargo check` limpio en los 3 crates tocados; 13/13 tests VC; 11/11 agent_contracts. **Pendiente E2E**: rebuild+restart de :8080/:8084 para prueba live del gate (binarios corriendo son pre-cambio).
+
 ## Identidad soberana end-to-end (2026-12-04) — fusión Exist.ByeBut
 
 Nueva vertical transversal: capa de identidad soberana con cripto REAL (nada simulado), inspirada en el análisis de `Exist.ByeBut` (exists.global).
@@ -1456,3 +1469,15 @@ Deploy: `cargo build --release` (release bloqueado por pm2 → `pm2 stop` → bu
 **Docs**: audit completo en `docs/audits/site-audit-byebut.com-2026-12-03.md`; pendientes en PENDIENTES.md (checkout Básico MP, decisión B2B landings, una-sola-oferta, redeploy+purge CDN). 2 records destilados a `frontend_learnings.jsonl` (checklist honestidad landings + técnica links API rotos).
 
 **Decisiones pendientes**: checkout plan Básico (solo premium tiene MP), destino de landings B2B (CRUD real pero no verticales completas ni billing), posicionamiento single-offer en home.
+
+### Corrida 21 — Oracle health-gate: último eslabón del patrón bandit (2026-12-03)
+
+**Cambio** (`rust-prediction-sidecar/src/api/outcome_oracles.rs`):
+
+- `OracleStats` ahora persiste en `.agents/state/oracle_stats.json` (antes en-memoria, se reseteaba por restart). Load lazy en `stats()`, `save_stats()` una vez por ciclo.
+- **Health gate de creación**: oráculo con ≥`BYEBUT_ORACLE_HEALTH_MIN_SAMPLES` (default 8) outcomes terminales y resolve-rate < `BYEBUT_ORACLE_HEALTH_MIN_RATE` (default 0.4) deja de crear pendientes nuevos — ahorra cuota de providers escasos (NASA DEMO_KEY 30/h) y slots del pending cap. Los pendientes viejos siguen resolviéndose → si el provider se recupera, la tasa sube y el gate abre solo (auto-sanación).
+- Kill switch `BYEBUT_ORACLE_HEALTH=off`. Status `/api/v1/predictions/oracles/status` expone `resolve_rate` + `health_gated` por oráculo.
+
+**Contexto**: no es UCB1 puro (los oráculos no compiten por la misma query — cada uno pollea su propia API), es health-aware scheduling sobre el mismo esqueleto de stats persistidas. Es el diseño honesto para este dominio.
+
+**Deploy**: :8087 rebuildeado + restart, health 200, status endpoint verificado con `health_gated` field.
