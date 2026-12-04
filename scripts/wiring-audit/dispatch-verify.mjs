@@ -25,6 +25,18 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SIDECAR = process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://127.0.0.1:8084';
+// AgentCredential VC para el gate agent_vc de :8084 (scope subagents:execute).
+function agentVc() {
+  if (process.env.BYEBUT_AGENT_VC) return process.env.BYEBUT_AGENT_VC;
+  try {
+    const env = fs.readFileSync(path.join(ROOT, '.env'), 'utf8');
+    const m = env.match(/^BYEBUT_AGENT_VC=(.+)$/m);
+    return m ? m[1].trim() : '';
+  } catch {
+    return '';
+  }
+}
+const AGENT_VC = agentVc();
 const DATE = new Date().toISOString().slice(0, 10);
 
 const args = process.argv.slice(2);
@@ -56,7 +68,10 @@ async function callAgent(taskId, agentName, parameters, timeoutMs = 240_000) {
   try {
     const resp = await fetch(`${SIDECAR}/api/v1/subagents/execute`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(AGENT_VC ? { 'x-agent-vc': AGENT_VC } : {}),
+      },
       body: JSON.stringify({
         task_id: taskId,
         agent_name: agentName,

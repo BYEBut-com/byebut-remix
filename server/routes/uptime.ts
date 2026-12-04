@@ -105,6 +105,13 @@ router.post('/internal/uptime/checks', async (req: Request, res: Response) => {
   return res.status(201).json({ inserted: rows.length });
 });
 
+interface UptimeCheckRow {
+  service_name: string;
+  status: string;
+  latency_ms: number | null;
+  checked_at: string;
+}
+
 interface WindowStats {
   checks_total: number;
   checks_up: number;
@@ -117,15 +124,8 @@ interface WindowStats {
   last_latency_ms: number | null;
 }
 
-async function windowStats(service: string, sinceIso: string): Promise<WindowStats> {
-  const { data, error } = await supabaseAdmin
-    .from('uptime_checks')
-    .select('status, latency_ms, checked_at')
-    .eq('service_name', service)
-    .gte('checked_at', sinceIso)
-    .order('checked_at', { ascending: false });
-
-  if (error || !data || data.length === 0) {
+function computeWindowStats(rows: UptimeCheckRow[]): WindowStats {
+  if (rows.length === 0) {
     return {
       checks_total: 0,
       checks_up: 0,
@@ -139,90 +139,146 @@ async function windowStats(service: string, sinceIso: string): Promise<WindowSta
     };
   }
 
-  const up = data.filter((r) => r.status === 'up').length;
-  const down = data.filter((r) => r.status === 'down').length;
-  const asleep = data.filter((r) => r.status === 'asleep').length;
-  const latencies = data.map((r) => r.latency_ms).filter((v): v is number => typeof v === 'number');
-  const latest = data[0];
+  let up = 0;
+  let down = 0;
+  let asleep = 0;
+  let latencySum = 0;
+  let latencyCount = 0;
+  for (const r of rows) {
+    if (r.status === 'up') up++;
+    else if (r.status === 'down') down++;
+    else if (r.status === 'asleep') asleep++;
+    if (typeof r.latency_ms === 'number') {
+      latencySum += r.latency_ms;
+      latencyCount++;
+    }
+  }
+  const latest = rows[0];
   // uptime_pct = disponibilidad MIENTRAS ESTÁ DESPIERTO: los checks
   // 'asleep' no cuentan ni como up ni como down (dormir no es falla).
-  const awakeChecks = data.length - asleep;
+  const awakeChecks = rows.length - asleep;
 
   return {
-    checks_total: data.length,
+    checks_total: rows.length,
     checks_up: up,
     checks_down: down,
     checks_asleep: asleep,
     uptime_pct: awakeChecks > 0 ? Math.round((up / awakeChecks) * 10000) / 100 : null,
-    avg_latency_ms:
-      latencies.length > 0
-        ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length)
-        : null,
+    avg_latency_ms: latencyCount > 0 ? Math.round(latencySum / latencyCount) : null,
     last_status: latest?.status ?? null,
     last_checked_at: latest?.checked_at ?? null,
     last_latency_ms: latest?.latency_ms ?? null,
   };
 }
 
-/** GET /status — público. Agregado 24h/7d/30d + último checkpoint. */
-router.get('/status', async (_req: Request, res: Response) => {
-  try {
-    const now = Date.now();
-    const windows = {
-      '24h': new Date(now - 24 * 3600 * 1000).toISOString(),
-      '7d': new Date(now - 7 * 24 * 3600 * 1000).toISOString(),
-      '30d': new Date(now - 30 * 24 * 3600 * 1000).toISOString(),
-    };
+const STATUS_CACHE_TTL_MS = 15_000;
+let statusCache: { expiresAt: number; payload: Record<string, unknown> } | null = null;
+let statusInflight: Promise<Record<string, unknown>> | null = null;
 
-    // Servicios con checks en los últimos 30d
-    const { data: recent } = await supabaseAdmin
+async function fetch30dChecks(sinceIso: string): Promise<UptimeCheckRow[]> {
+  const rows: UptimeCheckRow[] = [];
+  const PAGE = 1000;
+  for (let page = 0; page < 5; page++) {
+    const from = page * PAGE;
+    const { data, error } = await supabaseAdmin
       .from('uptime_checks')
-      .select('service_name')
-      .gte('checked_at', windows['30d'])
+      .select('service_name, status, latency_ms, checked_at')
+      .gte('checked_at', sinceIso)
       .order('checked_at', { ascending: false })
-      .limit(500);
-
-    const services = Array.from(new Set((recent || []).map((r) => r.service_name)));
-
-    const perService: Record<string, Record<string, WindowStats>> = {};
-    for (const svc of services) {
-      perService[svc] = {
-        '24h': await windowStats(svc, windows['24h']),
-        '7d': await windowStats(svc, windows['7d']),
-        '30d': await windowStats(svc, windows['30d']),
-      };
+      .range(from, from + PAGE - 1);
+    if (error) {
+      throw new Error(error.message);
     }
+    if (!data || data.length === 0) break;
+    rows.push(...(data as UptimeCheckRow[]));
+    if (data.length < PAGE) break;
+  }
+  return rows;
+}
 
-    // Último checkpoint firmado (cualquier servicio) + pubkey del agente
-    const { data: lastChecks } = await supabaseAdmin
+async function buildStatusPayload(): Promise<Record<string, unknown>> {
+  const now = Date.now();
+  const windows = {
+    '24h': new Date(now - 24 * 3600 * 1000).toISOString(),
+    '7d': new Date(now - 7 * 24 * 3600 * 1000).toISOString(),
+    '30d': new Date(now - 30 * 24 * 3600 * 1000).toISOString(),
+  };
+
+  // Eliminamos el N+1 (3*N queries secuenciales): traemos los checks 30d + checkpoint + pubkey en paralelo.
+  const [checks30d, lastChecksRes, metaRes] = await Promise.all([
+    fetch30dChecks(windows['30d']),
+    supabaseAdmin
       .from('uptime_checks')
       .select('service_name, checkpoint_hash, signature, prev_hash, checked_at')
       .not('checkpoint_hash', 'is', null)
       .order('checked_at', { ascending: false })
-      .limit(20);
-
-    const chainHead = (lastChecks || []).find((c) => c.checkpoint_hash)?.checkpoint_hash || null;
-
-    // Pubkey del agente firmante: persistida por ingest (uptime_proof_meta)
-    // o por env (UPTIME_PUBLIC_KEY) como fallback estático.
-    const { data: meta } = await supabaseAdmin
+      .limit(20),
+    supabaseAdmin
       .from('uptime_proof_meta')
       .select('value')
       .eq('key', 'signing_public_key')
-      .maybeSingle();
-    const publicKey = meta?.value || process.env.UPTIME_PUBLIC_KEY || null;
+      .maybeSingle(),
+  ]);
 
-    return res.json({
-      generated_at: new Date().toISOString(),
-      services: perService,
-      proof: {
-        algorithm: 'Ed25519 + SHA-256 hash-chain',
-        public_key: publicKey,
-        chain_head: chainHead,
-        latest_signed_checks: (lastChecks || []).slice(0, 5),
-        note: 'Cada checkpoint_hash encadena el anterior (prev_hash). Verificable offline con proof.public_key (Ed25519).',
-      },
-    });
+  const byService = new Map<string, UptimeCheckRow[]>();
+  for (const row of checks30d) {
+    let list = byService.get(row.service_name);
+    if (!list) {
+      list = [];
+      byService.set(row.service_name, list);
+    }
+    list.push(row);
+  }
+
+  const perService: Record<string, Record<string, WindowStats>> = {};
+  for (const [svc, rows30] of byService.entries()) {
+    const rows24 = rows30.filter((r) => r.checked_at >= windows['24h']);
+    const rows7 = rows30.filter((r) => r.checked_at >= windows['7d']);
+    perService[svc] = {
+      '24h': computeWindowStats(rows24),
+      '7d': computeWindowStats(rows7),
+      '30d': computeWindowStats(rows30),
+    };
+  }
+
+  const lastChecks = lastChecksRes.data || [];
+  const chainHead = lastChecks.find((c) => c.checkpoint_hash)?.checkpoint_hash || null;
+  const publicKey = metaRes.data?.value || process.env.UPTIME_PUBLIC_KEY || null;
+
+  return {
+    generated_at: new Date().toISOString(),
+    services: perService,
+    proof: {
+      algorithm: 'Ed25519 + SHA-256 hash-chain',
+      public_key: publicKey,
+      chain_head: chainHead,
+      latest_signed_checks: lastChecks.slice(0, 5),
+      note: 'Cada checkpoint_hash encadena el anterior (prev_hash). Verificable offline con proof.public_key (Ed25519).',
+    },
+  };
+}
+
+/** GET /status — público. Agregado 24h/7d/30d + último checkpoint. */
+router.get('/status', async (req: Request, res: Response) => {
+  try {
+    const bypassCache = req.query.fresh === '1' || req.query.fresh === 'true';
+    const now = Date.now();
+    if (!bypassCache && statusCache && now < statusCache.expiresAt) {
+      return res.json(statusCache.payload);
+    }
+    if (!bypassCache && statusInflight) {
+      const payload = await statusInflight;
+      return res.json(payload);
+    }
+    const work = buildStatusPayload();
+    if (!bypassCache) statusInflight = work;
+    try {
+      const payload = await work;
+      statusCache = { expiresAt: Date.now() + STATUS_CACHE_TTL_MS, payload };
+      return res.json(payload);
+    } finally {
+      if (statusInflight === work) statusInflight = null;
+    }
   } catch (e) {
     logger.error('[Uptime] status failed', { error: String(e) });
     return res.status(500).json({ error: 'status_failed' });

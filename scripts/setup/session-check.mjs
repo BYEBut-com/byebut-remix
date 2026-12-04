@@ -46,6 +46,22 @@ function httpOk(url, timeoutMs = 2000) {
   });
 }
 
+async function httpProbe(url, timeoutMs = 2000) {
+  const started = Date.now();
+  const healthy = await httpOk(url, timeoutMs);
+  return { healthy, latencyMs: Date.now() - started };
+}
+
+function isPidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e?.code === 'EPERM';
+  }
+}
+
 function tcpOk(port, host = '127.0.0.1', timeoutMs = 1500) {
   return new Promise((resolveOk) => {
     import('node:net').then(({ connect }) => {
@@ -78,7 +94,17 @@ async function checkPm2() {
     const byStatus = {};
     for (const p of list) byStatus[p.pm2_env?.status ?? 'unknown'] = (byStatus[p.pm2_env?.status ?? 'unknown'] ?? 0) + 1;
     const bad = list.filter((p) => !['online', 'launching'].includes(p.pm2_env?.status)).map((p) => p.name);
-    return { available: true, total: list.length, byStatus, bad };
+    const zombies = list
+      .filter((p) => p.pm2_env?.status === 'online' && !isPidAlive(p.pid))
+      .map((p) => {
+        const execPath = p.pm2_env?.pm_exec_path;
+        const missingBin = typeof execPath === 'string' && execPath.endsWith('.exe') && !existsSync(execPath);
+        return missingBin ? `${p.name}(missing_bin)` : `${p.name}(dead_pid:${p.pid ?? 'none'})`;
+      });
+    const unstable = list
+      .filter((p) => (p.pm2_env?.restart_time ?? 0) >= 20)
+      .map((p) => `${p.name}:${p.pm2_env.restart_time}restarts`);
+    return { available: true, total: list.length, byStatus, bad, zombies, unstable };
   } catch {
     return { available: false, note: 'pm2 jlist devolvió JSON inválido' };
   }
@@ -86,11 +112,15 @@ async function checkPm2() {
 
 async function checkSidecars() {
   return Promise.all(
-    SIDECARS.map(async (svc) => ({
-      name: svc.name,
-      port: svc.port,
-      healthy: await httpOk(svc.health),
-    }))
+    SIDECARS.map(async (svc) => {
+      const { healthy, latencyMs } = await httpProbe(svc.health);
+      return {
+        name: svc.name,
+        port: svc.port,
+        healthy,
+        latencyMs,
+      };
+    })
   );
 }
 
@@ -212,6 +242,7 @@ const sidecarsDown = sidecars.filter((s) => !s.healthy);
 const webDown = web.filter((w) => !w.url);
 const critical = [];
 if (pm2.available && pm2.bad?.length) critical.push(`pm2 con procesos caídos: ${pm2.bad.join(', ')}`);
+if (pm2.available && pm2.zombies?.length) critical.push(`pm2 zombies (online sin PID vivo / binario faltante): ${pm2.zombies.join(', ')}`);
 if (sidecarsDown.length) critical.push(`sidecars down: ${sidecarsDown.map((s) => s.name).join(', ')}`);
 if (!data.postgres) critical.push('Postgres local :54322 down (Docker?)');
 if (!data.redis) critical.push('Redis :6379 down');
@@ -237,12 +268,14 @@ if (JSON_OUT) {
     const st = Object.entries(pm2.byStatus).map(([k, v]) => `${k}:${v}`).join(' ');
     console.log(`pm2          ${pm2.total} procesos (${st})`);
     if (pm2.bad?.length) console.log(`  ⚠ caídos: ${pm2.bad.join(', ')}`);
+    if (pm2.zombies?.length) console.log(`  ⚠ zombies: ${pm2.zombies.join(', ')}`);
+    if (pm2.unstable?.length) console.log(`  ⚠ reinicios altos: ${pm2.unstable.join(', ')}`);
   } else {
     console.log(`pm2          ${pm2.note}`);
   }
 
   console.log(`sidecars     ${report.sidecars.up}/${report.sidecars.total} healthy`);
-  for (const s of sidecars) console.log(`  ${s.healthy ? '✓' : '✗'} ${s.name} :${s.port}`);
+  for (const s of sidecars) console.log(`  ${s.healthy ? '✓' : '✗'} ${s.name} :${s.port} (${s.latencyMs}ms)`);
 
   for (const w of web) console.log(`web          ${w.name.padEnd(13)} ${w.url ?? 'DOWN (ni :310x ni :300x)'}`);
 

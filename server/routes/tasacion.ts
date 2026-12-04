@@ -637,7 +637,7 @@ async function resolveSessionOrg(
     });
     return null;
   }
-  return orgs[0];
+  return orgs[0] ?? null;
 }
 
 /** Rate limit por usuario autenticado en endpoints de cómputo de sesión. */

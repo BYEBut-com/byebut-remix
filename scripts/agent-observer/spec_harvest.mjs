@@ -35,6 +35,18 @@ const LOCK_FILE = join(STREAM_DIR, '.spec_harvest.lock');
 const OUT_FILE = join(ROOT, '.agents', 'data', 'spec_candidates.jsonl');
 const AUTONOMOUS = process.env.AUTONOMOUS_SIDECAR_URL || 'http://127.0.0.1:8084';
 const DISPATCH = process.env.SPEC_HARVEST_DISPATCH === 'on';
+// AgentCredential VC para el gate agent_vc de :8084 (scope subagents:execute).
+function agentVc() {
+  if (process.env.BYEBUT_AGENT_VC) return process.env.BYEBUT_AGENT_VC;
+  try {
+    const env = readFileSync(join(ROOT, '.env'), 'utf8');
+    const m = env.match(/^BYEBUT_AGENT_VC=(.+)$/m);
+    return m ? m[1].trim() : '';
+  } catch {
+    return '';
+  }
+}
+const AGENT_VC = agentVc();
 const LOCK_TTL_MS = 15 * 60 * 1000;
 
 const args = process.argv.slice(2);
@@ -152,7 +164,10 @@ async function runOnce() {
       try {
         await fetch(`${AUTONOMOUS}/api/v1/subagents/execute`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(AGENT_VC ? { 'x-agent-vc': AGENT_VC } : {}),
+          },
           body: JSON.stringify({
             task_type: 'planning',
             parameters: { goal: t.goal, source: 'spec_harvest', candidate_id: candidateId },

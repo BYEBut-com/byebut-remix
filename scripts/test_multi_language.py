@@ -11,6 +11,22 @@ from datetime import datetime
 
 SIDECAR_URL = "http://127.0.0.1:8084"
 
+
+def agent_vc() -> str:
+    """AgentCredential VC para el gate agent_vc de :8084 (scope subagents:execute)."""
+    import os
+    if os.environ.get("BYEBUT_AGENT_VC"):
+        return os.environ["BYEBUT_AGENT_VC"].strip()
+    try:
+        from pathlib import Path
+        env = Path(__file__).resolve().parent.parent / ".env"
+        for line in env.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.startswith("BYEBUT_AGENT_VC="):
+                return line.split("=", 1)[1].strip()
+    except Exception:
+        pass
+    return ""
+
 def test_language_generation(language: str, file_path: str, instruction: str, natural_language: str = "english"):
     """Test code generation for a specific language."""
     print(f"\n{'='*60}")
@@ -39,9 +55,14 @@ def test_language_generation(language: str, file_path: str, instruction: str, na
     }
     
     try:
+        headers = {}
+        vc = agent_vc()
+        if vc:
+            headers["x-agent-vc"] = vc
         response = requests.post(
             f"{SIDECAR_URL}/api/v1/subagents/execute",
             json=payload,
+            headers=headers,
             timeout=300  # 5 minutes for LLM generation
         )
         

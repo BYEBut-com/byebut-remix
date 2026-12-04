@@ -19,7 +19,7 @@ import { getNetworkSnapshot } from './network.js';
 import { scoreSnapshot } from './scoring.js';
 import { buildStrategyAlignment } from './strategy.js';
 import { compassMode, deriveActions, executeAction, approveAndExecute } from './actions.js';
-import { forecastSummary } from './predictions.js';
+import { forecastSummaryWithSidecar } from './predictions.js';
 import { suggestDuos, duoPairsCatalog } from './duo.js';
 import { collectDomains } from './domains.js';
 import { recordOutcomes, learningSummary } from './outcomes.js';
@@ -262,7 +262,7 @@ export async function runSweep(force = false): Promise<CompassState> {
           }
         : null,
       fields,
-      forecasts: forecastSummary(fields),
+      forecasts: await forecastSummaryWithSidecar(fields),
       heading,
       strategy,
       duo: {

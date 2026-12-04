@@ -14,6 +14,7 @@
 import * as express from 'express';
 import axios from 'axios';
 import { execFile } from 'child_process';
+import { agentVcHeaders } from '../services/agentVc.js';
 import { promisify } from 'util';
 import { promises as fsp } from 'fs';
 import * as path from 'path';
@@ -1254,6 +1255,7 @@ const agentExecClient = axios.create({
   timeout: 120_000,
   headers: {
     ...(process.env.SIDECAR_API_KEY && { 'x-sidecar-key': process.env.SIDECAR_API_KEY }),
+    ...agentVcHeaders(),
   },
 });
 

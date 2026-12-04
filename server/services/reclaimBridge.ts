@@ -14,11 +14,7 @@
  */
 
 import crypto from 'node:crypto';
-import type {
-  Proof,
-  ReclaimProofRequest,
-  VerifyProofResult,
-} from '@reclaimprotocol/js-sdk';
+import type { Proof, ReclaimProofRequest, VerifyProofResult } from '@reclaimprotocol/js-sdk';
 
 const SESSION_TTL_MS = 15 * 60 * 1000; // 15 min para completar el witness
 

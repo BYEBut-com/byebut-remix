@@ -10,9 +10,9 @@ const fs = require('fs');
 const ROOT = __dirname;
 
 // Lee una var del .env raíz sin exponerla en logs.
-function envFromFile(key) {
+function envFromFile(key, relPath = '.env') {
   try {
-    const env = fs.readFileSync(path.join(ROOT, '.env'), 'utf8');
+    const env = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
     const line = env.split(/\r?\n/).find((l) => l.startsWith(key + '='));
     return line ? line.slice(key.length + 1).trim() : undefined;
   } catch {
@@ -20,7 +20,31 @@ function envFromFile(key) {
   }
 }
 
+function firstFactcheckKey() {
+  const explicit = envFromFile('BYEBUT_FACTCHECK_KEY');
+  if (explicit) return explicit;
+  const raw =
+    envFromFile('BYEBUT_FACTCHECK_API_KEYS', path.join('rust-prediction-sidecar', '.env')) ||
+    envFromFile('BYEBUT_FACTCHECK_API_KEYS');
+  if (!raw) return undefined;
+  const first = raw.split(',')[0]?.split(':')[0]?.trim();
+  return first || undefined;
+}
+
 const SIDECAR_API_KEY = envFromFile('SIDECAR_API_KEY');
+const FACTCHECK_KEY = firstFactcheckKey();
+
+// Evita heredar http_proxy/https_proxy efímeros del entorno de shell/IDE que rompen reqwest hacia 127.0.0.1.
+const cleanProxyEnv = {
+  http_proxy: '',
+  https_proxy: '',
+  HTTP_PROXY: '',
+  HTTPS_PROXY: '',
+  all_proxy: '',
+  ALL_PROXY: '',
+  NO_PROXY: '127.0.0.1,localhost',
+  no_proxy: '127.0.0.1,localhost',
+};
 
 const base = {
   autorestart: true,
@@ -44,6 +68,7 @@ module.exports = {
       args: 'node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3100',
       interpreter: 'none',
       env: {
+        ...cleanProxyEnv,
         NEXT_PRIVATE_DISABLE_TURBOPACK: '1',
         NODE_ENV: 'development',
         // Next rewrites /api/* → Express. El API de pm2 vive en :3102
@@ -64,6 +89,7 @@ module.exports = {
       args: '--require ./node_modules/tsx/dist/preflight.cjs --import file:///C:/Users/byebu/Desktop/ByeBut%20Remix/node_modules/tsx/dist/loader.mjs server/index.ts',
       interpreter: 'none',
       env: {
+        ...cleanProxyEnv,
         PORT: '3102',
         FRONTEND_URL: 'http://localhost:3100',
         ALLOWED_ORIGINS: 'http://localhost:3100,http://localhost:3102,http://localhost:3000,http://localhost:3002',
@@ -93,6 +119,7 @@ module.exports = {
       cwd: path.join(ROOT, 'rust-sidecar'),
       script: path.join(ROOT, 'target', 'release', 'byebut-sidecar.exe'),
       env: {
+        ...cleanProxyEnv,
         RUST_LOG: 'info',
         // HOST loopback + NODE_ENV dev + RAILWAY_ENVIRONMENT vacío: el monolito
         // carga ../.env (raíz) vía dotenvy, que trae RAILWAY_ENVIRONMENT=production.
@@ -101,6 +128,8 @@ module.exports = {
         HOST: '127.0.0.1',
         NODE_ENV: 'development',
         RAILWAY_ENVIRONMENT: '',
+        // Express bajo PM2 corre en :3102 (sin esto DRP usaba :3002 y flooded pm2-sidecar-l1.out.log).
+        EXPRESS_URL: 'http://127.0.0.1:3102',
       },
       ...base,
       ...logs('sidecar-l1'),
@@ -110,6 +139,7 @@ module.exports = {
       cwd: path.join(ROOT, 'rust-prediction-sidecar'),
       script: path.join(ROOT, 'target', 'release', 'rust-prediction-sidecar.exe'),
       env: {
+        ...cleanProxyEnv,
         HOST: '127.0.0.1',
         RUST_LOG: 'info',
         // Embeddings locales vía :8092 → Ollama real (nomic-embed-text, 768d).
@@ -133,6 +163,7 @@ module.exports = {
       cwd: path.join(ROOT, 'rust-media-sidecar'),
       script: path.join(ROOT, 'target', 'release', 'rust-media-sidecar.exe'),
       env: {
+        ...cleanProxyEnv,
         RUST_MEDIA_SIDECAR_HOST: '127.0.0.1',
         RUST_MEDIA_SIDECAR_PORT: '8083',
         RUST_LOG: 'info',
@@ -145,6 +176,7 @@ module.exports = {
       cwd: path.join(ROOT, 'rust-autonomous-sidecar'),
       script: path.join(ROOT, 'target', 'release', 'rust-autonomous-sidecar.exe'),
       env: {
+        ...cleanProxyEnv,
         HOST: '127.0.0.1',
         RUST_LOG: 'info',
         BATTERY_VERIFIER_INTERVAL_SECS: '600',
@@ -191,6 +223,7 @@ module.exports = {
         // de spawnear un segundo `next dev` en :3000 (webServer.reuseExistingServer).
         PLAYWRIGHT_BASE_URL: 'http://localhost:3100',
         ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
+        ...(FACTCHECK_KEY ? { BYEBUT_FACTCHECK_KEY: FACTCHECK_KEY } : {}),
       },
       ...base,
       ...logs('autonomous'),
@@ -200,6 +233,7 @@ module.exports = {
       cwd: path.join(ROOT, 'rust-sidecar'),
       script: path.join(ROOT, 'target', 'release', 'ws-server.exe'),
       env: {
+        ...cleanProxyEnv,
         WS_HOST: '127.0.0.1',
         WS_PORT: '8085',
         RUST_LOG: 'info',
@@ -229,6 +263,7 @@ module.exports = {
       cwd: ROOT,
       script: path.join(ROOT, 'target', 'release', 'rust-llm-sidecar.exe'),
       env: {
+        ...cleanProxyEnv,
         BYEBUT_LLM_SIDECAR_HOST: '127.0.0.1',
         BYEBUT_LLM_SIDECAR_PORT: '8092',
         RUST_LOG: 'info',
@@ -238,6 +273,9 @@ module.exports = {
         // remotos Groq/Gemini siguen intactos — son opt-in por nombre.
         BYEBUT_LLM_DISABLE_LOCAL: '0',
         BYEBUT_LLM_MODELS_DIR: path.join(ROOT, 'models'),
+        BYEBUT_LLM_PARALLEL: '4',
+        BYEBUT_FUSION_MAIN_MODEL: 'gemini-3.6-flash',
+        BYEBUT_FUSION_SIDEKICK_MODEL: 'gemini-flash-lite-latest',
       },
       ...base,
       ...logs('llm'),
@@ -247,6 +285,7 @@ module.exports = {
       cwd: path.join(ROOT, 'rust-sidecar-core'),
       script: path.join(ROOT, 'target', 'release', 'rust-sidecar-core.exe'),
       env: {
+        ...cleanProxyEnv,
         HOST: '127.0.0.1',
         RUST_SIDECAR_CORE_PORT: '8091',
         RUST_MEDIA_SIDECAR_URL: 'http://127.0.0.1:8083',
@@ -260,6 +299,7 @@ module.exports = {
       cwd: path.join(ROOT, 'rust-game-dev-sidecar'),
       script: path.join(ROOT, 'target', 'release', 'rust-game-dev-sidecar.exe'),
       env: {
+        ...cleanProxyEnv,
         GAME_DEV_SIDECAR_HOST: '127.0.0.1',
         GAME_DEV_SIDECAR_PORT: '8090',
         RUST_LOG: 'info',
@@ -273,6 +313,7 @@ module.exports = {
       cwd: path.join(ROOT, 'rust-dev-core-gateway'),
       script: path.join(ROOT, 'target', 'release', 'rust-dev-core-gateway.exe'),
       env: {
+        ...cleanProxyEnv,
         GATEWAY_PORT: '4040',
         RUST_LOG: 'info',
         // Upstreams reales del stack pm2 (el gateway no carga .env).
@@ -291,7 +332,7 @@ module.exports = {
       script: 'C:\\Program Files\\nodejs\\node.exe',
       args: 'scripts/agent-observer/daemon.mjs',
       interpreter: 'none',
-      env: { BYEBUT_SCRIBE_PORT: '8790' },
+      env: { ...cleanProxyEnv, BYEBUT_SCRIBE_PORT: '8790' },
       ...base,
       ...logs('scribe'),
     },
@@ -307,6 +348,7 @@ module.exports = {
       args: 'scripts/improvement-loop/driver.mjs',
       interpreter: 'none',
       env: {
+        ...cleanProxyEnv,
         LOOP_TICK_MS: '120000',
         LOOP_ITEM_TIMEOUT_MS: '900000',
         ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),

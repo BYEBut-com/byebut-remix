@@ -117,7 +117,7 @@ async function resolveAdminOrg(req: AuthenticatedRequest, res: Response): Promis
     });
     return null;
   }
-  return orgs[0];
+  return orgs[0] ?? null;
 }
 
 function parseMonthlyLimit(raw: unknown): number | null | 'invalid' {

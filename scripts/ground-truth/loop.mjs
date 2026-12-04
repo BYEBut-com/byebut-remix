@@ -36,13 +36,29 @@ function sidecarKey() {
   }
 }
 
-async function runAgent(name, key, timeoutMs = 120_000) {
+// AgentCredential VC para el gate agent_vc de :8084 (scope subagents:execute).
+function agentVc() {
+  if (process.env.BYEBUT_AGENT_VC) return process.env.BYEBUT_AGENT_VC;
+  try {
+    const env = fs.readFileSync(path.join(ROOT, '.env'), 'utf8');
+    const m = env.match(/^BYEBUT_AGENT_VC=(.+)$/m);
+    return m ? m[1].trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function runAgent(name, key, vc, timeoutMs = 120_000) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(`${SIDEcar}/api/v1/subagents/execute`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Sidecar-Key': key || '' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Sidecar-Key': key || '',
+        ...(vc ? { 'x-agent-vc': vc } : {}),
+      },
       body: JSON.stringify({ agent_name: name }),
       signal: ctrl.signal,
     });
@@ -57,6 +73,7 @@ async function runAgent(name, key, timeoutMs = 120_000) {
 
 async function main() {
   const key = sidecarKey();
+  const vc = agentVc();
   const agents = ['WiringAuditAgent', 'EnvMeshAgent', 'DocFreshnessAgent'];
   const results = [];
 
@@ -75,7 +92,7 @@ async function main() {
       if (results.length === 0 || results[0].ok !== false) {
         for (const a of agents) {
           process.stdout.write(`→ ${a} ... `);
-          const r = await runAgent(a, key);
+          const r = await runAgent(a, key, vc);
           results.push(r);
           console.log(r.ok ? 'ok' : `FAIL (${r.error || r.status})`);
         }

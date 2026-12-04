@@ -51,12 +51,26 @@ def sidecar_key() -> str:
     return os.environ.get("SIDECAR_API_KEY", "")
 
 
-def post(url: str, payload: dict, key: str = "", timeout: int = 120) -> tuple[int, dict, float]:
+def agent_vc() -> str:
+    """AgentCredential VC para el gate agent_vc de :8084 (scope subagents:execute)."""
+    if os.environ.get("BYEBUT_AGENT_VC"):
+        return os.environ["BYEBUT_AGENT_VC"].strip()
+    env = ROOT / ".env"
+    if env.exists():
+        for line in env.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.startswith("BYEBUT_AGENT_VC="):
+                return line.split("=", 1)[1].strip()
+    return ""
+
+
+def post(url: str, payload: dict, key: str = "", timeout: int = 120, vc: str = "") -> tuple[int, dict, float]:
     data = json.dumps(payload).encode()
     req = urllib.request.Request(url, data=data, method="POST")
     req.add_header("Content-Type", "application/json")
     if key:
         req.add_header("X-Sidecar-Key", key)
+    if vc:
+        req.add_header("x-agent-vc", vc)
     t0 = time.monotonic()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -101,6 +115,7 @@ def main() -> int:
     args = ap.parse_args()
 
     key = sidecar_key()
+    vc = agent_vc()
     report = {"started_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "tasks": []}
 
     # 0) Health checks
@@ -127,7 +142,7 @@ def main() -> int:
             "task_type": ttype,
             "parameters": params,
         }
-        st, body, dt = post(f"{AUTONOMOUS}/api/v1/subagents/execute", payload, key)
+        st, body, dt = post(f"{AUTONOMOUS}/api/v1/subagents/execute", payload, key, vc=vc)
         report["tasks"].append({
             "agent": agent, "task_type": ttype, "http": st,
             "wall_s": round(dt, 3),

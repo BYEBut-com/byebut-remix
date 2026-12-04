@@ -103,11 +103,7 @@ router.post(
       throw new BadRequestError('app_name, domain and required_claims[] are required');
     }
     try {
-      const result = await getIdentityBridge().createAuthRequest(
-        app_name,
-        domain,
-        required_claims
-      );
+      const result = await getIdentityBridge().createAuthRequest(app_name, domain, required_claims);
       res.status(200).json({ success: true, data: result });
     } catch (error) {
       mapBridgeError(error);
@@ -139,10 +135,7 @@ router.post(
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const { recovery } = req.body ?? {};
     try {
-      const result = await getIdentityBridge().setupIdentity(
-        req.user!.id,
-        recovery ?? undefined
-      );
+      const result = await getIdentityBridge().setupIdentity(req.user!.id, recovery ?? undefined);
       logger.info(`[Identity] Identity setup for user ${req.user!.id}`);
       res.status(200).json({ success: true, data: result });
     } catch (error) {
@@ -189,11 +182,7 @@ router.post(
       throw new BadRequestError('alias is required');
     }
     try {
-      const result = await getIdentityBridge().createPersona(
-        req.user!.id,
-        alias,
-        purpose
-      );
+      const result = await getIdentityBridge().createPersona(req.user!.id, alias, purpose);
       res.status(200).json({ success: true, data: result });
     } catch (error) {
       mapBridgeError(error);
@@ -266,11 +255,7 @@ router.post(
       throw new BadRequestError('shares[] and delay_secs are required');
     }
     try {
-      const result = await getIdentityBridge().escrowShares(
-        req.user!.id,
-        shares,
-        delay_secs
-      );
+      const result = await getIdentityBridge().escrowShares(req.user!.id, shares, delay_secs);
       res.status(200).json({ success: true, data: result });
     } catch (error) {
       mapBridgeError(error);

@@ -130,6 +130,7 @@ import adminRevenueRoutes from './admin/revenue.js';
 import landingRoutes from './landing.js';
 import webauthnRoutes from './webauthn.js';
 import verifiableCredentialsRoutes from './verifiable_credentials.js';
+import identityRoutes from './identity.js';
 import predictionRoutes from './predictions.js';
 import predictionLearningRoutes from './prediction-learning.js';
 import predictionRustRoutes from './predictions-rust.js';
@@ -401,6 +402,9 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/carbon/offset', carbonOffsetRoutes);
   apiV1Router.use('/carbon-credits', carbonCreditsRoutes);
   apiV1Router.use('/vc', verifiableCredentialsRoutes);
+  // Sovereign Identity (DIDs, personas, selective disclosure, ZK-SSO,
+  // recovery Shamir+timelock, web attestation) — rust-sidecar /api/identity/*
+  apiV1Router.use('/identity', identityRoutes);
   apiV1Router.use('/nft', nftMarketplaceRoutes);
   apiV1Router.use('/enterprise/nft', extractJWT(), authenticateUser(), enterpriseNFTRouter);
   apiV1Router.use('/mobile-bridge', mobileBridgeRoutes);

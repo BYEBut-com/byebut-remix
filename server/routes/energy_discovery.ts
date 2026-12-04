@@ -14,6 +14,9 @@ import { RUST_SIDECAR_URL, SIDECAR_API_PATHS } from '../config/sidecar.js';
 
 const router = express.Router();
 
+// El sidecar (:8080) exige X-Sidecar-Key en /api/v1/* cuando SIDECAR_API_KEY está seteada.
+const SIDECAR_API_KEY = process.env.SIDECAR_API_KEY?.trim() || undefined;
+
 // In development, use optional auth to allow local IDE access
 const isDevelopment = process.env.NODE_ENV === 'development';
 const authMiddleware = isDevelopment ? optionalAuth : extractJWT();
@@ -114,7 +117,10 @@ router.post(
         `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/analyze-molecular`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
+          },
           body: JSON.stringify({
             name: validation.data.name,
             formula: validation.data.formula,
@@ -171,7 +177,10 @@ router.post(
         `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/simulate-physics`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
+          },
           body: JSON.stringify({
             temperature: validation.data.temperature,
             pressure: validation.data.pressure,
@@ -226,7 +235,10 @@ router.post(
         `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/code-to-energy`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
+          },
           body: JSON.stringify({
             code: validation.data.code,
           }),
@@ -267,7 +279,10 @@ router.post(
     try {
       const response = await fetch(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/discover`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+            'Content-Type': 'application/json',
+            ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
+          },
         body: JSON.stringify({}),
       });
 
@@ -323,7 +338,10 @@ router.post(
         `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/batch-simulate`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
+          },
           body: JSON.stringify({
             materials: validation.data.materials,
             params: validation.data.params,
@@ -369,7 +387,10 @@ router.get(
         `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/discoveries?limit=${limit}`,
         {
           method: 'GET',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
+          },
         }
       );
 
@@ -409,7 +430,10 @@ router.post(
     try {
       const response = await fetch(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/export-esg`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+            'Content-Type': 'application/json',
+            ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
+          },
         body: JSON.stringify({
           discovery_ids: validation.data.discovery_ids,
           format: validation.data.format,

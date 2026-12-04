@@ -1,6 +1,6 @@
 {
   "schema": "keep-honest/claims/v1",
-  "updated": "2026-12-02",
+  "updated": "2026-12-04",
   "claims": [
     {
       "id": "registry-self-check",
@@ -96,6 +96,84 @@
       "probe": {
         "type": "http",
         "url": "http://127.0.0.1:8080/api/v1/learning/webhooks",
+        "expect_status": 200,
+        "method": "GET"
+      },
+      "expect": "200"
+    },
+    {
+      "id": "core-zkp-relay-auth-health",
+      "claim": "ZKP Relay Auth health responde en :8091/api/v1/zkp/relay-auth/health sin shadowing de Actix",
+      "lense": "wiring",
+      "severity": "high",
+      "probe": {
+        "type": "http",
+        "url": "http://127.0.0.1:8091/api/v1/zkp/relay-auth/health",
+        "expect_status": 200,
+        "method": "GET"
+      },
+      "expect": "200"
+    },
+    {
+      "id": "core-superpowers-overview",
+      "claim": "Los 5 superpoderes de :8091 responden agregados en /api/v1/core/overview",
+      "lense": "wiring",
+      "severity": "high",
+      "probe": {
+        "type": "http",
+        "url": "http://127.0.0.1:8091/api/v1/core/overview",
+        "expect_status": 200,
+        "method": "GET"
+      },
+      "expect": "200"
+    },
+    {
+      "id": "llm-overview-live",
+      "claim": "Overview de :8092 (UCB1/cache/runners) responde 200 en /api/v1/overview",
+      "lense": "wiring",
+      "severity": "medium",
+      "probe": {
+        "type": "http",
+        "url": "http://127.0.0.1:8092/api/v1/overview",
+        "expect_status": 200,
+        "method": "GET"
+      },
+      "expect": "200"
+    },
+    {
+      "id": "autonomous-overview-live",
+      "claim": "Overview del swarm :8084 (52 agentes + presets compose) responde 200 en /api/v1/subagents/overview",
+      "lense": "wiring",
+      "severity": "high",
+      "probe": {
+        "type": "http",
+        "url": "http://127.0.0.1:8084/api/v1/subagents/overview",
+        "expect_status": 200,
+        "method": "GET"
+      },
+      "expect": "200"
+    },
+    {
+      "id": "predictions-overview-live",
+      "claim": "Overview de :8087 responde 200 en /api/v1/predictions/overview (sin shadowing de /{id})",
+      "lense": "wiring",
+      "severity": "high",
+      "probe": {
+        "type": "http",
+        "url": "http://127.0.0.1:8087/api/v1/predictions/overview",
+        "expect_status": 200,
+        "method": "GET"
+      },
+      "expect": "200"
+    },
+    {
+      "id": "express-uptime-status-live",
+      "claim": "Express :3102 /api/v1/status responde 200 (con query paralela + cache 15s)",
+      "lense": "wiring",
+      "severity": "high",
+      "probe": {
+        "type": "http",
+        "url": "http://127.0.0.1:3102/api/v1/status",
         "expect_status": 200,
         "method": "GET"
       },

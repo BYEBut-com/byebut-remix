@@ -65,6 +65,7 @@ function loadEnv() {
 }
 loadEnv();
 SIDECAR_KEY = process.env.SIDECAR_API_KEY || '';
+const AGENT_VC = process.env.BYEBUT_AGENT_VC || '';
 
 // Definición de verticales
 const VERTICALS = [
@@ -123,6 +124,7 @@ async function executeTask(taskType, agentName, parameters, isBackground = false
       headers: {
         'Content-Type': 'application/json',
         'X-Sidecar-Key': SIDECAR_KEY,
+        ...(AGENT_VC ? { 'x-agent-vc': AGENT_VC } : {}),
       },
       body: JSON.stringify(body),
     });

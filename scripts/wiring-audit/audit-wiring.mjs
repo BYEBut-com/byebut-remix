@@ -580,24 +580,31 @@ function parseRustOrphans() {
     const libSrc = read(path.join(srcDir, 'lib.rs'));
     const wiredSrc = mainSrc + '\n' + libSrc;
 
-    // collect pub items per file
+    // collect pub items per file + identifiers por archivo (referencias reales)
     const items = []; // {name, file}
+    const fileTexts = []; // {file, idents:Set} — una pasada, lookup O(1)
+    const IDENT_RE = /\b[A-Za-z_]\w{3,}\b/g;
     for (const f of allRs) {
       const src = read(f);
+      const relF = rel(f);
       for (const m of src.matchAll(/pub\s+(?:async\s+)?(?:struct|enum|fn|trait|type)\s+(\w+)/g)) {
-        items.push({ name: m[1], file: rel(f) });
+        items.push({ name: m[1], file: relF });
       }
+      const idents = new Set();
+      for (const m of src.matchAll(IDENT_RE)) idents.add(m[0]);
+      fileTexts.push({ file: relF, idents });
     }
+    // Un item está wireado si su nombre aparece en OTRO archivo del crate.
+    // Antes solo se buscaba en main.rs/lib.rs → todo pub item usado vía
+    // `crate::mod::Item` por otros módulos contaba como huérfano (~7782 FP).
     const orphans = [];
     const wired = [];
     const seen = new Set();
     for (const it of items) {
       if (it.name.length < 4 || seen.has(it.name)) continue;
       seen.add(it.name);
-      // wired if referenced in main.rs/lib.rs outside its own file name mentions
-      const ownFile = it.file;
-      const inMain = new RegExp(`\\b${it.name}\\b`).test(wiredSrc);
-      if (inMain) wired.push(it);
+      const isWired = fileTexts.some(ft => ft.file !== it.file && ft.idents.has(it.name));
+      if (isWired) wired.push(it);
       else orphans.push(it);
     }
     report[sc] = {

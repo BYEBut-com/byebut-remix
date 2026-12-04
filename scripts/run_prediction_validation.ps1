@@ -27,10 +27,21 @@ $body = @{
     }
 } | ConvertTo-Json
 
+# AgentCredential VC para el gate agent_vc de :8084 (scope subagents:execute)
+$agentVc = $env:BYEBUT_AGENT_VC
+$envFile = Join-Path $PSScriptRoot '..\.env'
+if (-not $agentVc -and (Test-Path $envFile)) {
+    $m = Select-String -Path $envFile -Pattern '^BYEBUT_AGENT_VC=(.+)$' | Select-Object -First 1
+    if ($m) { $agentVc = $m.Matches[0].Groups[1].Value.Trim() }
+}
+$vcHeaders = @{}
+if ($agentVc) { $vcHeaders['x-agent-vc'] = $agentVc }
+
 try {
     $response = Invoke-RestMethod -Uri "http://127.0.0.1:8084/api/v1/autonomous/execute" `
         -Method Post `
         -ContentType "application/json" `
+        -Headers $vcHeaders `
         -Body $body
 
     Write-Host "Response:"

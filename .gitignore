@@ -214,6 +214,9 @@ backups/
 !.agents/missions/**
 !.agents/skills/
 !.agents/skills/**
+!.agents/rules/
+!.agents/rules/**
+!.agents/improvement-ledger.json
 .devin/skills/
 skills-lock.json
 
@@ -284,7 +287,10 @@ device-agent/agent_state.json*
 # ============================================================================
 
 # Nervio agent system (internal development tools)
-.nervio/
+# Estado runtime local (events/decisions/patches/graph) — no se commitea.
+# Excepción: nervio.toml es CONFIG (ownership de células), no estado.
+.nervio/*
+!.nervio/nervio.toml
 .nervio-backup/
 rust-sidecar/.nervio/
 rust-sidecar/.nervio-ignore-hint

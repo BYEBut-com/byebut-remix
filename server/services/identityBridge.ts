@@ -45,10 +45,7 @@ class IdentityBridge {
   private attestInstance: AxiosInstance;
 
   constructor() {
-    const baseURL = (process.env.RUST_SIDECAR_URL || 'http://localhost:8080').replace(
-      /\/+$/,
-      ''
-    );
+    const baseURL = (process.env.RUST_SIDECAR_URL || 'http://localhost:8080').replace(/\/+$/, '');
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       ...(process.env.SIDECAR_API_KEY ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY } : {}),

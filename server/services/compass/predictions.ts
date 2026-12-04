@@ -148,6 +148,7 @@ export function forecastSummary(fields: CompassField[]): {
   degrading: FieldId[];
   improving: FieldId[];
   insufficient_data: boolean;
+  source?: 'local_linreg' | 'prediction_sidecar';
 } {
   const forecasts = forecastFields(fields);
   return {
@@ -155,5 +156,60 @@ export function forecastSummary(fields: CompassField[]): {
     degrading: forecasts.filter((f) => f.status === 'degrading').map((f) => f.field),
     improving: forecasts.filter((f) => f.status === 'improving').map((f) => f.field),
     insufficient_data: forecasts.every((f) => f.status === 'insufficient_data'),
+    source: 'local_linreg',
   };
+}
+
+/**
+ * Adapter hacia :8087 (/api/v1/unified/predict).
+ * Enriquece el forecast determinista con señal del prediction-sidecar cuando
+ * está disponible; si falla o hay timeout, cae silenciosamente al baseline local.
+ */
+export async function forecastSummaryWithSidecar(fields: CompassField[]): Promise<{
+  forecasts: FieldForecast[];
+  degrading: FieldId[];
+  improving: FieldId[];
+  insufficient_data: boolean;
+  source: 'local_linreg' | 'prediction_sidecar';
+  sidecar_prediction?: { confidence?: number; predicted_value?: number };
+}> {
+  const base = forecastSummary(fields);
+  const port = process.env.RUST_PREDICTION_SIDECAR_PORT || '8087';
+  const sidecarKey = process.env.SIDECAR_API_KEY || '';
+  const avgScore =
+    fields.length > 0
+      ? Math.round((fields.reduce((s, f) => s + f.score, 0) / fields.length) * 100) / 100
+      : 0;
+
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/api/v1/unified/predict`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(sidecarKey ? { 'x-sidecar-key': sidecarKey } : {}),
+      },
+      body: JSON.stringify({
+        domain: 'operational',
+        horizon: HORIZON,
+        features: {
+          avg_score: avgScore,
+          fields_count: fields.length,
+          degrading_count: base.degrading.length,
+        },
+      }),
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!res.ok) return { ...base, source: 'local_linreg' };
+    const data = (await res.json()) as Record<string, any>;
+    return {
+      ...base,
+      source: 'prediction_sidecar',
+      sidecar_prediction: {
+        confidence: typeof data.confidence === 'number' ? data.confidence : undefined,
+        predicted_value: typeof data.predicted_value === 'number' ? data.predicted_value : undefined,
+      },
+    };
+  } catch {
+    return { ...base, source: 'local_linreg' };
+  }
 }

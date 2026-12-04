@@ -51,6 +51,7 @@ for (const f of ['.env', '.env.local']) {
 }
 const BASE = process.env.SIDECAR_URL || env.SIDECAR_URL || 'http://127.0.0.1:8084';
 const KEY = process.env.SIDECAR_API_KEY || env.SIDECAR_API_KEY || '';
+const VC = process.env.BYEBUT_AGENT_VC || env.BYEBUT_AGENT_VC || '';
 const TICK_MS = parseInt(process.env.LOOP_TICK_MS || '120000', 10);
 const ITEM_TIMEOUT = parseInt(process.env.LOOP_ITEM_TIMEOUT_MS || '600000', 10);
 const POLL_MS = parseInt(process.env.LOOP_POLL_MS || '5000', 10);
@@ -156,7 +157,11 @@ function saveQueue(items) {
 async function api(method, p, body, timeoutMs = 15000) {
   const res = await fetch(`${BASE}${p}`, {
     method,
-    headers: { 'Content-Type': 'application/json', 'X-Sidecar-Key': KEY },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Sidecar-Key': KEY,
+      ...(VC ? { 'x-agent-vc': VC } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(timeoutMs),
   });

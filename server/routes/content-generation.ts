@@ -12,6 +12,7 @@
 import { Router, Request, Response } from 'express';
 import axios from 'axios';
 import logger from '../services/logger.js';
+import { agentVcHeaders } from '../services/agentVc.js';
 import { v4 as uuidv4 } from 'uuid';
 
 const router = Router();
@@ -22,8 +23,10 @@ const RUST_MEDIA_SIDECAR_URL = process.env.RUST_MEDIA_SIDECAR_URL || 'http://loc
 const RUST_AUTONOMOUS_SIDECAR_URL =
   process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://localhost:8084';
 
-const SIDECAR_KEY_HEADERS = (): Record<string, string> =>
-  process.env.SIDECAR_API_KEY ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY } : {};
+const SIDECAR_KEY_HEADERS = (): Record<string, string> => ({
+  ...(process.env.SIDECAR_API_KEY ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY } : {}),
+  ...agentVcHeaders(),
+});
 
 interface ContentGenerationRequest {
   segment: string;

@@ -22,6 +22,7 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { repoRoot } from '../batteryStats.js';
+import { agentVcHeaders } from '../agentVc.js';
 
 export interface ProducerDef {
   check_id: string;
@@ -151,6 +152,7 @@ async function runAgent(def: ProducerDef): Promise<ProducerResult> {
         'Content-Type': 'application/json',
         Accept: 'application/json',
         ...(key ? { 'x-sidecar-key': key } : {}),
+        ...agentVcHeaders(),
       },
       body: JSON.stringify({
         agent_name: def.agent,

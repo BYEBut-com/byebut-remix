@@ -18,12 +18,14 @@ import path from 'node:path';
 import type { CompassAction, FieldId, NetworkSnapshot } from './types.js';
 import type { DuoSuggestion } from './duo.js';
 import { repoRoot } from '../batteryStats.js';
+import { agentVcHeaders } from '../agentVc.js';
 
 const AUTONOMOUS_URL = (process.env.RUST_AUTONOMOUS_SIDECAR_URL ?? 'http://127.0.0.1:8084').replace(
   /\/$/,
   ''
 );
 const SIDECAR_KEY = process.env.SIDECAR_API_KEY?.trim() || undefined;
+const AGENT_VC = agentVcHeaders();
 
 export function compassMode(): 'observe' | 'recommend' | 'propose' | 'act' {
   // Override runtime en .agents/data/compass/mode.json (escrito por
@@ -226,6 +228,7 @@ async function post(path: string, body: Record<string, unknown>, timeoutMs = 15_
     headers: {
       'Content-Type': 'application/json',
       ...(SIDECAR_KEY ? { 'x-sidecar-key': SIDECAR_KEY } : {}),
+      ...AGENT_VC,
     },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),

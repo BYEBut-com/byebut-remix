@@ -1,0 +1,165 @@
+# Nervio — Sistema Nervioso Central de ByeBut Remix
+# Config determinista: la médula (medulla::tick) enforcea ownership,
+# commitments y verify-gate sin LLM. Este archivo es la fuente de verdad
+# de qué célula/agente puede escribir qué paths.
+#
+# Convención: los agentes del enjambre Rust emiten eventos con
+# `from = "cell:<nombre>"` (o vía POST /api/swarm/nervio/event en :8080).
+# `hook:*` bypassea ownership (sidecar, CI, CLI humano).
+
+[project]
+name = "byebut-remix"
+kind = "rust-monorepo"
+roots = ["."]
+
+[verify]
+# Comandos que `nervio verify` corre antes de permitir `done`.
+# Mantenerlos rápidos y deterministas.
+commands = ["cargo check --manifest-path rust-sidecar/crates/nervio/Cargo.toml"]
+
+[medulla]
+max_parallel = 4
+worktrees = true
+quorum = 2
+
+[growth]
+debt = 1.0
+ship = 1.0
+rework = 1.0
+risk = 1.0
+
+# ── Células de dominio (ownership real) ────────────────────────────────────
+# Cada célula declara paths de escritura propios. La médula rechaza
+# write_intent/implement sobre paths ajenos (salvo hook:*).
+
+[cells.brain]
+role = "plan"
+paths = []
+observe = ["."]
+
+[cells.growth]
+role = "predict"
+paths = [".nervio/"]
+observe = ["."]
+
+# Legacy del scaffold: se le quita ownership total para que no pise a las
+# células de dominio. Queda solo como observador.
+[cells.implementer]
+role = "legacy-observer"
+paths = []
+observe = ["."]
+
+[cells.reviewer]
+role = "review"
+paths = []
+observe = ["."]
+
+[cells.sentry]
+role = "guard"
+paths = []
+observe = ["."]
+
+[cells.tester]
+role = "verify"
+paths = []
+observe = ["."]
+
+# ── Células ByeBut (una por unidad de despliegue / dominio) ────────────────
+
+[cells.swarm]
+role = "orchestrate"
+paths = []
+observe = ["."]
+
+[cells.rust-sidecar]
+role = "write"
+paths = ["rust-sidecar/"]
+observe = ["rust-sidecar/", "rust-shared-modules/"]
+
+[cells.rust-autonomous]
+role = "write"
+paths = ["rust-autonomous-sidecar/"]
+observe = ["rust-autonomous-sidecar/", "rust-shared-modules/"]
+
+[cells.rust-prediction]
+role = "write"
+paths = ["rust-prediction-sidecar/"]
+observe = ["rust-prediction-sidecar/", "rust-shared-modules/"]
+
+[cells.rust-media]
+role = "write"
+paths = ["rust-media-sidecar/"]
+observe = ["rust-media-sidecar/", "rust-shared-modules/"]
+
+[cells.rust-game-dev]
+role = "write"
+paths = ["rust-game-dev-sidecar/"]
+observe = ["rust-game-dev-sidecar/", "rust-shared-modules/"]
+
+[cells.rust-shared]
+role = "write"
+paths = ["rust-shared-modules/", "Cargo.toml", "Cargo.lock", "rust-sidecar-core/", "rust-dev-core-gateway/"]
+observe = ["rust-shared-modules/"]
+
+[cells.web]
+role = "write"
+paths = ["landing-next/", "server/", "client/", "supabase/migrations/", "packages/"]
+observe = ["landing-next/", "server/", "supabase/migrations/", "packages/"]
+
+[cells.docs]
+role = "write"
+paths = ["docs/", "AGENTS.md", "README.md"]
+observe = ["docs/"]
+
+[cells.skills]
+role = "write"
+paths = [".agents/", ".devin/"]
+observe = [".agents/"]
+
+[cells.nervio]
+role = "write"
+paths = [".nervio/"]
+observe = [".nervio/"]
+
+[cells.scripts]
+role = "write"
+paths = ["scripts/", ".github/"]
+observe = ["scripts/", ".github/"]
+
+# ── Unidades (mapeo path → unidad para handoff y métricas) ─────────────────
+
+[[units]]
+name = "nervio-core"
+path = "rust-sidecar/crates/nervio/"
+
+[[units]]
+name = "sidecar-monolith"
+path = "rust-sidecar/src/"
+
+[[units]]
+name = "swarm-autonomous"
+path = "rust-autonomous-sidecar/src/"
+
+[[units]]
+name = "prediction"
+path = "rust-prediction-sidecar/src/"
+
+[[units]]
+name = "media"
+path = "rust-media-sidecar/src/"
+
+[[units]]
+name = "game-dev"
+path = "rust-game-dev-sidecar/src/"
+
+[[units]]
+name = "shared-modules"
+path = "rust-shared-modules/src/"
+
+[[units]]
+name = "docs"
+path = "docs/"
+
+[[units]]
+name = "skills"
+path = ".agents/"

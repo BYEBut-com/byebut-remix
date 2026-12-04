@@ -9,6 +9,7 @@ import { Router, Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import axios from 'axios';
 import logger from '../services/logger.js';
+import { agentVcHeaders } from '../services/agentVc.js';
 
 const router = Router();
 const AUTONOMOUS_SIDECAR_URL = process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://127.0.0.1:8084';
@@ -163,7 +164,7 @@ router.post('/command', async (req: Request, res: Response) => {
         task: 'plan_roadmap',
         parameters: { goal: transcript, domain: 'performance' },
       },
-      { timeout: 5000 }
+      { timeout: 5000, headers: agentVcHeaders() }
     );
     if (planningRes.data?.success && planningRes.data?.result) {
       confidence = planningRes.data.result.confidence_score ?? 0.85;
@@ -288,7 +289,7 @@ async function executeDecisionInBackground(decision: PendingDecision) {
         task: decision.task_type,
         parameters: decision.parameters,
       },
-      { timeout: 60000 }
+      { timeout: 60000, headers: agentVcHeaders() }
     );
 
     const sidecarResult = executionRes.data;

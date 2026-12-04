@@ -25,6 +25,7 @@ import axios, { AxiosError } from 'axios';
 import crypto from 'crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { agentVcHeaders } from './agentVc.js';
 
 // ---------------------------------------------------------------------------
 // Tipos públicos
@@ -127,7 +128,7 @@ function sidecarBaseUrl(): string {
 
 function sidecarHeaders(): Record<string, string> {
   const key = process.env.SIDECAR_API_KEY?.trim();
-  return key ? { 'x-sidecar-key': key } : {};
+  return { ...(key ? { 'x-sidecar-key': key } : {}), ...agentVcHeaders() };
 }
 
 const DEFAULT_TIMEOUT_MS = 240_000;
