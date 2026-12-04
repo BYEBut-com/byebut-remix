@@ -1,0 +1,69 @@
+{
+  "ts": "2026-12-04T11-24-35",
+  "wall_ms": 183822,
+  "top": 6,
+  "dry": false,
+  "proposals_seen": 6,
+  "results": [
+    {
+      "proposal": "dead_code_action-17",
+      "pattern_id": "dead_code_action",
+      "executor": "SemanticReviewAgent",
+      "ok": true,
+      "patches": 0,
+      "findings": 30,
+      "outcome": "implemented",
+      "record_ok": true
+    },
+    {
+      "proposal": "unwrap_in_production-21",
+      "pattern_id": "unwrap_in_production",
+      "executor": "AutoRepairAgent",
+      "ok": true,
+      "patches": 0,
+      "findings": 6,
+      "outcome": "implemented",
+      "record_ok": true
+    },
+    {
+      "proposal": "orphan_module-25",
+      "pattern_id": "orphan_module",
+      "executor": "SemanticReviewAgent",
+      "ok": true,
+      "patches": 0,
+      "findings": 30,
+      "outcome": "implemented",
+      "record_ok": true
+    },
+    {
+      "proposal": "deprecated_module_referenced-3",
+      "pattern_id": "deprecated_module_referenced",
+      "executor": "PatchAgent",
+      "ok": false,
+      "patches": 0,
+      "findings": 0,
+      "outcome": "failed",
+      "record_ok": true
+    },
+    {
+      "proposal": "missing_tests-59",
+      "pattern_id": "missing_tests",
+      "executor": "UnitTestAgent",
+      "ok": false,
+      "patches": 0,
+      "findings": 0,
+      "outcome": "failed",
+      "record_ok": true
+    },
+    {
+      "proposal": "large_file_split-17",
+      "pattern_id": "large_file_split",
+      "executor": "CodeAnalysisAgent",
+      "ok": true,
+      "patches": 0,
+      "findings": 0,
+      "outcome": "rejected",
+      "record_ok": true
+    }
+  ]
+}

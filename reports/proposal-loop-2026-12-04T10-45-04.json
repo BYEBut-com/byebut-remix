@@ -1,0 +1,37 @@
+{
+  "ts": "2026-12-04T10-45-04",
+  "wall_ms": 312,
+  "top": 4,
+  "dry": false,
+  "proposals_seen": 6,
+  "results": [
+    {
+      "proposal": "unwrap_in_production-21",
+      "pattern_id": "unwrap_in_production",
+      "executor": "AutoRepairAgent",
+      "ok": true,
+      "patches": 0,
+      "findings": 0,
+      "outcome": "rejected",
+      "record_ok": true
+    },
+    {
+      "proposal": "deprecated_module_referenced-3",
+      "pattern_id": "deprecated_module_referenced",
+      "executor": "PatchAgent",
+      "skipped": true
+    },
+    {
+      "proposal": "orphan_module-25",
+      "pattern_id": "orphan_module",
+      "executor": "SemanticReviewAgent",
+      "skipped": true
+    },
+    {
+      "proposal": "missing_tests-59",
+      "pattern_id": "missing_tests",
+      "executor": "UnitTestAgent",
+      "skipped": true
+    }
+  ]
+}

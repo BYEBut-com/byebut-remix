@@ -2,20 +2,40 @@
   "patterns": {
     "dead_code_action": {
       "failed": 0,
+      "implemented": 5,
+      "rejected": 3
+    },
+    "deprecated_module_referenced": {
+      "failed": 4,
       "implemented": 0,
-      "rejected": 2
+      "rejected": 0
     },
     "env_var_undeclared": {
       "failed": 0,
       "implemented": 2,
       "rejected": 0
     },
+    "large_file_split": {
+      "failed": 2,
+      "implemented": 0,
+      "rejected": 4
+    },
+    "missing_tests": {
+      "failed": 6,
+      "implemented": 0,
+      "rejected": 0
+    },
+    "orphan_module": {
+      "failed": 0,
+      "implemented": 5,
+      "rejected": 1
+    },
     "unwrap_in_production": {
       "failed": 0,
-      "implemented": 1,
-      "rejected": 0
+      "implemented": 6,
+      "rejected": 5
     }
   },
   "schema": "improvement-pattern-stats/v1",
-  "updated_at": "2026-12-01T04:55:46.504478100+00:00"
+  "updated_at": "2026-12-04T14:39:07.996223+00:00"
 }

@@ -13,3 +13,6 @@ _attic/
 rust-sidecar/load_test_baseline_20261002_013629.json
 rust-sidecar/load_test_peak_20261002_013628.json
 rust-sidecar/profiling_run_20261002_013627.json
+
+# Artefactos generados por loops de auditoría (no son JSON/MD válidos siempre)
+reports/

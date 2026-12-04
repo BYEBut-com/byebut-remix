@@ -31,11 +31,15 @@
       "verdict": "prune_blocked"
     },
     {
-      "files": ["rust-sidecar/src/agent_interface/chat_interface.rs"],
+      "files": [
+        "rust-sidecar/src/agent_interface/chat_interface.rs"
+      ],
       "verdict": "prune_deprecated"
     },
     {
-      "files": ["rust-sidecar/src/heatmap.rs"],
+      "files": [
+        "rust-sidecar/src/heatmap.rs"
+      ],
       "verdict": "verify_wasm"
     },
     {
@@ -47,7 +51,9 @@
       "verdict": "wire_devtools"
     },
     {
-      "files": ["rust-sidecar-core/src/modules/co2_tracker.rs"],
+      "files": [
+        "rust-sidecar-core/src/modules/co2_tracker.rs"
+      ],
       "verdict": "wire_impact"
     },
     {
@@ -63,16 +69,21 @@
       "verdict": "wire_learning"
     },
     {
-      "files": ["byebut-lab/src/sentinel_security.rs", "rust-sidecar/src/autonomous/audit_log.rs"],
+      "files": [
+        "byebut-lab/src/sentinel_security.rs",
+        "rust-sidecar/src/autonomous/audit_log.rs"
+      ],
       "verdict": "wire_security"
     },
     {
-      "files": ["rust-sidecar/src/modules/media_generation/image_generator.rs"],
+      "files": [
+        "rust-sidecar/src/modules/media_generation/image_generator.rs"
+      ],
       "verdict": "wire_studio"
     }
   ],
   "files_reviewed": 30,
-  "generated_at": "2026-12-01T04:15:45.458484+00:00",
+  "generated_at": "2026-12-04T15:10:04.669743800+00:00",
   "method": "header heuristics sobre orphan-analysis dead buckets — determinista, sin LLM",
   "schema": "semantic-review/v1",
   "source_analysis": "orphan-analysis-latest.json",
@@ -92,7 +103,7 @@
     {
       "bucket": "dead_island",
       "file": "rust-dev-core-gateway/src/inspector/mod.rs",
-      "header_preview": "// byebut proprietary - trade secret | // dev-core gateway - route inspector module |  | pub mod frontend_parser; | pub mod backend_parser; | pub mod coverage_graph;",
+      "header_preview": "",
       "reason": "capacidad de análisis/dev-tools",
       "suggested_action": "conectar al wedge DIANA/SPARK o a ObservabilityAgent",
       "verdict": "wire_devtools"
@@ -116,7 +127,7 @@
     {
       "bucket": "dead_island",
       "file": "rust-shared-modules/src/proptest_utils.rs",
-      "header_preview": "//! property-based testing utilities | //! | //! provides generators and utilities for proptest-based validation of | //! code excellence & consistency requirements. |  | use proptest::prelude::*;",
+      "header_preview": "",
       "reason": "utilidad de testing",
       "suggested_action": "mantener — cobertura",
       "verdict": "keep_test"
@@ -124,7 +135,7 @@
     {
       "bucket": "dead_undeclared_module",
       "file": "rust-sidecar/src/heatmap.rs",
-      "header_preview": "﻿// byebut proprietary - trade secret | // copyright (c) 2026 byebut. all rights reserved. | // unauthorized use, distribution, or modification is strictly prohibited. |  | //! predictive heatmap analysis engine for byebut |  * ",
+      "header_preview": "",
       "reason": "declara compilación wasm-pack — puede no ser dead real",
       "suggested_action": "verificar si tiene target wasm propio antes de podar",
       "verdict": "verify_wasm"
