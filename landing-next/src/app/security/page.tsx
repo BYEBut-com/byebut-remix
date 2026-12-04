@@ -145,9 +145,7 @@ export default function SecurityPage() {
                 </p>
               </div>
               <div className="bg-zinc-950 p-4 rounded-lg">
-                <h3 className="font-bold text-zinc-100 mb-2">
-                  ¿Qué pasa si olvido mi contraseña?
-                </h3>
+                <h3 className="font-bold text-zinc-100 mb-2">¿Qué pasa si olvido mi contraseña?</h3>
                 <p className="text-zinc-600 text-sm">
                   Puedes restablecerla vía email. Tus datos permanecen seguros en nuestros
                   servidores cifrados.

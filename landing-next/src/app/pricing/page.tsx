@@ -213,10 +213,7 @@ export default function PricingPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {TRUST_ITEMS.map(({ icon: Icon, title, text }) => (
-              <div
-                key={title}
-                className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6"
-              >
+              <div key={title} className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
                 <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-4">
                   <Icon className="w-5 h-5 text-emerald-400" />
                 </div>

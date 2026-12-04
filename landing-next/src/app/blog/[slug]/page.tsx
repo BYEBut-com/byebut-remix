@@ -56,10 +56,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   });
 }
 
-const CALLOUT_STYLES: Record<
-  string,
-  { wrapper: string; icon: ReactNode; titleClass: string }
-> = {
+const CALLOUT_STYLES: Record<string, { wrapper: string; icon: ReactNode; titleClass: string }> = {
   info: {
     wrapper: 'border-zinc-700 bg-zinc-900/60',
     icon: <Info className="w-4 h-4 text-zinc-400" />,
@@ -179,9 +176,7 @@ export default async function BlogPostPage({ params }: PageProps) {
               {post.title}
             </h1>
 
-            <p className="text-lg md:text-xl text-zinc-400 leading-relaxed">
-              {post.excerpt}
-            </p>
+            <p className="text-lg md:text-xl text-zinc-400 leading-relaxed">{post.excerpt}</p>
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-4 pt-2">
               <div className="flex items-center gap-3">
@@ -264,8 +259,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
                 {section.callout &&
                   (() => {
-                    const style =
-                      CALLOUT_STYLES[section.callout.type] ?? CALLOUT_STYLES.info;
+                    const style = CALLOUT_STYLES[section.callout.type] ?? CALLOUT_STYLES.info;
                     const isQuote = section.callout.type === 'quote';
                     return (
                       <div
@@ -357,9 +351,7 @@ export default async function BlogPostPage({ params }: PageProps) {
                 className="w-16 h-16 rounded-full border border-zinc-700 object-cover flex-shrink-0"
               />
               <div className="text-center sm:text-left space-y-1.5">
-                <h3 className="font-display font-semibold text-zinc-100">
-                  {post.author.name}
-                </h3>
+                <h3 className="font-display font-semibold text-zinc-100">{post.author.name}</h3>
                 <p className="text-xs text-emerald-400 font-medium">{post.author.role}</p>
                 <p className="text-sm text-zinc-400 leading-relaxed">{post.author.bio}</p>
               </div>
@@ -394,9 +386,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           {/* Related articles */}
           {relatedPosts.length > 0 && (
             <div className="mt-16">
-              <h2 className="text-2xl font-display font-bold text-zinc-50 mb-6">
-                Seguir leyendo
-              </h2>
+              <h2 className="text-2xl font-display font-bold text-zinc-50 mb-6">Seguir leyendo</h2>
               <div className="grid sm:grid-cols-3 gap-4">
                 {relatedPosts.map((rPost) => (
                   <Link

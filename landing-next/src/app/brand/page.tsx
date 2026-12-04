@@ -71,10 +71,7 @@ export default function BrandShowcasePage() {
             Brand Identity
           </p>
           <h1 className="text-4xl sm:text-5xl font-bold text-white mb-4">
-            ByeBut{' '}
-            <span className="text-emerald-400">
-              Logo Showcase
-            </span>
+            ByeBut <span className="text-emerald-400">Logo Showcase</span>
           </h1>
           <p className="text-zinc-400 max-w-xl mx-auto text-sm">
             Tres conceptos geométricos de alta fidelidad estética. Compara, selecciona tamaño y
@@ -224,9 +221,7 @@ export default function BrandShowcasePage() {
           <div className="grid grid-cols-3 gap-6">
             {CONCEPTS.map((c) => (
               <div key={c.id} className="flex flex-col items-center gap-4">
-                <p className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
-                  {c.name}
-                </p>
+                <p className="text-xs font-bold text-zinc-400 uppercase tracking-wider">{c.name}</p>
                 {/* Dark bg */}
                 <div className="w-full flex flex-col gap-3 items-center bg-[#09090b] rounded-xl p-4">
                   <Logo concept={c.id} variant="icon" size={64} theme="dark" />

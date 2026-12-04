@@ -91,9 +91,7 @@ export default function COPPAPage() {
             <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">
               Control Parental Responsable
             </h2>
-            <p className="text-zinc-600 leading-relaxed mb-4">
-              Recomendamos a los padres/tutores:
-            </p>
+            <p className="text-zinc-600 leading-relaxed mb-4">Recomendamos a los padres/tutores:</p>
             <ul className="list-disc pl-6 text-zinc-600 space-y-2 mb-6">
               <li>Comunicar las reglas de tiempo de pantalla a sus hijos de manera apropiada</li>
               <li>Revisar y ajustar las configuraciones según la edad y madurez del niño</li>
@@ -113,9 +111,7 @@ export default function COPPAPage() {
               <li>Eliminar dispositivos individuales del control parental</li>
             </ul>
 
-            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">
-              Seguridad y Encriptación
-            </h2>
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Seguridad y Encriptación</h2>
             <p className="text-zinc-600 leading-relaxed mb-4">
               Todos los datos de control parental están protegidos con cifrado en tránsito (TLS) y
               en reposo (AES-256). En modo cloud-first, los datos se protegen con estándares

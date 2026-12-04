@@ -12,8 +12,8 @@ export default function AboutPage() {
         <div className="max-w-4xl mx-auto px-5">
           <h1 className="text-4xl font-bold text-white mb-4">Sobre Nosotros</h1>
           <p className="text-lg text-zinc-400 leading-relaxed mb-10">
-            Nacimos en Buenos Aires para ayudar a familias, escuelas y empresas a construir
-            hábitos digitales saludables sin invadir la privacidad.
+            Nacimos en Buenos Aires para ayudar a familias, escuelas y empresas a construir hábitos
+            digitales saludables sin invadir la privacidad.
           </p>
 
           {/* Timeline Visual */}

@@ -238,9 +238,7 @@ export function VoiceRecorder({
 
       {state.error && <div className="text-xs text-red-400">{state.error}</div>}
 
-      {state.transcript && (
-        <div className="text-xs text-zinc-300 italic">"{state.transcript}"</div>
-      )}
+      {state.transcript && <div className="text-xs text-zinc-300 italic">"{state.transcript}"</div>}
     </div>
   );
 }

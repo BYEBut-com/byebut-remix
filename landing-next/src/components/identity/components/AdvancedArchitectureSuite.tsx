@@ -238,9 +238,7 @@ export const AdvancedArchitectureSuite: React.FC = () => {
           </div>
           <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-white mb-4">
             Los diferenciales irremplazables de <br className="hidden sm:inline" />
-            <span className="text-emerald-400">
-              exists.global
-            </span>
+            <span className="text-emerald-400">exists.global</span>
           </h2>
           <p className="text-muted-foreground text-sm md:text-base max-w-2xl mx-auto">
             Interactúa en tiempo real con la arquitectura que resuelve la soberanía digital sin
@@ -884,9 +882,7 @@ export const AdvancedArchitectureSuite: React.FC = () => {
                           Puntaje de Soberanía Humana
                         </div>
                         <div className="text-4xl md:text-5xl font-bold text-white flex items-baseline gap-2">
-                          <span className="text-emerald-400">
-                            {auditReport.totalScore}
-                          </span>
+                          <span className="text-emerald-400">{auditReport.totalScore}</span>
                           <span className="text-lg text-zinc-500 font-normal">/ 100</span>
                         </div>
                         <div className="mt-2 text-xs font-medium text-emerald-400 flex items-center gap-1.5">

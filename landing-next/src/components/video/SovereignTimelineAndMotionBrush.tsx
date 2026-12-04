@@ -53,7 +53,13 @@ export function SovereignTimelineAndMotionBrush() {
   ]);
 
   const [fxClips, setFxClips] = useState<TrackClip[]>([
-    { id: 'fx1', name: 'Voronoi + FBM Noise Field', start: 0, duration: 11, color: 'bg-emerald-500' },
+    {
+      id: 'fx1',
+      name: 'Voronoi + FBM Noise Field',
+      start: 0,
+      duration: 11,
+      color: 'bg-emerald-500',
+    },
   ]);
 
   // Motion Brush State
@@ -175,7 +181,9 @@ export function SovereignTimelineAndMotionBrush() {
         <div className="lg:col-span-2 p-5 rounded-2xl bg-zinc-900/60 border border-zinc-800">
           <div className="flex items-center justify-between mb-3 text-xs text-zinc-400">
             <span>Canvas de Control de Flujo Vectorial</span>
-            <span className="text-[11px] font-mono text-emerald-400">Pinta trazos con el cursor</span>
+            <span className="text-[11px] font-mono text-emerald-400">
+              Pinta trazos con el cursor
+            </span>
           </div>
           <div className="w-full h-44 bg-zinc-950 rounded-xl border border-zinc-800 relative overflow-hidden flex items-center justify-center">
             <canvas

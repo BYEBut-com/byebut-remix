@@ -27,8 +27,7 @@ const CTA_HREFS: Record<string, string> = {
 const ACCENT = {
   border: 'border-emerald-500',
   badge: 'text-emerald-300 bg-emerald-500/10 border border-emerald-500/30',
-  button:
-    'bg-emerald-500 text-zinc-950 hover:bg-emerald-400 font-semibold rounded-lg',
+  button: 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400 font-semibold rounded-lg',
 } as const;
 
 export function VerticalPricingSection({ segment, title, subtitle }: VerticalPricingSectionProps) {

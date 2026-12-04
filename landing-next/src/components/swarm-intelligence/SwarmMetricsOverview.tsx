@@ -157,9 +157,7 @@ export function SwarmMetricsOverview({ agentMetrics, loading }: SwarmMetricsOver
                     className="grid grid-cols-[minmax(105px,150px)_1fr_auto] items-center gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-medium text-zinc-200">
-                        {agent.agent_id}
-                      </p>
+                      <p className="truncate text-xs font-medium text-zinc-200">{agent.agent_id}</p>
                       <p className="text-[11px] text-zinc-500">{agent.total_tasks} ejecuciones</p>
                     </div>
                     <div

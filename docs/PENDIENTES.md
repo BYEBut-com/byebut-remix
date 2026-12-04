@@ -31,35 +31,36 @@ Análisis determinista (`reports/antigravity-determinist-analysis-2026-12-04.md`
 `reports/p1-p2-delegation-results-2026-12-04.md`) → los 6 pendientes resueltos:
 
 - [x] **ByeBut Pack** — `config/packs/byebut-core/pack.json` + gestor
-  `scripts/packs/pack.mjs` (validate/install/list/info) + registry
-  `.agents/packs/installed.json`. byebut-core@1.0.0 instalado.
+      `scripts/packs/pack.mjs` (validate/install/list/info) + registry
+      `.agents/packs/installed.json`. byebut-core@1.0.0 instalado.
 - [x] **CLI headless `byebut`** — `scripts/byebut.mjs` (`npm run byebut`):
-  agents/contracts/health/execute/mission/workflow/pipeline/pack/-p.
-  VC enforce verificado E2E.
+      agents/contracts/health/execute/mission/workflow/pipeline/pack/-p.
+      VC enforce verificado E2E.
 - [x] **Automations jitter** — ya existía: `src/jitter.rs` JitteredInterval
-  + `BYEBUT_SCHEDULER_JITTER_PCT` en todos los schedulers.
+  - `BYEBUT_SCHEDULER_JITTER_PCT` en todos los schedulers.
 - [x] **Artifacts** — schema `result.artifacts[]` en AGENT_CONTRACTS.md;
-  outputs actualizados (PatchAgent, PlanningAgent, BrowserAgent).
+      outputs actualizados (PatchAgent, PlanningAgent, BrowserAgent).
 - [x] **BrowserAgent** — `subagents/browser_agent.rs` + `scripts/browser-agent.mjs`
-  (Playwright real): navigate/screenshot/console/eval/click/type/hover.
-  53 agentes, smoke probe, screenshot E2E verificado.
+      (Playwright real): navigate/screenshot/console/eval/click/type/hover.
+      53 agentes, smoke probe, screenshot E2E verificado.
 - [x] **ACP MVP** — `POST /api/v1/acp` JSON-RPC 2.0 (initialize, session/*,
-  session/prompt→orquestador). Verificado E2E.
+      session/prompt→orquestador). Verificado E2E.
 - [x] **Workflow engine** — `POST /api/v1/subagents/workflow` (phases/steps
-  → PipelineStepRequest). Smoke E2E OK.
+      → PipelineStepRequest). Smoke E2E OK.
 - [x] **Policy engine MVP** — `agent_vc.rs` evaluate_policy Deny>Ask>Allow
-  + `config/policy_lists.json` (audit mode, no bloquea aún).
+  - `config/policy_lists.json` (audit mode, no bloquea aún).
 
 **Follow-ups que quedan (no bloqueantes):**
+
 - [ ] Firmar packs con AgentCredential real (issuer :8080) — hoy `unsigned`.
 - [ ] Marketplace UI para packs (dashboard `/admin/internal` + billing).
 - [ ] Policy engine enforce mode (hoy audit: log warn en DENY, no bloquea).
 - [ ] ACP completo: `session/load`, `session/update` notifications, MCP
-  server hosting, filesystem/read_text_file methods del spec ACP.
+      server hosting, filesystem/read_text_file methods del spec ACP.
 - [ ] BrowserAgent: sesión persistente entre prompts (hoy browser nuevo
-  por task), parallel tabs, network interception.
+      por task), parallel tabs, network interception.
 - [ ] CLI `byebut`: binario standalone (hoy script node), `pack install`
-  desde registry remoto, output `--json` machine-readable flag.
+      desde registry remoto, output `--json` machine-readable flag.
 
 ### Del predictor / feedback (sesión 2026-12-01)
 

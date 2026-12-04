@@ -75,9 +75,7 @@ export function PricingExplorer({
                   aria-selected={isActive}
                   onClick={() => setAudience(a)}
                   className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-full transition-colors duration-200 ${
-                    isActive
-                      ? 'bg-emerald-500 text-zinc-950'
-                      : 'text-zinc-400 hover:text-zinc-100'
+                    isActive ? 'bg-emerald-500 text-zinc-950' : 'text-zinc-400 hover:text-zinc-100'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -170,7 +168,9 @@ function PlanCardsGrid({ table, compact }: { table: PricingTableData; compact?: 
               )}
 
               <div>
-                <h4 className="font-display text-lg font-bold text-zinc-100 tracking-tight">{plan.name}</h4>
+                <h4 className="font-display text-lg font-bold text-zinc-100 tracking-tight">
+                  {plan.name}
+                </h4>
                 <div className="mt-3 flex items-baseline gap-1">
                   <span className="text-3xl sm:text-4xl font-bold text-zinc-50 tracking-tight">
                     {plan.price}
@@ -182,9 +182,7 @@ function PlanCardsGrid({ table, compact }: { table: PricingTableData; compact?: 
                   )}
                 </div>
                 {plan.annualNote && (
-                  <p className="mt-1 text-[11px] text-emerald-400 font-medium">
-                    {plan.annualNote}
-                  </p>
+                  <p className="mt-1 text-[11px] text-emerald-400 font-medium">{plan.annualNote}</p>
                 )}
                 <p
                   className={`text-xs sm:text-sm text-zinc-400 font-normal leading-relaxed ${
@@ -297,7 +295,10 @@ function OrganizationTables({ table }: { table: PricingTableData }) {
                 </thead>
                 <tbody>
                   {table.segmentModels.map((row) => (
-                    <tr key={row.segmentLabel} className="border-b border-zinc-800/60 last:border-0">
+                    <tr
+                      key={row.segmentLabel}
+                      className="border-b border-zinc-800/60 last:border-0"
+                    >
                       <td className="px-5 sm:px-8 py-4 font-semibold text-zinc-100 whitespace-nowrap">
                         {row.segmentLabel}
                       </td>

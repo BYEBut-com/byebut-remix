@@ -590,9 +590,7 @@ export default function SmartTVAmbientPage() {
             <Power className="w-16 h-16" />
           </div>
           <div>
-            <h2 className="text-3xl font-bold text-zinc-300 tracking-wide">
-              ByeBut TV — standby
-            </h2>
+            <h2 className="text-3xl font-bold text-zinc-300 tracking-wide">ByeBut TV — standby</h2>
             <p className="text-sm text-zinc-500 mt-2 max-w-md">
               Apagado remoto recibido del panel. La sesión sigue reportándose como standby para
               acreditar el ahorro de energía.
@@ -738,9 +736,7 @@ export default function SmartTVAmbientPage() {
 
                   <div className="p-4 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-between text-xs">
                     <div>
-                      <span className="text-zinc-400 block mb-0.5">
-                        Potencia Reducida (diseño)
-                      </span>
+                      <span className="text-zinc-400 block mb-0.5">Potencia Reducida (diseño)</span>
                       <span className="text-emerald-400 font-bold font-mono">
                         160W ➔ 55W (-65% Energía)
                       </span>
@@ -890,9 +886,7 @@ export default function SmartTVAmbientPage() {
                     <span className="text-xs uppercase tracking-widest text-emerald-400 font-mono font-bold block mb-1">
                       NODO AMBIENT SIN MINERO VINCULADO
                     </span>
-                    <h3 className="text-2xl font-bold text-zinc-100">
-                      Pantalla en modo ambiente
-                    </h3>
+                    <h3 className="text-2xl font-bold text-zinc-100">Pantalla en modo ambiente</h3>
                     <p className="text-sm text-zinc-400 mt-2 max-w-xs mx-auto">
                       {isPaired
                         ? 'Televisor emparejado. Las sesiones se reportan como ambient para acreditar el ahorro de energía.'

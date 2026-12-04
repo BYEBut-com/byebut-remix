@@ -88,8 +88,8 @@ export default function BedsBadgePage() {
           <h2 className="text-xl font-semibold">Cómo funciona la verificación</h2>
           <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-zinc-400">
             <li>
-              <strong className="text-zinc-200">Telemetría real.</strong> El agente BEDS (Smart TV
-              / DOOH) reporta sesiones de consumo con su metodología:{' '}
+              <strong className="text-zinc-200">Telemetría real.</strong> El agente BEDS (Smart TV /
+              DOOH) reporta sesiones de consumo con su metodología:{' '}
               <code className="text-cyan-300">measured_agent_reported</code> cuando reporta watts
               reales, o <code className="text-cyan-300">estimated_spec</code> cuando estima por
               especificación de panel.

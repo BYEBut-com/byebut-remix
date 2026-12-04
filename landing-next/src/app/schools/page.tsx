@@ -227,9 +227,7 @@ export default function SchoolsPage() {
       <SocialProofReal segment="schools" />
 
       {/* CTA Section */}
-      <section
-        className={`${SPACING.section} bg-zinc-900 ${GRADIENTS.schools.hero} text-white`}
-      >
+      <section className={`${SPACING.section} bg-zinc-900 ${GRADIENTS.schools.hero} text-white`}>
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl font-bold mb-4">
             ¿Listo para Transformar el Entorno de Aprendizaje Digital de tu Escuela?

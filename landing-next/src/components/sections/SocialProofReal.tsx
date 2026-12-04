@@ -292,9 +292,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
               key={idx}
               className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-6 text-center transition-colors hover:border-zinc-700"
             >
-              <div className="font-display text-lg font-bold text-zinc-100 mb-1">
-                {metric.text}
-              </div>
+              <div className="font-display text-lg font-bold text-zinc-100 mb-1">{metric.text}</div>
               <p className="text-sm text-zinc-400 leading-relaxed">{metric.description}</p>
             </div>
           ))}

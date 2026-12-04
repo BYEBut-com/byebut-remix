@@ -192,7 +192,9 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
 
           {/* Recursos */}
           <div className="space-y-4">
-            <h4 className="font-display text-xs font-medium tracking-wide text-zinc-200">Recursos</h4>
+            <h4 className="font-display text-xs font-medium tracking-wide text-zinc-200">
+              Recursos
+            </h4>
             <ul className="space-y-2.5 text-sm text-zinc-400">
               <li>
                 <Link href="/resources" className="hover:text-emerald-400 transition-colors">

@@ -296,9 +296,7 @@ export function RoiSimulator() {
                   <div className="text-2xl md:text-3xl font-bold text-white">
                     {fmtNum(result.annualEnergySavedKWh)}
                   </div>
-                  <div className="text-[11px] text-zinc-500 mt-1">
-                    energía no consumida en idle
-                  </div>
+                  <div className="text-[11px] text-zinc-500 mt-1">energía no consumida en idle</div>
                 </div>
 
                 <div className="bg-[#111827] border border-zinc-800 rounded-2xl p-5">

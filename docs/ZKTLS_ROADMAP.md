@@ -47,7 +47,7 @@ browser — el proof vuelve por callback HTTP firmado por los attestors):
 - `POST /api/v1/identity/reclaim/callback` (público) → verifyProof + VC.
 - `POST /api/v1/identity/reclaim/cancel-callback` + `GET .../status`.
 - `IdentityEngine::issue_reclaim_vc` en Rust (Ed25519, `proof_type:
-  "Reclaim zkTLS"`, incluye `session_id`, `provider_id`, `proof_hash`,
+"Reclaim zkTLS"`, incluye `session_id`, `provider_id`, `proof_hash`,
   `attestor_addresses`).
 - UI: card "Atestación zkTLS" en `/dashboard/identity` — degrada a mensaje
   explicativo si falta config.

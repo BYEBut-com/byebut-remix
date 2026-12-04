@@ -6,30 +6,30 @@
 
 > **ByeBut es local-first soberano**: corre donde está el usuario, posee sus datos e identidad (DID + VC + Shamir), consume inteligencia de cloud como proveedor intercambiable a través de su propio gateway — nunca al revés. Las big tech son proveedores de modelos; ByeBut es el dueño de la relación con la persona.
 
-Doctrina del usuario: *"Somos local, pero le competimos a los cloud. Los aprendemos, los utilizamos, pero no dejamos que nos utilicen — sí nosotros a ellos."* Y: *"Nunca dejar de competir contra nosotros mismos, entendiendo cómo se maneja el mercado."*
+Doctrina del usuario: _"Somos local, pero le competimos a los cloud. Los aprendemos, los utilizamos, pero no dejamos que nos utilicen — sí nosotros a ellos."_ Y: _"Nunca dejar de competir contra nosotros mismos, entendiendo cómo se maneja el mercado."_
 
 ### 0.0 Naming de cara al usuario (decidido 2026-12-04)
 
 Nada de jerga ("soberano", "umbral", "DID", "ZK") en copy público. Los nombres simples elegidos:
 
-| Concepto técnico | Nombre para el usuario |
-|---|---|
-| Capa de identidad soberana completa | **"Tus datos, tus reglas"** |
-| Recovery Shamir (threshold k-of-n) | **"Llaves de repuesto"** — dividís tu acceso entre personas de confianza; solo se necesitan algunas |
-| ZKP / selective disclosure | **"Comprobantes privados"** — probás algo sin mostrar tus datos |
-| Custodia zero-knowledge | **"Solo vos tenés la llave"** |
+| Concepto técnico                    | Nombre para el usuario                                                                              |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Capa de identidad soberana completa | **"Tus datos, tus reglas"**                                                                         |
+| Recovery Shamir (threshold k-of-n)  | **"Llaves de repuesto"** — dividís tu acceso entre personas de confianza; solo se necesitan algunas |
+| ZKP / selective disclosure          | **"Comprobantes privados"** — probás algo sin mostrar tus datos                                     |
+| Custodia zero-knowledge             | **"Solo vos tenés la llave"**                                                                       |
 
 Regla: en UI, landings y marketing se usa la columna derecha. Los términos técnicos quedan para docs técnicos y código.
 
 ### 0.1 Los 5 pilares y su estado real en código
 
-| Pilar | Qué significa | Estado verificado |
-|---|---|---|
-| **Local-first** | Enforcement y datos sensibles on-device | ✅ device-agent (Python) + rust-device-agent; métricas/co2 en edge |
-| **Identidad soberana** | El usuario posee su identidad, no Google/Meta | 🟡 `/identity` scope live en rust-sidecar: DIDs, personas, selective disclosure, auth-requests (ZK-SSO), escrow — **recién creado 2026-12-04, falta exposición al frontend** |
-| **Custodia soberana** | Ni ByeBut puede recuperar llaves sin threshold | 🟡 `recovery.rs` (Shamir GF(2^8) + timelock) implementado y montado (`/identity/.../reconstruct`); `verifiable_credentials.rs` + `web_attestation.rs` wired — falta UI y casos de uso |
-| **Pruebas sin exposición** | Demostrar verdad sin revelar datos | 🟡 ZKP verify dashboard existe; VC presentations + auth-requests son la base — falta el flujo usuario-facing |
-| **Cloud como proveedor** | Usar LLMs externos vía gateway propio | ✅ `rust-llm-sidecar` Fusion (multi-modelo) + billing propio; 🟡 falta garantía de que datos de usuario no viajen en claro a providers remotos (envelope/ZK) |
+| Pilar                      | Qué significa                                  | Estado verificado                                                                                                                                                                     |
+| -------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Local-first**            | Enforcement y datos sensibles on-device        | ✅ device-agent (Python) + rust-device-agent; métricas/co2 en edge                                                                                                                    |
+| **Identidad soberana**     | El usuario posee su identidad, no Google/Meta  | 🟡 `/identity` scope live en rust-sidecar: DIDs, personas, selective disclosure, auth-requests (ZK-SSO), escrow — **recién creado 2026-12-04, falta exposición al frontend**          |
+| **Custodia soberana**      | Ni ByeBut puede recuperar llaves sin threshold | 🟡 `recovery.rs` (Shamir GF(2^8) + timelock) implementado y montado (`/identity/.../reconstruct`); `verifiable_credentials.rs` + `web_attestation.rs` wired — falta UI y casos de uso |
+| **Pruebas sin exposición** | Demostrar verdad sin revelar datos             | 🟡 ZKP verify dashboard existe; VC presentations + auth-requests son la base — falta el flujo usuario-facing                                                                          |
+| **Cloud como proveedor**   | Usar LLMs externos vía gateway propio          | ✅ `rust-llm-sidecar` Fusion (multi-modelo) + billing propio; 🟡 falta garantía de que datos de usuario no viajen en claro a providers remotos (envelope/ZK)                          |
 
 ### 0.2 Lectura estratégica (contexto: era de agentes)
 
@@ -73,22 +73,22 @@ No es una sola cosa: es un ecosistema donde cada vertical tiene su propio dashbo
 
 ### 2.5 Casino — tres productos bajo un nombre
 
-| Identificador | Qué es | Estado |
-|---|---|---|
-| `responsible-gaming` (landing `/casino`) | Landing de juego responsable | Marketing |
-| `eco-dimming` (signup `type=casino`, `/onboarding/casino`) | BEDS-2026: ahorro energético en TVs de casinos físicos | Producto real, naming confuso |
-| `casino-games` (`/games/casino`, `/dashboard/casino`) | Casino online con dinero real, provably-fair | Real (self-play, RTP medido); dashboard de floor metrics es stub honesto |
+| Identificador                                              | Qué es                                                 | Estado                                                                   |
+| ---------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `responsible-gaming` (landing `/casino`)                   | Landing de juego responsable                           | Marketing                                                                |
+| `eco-dimming` (signup `type=casino`, `/onboarding/casino`) | BEDS-2026: ahorro energético en TVs de casinos físicos | Producto real, naming confuso                                            |
+| `casino-games` (`/games/casino`, `/dashboard/casino`)      | Casino online con dinero real, provably-fair           | Real (self-play, RTP medido); dashboard de floor metrics es stub honesto |
 
 **Pendiente crítico**: separar estos tres en identificadores distintos — hoy colisionan en analytics, signup y redirects.
 
 ## 3. Segmentos: la realidad vs la oferta
 
-| Capa | Cantidad | Detalle |
-|---|---|---|
-| Landing (`lib/segments.ts`) | 12 | families, schools, enterprise, government, healthcare, casino, retail, office, video-studio, tech-startups, web3, esg |
-| Signup `user_type` | 4 | family, school, enterprise, casino(=Comercial) |
-| Dashboard `account_type` | 5 | family, school, enterprise, government, healthcare |
-| Copy real en hero/benefits | 3 | families, enterprise, schools |
+| Capa                        | Cantidad | Detalle                                                                                                               |
+| --------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------- |
+| Landing (`lib/segments.ts`) | 12       | families, schools, enterprise, government, healthcare, casino, retail, office, video-studio, tech-startups, web3, esg |
+| Signup `user_type`          | 4        | family, school, enterprise, casino(=Comercial)                                                                        |
+| Dashboard `account_type`    | 5        | family, school, enterprise, government, healthcare                                                                    |
+| Copy real en hero/benefits  | 3        | families, enterprise, schools                                                                                         |
 
 **Regla práctica hoy**: solo families/schools/enterprise tienen historia completa (landing → signup → onboarding → dashboard). El resto existe como ruta pero sin narrativa.
 

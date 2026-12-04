@@ -327,7 +327,9 @@ function LibraryTabContent() {
                     key={item.id}
                     onClick={() => setSelectedId(item.id)}
                     className={`rounded-lg overflow-hidden transition-all ${
-                      selectedId === item.id ? 'ring-2 ring-emerald-500 shadow-lg' : 'hover:shadow-md'
+                      selectedId === item.id
+                        ? 'ring-2 ring-emerald-500 shadow-lg'
+                        : 'hover:shadow-md'
                     }`}
                   >
                     {item.thumbnail_url ? (

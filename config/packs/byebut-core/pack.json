@@ -33,9 +33,7 @@
       ".agents/missions/p1-p2-delegation.json",
       ".agents/missions/agent-llm-probe.json"
     ],
-    "hooks": [
-      ".devin/hooks.v1.json"
-    ],
+    "hooks": [".devin/hooks.v1.json"],
     "agents": [
       "RepoInspectorAgent",
       "ContextBrokerAgent",

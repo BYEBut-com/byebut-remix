@@ -60,7 +60,10 @@ export default function PressPage() {
               <p className="text-zinc-600 text-sm mb-4">
                 Logotipos, imágenes de producto, hojas de estilo y más.
               </p>
-              <a href="mailto:press@byebut.com" className="text-emerald-400 hover:underline text-sm">
+              <a
+                href="mailto:press@byebut.com"
+                className="text-emerald-400 hover:underline text-sm"
+              >
                 Solicitar kit de prensa →
               </a>
             </div>
@@ -70,7 +73,10 @@ export default function PressPage() {
               <p className="text-zinc-600 text-sm mb-4">
                 Disponibles para entrevistas con fundadores y equipo técnico.
               </p>
-              <a href="mailto:press@byebut.com" className="text-emerald-400 hover:underline text-sm">
+              <a
+                href="mailto:press@byebut.com"
+                className="text-emerald-400 hover:underline text-sm"
+              >
                 Solicitar entrevista →
               </a>
             </div>

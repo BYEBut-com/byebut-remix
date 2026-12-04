@@ -2401,3 +2401,5 @@
 {"game_id":"byebut-slots-megaways","bet":26,"payout":413,"nonce":299,"ts":"2026-12-04T15:18:05.937347300+00:00"}
 {"game_id":"byebut-slots-olympus","bet":5,"payout":0,"nonce":226,"ts":"2026-12-04T15:21:46.442801700+00:00"}
 {"game_id":"byebut-slots-ways","bet":20,"payout":37,"nonce":196,"ts":"2026-12-04T15:24:47.966843400+00:00"}
+{"game_id":"byebut-slots-hold","bet":5,"payout":0,"nonce":196,"ts":"2026-12-04T15:30:43.209416500+00:00"}
+{"game_id":"byebut-crash","bet":1,"payout":0,"nonce":209,"ts":"2026-12-04T15:36:24.242040100+00:00"}

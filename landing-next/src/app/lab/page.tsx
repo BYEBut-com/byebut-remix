@@ -80,9 +80,7 @@ export default function LandingPage() {
             className="flex items-center gap-3"
           >
             <div className="w-10 h-10 rounded-full bg-zinc-900 from-emerald-500 to-pink-500 animate-pulse" />
-            <span className="text-2xl font-bold text-emerald-400">
-              ByeBut
-            </span>
+            <span className="text-2xl font-bold text-emerald-400">ByeBut</span>
           </motion.div>
 
           <nav className="hidden md:flex items-center gap-8">
@@ -134,9 +132,7 @@ export default function LandingPage() {
               exit={{ scale: 0.8, opacity: 0 }}
               className="max-w-4xl w-full mx-4 p-8 bg-zinc-900/50 rounded-xl border border-emerald-500/30"
             >
-              <h2 className="text-4xl font-bold mb-6 text-emerald-400">
-                Experience Convergence
-              </h2>
+              <h2 className="text-4xl font-bold mb-6 text-emerald-400">Experience Convergence</h2>
               <p className="text-xl text-zinc-300 mb-8">Your journey awaits. Choose your path.</p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {REALITY_BRANCHES.map((branch) => (
@@ -223,9 +219,7 @@ export default function LandingPage() {
             viewport={{ once: true }}
             className="text-center mb-16"
           >
-            <h2 className="text-5xl md:text-6xl font-bold mb-6 text-emerald-400">
-              The Experience
-            </h2>
+            <h2 className="text-5xl md:text-6xl font-bold mb-6 text-emerald-400">The Experience</h2>
             <p className="text-2xl text-zinc-400 max-w-3xl mx-auto">
               Not just a product. An experience that evolves with you.
             </p>
@@ -280,9 +274,7 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
             <div>
-              <h4 className="text-2xl font-bold mb-4 text-emerald-400">
-                ByeBut
-              </h4>
+              <h4 className="text-2xl font-bold mb-4 text-emerald-400">ByeBut</h4>
               <p className="text-zinc-400">Excellence beyond boundaries.</p>
             </div>
             {[

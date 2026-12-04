@@ -104,9 +104,7 @@ export default function RefundPolicyPage() {
               actual.
             </p>
 
-            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">
-              Cambios en esta Política
-            </h2>
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Cambios en esta Política</h2>
             <p className="text-zinc-600 leading-relaxed mb-4">
               Nos reservamos el derecho de modificar esta política de reembolso. Los cambios
               entrarán en vigor 30 días después de su publicación.

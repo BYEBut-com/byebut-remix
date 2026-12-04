@@ -681,9 +681,7 @@ export function ChatBuildPanel({
             <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
               Próximos pasos
             </span>
-            <span className="text-[10px] text-zinc-600">
-              {currentNextSteps.length} disponibles
-            </span>
+            <span className="text-[10px] text-zinc-600">{currentNextSteps.length} disponibles</span>
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
             {currentNextSteps.slice(0, 4).map((step) => (

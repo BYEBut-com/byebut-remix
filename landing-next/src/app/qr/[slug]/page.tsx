@@ -130,9 +130,7 @@ export default async function QrRouterPage({ params }: Props) {
               <span className="w-7 h-7 rounded-full bg-[#1b859d] flex items-center justify-center text-xs font-bold">
                 2
               </span>
-              <span className="text-xs text-zinc-200">
-                Instalá el agente en la compu o tablet.
-              </span>
+              <span className="text-xs text-zinc-200">Instalá el agente en la compu o tablet.</span>
             </div>
             <div className="flex items-center gap-3 bg-[#081320] p-3.5 rounded-xl border border-zinc-800">
               <span className="w-7 h-7 rounded-full bg-[#00e599] text-black flex items-center justify-center text-xs font-bold">

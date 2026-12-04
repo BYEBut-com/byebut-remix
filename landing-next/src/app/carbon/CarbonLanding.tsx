@@ -110,9 +110,7 @@ export default function CarbonLanding() {
           <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.05]">
             Tu huella de carbono,
             <br />
-            <span className="text-emerald-400">
-              por API y con evidencia
-            </span>
+            <span className="text-emerald-400">por API y con evidencia</span>
           </h1>
           <p className="mt-6 text-lg sm:text-xl text-white/75 max-w-3xl mx-auto font-light">
             Inventario Scope 1/2/3 por organización, reportes ESRS E1 listos para CSRD y

@@ -233,9 +233,7 @@ export function HeroInnovation({ segment, content }: HeroInnovationProps) {
           {/* Left Column: Aspiración y Monetización */}
           <div className="lg:col-span-7 space-y-8 text-center lg:text-left">
             {/* Label estilo exists.global: texto plano emerald, sin pill */}
-            <p className="text-xs font-medium text-emerald-400 tracking-wide">
-              {copy.badge}
-            </p>
+            <p className="text-xs font-medium text-emerald-400 tracking-wide">{copy.badge}</p>
 
             {/* Main Headline */}
             <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08] text-zinc-50">
@@ -276,7 +274,11 @@ export function HeroInnovation({ segment, content }: HeroInnovationProps) {
                 const IconComponent = pill.icon;
                 return (
                   <span key={i} className="inline-flex items-center gap-2">
-                    {i > 0 && <span aria-hidden="true" className="text-zinc-700">·</span>}
+                    {i > 0 && (
+                      <span aria-hidden="true" className="text-zinc-700">
+                        ·
+                      </span>
+                    )}
                     <IconComponent className="w-3.5 h-3.5 text-emerald-500" />
                     <span className="font-medium text-zinc-400">{pill.text}</span>
                   </span>
@@ -302,9 +304,7 @@ export function HeroInnovation({ segment, content }: HeroInnovationProps) {
                 <div className="divide-y divide-zinc-800/80">
                   {copy.impactBullets.map((bullet, idx) => (
                     <div key={idx} className="py-3.5 first:pt-0 last:pb-0">
-                      <div className="text-sm font-semibold text-zinc-200">
-                        {bullet.title}
-                      </div>
+                      <div className="text-sm font-semibold text-zinc-200">{bullet.title}</div>
                       <div className="text-xs text-zinc-500 mt-1 leading-relaxed">
                         {bullet.desc}
                       </div>
@@ -345,7 +345,12 @@ export function HeroInnovation({ segment, content }: HeroInnovationProps) {
                     <span>Uso semanal por dispositivo</span>
                     <span className="text-emerald-400 font-medium">Equilibrado</span>
                   </div>
-                  <svg viewBox="0 0 280 72" className="w-full h-16" role="img" aria-label="Gráfico semanal de uso">
+                  <svg
+                    viewBox="0 0 280 72"
+                    className="w-full h-16"
+                    role="img"
+                    aria-label="Gráfico semanal de uso"
+                  >
                     {[
                       { x: 12, h: 48, label: 'L' },
                       { x: 50, h: 40, label: 'M' },

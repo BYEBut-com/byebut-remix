@@ -148,7 +148,9 @@ export default function IdentityDashboardPage() {
       const shares = (res as { shares?: unknown[] }).shares;
       setSetupMsg(
         `Identidad creada. DID: ${(res.identity as { did?: string })?.did ?? 'ok'}` +
-          (Array.isArray(shares) ? ` — ${shares.length} shares de recovery generadas (guardalas, no se vuelven a mostrar).` : '')
+          (Array.isArray(shares)
+            ? ` — ${shares.length} shares de recovery generadas (guardalas, no se vuelven a mostrar).`
+            : '')
       );
       await refresh();
     } catch (e) {
@@ -289,8 +291,8 @@ export default function IdentityDashboardPage() {
         <Card title="Activar identidad soberana" icon={<KeyRound size={16} />}>
           <p className="mb-4 text-sm text-slate-400">
             Todavía no tenés una identidad soberana. Al crearla se genera un DID{' '}
-            <code>did:web</code> con clave Ed25519 real y opcionalmente shares de recovery
-            Shamir (k-de-n).
+            <code>did:web</code> con clave Ed25519 real y opcionalmente shares de recovery Shamir
+            (k-de-n).
           </p>
           <div className="flex flex-wrap items-end gap-3">
             <label className="text-xs text-slate-400">
@@ -386,8 +388,8 @@ export default function IdentityDashboardPage() {
 
           <Card title="Selective disclosure" icon={<Share2 size={16} />}>
             <p className="mb-3 text-xs text-slate-400">
-              Presentá una VC revelando solo los campos necesarios. El verificador recibe un
-              holder nullifier anti-sybil sin ver tu identidad completa.
+              Presentá una VC revelando solo los campos necesarios. El verificador recibe un holder
+              nullifier anti-sybil sin ver tu identidad completa.
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
               <input
@@ -465,9 +467,8 @@ export default function IdentityDashboardPage() {
             {reclaimCfg?.configured ? (
               <>
                 <p className="mb-3 text-xs text-slate-400">
-                  Prueba criptográfica real de que el dato vino de una sesión TLS auténtica
-                  (notario Reclaim + TEE). El proof vuelve directo al servidor — nunca pasa
-                  por el browser.
+                  Prueba criptográfica real de que el dato vino de una sesión TLS auténtica (notario
+                  Reclaim + TEE). El proof vuelve directo al servidor — nunca pasa por el browser.
                 </p>
                 <div className="flex flex-wrap items-end gap-2">
                   <input
@@ -499,27 +500,26 @@ export default function IdentityDashboardPage() {
                       {reclaimUrl}
                     </a>
                     <p className="mt-2 text-slate-400">
-                      Al terminar, la VC <code>ZkTLSAttestation</code> se emite sola —
-                      refrescá para verla en tus credenciales.
+                      Al terminar, la VC <code>ZkTLSAttestation</code> se emite sola — refrescá para
+                      verla en tus credenciales.
                     </p>
                   </div>
                 )}
               </>
             ) : (
               <p className="text-xs text-slate-400">
-                zkTLS no configurado en este entorno. Requiere{' '}
-                <code>RECLAIM_APP_ID</code> + <code>RECLAIM_APP_SECRET</code> (portal de
-                Reclaim Developer) y URLs públicas para el callback
-                (<code>RECLAIM_CALLBACK_URL</code>). Mientras tanto, las atestaciones web
-                de arriba cubren el caso de uso con prueba de integridad (no zkTLS).
+                zkTLS no configurado en este entorno. Requiere <code>RECLAIM_APP_ID</code> +{' '}
+                <code>RECLAIM_APP_SECRET</code> (portal de Reclaim Developer) y URLs públicas para
+                el callback (<code>RECLAIM_CALLBACK_URL</code>). Mientras tanto, las atestaciones
+                web de arriba cubren el caso de uso con prueba de integridad (no zkTLS).
               </p>
             )}
           </Card>
 
           <Card title="Recovery social" icon={<KeyRound size={16} />}>
             <p className="mb-3 text-xs text-slate-400">
-              Shares Shamir (GF 2⁸, k-de-n) + escrow con timelock. El claim libera las
-              shares solo después del delay.
+              Shares Shamir (GF 2⁸, k-de-n) + escrow con timelock. El claim libera las shares solo
+              después del delay.
             </p>
             <label className="mb-2 block text-xs text-slate-400">
               Shares JSON (array de {`{index, data_hex, commitment}`})

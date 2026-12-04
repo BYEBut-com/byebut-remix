@@ -280,9 +280,9 @@ router.post(
       const response = await fetch(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/discover`, {
         method: 'POST',
         headers: {
-            'Content-Type': 'application/json',
-            ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
-          },
+          'Content-Type': 'application/json',
+          ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
+        },
         body: JSON.stringify({}),
       });
 
@@ -431,9 +431,9 @@ router.post(
       const response = await fetch(`${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.ENERGY}/export-esg`, {
         method: 'POST',
         headers: {
-            'Content-Type': 'application/json',
-            ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
-          },
+          'Content-Type': 'application/json',
+          ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
+        },
         body: JSON.stringify({
           discovery_ids: validation.data.discovery_ids,
           format: validation.data.format,

@@ -16,7 +16,10 @@ const ENGINES: { id: EngineName; label: string; icon: string; hint: string }[] =
 function statusBadge(task: AgentTaskRecord | null) {
   if (!task) return null;
   const map: Record<string, { label: string; cls: string }> = {
-    running: { label: '⚡ Ejecutando', cls: 'bg-emerald-500/15 text-amber-300 border-emerald-500/30' },
+    running: {
+      label: '⚡ Ejecutando',
+      cls: 'bg-emerald-500/15 text-amber-300 border-emerald-500/30',
+    },
     completed: {
       label: '✅ Completado',
       cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',

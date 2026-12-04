@@ -311,9 +311,7 @@ export default function AuthenticationForm() {
           {/* User Type Selector (Solo en Registro) */}
           {authMode === 'register' && (
             <div className="mb-6">
-              <span className="block text-xs font-semibold text-zinc-300 mb-2">
-                Perfil de uso:
-              </span>
+              <span className="block text-xs font-semibold text-zinc-300 mb-2">Perfil de uso:</span>
               <div className="grid grid-cols-2 gap-2">
                 {userTypeOptions.map(({ type, icon: Icon, label, desc }) => {
                   const isSelected = userType === type;

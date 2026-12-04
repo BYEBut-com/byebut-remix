@@ -120,9 +120,10 @@ export interface AttestationResult {
 
 // ─── Autenticados ───────────────────────────────────────────────────────────
 
-export async function setupIdentity(
-  recovery?: { threshold: number; total: number }
-): Promise<IdentitySetupResult> {
+export async function setupIdentity(recovery?: {
+  threshold: number;
+  total: number;
+}): Promise<IdentitySetupResult> {
   const res = await request('POST', `${BASE}/setup`, {
     recovery: recovery ?? null,
   });
@@ -188,10 +189,7 @@ export async function respondAuthRequest(requestId: string): Promise<unknown> {
   return unwrap<unknown>(res, 'respond failed');
 }
 
-export async function escrowShares(
-  shares: unknown[],
-  delaySecs: number
-): Promise<unknown> {
+export async function escrowShares(shares: unknown[], delaySecs: number): Promise<unknown> {
   const res = await request('POST', `${BASE}/me/recovery/escrow`, {
     shares,
     delay_secs: delaySecs,
@@ -293,9 +291,7 @@ export async function verifyPresentationPublic(
 }
 
 /** Polling del estado de un auth-request (lado relying party). */
-export async function getAuthRequestPublic(
-  requestId: string
-): Promise<AuthRequestStatus> {
+export async function getAuthRequestPublic(requestId: string): Promise<AuthRequestStatus> {
   const res = await fetch(`${BASE}/auth-requests/${requestId}`, {
     credentials: 'include',
   });

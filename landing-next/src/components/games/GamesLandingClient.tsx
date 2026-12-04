@@ -205,9 +205,7 @@ export function GamesLandingClient() {
               Lobby · Play-money
             </p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl">
-              <span className="text-emerald-400">
-                BYEBUT GAMES
-              </span>
+              <span className="text-emerald-400">BYEBUT GAMES</span>
             </h1>
             <p className="mx-auto mt-3 max-w-xl text-sm text-zinc-400">
               Tragamonedas, mesas y arcade con fairness verificable. Elegí tu juego y jugá la demo.

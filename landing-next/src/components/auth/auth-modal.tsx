@@ -321,9 +321,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                 <div className="w-full border-t border-zinc-800"></div>
               </div>
               <div className="relative flex justify-center text-[11px]">
-                <span className="px-2 bg-zinc-900 text-zinc-500 font-medium">
-                  o con tu correo
-                </span>
+                <span className="px-2 bg-zinc-900 text-zinc-500 font-medium">o con tu correo</span>
               </div>
             </div>
           </>

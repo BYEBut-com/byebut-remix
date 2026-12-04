@@ -50,7 +50,7 @@ por PatchAgent (delegación total, 3 edits aplicados con rollback .bak):
   enmascaradas), `def test_*`/`class Test*` (Python, por indentación) y
   rutas `*.test.*`/`*.spec.*`/`__tests__/`/`/tests/`/`/test/` → los
   anti-patrones dentro de tests ya no son deuda (TODOs en tests sí se
-  reportan). `excluded_dirs` += tests/test/__tests__/__mocks__/e2e/
+  reportan). `excluded_dirs` += tests/test/**tests**/**mocks**/e2e/
   benches/bench. OJO bugs corregidos en el camino: `#[cfg(not(test))]`
   es código de PRODUCCIÓN (hay que remover grupos `not(...)` antes del
   word-check) y `cfg_attr(test,…)` NO vuelve test-only al item.
@@ -73,7 +73,7 @@ por PatchAgent (delegación total, 3 edits aplicados con rollback .bak):
   `prediction_modules::validation` (nunca matcheaba = FP sistemático) y
   `error_margin` acepta PascalCase `ErrorMargin`. Verificado en vivo:
   6/6 ALREADY_VALIDATED + compilation successful. `cargo test -p
-  rust-prediction-sidecar --lib`: 259/259 verde.
+rust-prediction-sidecar --lib`: 259/259 verde.
 - **Iteraciones E2E (3× top-6)**: 18 outcomes registrados, ranking se
   reordenó en vivo (dead_code_action subió a top con score 49).
   AutoRepairAgent: 8-10 patches reales por corrida sobre archivos

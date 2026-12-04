@@ -73,8 +73,8 @@ const SEGMENT_INFO: Record<Segment, { label: string; description: string }> = {
 // vacíos mostraban un empty state y parecían "rotos".
 const AVAILABLE_SEGMENTS = Array.from(
   new Set(
-    BLOG_POSTS.map((p) => (p as { segment?: BaseSegment }).segment).filter(
-      (s): s is BaseSegment => Boolean(s)
+    BLOG_POSTS.map((p) => (p as { segment?: BaseSegment }).segment).filter((s): s is BaseSegment =>
+      Boolean(s)
     )
   )
 );
@@ -126,7 +126,6 @@ export default function BlogPage() {
                 </button>
               ))}
             </div>
-
           </div>
         </section>
 

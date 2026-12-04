@@ -291,7 +291,9 @@ export function BlogListContainer({ posts }: BlogListContainerProps) {
             <article
               key={post.id}
               className={`group flex flex-col h-full bg-zinc-900 rounded-xl border border-zinc-800 hover:border-zinc-700 transition-colors overflow-hidden ${
-                highlightedIndex === index ? 'ring-2 ring-emerald-500 ring-offset-2 ring-offset-zinc-950' : ''
+                highlightedIndex === index
+                  ? 'ring-2 ring-emerald-500 ring-offset-2 ring-offset-zinc-950'
+                  : ''
               }`}
             >
               <div className="p-8 flex flex-col justify-between flex-grow space-y-6">

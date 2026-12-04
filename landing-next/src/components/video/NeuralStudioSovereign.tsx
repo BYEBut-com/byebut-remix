@@ -678,9 +678,7 @@ export default function NeuralStudioSovereign() {
           >
             <div>
               <div className="flex items-center justify-between mb-4">
-                <span className="text-xs font-semibold text-zinc-300">
-                  Viewport de Renderizado
-                </span>
+                <span className="text-xs font-semibold text-zinc-300">Viewport de Renderizado</span>
                 {currentResult && (
                   <span className="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
                     {currentResult.execution_time_ms} ms

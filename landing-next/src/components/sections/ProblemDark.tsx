@@ -10,7 +10,16 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Smartphone, EyeOff, HeartCrack, Puzzle, ShieldAlert, ShieldCheck, XCircle, ArrowRight } from 'lucide-react';
+import {
+  Smartphone,
+  EyeOff,
+  HeartCrack,
+  Puzzle,
+  ShieldAlert,
+  ShieldCheck,
+  XCircle,
+  ArrowRight,
+} from 'lucide-react';
 import Link from 'next/link';
 
 const PAINS = [
@@ -88,7 +97,9 @@ export function ProblemDark() {
                 <div className="w-11 h-11 rounded-lg flex items-center justify-center mb-5 border bg-emerald-500/10 text-emerald-400 border-emerald-500/30">
                   <Icon className="w-5 h-5" />
                 </div>
-                <h3 className="font-display text-base font-bold text-zinc-100 mb-2 tracking-tight">{pain.title}</h3>
+                <h3 className="font-display text-base font-bold text-zinc-100 mb-2 tracking-tight">
+                  {pain.title}
+                </h3>
                 <p className="text-sm leading-relaxed text-zinc-400 group-hover:text-zinc-300 transition-colors">
                   {pain.body}
                 </p>
@@ -120,7 +131,10 @@ export function ProblemDark() {
                 'Apps que suben datos a servidores ajenos',
                 'Herramientas sueltas que no se integran',
               ].map((item) => (
-                <li key={item} className="flex items-start gap-2.5 text-sm text-zinc-400 leading-relaxed">
+                <li
+                  key={item}
+                  className="flex items-start gap-2.5 text-sm text-zinc-400 leading-relaxed"
+                >
                   <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-zinc-600 shrink-0" />
                   {item}
                 </li>
@@ -144,7 +158,10 @@ export function ProblemDark() {
                 'Agente local: sin vigilancia oculta',
                 'Planes claros y sin letra chica',
               ].map((item) => (
-                <li key={item} className="flex items-start gap-2.5 text-sm text-zinc-300 leading-relaxed">
+                <li
+                  key={item}
+                  className="flex items-start gap-2.5 text-sm text-zinc-300 leading-relaxed"
+                >
                   <ShieldCheck className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
                   {item}
                 </li>

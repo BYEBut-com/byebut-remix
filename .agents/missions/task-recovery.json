@@ -7,9 +7,7 @@
   "parameters": {
     "language": "rust",
     "natural_language": "es",
-    "allowed_files": [
-      { "path": "rust-sidecar/src/modules/recovery.rs", "mode": "Create" }
-    ],
+    "allowed_files": [{ "path": "rust-sidecar/src/modules/recovery.rs", "mode": "Create" }],
     "instruction": "Creá rust-sidecar/src/modules/recovery.rs: módulo de recuperación soberana de claves. SOLO este archivo, self-contained, sin tocar otros archivos.\n\nCONTEXTO: crate byebut-sidecar (actix-web). Deps disponibles: serde, serde_json, sha2, chrono, uuid, thiserror, base64, rand 0.9, ed25519-dalek 2.1.\n\nREQUERIDO:\n1) Shamir Secret Sharing sobre GF(2^8) con polinomio irreducible 0x11D (tablas exp/log precalculadas, patrón estándar). split_secret(secret: &[u8], threshold: u8, total: u8) -> RecoveryPackage { shares: Vec<Share{index:u8, data_hex:String, commitment:String}>, threshold, total, secret_hash:String, created_at }. commitment = sha256(index||data). reconstruct(shares:&[Share]) -> Result<Vec<u8>,RecoveryError>: Lagrange en GF(2^8) en x=0, verifica threshold, verifica secret_hash final.\n2) Timelock: TimelockRelease{unlock_at:DateTime<Utc>, released:bool}; fn new(delay_secs:u64)->Self; fn can_release(&self)->bool; fn release(&mut self)->Result<(),RecoveryError>.\n3) RecoveryError con thiserror: InvalidThreshold, NotEnoughShares, ShareMismatch, TimelockNotReached, HashMismatch.\n4) Tests #[cfg(test)] mod tests: roundtrip split/reconstruct ok; reconstruct con shares insuficientes falla; tamper de un byte en share produce hash mismatch o error; gf_mul/div casos borde (0,1,255); timelock can_release antes/después.\n\nEstilo: doc comments /// en español rioplatense breve, código compacto idiomático, sin unwrap en paths de error (unwrap_or_else(|e|e.into_inner()) solo para Mutex si hace falta — idealmente nada de Mutex). NO uses crates nuevos. NO simules: la matemática debe ser real."
   }
 }

@@ -188,9 +188,7 @@ export default function EnergyLanding() {
           <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.05]">
             El eco-mode te dice que ahorraste.
             <br />
-            <span className="text-emerald-400">
-              BEDS te demuestra cuánto.
-            </span>
+            <span className="text-emerald-400">BEDS te demuestra cuánto.</span>
           </h1>
           <p className="mt-6 text-lg sm:text-xl text-white/75 max-w-3xl mx-auto font-light">
             Protocolo abierto de eficiencia energética a nivel dispositivo: telemetría deduplicada,
@@ -275,10 +273,7 @@ export default function EnergyLanding() {
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {VERBS.map((v) => (
-              <div
-                key={v.n}
-                className="rounded-xl border border-white/10 bg-white/5 p-6"
-              >
+              <div key={v.n} className="rounded-xl border border-white/10 bg-white/5 p-6">
                 <span className="text-3xl font-bold text-emerald-400/60">{v.n}</span>
                 <h3 className="text-xl font-bold mt-2 mb-3">{v.title}</h3>
                 <p className="text-white/65 text-sm leading-relaxed font-light">{v.desc}</p>
@@ -347,10 +342,7 @@ export default function EnergyLanding() {
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {NUMBERS.map((n) => (
-              <div
-                key={n.label}
-                className="rounded-xl border border-white/10 bg-white/5 p-6"
-              >
+              <div key={n.label} className="rounded-xl border border-white/10 bg-white/5 p-6">
                 <p className="text-4xl sm:text-5xl font-bold text-emerald-400">{n.value}</p>
                 <p className="mt-3 text-sm font-semibold text-white/85">{n.label}</p>
                 <p className="mt-2 text-xs text-white/50 leading-relaxed font-light">{n.note}</p>

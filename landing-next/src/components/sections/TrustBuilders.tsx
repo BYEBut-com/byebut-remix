@@ -199,7 +199,9 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
   const data = segmentData[segment] || segmentData.families;
 
   return (
-    <section className={`${SPACING.section} bg-transparent text-zinc-100 border-t border-zinc-800/60`}>
+    <section
+      className={`${SPACING.section} bg-transparent text-zinc-100 border-t border-zinc-800/60`}
+    >
       <div className={SPACING.container}>
         <div className="text-center mb-16">
           <h2 className="font-display text-3xl md:text-4xl font-bold text-zinc-50 tracking-tight mb-4">

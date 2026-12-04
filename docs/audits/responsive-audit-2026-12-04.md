@@ -8,6 +8,7 @@
 ## 1. Análisis por Breakpoint
 
 ### `360px` (Mobile)
+
 - **Header (`UnfoldingHeader.tsx`):**
   - El menú desktop está oculto (`hidden md:flex`) y se muestra el menú hamburguesa.
   - **Riesgo:** verificar que los dropdowns/mega-menús móviles no excedan `100vw` ni generen overflow horizontal.
@@ -22,15 +23,18 @@
   - Pills de segmentos/filtros en `BlogListContainer.tsx` y `SegmentSelector` (`py-1.5` / `py-2`) quedan por debajo de `44px` de alto.
 
 ### `768px` (Tablet)
+
 - **Header:** activa `md:flex` en `UnfoldingHeader.tsx`. Si hay muchos items en el nav central, pueden quedar apretados entre `768px` y `900px`.
 - **Grids:** `md:grid-cols-3` en `HowItWorks.tsx` y `families/page.tsx` pasa a 3 columnas; en `768px` cada card tiene ~210px de ancho, lo cual es justo si hay textos largos.
 - **TOC del Blog (`TableOfContents.tsx`):** oculto (`hidden xl:block`), no estorba.
 
 ### `1024px` (Laptop)
+
 - **Hero (`HeroInnovation.tsx`):** `lg:grid-cols-12` (`lg:col-span-7` + `lg:col-span-5`) muestra correctamente el copy a la izquierda y el preview del panel a la derecha.
 - **About (`about/page.tsx`):** `lg:grid-cols-4` en el timeline visual funciona limpio sin apretar el texto.
 
 ### `1440px` (Desktop)
+
 - **Contenedores:** `max-w-7xl` (`1280px`) y `max-w-6xl` (`1152px`) mantienen line-lengths legibles (`max-w-2xl` en subtítulos).
 - **TOC del Blog:** visible (`xl:block`, `fixed right-8 top-1/2`), sin solapamiento con el contenido central.
 

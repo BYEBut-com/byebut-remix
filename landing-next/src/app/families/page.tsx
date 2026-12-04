@@ -43,9 +43,7 @@ export default function FamiliesPage() {
       <HeaderSegmentedTheme segment="families" />
 
       {/* Hero Section */}
-      <section
-        className={`bg-zinc-900 ${GRADIENTS.families.hero} text-white ${SPACING.hero}`}
-      >
+      <section className={`bg-zinc-900 ${GRADIENTS.families.hero} text-white ${SPACING.hero}`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center">
             <span

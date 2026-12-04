@@ -1137,9 +1137,7 @@ export default function FactCheckLanding() {
                                   className="bg-zinc-950/70 border border-white/5 rounded p-3 text-xs"
                                 >
                                   <p className="text-cyan-300 font-medium">{ev.source}</p>
-                                  {ev.snippet && (
-                                    <p className="text-zinc-300 mt-1">{ev.snippet}</p>
-                                  )}
+                                  {ev.snippet && <p className="text-zinc-300 mt-1">{ev.snippet}</p>}
                                   {ev.url && (
                                     <a
                                       href={ev.url}

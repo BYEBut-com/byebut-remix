@@ -1,14 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  ShieldCheck,
-  Tv,
-  Laptop,
-  Smartphone,
-  Sparkles,
-  ArrowRight,
-} from 'lucide-react';
+import { ShieldCheck, Tv, Laptop, Smartphone, Sparkles, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
 export function FamilySchemeSection() {
@@ -137,7 +130,9 @@ export function FamilySchemeSection() {
                       <ShieldCheck className="w-6 h-6" />
                     </div>
                     <div>
-                      <h3 className="font-display font-bold text-zinc-50 text-lg">Hub ByeBut del Hogar</h3>
+                      <h3 className="font-display font-bold text-zinc-50 text-lg">
+                        Hub ByeBut del Hogar
+                      </h3>
                       <p className="text-xs text-emerald-400">Vista de demostración</p>
                     </div>
                   </div>
@@ -164,7 +159,9 @@ export function FamilySchemeSection() {
                   <div className="flex items-center gap-3">
                     <span className="text-3xl">👨‍👩‍👧</span>
                     <div>
-                      <h3 className="font-display font-bold text-zinc-50 text-lg">Panel de los Padres</h3>
+                      <h3 className="font-display font-bold text-zinc-50 text-lg">
+                        Panel de los Padres
+                      </h3>
                       <p className="text-xs text-emerald-400">Ejemplo ilustrativo</p>
                     </div>
                   </div>
@@ -186,7 +183,9 @@ export function FamilySchemeSection() {
                       <Laptop className="w-6 h-6" />
                     </div>
                     <div>
-                      <h3 className="font-display font-bold text-zinc-50 text-lg">Laptops & PCs de Estudio</h3>
+                      <h3 className="font-display font-bold text-zinc-50 text-lg">
+                        Laptops & PCs de Estudio
+                      </h3>
                       <p className="text-xs text-emerald-400">Escenario de estudio</p>
                     </div>
                   </div>
@@ -204,7 +203,9 @@ export function FamilySchemeSection() {
                       <Smartphone className="w-6 h-6" />
                     </div>
                     <div>
-                      <h3 className="font-display font-bold text-zinc-50 text-lg">Smartphones Infantiles</h3>
+                      <h3 className="font-display font-bold text-zinc-50 text-lg">
+                        Smartphones Infantiles
+                      </h3>
                       <p className="text-xs text-emerald-400">Rutina de descanso propuesta</p>
                     </div>
                   </div>
@@ -221,7 +222,9 @@ export function FamilySchemeSection() {
                       <Tv className="w-6 h-6" />
                     </div>
                     <div>
-                      <h3 className="font-display font-bold text-zinc-50 text-lg">Smart TV del Living</h3>
+                      <h3 className="font-display font-bold text-zinc-50 text-lg">
+                        Smart TV del Living
+                      </h3>
                       <p className="text-xs text-emerald-400">Ahorro por validar</p>
                     </div>
                   </div>
@@ -233,9 +236,7 @@ export function FamilySchemeSection() {
               )}
 
               <div className="mt-6 pt-4 border-t border-zinc-800 flex justify-between items-center">
-                <span className="text-xs text-zinc-500">
-                  Haz clic en cada nodo para explorar
-                </span>
+                <span className="text-xs text-zinc-500">Haz clic en cada nodo para explorar</span>
                 <Link
                   href="/contact?plan=family-beta&type=families"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"

@@ -212,11 +212,7 @@ export default function LandingPageClient() {
 
   // Telemetría real: comportamiento + content store. Todo fire-and-forget
   // — la landing funciona igual si el backend está caído.
-  const {
-    trackBehavior,
-    trackSectionView,
-    trackClick,
-  } = useLandingAnalytics(selectedSegment);
+  const { trackBehavior, trackSectionView, trackClick } = useLandingAnalytics(selectedSegment);
   const { get: getLandingSection } = useLandingContent(selectedSegment);
 
   // Activa el tracking de comportamiento (estaba importado pero nunca
@@ -270,10 +266,8 @@ export default function LandingPageClient() {
     };
   }, []);
 
-
   return (
     <main className="public-page antialiased relative bg-[#09090b] min-h-screen text-zinc-100">
-
       {/* Structured Data for SEO — Organization/WebSite los emite el layout
           raíz (una sola vez, global). Acá solo los schemas propios de la
           landing para no duplicar JSON-LD. */}
@@ -286,10 +280,7 @@ export default function LandingPageClient() {
       <AnnouncementSlot segment={selectedSegment} />
       <div className="relative z-10">
         <ScrollReveal>
-          <HeroInnovation
-            segment={selectedSegment}
-            content={getLandingSection('hero')}
-          />
+          <HeroInnovation segment={selectedSegment} content={getLandingSection('hero')} />
         </ScrollReveal>
         <ScrollReveal>
           <SegmentSelector selected={selectedSegment} onSelect={handleSegmentSelect} />

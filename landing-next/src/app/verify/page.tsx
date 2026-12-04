@@ -2,10 +2,7 @@
 
 import React, { useState } from 'react';
 import { ShieldCheck, CheckCircle, XCircle, FileSearch } from 'lucide-react';
-import {
-  verifyCredentialPublic,
-  verifyPresentationPublic,
-} from '@/lib/identity/client';
+import { verifyCredentialPublic, verifyPresentationPublic } from '@/lib/identity/client';
 
 type Mode = 'vc' | 'presentation';
 
@@ -46,8 +43,8 @@ export default function VerifyPage() {
         <FileSearch className="mx-auto mb-3 text-sky-400" size={40} />
         <h1 className="text-3xl font-bold text-white">Verificador público</h1>
         <p className="mt-2 text-sm text-zinc-400">
-          Pegá una Verifiable Credential o una presentation (selective disclosure) en JSON.
-          La verificación es criptográfica real (Ed25519/JWS) — no requiere cuenta.
+          Pegá una Verifiable Credential o una presentation (selective disclosure) en JSON. La
+          verificación es criptográfica real (Ed25519/JWS) — no requiere cuenta.
         </p>
       </div>
 
@@ -109,9 +106,7 @@ export default function VerifyPage() {
       {result && (
         <div
           className={`mt-4 rounded-xl border p-5 ${
-            valid
-              ? 'border-emerald-800 bg-emerald-950/40'
-              : 'border-red-900/60 bg-red-950/40'
+            valid ? 'border-emerald-800 bg-emerald-950/40' : 'border-red-900/60 bg-red-950/40'
           }`}
         >
           <div className="mb-2 flex items-center gap-2 text-lg font-semibold">

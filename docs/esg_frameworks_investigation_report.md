@@ -1477,7 +1477,6 @@ El ecosistema de reporte ESG se encuentra en un momento de convergencia crítica
 >
 > Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
 
-
 ---
 
 ## Auditoría de frescura — 2026-12-04 (DocFreshnessAgent)

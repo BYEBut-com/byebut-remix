@@ -427,9 +427,7 @@ export default function TasacionLanding() {
           <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.05]">
             Proyecciones con
             <br />
-            <span className="text-emerald-400">
-              accuracy medido y auditable
-            </span>
+            <span className="text-emerald-400">accuracy medido y auditable</span>
           </h1>
           <p className="mt-6 text-lg sm:text-xl text-white/75 max-w-3xl mx-auto font-light">
             Evaluación de dominio y contexto de negocio por API. Cada dominio expone su precisión
@@ -437,7 +435,10 @@ export default function TasacionLanding() {
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-4">
             <Link href="/signup">
-              <Button size="lg" className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold">
+              <Button
+                size="lg"
+                className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
+              >
                 <Zap className="w-5 h-5 mr-2" /> Conseguir API key
               </Button>
             </Link>
@@ -622,7 +623,10 @@ export default function TasacionLanding() {
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link href="/signup">
-              <Button size="lg" className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold">
+              <Button
+                size="lg"
+                className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
+              >
                 Crear cuenta <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
             </Link>

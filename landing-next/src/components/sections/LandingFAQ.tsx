@@ -102,7 +102,9 @@ export function LandingFAQ({ content }: { content?: Record<string, unknown> }) {
                   aria-expanded={isOpen}
                   className="w-full flex items-center justify-between gap-4 px-6 py-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                 >
-                  <span className="font-display text-base font-semibold text-zinc-100">{item.q}</span>
+                  <span className="font-display text-base font-semibold text-zinc-100">
+                    {item.q}
+                  </span>
                   <span
                     className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-[transform,background-color,color] duration-200 ${
                       isOpen ? 'bg-emerald-500/15 rotate-45' : 'bg-zinc-800'

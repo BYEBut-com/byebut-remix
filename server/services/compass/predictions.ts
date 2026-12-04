@@ -206,7 +206,8 @@ export async function forecastSummaryWithSidecar(fields: CompassField[]): Promis
       source: 'prediction_sidecar',
       sidecar_prediction: {
         confidence: typeof data.confidence === 'number' ? data.confidence : undefined,
-        predicted_value: typeof data.predicted_value === 'number' ? data.predicted_value : undefined,
+        predicted_value:
+          typeof data.predicted_value === 'number' ? data.predicted_value : undefined,
       },
     };
   } catch {
