@@ -99,6 +99,9 @@ pub struct DiceRound {
     /// Total retornado si ganó (incluye stake). 0 si perdió o pick inválido.
     pub win: u64,
     pub bet: u64,
+    /// Probabilidad de ganar del pick en centésimas de % (5050 = 50.50%).
+    /// 0 si el pick es inválido.
+    pub win_chance_centipct: u32,
 }
 
 /// Juega una ronda de dice. Consume UN u64 del stream (roll = % 10_000).
@@ -123,6 +126,11 @@ pub fn play(rng: &mut ChaCha20Rng, bet: u64, pick: &DicePick) -> DiceRound {
         valid,
         win,
         bet,
+        win_chance_centipct: if valid {
+            pick.win_chance_centipct()
+        } else {
+            0
+        },
     }
 }
 

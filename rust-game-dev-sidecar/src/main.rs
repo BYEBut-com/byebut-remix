@@ -164,6 +164,14 @@ async fn main() -> std::io::Result<()> {
             .route("/api/v1/game-dev/consistency", web::post().to(api::intelligence::check_consistency))
             .route("/api/v1/game-dev/learning/metrics", web::get().to(get_learning_metrics))
             .route("/api/v1/game-dev/learning/insights", web::get().to(get_learning_insights))
+            .route(
+                "/api/v1/game-dev/learning/suggestions",
+                web::get().to(get_learning_suggestions),
+            )
+            .route(
+                "/api/v1/game-dev/services/status",
+                web::get().to(get_services_status),
+            )
             .route("/api/v1/game-dev/learning/sync", web::post().to(sync_learning))
             .configure(configure_routes)
             .route("/health", web::get().to(health_check))
@@ -199,6 +207,55 @@ async fn get_learning_metrics(engine: web::Data<Arc<GameLearningEngine>>) -> imp
     let metrics = engine.get_all_metrics().await;
     HttpResponse::Ok().json(serde_json::json!({
         "metrics": metrics,
+        "timestamp": chrono::Utc::now().to_rfc3339()
+    }))
+}
+
+async fn get_learning_suggestions(engine: web::Data<Arc<GameLearningEngine>>) -> impl Responder {
+    use modules::game_learning_engine::GameLearningDomain;
+    let domains = [
+        GameLearningDomain::AssetGeneration,
+        GameLearningDomain::CharacterConsistency,
+        GameLearningDomain::CodeTranslation,
+        GameLearningDomain::GameDesign,
+        GameLearningDomain::RenderOptimization,
+    ];
+    let mut out = serde_json::Map::new();
+    for d in domains {
+        let suggestions = engine.suggest_optimizations(&d).await;
+        if !suggestions.is_empty() {
+            out.insert(format!("{:?}", d), serde_json::json!(suggestions));
+        }
+    }
+    HttpResponse::Ok().json(serde_json::json!({
+        "suggestions": out,
+        "timestamp": chrono::Utc::now().to_rfc3339()
+    }))
+}
+
+/// GET /api/v1/game-dev/services/status — health de los sidecars que el
+/// ServiceBridge conoce (rust-sidecar :8080, media :8083, core :8091).
+/// Fail-soft por servicio: uno caído no tumba el reporte de los demás.
+async fn get_services_status() -> impl Responder {
+    let bridge = crate::services::ServiceBridge::new();
+    let mut results = Vec::new();
+    for name in bridge.service_names() {
+        match bridge.health_check(&name).await {
+            Ok(h) => results.push(serde_json::json!({
+                "service": if h.service.is_empty() { name.clone() } else { h.service },
+                "ok": h.status == "healthy" || h.status == "ok",
+                "status": h.status,
+                "version": h.version,
+            })),
+            Err(e) => results.push(serde_json::json!({
+                "service": name,
+                "ok": false,
+                "error": e.to_string(),
+            })),
+        }
+    }
+    HttpResponse::Ok().json(serde_json::json!({
+        "services": results,
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))
 }

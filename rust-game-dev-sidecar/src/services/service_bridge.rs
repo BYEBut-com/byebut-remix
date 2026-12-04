@@ -58,8 +58,8 @@ impl ServiceRegistry {
         Self { services }
     }
 
-    pub fn register_service(&mut self, name: String, url: String) {
-        self.services.insert(name, url);
+    pub fn service_names(&self) -> Vec<String> {
+        self.services.keys().cloned().collect()
     }
 
     pub fn get_service_url(&self, name: &str) -> Option<&String> {
@@ -85,6 +85,14 @@ impl ServiceBridge {
             registry: Arc::new(RwLock::new(ServiceRegistry::new())),
             client: Client::new(),
         }
+    }
+
+    /// Nombres de servicios registrados (para status/diagnóstico).
+    pub fn service_names(&self) -> Vec<String> {
+        self.registry
+            .read()
+            .map(|r| r.service_names())
+            .unwrap_or_default()
     }
 
     /// Llamar a un endpoint de otro servicio
@@ -160,6 +168,8 @@ impl Default for ServiceBridge {
 #[derive(Debug, Deserialize)]
 pub struct HealthStatus {
     pub status: String,
+    /// No todos los sidecars lo informan (:8080 no lo emite) — default "".
+    #[serde(default)]
     pub service: String,
     pub version: String,
 }

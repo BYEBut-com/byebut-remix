@@ -170,13 +170,6 @@ fn conversions_path(dir: &Path) -> PathBuf {
     dir.join("conversions.jsonl")
 }
 
-fn ensure_dir(dir: &Path) -> std::io::Result<()> {
-    if !dir.as_os_str().is_empty() {
-        std::fs::create_dir_all(dir)?;
-    }
-    Ok(())
-}
-
 /// Lee todas las líneas JSONL válidas de un archivo. Inexistente → vacío.
 /// Líneas corruptas se skipean con warn (nunca abortan la carga).
 fn load_jsonl<T: serde::de::DeserializeOwned>(path: &Path, label: &str) -> Vec<T> {

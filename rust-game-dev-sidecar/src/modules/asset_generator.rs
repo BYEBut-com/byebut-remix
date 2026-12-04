@@ -24,9 +24,6 @@ pub enum AssetGeneratorError {
 
     #[error("Generation failed: {0}")]
     GenerationFailed(String),
-
-    #[error("Media sidecar error: {0}")]
-    MediaSidecarError(String),
 }
 
 pub type AssetGeneratorResult<T> = Result<T, AssetGeneratorError>;
@@ -138,7 +135,6 @@ struct MediaImageResponse {
     id: String,
     status: String,
     image_base64: Option<String>,
-    execution_time_ms: u64,
     /// Estimación de CO₂e reportada por el media-sidecar (cpu_time_estimate).
     #[serde(default)]
     carbon_footprint_g: Option<f64>,
@@ -160,7 +156,6 @@ struct MediaVideoResponse {
     id: String,
     status: String,
     video_base64: Option<String>,
-    execution_time_ms: u64,
     #[serde(default)]
     carbon_footprint_g: Option<f64>,
     #[serde(default)]

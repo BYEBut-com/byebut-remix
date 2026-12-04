@@ -80,12 +80,12 @@ Contexto: se revirtió el feature `http_status`/logging estructurado de `web_res
 - [ ] Pre-warm predictivo de sidecars por patrones de uso (toca `power.rs`).
 - [ ] OAuth endpoints muertos en `server/routes/auth.ts` (`/api/auth/oauth/:provider` sin consumidor).
 - [ ] `byebut_session` cookie sin refresh automático (access token ~1h).
-- [ ] `marketplace-client.ts` NFT: shape `nfts`vs`listings`, `/equip` 404, fallback demo permanente; carbon-marketplace split-brain.
+- [x] ~~`marketplace-client.ts` NFT~~ — **VERIFICADO 2026-12-03**: shape `nfts` correcto (`fetchMarketplaceListings` mapea `data.nfts`, no `listings`); `/api/v1/marketplace/equip` existe en backend y lo usa `CollectionGrid.tsx` (acepta PK `id` o token `nft_id`); sin fallback demo en components/pages del marketplace NFT. Split-brain carbon↔NFT queda como decisión de producto (ver 🧭 abajo).
 - [ ] Trial auto-charge sin implementar (no hay cardToken persistido — evaluar si vale).
 - [ ] Recovery flow NO probado E2E con email real.
 - [ ] `/dashboard/casino` sigue 503 honesto (sin instrumentación de floor).
-- [ ] Claim de referrals desde `authentication-form` sin Bearer (cookie, fire-and-forget).
-- [ ] `POST /mission/{name}` sin body → content-length:0 (bug reportado, no reproducido).
+- [x] ~~Claim de referrals desde `authentication-form` sin Bearer~~ — **RESUELTO (ya estaba)**: `claimReferral` usa `authenticatedFetch` (Bearer + cookies), el form lo await-ea antes de navegar (`authentication-form.tsx:203`), y `app/api/referrals/route.ts` POST acepta Bearer o `byebut_session` cookie y valida con `auth.getUser()` (401 sin sesión). Residual honesto: si el alta requiere confirmación de email, el claim pega 401 (no hay sesión aún) → muestra `referralClaimFailed`; el usuario puede reintentar desde `/dashboard/referrals` una vez confirmado.
+- [x] ~~`POST /mission/{name}` sin body → content-length:0~~ — **VERIFICADO 2026-12-03, no reproducible**: `:8084` acepta body vacío y `{}` indistinto (`Option<Json<MissionHttpRequest>>` + defaults → 200 con MISSION_NOT_FOUND esperado). Express proxy (`autonomous-rust.ts:107`) manda `req.body` si existe o nada — ambos caminos sanos. Compass `trigger_mission` siempre manda `{}`. Probable causa original: sidecar caído (502) o misión inexistente (MISSION_NOT_FOUND), no el content-length.
 - [ ] Batch 2 deprecated scoping: rule_engine(9), wellness_engine(12), system_bridge(5), chat_interface(4), knowledge_synthesizer(3), data_*(?) con consumidores vivos.
 - [ ] Pricing MediaForge = pendiente decisión pero el fallback/implementación técnica puede avanzarse.
 - [ ] Storage/CDN para assets generados.
@@ -95,7 +95,7 @@ Contexto: se revirtió el feature `http_status`/logging estructurado de `web_res
 - [ ] `auth.role()` deprecado persiste en ~15 migraciones/tablas.
 - [ ] Pendiente Fase 2 IDE: pestaña Código (Monaco + `/api/ide/file`), SSE live, pipeline builder.
 - [ ] `BYEBUT_AGENT_*` envs para manifest de update del instalador.
-- [ ] Warnings Cargo game-dev (`frames_data` sin usar, dead-code).
+- [x] ~~Warnings Cargo game-dev~~ — **RESUELTO 2026-12-04**: 11→1 warnings. `win_chance_centipct` ahora viaja en `DiceRound.win_chance_centipct` (probabilidad de ganar expuesta al cliente); `GET /learning/suggestions` nuevo (suggest_optimizations por dominio); `GET /services/status` nuevo (health_check de los 3 sidecars del ServiceBridge, fail-soft por servicio); removidos `ensure_dir`, `execution_time_ms` ×2, `MediaSidecarError`, `register_service` muertos; `HealthStatus.service` ahora `#[serde(default)]` (:8080 no lo emite). 143/143 tests. Residual: `spin_with_feature_buy` (feature buy de slots sin endpoint — decisión de producto si se expone).
 - [ ] `predictions` dashboard útil con ≥5 sweeps de historia (autopilot data accumulation).
 - [ ] `act` mode y métricas de uso por dominio del Compass (roadmap).
 - [ ] Search formal USPTO/EPO/WIPO → mover a 👤/🧭 (ver abajo).
