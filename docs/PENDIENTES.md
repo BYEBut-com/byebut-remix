@@ -72,10 +72,10 @@ Contexto: se revirtió el feature `http_status`/logging estructurado de `web_res
 - [x] ~~`byebut_session` cookie sin refresh~~ — **RESUELTO 2026-12-02**: `api-auth.ts` ahora prueba tokens candidatos en orden (Bearer → byebut_session → sb-*-auth-token auto-refrescado) y usa el primero válido — sesión Supabase viva ya no cae en 401 cuando el access token de la cookie httpOnly expiró.
 - [x] ~~`wiring-contract/baseline.json` NO actualizado~~ — **MEDICIÓN ARREGLADA 2026-12-02**: el detector `audit-wiring.mjs` tenía 3 bugs de falso positivo — no contaba `authenticatedFetch`/`request` (~250 calls invisibles), no parseaba sub-routers anidados (`dashboard/index.ts`→`/carbon`,`/config`), y `pathMatches` no entendía wildcard `router.all('/*')` multi-segmento. Post-fix: `frontend_calls_missing_backend` 4→**0**, uncalled 3073→**1634** (-309 vs baseline — la deuda real BAJÓ). Gate aún FAIL por `rust_orphans` +447 (ruidoso), `env_vars` +14, `dead_files` +8. Decisión `--update` ahora es defendible pero queda del usuario.
 - [ ] DirtyGraph consumer y CodeArtifact apply-consumer sin wiring — **veredicto 2026-12-03**: no existe servicio DirtyGraph ni apply-consumer en server/ ni sidecars; la propuesta del swarm era stub especulativo (no aplicar). Necesita diseño real si se quiere (candidato: invalidación de métricas experiment_assignments).
-- [ ] `common/retry.rs` RetryBudget sin wiring a error paths.
-- [ ] `common/{fsm,dep_graph,plugin_lifecycle}.rs` wiring pendiente (no hay deps declaradas entre agentes).
-- [ ] `common/dirty_graph.rs` wiring pendiente (necesita ≥2 niveles de derivación cacheada).
-- [ ] `common/lifecycle.rs` agent task lifecycle en execute path (candidato: AsyncTaskStore).
+- [x] ~~`common/retry.rs` RetryBudget sin wiring~~ — **VERIFICADO 2026-12-03**: el RetryBudget real vive en `rust-autonomous-sidecar/src/retry.rs` (no en common/) y está wired — `subagents/middleware.rs` lo usa en la retry layer con check de saturación ("retry_budget saturated — no se reintenta").
+- [x] ~~`common/{fsm,dep_graph,plugin_lifecycle}.rs` wiring pendiente~~ — **VERIFICADO 2026-12-03**: `fsm.rs` y `lifecycle.rs` están wired vía `SpecMachine` — :8084 `main.rs` conduce FSM `agent` por cada task async (traces a `agent_fsm_traces.jsonl`, `BYEBUT_AGENT_FSM=off` kill switch) y `mission_deducer.rs` usa spec `mission`. `dep_graph.rs` lo usa `plugin_lifecycle::boot_order` internamente. `plugin_lifecycle` queda como superficie pub de librería (no hay registry de plugins que lo consuma — wirearlo ceremonial sería anti-patrón).
+- [ ] `common/dirty_graph.rs` wiring pendiente (necesita ≥2 niveles de derivación cacheada) — **diseño pendiente**: candidato natural = invalidación selectiva de caches en prediction-sidecar (domain_metrics/ensemble) donde TTL no sirve por appends constantes. Requiere identificar qué cache concreto se beneficia antes de wirear.
+- [x] ~~`common/lifecycle.rs` agent task lifecycle en execute path~~ — **YA ESTABA WIRED**: `SpecMachine::canonical("agent")` en :8084 `main.rs` (agent_fsm_start/finish en submit_tracked_task/submit_async_task).
 - [ ] `canonical snapshot/delta` (:8087) sin consumidor pull-side.
 - [ ] Pre-warm predictivo de sidecars por patrones de uso (toca `power.rs`).
 - [ ] OAuth endpoints muertos en `server/routes/auth.ts` (`/api/auth/oauth/:provider` sin consumidor).
@@ -100,6 +100,20 @@ Contexto: se revirtió el feature `http_status`/logging estructurado de `web_res
 - [ ] `act` mode y métricas de uso por dominio del Compass (roadmap).
 - [ ] Search formal USPTO/EPO/WIPO → mover a 👤/🧭 (ver abajo).
 
+### Auditoría sitio público byebut.com (externa, 2026-12-03)
+
+Cruce completo en `docs/audits/site-audit-byebut.com-2026-12-03.md`. La mayoría de hallazgos críticos ya estaban resueltos en repo (header unificado, métricas honestas, `/families` [DEMO]); el deploy auditado está atrasado.
+
+- [x] ~~CTA "Suscribirse con $BYE"~~ — CTA neutro + métodos de pago explícitos en `pricing-view.ts`.
+- [x] ~~Links descarga `/api/v1/downloads/windows/exe` rotos (4 archivos)~~ — ahora `/api/download/agent/windows`.
+- [x] ~~Copyright "ByeBut Remix" vs "ByeBut"~~ — FooterPremium unificado.
+- [x] ~~SECURITY_POLICY.md afirmaba SOC2/ISO27001~~ — ahora "controles implementados, no certificaciones".
+- [x] ~~FAQ prometía CO₂ tiempo real + certificado PDF/CSV~~ — ahora "en desarrollo".
+- [x] ~~Roadmap cloud-first vs home local-first~~ — roadmap reescrito honesto.
+- [x] ~~Sin sección "Cómo funciona"~~ — `HowItWorks.tsx` nuevo en home (3 pasos; sin capturas — `public/screenshots/*` son placeholders 512px, no reales).
+- [ ] Capturas reales del panel/dashboard para la sección "Cómo funciona" (hoy hay nota honesta de "próximamente").
+- [ ] Verificar que el deploy productivo incluya estos fixes (el audit corrió sobre build viejo — posible ChunkLoadError residual hasta redeploy+purge CDN).
+
 ## 🧭 Decisión del usuario
 
 - [ ] Pricing MediaForge (modelo de cobro) — **brief entregado 2026-12-01** (opciones + recomendación en chat; esperar decisión).
@@ -111,6 +125,9 @@ Contexto: se revirtió el feature `http_status`/logging estructurado de `web_res
 - [ ] Trial auto-charge: ¿vale implementarlo? (depende de cardToken persistido).
 - [ ] `baseline.json` ratchet: **datos listos 2026-12-01** — baseline 2026-11-18 vs hoy: `rust_dead_items_real` bajó 767→638 (-129 ✓) pero `rust_orphans_total` +447, `express_routes_uncalled` +1130, `env_vars_missing` +14, `dead_file_candidates` +8 → gate FAIL. Recomendación: auditar si el +1130 es real o falso positivo del detector antes de `--update` (muchas rutas nuevas son admin/internal o consumidas por sidecars, no por frontend).
 - [ ] Rewrites Next→sidecars: ¿endurecer auth en sidecars o enrutar todo por Express?
+- [ ] Checkout plan Básico familiar: hoy solo `family-premium` tiene pasarela MP (`app/api/checkout/route.ts` whitelista). ¿Se unifica a tarjeta (requiere plan MP + endpoint) o se mantiene $BYE como método del Básico?
+- [ ] Landings B2B (government/retail/healthcare/school/casino/office/enterprise): tienen dashboards CRUD reales pero NO son verticales completas ni tienen billing (STATE.md). ¿Se mantienen como lead-gen de pilotos, se archivan, o se reformulan como "en desarrollo"?
+- [ ] ¿La home debe vender UNA oferta principal? Hoy SegmentSelector muestra 12 segmentos — el audit recomienda una sola propuesta above-the-fold. Decisión de posicionamiento.
 
 ## 👤 Humano / cuentas externas
 
