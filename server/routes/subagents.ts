@@ -9,6 +9,7 @@ import * as express from 'express';
 import axios, { AxiosError } from 'axios';
 import { requireAdmin } from '../middleware/adminAuth.js';
 import { requireAdmin as requireAdminRole } from '../middleware/auth.js';
+import { agentVcHeaders } from '../services/agentVc.js';
 
 const router = express.Router();
 
@@ -101,6 +102,8 @@ const getSubagentClient = () =>
       ...(process.env.SIDECAR_API_KEY && {
         'x-sidecar-key': process.env.SIDECAR_API_KEY,
       }),
+      // AgentCredential VC para el gate agent_vc (:8084, scope subagents:execute).
+      ...agentVcHeaders(),
     },
   });
 
@@ -510,12 +513,13 @@ function launchSupervisor(
  */
 router.post('/supervisor/start', (req, res) => {
   if (supervisorProcess && !supervisorProcess.killed) {
-    return res.status(409).json({
+    res.status(409).json({
       success: false,
       error: 'Supervisor already running',
       pid: supervisorProcess.pid,
       started_at: supervisorStartedAt,
     });
+    return;
   }
 
   const intervalSeconds: number = Number(req.body?.interval_seconds ?? 300);

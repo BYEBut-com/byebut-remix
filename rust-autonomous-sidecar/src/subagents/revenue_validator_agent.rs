@@ -2,6 +2,8 @@
  * RevenueValidatorAgent - Valida revenue readiness de productos
  */
 
+use super::{Subagent, SubagentResult, Task};
+use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -117,6 +119,125 @@ impl RevenueValidatorAgent {
             overall_score,
             validation_duration_ms: duration_ms,
         }
+    }
+}
+
+fn auto_detect_repo_revenue_request(asset_id: &str) -> RevenueValidationRequest {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let routes_dir = root.join("server").join("routes");
+    let mut billing_endpoints = Vec::new();
+    let mut checkout_implemented = false;
+    let mut webhook_implemented = false;
+    if let Ok(entries) = std::fs::read_dir(&routes_dir) {
+        for entry in entries.flatten() {
+            let p = entry.path();
+            let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            if name.contains("billing") || name.contains("stripe") || name.contains("payment") {
+                billing_endpoints.push(format!("server/routes/{}", name));
+                if let Ok(text) = std::fs::read_to_string(&p) {
+                    if text.contains("checkout") {
+                        checkout_implemented = true;
+                    }
+                    if text.contains("webhook") {
+                        webhook_implemented = true;
+                    }
+                }
+            }
+        }
+    }
+    let pricing_path = root.join("packages").join("pricing");
+    let pricing_config = pricing_path
+        .exists()
+        .then(|| "packages/pricing".to_string());
+    RevenueValidationRequest {
+        asset_id: asset_id.to_string(),
+        billing_endpoints,
+        pricing_config,
+        checkout_implemented,
+        webhook_implemented,
+    }
+}
+
+#[async_trait]
+impl Subagent for RevenueValidatorAgent {
+    async fn execute(&self, task: &Task) -> SubagentResult {
+        let start = std::time::Instant::now();
+        let asset_id = task
+            .parameters
+            .get("asset_id")
+            .and_then(|v| v.as_str())
+            .unwrap_or("byebut-platform");
+        let billing_endpoints: Vec<String> = task
+            .parameters
+            .get("billing_endpoints")
+            .and_then(|v| v.as_array())
+            .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
+            .unwrap_or_default();
+
+        let req = if billing_endpoints.is_empty()
+            && task
+                .parameters
+                .get("auto_repo")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(true)
+        {
+            auto_detect_repo_revenue_request(asset_id)
+        } else {
+            RevenueValidationRequest {
+                asset_id: asset_id.to_string(),
+                billing_endpoints,
+                pricing_config: task
+                    .parameters
+                    .get("pricing_config")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string),
+                checkout_implemented: task
+                    .parameters
+                    .get("checkout_implemented")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false),
+                webhook_implemented: task
+                    .parameters
+                    .get("webhook_implemented")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false),
+            }
+        };
+
+        let result = self.validate(req);
+        SubagentResult::success(
+            task.task_id.clone(),
+            self.name(),
+            serde_json::json!({
+                "agent": "RevenueValidatorAgent",
+                "asset_id": result.asset_id,
+                "revenue_ready": result.revenue_ready,
+                "overall_score": result.overall_score,
+                "validation_checks": result.validation_checks,
+                "validation_duration_ms": result.validation_duration_ms,
+            }),
+            start.elapsed().as_millis() as u64,
+        )
+    }
+
+    fn name(&self) -> String {
+        "RevenueValidatorAgent".to_string()
+    }
+
+    fn capabilities(&self) -> Vec<String> {
+        vec![
+            "revenue_validation".to_string(),
+            "monetization_check".to_string(),
+            "billing_readiness".to_string(),
+        ]
+    }
+
+    fn priority(&self) -> u32 {
+        4
+    }
+
+    fn clone_box(&self) -> Box<dyn Subagent> {
+        Box::new(RevenueValidatorAgent::new())
     }
 }
 

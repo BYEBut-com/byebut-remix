@@ -17,6 +17,55 @@
 > doc completa en `docs/DUO_ENGINE.md`, endpoints
 > `/api/v1/subagents/duo{,/pairs,/trace/:id}`.
 
+## Subagent: BrowserAgent (2026-12-04 — registry completo: **53 agentes**)
+
+- **Archivo**: `rust-autonomous-sidecar/src/subagents/browser_agent.rs`
+- **Driver**: `scripts/browser-agent.mjs` (Node + playwright@1.62 ya instalado)
+- **Routing**: nombre directo `BrowserAgent`; task_types `browser`,
+  `screenshot`, `web_page`, `playwright`, `qa_visual`, `page_check`.
+- **Rol**: browser headless REAL — navigate, screenshot, console logs,
+  eval JS, click/type/text/hover. QA visual del swarm (Studio/casino/
+  dashboards) — el gap que Antigravity tiene y ByeBut no.
+- **Params**: `url` (requerido), `action` (default navigate), `selector`,
+  `script`, `text`, `viewport`, `full_page`, `timeout_ms` (clamp 120s),
+  `wait_until`, `output_dir`.
+- **Salida**: `{ok, action, url, title, console_logs[], ...}` +
+  `artifacts[]` con screenshot en `.agents/data/browser-artifacts/`.
+- **Contrato**: `write_scope=delegates_http` (spawnea node+Chromium),
+  smoke probe `navigate https://example.com`.
+- **Verificado E2E 2026-12-04**: screenshot real de example.com vía
+  `POST /api/v1/subagents/execute` (agent_name=BrowserAgent) → ok:true,
+  screenshot_path generado, artifacts[] presente.
+
+## Subagent: DocsVerifierAgent (2026-12-04 — registry completo: **46 agentes**)
+
+- **Archivo**: `rust-autonomous-sidecar/src/subagents/docs_verifier_agent.rs`
+- **Routing**: `doc_verify`, `docs_verify`, `claim_check`, `factcheck_docs`,
+  `verify_claims`, `docs_factcheck` (task_type); nombre directo
+  `DocsVerifierAgent`. Keywords namespaced — van ANTES de los branches
+  genéricos `verify`→TestExecutionAgent y `docs`→WorkspaceWriterAgent.
+- **Rol**: verificación factual de claims/documentación propia contra el
+  factcheck service del producto (`:8087 POST /api/v1/factcheck`) —
+  dogfooding del servicio que se vende como API B2B. Detecta drift
+  factual en `docs/`, `AGENTS.md` y contenido público.
+- **Params**: `claims[]` explícitos, `text` libre, o `files[]`/`paths[]`/
+  `file`/`path` (paths repo-relativos — solo extensiones de texto,
+  sin `..` ni absolutos, canonicalizados dentro del workspace root,
+  caps `max_files`/`max_file_kb`). `country`, `mode` (fast|llm),
+  `max_claims` (≤20), `timeout_secs`, `write_report`.
+- **Auth**: `x-api-key`+Bearer desde `BYEBUT_FACTCHECK_KEY` — debe
+  existir en `BYEBUT_FACTCHECK_API_KEYS` del :8087 (si la env no está
+  seteada el endpoint queda abierto en dev).
+- **Salida**: reporte factcheck passthrough + `verdict_summary`
+  (conteo por veredicto), `files_read`/`files_rejected`,
+  `claim_review` schema.org; `write_report=true` →
+  `reports/docs-verify-<ts>.json`.
+- **Límites honestos**: `mode:"llm"` puede tardar minutos (segunda
+  pasada semántica del LLM sidecar); sin evidencia suficiente el
+  veredicto es `insufficient_evidence`, no "falso". Depende de :8087.
+- **Contrato**: `agent_contracts.rs` → `write_scope=delegates_http`,
+  smoke probe `doc_verify` con claim trivial.
+
 ## Subagent: ImprovementDiscoveryAgent (2026-11-24 — registry completo: **45 agentes**)
 
 - **Archivo**: `rust-autonomous-sidecar/src/subagents/improvement_discovery_agent.rs`

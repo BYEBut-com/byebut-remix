@@ -227,12 +227,34 @@ fn workspace_inputs() -> Result<
 impl Subagent for ChronosAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
-
-        let auto_workspace = task
+        let mode = task
             .parameters
-            .get("auto_workspace")
+            .get("mode")
+            .and_then(|v| v.as_str())
+            .unwrap_or("plan_build");
+        let strict = task
+            .parameters
+            .get("strict")
             .and_then(|v| v.as_bool())
             .unwrap_or(false);
+
+        let manual_manifest = parse_string_triples(task.parameters.get("manifest_deps"));
+        let manual_conflicts = parse_conflict_pairs(task.parameters.get("conflict_pairs"));
+        let manual_crates = parse_crates(task.parameters.get("crates"));
+        let manual_dag = parse_dag_deps(task.parameters.get("dag_deps"));
+        let has_manual_inputs =
+            !manual_manifest.is_empty() || !manual_crates.is_empty() || !manual_dag.is_empty();
+
+        // Fallback inteligente: si no se pasaron inputs manuales ni strict=true,
+        // activamos auto_workspace salvo que auto_workspace venga explícito false con strict.
+        let explicit_auto = task
+            .parameters
+            .get("auto_workspace")
+            .and_then(|v| v.as_bool());
+        let auto_workspace = match explicit_auto {
+            Some(v) => v,
+            None => !has_manual_inputs && !strict,
+        };
 
         let (manifest_deps, conflict_pairs, crates, dag_deps) = if auto_workspace {
             match workspace_inputs() {
@@ -247,12 +269,7 @@ impl Subagent for ChronosAgent {
                 }
             }
         } else {
-            (
-                parse_string_triples(task.parameters.get("manifest_deps")),
-                parse_conflict_pairs(task.parameters.get("conflict_pairs")),
-                parse_crates(task.parameters.get("crates")),
-                parse_dag_deps(task.parameters.get("dag_deps")),
-            )
+            (manual_manifest, manual_conflicts, manual_crates, manual_dag)
         };
 
         let conflict_refs: Vec<(&str, &str, &str)> = conflict_pairs
@@ -271,6 +288,7 @@ impl Subagent for ChronosAgent {
         let result = serde_json::json!({
             "simulated": false,
             "engine": "chronos",
+            "mode": mode,
             "auto_workspace": auto_workspace,
             "inputs": {
                 "manifest_deps": manifest_deps.len(),
@@ -278,6 +296,8 @@ impl Subagent for ChronosAgent {
                 "crates": crates.len(),
                 "dag_nodes": dag_deps.len(),
             },
+            "workspace_crates": if mode == "workspace_graph" { serde_json::json!(crates) } else { serde_json::Value::Null },
+            "workspace_dag": if mode == "workspace_graph" { serde_json::json!(dag_deps) } else { serde_json::Value::Null },
             "report": report,
             "note": if inputs_empty {
                 "Sin inputs: pasá manifest_deps/crates/dag_deps o auto_workspace=true"

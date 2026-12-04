@@ -100,8 +100,11 @@ fn classify(rel_path: &str, header: &str) -> (&'static str, String, &'static str
     let p = rel_path.to_lowercase();
     let h = header;
 
-    // 1. deprecación explícita
-    if h.contains("deprecated") || h.contains("use wellnessengine instead") {
+    // 1. deprecación explícita — OJO: "allow(deprecated)" es un lint-allow,
+    // no un módulo deprecado (falso positivo verificado 2026-12-04:
+    // chat_interface.rs está vivo y consume desde main.rs/api/*).
+    let h_clean = h.replace("allow(deprecated)", "").replace("allow( deprecated )", "");
+    if h_clean.contains("deprecated:") || h_clean.contains("#[deprecated") || h_clean.contains("use wellnessengine instead") {
         return (
             "prune_deprecated",
             "header declara DEPRECATED/superado".into(),

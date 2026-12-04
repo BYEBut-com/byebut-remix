@@ -55,6 +55,7 @@ pub mod service_guardian_agent;
 pub mod supervisor;
 pub mod predictions;
 pub mod repo_inspector_agent;
+pub mod browser_agent;
 pub mod search_agents;
 pub mod security_agent;
 pub mod semantic_review_agent;
@@ -338,6 +339,18 @@ impl AgentRegistry {
             "UptimeSentryAgent".to_string(),
             vec!["uptime".to_string(), "sentry".to_string(), "status_probe".to_string(), "health_monitor".to_string(), "proof_of_uptime".to_string()],
         );
+        agents.insert(
+            "AssetDiscoveryAgent".to_string(),
+            vec!["asset_discovery".to_string(), "inventory".to_string(), "repo_assets".to_string()],
+        );
+        agents.insert(
+            "GapAnalyzerAgent".to_string(),
+            vec!["gap_analysis".to_string(), "coverage_gaps".to_string(), "doc_gaps".to_string()],
+        );
+        agents.insert(
+            "RevenueValidatorAgent".to_string(),
+            vec!["revenue_validation".to_string(), "monetization_check".to_string(), "billing_readiness".to_string()],
+        );
         Self { agents }
     }
 
@@ -611,6 +624,16 @@ impl AgentRegistry {
             return Some("CompassAgent".to_string());
         }
 
+        if normalized.contains("asset_discovery") || normalized == "inventory" || normalized == "repo_assets" {
+            return Some("AssetDiscoveryAgent".to_string());
+        }
+        if normalized.contains("gap_analysis") || normalized.contains("coverage_gaps") || normalized.contains("doc_gaps") {
+            return Some("GapAnalyzerAgent".to_string());
+        }
+        if normalized.contains("revenue_validation") || normalized.contains("monetization_check") || normalized.contains("billing_readiness") {
+            return Some("RevenueValidatorAgent".to_string());
+        }
+
         // WiringAuditAgent / SemanticReviewAgent — ANTES del branch
         // genérico "audit"→SecurityAgent: "wiring_audit" contiene "audit"
         // y antes caía en SecurityAgent (bug detectado por agent_contracts
@@ -785,6 +808,19 @@ fn next_steps_for(agent_name: &str, success: bool, result: &serde_json::Value) -
             push(&mut steps, "Continuar la sesión fusion con más turnos", "POST /api/v1/subagents/execute {\"agent_name\":\"FusionDelegateAgent\",\"parameters\":{\"session_id\":\"<id>\",\"input\":\"...\"}}", "result.session_id permite multi-turno; el main+sidekick mantienen contexto en :8092");
             push(&mut steps, "Delegación pura al sidekick barato", "mode=\"delegate\" en parameters", "Salta el loop del main — más rápido para subtareas mecánicas");
         }
+        "DocsVerifierAgent" => {
+            push(&mut steps, "Si hay claims contradichos, auditar freshness estructural", "POST /api/v1/subagents/execute {\"agent_name\":\"DocFreshnessAgent\"}", "Cruzar docs vs disco y registry");
+            push(&mut steps, "Registrar learnings de verificación en battery", "mode=\"verify_and_learn\" en parameters", "Guarda learnings verificados en docs:factcheck");
+        }
+        "AssetDiscoveryAgent" => {
+            push(&mut steps, "Analizar gaps de cobertura y documentación sobre activos descubiertos", "POST /api/v1/subagents/execute {\"agent_name\":\"GapAnalyzerAgent\"}", "Calcula código sin tests ni docs");
+        }
+        "GapAnalyzerAgent" => {
+            push(&mut steps, "Cubrir archivos sin tests detectados", "POST /api/v1/subagents/execute {\"agent_name\":\"UnitTestAgent\"}", "Aumentar cobertura verificable");
+        }
+        "RevenueValidatorAgent" => {
+            push(&mut steps, "Verificar claims públicos de pricing/billing con factcheck", "POST /api/v1/subagents/execute {\"agent_name\":\"DocsVerifierAgent\"}", "Doctrina KeepHonest sobre pricing");
+        }
         name if name.ends_with("Agent") => {
             // Fallback genérico para agentes del panel RAG y futuros:
             push(&mut steps, "Encadenar con un agente complementario", "POST /api/v1/subagents/execute", "Ver /api/v1/subagents/agents para el registry completo");
@@ -884,6 +920,9 @@ impl SubagentOrchestrator {
         // RepoInspectorAgent: grep determinista del workspace — verificación
         // real de endpoints/env vars para el wiring audit (2026-11-13).
         agents.insert("RepoInspectorAgent".to_string(), Box::new(repo_inspector_agent::RepoInspectorAgent));
+        // BrowserAgent: browser headless via Playwright (scripts/browser-agent.mjs)
+        // — navigate/screenshot/console/eval/click/type. QA visual del swarm.
+        agents.insert("BrowserAgent".to_string(), Box::new(browser_agent::BrowserAgent));
         // Panel de predicciones unificado (PanelRagAgent — 5 instancias del
         // mismo código con foco distinto; antes 5 structs duplicados).
         agents.insert("InsightsAgent".to_string(), Box::new(predictions::PanelRagAgent::insights()));
@@ -1045,6 +1084,18 @@ impl SubagentOrchestrator {
         agents.insert(
             "CasinoGameAgent".to_string(),
             Box::new(casino_game_agent::CasinoGameAgent),
+        );
+        agents.insert(
+            "AssetDiscoveryAgent".to_string(),
+            Box::new(asset_discovery_agent::AssetDiscoveryAgent::new()),
+        );
+        agents.insert(
+            "GapAnalyzerAgent".to_string(),
+            Box::new(gap_analyzer_agent::GapAnalyzerAgent::new()),
+        );
+        agents.insert(
+            "RevenueValidatorAgent".to_string(),
+            Box::new(revenue_validator_agent::RevenueValidatorAgent::new()),
         );
 
         // Alloy 3e: validar el grafo de deps agente→agente una vez por

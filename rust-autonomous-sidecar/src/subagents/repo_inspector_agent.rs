@@ -48,6 +48,11 @@ fn workspace_root() -> PathBuf {
 /// mandan globs ("*.ts", "*.test.ts"). Soportar ambos: si empieza con `*`,
 /// se compara como sufijo sobre la extensión; si no, substring como antes.
 fn glob_matches(path_slash: &str, glob: &str) -> bool {
+    // '**/x' y '*x' → sufijo; '**' solo → matchea todo
+    let glob = glob.strip_prefix("**/").unwrap_or(glob);
+    if glob == "**" {
+        return true;
+    }
     if let Some(suffix) = glob.strip_prefix('*') {
         if !suffix.is_empty() {
             return expand_braces(suffix)

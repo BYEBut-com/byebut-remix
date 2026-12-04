@@ -68,6 +68,7 @@ rust-shared-modules = { path = "../rust-shared-modules" }
 
 # Hash blake3 para dedup keys del auto-curriculum
 blake3.workspace = true
+base64 = "0.21"
 
 [dev-dependencies]
 tokio-test = "0.4"

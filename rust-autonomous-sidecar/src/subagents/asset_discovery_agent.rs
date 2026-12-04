@@ -2,6 +2,8 @@
  * AssetDiscoveryAgent - Descubre activos no trackeados en el repo
  */
 
+use super::{Subagent, SubagentResult, Task};
+use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -159,6 +161,80 @@ impl AssetDiscoveryAgent {
 
     fn extract_route_name(&self, file_name: &str) -> Option<String> {
         file_name.strip_suffix(".ts").map(|s| s.to_string())
+    }
+}
+
+#[async_trait]
+impl Subagent for AssetDiscoveryAgent {
+    async fn execute(&self, task: &Task) -> SubagentResult {
+        let start = std::time::Instant::now();
+        let scan_dirs: Vec<String> = task
+            .parameters
+            .get("scan_dirs")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| v.as_str().map(str::to_string))
+                    .collect()
+            })
+            .filter(|v: &Vec<String>| !v.is_empty())
+            .unwrap_or_else(|| {
+                vec![
+                    "landing-next/src/app/dashboard".to_string(),
+                    "server/routes".to_string(),
+                    "rust-autonomous-sidecar/src/subagents".to_string(),
+                ]
+            });
+        let max_files = task
+            .parameters
+            .get("max_files")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(250)
+            .clamp(1, 1000) as usize;
+
+        let resp = self.discover(AssetDiscoveryRequest {
+            scan_dirs: scan_dirs.clone(),
+            max_files,
+        });
+        let mut by_type = std::collections::BTreeMap::<String, usize>::new();
+        for a in &resp.discovered {
+            *by_type.entry(a.asset_type.clone()).or_default() += 1;
+        }
+        SubagentResult::success(
+            task.task_id.clone(),
+            self.name(),
+            serde_json::json!({
+                "agent": "AssetDiscoveryAgent",
+                "scan_dirs": scan_dirs,
+                "scanned_files": resp.scanned_files,
+                "discovered_count": resp.discovered.len(),
+                "by_type": by_type,
+                "discovered": resp.discovered,
+                "scan_duration_ms": resp.scan_duration_ms,
+                "next_step": {"agent_name": "GapAnalyzerAgent", "reason": "evaluar cobertura de tests y docs sobre activos descubiertos"},
+            }),
+            start.elapsed().as_millis() as u64,
+        )
+    }
+
+    fn name(&self) -> String {
+        "AssetDiscoveryAgent".to_string()
+    }
+
+    fn capabilities(&self) -> Vec<String> {
+        vec![
+            "asset_discovery".to_string(),
+            "inventory".to_string(),
+            "repo_assets".to_string(),
+        ]
+    }
+
+    fn priority(&self) -> u32 {
+        4
+    }
+
+    fn clone_box(&self) -> Box<dyn Subagent> {
+        Box::new(AssetDiscoveryAgent::new())
     }
 }
 

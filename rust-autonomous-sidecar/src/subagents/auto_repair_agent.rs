@@ -34,6 +34,57 @@ impl AutoRepairAgent {
             spark: Arc::new(SparkIntegration::new()),
         }
     }
+
+    fn workspace_root() -> std::path::PathBuf {
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
+    }
+
+    fn read_safe_file(rel: &str) -> Option<(String, String)> {
+        if rel.is_empty() || rel.contains("..") {
+            return None;
+        }
+        let p = std::path::Path::new(rel);
+        if p.is_absolute() {
+            return None;
+        }
+        let full = Self::workspace_root().join(p);
+        let content = std::fs::read_to_string(&full).ok()?;
+        let capped: String = content.chars().take(64_000).collect();
+        Some((rel.to_string(), capped))
+    }
+
+    fn build_patch_proposals(file_label: &str, content: &str) -> Vec<serde_json::Value> {
+        let mut patches = Vec::new();
+        for (idx, line) in content.lines().enumerate() {
+            if patches.len() >= 10 {
+                break;
+            }
+            let trimmed = line.trim();
+            if trimmed.starts_with("//") {
+                continue;
+            }
+            if trimmed.contains(".unwrap()") && !file_label.contains("test") {
+                patches.push(serde_json::json!({
+                    "line": idx + 1,
+                    "pattern": "unwrap_in_production",
+                    "severity": "medium",
+                    "file_path": file_label,
+                    "suggestion": "Reemplazar `.unwrap()` por `?`, `.ok()` o manejo explícito de error",
+                    "executor": "PatchAgent",
+                }));
+            } else if trimmed.contains("TODO:") || trimmed.contains("FIXME:") {
+                patches.push(serde_json::json!({
+                    "line": idx + 1,
+                    "pattern": "todo_marker",
+                    "severity": "low",
+                    "file_path": file_label,
+                    "suggestion": "Resolver TODO/FIXME o convertirlo en issue trackeado",
+                    "executor": "PlanningAgent",
+                }));
+            }
+        }
+        patches
+    }
 }
 
 impl Default for AutoRepairAgent {
@@ -47,37 +98,92 @@ impl Subagent for AutoRepairAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
+        // parameters.proposal (ImprovementDiscoveryAgent): {pattern_id,
+        // evidence:{files:[...]}} → propone patches sobre evidence.files[0]
+        // cuando no hay file_path explícito (loop scan→propose→patch→verify).
+        let proposal_file = task
+            .parameters
+            .get("proposal")
+            .and_then(|p| {
+                p.get("files")
+                    .or_else(|| p.get("evidence").and_then(|e| e.get("files")))
+            })
+            .and_then(|f| f.as_array())
+            .and_then(|a| a.first())
+            .and_then(|v| v.as_str())
+            // files[] de proposals viene anotado ("path (N unwrap/expect)")
+            // → quedarse con el path limpio antes de read_safe_file.
+            .map(|s| s.split(" (").next().unwrap_or(s).to_string());
+        let has_proposal = task.parameters.get("proposal").is_some();
+
+        let mode = task
+            .parameters
+            .get("mode")
+            .and_then(|v| v.as_str())
+            .unwrap_or(if has_proposal { "propose" } else { "scan" });
+
         let target_path = task
             .parameters
             .get("target_path")
             .and_then(|v| v.as_str())
             .unwrap_or(".");
 
-        let sample_file = task
+        let requested_file = task
             .parameters
             .get("file_path")
             .and_then(|v| v.as_str())
-            .unwrap_or("src/lib.rs");
+            .map(|s| s.to_string())
+            .or(proposal_file);
+        let requested_file = requested_file.as_deref();
 
-        let code_content = task
+        let (file_label, code_content, content_source) = if let Some(inline) = task
             .parameters
             .get("content")
             .and_then(|v| v.as_str())
-            .unwrap_or("// Auto-repair source inspection");
+        {
+            (
+                requested_file.unwrap_or("inline.rs").to_string(),
+                inline.to_string(),
+                "inline",
+            )
+        } else if let Some((path, disk)) = requested_file.and_then(Self::read_safe_file) {
+            (path, disk, "workspace_file")
+        } else {
+            (
+                requested_file.unwrap_or("src/lib.rs").to_string(),
+                "// Auto-repair source inspection".to_string(),
+                "default_placeholder",
+            )
+        };
 
-        // Optimizar código y detectar patrones SPARK
-        let findings = self.spark.optimize_code(sample_file, code_content);
+        // Pipeline SPARK: analyze -> propose patches (determinista, sin mutar disco directo)
+        let findings = self.spark.optimize_code(&file_label, &code_content);
         let circuit = self.spark.circuit_status();
         let (leak, oom) = self.spark.evaluate_system(1024 * 1024 * 20, 1024 * 1024 * 512);
+        let patch_proposals = if matches!(mode, "propose" | "pipeline" | "full") {
+            Self::build_patch_proposals(&file_label, &code_content)
+        } else {
+            Vec::new()
+        };
 
         let result = serde_json::json!({
             "repair_type": "auto_repair_with_spark",
+            "mode": mode,
             "target_path": target_path,
+            "file_path": file_label,
+            "content_source": content_source,
             "optimization_findings": findings,
+            "suggested_patches": patch_proposals,
             "circuit_breaker_status": circuit,
             "leak_assessment": leak,
             "oom_prediction": oom,
-            "auto_applied_fixes": findings.len(),
+            "auto_applied_fixes": 0,
+            "proposed_fixes_count": findings.len() + patch_proposals.len(),
+            "next_step": if !patch_proposals.is_empty() {
+                serde_json::json!({"agent_name": "PatchAgent", "reason": "aplicar parches propuestos con compiler verification"})
+            } else {
+                serde_json::Value::Null
+            },
             "timestamp": chrono::Utc::now().to_rfc3339()
         });
 
@@ -110,5 +216,17 @@ impl Subagent for AutoRepairAgent {
 
     fn clone_box(&self) -> Box<dyn Subagent> {
         Box::new(self.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn build_patch_proposals_detects_unwrap() {
+        let patches = AutoRepairAgent::build_patch_proposals("src/api.rs", "let x = foo().unwrap();\n");
+        assert_eq!(patches.len(), 1);
+        assert_eq!(patches[0]["pattern"], "unwrap_in_production");
     }
 }

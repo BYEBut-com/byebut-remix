@@ -137,15 +137,30 @@ impl Subagent for PatchAgent {
         let start = Instant::now();
         let elapsed = || start.elapsed().as_millis() as u64;
 
-        let Some(file_path) = task
+        // parameters.proposal (ImprovementDiscoveryAgent u otros):
+        // files[0] (anotado "path (N ...)") → file_path implicito.
+        let proposal = task.parameters.get("proposal");
+        let proposal_file = proposal
+            .and_then(|p| {
+                p.get("files")
+                    .or_else(|| p.get("evidence").and_then(|e| e.get("files")))
+            })
+            .and_then(|f| f.as_array())
+            .and_then(|a| a.first())
+            .and_then(|v| v.as_str())
+            .map(|s| s.split(" (").next().unwrap_or(s).to_string());
+
+        let file_path_owned = task
             .parameters
             .get("file_path")
             .and_then(|v| v.as_str())
-        else {
+            .map(|s| s.to_string())
+            .or(proposal_file);
+        let Some(file_path) = file_path_owned.as_deref() else {
             return SubagentResult::failure(
                 task.task_id.clone(),
                 self.name(),
-                "parameters.file_path (string) requerido".to_string(),
+                "parameters.file_path (string) o proposal.files[0] requerido".to_string(),
                 elapsed(),
             );
         };
@@ -163,14 +178,30 @@ impl Subagent for PatchAgent {
             }
         };
 
-        let Some(edits) = task.parameters.get("edits").and_then(|v| v.as_array()) else {
-            return SubagentResult::failure(
-                task.task_id.clone(),
-                self.name(),
-                "parameters.edits (array de {search, replace}) requerido".to_string(),
-                elapsed(),
-            );
-        };
+        // Normaliza edits desde parameters.edits o proposal.edits/proposal.patches.
+        // Acepta {search,replace} y {original_content,patched_content}.
+        let edits_raw = task
+            .parameters
+            .get("edits")
+            .or_else(|| proposal.and_then(|p| p.get("edits").or_else(|| p.get("patches"))));
+        let normalized_edits: Vec<serde_json::Value> = edits_raw
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .map(|e| {
+                        if e.get("search").is_some() && e.get("replace").is_some() {
+                            e.clone()
+                        } else {
+                            serde_json::json!({
+                                "search": e.get("original_content").or_else(|| e.get("search")),
+                                "replace": e.get("patched_content").or_else(|| e.get("replace")),
+                            })
+                        }
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let edits = &normalized_edits;
         if edits.is_empty() || edits.len() > MAX_EDITS {
             return SubagentResult::failure(
                 task.task_id.clone(),

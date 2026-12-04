@@ -63,7 +63,9 @@ impl PredictionValidationAgent {
         let predictor_content = self.read_file(predictor_path)?;
 
         // Verificar si ya tiene la importación de validation layer
-        if !predictor_content.contains("prediction_validation_layer") {
+        // (el módulo real es crate::prediction_modules::validation —
+        // "prediction_validation_layer" nunca matcheaba: falso positivo)
+        if !predictor_content.contains("prediction_modules::validation") {
             changes.push(format!(
                 "{}: Import validation_layer",
                 predictor_name
@@ -99,7 +101,11 @@ impl PredictionValidationAgent {
             ));
         }
 
-        if !predictor_content.contains("error_margin") {
+        // error_margin puede aparecer como tipo ErrorMargin (PascalCase)
+        // o como campo error_margin (snake_case) — aceptar ambos.
+        if !predictor_content.contains("error_margin")
+            && !predictor_content.contains("ErrorMargin")
+        {
             changes.push(format!(
                 "{}: Add error_margin field",
                 predictor_name

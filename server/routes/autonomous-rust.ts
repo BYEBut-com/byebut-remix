@@ -8,6 +8,7 @@
 import { Router, Request, Response } from 'express';
 import logger from '../services/logger.js';
 import { requireAdmin } from '../middleware/adminAuth.js';
+import { agentVcHeaders } from '../services/agentVc.js';
 
 const router = Router();
 
@@ -100,6 +101,8 @@ async function proxyToSidecar(path: string, req: Request, res: Response, method:
         ...(process.env.SIDECAR_API_KEY && {
           'x-sidecar-key': process.env.SIDECAR_API_KEY,
         }),
+        // AgentCredential VC para el gate agent_vc (:8084, scope subagents:execute).
+        ...agentVcHeaders(),
         ...(req.headers.authorization && { Authorization: req.headers.authorization }),
       },
     };

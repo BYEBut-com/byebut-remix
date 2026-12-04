@@ -413,9 +413,36 @@ impl Subagent for ObservabilityAgent {
             }
         }
 
-        // ── Event bus stats (salud del swarm) ───────────────────────
+        // ── Event bus stats + degradación local de agentes ──────────
         if want_events {
-            result["agent_events"] = crate::event_hub::stats_snapshot();
+            let bus_stats = crate::event_hub::stats_snapshot();
+            result["agent_events"] = bus_stats.clone();
+            let cap = crate::event_hub::capacity_snapshot();
+            if let Some(agents) = cap.get("agents").and_then(|v| v.as_array()) {
+                let mut degraded = Vec::new();
+                for row in agents {
+                    let execs = row.get("executions").and_then(|v| v.as_u64()).unwrap_or(0);
+                    let pct = row.get("capacity_pct").and_then(|v| v.as_f64()).unwrap_or(100.0);
+                    if execs >= 5 && pct < 80.0 {
+                        let name = row.get("agent").and_then(|v| v.as_str()).unwrap_or("?");
+                        degraded.push(json!({"agent": name, "executions": execs, "capacity_pct": pct}));
+                        suggested_all.push(json!({
+                            "alertname": "AgentDegraded",
+                            "severity": "warning",
+                            "agent_name": "ImprovementDiscoveryAgent",
+                            "task_type": "improvement",
+                            "parameters": {
+                                "mode": "scan",
+                                "degraded_agent": name,
+                                "capacity_pct": pct,
+                            },
+                        }));
+                    }
+                }
+                if !degraded.is_empty() {
+                    result["degraded_agents"] = json!(degraded);
+                }
+            }
         }
 
         // ── Event reactor (pipeline SCRIBE: specs + sesiones) ───────

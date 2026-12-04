@@ -239,6 +239,7 @@ fn build_scoped_command(
     test_filter: Option<&str>,
     test_target: Option<&str>,
     cargo_package: Option<&str>,
+    lib_only: bool,
 ) -> Option<(String, Vec<String>)> {
     match ecosystem {
         // vitest directo vía npx — más rápido y predecible que `npm test`
@@ -292,6 +293,15 @@ fn build_scoped_command(
             if let Some(pkg) = cargo_package {
                 args.push("-p".to_string());
                 args.push(pkg.to_string());
+            }
+            // test_scope="lib" → `cargo test --lib` compila SOLO el test
+            // binary de la lib (unit tests). Sin esto `cargo test` compila
+            // todos los bins + integration tests — en crates grandes
+            // (byebut-sidecar, ~30 bins sobre lib de 291K líneas) supera
+            // cualquier timeout. Verificado 2026-12-04: warm cache + --lib
+            // = ~20s vs timeout seguro sin scope.
+            if lib_only && test_target.is_none() {
+                args.push("--lib".to_string());
             }
             if let Some(target) = test_target {
                 args.push("--test".to_string());
@@ -393,8 +403,15 @@ impl Subagent for UnitTestAgent {
             .parameters
             .get("cargo_package")
             .and_then(|v| v.as_str());
+        // test_scope="lib" → solo unit tests de la lib (ver build_scoped_command).
+        let lib_only = task
+            .parameters
+            .get("test_scope")
+            .and_then(|v| v.as_str())
+            .map(|s| s.eq_ignore_ascii_case("lib"))
+            .unwrap_or(false);
         if let Some(eco) = ecosystem.as_deref() {
-            detected = build_scoped_command(&dir, eco, test_filter, test_target, cargo_package);
+            detected = build_scoped_command(&dir, eco, test_filter, test_target, cargo_package, lib_only);
         }
         let Some((prog, args)) = detected else {
             // Verifier de dúo: "sin ecosistema" → skipped (inconclusive
@@ -1538,7 +1555,7 @@ mod tests {
     #[test]
     fn scoped_vitest_eco_explicit() {
         let dir = tmp_pkg_dir("scoped_vitest", r#"{"devDependencies":{"vitest":"^2.0.0"}}"#);
-        let (_prog, args) = build_scoped_command(&dir, "vitest", Some("foo.test.ts"), None, None)
+        let (_prog, args) = build_scoped_command(&dir, "vitest", Some("foo.test.ts"), None, None, false)
             .expect("ecosystem vitest debe construir comando");
         assert!(args.iter().any(|a| a == "vitest") && args.iter().any(|a| a == "run"));
         assert!(!args.iter().any(|a| a == "--watchAll=false"));
@@ -1548,7 +1565,7 @@ mod tests {
     #[test]
     fn scoped_npm_en_vitest_sin_flag_jest() {
         let dir = tmp_pkg_dir("scoped_npm_vitest", r#"{"devDependencies":{"vitest":"^2.0.0"}}"#);
-        let (_prog, args) = build_scoped_command(&dir, "npm", None, None, None)
+        let (_prog, args) = build_scoped_command(&dir, "npm", None, None, None, false)
             .expect("ecosystem npm debe construir comando");
         assert!(!args.iter().any(|a| a == "--watchAll=false"), "npm sobre vitest no debe recibir flag Jest: {:?}", args);
         let _ = fs::remove_dir_all(&dir);

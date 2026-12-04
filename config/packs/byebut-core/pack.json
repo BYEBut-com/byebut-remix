@@ -1,0 +1,65 @@
+{
+  "$schema": "https://byebut.com/schemas/pack.v1.json",
+  "name": "byebut-core",
+  "version": "1.0.0",
+  "description": "Pack soberano central de ByeBut: skills, rules, missions, hooks y agentes deterministas del swarm. Unidad desplegable firmable con AgentCredential (VC).",
+  "kind": "platform",
+  "author": "did:web:byebut.com",
+  "license": "proprietary",
+  "requires": {
+    "byebut": ">=0.1.0",
+    "sidecars": {
+      "rust-autonomous-sidecar": ">=0.1.0",
+      "rust-prediction-sidecar": ">=0.1.0"
+    }
+  },
+  "components": {
+    "skills": [
+      ".agents/skills/byebut-knowledge-distill",
+      ".agents/skills/byebut-nervio",
+      ".agents/skills/byebut-excellence",
+      ".agents/skills/byebut-duo",
+      ".agents/skills/byebut-domain",
+      ".agents/skills/byebut-skill-forge",
+      ".agents/skills/byebut-asset-forge"
+    ],
+    "rules": [
+      ".agents/rules/three-lenses-verification.md",
+      ".agents/rules/selection-pressure.md",
+      ".agents/rules/monetization-doctrine.md"
+    ],
+    "missions": [
+      ".agents/missions/antigravity-estrategia.json",
+      ".agents/missions/p1-p2-delegation.json",
+      ".agents/missions/agent-llm-probe.json"
+    ],
+    "hooks": [
+      ".devin/hooks.v1.json"
+    ],
+    "agents": [
+      "RepoInspectorAgent",
+      "ContextBrokerAgent",
+      "DocsVerifierAgent",
+      "WebSearchAgent",
+      "PatchAgent",
+      "DocumentWriterAgent"
+    ],
+    "mcp": []
+  },
+  "endpoints": {
+    "workflow": "POST /api/v1/subagents/workflow",
+    "execute": "POST /api/v1/subagents/execute",
+    "pipeline": "POST /api/v1/subagents/pipeline",
+    "mission": "POST /api/v1/subagents/mission/{name}",
+    "contracts": "GET /api/v1/subagents/contracts"
+  },
+  "signature": {
+    "type": "AgentCredential",
+    "issuer": "did:web:byebut.com",
+    "status": "unsigned"
+  },
+  "metadata": {
+    "created": "2026-12-04",
+    "absorbs": "Antigravity features analysis (workflow engine, policy engine, packs) — implementación soberana propia"
+  }
+}

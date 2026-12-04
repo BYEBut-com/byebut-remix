@@ -113,7 +113,7 @@ impl DiffReviewAgent {
         let model = std::env::var("BYEBUT_REVIEW_MODEL")
             .ok()
             .filter(|v| !v.trim().is_empty())
-            .unwrap_or_else(|| "qwen2.5-coder:7b".to_string());
+            .unwrap_or_else(|| "gemini-flash-lite-latest".to_string());
         Self { model }
     }
 

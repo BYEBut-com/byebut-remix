@@ -14,6 +14,12 @@ use std::time::Duration;
 
 #[tokio::main]
 async fn main() {
+    // Carga .env del crate y del root del monorepo — las credenciales de
+    // agente (BYEBUT_AGENT_VC_*) y SIDECAR_API_KEY viven en el raíz.
+    // from_path no pisa vars ya exportadas en el shell.
+    let _ = dotenvy::from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/.env"));
+    let _ = dotenvy::from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/../.env"));
+
     println!("🚀 INICIANDO DELEGACIÓN COMPLETA (10 TAREAS, 3 FASES)");
     println!("================================================\n");
     
@@ -296,9 +302,27 @@ struct TaskStatus {
     response: Option<serde_json::Value>,
 }
 
+/// AgentCredential VC para el gate agent_vc de :8084 (scope
+/// subagents:execute). Binario interno del sidecar → usa la credencial
+/// autonomous-internal con fallback a la genérica dev-tooling.
+fn agent_vc() -> Option<String> {
+    std::env::var("BYEBUT_AGENT_VC_INTERNAL")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .or_else(|| {
+            std::env::var("BYEBUT_AGENT_VC")
+                .ok()
+                .filter(|v| !v.trim().is_empty())
+        })
+}
+
 async fn submit_task(url: &str, payload: &serde_json::Value) -> TaskResponse {
     let client = reqwest::Client::new();
-    match client.post(url)
+    let mut req = client.post(url);
+    if let Some(vc) = agent_vc() {
+        req = req.header("x-agent-vc", vc.trim());
+    }
+    match req
         .json(payload)
         .timeout(Duration::from_secs(10))
         .send()

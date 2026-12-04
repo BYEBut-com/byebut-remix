@@ -1,0 +1,26 @@
+{
+  "deny": [
+    "command(rm -rf *)",
+    "command(sudo *)",
+    "file(.env)",
+    "file(.env.local)",
+    "file(config/secrets.json)"
+  ],
+  "ask": [
+    "command(npm install *)",
+    "command(cargo install *)",
+    "command(docker *)",
+    "command(kubectl *)",
+    "command(aws *)",
+    "scope(service_control)"
+  ],
+  "allow": [
+    "command(cargo check *)",
+    "command(cargo test *)",
+    "command(npm test *)",
+    "command(npm run lint *)",
+    "scope(subagents:execute)",
+    "scope(read_only)",
+    "scope(workspace_write)"
+  ]
+}

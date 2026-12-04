@@ -109,8 +109,28 @@ struct Stats {
     max_ms: u128,
 }
 
+/// AgentCredential VC para el gate agent_vc de :8084 (scope
+/// subagents:execute). Loop interno → autonomous-internal con fallback
+/// a la genérica dev-tooling.
+fn agent_vc() -> Option<String> {
+    std::env::var("BYEBUT_AGENT_VC_INTERNAL")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .or_else(|| {
+            std::env::var("BYEBUT_AGENT_VC")
+                .ok()
+                .filter(|v| !v.trim().is_empty())
+        })
+}
+
 #[tokio::main]
 async fn main() {
+    // Carga .env del crate y del root del monorepo — las credenciales de
+    // agente (BYEBUT_AGENT_VC_*) y SIDECAR_API_KEY viven en el raíz.
+    // from_path no pisa vars ya exportadas en el shell.
+    let _ = dotenvy::from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/.env"));
+    let _ = dotenvy::from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/../.env"));
+
     let port = std::env::var("LOOP_PORT")
         .ok()
         .and_then(|p| p.parse().ok())
@@ -200,11 +220,14 @@ async fn main() {
 
         let t = Instant::now();
         let result = async {
-            let resp = match &mission.body {
-                Some(b) => client.post(format!("{}{}", base, mission.path)).json(b).send().await,
-                None => client.get(format!("{}{}", base, mission.path)).send().await,
+            let mut req = match &mission.body {
+                Some(b) => client.post(format!("{}{}", base, mission.path)).json(b),
+                None => client.get(format!("{}{}", base, mission.path)),
             };
-            match resp {
+            if let Some(vc) = agent_vc() {
+                req = req.header("x-agent-vc", vc.trim());
+            }
+            match req.send().await {
                 Ok(r) => {
                     let status = r.status().as_u16();
                     let text = r.text().await.unwrap_or_default();

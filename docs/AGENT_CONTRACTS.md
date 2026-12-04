@@ -49,6 +49,33 @@ límites operativos) a los agentes Rust del swarm. La fricción que resuelve:
   endpoints movidos sin adivinar qué probar. Proxy Express:
   `POST /api/v1/autonomous-rust/smoke`.
 
+## Artifacts (`result.artifacts[]`)
+
+Convención de salida para resultados **revisables por humanos** (plan,
+diff, screenshot, reporte, log). Un agente que produce un artefacto tangible
+puede incluir en su `result`:
+
+```json
+"artifacts": [
+  {
+    "kind": "plan|diff|screenshot|report|log|file",
+    "name": "implementation-plan.md",
+    "path": "docs/plans/x.md",
+    "uri": "file://... | https://... | data:...",
+    "mime": "text/markdown",
+    "summary": "qué contiene en una línea"
+  }
+]
+```
+
+Reglas:
+- `kind` es obligatorio; `path` O `uri` debe estar presente.
+- `path` es relativo al workspace root y debe existir en disco.
+- Los agentes que ya lo declaran en `outputs`: PatchAgent (diff),
+  PlanningAgent (plan), BrowserAgent (screenshot — ver abajo).
+- El IDE/dashboard puede renderizar `artifacts[]` sin parsear el result
+  completo — es la superficie de "Agent Edits" / review UX.
+
 ## Pares de dúo (`DUO_PAIRS`)
 
 Además de contratos por agente, `agent_contracts.rs` declara **pares

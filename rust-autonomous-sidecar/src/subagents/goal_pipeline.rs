@@ -956,7 +956,6 @@ impl SubagentOrchestrator {
                 let completed: Vec<(usize, &SubagentResult)> = results
                     .iter()
                     .enumerate()
-                    .map(|(i, r)| (i, r))
                     .collect();
                 inject_results_context(&mut step, &completed);
             }

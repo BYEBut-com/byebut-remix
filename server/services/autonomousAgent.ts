@@ -9,6 +9,7 @@
 
 import axios from 'axios';
 import { logger } from './logger.js';
+import { agentVcHeaders } from './agentVc.js';
 import { runtimeManager } from './runtimeManager.js';
 import { fileHandler, FileChange, ColumnDef } from './fileHandler.js';
 import { predictorBridge, PredictorResponse } from './predictorBridge.js';
@@ -558,6 +559,7 @@ export class AutonomousAgent {
         const response = await axios.post(`${baseUrl}/api/v1/autonomous/execute`, payload, {
           timeout: 4000,
           validateStatus: () => true,
+          headers: agentVcHeaders(),
         });
 
         if (response.status >= 200 && response.status < 300) {

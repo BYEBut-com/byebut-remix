@@ -101,12 +101,12 @@ impl CodeGenerationAgent {
     /// Constructor multi-root: `BYEBUT_WORKSPACE_ROOTS` habilita escribir
     /// en repos hermanos (productos-sonda) con `workspace` en el request.
     pub fn with_registry(roots: WorkspaceRegistry) -> Result<Self, String> {
-        // Modelo de código: por defecto qwen2.5-coder (instalado localmente);
-        // se puede sobreescribir con BYEBUT_CODEGEN_MODEL.
+        // Modelo de código: por defecto modelo remoto rápido vía ByeBut Engine
+        // (:8092); se puede sobreescribir con BYEBUT_CODEGEN_MODEL.
         let model = std::env::var("BYEBUT_CODEGEN_MODEL")
             .ok()
             .filter(|value| !value.trim().is_empty())
-            .unwrap_or_else(|| "qwen2.5-coder:7b".to_string());
+            .unwrap_or_else(|| "gemini-flash-lite-latest".to_string());
         let roots = roots;
         Ok(Self {
             writer: WorkspaceWriterAgent::new_workspace_registry(roots.clone())?,
@@ -240,7 +240,7 @@ impl CodeGenerationAgent {
                 let fallback_model = std::env::var("BYEBUT_CODEGEN_FALLBACK_MODEL")
                     .ok()
                     .filter(|v| !v.trim().is_empty())
-                    .unwrap_or_else(|| "qwen2.5-coder:7b".to_string());
+                    .unwrap_or_else(|| "gemini-3.6-flash".to_string());
                 tracing::warn!(
                     "[CodeGenerationAgent] modelo primario falló ({primary_error}); reintentando con {fallback_model}"
                 );

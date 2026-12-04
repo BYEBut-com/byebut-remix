@@ -14,7 +14,7 @@ use actix_web::{middleware, web, App, HttpRequest, HttpResponse, HttpServer};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::env;
-use std::sync::{Arc, OnceLock, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
 use uuid::Uuid;
 
 use rust_autonomous_sidecar::agents::{UXMasterOrchestrator, TaskStatus as UXTaskStatus};
@@ -150,13 +150,18 @@ async fn get_carbon_metrics() -> HttpResponse {
     }))
 }
 
+fn cached_registered_agents() -> &'static Vec<String> {
+    static CACHE: OnceLock<Vec<String>> = OnceLock::new();
+    CACHE.get_or_init(|| SubagentOrchestrator::new().list_agents())
+}
+
 async fn health_check() -> HttpResponse {
     HttpResponse::Ok().json(HealthResponse {
         status: "healthy".to_string(),
         service: "rust-autonomous-sidecar".to_string(),
         version: env!("CARGO_PKG_VERSION").to_string(),
         timestamp: chrono::Utc::now().to_rfc3339(),
-        subagents_count: SubagentOrchestrator::new().list_agents().len(),
+        subagents_count: cached_registered_agents().len(),
         dataset_examples: rust_autonomous_sidecar::subagents::predictions::canonical_dataset_len(),
     })
 }
@@ -285,7 +290,7 @@ struct AgentsListResponse {
 }
 
 async fn list_agents() -> HttpResponse {
-    let agents = SubagentOrchestrator::new().list_agents();
+    let agents = cached_registered_agents().clone();
     HttpResponse::Ok().json(AgentsListResponse {
         count: agents.len(),
         agents,
@@ -321,7 +326,7 @@ struct CapabilitiesResponse {
 }
 
 async fn get_capabilities() -> HttpResponse {
-    let agents = SubagentOrchestrator::new().list_agents();
+    let agents = cached_registered_agents().clone();
     HttpResponse::Ok().json(CapabilitiesResponse {
         capabilities: serde_json::json!({
             "autonomous": agents,
@@ -515,7 +520,10 @@ struct DuoRequest {
     duo: Option<serde_json::Value>,
 }
 
-async fn execute_duo_endpoint(payload: web::Json<DuoRequest>) -> HttpResponse {
+async fn execute_duo_endpoint(req: HttpRequest, payload: web::Json<DuoRequest>) -> HttpResponse {
+    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope(&req, "subagents:execute").await {
+        return resp;
+    }
     let req = payload.into_inner();
     let mut parameters: serde_json::Map<String, serde_json::Value> =
         req.parameters.unwrap_or_default();
@@ -542,9 +550,8 @@ async fn execute_duo_endpoint(payload: web::Json<DuoRequest>) -> HttpResponse {
         repo: req.repo,
         background: req.background,
     };
-    // Reusa TODO el path de /execute: auth implícita del scope, background
-    // → 202 + async task + SSE, agent.completed al event bus, repo scope.
-    execute_agent(web::Json(exec)).await
+    // Gate VC ya aplicado al entrar al handler (scope subagents:execute).
+    execute_agent_dispatch(web::Json(exec)).await
 }
 
 /// GET /api/v1/subagents/duo/pairs — pares proposer↔verifier declarados
@@ -795,7 +802,18 @@ async fn get_guardian_briefing() -> HttpResponse {
     }
 }
 
-async fn execute_agent(payload: web::Json<AgentExecutionRequest>) -> HttpResponse {
+async fn execute_agent(req: HttpRequest, payload: web::Json<AgentExecutionRequest>) -> HttpResponse {
+    // AgentCredential gate (dogfooding identidad soberana): scope
+    // "subagents:execute". Modo audit por default — ver agent_vc.rs.
+    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope(&req, "subagents:execute").await {
+        return resp;
+    }
+    execute_agent_dispatch(payload).await
+}
+
+/// Dispatch interno de /execute — sin gate VC (lo aplican los handlers
+/// HTTP que lo envuelven: execute_agent, duo, engine, tasks).
+async fn execute_agent_dispatch(payload: web::Json<AgentExecutionRequest>) -> HttpResponse {
     let req = payload.into_inner();
     if req.background {
         let (task_id, agent_name) = submit_async_task(req);
@@ -1098,7 +1116,7 @@ async fn agent_capacity(query: web::Query<CapacityQuery>) -> HttpResponse {
         Some(r) => rust_autonomous_sidecar::event_hub::capacity_snapshot_for_repo(r),
         None => rust_autonomous_sidecar::event_hub::capacity_snapshot(),
     };
-    let registered = SubagentOrchestrator::new().list_agents();
+    let registered = cached_registered_agents();
     let registered_total = registered.len();
     let seen: std::collections::HashSet<String> = snapshot["agents"]
         .as_array()
@@ -1160,8 +1178,10 @@ async fn agent_contracts() -> HttpResponse {
         })
         .unwrap_or_default();
 
-    let registered: std::collections::HashSet<String> =
-        SubagentOrchestrator::new().list_agents().into_iter().collect();
+    let registered: std::collections::HashSet<&str> = cached_registered_agents()
+        .iter()
+        .map(String::as_str)
+        .collect();
 
     let mut contracts: Vec<serde_json::Value> = rust_autonomous_sidecar::agent_contracts::all()
         .iter()
@@ -1442,7 +1462,197 @@ fn publish_smoke_report(report: &serde_json::Value) {
             "smoke: {} agentes delegates_http FALLARON: {:?}",
             report["failed"], failed_agents
         );
+        if env::var("BYEBUT_SMOKE_AUTODISPATCH").ok().as_deref() == Some("on") {
+            tokio::spawn(async move {
+                let mut params = serde_json::Map::new();
+                params.insert("mode".to_string(), serde_json::json!("events"));
+                let _ = execute_agent_request(AgentExecutionRequest {
+                    task_id: None,
+                    agent_name: Some("ObservabilityAgent".to_string()),
+                    task_type: Some("observability".to_string()),
+                    task: None,
+                    parameters: Some(params),
+                    context: None,
+                    required_capability: None,
+                    repo: None,
+                    background: false,
+                })
+                .await;
+            });
+        }
     }
+}
+
+/// GET /api/v1/subagents/overview — snapshot agregado de todo el enjambre
+/// (agentes registrados, contratos, duo pairs, smoke, event bus y capacidades).
+async fn subagents_overview() -> HttpResponse {
+    let registered = cached_registered_agents();
+    let cap = rust_autonomous_sidecar::event_hub::capacity_snapshot();
+    let bus = rust_autonomous_sidecar::event_hub::stats_snapshot();
+    let smoke = last_smoke_store()
+        .read()
+        .ok()
+        .and_then(|g| g.clone());
+    let total_execs: u64 = cap["agents"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|v| v["executions"].as_u64()).sum())
+        .unwrap_or(0);
+    let active_agents: usize = cap["agents"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter(|v| v["executions"].as_u64().unwrap_or(0) > 0)
+                .count()
+        })
+        .unwrap_or(0);
+    HttpResponse::Ok().json(serde_json::json!({
+        "service": "rust-autonomous-sidecar",
+        "version": env!("CARGO_PKG_VERSION"),
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+        "agents_registered": registered.len(),
+        "contracts_count": rust_autonomous_sidecar::agent_contracts::all().len(),
+        "duo_pairs_count": rust_autonomous_sidecar::agent_contracts::DUO_PAIRS.len(),
+        "smoke_probes_count": rust_autonomous_sidecar::agent_contracts::SMOKE_PROBES.len(),
+        "dataset_examples": rust_autonomous_sidecar::subagents::predictions::canonical_dataset_len(),
+        "executions_observed": total_execs,
+        "agents_with_telemetry": active_agents,
+        "smoke_last": smoke,
+        "event_bus": bus,
+        "compose_presets": ["health_audit", "docs_cycle", "repo_audit", "full_quality"],
+    }))
+}
+
+#[derive(Debug, Deserialize)]
+struct ComposeStep {
+    #[serde(default)]
+    agent_name: Option<String>,
+    #[serde(default)]
+    task_type: Option<String>,
+    #[serde(default)]
+    parameters: Option<serde_json::Map<String, serde_json::Value>>,
+    #[serde(default)]
+    context: Option<serde_json::Map<String, serde_json::Value>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ComposeRequest {
+    #[serde(default)]
+    preset: Option<String>,
+    #[serde(default)]
+    steps: Vec<ComposeStep>,
+    #[serde(default)]
+    repo: Option<String>,
+}
+
+/// POST /api/v1/subagents/compose — ejecuta un pipeline compuesto multi-agente
+/// (presets verificados o `steps[]` explícitos) reutilizando `execute_chain`
+/// bajo el mismo gate `x-agent-vc` scope `subagents:execute`.
+async fn compose_agents(
+    req: HttpRequest,
+    payload: web::Json<ComposeRequest>,
+) -> HttpResponse {
+    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope(&req, "subagents:execute").await {
+        return resp;
+    }
+    let body = payload.into_inner();
+    let mut steps = body.steps;
+    if steps.is_empty() {
+        let preset = body.preset.as_deref().unwrap_or("health_audit");
+        steps = match preset {
+            "docs_cycle" => vec![
+                ComposeStep {
+                    agent_name: Some("DocFreshnessAgent".to_string()),
+                    task_type: Some("doc_freshness".to_string()),
+                    parameters: Some(serde_json::json!({"mode":"docs","max_docs":10}).as_object().cloned().unwrap_or_default()),
+                    context: None,
+                },
+                ComposeStep {
+                    agent_name: Some("DocsVerifierAgent".to_string()),
+                    task_type: Some("doc_verify".to_string()),
+                    parameters: Some(serde_json::json!({"claims":["ByeBut es un monorepo"],"mode":"fast","max_claims":1}).as_object().cloned().unwrap_or_default()),
+                    context: None,
+                },
+            ],
+            "repo_audit" => vec![
+                ComposeStep {
+                    agent_name: Some("AssetDiscoveryAgent".to_string()),
+                    task_type: Some("asset_discovery".to_string()),
+                    parameters: None,
+                    context: None,
+                },
+                ComposeStep {
+                    agent_name: Some("GapAnalyzerAgent".to_string()),
+                    task_type: Some("gap_analysis".to_string()),
+                    parameters: None,
+                    context: None,
+                },
+                ComposeStep {
+                    agent_name: Some("RevenueValidatorAgent".to_string()),
+                    task_type: Some("revenue_validation".to_string()),
+                    parameters: None,
+                    context: None,
+                },
+            ],
+            "full_quality" => vec![
+                ComposeStep {
+                    agent_name: Some("WiringAuditAgent".to_string()),
+                    task_type: Some("wiring_audit".to_string()),
+                    parameters: Some(serde_json::json!({"section":"summary"}).as_object().cloned().unwrap_or_default()),
+                    context: None,
+                },
+                ComposeStep {
+                    agent_name: Some("ImprovementDiscoveryAgent".to_string()),
+                    task_type: Some("improvement".to_string()),
+                    parameters: Some(serde_json::json!({"mode":"scan","max_files":200,"max_proposals":5,"include_reports":false}).as_object().cloned().unwrap_or_default()),
+                    context: None,
+                },
+            ],
+            _ => vec![
+                ComposeStep {
+                    agent_name: Some("ObservabilityAgent".to_string()),
+                    task_type: Some("observability".to_string()),
+                    parameters: Some(serde_json::json!({"mode":"events"}).as_object().cloned().unwrap_or_default()),
+                    context: None,
+                },
+                ComposeStep {
+                    agent_name: Some("GuardianBriefingAgent".to_string()),
+                    task_type: Some("guardian_briefing".to_string()),
+                    parameters: None,
+                    context: None,
+                },
+            ],
+        };
+    }
+
+    let first = &steps[0];
+    let mut base_params = first.parameters.clone().unwrap_or_default();
+    if steps.len() > 1 {
+        let chain: Vec<serde_json::Value> = steps[1..]
+            .iter()
+            .map(|s| {
+                serde_json::json!({
+                    "agent_name": s.agent_name,
+                    "task_type": s.task_type,
+                    "parameters": s.parameters.clone().unwrap_or_default(),
+                    "context": s.context,
+                })
+            })
+            .collect();
+        base_params.insert("chain".to_string(), serde_json::json!(chain));
+    }
+
+    execute_agent_dispatch(web::Json(AgentExecutionRequest {
+        task_id: None,
+        agent_name: first.agent_name.clone(),
+        task_type: first.task_type.clone(),
+        task: None,
+        parameters: Some(base_params),
+        context: first.context.clone(),
+        required_capability: None,
+        repo: body.repo,
+        background: false,
+    }))
+    .await
 }
 
 /// Evento `power.wake` → smoke debounced: cuando el governor despierta
@@ -2624,7 +2834,7 @@ async fn training_metrics() -> HttpResponse {
         rust_autonomous_sidecar::subagents::predictions::canonical_dataset_len();
     let self_generated =
         rust_autonomous_sidecar::subagents::self_training::self_generated_count();
-    let agents = SubagentOrchestrator::new().list_agents();
+    let agents = cached_registered_agents().clone();
     let prediction_url = env::var("RUST_PREDICTION_SIDECAR_URL")
         .unwrap_or_else(|_| "http://127.0.0.1:8087".to_string());
 
@@ -3226,9 +3436,13 @@ fn engine_agent_name(engine: &str) -> Option<&'static str> {
 }
 
 async fn execute_engine(
+    req: HttpRequest,
     engine: web::Path<String>,
     mut payload: web::Json<AgentExecutionRequest>,
 ) -> HttpResponse {
+    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope(&req, "subagents:execute").await {
+        return resp;
+    }
     let Some(agent) = engine_agent_name(&engine) else {
         return HttpResponse::NotFound().json(serde_json::json!({
             "success": false,
@@ -3242,7 +3456,7 @@ async fn execute_engine(
     if payload.task_type.is_none() && payload.task.is_none() {
         payload.task_type = Some(engine.to_string());
     }
-    execute_agent(payload).await
+    execute_agent_dispatch(payload).await
 }
 
 // ─── Pipeline & Goal Endpoints (entrypoints end-to-end del swarm) ──────
@@ -3270,6 +3484,34 @@ struct PipelineRequest {
 struct GoalHttpRequest {
     #[serde(flatten)]
     request: rust_autonomous_sidecar::subagents::GoalRequest,
+    #[serde(default)]
+    background: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct WorkflowStep {
+    agent_name: Option<String>,
+    task_type: Option<String>,
+    #[serde(default)]
+    parameters: Option<serde_json::Map<String, serde_json::Value>>,
+    #[serde(default)]
+    depends_on: Option<Vec<String>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct WorkflowPhase {
+    name: String,
+    #[serde(default)]
+    parallel: bool,
+    #[serde(default)]
+    depends_on: Option<Vec<String>>,
+    steps: Vec<WorkflowStep>,
+}
+
+#[derive(Debug, Deserialize)]
+struct WorkflowRequest {
+    name: String,
+    phases: Vec<WorkflowPhase>,
     #[serde(default)]
     background: bool,
 }
@@ -3358,6 +3600,118 @@ async fn run_goal_request(mut req: rust_autonomous_sidecar::subagents::GoalReque
     }
 }
 
+/// Convierte WorkflowRequest a PipelineStepRequest aplanando phases en steps
+/// con depends_on como índices globales. Valida ciclos básicos.
+fn workflow_to_pipeline_steps(req: WorkflowRequest) -> Result<Vec<rust_autonomous_sidecar::subagents::PipelineStepRequest>, String> {
+    let mut all_steps = Vec::new();
+
+    for (phase_idx, phase) in req.phases.iter().enumerate() {
+        for (step_idx, ws) in phase.steps.iter().enumerate() {
+            let params = ws.parameters.clone().unwrap_or_default();
+            let _global_idx = all_steps.len();
+
+            // Mapear depends_on de nombres de phases a índices de steps
+            let depends_on: Option<Vec<usize>> = ws.depends_on.as_ref().and_then(|deps| {
+                let mut mapped = Vec::new();
+                for dep_name in deps {
+                    // Buscar la phase por nombre
+                    if let Some(dep_phase_idx) = req.phases.iter().position(|p| &p.name == dep_name) {
+                        // Depende del último step de esa phase (simplificación)
+                        if let Some(last_step_idx) = req.phases[dep_phase_idx].steps.len().checked_sub(1) {
+                            // Calcular el índice global del último step de la phase dependiente
+                            let mut dep_global_idx = 0;
+                            for p in 0..dep_phase_idx {
+                                dep_global_idx += req.phases[p].steps.len();
+                            }
+                            dep_global_idx += last_step_idx;
+                            mapped.push(dep_global_idx);
+                        }
+                    }
+                }
+                if mapped.is_empty() { None } else { Some(mapped) }
+            });
+
+            all_steps.push(rust_autonomous_sidecar::subagents::PipelineStepRequest {
+                task_id: Some(format!("{}-phase{}-step{}", req.name, phase_idx, step_idx)),
+                agent_name: ws.agent_name.clone(),
+                task_type: ws.task_type.clone(),
+                task: None,
+                parameters: Some(params),
+                context: None,
+                required_capability: None,
+                depends_on,
+                context_from_results: false,
+            });
+        }
+    }
+
+    // Validación básica de ciclos (topological sort simple)
+    for (i, step) in all_steps.iter().enumerate() {
+        if let Some(ref deps) = step.depends_on {
+            for &dep in deps {
+                if dep >= i {
+                    return Err(format!("step {} depends on step {} which is later (cycle)", i, dep));
+                }
+            }
+        }
+    }
+
+    Ok(all_steps)
+}
+
+/// Corre un workflow end-to-end reutilizando execute_pipeline_steps.
+async fn run_workflow_request(req: WorkflowRequest) -> AgentExecutionResponse {
+    let started = std::time::Instant::now();
+    let task_id = Uuid::new_v4().to_string();
+
+    let steps = match workflow_to_pipeline_steps(req) {
+        Ok(s) => s,
+        Err(e) => {
+            return AgentExecutionResponse {
+                success: false,
+                task_id,
+                agent_name: "WorkflowOrchestrator".to_string(),
+                result: serde_json::json!({ "error": e }),
+                execution_time_ms: started.elapsed().as_millis() as u64,
+                wall_time_ms: started.elapsed().as_millis() as u64,
+                overhead_ms: 0,
+                error: Some(e),
+                error_code: Some("WORKFLOW_INVALID".to_string()),
+            };
+        }
+    };
+
+    let orchestrator = build_orchestrator().await;
+    let results = orchestrator.execute_pipeline_steps(steps, &task_id, true).await;
+
+    let total = results.len();
+    let succeeded = results.iter().filter(|r| r.success).count();
+    let all_succeeded = total > 0 && succeeded == total;
+
+    AgentExecutionResponse {
+        success: all_succeeded,
+        task_id,
+        agent_name: "WorkflowOrchestrator".to_string(),
+        result: serde_json::json!({
+            "mode": "workflow",
+            "steps_submitted": total,
+            "summary": {
+                "total_steps": total,
+                "succeeded": succeeded,
+                "failed": total - succeeded,
+                "duration_ms": started.elapsed().as_millis() as u64,
+                "all_succeeded": all_succeeded,
+            },
+            "results": results,
+        }),
+        execution_time_ms: started.elapsed().as_millis() as u64,
+        wall_time_ms: started.elapsed().as_millis() as u64,
+        overhead_ms: 0,
+        error: if all_succeeded { None } else { Some(format!("{}/{} workflow steps failed", total - succeeded, total)) },
+        error_code: if all_succeeded { None } else { Some("WORKFLOW_PARTIAL_FAILURE".to_string()) },
+    }
+}
+
 fn accepted_response(task_id: &str, agent_name: &str) -> HttpResponse {
     HttpResponse::Accepted().json(serde_json::json!({
         "accepted": true,
@@ -3405,6 +3759,175 @@ async fn execute_pipeline_endpoint(payload: web::Json<PipelineRequest>) -> HttpR
     // Un pipeline con steps fallidos es un resultado válido (parcial), no un
     // error HTTP: el detalle va en response.result.summary.
     HttpResponse::Ok().json(response)
+}
+
+async fn execute_workflow_endpoint(payload: web::Json<WorkflowRequest>) -> HttpResponse {
+    let req = payload.into_inner();
+    if req.phases.is_empty() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "success": false,
+            "error": "phases must not be empty",
+            "error_code": "EMPTY_WORKFLOW",
+        }));
+    }
+
+    let task_id = Uuid::new_v4().to_string();
+
+    if req.background {
+        submit_tracked_task(
+            task_id.clone(),
+            Some("WorkflowOrchestrator".to_string()),
+            run_workflow_request(req),
+        );
+        return accepted_response(&task_id, "WorkflowOrchestrator");
+    }
+
+    let response = run_workflow_request(req).await;
+    HttpResponse::Ok().json(response)
+}
+
+// ─── ACP (Agent Client Protocol) MVP ──────────────────────────────────
+//
+// POST /api/v1/acp — JSON-RPC 2.0 mínimo para embeber el swarm en
+// editores/clientes externos (Zed, JetBrains, scripts propios).
+// Métodos: initialize, session/new, session/prompt, session/cancel,
+// session/list. session/prompt delega al orquestador existente —
+// no es un segundo motor de ejecución.
+
+#[derive(Debug, Deserialize)]
+struct AcpRequest {
+    #[serde(default)]
+    jsonrpc: Option<String>,
+    #[serde(default)]
+    id: Option<serde_json::Value>,
+    method: String,
+    #[serde(default)]
+    params: Option<serde_json::Value>,
+}
+
+fn acp_ok(id: &Option<serde_json::Value>, result: serde_json::Value) -> HttpResponse {
+    HttpResponse::Ok().json(serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": id.clone().unwrap_or(serde_json::Value::Null),
+        "result": result,
+    }))
+}
+
+fn acp_err(id: &Option<serde_json::Value>, code: i64, message: &str) -> HttpResponse {
+    HttpResponse::Ok().json(serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": id.clone().unwrap_or(serde_json::Value::Null),
+        "error": { "code": code, "message": message },
+    }))
+}
+
+fn acp_sessions() -> &'static Mutex<HashMap<String, serde_json::Value>> {
+    static SESSIONS: OnceLock<Mutex<HashMap<String, serde_json::Value>>> = OnceLock::new();
+    SESSIONS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+async fn acp_endpoint(payload: web::Json<AcpRequest>) -> HttpResponse {
+    let req = payload.into_inner();
+    match req.method.as_str() {
+        "initialize" => acp_ok(&req.id, serde_json::json!({
+            "protocolVersion": 1,
+            "agentCapabilities": {
+                "loadSession": false,
+                "promptCapabilities": { "image": false, "audio": false, "embeddedContext": true },
+                "mcpCapabilities": { "http": true, "sse": false },
+            },
+            "agentInfo": { "name": "byebut-swarm", "version": "0.1.0" },
+            "byeButEndpoints": {
+                "execute": "/api/v1/subagents/execute",
+                "workflow": "/api/v1/subagents/workflow",
+                "mission": "/api/v1/subagents/mission/{name}",
+                "contracts": "/api/v1/subagents/contracts",
+            },
+        })),
+        "session/new" => {
+            let session_id = Uuid::new_v4().to_string();
+            let cwd = req.params.as_ref()
+                .and_then(|p| p.get("cwd")).and_then(|v| v.as_str())
+                .unwrap_or(".").to_string();
+            let mcp_servers = req.params.as_ref()
+                .and_then(|p| p.get("mcpServers")).cloned()
+                .unwrap_or(serde_json::json!([]));
+            if let Ok(mut s) = acp_sessions().lock() {
+                s.insert(session_id.clone(), serde_json::json!({
+                    "cwd": cwd,
+                    "mcpServers": mcp_servers,
+                    "created_at": chrono::Utc::now().to_rfc3339(),
+                }));
+            }
+            acp_ok(&req.id, serde_json::json!({ "sessionId": session_id }))
+        }
+        "session/list" => {
+            let list: Vec<serde_json::Value> = acp_sessions().lock()
+                .map(|s| s.iter().map(|(id, v)| serde_json::json!({
+                    "sessionId": id,
+                    "cwd": v.get("cwd"),
+                    "created_at": v.get("created_at"),
+                })).collect())
+                .unwrap_or_default();
+            acp_ok(&req.id, serde_json::json!({ "sessions": list }))
+        }
+        "session/cancel" => {
+            let sid = req.params.as_ref()
+                .and_then(|p| p.get("sessionId")).and_then(|v| v.as_str())
+                .unwrap_or_default();
+            acp_ok(&req.id, serde_json::json!({ "cancelled": !sid.is_empty() }))
+        }
+        "session/prompt" => {
+            let params = match req.params.clone() {
+                Some(p) => p,
+                None => return acp_err(&req.id, -32602, "params required"),
+            };
+            let sid = params.get("sessionId").and_then(|v| v.as_str()).unwrap_or_default();
+            let prompt = params.get("prompt")
+                .and_then(|v| v.as_str())
+                .or_else(|| params.get("text").and_then(|v| v.as_str()))
+                .unwrap_or_default();
+            if prompt.trim().is_empty() {
+                return acp_err(&req.id, -32602, "prompt must not be empty");
+            }
+            let agent_name = params.get("agent_name").and_then(|v| v.as_str()).map(str::to_string);
+            let task_type = params.get("task_type").and_then(|v| v.as_str()).map(str::to_string);
+
+            let mut parameters = serde_json::Map::new();
+            parameters.insert("prompt".into(), serde_json::json!(prompt));
+            parameters.insert("query".into(), serde_json::json!(prompt));
+            if let Some(extra) = params.get("parameters").and_then(|v| v.as_object()) {
+                for (k, v) in extra { parameters.insert(k.clone(), v.clone()); }
+            }
+
+            let task = rust_autonomous_sidecar::subagents::Task {
+                task_id: format!("acp-{}", Uuid::new_v4()),
+                task_type: task_type.unwrap_or_else(|| "execute".to_string()),
+                parameters: parameters.into_iter().collect(),
+                context: None,
+                required_capability: None,
+                agent_name: agent_name.clone(),
+            };
+
+            let orchestrator = build_orchestrator().await;
+            let result = orchestrator.execute(&task).await;
+
+            let text = serde_json::to_string_pretty(&result.result)
+                .unwrap_or_else(|_| "(sin resultado)".to_string());
+            acp_ok(&req.id, serde_json::json!({
+                "stopReason": if result.success { "end_turn" } else { "refusal" },
+                "content": [{ "type": "text", "text": text }],
+                "meta": {
+                    "success": result.success,
+                    "agent_name": result.agent_name,
+                    "execution_time_ms": result.execution_time_ms,
+                    "sessionId": sid,
+                    "error": result.error,
+                },
+            }))
+        }
+        _ => acp_err(&req.id, -32601, &format!("method not found: {}", req.method)),
+    }
 }
 
 async fn execute_goal_endpoint(payload: web::Json<GoalHttpRequest>) -> HttpResponse {
@@ -3961,7 +4484,10 @@ fn submit_async_task(mut payload: AgentExecutionRequest) -> (String, Option<Stri
     (task_id, agent_name)
 }
 
-async fn execute_agent_async(payload: web::Json<AgentExecutionRequest>) -> HttpResponse {
+async fn execute_agent_async(req: HttpRequest, payload: web::Json<AgentExecutionRequest>) -> HttpResponse {
+    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope(&req, "subagents:execute").await {
+        return resp;
+    }
     let (task_id, agent_name) = submit_async_task(payload.into_inner());
     HttpResponse::Accepted().json(serde_json::json!({
         "accepted": true,
@@ -3974,9 +4500,13 @@ async fn execute_agent_async(payload: web::Json<AgentExecutionRequest>) -> HttpR
 }
 
 async fn execute_engine_async(
+    req: HttpRequest,
     engine: web::Path<String>,
     mut payload: web::Json<AgentExecutionRequest>,
 ) -> HttpResponse {
+    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope(&req, "subagents:execute").await {
+        return resp;
+    }
     let Some(agent) = engine_agent_name(&engine) else {
         return HttpResponse::NotFound().json(serde_json::json!({
             "success": false,
@@ -4132,7 +4662,7 @@ async fn dependency_health() -> HttpResponse {
             "sidecars": sidecar_status,
         },
         "dataset_examples": rust_autonomous_sidecar::subagents::predictions::canonical_dataset_len(),
-        "agents_registered": SubagentOrchestrator::new().list_agents().len(),
+        "agents_registered": cached_registered_agents().len(),
     }))
 }
 
@@ -4352,6 +4882,8 @@ async fn main() -> std::io::Result<()> {
                 web::post().to(capacity_restore),
             )
             .route("/api/v1/subagents/contracts", web::get().to(agent_contracts))
+            .route("/api/v1/subagents/overview", web::get().to(subagents_overview))
+            .route("/api/v1/subagents/compose", web::post().to(compose_agents))
             .route("/api/v1/subagents/smoke", web::post().to(smoke_agents))
             .route("/api/v1/subagents/smoke/last", web::get().to(smoke_last))
             .route(
@@ -4396,6 +4928,14 @@ async fn main() -> std::io::Result<()> {
             .route(
                 "/api/v1/subagents/pipeline",
                 web::post().to(execute_pipeline_endpoint),
+            )
+            .route(
+                "/api/v1/subagents/workflow",
+                web::post().to(execute_workflow_endpoint),
+            )
+            .route(
+                "/api/v1/acp",
+                web::post().to(acp_endpoint),
             )
             .route(
                 "/api/v1/subagents/goal",

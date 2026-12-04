@@ -123,6 +123,16 @@ fn dispatch_planning(candidate_id: &str, payload: &Value) {
     }
     let url = format!("{}/api/v1/subagents/execute", self_url());
     let key = std::env::var("SIDECAR_API_KEY").unwrap_or_default();
+    // AgentCredential del reactor interno (gate agent_vc, scope
+    // subagents:execute). Fallback a la credencial genérica dev-tooling.
+    let vc = std::env::var("BYEBUT_AGENT_VC_INTERNAL")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .or_else(|| {
+            std::env::var("BYEBUT_AGENT_VC")
+                .ok()
+                .filter(|v| !v.trim().is_empty())
+        });
     let cid = candidate_id.to_string();
     tokio::spawn(async move {
         let client = match reqwest::Client::builder()
@@ -143,6 +153,9 @@ fn dispatch_planning(candidate_id: &str, payload: &Value) {
         }));
         if !key.is_empty() {
             req = req.header("X-Sidecar-Key", key);
+        }
+        if let Some(vc) = vc {
+            req = req.header("x-agent-vc", vc.trim());
         }
         let _ = req.send().await;
     });

@@ -214,16 +214,34 @@ struct Inflight {
 
 // ─── HTTP ───────────────────────────────────────────────────────────────
 
+/// AgentCredential VC para el gate agent_vc de :8084 (scope
+/// subagents:execute). Dispatcher interno → autonomous-internal con
+/// fallback a la genérica dev-tooling.
+fn agent_vc() -> Option<String> {
+    std::env::var("BYEBUT_AGENT_VC_INTERNAL")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .or_else(|| {
+            std::env::var("BYEBUT_AGENT_VC")
+                .ok()
+                .filter(|v| !v.trim().is_empty())
+        })
+}
+
 async fn post_execute(
     client: &reqwest::Client,
     base: &str,
     key: &str,
     body: Value,
 ) -> Result<Value, String> {
-    let resp = client
+    let mut req = client
         .post(format!("{}/api/v1/autonomous/execute", base))
         .header("x-sidecar-key", key)
-        .header("Content-Type", "application/json")
+        .header("Content-Type", "application/json");
+    if let Some(vc) = agent_vc() {
+        req = req.header("x-agent-vc", vc.trim());
+    }
+    let resp = req
         .json(&body)
         .timeout(Duration::from_secs(30))
         .send()
@@ -374,6 +392,10 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     let _ = dotenvy::dotenv();
+    // El .env del crate y el raíz del monorepo no siempre son el cwd —
+    // las credenciales de agente (BYEBUT_AGENT_VC_*) viven en la raíz.
+    let _ = dotenvy::from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/.env"));
+    let _ = dotenvy::from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/../.env"));
     let root = repo_root();
     let graph_path = env_or(
         "GRAPH_PATH",
