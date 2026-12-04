@@ -1,0 +1,120 @@
+{
+  "name": "p1-p2-delegation",
+  "description": "Delegación determinista de pendientes P1 y P2 a agentes del swarm",
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "pack.json|plugin.json|skills|rules|missions|mcp|hooks",
+        "paths": [".agents", ".harness", "docs"],
+        "max_results": 20
+      },
+      "task_id": "p1-byebut-pack"
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "cli|headless|command|arg|stdin|stdout",
+        "paths": ["rust-autonomous-sidecar/src/bin", "scripts", "package.json"],
+        "max_results": 20
+      },
+      "task_id": "p1-cli-headless"
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "ACP|Agent Client Protocol|protocol|editor|zed|jetbrains",
+        "paths": ["docs", "rust-autonomous-sidecar/src"],
+        "max_results": 20
+      },
+      "task_id": "p1-acp"
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "browser|playwright|screenshot|cdp|web_research",
+        "paths": ["rust-prediction-sidecar/src", "rust-autonomous-sidecar/src/subagents"],
+        "max_results": 20
+      },
+      "task_id": "p2-browser-subagent"
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "scheduler|cron|interval|jitter|automation|mission",
+        "paths": ["rust-autonomous-sidecar/src", "scripts", ".agents/missions"],
+        "max_results": 20
+      },
+      "task_id": "p2-automations-jitter"
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "artifact|result|plan|diff|screenshot|contract",
+        "paths": ["rust-autonomous-sidecar/src/subagents", "docs/AGENT_CONTRACTS.md"],
+        "max_results": 20
+      },
+      "task_id": "p2-artifacts"
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "ByeBut Pack plugin.json skills rules missions mcp hooks bundle versionado",
+        "top_k": 5
+      },
+      "task_id": "p1-byebut-pack-rag"
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "CLI headless byebut command line interface subagents execute",
+        "top_k": 5
+      },
+      "task_id": "p1-cli-headless-rag"
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "ACP Agent Client Protocol editor integration zed jetbrains",
+        "top_k": 5
+      },
+      "task_id": "p1-acp-rag"
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "browser subagent playwright screenshot cdp web research",
+        "top_k": 5
+      },
+      "task_id": "p2-browser-subagent-rag"
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "automations jitter scheduler cron mission timing",
+        "top_k": 5
+      },
+      "task_id": "p2-automations-jitter-rag"
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "artifacts result contract plan diff screenshot agent output",
+        "top_k": 5
+      },
+      "task_id": "p2-artifacts-rag"
+    }
+  ]
+}

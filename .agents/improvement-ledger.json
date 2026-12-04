@@ -1,0 +1,95 @@
+{
+  "schema": "improvement-ledger/v1",
+  "updated": "2026-12-03",
+  "note": "Mejoras de código detectadas por cualquier agente. Antes de tocar un módulo, leer entradas open que matcheen. Después de trabajar, registrar las detectadas y cerrar las propias. Protocolo: .agents/rules/three-lenses-verification.md",
+  "entries": [
+    {
+      "id": "agentlearning-dup-scope",
+      "module": "rust-sidecar/src/api/agent_learning.rs + rust-sidecar/src/main.rs",
+      "finding": "agent_learning_routes() scope(\"/agent/learning\") está shadowed → /api/agent/learning/* da 404. Canónico /api/v1/learning/* ya funciona (metrics+webhooks). Decidir: podar el scope duplicado o remontarlo como /v1/agent/learning antes del scope(\"/v1\") greedy.",
+      "severity": "medium",
+      "status": "open",
+      "evidence": "curl :8080 /api/agent/learning/status → 404; /api/v1/learning/webhooks → 200",
+      "suggested_fix": "Eliminar .service(agent_learning_routes()) o cambiar scope a \"/v1/agent/learning\" montado antes de scope(\"/v1\") en main.rs",
+      "found_by": "devin",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "assetagentmap-coverage",
+      "module": "server/services/assetSyncService.ts",
+      "finding": "calculateVerticalAgentCompleteness tiene agentMapping hardcodeado a 3 verticales (family/casino/video_studio); el resto devuelve 0. Es cobertura incompleta, no fake — extender mapping o derivar de agent registry real.",
+      "severity": "low",
+      "status": "open",
+      "evidence": "assetSyncService.ts ~line 194 agentMapping Record con 3 keys",
+      "suggested_fix": "Derivar agentes por vertical desde :8084 agent capacity/registry en vez de mapping estático",
+      "found_by": "devin",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "placeholders-batch",
+      "module": "server/services/{consultingService,dataAnalyticsService,enterpriseSSO}.ts",
+      "finding": "3 placeholders reales: invoice ID fake (consultingService:325), benchmarking stub (dataAnalyticsService:333), LDAP stub (enterpriseSSO:244). Declarar DataGapDeclared o implementar.",
+      "severity": "medium",
+      "status": "open",
+      "evidence": "grep placeholder en los 3 archivos",
+      "suggested_fix": "Aplicar patrón DataGapDeclared de sustainability.ts o wirear implementación real",
+      "found_by": "devin",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "crosscrate-traits",
+      "module": "rust-*-sidecar (workspace)",
+      "finding": "1127 items cross-crate duplicados por nombre (health_check, get_all_metrics, RiskLevel en 5-6 crates). No son copia idéntica — son firmas distintas por crate. Fusión real = traits compartidos en rust-shared-modules. Refactor grande, no quirúrgico.",
+      "severity": "low",
+      "status": "open",
+      "evidence": "reports/orphan-analysis-latest.json duplicates_across_crates",
+      "suggested_fix": "Extraer trait HealthCheck/MetricsProvider en rust-shared-modules y adoptar por crate gradualmente",
+      "found_by": "devin",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "keep-honest-freshness-lens",
+      "module": "scripts/keep-honest/",
+      "finding": "Lens freshness sin implementar: claims.json soporta ttl_days pero no re-fetch de sources api/db. Primer caso: bye_price_usd (ecosystem_fusion_engine.rs), staking APY, prediction accuracy.",
+      "severity": "medium",
+      "status": "open",
+      "evidence": "docs/KEEP_HONEST.md roadmap v3",
+      "suggested_fix": "Agregar probe type 'freshness' con source{api|db|file}+ttl que re-fetch y compara valor",
+      "found_by": "devin",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "agentperf-domain-key-free-text",
+      "module": "rust-prediction-sidecar/src/api/predictions.rs + learning_engine",
+      "finding": "Dominios agent_perf:*/agent_timing:* se keyean por texto libre de la task → 221 dominios con cauda de 1 sample; el aprendizaje por dominio queda estructuralmente hambriento. Evaluar normalización/bucketing de dominios. RESUELTO 2026-12-03: feedback_domain() en subagents/mod.rs bucketa task_type libre por agente; deployado :8084.",
+      "severity": "medium",
+      "status": "resolved",
+      "evidence": "GET :8087 /api/v1/predictions/metrics/all-domains → 221 dominios, mayoría samples=1",
+      "suggested_fix": "Canonicalizar domain tag (por task_type/agente, no por query) en agent_performance_predict/record",
+      "found_by": "devin",
+      "created": "2026-12-03"
+    },
+    {
+      "id": "chronos-duo-orchestrator-accuracy",
+      "module": "rust-autonomous-sidecar/src/subagents",
+      "finding": "ChronosAgent 3.9% y DuoOrchestrator 5.5% accuracy en agent_perf.jsonl (fails instantáneos ~0-12s — probablemente no implementados/disabled pero contabilizados). CodeGenerationAgent 24.2%. RESUELTO parcial 2026-12-03: Chronos era caller-error (self-play probe sin params) → fix deployado en self_play.rs. DuoOrchestrator/CodeGeneration = validación de contrato correcta (callers mandan specs malformados) — no es bug del agente; queda abierto el tema de si contract-rejects deben contar como failure en accuracy.",
+      "severity": "high",
+      "status": "partial",
+      "evidence": "agent_perf.jsonl: ChronosAgent 3/77, DuoOrchestrator 4/73, CodeGenerationAgent 22/91",
+      "suggested_fix": "Verificar si están disabled y excluirlos del accuracy, o implementar/fixear",
+      "found_by": "devin",
+      "created": "2026-12-03"
+    },
+    {
+      "id": "wiringaudit-infra-fails",
+      "module": "server/services/wiringAuditShared.ts + rust-autonomous-sidecar/src/subagents/wiring_audit_agent.rs",
+      "finding": "WiringAuditAgent ~81% accuracy: fails = Express :3102 caído (conn refused) + spawn audit >120s. Stale-cache fallback ya deployado; residual = agent debería reintentar una vez ante conn-refused o excluir infra-errors del accuracy.",
+      "severity": "medium",
+      "status": "open",
+      "evidence": "agent_audit.jsonl errors + agent_perf.jsonl 466 fails",
+      "suggested_fix": "Retry único con backoff en wiring_audit_agent.rs ante RequestFailed",
+      "found_by": "devin",
+      "created": "2026-12-03"
+    }
+  ]
+}

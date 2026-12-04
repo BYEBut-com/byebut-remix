@@ -21,7 +21,12 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "tech-radar|tech_radar|crypto|requireAuth|requireAdmin",
-        "paths": ["server/routes/predictions-rust.ts", "server/routes", "server/index.ts", "server/routes/loader.ts"],
+        "paths": [
+          "server/routes/predictions-rust.ts",
+          "server/routes",
+          "server/index.ts",
+          "server/routes/loader.ts"
+        ],
         "max_results": 100,
         "regex_mode": true,
         "context_lines": 4
@@ -43,7 +48,12 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "DirtyGraph|dirty_graph|CodeArtifact|code_artifact|apply.consumer|consumer",
-        "paths": ["server", "rust-shared-modules/src", "rust-sidecar/src", "rust-autonomous-sidecar/src"],
+        "paths": [
+          "server",
+          "rust-shared-modules/src",
+          "rust-sidecar/src",
+          "rust-autonomous-sidecar/src"
+        ],
         "max_results": 100,
         "regex_mode": true,
         "context_lines": 3

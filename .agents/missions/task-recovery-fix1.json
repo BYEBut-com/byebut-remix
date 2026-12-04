@@ -1,0 +1,15 @@
+{
+  "task_id": "fusion-recovery-fix1",
+  "agent_name": "CodeGenerationAgent",
+  "task_type": "code_generation",
+  "required_capability": "local_code_generation",
+  "background": true,
+  "parameters": {
+    "language": "rust",
+    "natural_language": "es",
+    "allowed_files": [
+      { "path": "rust-sidecar/src/modules/recovery.rs", "mode": "Overwrite" }
+    ],
+    "instruction": "Reescribí rust-sidecar/src/modules/recovery.rs COMPLETO corrigiendo estos defects de la versión actual (leela primero, el contexto se inyecta). Mismo API pública: split_secret(secret:&[u8],threshold:u8,total:u8)->Result<RecoveryPackage,RecoveryError>, reconstruct(pkg:&RecoveryPackage, shares:&[Share])->Result<Vec<u8>,RecoveryError>, TimelockRelease, Share, RecoveryPackage, RecoveryError.\n\nFIXES OBLIGATORIOS:\n1) CRÍTICO: los coeficientes del polinomio deben ser ALEATORIOS REALES por byte — usá rand 0.9: `use rand::RngCore; let mut rng = rand::rngs::OsRng; rng.fill_bytes(&mut coeffs[1..])`. NUNCA derives coeficientes del byte secreto.\n2) init_gf_tables se llama en CADA gf_mul — memoizá con `static TABLES: OnceLock<GfTables>` (std::sync::OnceLock).\n3) reconstruct debe recibir &RecoveryPackage y VERIFICAR: shares.len() >= pkg.threshold (si no, NotEnoughShares{required,provided}), verificar secret_hash del resultado == pkg.secret_hash (si no, HashMismatch), mantener verificación de commitment por share y duplicados.\n4) Eliminá gf_pow si queda sin uso. Mantené hex_encode/hex_decode/val_from_hex.\n5) Tests: mismo set + uno nuevo: split con threshold=2,total=3, reconstruct con pkg y solo 1 share debe fallar NotEnoughShares; reconstruct con shares correctas pero secret_hash corrupto en pkg debe fallar HashMismatch.\n\nSin crates nuevos. Doc comments /// español rioplatense. La matemática GF(2^8)/0x11D/Lagrange actual es correcta — conservala, solo arreglá los puntos listados."
+  }
+}

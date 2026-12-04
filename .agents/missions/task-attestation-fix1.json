@@ -1,0 +1,15 @@
+{
+  "task_id": "fusion-attestation-fix1",
+  "agent_name": "CodeGenerationAgent",
+  "task_type": "code_generation",
+  "required_capability": "local_code_generation",
+  "background": true,
+  "parameters": {
+    "language": "rust",
+    "natural_language": "es",
+    "allowed_files": [
+      { "path": "rust-sidecar/src/modules/web_attestation.rs", "mode": "Overwrite" }
+    ],
+    "instruction": "Reescribí rust-sidecar/src/modules/web_attestation.rs COMPLETO corrigiendo defects (leé el actual primero). Mismo API: WebAttestationEngine::new(), get_template, register_template, render_url, extract_claim_value, async attest(template_id, params)->Result<AttestationResult,AttestationError>.\n\nFIXES OBLIGATORIOS:\n1) En attest(): si http_status NO es 2xx, devolvé AttestationError::HttpStatus(u16) nuevo (no intentes parsear HTML de error).\n2) ClaimSpec gana campo opcional `transform: Option<ClaimTransform>` con enum {None, BoolNonZero, BoolEqualsZero, BoolNonEmpty} — aplicalo tras extraer: BoolNonZero→value!=0, BoolEqualsZero→value==0, BoolNonEmpty→array/string no vacío. Así github_public.is_registered_developer = BoolNonZero sobre public_repos, domain_verified.domain_verified = BoolEqualsZero sobre Status.\n3) Templates corregidos: github_public claims {is_registered_developer:BoolNonZero@public_repos, followers_count@followers, account_created_at@created_at}; domain_verified {domain_verified:BoolEqualsZero@Status}; REEMPLAZÁ httpbin_tls por template `npm_downloads`: url https://api.npmjs.org/downloads/point/last-week/{package}, claims {weekly_downloads@downloads, package_name@package}.\n4) Eliminá `use uuid::Uuid` si no se usa. ClaimExtractionFailed solo si el path no existe O el tipo no matchea el esperado.\n5) Tests: mismos + test de transform (BoolNonZero sobre json!(0)→false, json!(5)→true; BoolEqualsZero json!(0)→true) y test de que http_status no-2xx path existe (test unitario de la lógica de status, sin red).\n\nSin crates nuevos (ya están serde_json, reqwest, sha2, chrono, thiserror). Doc comments /// español rioplatense. Fetch REAL vía reqwest — nada simulado."
+  }
+}

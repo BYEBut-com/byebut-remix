@@ -16,12 +16,12 @@ La evolución sin selección natural no es progreso: es difusión.
 
 El portfolio `.harness/strategy/portfolio.json` define **cuatro objetivos ponderados**:
 
-| Objetivo | Peso | Métrica norte |
-|---|---|---|
-| `revenue` | 30 | Primer cobro real confirmado (suscripción familiar o licencia CodeCloneArmy) |
-| `traction` | 25 | 50 familias piloto activas |
-| `funding_anii` | 25 | USD 50-80K aprobados |
-| `tech_debt` | 20 | 0 incidentes P0; deploy público estable |
+| Objetivo       | Peso | Métrica norte                                                                |
+| -------------- | ---- | ---------------------------------------------------------------------------- |
+| `revenue`      | 30   | Primer cobro real confirmado (suscripción familiar o licencia CodeCloneArmy) |
+| `traction`     | 25   | 50 familias piloto activas                                                   |
+| `funding_anii` | 25   | USD 50-80K aprobados                                                         |
+| `tech_debt`    | 20   | 0 incidentes P0; deploy público estable                                      |
 
 Cada oportunidad tiene `axes` (0-5 por objetivo) y el validador calcula el **score ponderado**:
 

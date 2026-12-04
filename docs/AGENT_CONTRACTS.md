@@ -69,6 +69,7 @@ puede incluir en su `result`:
 ```
 
 Reglas:
+
 - `kind` es obligatorio; `path` O `uri` debe estar presente.
 - `path` es relativo al workspace root y debe existir en disco.
 - Los agentes que ya lo declaran en `outputs`: PatchAgent (diff),

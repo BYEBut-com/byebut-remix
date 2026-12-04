@@ -21,7 +21,11 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "pub (async fn|fn|struct|enum)|JoinSet|timeout|retry|Retry|provider|Provider",
-        "paths": ["rust-prediction-sidecar/src/services/web_research.rs", "rust-prediction-sidecar/src/services", "rust-prediction-sidecar/src/api/research.rs"],
+        "paths": [
+          "rust-prediction-sidecar/src/services/web_research.rs",
+          "rust-prediction-sidecar/src/services",
+          "rust-prediction-sidecar/src/api/research.rs"
+        ],
         "max_results": 120,
         "regex_mode": true,
         "context_lines": 3

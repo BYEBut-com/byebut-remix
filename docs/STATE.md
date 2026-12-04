@@ -1,5 +1,170 @@
 # STATE — Estado actual del sistema
 
+## Loop proposal→executor CERRADO (2026-12-04)
+
+Contrato `parameters.proposal` implementado en AutoRepairAgent — escrito
+por PatchAgent (delegación total, 3 edits aplicados con rollback .bak):
+
+- `proposal.files[0]` (o `evidence.files[0]`) → `file_path` cuando no hay
+  file_path explícito; `mode` defaultea a `propose`.
+- files[] viene anotado `"path (N unwrap/expect)"` → se strippea ` (`.
+- Driver: `scripts/strategy/proposal-loop.mjs` (`--top N --dry-run`) —
+  scan → AutoRepairAgent(proposal) → record_outcome. Ejecutores sin
+  contrato (PatchAgent, UnitTestAgent, SemanticReviewAgent) se reportan
+  `skipped` — no se ejecutan a ciegas ni se les falsea outcome.
+- **Verificado E2E**: scan 95ms → 6 proposals → AutoRepairAgent leyó
+  `source_snapshot.rs` real (workspace_file) → **10 suggested_patches**
+  → record_outcome(implemented) → score patrón 63→42 (aprendizaje visible).
+- Outcomes honestos: implemented solo si patches>0; ok-sin-patches →
+  rejected; error → failed.
+- Pendiente: mismo contrato proposal en PatchAgent/UnitTestAgent/
+  SemanticReviewAgent/CodeAnalysisAgent para cubrir los otros 5
+  suggested_executor del catálogo.
+- **Update mismo día**: cobertura extendida vía `paramsFor()` en
+  `proposal-loop.mjs` (mapeo proposal→params nativos, sin tocar Rust):
+  SemanticReviewAgent (max_files), CodeAnalysisAgent (target_path=dir),
+  UnitTestAgent (target_path=crate root + test_filter + timeout 90s).
+  Verificado: 4/6 proposals ejecutan — AutoRepairAgent 8 patches reales,
+  SemanticReviewAgent 30 veredictos ×2, UnitTestAgent timeout honesto
+  (suite rust-sidecar >90s), CodeAnalysisAgent path edge-case failed.
+  Outcomes reales alimentan improvement-pattern-stats → ranking se
+  reordena solo (scores 42/20/20/19/15 post-outcomes).
+- **6/6 cobertura de ejecutores** (misma fecha): PatchAgent recibió
+  contrato `parameters.proposal` auto-escrito por sí mismo (PatchAgent
+  delegó sus propios edits — proposal.edits/patches con
+  {search,replace}|{original_content,patched_content} + files[0]→file_path).
+  CodeAnalysisAgent fix: target_path absoluto (WalkDir resuelve vs CWD
+  del sidecar, no repo root). OJO: patch_agent.rs es CRLF — los scripts
+  de delegación normalizan \r\n en pre-checks.
+- **Puente propose→apply operativo**: `scripts/strategy/auto-apply-loop.mjs`
+  encadena DebtTrackerAgent (DIANA scan) → auto_patches `can_auto_apply`
+  → PatchAgent (edits concretos, backups `.agents/data/patch_backups/`,
+  match único por search, chunks ≤18) → `cargo check` por crate →
+  rollback automático desde backup si verify falla. OJO: DIANA
+  `target_path` necesita path ABSOLUTO (resuelve vs CWD del sidecar).
+  Primera corrida real: 34 edits en 3 archivos de `rust-shared-modules`
+  (unwrap→expect), cargo check OK, ~8s wall.
+- **DIANA quality pass (mismo día)**: `scanner.rs` ganó
+  `test_region_mask()` — regiones `#[cfg(test)]`/`#[test]`/`#[tokio::test]`/
+  `#[rstest]`/`#[test_case]` (Rust, llaves balanceadas sobre líneas
+  enmascaradas), `def test_*`/`class Test*` (Python, por indentación) y
+  rutas `*.test.*`/`*.spec.*`/`__tests__/`/`/tests/`/`/test/` → los
+  anti-patrones dentro de tests ya no son deuda (TODOs en tests sí se
+  reportan). `excluded_dirs` += tests/test/__tests__/__mocks__/e2e/
+  benches/bench. OJO bugs corregidos en el camino: `#[cfg(not(test))]`
+  es código de PRODUCCIÓN (hay que remover grupos `not(...)` antes del
+  word-check) y `cfg_attr(test,…)` NO vuelve test-only al item.
+  `remediation.rs`: `.expect()` ahora lleva el receiver real
+  (`self.inner.state.lock() must succeed`) vía walk-back balanceado de
+  llaves/paréntesis — antes era "Inherent invariant: <msg genérico>".
+  `diana-remediate` bin: preserva EOL CRLF (antes reescribía todo el
+  archivo a LF). Impacto medido: rust-shared-modules 574→63 items
+  (eran ~500 falsos positivos de tests) y los 63 restantes son deuda
+  real de producción. `cargo test -p rust-shared-modules --lib`:
+  508/509 verde. Consumidores rebuildeados: autonomous/prediction/
+  dev-core-gateway sidecars (PM2 restart).
+- **Validation layer en predictores — 6/6 ALREADY_VALIDATED**:
+  `biological_engine.rs` ahora emite `validation_result` real
+  (PredictionValidator::for_domain(Biological), data_sources/methodology/
+  confidence_interval/error_margin desde métricas reales del forecast);
+  `learning_engine.rs` ganó `validate_calibration()` que valida la
+  calibración contra historial real de ejecuciones (wilson_score_interval).
+  Fixes del validador: check de import `prediction_validation_layer`→
+  `prediction_modules::validation` (nunca matcheaba = FP sistemático) y
+  `error_margin` acepta PascalCase `ErrorMargin`. Verificado en vivo:
+  6/6 ALREADY_VALIDATED + compilation successful. `cargo test -p
+  rust-prediction-sidecar --lib`: 259/259 verde.
+- **Iteraciones E2E (3× top-6)**: 18 outcomes registrados, ranking se
+  reordenó en vivo (dead_code_action subió a top con score 49).
+  AutoRepairAgent: 8-10 patches reales por corrida sobre archivos
+  workspace_file. SemanticReviewAgent: 30 veredictos consistentes.
+  UnitTestAgent: timeout 90s sistemático en rust-sidecar (señal: suite
+  necesita scope o más budget — score cayó 26→11 por fallos repetidos,
+  el aprendizaje lo está depriorizando solo). PatchAgent: ejecuta y
+  falla honesto en proposals sin edits (contrato listo para proposals
+  que sí traigan edits). CodeAnalysisAgent: ok en ~100-700ms.
+- **Potenciación de la mecánica (misma fecha)**: `proposal-loop.mjs`
+  ganó **circuit breaker** (`reports/improvement-pattern-stats.json`:
+  skip si `failed>=4 && implemented==0`, override `--force-pattern`) y
+  **EXECUTOR_OVERRIDE**: `deprecated_module_referenced`→WarningCleanerAgent
+  (clippy --fix resuelve deprecaciones mecánicamente; PatchAgent no puede
+  sintetizar migraciones de API). `auto-apply-loop.mjs`: PatchAgent ahora
+  en **paralelo por archivo** (chunks del mismo archivo siguen secuenciales).
+  Verificado: `missing_tests` skipped por circuit_open (ahorro ~90s/iter);
+  WarningCleanerAgent sobre rust-sidecar → UND_ERR_HEADERS_TIMEOUT ~300s
+  (mismo límite del monolito 35K líneas que UnitTestAgent — clippy --fix
+  no entra en el budget del orquestador; failed=4 → circuit abrirá solo).
+  Lección: patterns cuyo crate sea rust-sidecar necesitan o scope por
+  subdirectorio o executor con timeout dedicado — pendiente de diseño.
+
+## Fix metric orphan Rust + glob `**/` + audit fresco (2026-12-04)
+
+- **Falso positivo eliminado**: `scripts/wiring-audit/audit-wiring.mjs`
+  `parseRustOrphans` marcaba huérfano todo `pub` item ausente de
+  main.rs/lib.rs — pero el patrón Rust normal es `crate::mod::Item` desde
+  otros módulos. **7782 → 4302** items realmente sin referencia en su
+  crate (rust-sidecar concentra 2739/7992). Nueva heurística: identifier
+  set por archivo, item wireado si su nombre aparece en OTRO .rs.
+- **RepoInspector `file_glob`**: ahora acepta `**/` prefix y `**` solo
+  (`repo_inspector_agent.rs::glob_matches`). `**/page.tsx` funciona.
+- **Cache del orquestador explicado**: key = `task_id + agent_name`;
+  workflow genera step task_ids determinísticos desde `name` → mismo
+  name = cache hit. Bust real = name único (runner ya lo hace).
+- **WiringAuditAgent `fresh:true`** → `GET :3102/api/v1/wiring-audit/run`
+  fuerza re-run del script (stale-while-revalidate en Express).
+- **Panics diana/scanner.rs**: históricos (fix `5e78e8a5`); verificado
+  DebtTrackerAgent en vivo sin panics nuevos.
+
+## Repo E2E Sweep — swarm determinista sobre el repo (2026-12-04)
+
+Barrido E2E delegado 100% al swarm SIN LLM vía workflow engine:
+`scripts/strategy/repo-e2e-sweep.mjs` → `POST /api/v1/subagents/workflow`
+(3 fases: recon→deep→verify, 12 steps, paralelo por fase).
+
+- **Performance**: orchestrator `duration_ms=4706`, 12/12 steps OK.
+  Steps más lentos: RepoInspector debt-scan 2.4s, DocsVerifier 1.4s,
+  UptimeSentry 0.3s. Resto <150ms ( caches).
+- **Hallazgos del sweep** (reportes `reports/repo-e2e-sweep-*.md`):
+  - WiringAudit: 3427 express routes, **1572 sin caller**, 1660 sin caller
+    frontend, 7782 rust orphan items, 142 env vars solo-default, 7 missing.
+  - ImprovementDiscovery: 250 archivos, proposals rankeadas con
+    predicted_effect + verify_with + suggested_executor.
+  - UptimeSentry: 10 servicios OK.
+  - Predictor activo: `agent_performance_prediction` por step
+    (samples 250-1100) + `timing_prediction` (ej. predijo 793ms vs real
+    2410ms en debt-scan — abs_error 1617ms; cache-hits rompen la predicción).
+- **Aprendizajes de infraestructura**:
+  - Cache del orquestador: mismo spec → resultados cacheados (104ms).
+    Bust: `name` único por corrida (los step task_ids derivan del name).
+  - RepoInspector `file_glob` = sufijo (`*page.tsx`), NO `**/` ni `*.tsx` glob.
+  - `file_glob`/`paths` que filtran todo → files_scanned=0 sin error.
+  - Task status terminal = `completed` (no `succeeded`).
+- **Falso positivo descartado**: panics `diana/scanner.rs:546 unwrap` en
+  err.log son HISTÓRICOS (fix `5e78e8a5` del 2026-11-30 ya en disco);
+  DebtTrackerAgent corrió limpio sin nuevos panics.
+
+## Cierre brecha empaquetado Antigravity — Pack + CLI + Browser + ACP (2026-12-04)
+
+Sesión end-to-end cerrando los 6 pendientes P1/P2 detectados en el análisis determinista.
+
+- **ByeBut Pack** (`config/packs/byebut-core/pack.json` + `scripts/packs/pack.mjs`): schema pack.json v1 (components: skills/rules/missions/hooks/agents/mcp, signature VC placeholder), gestor con `validate|install|list|info`, registry en `.agents/packs/installed.json`. `byebut-core@1.0.0` instalado (7 skills, 3 rules, 3 missions, 1 hooks, 6 agents).
+- **CLI headless `byebut`** (`scripts/byebut.mjs`, `npm run byebut`): `agents|contracts|health|execute|mission|workflow|pipeline|pack|-p "task"`. Carga `.env` (loadEnvFile), envía `x-sidecar-key` + `x-agent-vc` (enforce OK), polling de tasks background. Verificado E2E: execute RepoInspectorAgent real.
+- **Automations jitter**: YA EXISTÍA — `src/jitter.rs` `JitteredInterval` (LCG determinista + MisfirePolicy Skip/CatchUp/Burst) wired en todos los schedulers de main.rs con `BYEBUT_SCHEDULER_JITTER_PCT`. Mejor que el jitter fijo de Antigravity.
+- **Artifacts** (`result.artifacts[]`): schema documentado en `docs/AGENT_CONTRACTS.md`, `artifacts[]` agregado a outputs de PatchAgent/PlanningAgent/BrowserAgent.
+- **BrowserAgent** (`subagents/browser_agent.rs` + `scripts/browser-agent.mjs`): browser headless Playwright real — navigate/screenshot/console/eval/click/type/text/hover. write_scope=delegates_http, smoke probe incluido, contrato + registry actualizados (**53 agentes**). Verificado E2E: screenshot real generado.
+- **ACP MVP** (`POST /api/v1/acp` en :8084): JSON-RPC 2.0 — `initialize`, `session/new`, `session/list`, `session/cancel`, `session/prompt` (delega al orquestador existente, no segundo motor). Verificado E2E: initialize→session/new→session/prompt→RepoInspectorAgent real.
+- **Verificación**: cargo check OK, cargo test --lib agent_contracts 11/11, cargo build --release OK, sidecar reiniciado, smoke tests BrowserAgent+ACP OK.
+
+## Workflow Engine + Policy Engine MVP + análisis Antigravity (2026-12-04)
+
+Sesión dedicada a análisis de features Antigravity → ByeBut SIN LLM (determinista) + implementación P0-1/P0-2.
+
+- **Análisis determinista**: 7 agentes (RepoInspector ×3, ContextBroker ×2, WebSearchAgent, DocsVerifierAgent) ejecutados en paralelo sin LLM. Evidencia en `reports/antigravity-determinist-analysis-2026-12-04.md`. Insumo en `docs/research/ANTIGRAVITY_FEATURES_ANALYSIS_2026-12-04.md`.
+- **Workflow Engine declarativo** (`rust-autonomous-sidecar/src/main.rs`): endpoint `POST /api/v1/subagents/workflow` con spec JSON de phases/steps que mapea a `PipelineStepRequest` existente. Reutiliza `execute_pipeline_steps` y `execute_steps_parallel`. Validación de ciclos. Background execution opcional. Smoke test: workflow con 1 phase/1 step (RepoInspectorAgent) → success:true, 1 step, 31ms.
+- **Verificación**: cargo check OK, cargo test --lib 364 passed, cargo build --release OK, session:check exit 0.
+- **Policy Engine MVP** (`rust-autonomous-sidecar/src/agent_vc.rs` + `config/policy_lists.json`): structs PolicyLists/PolicyDecision, función evaluate_policy con precedencia Deny>Ask>Allow, wildcard matching simple. Integrado en gate agent_vc como audit mode (log warn si DENY, no bloquea). Config en `config/policy_lists.json` con deny/ask/allow lists. Smoke test pendiente (policy engine solo evalúa scope(subagents:execute), no comandos/files individuales aún).
+- **P1/P2**: ByeBut Pack, CLI headless, ACP, Browser subagent, Automations jitter, Artifacts — diseñados, pendientes.
+
 ## Dogfooding triple: fact-check interno + workforce→fusion + AgentCredentials (2026-12-04)
 
 Sesión dedicada a usar capacidades "producto" para desarrollar ByeBut (cerrar el gap dogfooding detectado en análisis de activos).
@@ -11,7 +176,8 @@ Sesión dedicada a usar capacidades "producto" para desarrollar ByeBut (cerrar e
   - API (`rust-sidecar/api/verifiable_credentials.rs`): `POST /api/vc/agents/issue` {name, allowed_scopes, expiration_days, ensure} + `GET /api/vc/agents/{name}`.
   - Bootstrap: `BYEBUT_AGENT_CREDENTIALS` (JSON) en `rust-sidecar/src/main.rs` — emite/reusa credenciales al boot.
   - Gate (:8084 `src/agent_vc.rs` + wiring en `main.rs`): header `x-agent-vc` (VC JSON base64url) verificado delegando a `POST :8080/api/vc/verify` (firma Ed25519 + expiry + revocación reales), scope check contra `allowed_scopes`, cache 120s. Aplicado a `/autonomous/execute`, `/subagents/execute`, `/autonomous/tasks`, `/subagents/engine/{engine}/execute`+`/tasks`, `/subagents/duo/execute` — scope `subagents:execute`. Modos `BYEBUT_AGENT_VC_MODE=audit|enforce|off` (**default audit**: VC inválida → 401 siempre; ausente → warn "would-deny"); `BYEBUT_AGENT_VC_OFF=<scope>` exime scopes.
-- **Verificado**: `cargo check` limpio en los 3 crates tocados; 13/13 tests VC; 11/11 agent_contracts. **Pendiente E2E**: rebuild+restart de :8080/:8084 para prueba live del gate (binarios corriendo son pre-cambio).
+- **Verificado LIVE (2026-12-04)**: release rebuild + pm2 restart de :8080/:8084. Emisión real `POST /api/vc/agents/issue` → VC `did:web:byebut.com:agents:smoke-agent`. Gate :8084 probado en ambos modos: audit (sin VC→warn+pass, inválida→warn, sin scope→**403**, válida→pass) y enforce temporal (sin VC→**401**, adulterada→**503**, sin scope→**403**, válida→pass). Fixes del E2E: verifier ahora manda `x-sidecar-key` al issuer (401 inicial) y lee `credential_subject`/`allowed_scopes`/`agent_name` snake_case flattened (el JWS interno es camelCase W3C). Routing: `cargo test effective_model` → `gemini-3.6-flash` vía `/api/v1/route` real + fila `endpoint='route', task_type='test_route_probe'` en `llm_sidecar.db`. Fix extra: `tests/websocket_jwt_integration.rs` usaba crate `dotenv` inexistente → `dotenvy` (11/11 tests verdes).
+- **Rollout VC a callers reales + ENFORCE activo (2026-12-04)**: credenciales emitidas (365d, scope `subagents:execute`) para `express-backend`, `selfplay-engine`, `autonomous-internal`, `dev-tooling` → `.env` (`BYEBUT_AGENT_VC_EXPRESS/SELFPLAY/INTERNAL` + `BYEBUT_AGENT_VC` genérica fallback; fichas `vc_*.json` en raíz). Callers cableados: Express (`server/services/agentVc.ts` → `agentVcHeaders()` usado por subagents.ts, autonomous-rust.ts, avatarCode.ts, voice.ts, speculativeExecutor.ts, square/producers.ts, compass/*, content-generation.ts, autonomousAgent.ts, autonomousBridge.ts), Rust (`self_play.rs`, `event_reactor.rs`, bins delegation_loop/full_delegation/graph_dispatcher), scripts (ground-truth/loop.mjs, wiring-audit/dispatch-verify.mjs, benchmark_nervio_pipeline.py, test_multi_language.py, run_prediction_validation.ps1/.sh, improvement-loop/driver.mjs, agent-observer/spec_harvest.mjs, delegate-verticals.mjs). Gateway :4044 es proxy transparente (reenvía headers). **`BYEBUT_AGENT_VC_MODE=enforce` en `.env`** — verificado live: sin VC→401 `agent_vc_required`, con VC→pasa; tráfico real posterior (self-play probes, Express, tasks internos) 200 sin un solo 401. **Bug encontrado**: `dotenvy::dotenv()` se detiene en el `.env` más cercano (el de cada crate) y NO sube al raíz → `rust-prediction-sidecar` no veía `BYEBUT_AGENT_VC_SELFPLAY`; fix `dotenvy::from_path(CARGO_MANIFEST_DIR/../.env)` en `main.rs` (mismo patrón que ya tenía :8084). OJO: los bins de :8084 son herramientas manuales — necesitan las vars exportadas o corren vía shell con `.env` cargado.
 
 ## Identidad soberana end-to-end (2026-12-04) — fusión Exist.ByeBut
 
@@ -1485,6 +1651,7 @@ Deploy: `cargo build --release` (release bloqueado por pm2 → `pm2 stop` → bu
 ### Corrida 22 — PENDIENTES.md: veredictos + limpieza game-dev (2026-12-04)
 
 **Veredictos (ya estaban wired/resueltos, evidencia en PENDIENTES.md)**:
+
 - `common/retry.rs` RetryBudget → wired en :8084 `subagents/middleware.rs` (retry layer + saturación).
 - `common/lifecycle.rs`+`fsm.rs` → wired vía `SpecMachine`: FSM `agent` por task async (:8084 main.rs, traces `agent_fsm_traces.jsonl`) + FSM `mission` (mission_deducer).
 - `dep_graph` → usado por `plugin_lifecycle::boot_order` (superficie pub de librería).
@@ -1493,6 +1660,7 @@ Deploy: `cargo build --release` (release bloqueado por pm2 → `pm2 stop` → bu
 - referrals claim → ya usa authenticatedFetch + await; residual: claim post-registro puede 401 si requiere confirmación email.
 
 **Trabajo real deployado** (`4271a3d4`, :8090 rebuild+restart, 143/143 tests):
+
 - `DiceRound.win_chance_centipct` — probabilidad de ganar expuesta al cliente.
 - `GET /game-dev/learning/suggestions` — optimizaciones del learning engine por dominio.
 - `GET /game-dev/services/status` — health fail-soft de :8080/:8083/:8091 vía ServiceBridge.

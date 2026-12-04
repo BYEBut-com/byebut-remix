@@ -21,7 +21,13 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "accuracy|win_rate|score|verdict|feedback",
-        "paths": ["rust-autonomous-sidecar/src/subagents/wiring_audit_agent.rs", "rust-autonomous-sidecar/src/subagents/testing.rs", "rust-autonomous-sidecar/src/subagents/search_agents.rs", "rust-autonomous-sidecar/src/subagents/predictions.rs", "rust-autonomous-sidecar/src/subagents/mod.rs"],
+        "paths": [
+          "rust-autonomous-sidecar/src/subagents/wiring_audit_agent.rs",
+          "rust-autonomous-sidecar/src/subagents/testing.rs",
+          "rust-autonomous-sidecar/src/subagents/search_agents.rs",
+          "rust-autonomous-sidecar/src/subagents/predictions.rs",
+          "rust-autonomous-sidecar/src/subagents/mod.rs"
+        ],
         "max_results": 80,
         "regex_mode": true,
         "context_lines": 3
@@ -32,7 +38,13 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "WiringAuditAgent|UnitTestAgent|WebSearchAgent",
-        "paths": ["rust-autonomous-sidecar/src", "server", "landing-next/src", "reports", ".agents/missions"],
+        "paths": [
+          "rust-autonomous-sidecar/src",
+          "server",
+          "landing-next/src",
+          "reports",
+          ".agents/missions"
+        ],
         "max_results": 80,
         "regex_mode": true,
         "context_lines": 2

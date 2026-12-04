@@ -1,0 +1,94 @@
+{
+  "name": "antigravity-estrategia",
+  "description": "Análisis determinista de Antigravity features para absorción en ByeBut: superficie de extensión workflow engine, superficie de permisos (agent_vc, write_scope, hooks), diseño de workflow DAG y policy engine, freshness de docs Antigravity vía web research, y verificación factual del análisis insumo.",
+  "goal": "Investigar superficie de código (workflow engine existente en mission_deducer/orchestrator, agent_vc gate, write_scope en contracts, hooks en .devin) y diseñar mejoras aplicables: (1) workflow engine declarativo sobre :8084 reutilizando execute_steps_parallel/pipeline, (2) policy engine action(target) con presets, (3) ByeBut Pack (plugin.json bundle). No usar LLM: outputs crudos se consolidan manualmente.",
+  "domain": "swarm:architecture",
+  "deduce": false,
+  "auto_execute": false,
+  "stop_on_failure": false,
+  "parallel": true,
+  "synthesize": false,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "PipelineStepRequest|depends_on|execute_steps_parallel|execute_pipeline_steps|mission_deducer",
+        "paths": [
+          "rust-autonomous-sidecar/src/subagents/mission_deducer.rs",
+          "rust-autonomous-sidecar/src/predictive_execution.rs",
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "max_results": 80,
+        "regex_mode": true,
+        "context_lines": 3
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "agent_vc|write_scope|BYEBUT_AGENT_VC_MODE|allowed_scopes",
+        "paths": [
+          "rust-autonomous-sidecar/src/agent_vc.rs",
+          "server/services/agentVc.ts",
+          "rust-autonomous-sidecar/src/agent_contracts.rs"
+        ],
+        "max_results": 60,
+        "regex_mode": true,
+        "context_lines": 2
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "PreToolUse|PostToolUse|SessionStart|SessionEnd|UserPromptSubmit",
+        "paths": [".devin/hooks.v1.json"],
+        "max_results": 30,
+        "regex_mode": true,
+        "context_lines": 1
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Diseño de workflow engine declarativo para ByeBut: POST /api/v1/subagents/workflow con spec inline {steps:[{agent_name|task_type, parameters, depends_on[]}], parallel} reutilizando execute_steps_parallel y execute_pipeline_steps de mission_deducer.rs (PipelineStepRequest) y SpecMachine FSM. Considerar agent_contracts (write_scope), event_hub, y que la ejecución debe ser background con polling.",
+        "k": 12
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Diseño de policy engine action(target) Deny>Ask>Allow con presets para ByeBut: extender el gate agent_vc.rs para evaluar operaciones como command(npm test), file(path), scope(subagents:execute) contra 3 listas (Deny, Ask, Allow) con precedencia estricta. Los allowed_scopes de AgentCredentials ya son el Allow list. Integrar con presets (Request Review/Auto/Turbo) que configuran el comportamiento por defecto del gate.",
+        "k": 12
+      }
+    },
+    {
+      "agent_name": "WebSearchAgent",
+      "task_type": "websearch",
+      "parameters": {
+        "query": "freshness de dynamic-workflows de Antigravity: qué es el script Python con parallel() y pipeline(), cómo funciona /run-workflow, y estado actual del protocolo ACP (Agent Client Protocol) en 2026."
+      }
+    },
+    {
+      "agent_name": "DocsVerifierAgent",
+      "task_type": "doc_verify",
+      "parameters": {
+        "files": ["docs/research/ANTIGRAVITY_FEATURES_ANALYSIS_2026-12-04.md"],
+        "mode": "fast",
+        "factcheck_mode": "fast"
+      }
+    }
+  ],
+  "acceptance": [
+    "RepoInspector retorna superficie de ejecución de steps/depends_on en mission_deducer",
+    "RepoInspector retorna superficie de permisos agent_vc + write_scope + hooks",
+    "ContextBroker devuelve diseño estructurado de workflow DAG (con conceptos específicos)",
+    "ContextBroker devuelve diseño estructurado de policy engine (con conceptos específicos)",
+    "WebSearch devuelve freshness sobre dynamic-workflows + ACP",
+    "DocsVerifier verifica claims del análisis contra factcheck (:8087)"
+  ]
+}

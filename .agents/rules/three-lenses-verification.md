@@ -13,11 +13,11 @@ con los tres lentes. No son opcionales ni secuenciales: se aplican juntos.
 
 ## Los tres lentes
 
-| Lente | Pregunta | Ojos | Ejemplo de fallo real (2026-12-02) |
-|---|---|---|---|
-| **Wiring** | ¿Está conectado? | De mosca → de araña | `/api/api/v1/*` mounts muertos; autorouter → :8080 rutas inexistentes |
-| **Freshness** | ¿El valor es actual y viene de fuente declarada? | De búho | Precios/APY/accuracy que quedan viejos; constantes presentadas como medición |
-| **Claims** | ¿La afirmación es cierta contra disco/endpoint vivo? | De halcón | Reporte env-vars stale; missions que "reportan" dominios inexistentes |
+| Lente         | Pregunta                                             | Ojos                | Ejemplo de fallo real (2026-12-02)                                           |
+| ------------- | ---------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------- |
+| **Wiring**    | ¿Está conectado?                                     | De mosca → de araña | `/api/api/v1/*` mounts muertos; autorouter → :8080 rutas inexistentes        |
+| **Freshness** | ¿El valor es actual y viene de fuente declarada?     | De búho             | Precios/APY/accuracy que quedan viejos; constantes presentadas como medición |
+| **Claims**    | ¿La afirmación es cierta contra disco/endpoint vivo? | De halcón           | Reporte env-vars stale; missions que "reportan" dominios inexistentes        |
 
 ## Reglas duras
 
@@ -66,7 +66,7 @@ Spec completa: `docs/KEEP_HONEST.md`. Registry: `scripts/keep-honest/claims.json
 
 1. **Registrar mejoras detectadas** (no las que hiciste — las que viste y no te
    tocaban): append a `improvement_ledger` con `{module, finding, severity,
-   probe_or_evidence, suggested_owner}`.
+probe_or_evidence, suggested_owner}`.
 2. **Cerrar las propias**: si resolviste una entrada `open`, marcarla `done`
    con referencia al fix.
 3. **Prohibido**: dejar hallazgos solo en chat/informe — si no está en ledger o
@@ -76,10 +76,17 @@ Spec completa: `docs/KEEP_HONEST.md`. Registry: `scripts/keep-honest/claims.json
 ### Formato ledger
 
 ```json
-{ "id": "...", "module": "path/o/glob", "finding": "qué se puede mejorar",
-  "severity": "critical|high|medium|low", "status": "open|done|wontfix",
-  "evidence": "file:line o probe", "suggested_fix": "...", "found_by": "agente",
-  "created": "YYYY-MM-DD" }
+{
+  "id": "...",
+  "module": "path/o/glob",
+  "finding": "qué se puede mejorar",
+  "severity": "critical|high|medium|low",
+  "status": "open|done|wontfix",
+  "evidence": "file:line o probe",
+  "suggested_fix": "...",
+  "found_by": "agente",
+  "created": "YYYY-MM-DD"
+}
 ```
 
 ### Conexión con KeepHonest

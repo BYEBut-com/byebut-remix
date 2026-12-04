@@ -43,7 +43,14 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "webhook_system|WebhookSystem|task_health_monitor|TaskHealthMonitor|learning_queue|LearningQueue|hybrid_knowledge_storage|HybridKnowledge|event_sourcing|EventSourcing|model_persistence|ModelPersistence|security_middleware|SecurityMiddleware|test_generator|TestGenerator|activation_report_generator|ActivationReport|agent_prompt_generator|AgentPromptGenerator|modality_ml_model|ModalityMl",
-        "paths": ["rust-sidecar/src", "rust-sidecar/Cargo.toml", "rust-sidecar-core/src", "rust-autonomous-sidecar/src", "rust-prediction-sidecar/src", "server"],
+        "paths": [
+          "rust-sidecar/src",
+          "rust-sidecar/Cargo.toml",
+          "rust-sidecar-core/src",
+          "rust-autonomous-sidecar/src",
+          "rust-prediction-sidecar/src",
+          "server"
+        ],
         "max_results": 120,
         "regex_mode": true,
         "context_lines": 3
@@ -54,7 +61,16 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "use rust_shared_modules::common::(fsm|dep_graph|plugin_lifecycle|dirty_graph|lifecycle)|common::(fsm|dep_graph|plugin_lifecycle|dirty_graph|lifecycle)::|RetryBudget|restart_budget::",
-        "paths": ["rust-sidecar/src", "rust-sidecar-core/src", "rust-autonomous-sidecar/src", "rust-prediction-sidecar/src", "rust-game-dev-sidecar/src", "rust-media-sidecar/src", "rust-llm-sidecar/src", "rust-shared-modules/src"],
+        "paths": [
+          "rust-sidecar/src",
+          "rust-sidecar-core/src",
+          "rust-autonomous-sidecar/src",
+          "rust-prediction-sidecar/src",
+          "rust-game-dev-sidecar/src",
+          "rust-media-sidecar/src",
+          "rust-llm-sidecar/src",
+          "rust-shared-modules/src"
+        ],
         "max_results": 120,
         "regex_mode": true,
         "context_lines": 3
@@ -65,7 +81,13 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "SecurityAlert|security_alert|WebhookEvent|emit.*alert|alert.*emit",
-        "paths": ["rust-sidecar/src/modules/alerting_engine.rs", "rust-sidecar/src/modules/webhook_system.rs", "rust-sidecar/src/modules/event_sourcing.rs", "rust-sidecar/src/main.rs", "rust-sidecar/src/modules/meta_learning_engine.rs"],
+        "paths": [
+          "rust-sidecar/src/modules/alerting_engine.rs",
+          "rust-sidecar/src/modules/webhook_system.rs",
+          "rust-sidecar/src/modules/event_sourcing.rs",
+          "rust-sidecar/src/main.rs",
+          "rust-sidecar/src/modules/meta_learning_engine.rs"
+        ],
         "max_results": 80,
         "regex_mode": true,
         "context_lines": 4

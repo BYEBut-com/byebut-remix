@@ -24,11 +24,13 @@ Aha en Sesión 1 → Free con Techo → Paywall Post-Aha + Contextual → Anual 
 Cualquier flujo de usuario debe pasar por esta secuencia:
 
 ### 2.1 Paywall Post-Aha (Fin del Onboarding)
+
 - **Momento**: Inmediatamente después de que el padre/madre configuró la familia, vinculó el primer dispositivo y vio el primer reporte o regla activa (el "Aha!").
 - **Ubicación**: `components/onboarding/OnboardingPaywall.tsx` en `FamilyOnboardingWizard.tsx`.
 - **Comportamiento**: Presenta 3 planes (Anual destacado como default, Mensual, Lifetime). Permite continuar con el plan Free pero dejando en claro las restricciones que asume.
 
 ### 2.2 Paywalls Contextuales (En el Momento del Dolor)
+
 - **Momento**: Cuando el usuario intenta una acción que supera el techo del plan Free.
 - **Ubicación**: `components/dashboard/PaywallContextual.tsx` vía hook `usePaywall.ts`.
 - **Triggers**:
@@ -69,10 +71,10 @@ Definidos estrictamente en `landing-next/src/lib/lib/pricing.ts`:
 ## 5. Reglas de Copywriting para Paywalls
 
 - **El copy habla del problema resuelto de inmediato**, NO de "desbloquear Pro" ni "ser miembro Gold".
-- ❌ *"Actualizá a Pro para más funciones"*
-- ✅ *"El plan Free cubre 1 dispositivo. Protegé todos los dispositivos de tu familia sin límites."*
-- ❌ *"Suscribite para ver el historial"*
-- ✅ *"Tu historial completo está listo. No pierdas patrones del mes."*
+- ❌ _"Actualizá a Pro para más funciones"_
+- ✅ _"El plan Free cubre 1 dispositivo. Protegé todos los dispositivos de tu familia sin límites."_
+- ❌ _"Suscribite para ver el historial"_
+- ✅ _"Tu historial completo está listo. No pierdas patrones del mes."_
 - El botón de descarte debe recordar el costo de oportunidad:
-  - ❌ *"No gracias"* / *"Quizás luego"*
-  - ✅ *"Continuar con el plan Free (1 dispositivo)"*
+  - ❌ _"No gracias"_ / _"Quizás luego"_
+  - ✅ _"Continuar con el plan Free (1 dispositivo)"_
