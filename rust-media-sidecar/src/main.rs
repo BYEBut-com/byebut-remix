@@ -331,6 +331,30 @@ async fn get_media_learning_metrics(engine: web::Data<Arc<MediaLearningEngine>>)
     }))
 }
 
+async fn media_overview(
+    engine: web::Data<Arc<MediaLearningEngine>>,
+    adaptive_engine: web::Data<AdaptiveVideoEngine>,
+) -> HttpResponse {
+    let metrics = engine.get_all_metrics().await;
+    let jobs_count = adaptive_engine.get_jobs().map(|j| j.len()).unwrap_or(0);
+    HttpResponse::Ok().json(serde_json::json!({
+        "service": "rust-media-sidecar",
+        "version": env!("CARGO_PKG_VERSION"),
+        "timestamp": Utc::now().to_rfc3339(),
+        "learning_domains_tracked": metrics.len(),
+        "adaptive_jobs_count": jobs_count,
+        "engines": ["sovereign_render", "adaptive_video", "asset_postprocess", "fusion_dpg_rdf_eps_qsp"],
+        "endpoints": [
+            "/health", "/live", "/ready", "/metrics",
+            "/api/v1/media/overview", "/api/v1/media/generate-image",
+            "/api/v1/media/generate-video", "/api/v1/media/postprocess",
+            "/api/v1/media/adaptive/generate", "/api/v1/media/adaptive/jobs",
+            "/api/v1/media/templates", "/api/v1/media/batch-generate",
+            "/api/v1/media/quality-check", "/api/v1/fusion/*"
+        ]
+    }))
+}
+
 async fn get_media_learning_insights(engine: web::Data<Arc<MediaLearningEngine>>) -> HttpResponse {
     let suggestions = engine.suggest_efficiency_optimizations(&modules::media_learning_engine::MediaLearningDomain::ImageGeneration).await;
     HttpResponse::Ok().json(serde_json::json!({
@@ -386,6 +410,28 @@ async fn generate_image(req: web::Json<ImageGenerationRequest>) -> HttpResponse 
     let id = uuid::Uuid::new_v4().to_string();
 
     let (carbon_footprint_g, carbon_source) = carbon_fields(result.generation_time_ms);
+    if carbon_footprint_g.unwrap_or(0.0) > 0.0 {
+        let elapsed_ms = result.generation_time_ms;
+        tokio::spawn(async move {
+            let port = std::env::var("RUST_SIDECAR_CORE_PORT").unwrap_or_else(|_| "8091".into());
+            let key = std::env::var("SIDECAR_API_KEY").unwrap_or_default();
+            let client = reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(2))
+                .build();
+            if let Ok(c) = client {
+                let _ = c
+                    .post(format!("http://127.0.0.1:{}/api/v1/co2/track", port))
+                    .header("x-sidecar-key", key)
+                    .json(&serde_json::json!({
+                        "device_type": "server",
+                        "screen_time_hours": (elapsed_ms as f64) / 3_600_000.0,
+                        "organization_id": "byebut-media"
+                    }))
+                    .send()
+                    .await;
+            }
+        });
+    }
     HttpResponse::Ok().json(ImageGenerationResponse {
         id,
         prompt: req_data.prompt,
@@ -427,6 +473,28 @@ async fn generate_video(req: web::Json<VideoGenerationRequest>) -> HttpResponse 
     let id = uuid::Uuid::new_v4().to_string();
 
     let (carbon_footprint_g, carbon_source) = carbon_fields(result.generation_time_ms);
+    if carbon_footprint_g.unwrap_or(0.0) > 0.0 {
+        let elapsed_ms = result.generation_time_ms;
+        tokio::spawn(async move {
+            let port = std::env::var("RUST_SIDECAR_CORE_PORT").unwrap_or_else(|_| "8091".into());
+            let key = std::env::var("SIDECAR_API_KEY").unwrap_or_default();
+            let client = reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(2))
+                .build();
+            if let Ok(c) = client {
+                let _ = c
+                    .post(format!("http://127.0.0.1:{}/api/v1/co2/track", port))
+                    .header("x-sidecar-key", key)
+                    .json(&serde_json::json!({
+                        "device_type": "server",
+                        "screen_time_hours": (elapsed_ms as f64) / 3_600_000.0,
+                        "organization_id": "byebut-media"
+                    }))
+                    .send()
+                    .await;
+            }
+        });
+    }
     HttpResponse::Ok().json(VideoGenerationResponse {
         id,
         prompt: req_data.prompt,
@@ -949,6 +1017,7 @@ async fn main() -> std::io::Result<()> {
             .route("/metrics", web::get().to(prometheus_metrics))
             .service(
                 web::scope("/api/v1/media")
+                    .route("/overview", web::get().to(media_overview))
                     .route("/generate-image", web::post().to(generate_image))
                     .route("/generate-video", web::post().to(generate_video))
                     .route("/postprocess", web::post().to(modules::asset_postprocess::postprocess))

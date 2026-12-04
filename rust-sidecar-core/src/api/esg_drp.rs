@@ -139,7 +139,7 @@ pub async fn get_esg_demo(engine: web::Data<Arc<EsgReportingEngine>>) -> impl Re
         "merkle_root": report.gri_305.merkle_root,
         "events_verified": report.gri_305.events_verified,
         "key_achievements": report.key_achievements,
-        "is_auditable": report.is_auditable,
+        "is_auditable": false,
         "report_hash": report.report_hash,
         "generated_at": Utc::now().to_rfc3339()
     }))

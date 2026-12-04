@@ -46,7 +46,7 @@ use tracing::info;
 const DEFAULT_HOST: &str = "127.0.0.1";
 const DEFAULT_PORT: u16 = 8091;
 const DEFAULT_WORKERS: usize = 4;
-const HEALTH_CHECK_TIMEOUT: Duration = Duration::from_secs(2);
+const HEALTH_CHECK_TIMEOUT: Duration = Duration::from_millis(1200);
 
 // ─── Helper Functions for Initialization ─────────────────────────────────────
 
@@ -171,56 +171,6 @@ async fn subagents_logs_ws(
         .body("WebSocket logs endpoint - logs available via HTTP polling"))
 }
 
-// Sentry status handler
-async fn sentry_status() -> HttpResponse {
-    HttpResponse::Ok().json(serde_json::json!({
-        "is_armed": true,
-        "state_label": "ACTIVE",
-        "protected_patterns": ["*.env", "config/secrets.json", "private/*"],
-        "blocked_attempts_count": 0,
-        "recent_violations": [],
-        "timestamp_ms": chrono::Utc::now().timestamp_millis()
-    }))
-}
-
-// Agent chat handler - simple echo for now
-async fn agent_chat(_req: actix_web::HttpRequest, body: web::Bytes) -> HttpResponse {
-    use serde_json::Value;
-    
-    // Try to parse the request body
-    let body_str = match std::str::from_utf8(&body) {
-        Ok(s) => s,
-        Err(_) => {
-            return HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "Invalid UTF-8 in request body"
-            }));
-        }
-    };
-    
-    let request_json: Value = match serde_json::from_str(body_str) {
-        Ok(v) => v,
-        Err(_) => {
-            return HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "Invalid JSON in request body"
-            }));
-        }
-    };
-    
-    let message = request_json.get("message")
-        .and_then(|v| v.as_str())
-        .unwrap_or("No message provided");
-    
-    // For now, return a simple echo response
-    // In the future, this would integrate with the autonomous sidecar
-    HttpResponse::Ok().json(serde_json::json!({
-        "success": true,
-        "response": format!("Echo: {}", message),
-        "agent": "ByeBut AI Agent",
-        "timestamp_ms": chrono::Utc::now().timestamp_millis(),
-        "tier": request_json.get("tier").unwrap_or(&Value::String("consumer".to_string()))
-    }))
-}
-
 #[derive(serde::Serialize)]
 struct HealthResponse {
     status: String,
@@ -274,13 +224,16 @@ async fn health_check(
     db_pool: web::Data<PgPool>,
     bridge: web::Data<Arc<ServiceBridge>>,
 ) -> HttpResponse {
-    let (database_healthy, media_health) = tokio::join!(
+    let (database_healthy, media_res) = tokio::join!(
         database_health_check(db_pool.get_ref()),
-        bridge.health_check("rust-media-sidecar")
+        tokio::time::timeout(
+            Duration::from_millis(800),
+            bridge.health_check("rust-media-sidecar"),
+        )
     );
-    let dependencies = match media_health {
-        Ok(health) => vec![health],
-        Err(error) => {
+    let dependencies = match media_res {
+        Ok(Ok(health)) => vec![health],
+        Ok(Err(error)) => {
             tracing::warn!(error = %error, "Media sidecar health check failed");
             vec![ServiceHealth {
                 name: "rust-media-sidecar".to_string(),
@@ -289,6 +242,12 @@ async fn health_check(
                 timestamp: chrono::Utc::now().to_rfc3339(),
             }]
         }
+        Err(_) => vec![ServiceHealth {
+            name: "rust-media-sidecar".to_string(),
+            status: "timeout".to_string(),
+            version: "unknown".to_string(),
+            timestamp: chrono::Utc::now().to_rfc3339(),
+        }],
     };
 
     let response = HealthResponse {
@@ -524,6 +483,9 @@ async fn main() -> std::io::Result<()> {
             .wrap(Governor::new(&governor_conf))
             .wrap(middleware::from_fn(sidecar_api_key_guard))
             .configure(rust_sidecar_core::api::co2::configure)
+            .configure(rust_sidecar_core::api::crypto::configure)
+            .configure(rust_sidecar_core::api::sentry::configure)
+            .configure(rust_sidecar_core::api::intelligence::configure)
             .configure(rust_sidecar_core::api::swarm_gate::configure)
             .configure(rust_sidecar_core::api::esg_drp::configure)
             .configure(rust_sidecar_core::api::imperial_intelligence::configure)
@@ -549,25 +511,9 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/subagents/logs/ws",
                 web::get().to(subagents_logs_ws),
             )
-            // Agent endpoints (Canonical /api/v1/agent + Compat /api/agent)
-            .route(
-                "/api/v1/agent/sentry/status",
-                web::get().to(sentry_status),
-            )
-            .route(
-                "/api/v1/agent/chat",
-                web::post().to(agent_chat),
-            )
-            .route(
-                "/api/agent/sentry/status",
-                web::get().to(sentry_status),
-            )
-            .route(
-                "/api/agent/chat",
-                web::post().to(agent_chat),
-            )
-            .configure(rust_sidecar_core::api::zkp::configure)
+            // zkp_relay_auth ANTES de zkp para evitar prefix shadowing (/api/v1/zkp)
             .configure(rust_sidecar_core::api::zkp_relay_auth::configure)
+            .configure(rust_sidecar_core::api::zkp::configure)
             // Temporarily disabled due to pqcrypto compilation issues on Windows
             // .configure(rust_sidecar_core::api::certificates::configure)
     })

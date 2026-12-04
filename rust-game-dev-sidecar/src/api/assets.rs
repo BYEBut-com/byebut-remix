@@ -241,6 +241,29 @@ pub async fn generate_asset(
             store.insert(&resp.asset_id, metadata.clone());
 
             if resp.success {
+                if resp.carbon_footprint_g > 0.0 {
+                    let elapsed_ms = resp.generation_time_ms;
+                    tokio::spawn(async move {
+                        let port = std::env::var("RUST_SIDECAR_CORE_PORT")
+                            .unwrap_or_else(|_| "8091".into());
+                        let key = std::env::var("SIDECAR_API_KEY").unwrap_or_default();
+                        if let Ok(c) = reqwest::Client::builder()
+                            .timeout(std::time::Duration::from_secs(2))
+                            .build()
+                        {
+                            let _ = c
+                                .post(format!("http://127.0.0.1:{}/api/v1/co2/track", port))
+                                .header("x-sidecar-key", key)
+                                .json(&serde_json::json!({
+                                    "device_type": "server",
+                                    "screen_time_hours": (elapsed_ms as f64) / 3_600_000.0,
+                                    "organization_id": "byebut-game-dev"
+                                }))
+                                .send()
+                                .await;
+                        }
+                    });
+                }
                 // Proveniencia: prompt + params + métricas de generación.
                 manifest.record(AssetManifestEntry {
                     asset_id: resp.asset_id.clone(),

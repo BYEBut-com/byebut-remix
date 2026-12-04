@@ -173,6 +173,7 @@ async fn main() -> std::io::Result<()> {
                 web::get().to(get_services_status),
             )
             .route("/api/v1/game-dev/learning/sync", web::post().to(sync_learning))
+            .route("/api/v1/game-dev/overview", web::get().to(game_dev_overview))
             .configure(configure_routes)
             .route("/health", web::get().to(health_check))
             .route("/metrics", web::get().to(prometheus_metrics))
@@ -207,6 +208,35 @@ async fn get_learning_metrics(engine: web::Data<Arc<GameLearningEngine>>) -> imp
     let metrics = engine.get_all_metrics().await;
     HttpResponse::Ok().json(serde_json::json!({
         "metrics": metrics,
+        "timestamp": chrono::Utc::now().to_rfc3339()
+    }))
+}
+
+async fn game_dev_overview(
+    engine: web::Data<Arc<GameLearningEngine>>,
+    casino_catalog: web::Data<Arc<api::casino::CasinoCatalog>>,
+) -> impl Responder {
+    let metrics = engine.get_all_metrics().await;
+    let games = casino_catalog.list();
+    let bridge = crate::services::ServiceBridge::new();
+    let uptime_secs = START_INSTANT
+        .get()
+        .map(|s| s.elapsed().as_secs())
+        .unwrap_or(0);
+    HttpResponse::Ok().json(serde_json::json!({
+        "service": "rust-game-dev-sidecar",
+        "version": env!("CARGO_PKG_VERSION"),
+        "uptime_seconds": uptime_secs,
+        "casino_games_count": games.len(),
+        "learning_domains_tracked": metrics.len(),
+        "connected_services": bridge.service_names(),
+        "endpoints": [
+            "/health", "/metrics", "/api/v1/game-dev/overview",
+            "/api/v1/game-dev/casino/games", "/api/v1/game-dev/casino/stats",
+            "/api/v1/game-dev/design", "/api/v1/game-dev/translate",
+            "/api/v1/game-dev/consistency", "/api/v1/game-dev/consistency/palette",
+            "/api/v1/unity/*", "/api/v1/unreal/*", "/api/v1/godot/*", "/api/v1/assets/*"
+        ],
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))
 }

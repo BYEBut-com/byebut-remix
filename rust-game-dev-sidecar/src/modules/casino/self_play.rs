@@ -246,7 +246,7 @@ pub fn run(rounds: u64, seed_label: &str) -> SelfPlayReport {
     let mines_report = {
         let mines_count = 3u32;
         let per_tile = (rounds / 25).max(1);
-        let mut hits = vec![0u64; 25];
+        let mut hits = [0u64; 25];
         let mut total_hits = 0u64;
         let total_trials = per_tile * 25;
         for tile in 0..25u32 {

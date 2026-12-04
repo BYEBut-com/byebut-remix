@@ -1,0 +1,468 @@
+{
+  "version": 1,
+  "next_seed": 1048000,
+  "updated_at": "unix:1796344871",
+  "games": {
+    "baccarat": {
+      "arms": [
+        {
+          "arm": {
+            "g": "baccarat",
+            "kind": "player"
+          },
+          "stats": {
+            "pulls": 8,
+            "reward_sum": -35.0
+          }
+        },
+        {
+          "arm": {
+            "g": "baccarat",
+            "kind": "banker"
+          },
+          "stats": {
+            "pulls": 385,
+            "reward_sum": -473.25
+          }
+        },
+        {
+          "arm": {
+            "g": "baccarat",
+            "kind": "tie"
+          },
+          "stats": {
+            "pulls": 7,
+            "reward_sum": -25.0
+          }
+        }
+      ]
+    },
+    "roulette": {
+      "arms": [
+        {
+          "arm": {
+            "g": "roulette",
+            "bet": {
+              "kind": "red"
+            }
+          },
+          "stats": {
+            "pulls": 5,
+            "reward_sum": -60.0
+          }
+        },
+        {
+          "arm": {
+            "g": "roulette",
+            "bet": {
+              "kind": "black"
+            }
+          },
+          "stats": {
+            "pulls": 5,
+            "reward_sum": -40.0
+          }
+        },
+        {
+          "arm": {
+            "g": "roulette",
+            "bet": {
+              "kind": "even"
+            }
+          },
+          "stats": {
+            "pulls": 67,
+            "reward_sum": -210.0
+          }
+        },
+        {
+          "arm": {
+            "g": "roulette",
+            "bet": {
+              "kind": "odd"
+            }
+          },
+          "stats": {
+            "pulls": 247,
+            "reward_sum": -410.0
+          }
+        },
+        {
+          "arm": {
+            "g": "roulette",
+            "bet": {
+              "kind": "low"
+            }
+          },
+          "stats": {
+            "pulls": 5,
+            "reward_sum": -80.0
+          }
+        },
+        {
+          "arm": {
+            "g": "roulette",
+            "bet": {
+              "kind": "high"
+            }
+          },
+          "stats": {
+            "pulls": 59,
+            "reward_sum": -190.0
+          }
+        },
+        {
+          "arm": {
+            "g": "roulette",
+            "bet": {
+              "kind": "dozen",
+              "dozen": 1
+            }
+          },
+          "stats": {
+            "pulls": 5,
+            "reward_sum": -80.0
+          }
+        },
+        {
+          "arm": {
+            "g": "roulette",
+            "bet": {
+              "kind": "column",
+              "column": 1
+            }
+          },
+          "stats": {
+            "pulls": 7,
+            "reward_sum": -40.0
+          }
+        }
+      ]
+    },
+    "dice": {
+      "arms": [
+        {
+          "arm": {
+            "g": "dice",
+            "kind": "under",
+            "target": 10
+          },
+          "stats": {
+            "pulls": 6,
+            "reward_sum": -105.0
+          }
+        },
+        {
+          "arm": {
+            "g": "dice",
+            "kind": "under",
+            "target": 25
+          },
+          "stats": {
+            "pulls": 5,
+            "reward_sum": -44.6
+          }
+        },
+        {
+          "arm": {
+            "g": "dice",
+            "kind": "under",
+            "target": 50
+          },
+          "stats": {
+            "pulls": 69,
+            "reward_sum": -187.79999999999998
+          }
+        },
+        {
+          "arm": {
+            "g": "dice",
+            "kind": "under",
+            "target": 75
+          },
+          "stats": {
+            "pulls": 48,
+            "reward_sum": -127.2
+          }
+        },
+        {
+          "arm": {
+            "g": "dice",
+            "kind": "under",
+            "target": 90
+          },
+          "stats": {
+            "pulls": 196,
+            "reward_sum": -454.5
+          }
+        },
+        {
+          "arm": {
+            "g": "dice",
+            "kind": "over",
+            "target": 10
+          },
+          "stats": {
+            "pulls": 43,
+            "reward_sum": -125.5
+          }
+        },
+        {
+          "arm": {
+            "g": "dice",
+            "kind": "over",
+            "target": 25
+          },
+          "stats": {
+            "pulls": 15,
+            "reward_sum": -15.000000000000005
+          }
+        },
+        {
+          "arm": {
+            "g": "dice",
+            "kind": "over",
+            "target": 50
+          },
+          "stats": {
+            "pulls": 8,
+            "reward_sum": -27.799999999999997
+          }
+        },
+        {
+          "arm": {
+            "g": "dice",
+            "kind": "over",
+            "target": 75
+          },
+          "stats": {
+            "pulls": 5,
+            "reward_sum": -104.0
+          }
+        },
+        {
+          "arm": {
+            "g": "dice",
+            "kind": "over",
+            "target": 90
+          },
+          "stats": {
+            "pulls": 5,
+            "reward_sum": -302.0
+          }
+        }
+      ]
+    },
+    "crash": {
+      "arms": [
+        {
+          "arm": {
+            "g": "crash",
+            "cashout_centimult": 150
+          },
+          "stats": {
+            "pulls": 219,
+            "reward_sum": 300.0
+          }
+        },
+        {
+          "arm": {
+            "g": "crash",
+            "cashout_centimult": 200
+          },
+          "stats": {
+            "pulls": 5,
+            "reward_sum": -30.0
+          }
+        },
+        {
+          "arm": {
+            "g": "crash",
+            "cashout_centimult": 300
+          },
+          "stats": {
+            "pulls": 144,
+            "reward_sum": -15.0
+          }
+        },
+        {
+          "arm": {
+            "g": "crash",
+            "cashout_centimult": 500
+          },
+          "stats": {
+            "pulls": 8,
+            "reward_sum": -50.0
+          }
+        },
+        {
+          "arm": {
+            "g": "crash",
+            "cashout_centimult": 1000
+          },
+          "stats": {
+            "pulls": 5,
+            "reward_sum": -50.0
+          }
+        },
+        {
+          "arm": {
+            "g": "crash",
+            "cashout_centimult": 2000
+          },
+          "stats": {
+            "pulls": 8,
+            "reward_sum": -100.0
+          }
+        },
+        {
+          "arm": {
+            "g": "crash",
+            "cashout_centimult": 5000
+          },
+          "stats": {
+            "pulls": 11,
+            "reward_sum": -100.0
+          }
+        }
+      ]
+    },
+    "mines": {
+      "arms": [
+        {
+          "arm": {
+            "g": "mines",
+            "mines": 1,
+            "cashout_after": 1
+          },
+          "stats": {
+            "pulls": 5,
+            "reward_sum": -31.35
+          }
+        },
+        {
+          "arm": {
+            "g": "mines",
+            "mines": 1,
+            "cashout_after": 2
+          },
+          "stats": {
+            "pulls": 14,
+            "reward_sum": -35.75
+          }
+        },
+        {
+          "arm": {
+            "g": "mines",
+            "mines": 1,
+            "cashout_after": 4
+          },
+          "stats": {
+            "pulls": 5,
+            "reward_sum": -26.150000000000002
+          }
+        },
+        {
+          "arm": {
+            "g": "mines",
+            "mines": 3,
+            "cashout_after": 1
+          },
+          "stats": {
+            "pulls": 20,
+            "reward_sum": -56.8
+          }
+        },
+        {
+          "arm": {
+            "g": "mines",
+            "mines": 3,
+            "cashout_after": 2
+          },
+          "stats": {
+            "pulls": 27,
+            "reward_sum": -88.80000000000001
+          }
+        },
+        {
+          "arm": {
+            "g": "mines",
+            "mines": 3,
+            "cashout_after": 4
+          },
+          "stats": {
+            "pulls": 5,
+            "reward_sum": -46.85000000000001
+          }
+        },
+        {
+          "arm": {
+            "g": "mines",
+            "mines": 10,
+            "cashout_after": 1
+          },
+          "stats": {
+            "pulls": 308,
+            "reward_sum": 211.75
+          }
+        },
+        {
+          "arm": {
+            "g": "mines",
+            "mines": 10,
+            "cashout_after": 2
+          },
+          "stats": {
+            "pulls": 7,
+            "reward_sum": -23.200000000000003
+          }
+        },
+        {
+          "arm": {
+            "g": "mines",
+            "mines": 10,
+            "cashout_after": 4
+          },
+          "stats": {
+            "pulls": 9,
+            "reward_sum": -28.850000000000005
+          }
+        }
+      ]
+    },
+    "plinko": {
+      "arms": [
+        {
+          "arm": {
+            "g": "plinko",
+            "risk": "low"
+          },
+          "stats": {
+            "pulls": 386,
+            "reward_sum": -1374.6999999999994
+          }
+        },
+        {
+          "arm": {
+            "g": "plinko",
+            "risk": "medium"
+          },
+          "stats": {
+            "pulls": 9,
+            "reward_sum": -76.65
+          }
+        },
+        {
+          "arm": {
+            "g": "plinko",
+            "risk": "high"
+          },
+          "stats": {
+            "pulls": 5,
+            "reward_sum": -55.75
+          }
+        }
+      ]
+    }
+  }
+}

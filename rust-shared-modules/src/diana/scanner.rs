@@ -93,6 +93,13 @@ impl Default for ScannerConfig {
                 "coverage".to_string(),
                 ".turbo".to_string(),
                 "tmp".to_string(),
+                "tests".to_string(),
+                "test".to_string(),
+                "__tests__".to_string(),
+                "__mocks__".to_string(),
+                "e2e".to_string(),
+                "benches".to_string(),
+                "bench".to_string(),
             ],
             included_extensions: vec![
                 "rs".to_string(),
@@ -172,6 +179,7 @@ impl DebtScanner {
         // Positions/newlines are preserved, so line numbers stay exact.
         let masked = mask_non_code(content, language);
         let masked_lines: Vec<&str> = masked.lines().collect();
+        let test_mask = test_region_mask(&lines, &masked_lines, file_path, language);
 
         for (idx, line) in lines.iter().enumerate() {
             let line_num = idx + 1;
@@ -272,7 +280,9 @@ impl DebtScanner {
             }
 
             // 2. Anti-pattern checks (when enabled)
-            if self.config.scan_anti_patterns {
+            // En regiones de test (#[cfg(test)], def test_*, *.test.ts, etc.)
+            // unwrap/expect/panic son idiomáticos — no son deuda de producción.
+            if self.config.scan_anti_patterns && !test_mask[idx] {
                 match language {
                     "rust" => {
                         // Skip comments
@@ -753,6 +763,135 @@ fn mask_non_code(content: &str, language: &str) -> String {
     }
 
     out
+}
+
+/// ¿La ruta del archivo corresponde a un archivo de test?
+/// (`.test.`/`.spec.`/`__tests__/`/`test/` — cubre JS/TS y cualquier lenguaje)
+fn is_test_file_path(file_path: &str) -> bool {
+    let p = file_path.replace('\\', "/").to_lowercase();
+    p.contains(".test.")
+        || p.contains(".spec.")
+        || p.contains("__tests__/")
+        || p.contains("/tests/")
+        || p.contains("/test/")
+        || p.starts_with("tests/")
+        || p.starts_with("test/")
+}
+
+/// Marca las líneas que pertenecen a regiones de test. Los anti-patrones
+/// de código (unwrap, panic!, eval, any) no son deuda ahí; los marcadores
+/// TODO/FIXME dentro de tests siguen reportándose.
+///
+/// - Rust: atributos `#[cfg(test)]`, `#[test]`, `#[tokio::test]`,
+///   `#[rstest]`, `#[test_case…]` → región = item completo (llaves
+///   balanceadas sobre líneas enmascaradas, strings/comments ya fuera).
+/// - Python: `def test_*` / `async def test_*` / `class Test*` → región
+///   por indentación.
+/// - JS/TS: solo por ruta de archivo (los callbacks anidados hacen
+///   frágil el balanceo de paréntesis).
+fn test_region_mask(
+    lines: &[&str],
+    masked_lines: &[&str],
+    file_path: &str,
+    language: &str,
+) -> Vec<bool> {
+    let n = lines.len();
+    let mut mask = vec![false; n];
+    if is_test_file_path(file_path) {
+        mask.fill(true);
+        return mask;
+    }
+    match language {
+        "rust" => {
+            for i in 0..n {
+                let t = masked_lines.get(i).copied().unwrap_or("").trim();
+                // "test" debe ser palabra completa y NO estar negado:
+                // `#[cfg(not(test))]` marca código SOLO de producción —
+                // tratarlo como región de test enmascaraba la deuda real
+                // (574→63 items). Se remueven grupos `not(...)` antes del
+                // chequeo; `all(test, not(feature=..))` sigue funcionando.
+                let not_group =
+                    regex::Regex::new(r"not\s*\([^()]*\)").expect("regex not-group");
+                let mut cfg_expr = t.to_string();
+                loop {
+                    let cleaned = not_group.replace_all(&cfg_expr, "");
+                    if cleaned == cfg_expr {
+                        break;
+                    }
+                    cfg_expr = cleaned.into_owned();
+                }
+                let has_test_word = cfg_expr
+                    .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+                    .any(|w| w == "test");
+                // cfg_attr(test, ..) NO vuelve test-only al item (compila
+                // en ambos modos) — no se trata como región de test.
+                let is_attr = (t.starts_with("#[cfg(") && has_test_word)
+                    || t.starts_with("#[test]")
+                    || t.starts_with("#[tokio::test]")
+                    || t.starts_with("#[rstest]")
+                    || t.starts_with("#[test_case");
+                if !is_attr {
+                    continue;
+                }
+                // Buscar la apertura del cuerpo del item (fn o mod) y
+                // balancear llaves sobre líneas enmascaradas.
+                let mut depth = 0i32;
+                let mut started = false;
+                let mut j = i;
+                while j < n && j < i + 40 {
+                    let ml = masked_lines.get(j).copied().unwrap_or("");
+                    for ch in ml.chars() {
+                        if ch == '{' {
+                            depth += 1;
+                            started = true;
+                        } else if ch == '}' {
+                            depth -= 1;
+                        }
+                    }
+                    if started && depth <= 0 {
+                        break;
+                    }
+                    j += 1;
+                }
+                if started {
+                    for m in mask.iter_mut().take(j + 1).skip(i) {
+                        *m = true;
+                    }
+                } else {
+                    mask[i] = true;
+                }
+            }
+        }
+        "python" => {
+            for i in 0..n {
+                let line = lines[i];
+                let t = line.trim_start();
+                let is_def = t.starts_with("def test_")
+                    || t.starts_with("async def test_")
+                    || t.starts_with("class Test");
+                if !is_def {
+                    continue;
+                }
+                let indent = line.len() - t.len();
+                mask[i] = true;
+                for j in i + 1..n {
+                    let l = lines[j];
+                    let lt = l.trim();
+                    if lt.is_empty() || lt.starts_with('#') {
+                        mask[j] = true;
+                        continue;
+                    }
+                    let ind = l.len() - l.trim_start().len();
+                    if ind <= indent {
+                        break;
+                    }
+                    mask[j] = true;
+                }
+            }
+        }
+        _ => {}
+    }
+    mask
 }
 
 #[cfg(test)]

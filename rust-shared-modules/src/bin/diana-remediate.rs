@@ -140,10 +140,13 @@ fn apply_patch(patch: &RemediationPatch, dry_run: bool) -> Result<(), String> {
         return Ok(());
     }
 
+    // Preservar el EOL original del archivo (CRLF en Windows) — antes se
+    // reescribía todo el archivo con LF y el diff se volvía ilegible.
+    let eol = if content.contains("\r\n") { "\r\n" } else { "\n" };
     let mut new_lines = lines.clone();
-    new_lines[line_idx] = &patch.patched_content;
+    new_lines[line_idx] = patch.patched_content.trim_end();
 
-    let new_content = new_lines.join("\n");
+    let new_content = new_lines.join(eol);
     fs::write(file_path, new_content)
         .map_err(|e| format!("Failed to write file: {}", e))?;
 

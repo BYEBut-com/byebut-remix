@@ -500,7 +500,7 @@ mod tests {
             .store("arbitrary/../key", &data, &compression, &storage, true)
             .unwrap();
         assert_eq!(
-            dag.resolve("arbitrary/../key").unwrap().unwrap(),
+            dag.resolve("arbitrary/../key").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
             blake3::Hash::from_bytes(stats.root).to_hex().to_string()
         );
         let root_id = blake3::Hash::from_bytes(stats.root).to_hex();
@@ -528,8 +528,8 @@ mod tests {
             .unwrap();
         assert_eq!(first.root, second.root);
         assert_eq!(second.deduplicated_bytes, CHUNK_SIZE as u64);
-        assert!(dag.remove_key("first").unwrap());
-        assert!(dag.resolve("second").unwrap().is_some());
+        assert!(dag.remove_key("first").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
+        assert!(dag.resolve("second").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").is_some());
     }
 
     #[test]

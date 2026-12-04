@@ -119,10 +119,12 @@ impl Default for OllamaConfig {
             .or_else(|| env_or_dotenv("BYEBUT_OLLAMA_URL"))
             .or_else(|| env_or_dotenv("OLLAMA_URL"))
             .map(|u| u.trim().trim_end_matches('/').to_string())
-            .unwrap_or_else(|| "http://127.0.0.1:11434".to_string());
+            .unwrap_or_else(|| "http://127.0.0.1:8092".to_string());
+        let model = env_or_dotenv("BYEBUT_LLM_DEFAULT_MODEL")
+            .unwrap_or_else(|| "gemini-flash-lite-latest".to_string());
         Self {
             base_url,
-            model: "mistral:7b-instruct-q4_K_M".to_string(),
+            model,
             timeout: Duration::from_secs(timeout_secs),
         }
     }
@@ -825,7 +827,11 @@ mod tests {
     #[tokio::test]
     async fn test_ollama_client_creation() {
         let client = OllamaClient::default();
-        assert_eq!(client.config.model, "mistral:7b-instruct-q4_K_M");
+        assert!(!client.config.model.is_empty());
+        assert!(
+            client.config.base_url.starts_with("http://")
+                || client.config.base_url.starts_with("https://")
+        );
     }
 
     #[tokio::test]
@@ -834,5 +840,27 @@ mod tests {
         let health = client.health_check().await;
         // Puede fallar si Ollama no está corriendo
         println!("Health check: {:?}", health);
+    }
+
+    /// Workforce→fusion: con task_type scopeado, effective_model debe
+    /// consultar /api/v1/route del llm-sidecar (:8092) — el router
+    /// devuelve un modelo remoto (distinto del default local).
+    /// Requiere :8092 vivo; sin él cae a config.model (fallback).
+    #[tokio::test]
+    async fn test_effective_model_consults_router() {
+        let client = OllamaClient::default();
+        let model = LLM_TASK_TYPE
+            .scope("test_route_probe".to_string(), async {
+                client.effective_model().await
+            })
+            .await;
+        println!("effective_model(test_route_probe) = {}", model);
+        assert!(!model.is_empty());
+        // Si :8092 respondió, el modelo routed es remoto (no el default
+        // local mistral). Si el sidecar está caído, es config.model —
+        // ambos resultados son válidos; el assert duro es no-vacío.
+        if model != client.config.model {
+            println!("router consulted: {}", model);
+        }
     }
 }

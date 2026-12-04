@@ -4,6 +4,9 @@
 
 pub mod blind_relay;
 pub mod co2;
+pub mod crypto;
+pub mod intelligence;
+pub mod sentry;
 pub mod swarm_gate; // SWARM_HARNESS gate API (2026-11-18 WIRE_IT)
 pub mod esg_drp;
 pub mod imperial_intelligence;

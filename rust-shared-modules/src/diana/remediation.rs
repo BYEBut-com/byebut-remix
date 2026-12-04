@@ -177,6 +177,49 @@ fn find_subslice(haystack: &[u8], needle: &[u8]) -> Option<usize> {
 
 /// Byte positions of `needle` occurrences that are in real code
 /// (outside string literals and comments).
+/// Extrae el receiver de un `.unwrap()` en `pos` para generar un mensaje
+/// `.expect()` útil: retrocede hasta un delimitador de statement
+/// (`= ( , ; { }` o inicio de línea) y toma la expresión resultante,
+/// truncada y sanitizada. Fallback: "value".
+fn unwrap_receiver(line: &str, pos: usize) -> String {
+    // Walk-back desde el '.' de `.unwrap()`: el receiver es el sufijo
+    // expresión balanceada. Se detiene en `= ; { } ,` o newline a
+    // profundidad de paréntesis 0, y en `(`/`[` que quedarían
+    // desbalanceados (esa apertura pertenece al statement exterior,
+    // p.ej. `assert!(` o `let x = (`).
+    let before = &line[..pos.min(line.len())];
+    let bytes = before.as_bytes();
+    let mut depth = 0i32;
+    let mut start = bytes.len();
+    for (i, &b) in bytes.iter().enumerate().rev() {
+        match b {
+            b')' | b']' => depth += 1,
+            b'(' | b'[' => {
+                if depth == 0 {
+                    break;
+                }
+                depth -= 1;
+            }
+            b'=' | b';' | b'{' | b'}' | b',' | b'\n' if depth == 0 => break,
+            _ => {}
+        }
+        start = i;
+    }
+    let mut receiver = before[start..].trim();
+    // Quitar prefijos de operador que no describen el valor
+    // (`!foo.unwrap()` → `foo`).
+    receiver = receiver.trim_start_matches(['!', '&']);
+    if receiver.is_empty() {
+        receiver = "value";
+    }
+    let mut out = receiver.chars().take(60).collect::<String>();
+    while !out.is_char_boundary(out.len()) {
+        out.pop();
+    }
+    out = out.trim_end().to_string();
+    out.replace('"', "'").replace('\\', "\\\\")
+}
+
 fn code_positions(line: &str, needle: &str) -> Vec<usize> {
     let mask = literal_mask(line);
     line.match_indices(needle)
@@ -206,17 +249,20 @@ impl RemediationEngine {
                     Vec::new()
                 };
                 if !positions.is_empty() {
-                    let sanitized = item.message.replace('"', "'");
-                    let replacement = format!(".expect(\"Inherent invariant: {}\")", sanitized);
+                    // Mensaje derivado del receiver real (`foo.bar()` →
+                    // `.expect("foo.bar() must succeed")`) — mucho más útil
+                    // que el genérico "invariant" para quien lea el panic.
                     let mut new_line = line.clone();
                     for &pos in positions.iter().rev() {
+                        let receiver = unwrap_receiver(line, pos);
+                        let replacement = format!(".expect(\"{} must succeed\")", receiver);
                         new_line
                             .replace_range(pos..pos + ".unwrap()".len(), &replacement);
                     }
                     (
                         RemediationStrategy::AutomatedPatch,
                         new_line,
-                        "Replace naked unwrap() with descriptive invariant assertion expect()"
+                        "Replace naked unwrap() with receiver-specific expect() assertion"
                             .to_string(),
                         true,
                     )
