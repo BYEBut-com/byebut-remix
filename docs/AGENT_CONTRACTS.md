@@ -19,6 +19,26 @@ estático que declara, en una sola tabla legible:
 | `fallback`    | Qué usar si el agente/servicio no está disponible (`null` = no hay).                                                                   |
 | `references`  | Docs/skills del repo que detallan el comportamiento.                                                                                   |
 
+## Coordinación de escrituras del swarm (Nervio)
+
+Todos los agentes mutantes del swarm pasan por `nervio_hook::maybe_intent`
+antes de ejecutarse. Los contratos `workspace_write` deben declarar los
+paths reales que van a modificar; PatchAgent usa `file_path` o
+`proposal.files`, y CodeGenerationAgent usa `allowed_files[].path`.
+La médula reserva cada intent admitido como commitment y rechaza intents
+solapados hasta que el agente emita su evento de fin (`agent:execute` o
+`implement`). Si el sidecar de Nervio no responde, la escritura se bloquea.
+
+El gate está activo por defecto. `BYEBUT_NERVIO_GATE=off` lo convierte
+explícitamente en advisory; no usar ese modo para ejecución coordinada del
+swarm. Cuando el agente transfiere control entre pasos de una chain o un
+dúo, emite `custom:agent:handoff` con agente origen/destino antes de
+ejecutar el paso siguiente. Para paths que no permitan inferir la célula
+por su prefijo, declarar `parameters.nervio_cell`.
+Si un proceso termina abruptamente, revisar sus reservas con
+`node scripts/nervio/activate-nervio-writes.mjs` y liberar el commitment
+solo después de confirmar que el writer ya no puede modificar esos paths.
+
 ## Por qué existe (patrón adaptado)
 
 Se adaptó el patrón de "skills" (núcleo corto + referencias específicas +
@@ -30,6 +50,8 @@ límites operativos) a los agentes Rust del swarm. La fricción que resuelve:
   matchear o si el agente depende de un servicio externo caído.
 - **Deriva doc↔código**: el contrato vive junto al registry; el test de
   cobertura obliga a actualizarlo cuando se agrega un agente.
+- **Writes concurrentes**: intents admitidos mantienen un commitment
+  temporal que la médula usa para serializar paths compartidos.
 
 ## Superficie HTTP (:8084)
 

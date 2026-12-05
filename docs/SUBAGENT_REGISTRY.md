@@ -2,13 +2,22 @@
 
 > ⚠️ **NOTA DE ARQUITECTURA (2026-11-28)**: este documento puede referenciar Ollama / `byebut-mistral` / `:11434` / llama.cpp local, infraestructura **retirada**. El LLM vigente es `rust-llm-sidecar` en `:8092` con providers remotos gratuitos (Groq `openai/gpt-oss-120b`, Gemini `gemini-3.6-flash`/`flash-lite`, embeddings `gemini-embedding-001`), cache semántico y envs canónicos `BYEBUT_LLM_*`/`BYEBUT_EMBED_URL`. Ver `docs/LLM_ROUTING.md`.
 
-> Registro verificado contra disco. Última actualización: 2026-11-20.
+> Contratos verificados contra disco: 53 agentes ejecutables al 2026-12-04.
+> Los perfiles de agente de este documento son selectivos, no el inventario
+> exhaustivo; el catálogo canónico está en `rust-autonomous-sidecar/src/agent_contracts.rs`
+> y en `GET /api/v1/subagents/contracts`.
 > Orquestador: `rust-autonomous-sidecar` (`SubagentOrchestrator`, :8084).
 > Routing: `AgentRegistry` en `subagents/mod.rs` + `resolve_agent_with_prediction`.
 > **Contratos por agente**: `src/agent_contracts.rs` →
 > `GET /api/v1/subagents/contracts` (propósito, inputs/outputs, límites,
 > write_scope, fallback). Doc: `docs/AGENT_CONTRACTS.md`. Cobertura
 > forzada por `cargo test --lib agent_contracts`.
+> **Smoke probes**: `npm run audit:smoke-probes` y
+> `npm run test:smoke-probes` validan el contrato antes del merge. El reporte
+> distingue sondas que ejecutan tareas seguras de sondas de registro para
+> agentes con writes, runners costosos o efectos externos no aptos para un
+> scheduler automático. Las sondas de registro verifican presencia y contrato,
+> no ejecutan el handler; 53/53 es cobertura, no 53 ejecuciones de tareas.
 >
 > **Duo Engine**: capa proposer↔verifier sobre este registry — dos
 > agentes se proponen y verifican mutuamente por rondas acotadas
@@ -16,6 +25,17 @@
 > es un modo de `execute()`. Pares en `agent_contracts.rs::DUO_PAIRS`,
 > doc completa en `docs/DUO_ENGINE.md`, endpoints
 > `/api/v1/subagents/duo{,/pairs,/trace/:id}`.
+
+### Duo de verificación para codegen
+
+El par canónico `codegen-verify` también se activa mediante
+`task_type: "duo_code_verification"` (`DUO_PAIRS` en
+`rust-autonomous-sidecar/src/agent_contracts.rs`). En el flujo de
+[`codegen-with-duo.mjs`](../scripts/strategy/codegen-with-duo.mjs),
+`CodeGenerationAgent` propone el cambio y `DiffReviewAgent`,
+`UnitTestAgent` y `CompilerFixAgent` verifican el resultado sin mutar el
+workspace. El éxito esperado es `converged: true` y
+`final_verdict: "approve"`; si no hay aprobación, el runner falla explícitamente.
 
 ## Subagent: BrowserAgent (2026-12-04 — registry completo: **53 agentes**)
 

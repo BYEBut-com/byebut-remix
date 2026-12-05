@@ -58,15 +58,15 @@ proposer decide cómo corregir en la ronda siguiente.
 
 ## Pares canónicos (`DUO_PAIRS`)
 
-| Par              | Proposer             | Verifiers                                        | Rondas | Notas                                                        |
-| ---------------- | -------------------- | ------------------------------------------------ | ------ | ------------------------------------------------------------ |
-| `analysis-duo`   | CodeAnalysisAgent    | DebtTrackerAgent, RepoInspectorAgent             | 2      | El más barato: métricas estáticas vs evidencia grep real     |
-| `codegen-verify` | CodeGenerationAgent  | DiffReviewAgent, UnitTestAgent, CompilerFixAgent | 3      | Codegen auditado por review LLM + tests reales + cargo check |
-| `docs-duo`       | WorkspaceWriterAgent | DocumentationAgent                               | 2      | Docs verificadas contra APIs/crates reales (:8087)           |
-| `facts-duo`      | PredictionsAgent     | DocumentationAgent, WebSearchAgent               | 2      | Afirmaciones del panel RAG verificadas contra docs + web     |
-| `patch-verify`   | PatchAgent           | CompilerFixAgent, UnitTestAgent                  | 3      | search/replace quirúrgico verificado por cargo check + tests |
-| `plan-verify`    | PlanningAgent        | RepoInspectorAgent, ChronosAgent                 | 2      | Plan contrastado con código real y factibilidad de build     |
-| `security-duo`   | SecurityAgent        | SecurityTestAgent, WiringAuditAgent              | 2      | Findings sin evidencia de código no pasan                    |
+| Par              | Proposer             | Verifiers                                        | Rondas | Notas                                                                                                           |
+| ---------------- | -------------------- | ------------------------------------------------ | ------ | --------------------------------------------------------------------------------------------------------------- |
+| `analysis-duo`   | CodeAnalysisAgent    | DebtTrackerAgent, RepoInspectorAgent             | 2      | El más barato: métricas estáticas vs evidencia grep real                                                        |
+| `codegen-verify` | CodeGenerationAgent  | DiffReviewAgent, UnitTestAgent, CompilerFixAgent | 3      | `duo_code_verification`: revisión de imports/estructura/casos límite + tests reales + compilación cuando aplica |
+| `docs-duo`       | WorkspaceWriterAgent | DocumentationAgent                               | 2      | Docs verificadas contra APIs/crates reales (:8087)                                                              |
+| `facts-duo`      | PredictionsAgent     | DocumentationAgent, WebSearchAgent               | 2      | Afirmaciones del panel RAG verificadas contra docs + web                                                        |
+| `patch-verify`   | PatchAgent           | CompilerFixAgent, UnitTestAgent                  | 3      | search/replace quirúrgico verificado por cargo check + tests                                                    |
+| `plan-verify`    | PlanningAgent        | RepoInspectorAgent, ChronosAgent                 | 2      | Plan contrastado con código real y factibilidad de build                                                        |
+| `security-duo`   | SecurityAgent        | SecurityTestAgent, WiringAuditAgent              | 2      | Findings sin evidencia de código no pasan                                                                       |
 
 Agregar un par ⇒ proposer y verifiers **deben** existir en `CONTRACTS` y los verifiers deben tener write_scope no-mutante — forzado por tests.
 
@@ -145,6 +145,26 @@ curl :8084/api/v1/subagents/duo/pairs
 
 # Traza de una corrida
 curl :8084/api/v1/subagents/duo/trace/<task_id>
+```
+
+### Verificación de código generado
+
+`scripts/strategy/codegen-with-duo.mjs` envía el código a `CodeGenerationAgent`
+con `task_type: "duo_code_verification"` y capability
+`local_code_generation`. El task type resuelve el par `codegen-verify`:
+`DiffReviewAgent` cuestiona imports, estructura, tipos y edge cases sobre los
+archivos permitidos; `UnitTestAgent` ejecuta las pruebas disponibles y
+`CompilerFixAgent` comprueba compilación cuando el archivo pertenece a un
+crate Rust.
+
+Resultado esperado: `converged: true` y `final_verdict: "approve"`, con las
+revisiones por ronda en `rounds[].verifiers`. Si hay objeciones, CodeGeneration
+recibe el feedback y vuelve a proponer hasta 3 rondas. Si no converge o algún
+verificador falla, el runner termina con código distinto de cero; no presenta una
+propuesta no aprobada como éxito. Ejemplo:
+
+```powershell
+node scripts/strategy/codegen-with-duo.mjs --instruction-file specs\change.txt --allowed src\new-module.js --mode Create
 ```
 
 ## Missions

@@ -42,6 +42,9 @@ prompt NL
 - `STUDIO_LLM_MODEL` (default `qwen2.5:1.5b-instruct` — CPU-friendly)
 - `STUDIO_REPAIR_MODEL` (default `qwen2.5-coder:7b`)
 - `STUDIO_LLM_TIMEOUT_MS` (default 180000), `STUDIO_REPAIR_TIMEOUT_MS` (300000)
+- `STUDIO_NO_LLM` (`on` → interpretation 100% heurística, sin llamar a Ollama; también `no_llm:true` por request en `/interpret` y `/generate`)
+- `STUDIO_REPAIR_MODE` (`auto` default = LLM→deterministic fallback | `llm` | `deterministic` | `off`). `deterministic` usa `server/services/deterministicRepair.ts`: fixes mecánicos por código de error tsc/eslint (imports conocidos, unused→`_x`, implicit any→`: any`) — sin LLM.
+- `STUDIO_VERIFY_NPM_INSTALL` (`on` → `npm install` en el temp dir de verificación antes de typecheck/lint/tests; off por default porque es lento ~1-2 min)
 - `BATTERY_URL` (default `http://localhost:8087`)
 
 ## UI
