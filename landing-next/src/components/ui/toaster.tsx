@@ -52,7 +52,7 @@ export function Toaster() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed bottom-4 right-4 z-[10000] flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
+      className="pointer-events-none fixed bottom-4 right-4 layer-toast flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
     >
       {toasts.map((t) => (
         <ToastCard key={t.id} toast={t} />

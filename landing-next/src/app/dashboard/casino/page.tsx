@@ -38,6 +38,12 @@ interface CasinoMetrics {
     cost_forecast: number;
     optimization_opportunities: number;
   };
+  games: {
+    active_games: number;
+    total_spins: number;
+    total_wagered: number;
+    rtp: number;
+  };
   // El sidecar declara qué secciones tienen datos reales vs placeholders.
   provenance?: {
     db_backed_sections?: string[];
@@ -48,6 +54,7 @@ interface CasinoMetrics {
 type DataSource = 'rust-sidecar' | 'express' | 'local';
 
 const RUST_SIDECAR_BASE = (process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || '').replace(/\/+$/, '');
+const GAME_DEV_SIDECAR_BASE = (process.env.NEXT_PUBLIC_GAME_DEV_SIDECAR_URL || '').replace(/\/+$/, '');
 const REFRESH_MS = 30_000;
 
 // El sidecar bindea casino_id como $1::uuid contra devices_unified.organization_id.
@@ -182,11 +189,29 @@ export default function CasinoDashboard() {
       setSrc('local');
       return;
     }
+    
+    // Fetch catálogo de juegos del game-dev sidecar
+    let gamesData = { active_games: 0, total_spins: 0, total_wagered: 0, rtp: 0 };
+    try {
+      const catalogUrl = `${GAME_DEV_SIDECAR_BASE}/api/v1/game-dev/casino/catalog`;
+      const catalogRes = await fetch(catalogUrl, { signal: AbortSignal.timeout(3000) });
+      if (catalogRes.ok) {
+        const catalog = await catalogRes.json();
+        gamesData = {
+          active_games: catalog.games?.length || 0,
+          total_spins: catalog.total_spins || 0,
+          total_wagered: catalog.total_wagered || 0,
+          rtp: catalog.rtp || 0,
+        };
+      }
+    } catch {}
+
     if (rustUrl) {
       try {
         const r = await fetch(rustUrl, { signal: AbortSignal.timeout(3000) });
         if (r.ok) {
-          setData(await r.json());
+          const sidecarData = await r.json();
+          setData({ ...sidecarData, games: gamesData });
           setSrc('rust-sidecar');
           setUpdated(new Date());
           return;
@@ -196,16 +221,17 @@ export default function CasinoDashboard() {
     try {
       const r = await fetch(expressUrl, { signal: AbortSignal.timeout(3000) });
       if (r.ok) {
-        setData(await r.json());
+        const expressData = await r.json();
+        setData({ ...expressData, games: gamesData });
         setSrc('express');
         setUpdated(new Date());
         return;
       }
     } catch {}
-    setData(null);
+    setData({ games: gamesData });
     setSrc('local');
     setErr('No se pudieron obtener los datos del casino — el servicio no está disponible');
-  }, [casinoId, rustUrl, expressUrl]);
+  }, [casinoId, rustUrl, expressUrl, GAME_DEV_SIDECAR_BASE]);
 
   useEffect(() => {
     // Esperar a que resuelvan org/account antes de fetchear o mostrar vacío.

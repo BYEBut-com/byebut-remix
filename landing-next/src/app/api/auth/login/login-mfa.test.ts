@@ -82,6 +82,22 @@ describe('POST /api/auth/login — MFA gate', () => {
     expect(res.cookies.get('byebut_session')?.value).toBe('supabase-access-token');
   });
 
+  it('preserva espacios iniciales y finales de la contraseña', async () => {
+    const request = new Request('http://localhost/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'mfa@example.com', password: '  password123  ' }),
+    });
+
+    const { POST } = await import('./route');
+    await POST(request);
+
+    expect(signInMock).toHaveBeenCalledWith({
+      email: 'mfa@example.com',
+      password: '  password123  ',
+    });
+  });
+
   it('con TOTP habilitado → mfa_required + mfa_token, SIN sesión ni cookie', async () => {
     getMfaStatusMock.mockResolvedValue({ totpEnabled: true, smsEnabled: false });
 

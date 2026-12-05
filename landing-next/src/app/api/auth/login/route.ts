@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     const client = createClient(supabaseUrl, supabaseAnonKey);
     const { data, error } = await client.auth.signInWithPassword({
       email: cleanEmail,
-      password: password.trim(),
+      password,
     });
 
     if (error) {

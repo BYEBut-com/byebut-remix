@@ -244,7 +244,7 @@ export function UnfoldingHeader() {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-50 bg-[#09090b]/90 border-b border-zinc-800/80">
+      <header className="fixed top-0 left-0 right-0 layer-site-header bg-[#09090b]/90 border-b border-zinc-800/80">
         <nav ref={navRef} className="max-w-7xl mx-auto px-4 sm:px-6">
           {/* Grid 1fr/auto/1fr → el nav queda centrado de verdad,
               sin depender del ancho de logo y CTAs. */}
@@ -310,7 +310,7 @@ export function UnfoldingHeader() {
                         id={`nav-menu-${item.id}`}
                         role="region"
                         aria-label={`Menú ${item.label}`}
-                        className={`absolute top-full z-[60] mt-2 w-[min(440px,calc(100vw-2rem))] bg-zinc-900 border border-zinc-800 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.6)] p-3 ${align}`}
+                        className={`absolute top-full layer-site-dropdown mt-2 w-[min(440px,calc(100vw-2rem))] bg-zinc-900 border border-zinc-800 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.6)] p-3 ${align}`}
                       >
                         <MegaMenu items={item.submenu} onNavigate={() => setActiveMenu(null)} />
                       </div>

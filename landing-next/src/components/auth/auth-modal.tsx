@@ -222,7 +222,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
   ];
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/70 animate-in fade-in duration-200">
+    <div className="fixed inset-0 layer-auth-modal flex items-center justify-center p-4 bg-black/70 animate-in fade-in duration-200">
       <div className="relative max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-900 p-6 text-zinc-100 animate-in zoom-in-95 duration-200 sm:p-8">
         {/* Glow corner */}
         <div className="absolute -top-20 -right-20 w-48 h-48 bg-emerald-500/20 rounded-full blur-2xl pointer-events-none" />

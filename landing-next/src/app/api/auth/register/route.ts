@@ -99,7 +99,7 @@ export async function POST(request: Request) {
 
       const { data: adminData, error: adminError } = await supabaseAdmin.auth.admin.createUser({
         email: cleanEmail,
-        password: password.trim(),
+        password,
         email_confirm: true,
         user_metadata: {
           displayName: name,
@@ -134,7 +134,7 @@ export async function POST(request: Request) {
         const client = createClient(supabaseUrl, supabaseAnonKey);
         const { data: sessionData } = await client.auth.signInWithPassword({
           email: cleanEmail,
-          password: password.trim(),
+          password,
         });
 
         const registerResponse = NextResponse.json(
@@ -191,7 +191,7 @@ export async function POST(request: Request) {
       const client = createClient(supabaseUrl, supabaseAnonKey);
       const { data, error } = await client.auth.signUp({
         email: cleanEmail,
-        password: password.trim(),
+        password,
         options: {
           data: {
             displayName: name,

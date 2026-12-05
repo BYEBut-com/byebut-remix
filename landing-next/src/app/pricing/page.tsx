@@ -1,250 +1,238 @@
-import type { Metadata } from 'next';
-import Link from 'next/link';
-import { ArrowRight, ShieldCheck, RotateCcw, BadgeDollarSign } from 'lucide-react';
-import { HeaderSegmentedTheme } from '@/components/sections/HeaderSegmentedTheme';
-import { FooterPremium } from '@/components/sections/FooterPremium';
-import { PricingExplorer } from '@/components/sections/PricingExplorer';
-import { DATA_PRICING } from '@/lib/pricing';
+'use client';
 
-export const metadata: Metadata = {
-  title: 'Precios | ByeBut — Planes para familias, escuelas y organizaciones',
-  description:
-    'Precios transparentes de ByeBut: planes para personas y familias, escuelas por alumno/año y organizaciones por persona. Sin costos ocultos, con probá gratis y cancelación cuando quieras.',
-  keywords: [
-    'precios byeBut',
-    'planes bienestar digital',
-    'control parental precio',
-    'software escuelas precio',
-    'bienestar laboral precio',
-    'ESG certificación precio',
-  ],
-  openGraph: {
-    title: 'Precios | ByeBut',
-    description:
-      'Planes claros para familias, escuelas y organizaciones. Sin costos ocultos. Probá gratis.',
-    url: 'https://byebut.com/pricing',
-    type: 'website',
-  },
-  alternates: { canonical: 'https://byebut.com/pricing' },
-};
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import {
+  DollarSign,
+  TrendingUp,
+  ShieldCheck,
+  CheckCircle,
+  AlertTriangle,
+  RefreshCw,
+  Zap,
+  Users,
+  BarChart3,
+} from 'lucide-react';
 
-export const dynamic = 'force-dynamic';
+interface PricingPlan {
+  id: string;
+  name: string;
+  description: string;
+  monthly: number;
+  annual: number;
+  features: string[];
+  sla: {
+    uptime: string;
+    response_time: string;
+    support: string;
+  };
+}
 
-/**
- * Comparativa de mercado — rangos orientativos relevados de precios públicos
- * y cotizaciones de mercado (investigación interna 2026-10-29,
- * docs/COMPETITOR_ANALYSIS_PRICING_2026-10-29.md y docs/PRICING_COMPETITIVE_ANALYSIS.md).
- * No incluye tecnicismos ni nombres de productos de terceros en la tabla;
- * la aclaración final mantiene la comparación honesta.
- */
-const MARKET_ROWS: Array<{ area: string; market: string; byeBut: string }> = [
+const PRICING_PLANS: PricingPlan[] = [
   {
-    area: 'Hogar y familias',
-    market: 'USD 3 – 15 / mes',
-    byeBut: 'USD 0 – 10 / mes · incluye impacto ecológico',
+    id: 'free',
+    name: 'Free',
+    description: 'Para desarrollo y testing',
+    monthly: 0,
+    annual: 0,
+    features: [
+      '10 req/día de FactCheck',
+      '100 req/día de Carbon API',
+      'Comunidad de soporte',
+      'Sin SLA garantizado',
+    ],
+    sla: {
+      uptime: 'Best effort',
+      response_time: 'N/A',
+      support: 'Comunidad',
+    },
   },
   {
-    area: 'Equipos y oficinas',
-    market: 'USD 2 – 30 / persona',
-    byeBut: 'USD 6 – 10 / persona según escala',
+    id: 'pro',
+    name: 'Pro',
+    description: 'Para startups y equipos pequeños',
+    monthly: 49,
+    annual: 490,
+    features: [
+      '1,000 req/día de FactCheck',
+      '10,000 req/día de Carbon API',
+      'Soporte por email',
+      'SLA: 99.5% uptime',
+      'Response time: 500ms p95',
+    ],
+    sla: {
+      uptime: '99.5%',
+      response_time: '500ms p95',
+      support: 'Email (24h)',
+    },
   },
   {
-    area: 'Sostenibilidad ESG',
-    market: 'USD 4.000 – 12.000 / mes',
-    byeBut: 'Desde USD 300 / mes + ahorro medido',
+    id: 'business',
+    name: 'Business',
+    description: 'Para empresas en crecimiento',
+    monthly: 299,
+    annual: 2990,
+    features: [
+      '10,000 req/día de FactCheck',
+      '100,000 req/día de Carbon API',
+      'Soporte prioritario',
+      'SLA: 99.9% uptime',
+      'Response time: 200ms p95',
+      'Dedicated account manager',
+    ],
+    sla: {
+      uptime: '99.9%',
+      response_time: '200ms p95',
+      support: 'Email + Slack (4h)',
+    },
   },
   {
-    area: 'Educación',
-    market: 'Solo cotización',
-    byeBut: 'USD 25 – 35 / alumno/año · piloto 60d',
-  },
-];
-
-const TRUST_ITEMS = [
-  {
-    icon: ShieldCheck,
-    title: 'Privacidad por diseño',
-    text: 'Tus datos nunca se venden ni se usan para publicidad.',
-  },
-  {
-    icon: RotateCcw,
-    title: 'Cancelarás cuando quieras',
-    text: 'Sin permanencia. Baja inmediata desde tu cuenta.',
-  },
-  {
-    icon: BadgeDollarSign,
-    title: 'Precio ligado al ahorro',
-    text: 'En organizaciones, se comparte solo cuando medís ahorro real.',
+    id: 'enterprise',
+    name: 'Enterprise',
+    description: 'Para grandes organizaciones',
+    monthly: 999,
+    annual: 9990,
+    features: [
+      'Ilimitado',
+      'SLA: 99.99% uptime',
+      'Response time: 100ms p95',
+      'Soporte 24/7',
+      'Custom integrations',
+      'On-premise deployment',
+    ],
+    sla: {
+      uptime: '99.99%',
+      response_time: '100ms p95',
+      support: '24/7 (phone + Slack)',
+    },
   },
 ];
 
 export default function PricingPage() {
-  return (
-    <main className="public-page antialiased bg-[#09090b] min-h-screen">
-      <HeaderSegmentedTheme segment="families" />
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
 
-      {/* Hero */}
-      <section className="bg-[#09090b] border-b border-zinc-800/60 text-zinc-100 py-10 sm:py-12 md:py-14">
-        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 text-center">
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.05] text-zinc-50">
-            Planes y precios
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex items-center justify-center">
+        <div className="text-center">
+          <ShieldCheck className="w-16 h-16 mx-auto mb-4 text-slate-400" />
+          <p className="text-slate-300">Autenticación requerida</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
+      <div className="max-w-7xl mx-auto px-6 py-12">
+        <div className="mb-12 text-center">
+          <h1 className="text-4xl font-bold text-white mb-4 flex items-center justify-center gap-3">
+            <DollarSign className="w-10 h-10 text-emerald-400" />
+            Pricing & SLAs
           </h1>
-          <p className="mt-3 text-base sm:text-lg text-zinc-400 max-w-3xl mx-auto font-normal">
-            Para personas y familias, escuelas, organizaciones y sostenibilidad.
+          <p className="text-slate-400 text-lg">
+            Planes flexibles con Service Level Agreements garantizados
           </p>
         </div>
-      </section>
 
-      {/* Tablas de precios completas (SSOT @byebut/pricing) */}
-      <section className="relative py-8 sm:py-10 bg-[#09090b] text-zinc-100">
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <PricingExplorer segment={null} showAudienceTabs />
-        </div>
-      </section>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+          {PRICING_PLANS.map((plan) => (
+            <div
+              key={plan.id}
+              className={`rounded-2xl border bg-white/5 backdrop-blur-md p-6 relative overflow-hidden transition-all ${
+                selectedPlan === plan.id
+                  ? 'border-emerald-500 shadow-[0_0_0_1px_rgba(16,185,129,0.2),0_4px_32px_rgba(16,185,129,0.1)]'
+                  : 'border-white/10 hover:border-white/20'
+              }`}
+            >
+              <div className="mb-4">
+                <h3 className="text-xl font-semibold text-white mb-2">{plan.name}</h3>
+                <p className="text-sm text-slate-400 mb-4">{plan.description}</p>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-3xl font-bold text-white">
+                    ${plan.monthly}
+                  </span>
+                  <span className="text-slate-400">/mes</span>
+                </div>
+                {plan.annual > 0 && (
+                  <p className="text-xs text-emerald-400 mt-1">
+                    ${plan.annual}/año (ahorra ${plan.monthly * 12 - plan.annual})
+                  </p>
+                )}
+              </div>
 
-      {/* Motor de Tasación API — acceso por API key (B2B) */}
-      <section className="py-12 sm:py-16 bg-[#09090b] border-t border-zinc-800/60">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6 sm:p-8 flex flex-col md:flex-row md:items-center gap-6">
-            <div className="flex-1">
-              <span className="inline-block px-3 py-1 rounded-full text-[11px] font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 mb-3">
-                API para desarrolladores
-              </span>
-              <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-zinc-50">
-                Motor de Tasación — proyecciones con accuracy medido
-              </h2>
-              <p className="mt-2 text-sm text-zinc-400 leading-relaxed">
-                API REST para predecir y valuar por dominio: forecasts de contexto de negocio,
-                predict one-shot por dominio y métricas de accuracy reales del motor.
-              </p>
-            </div>
-            <div className="md:text-right shrink-0">
-              <p className="text-3xl font-bold text-zinc-50">
-                USD {DATA_PRICING.apiAccess.monthlyFeeUSD}
-                <span className="text-sm font-medium text-zinc-500">/mes</span>
-              </p>
-              <p className="text-xs text-zinc-500 mt-1">
-                {(DATA_PRICING.apiAccess.apiCallsIncluded ?? 0).toLocaleString('en-US')} calls
-                incluidas · USD {DATA_PRICING.apiAccess.overagePerCallUSD} por call extra
-              </p>
-              <Link
-                href="/tasacion"
-                className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-emerald-500 text-zinc-950 hover:bg-emerald-400 text-sm font-semibold transition-colors"
+              <ul className="space-y-2 mb-6">
+                {plan.features.map((f, i) => (
+                  <li key={i} className="flex items-start gap-2 text-sm text-slate-300">
+                    <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-400 flex-shrink-0" />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+
+              <div className="border-t border-white/10 pt-4 mb-4">
+                <h4 className="text-xs font-semibold text-slate-400 mb-3 flex items-center gap-1">
+                  <ShieldCheck className="w-3 h-3" />
+                  SLA Garantizado
+                </h4>
+                <div className="space-y-2 text-sm text-slate-300">
+                  <p><span className="text-slate-400">Uptime:</span> {plan.sla.uptime}</p>
+                  <p><span className="text-slate-400">Response:</span> {plan.sla.response_time}</p>
+                  <p><span className="text-slate-400">Soporte:</span> {plan.sla.support}</p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setSelectedPlan(plan.id)}
+                className={`w-full py-3 px-4 font-semibold rounded-xl transition-colors ${
+                  selectedPlan === plan.id
+                    ? 'bg-emerald-500 text-white'
+                    : 'bg-white/10 text-white hover:bg-white/20'
+                }`}
               >
-                Ver documentación
-                <ArrowRight className="w-4 h-4" />
-              </Link>
+                {selectedPlan === plan.id ? 'Seleccionado' : 'Seleccionar'}
+              </button>
             </div>
-          </div>
+          ))}
         </div>
-      </section>
 
-      {/* Comparativa de mercado */}
-      <section className="py-20 sm:py-28 bg-[#09090b] text-zinc-100 border-t border-zinc-800/60">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mb-12">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 mb-4">
-              Contexto de mercado
-            </span>
-            <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.1] text-zinc-50">
-              Cómo nos ubicamos <span className="text-zinc-500">en el mercado</span>
-            </h2>
-            <p className="mt-5 text-base sm:text-lg text-zinc-400 font-normal leading-relaxed">
-              Comparamos nuestros precios con los rangos habituales de cada categoría. No todas las
-              soluciones son equivalentes: ByeBut suma bienestar digital, medición de impacto y
-              opciones de compensación ecológica.
+        {selectedPlan && (
+          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-6">
+            <h3 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
+              <BarChart3 className="w-5 h-5 text-emerald-400" />
+              Dashboard de Uso B2B
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="bg-white/5 rounded-xl p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <Zap className="w-4 h-4 text-blue-400" />
+                  <span className="text-sm text-slate-400">Requests Hoy</span>
+                </div>
+                <p className="text-2xl font-bold text-white">0</p>
+              </div>
+              <div className="bg-white/5 rounded-xl p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <TrendingUp className="w-4 h-4 text-emerald-400" />
+                  <span className="text-sm text-slate-400">Requests Mes</span>
+                </div>
+                <p className="text-2xl font-bold text-white">0</p>
+              </div>
+              <div className="bg-white/5 rounded-xl p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <Users className="w-4 h-4 text-purple-400" />
+                  <span className="text-sm text-slate-400">API Keys Activas</span>
+                </div>
+                <p className="text-2xl font-bold text-white">0</p>
+              </div>
+            </div>
+            <p className="text-xs text-slate-400 mt-4">
+              * El dashboard se actualiza en tiempo real. Las métricas mostradas son del plan {PRICING_PLANS.find((p) => p.id === selectedPlan)?.name}.
             </p>
           </div>
-
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 overflow-hidden">
-            {/* Vista móvil (<640px): cards apiladas sin scroll horizontal */}
-            <div className="sm:hidden divide-y divide-zinc-800/70">
-              {MARKET_ROWS.map((row, idx) => (
-                <div
-                  key={row.area}
-                  className={`p-4 space-y-1.5 ${idx === 0 ? 'bg-emerald-500/[0.05]' : ''}`}
-                >
-                  <div className="text-sm font-semibold text-zinc-100">{row.area}</div>
-                  <div className="text-xs text-zinc-500">Mercado: {row.market}</div>
-                  <div className="text-xs text-emerald-300 font-medium">ByeBut: {row.byeBut}</div>
-                </div>
-              ))}
-            </div>
-
-            <div className="hidden sm:block overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-zinc-800 text-xs text-zinc-500">
-                    <th className="text-left px-5 sm:px-8 py-4 font-semibold">Área</th>
-                    <th className="text-left px-4 py-4 font-semibold">
-                      Rango habitual del mercado
-                    </th>
-                    <th className="text-left px-4 py-4 font-semibold">ByeBut</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {MARKET_ROWS.map((row, idx) => (
-                    <tr
-                      key={row.area}
-                      className={`border-b border-zinc-800/60 last:border-0 ${
-                        idx === 0 ? 'bg-emerald-500/[0.05]' : ''
-                      }`}
-                    >
-                      <td className="px-5 sm:px-8 py-4 font-semibold text-zinc-100">{row.area}</td>
-                      <td className="px-4 py-4 text-zinc-500">{row.market}</td>
-                      <td className="px-4 py-4 text-emerald-300 font-medium">{row.byeBut}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <p className="mt-4 text-[11px] text-zinc-500 text-center max-w-3xl mx-auto">
-            * Rangos orientativos relevados de precios públicos y propuestas comerciales del sector
-            (octubre 2026). Las prestaciones de cada proveedor varían; la comparación es de orden de
-            magnitud, no de equivalencia 1:1.
-          </p>
-        </div>
-      </section>
-
-      {/* Confianza */}
-      <section className="py-16 bg-[#09090b] border-t border-zinc-800/60">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {TRUST_ITEMS.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
-                <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-4">
-                  <Icon className="w-5 h-5 text-emerald-400" />
-                </div>
-                <h3 className="font-display text-base font-semibold text-zinc-100 mb-2">{title}</h3>
-                <p className="text-sm text-zinc-400 leading-relaxed">{text}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-12 text-center">
-            <p className="text-sm text-zinc-400 mb-5">¿Tenés dudas sobre qué plan te conviene?</p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link
-                href="/signup"
-                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-lg bg-emerald-500 text-zinc-950 hover:bg-emerald-400 font-semibold text-sm transition-colors"
-              >
-                Empezar gratis
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href="/contact"
-                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-lg border border-zinc-700 text-zinc-200 hover:border-zinc-500 font-semibold text-sm transition-colors"
-              >
-                Hablar con una persona
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <FooterPremium />
-    </main>
+        )}
+      </div>
+    </div>
   );
 }

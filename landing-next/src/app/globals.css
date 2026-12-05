@@ -43,6 +43,12 @@
     --input: 214.3 31.8% 91.4%;
     --ring: 142.1 76.2% 36.3%;
     --radius: 0.5rem;
+
+    --z-site-header: 100;
+    --z-site-dropdown: 110;
+    --z-reading-progress: 120;
+    --z-toast: 1000;
+    --z-auth-modal: 1100;
   }
 
   .dark {
@@ -105,6 +111,26 @@
 @layer components {
   .public-page {
     min-height: 100vh;
+  }
+
+  .layer-site-header {
+    z-index: var(--z-site-header);
+  }
+
+  .layer-site-dropdown {
+    z-index: var(--z-site-dropdown);
+  }
+
+  .layer-reading-progress {
+    z-index: var(--z-reading-progress);
+  }
+
+  .layer-auth-modal {
+    z-index: var(--z-auth-modal);
+  }
+
+  .layer-toast {
+    z-index: var(--z-toast);
   }
 }
 

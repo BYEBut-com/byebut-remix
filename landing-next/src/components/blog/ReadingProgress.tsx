@@ -19,7 +19,7 @@ export function ReadingProgress() {
 
   return (
     <div
-      className="fixed top-0 left-0 h-0.5 bg-emerald-500 z-[60] transition-[width] duration-100"
+      className="fixed top-0 left-0 h-0.5 bg-emerald-500 layer-reading-progress transition-[width] duration-100"
       style={{ width: `${progress}%` }}
       role="progressbar"
       aria-valuenow={Math.round(progress)}
