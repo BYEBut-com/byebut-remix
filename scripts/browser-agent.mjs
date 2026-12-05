@@ -3,14 +3,21 @@
 // Uso: node scripts/browser-agent.mjs '<json-request>'
 // Request: { action, url?, selector?, script?, text?, viewport?, full_page?,
 //            output_dir?, timeout_ms?, wait_until? }
-// Actions: navigate | screenshot | console | eval | click | type | text | hover
+// Actions: navigate | screenshot | console | eval | click | type | text |
+//          hover | audit | snapshot
 // Responde JSON por stdout: { ok, action, url, title, console_logs[],
 //   screenshot_path?, text?, result?, error? }
+//
+// audit: navega y devuelve { findings[], aria_snapshot, console_errors,
+//   screenshot_path } — la "vista" estructurada de la página para que
+//   modelos de texto (locales) auditen UX sin necesidad de visión.
+// snapshot: solo el aria_snapshot (liviano, para iterar sobre el DOM).
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import { uxAudit } from './lib/ux-audit.mjs';
 
 const ROOT = resolve(fileURLToPath(import.meta.url), '../..');
 const DEFAULT_OUT = join(ROOT, '.agents', 'data', 'browser-artifacts');
@@ -33,9 +40,10 @@ const {
   output_dir = DEFAULT_OUT,
   timeout_ms = 30000,
   wait_until = 'domcontentloaded',
+  settle_ms = 800,
 } = req;
 
-if (!['navigate', 'screenshot', 'console', 'eval', 'click', 'type', 'text', 'hover'].includes(action))
+if (!['navigate', 'screenshot', 'console', 'eval', 'click', 'type', 'text', 'hover', 'audit', 'snapshot'].includes(action))
   fail(action, `action inválida: ${action}`);
 if (!url && action !== 'eval') fail(action, 'falta url');
 
@@ -52,6 +60,7 @@ page.on('pageerror', e => { if (consoleLogs.length < 50) consoleLogs.push({ type
 try {
   if (url) {
     await page.goto(url, { waitUntil: wait_until, timeout: timeout_ms });
+    if (settle_ms > 0) await page.waitForTimeout(settle_ms);
   }
   let result;
   switch (action) {
@@ -92,6 +101,23 @@ try {
       if (!selector) fail(action, 'falta selector');
       await page.hover(selector, { timeout: timeout_ms });
       result = { hovered: selector };
+      break;
+    }
+    case 'snapshot': {
+      result = { aria_snapshot: await page.locator('body').ariaSnapshot().catch(() => null) };
+      break;
+    }
+    case 'audit': {
+      const findings = await page.evaluate(uxAudit);
+      const aria_snapshot = await page.locator('body').ariaSnapshot().catch(() => null);
+      await page.screenshot({ path: shotPath, fullPage: !!full_page });
+      const errors = consoleLogs.filter((l) => l.type === 'error' || l.type === 'pageerror');
+      result = {
+        findings,
+        aria_snapshot: aria_snapshot ? String(aria_snapshot).slice(0, 30000) : null,
+        console_errors: errors,
+        screenshot_path: shotPath,
+      };
       break;
     }
   }

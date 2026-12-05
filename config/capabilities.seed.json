@@ -1,0 +1,63 @@
+{
+  "system_capabilities": [
+    {
+      "id": "system:wiring",
+      "title": "Wiring Express/Frontend/Rust",
+      "improve_with": {
+        "patterns": [
+          "orphan_module",
+          "dead_code_action"
+        ],
+        "verify_agent": "WiringAuditAgent",
+        "verify_params": {
+          "section": "summary"
+        }
+      }
+    },
+    {
+      "id": "system:env-hygiene",
+      "title": "Higiene env vars",
+      "improve_with": {
+        "patterns": [
+          "env_var_undeclared"
+        ],
+        "verify_agent": "EnvMeshAgent",
+        "verify_params": {}
+      }
+    },
+    {
+      "id": "system:docs-freshness",
+      "title": "Frescura docs",
+      "improve_with": {
+        "patterns": [],
+        "verify_agent": "DocFreshnessAgent",
+        "verify_params": {}
+      }
+    },
+    {
+      "id": "system:agent-fleet",
+      "title": "Flota sidecars y agentes",
+      "improve_with": {
+        "patterns": [],
+        "verify_agent": "UptimeSentryAgent",
+        "verify_params": {}
+      }
+    },
+    {
+      "id": "system:improvement-engine",
+      "title": "Motor de mejoras",
+      "improve_with": {
+        "patterns": [
+          "unwrap_in_production",
+          "missing_tests",
+          "large_file_split",
+          "deprecated_module_referenced"
+        ],
+        "verify_agent": "ImprovementDiscoveryAgent",
+        "verify_params": {
+          "mode": "catalog"
+        }
+      }
+    }
+  ]
+}

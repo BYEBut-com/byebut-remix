@@ -216,6 +216,8 @@ backups/
 !.agents/skills/**
 !.agents/rules/
 !.agents/rules/**
+!.agents/contracts/
+!.agents/contracts/capability-a1-delegate-verify.md
 !.agents/improvement-ledger.json
 .devin/skills/
 skills-lock.json

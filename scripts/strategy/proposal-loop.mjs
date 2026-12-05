@@ -97,14 +97,21 @@ function paramsFor(execName, p) {
       // target_path = raíz del crate (Cargo.toml). Para Rust: ecosystem=cargo
       // + test_scope=lib → `cargo test --lib -- <filter>` (solo unit tests de
       // la lib — sin --lib compila ~30 bins y supera el timeout; warm cache
-      // del lib test lo deja en ~20s). JS/otros ecosistemas: detección normal.
+      // del lib test lo deja en ~20s). Para rust-sidecar (~35K líneas): usar
+      // cargo_package con el nombre del crate si el archivo está en un subcrate.
+      // JS/otros ecosistemas: detección normal.
+      const isRustSidecar = crateRoot === 'rust-sidecar';
       return {
         agent: 'UnitTestAgent', type: 'unit_test',
         params: {
           target_path: crateRoot || '.',
           test_filter: file ? file.split('/').pop().replace(/\.(rs|ts|tsx|js|jsx)$/, '') : undefined,
-          timeout_secs: 90,
+          timeout_secs: isRustSidecar ? 120 : 90, // Más budget para monolito
           ...(file && file.endsWith('.rs') ? { ecosystem: 'cargo', test_scope: 'lib' } : {}),
+          // Para rust-sidecar, scope por subdirectorio si es posible
+          ...(isRustSidecar && crateSrc ? { 
+            test_target: crateSrc.split('/').pop() // Ej: "subagents" → tests/subagents.rs
+          } : {}),
         },
       };
     case 'WarningCleanerAgent':

@@ -801,7 +801,7 @@ function main() {
     express_routes: expressRoutes,
     frontend_missing_endpoints: missingEndpoints,
     express_uncalled_routes: uncalled.slice(0, 300),
-    express_uncalled_routes_anywhere: uncalledAnywhere.slice(0, 300),
+    express_uncalled_routes_anywhere: uncalledAnywhere,
     rust_routes_by_sidecar: rustRoutes,
     proxy_report: proxyReport,
     rust_orphans: orphans,

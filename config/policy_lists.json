@@ -1,6 +1,7 @@
 {
+  "mode": "strict",
   "deny": [
-    "command(rm -rf *)",
+    "command(*rm -rf*)",
     "command(sudo *)",
     "file(.env)",
     "file(.env.local)",
@@ -22,5 +23,20 @@
     "scope(subagents:execute)",
     "scope(read_only)",
     "scope(workspace_write)"
-  ]
+  ],
+  "file_scope": {
+    "allowed": [
+      "src/**/*.ts",
+      "src/**/*.tsx",
+      "src/**/*.js",
+      "src/**/*.rs",
+      "docs/**/*.md",
+      "rust-autonomous-sidecar/src/**/*.rs",
+      "config/**/*.json"
+    ],
+    "denied": [
+      "**/.env*",
+      "**/secrets/**"
+    ]
+  }
 }
