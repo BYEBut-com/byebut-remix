@@ -40,25 +40,25 @@ use byebut_sidecar::modules::security_sentry::{AccessStatus, SecuritySentry};
 pub enum SentinelSecurityError {
     #[error("Security sentry error: {0}")]
     SentryError(String),
-    
+
     #[error("Crypto envelope error: {0}")]
     CryptoError(String),
-    
+
     #[error("DLP error: {0}")]
     DLPError(String),
-    
+
     #[error("Compliance error: {0}")]
     ComplianceError(String),
-    
+
     #[error("Vulnerability scanning error: {0}")]
     VulnerabilityError(String),
-    
+
     #[error("Dependency audit error: {0}")]
     DependencyError(String),
-    
+
     #[error("Secret detection error: {0}")]
     SecretError(String),
-    
+
     #[error("Incident response error: {0}")]
     IncidentError(String),
 }
@@ -130,8 +130,13 @@ impl VulnerabilityScanning {
             last_scanned: Utc::now(),
         }
     }
-    
-    pub fn start_scan(&mut self, vertical: &str, target: &str, scan_type: ScanType) -> VulnerabilityScan {
+
+    pub fn start_scan(
+        &mut self,
+        vertical: &str,
+        target: &str,
+        scan_type: ScanType,
+    ) -> VulnerabilityScan {
         let scan = VulnerabilityScan {
             scan_id: format!("scan-{}-{}", target, Utc::now().timestamp()),
             vertical: vertical.to_string(),
@@ -141,27 +146,27 @@ impl VulnerabilityScanning {
             completed_at: None,
             vulnerabilities_found: 0,
         };
-        
+
         let scan_id = scan.scan_id.clone();
         self.scans.insert(scan_id, scan.clone());
         self.last_scanned = Utc::now();
-        
+
         scan
     }
-    
+
     pub fn add_vulnerability(&mut self, vulnerability: Vulnerability) {
         let vulnerability_id = vulnerability.vulnerability_id.clone();
         self.vulnerabilities.insert(vulnerability_id, vulnerability);
         self.last_scanned = Utc::now();
     }
-    
+
     pub fn get_vulnerabilities_for_vertical(&self, vertical: &str) -> Vec<&Vulnerability> {
         self.vulnerabilities
             .values()
             .filter(|v| v.vertical == vertical)
             .collect()
     }
-    
+
     pub fn get_critical_vulnerabilities(&self) -> Vec<&Vulnerability> {
         self.vulnerabilities
             .values()
@@ -216,7 +221,7 @@ impl DependencyAudit {
             last_audited: Utc::now(),
         }
     }
-    
+
     pub fn start_audit(&mut self, stack: &str) -> Audit {
         let audit = Audit {
             audit_id: format!("audit-{}-{}", stack, Utc::now().timestamp()),
@@ -225,27 +230,27 @@ impl DependencyAudit {
             completed_at: None,
             issues_found: 0,
         };
-        
+
         let audit_id = audit.audit_id.clone();
         self.audits.insert(audit_id, audit.clone());
         self.last_audited = Utc::now();
-        
+
         audit
     }
-    
+
     pub fn add_dependency(&mut self, dependency: Dependency) {
         let dependency_id = dependency.dependency_id.clone();
         self.dependencies.insert(dependency_id, dependency);
         self.last_audited = Utc::now();
     }
-    
+
     pub fn get_dependencies_for_stack(&self, stack: &str) -> Vec<&Dependency> {
         self.dependencies
             .values()
             .filter(|d| d.stack == stack)
             .collect()
     }
-    
+
     pub fn get_vulnerable_dependencies(&self) -> Vec<&Dependency> {
         self.dependencies
             .values()
@@ -310,7 +315,7 @@ impl SecretDetection {
             last_detected: Utc::now(),
         }
     }
-    
+
     pub fn start_detection(&mut self, target: &str) -> Detection {
         let detection = Detection {
             detection_id: format!("detection-{}-{}", target, Utc::now().timestamp()),
@@ -319,27 +324,27 @@ impl SecretDetection {
             completed_at: None,
             secrets_found: 0,
         };
-        
+
         let detection_id = detection.detection_id.clone();
         self.detections.insert(detection_id, detection.clone());
         self.last_detected = Utc::now();
-        
+
         detection
     }
-    
+
     pub fn add_secret(&mut self, secret: Secret) {
         let secret_id = secret.secret_id.clone();
         self.secrets.insert(secret_id, secret);
         self.last_detected = Utc::now();
     }
-    
+
     pub fn get_secrets_for_target(&self, target: &str) -> Vec<&Secret> {
         self.secrets
             .values()
             .filter(|s| s.file_path.contains(target))
             .collect()
     }
-    
+
     pub fn get_high_confidence_secrets(&self, threshold: f64) -> Vec<&Secret> {
         self.secrets
             .values()
@@ -399,31 +404,35 @@ impl SecurityMetrics {
             last_updated: Utc::now(),
         }
     }
-    
+
     pub fn add_metric(&mut self, metric: SecurityMetric) {
         let metric_id = metric.metric_id.clone();
         self.metrics.insert(metric_id, metric);
         self.last_updated = Utc::now();
     }
-    
+
     pub fn take_snapshot(&mut self) {
         let snapshot = MetricSnapshot {
             snapshot_id: format!("snapshot-{}", Utc::now().timestamp()),
             timestamp: Utc::now(),
-            metrics: self.metrics.iter().map(|(id, m)| (id.clone(), m.value)).collect(),
+            metrics: self
+                .metrics
+                .iter()
+                .map(|(id, m)| (id.clone(), m.value))
+                .collect(),
         };
-        
+
         self.metrics_history.push(snapshot);
         self.last_updated = Utc::now();
     }
-    
+
     pub fn get_metrics_for_vertical(&self, vertical: &str) -> Vec<&SecurityMetric> {
         self.metrics
             .values()
             .filter(|m| m.vertical == vertical)
             .collect()
     }
-    
+
     pub fn get_critical_metrics(&self) -> Vec<&SecurityMetric> {
         self.metrics
             .values()
@@ -505,8 +514,14 @@ impl IncidentResponse {
             last_responded: Utc::now(),
         }
     }
-    
-    pub fn create_incident(&mut self, incident_type: IncidentType, severity: IncidentSeverity, description: &str, affected_verticals: Vec<String>) -> Incident {
+
+    pub fn create_incident(
+        &mut self,
+        incident_type: IncidentType,
+        severity: IncidentSeverity,
+        description: &str,
+        affected_verticals: Vec<String>,
+    ) -> Incident {
         let incident = Incident {
             incident_id: format!("incident-{}", Utc::now().timestamp()),
             incident_type,
@@ -517,14 +532,14 @@ impl IncidentResponse {
             detected_at: Utc::now(),
             resolved_at: None,
         };
-        
+
         let incident_id = incident.incident_id.clone();
         self.incidents.insert(incident_id, incident.clone());
         self.last_responded = Utc::now();
-        
+
         incident
     }
-    
+
     pub fn update_status(&mut self, incident_id: &str, status: IncidentStatus) -> Result<()> {
         if let Some(incident) = self.incidents.get_mut(incident_id) {
             let is_resolved = status == IncidentStatus::Resolved;
@@ -535,10 +550,13 @@ impl IncidentResponse {
             self.last_responded = Utc::now();
             Ok(())
         } else {
-            Err(SentinelSecurityError::IncidentError(format!("Incident {} not found", incident_id)))
+            Err(SentinelSecurityError::IncidentError(format!(
+                "Incident {} not found",
+                incident_id
+            )))
         }
     }
-    
+
     pub fn add_response_event(&mut self, incident_id: &str, action: &str, performed_by: &str) {
         self.response_history.push(ResponseEvent {
             event_id: format!("event-{}", Utc::now().timestamp()),
@@ -549,14 +567,14 @@ impl IncidentResponse {
         });
         self.last_responded = Utc::now();
     }
-    
+
     pub fn get_open_incidents(&self) -> Vec<&Incident> {
         self.incidents
             .values()
             .filter(|i| i.status != IncidentStatus::Resolved)
             .collect()
     }
-    
+
     pub fn get_critical_incidents(&self) -> Vec<&Incident> {
         self.incidents
             .values()
@@ -610,95 +628,126 @@ impl SentinelSecurity {
             incident_response: Arc::new(RwLock::new(IncidentResponse::new())),
         }
     }
-    
+
     /// Start vulnerability scan
-    pub async fn start_vulnerability_scan(&self, vertical: &str, target: &str, scan_type: ScanType) -> VulnerabilityScan {
+    pub async fn start_vulnerability_scan(
+        &self,
+        vertical: &str,
+        target: &str,
+        scan_type: ScanType,
+    ) -> VulnerabilityScan {
         let mut scanning = self.vulnerability_scanning.write().await;
         scanning.start_scan(vertical, target, scan_type)
     }
-    
+
     /// Add vulnerability
     pub async fn add_vulnerability(&self, vulnerability: Vulnerability) -> Result<()> {
         let mut scanning = self.vulnerability_scanning.write().await;
         scanning.add_vulnerability(vulnerability);
         Ok(())
     }
-    
+
     /// Get vulnerabilities for vertical
     pub async fn get_vulnerabilities_for_vertical(&self, vertical: &str) -> Vec<Vulnerability> {
         let scanning = self.vulnerability_scanning.read().await;
-        scanning.get_vulnerabilities_for_vertical(vertical).into_iter().cloned().collect()
+        scanning
+            .get_vulnerabilities_for_vertical(vertical)
+            .into_iter()
+            .cloned()
+            .collect()
     }
-    
+
     /// Start dependency audit
     pub async fn start_dependency_audit(&self, stack: &str) -> Audit {
         let mut audit = self.dependency_audit.write().await;
         audit.start_audit(stack)
     }
-    
+
     /// Add dependency
     pub async fn add_dependency(&self, dependency: Dependency) -> Result<()> {
         let mut audit = self.dependency_audit.write().await;
         audit.add_dependency(dependency);
         Ok(())
     }
-    
+
     /// Get vulnerable dependencies
     pub async fn get_vulnerable_dependencies(&self) -> Vec<Dependency> {
         let audit = self.dependency_audit.read().await;
-        audit.get_vulnerable_dependencies().into_iter().cloned().collect()
+        audit
+            .get_vulnerable_dependencies()
+            .into_iter()
+            .cloned()
+            .collect()
     }
-    
+
     /// Start secret detection
     pub async fn start_secret_detection(&self, target: &str) -> Detection {
         let mut detection = self.secret_detection.write().await;
         detection.start_detection(target)
     }
-    
+
     /// Add secret
     pub async fn add_secret(&self, secret: Secret) -> Result<()> {
         let mut detection = self.secret_detection.write().await;
         detection.add_secret(secret);
         Ok(())
     }
-    
+
     /// Get high confidence secrets
     pub async fn get_high_confidence_secrets(&self, threshold: f64) -> Vec<Secret> {
         let detection = self.secret_detection.read().await;
-        detection.get_high_confidence_secrets(threshold).into_iter().cloned().collect()
+        detection
+            .get_high_confidence_secrets(threshold)
+            .into_iter()
+            .cloned()
+            .collect()
     }
-    
+
     /// Add security metric
     pub async fn add_security_metric(&self, metric: SecurityMetric) -> Result<()> {
         let mut metrics = self.security_metrics.write().await;
         metrics.add_metric(metric);
         Ok(())
     }
-    
+
     /// Take metrics snapshot
     pub async fn take_metrics_snapshot(&self) {
         let mut metrics = self.security_metrics.write().await;
         metrics.take_snapshot();
     }
-    
+
     /// Get critical metrics
     pub async fn get_critical_metrics(&self) -> Vec<SecurityMetric> {
         let metrics = self.security_metrics.read().await;
-        metrics.get_critical_metrics().into_iter().cloned().collect()
+        metrics
+            .get_critical_metrics()
+            .into_iter()
+            .cloned()
+            .collect()
     }
-    
+
     /// Create incident
-    pub async fn create_incident(&self, incident_type: IncidentType, severity: IncidentSeverity, description: &str, affected_verticals: Vec<String>) -> Incident {
+    pub async fn create_incident(
+        &self,
+        incident_type: IncidentType,
+        severity: IncidentSeverity,
+        description: &str,
+        affected_verticals: Vec<String>,
+    ) -> Incident {
         let mut response = self.incident_response.write().await;
         response.create_incident(incident_type, severity, description, affected_verticals)
     }
-    
+
     /// Update incident status
-    pub async fn update_incident_status(&self, incident_id: &str, status: IncidentStatus) -> Result<()> {
+    pub async fn update_incident_status(
+        &self,
+        incident_id: &str,
+        status: IncidentStatus,
+    ) -> Result<()> {
         let mut response = self.incident_response.write().await;
         response.update_status(incident_id, status)
     }
-    
+
     /// Get open incidents
     pub async fn get_open_incidents(&self) -> Vec<Incident> {
         let response = self.incident_response.read().await;
@@ -749,11 +798,7 @@ impl SentinelSecurity {
     }
 
     /// Validar exportación S3 contra la política DLP real
-    pub async fn validate_s3_export(
-        &self,
-        bucket: &str,
-        content: Option<&str>,
-    ) -> Result<bool> {
+    pub async fn validate_s3_export(&self, bucket: &str, content: Option<&str>) -> Result<bool> {
         let mut dlp = self.data_loss_prevention.lock().await;
         dlp.validate_s3_export(bucket, content)
             .map_err(|e| SentinelSecurityError::DLPError(e.to_string()))
@@ -791,35 +836,35 @@ impl SentinelSecurity {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[tokio::test]
     async fn test_vulnerability_scanning() {
         let mut scanning = VulnerabilityScanning::new();
-        
+
         let scan = scanning.start_scan("blockchain", "target-1", ScanType::Full);
         assert_eq!(scan.vertical, "blockchain");
     }
-    
+
     #[tokio::test]
     async fn test_dependency_audit() {
         let mut audit = DependencyAudit::new();
-        
+
         let audit_result = audit.start_audit("rust");
         assert_eq!(audit_result.stack, "rust");
     }
-    
+
     #[tokio::test]
     async fn test_secret_detection() {
         let mut detection = SecretDetection::new();
-        
+
         let detection_result = detection.start_detection("src/");
         assert_eq!(detection_result.target, "src/");
     }
-    
+
     #[tokio::test]
     async fn test_security_metrics() {
         let mut metrics = SecurityMetrics::new();
-        
+
         let metric = SecurityMetric {
             metric_id: "metric-1".to_string(),
             metric_name: "Test Metric".to_string(),
@@ -829,23 +874,23 @@ mod tests {
             threshold: 90.0,
             status: MetricStatus::Good,
         };
-        
+
         metrics.add_metric(metric);
-        
+
         assert_eq!(metrics.metrics.len(), 1);
     }
-    
+
     #[tokio::test]
     async fn test_incident_response() {
         let mut response = IncidentResponse::new();
-        
+
         let incident = response.create_incident(
             IncidentType::DataBreach,
             IncidentSeverity::Critical,
             "Test incident",
-            vec!["blockchain".to_string()]
+            vec!["blockchain".to_string()],
         );
-        
+
         assert_eq!(incident.severity, IncidentSeverity::Critical);
     }
 }

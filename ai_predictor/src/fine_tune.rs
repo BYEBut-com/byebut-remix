@@ -19,7 +19,10 @@ fn main() {
     // Paso 1.5: Recolectar AGENTS.md (documentación de predictores y orquestadores)
     println!("[STEP 1.5] Recolectando AGENTS.md...");
     let agents_content = collect_agents_md();
-    println!("[OK] AGENTS.md recolectado ({} caracteres)", agents_content.len());
+    println!(
+        "[OK] AGENTS.md recolectado ({} caracteres)",
+        agents_content.len()
+    );
 
     // Paso 2: Crear dataset de entrenamiento
     println!("[STEP 2] Creando dataset de entrenamiento...");
@@ -67,18 +70,21 @@ fn collect_codebase() -> Vec<(String, String)> {
         "../landing-next",
     ];
 
-    println!("[SCAN] Escaneando {} directorios recursivamente...", dirs.len());
+    println!(
+        "[SCAN] Escaneando {} directorios recursivamente...",
+        dirs.len()
+    );
 
     for dir in dirs {
         if let Ok(entries) = fs::read_dir(dir) {
             let mut count = 0;
             for entry in entries.flatten() {
                 let path = entry.path();
-                
+
                 // Si es directorio, buscar recursivamente
                 if path.is_dir() {
                     count += collect_recursive(&path, &mut codebase);
-                } 
+                }
                 // Si es archivo .rs, agregar
                 else if path.extension().is_some_and(|ext| ext == "rs") {
                     if let Ok(content) = fs::read_to_string(&path) {

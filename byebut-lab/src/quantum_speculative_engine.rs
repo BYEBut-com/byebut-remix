@@ -17,11 +17,14 @@ mod tests {
     async fn test_cross_vertical_simulation() {
         let engine = QuantumSpeculativeEngine::new();
 
-        let results = engine.simulate_cross_vertical(
-            vec!["blockchain".to_string(), "wellness".to_string()],
-            ChangeType::ModuleAdded,
-            "Test change"
-        ).await.unwrap();
+        let results = engine
+            .simulate_cross_vertical(
+                vec!["blockchain".to_string(), "wellness".to_string()],
+                ChangeType::ModuleAdded,
+                "Test change",
+            )
+            .await
+            .unwrap();
 
         assert_eq!(results.len(), 2);
     }
@@ -36,7 +39,10 @@ mod tests {
             .unwrap();
         assert_eq!(timeline.timeline_id, "timeline-1");
 
-        let branch = engine.create_branch("branch-1", "timeline-1", "timeline-2", "point-1", "test").await.unwrap();
+        let branch = engine
+            .create_branch("branch-1", "timeline-1", "timeline-2", "point-1", "test")
+            .await
+            .unwrap();
         assert_eq!(branch.from_timeline_id, "timeline-1");
     }
 

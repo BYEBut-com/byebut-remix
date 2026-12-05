@@ -30,8 +30,7 @@ use byebut_sidecar::modules::anomaly_detector::AnomalyDetector;
 use byebut_sidecar::modules::anticipation::{AnticipationEngine, TaskContext};
 use byebut_sidecar::modules::debugger::Debugger;
 use byebut_sidecar::modules::imperial_intelligence_engine::{
-    Complexity as ImperialComplexity, ImpactEstimate, OptimizationCategory,
-    OptimizationOpportunity,
+    Complexity as ImperialComplexity, ImpactEstimate, OptimizationCategory, OptimizationOpportunity,
 };
 use byebut_sidecar::modules::unified_prediction_engine::PredictionEngine;
 
@@ -43,28 +42,28 @@ use byebut_sidecar::modules::unified_prediction_engine::PredictionEngine;
 pub enum PredictiveDebuggerError {
     #[error("Prediction engine error: {0}")]
     PredictionError(String),
-    
+
     #[error("Anomaly detector error: {0}")]
     AnomalyError(String),
-    
+
     #[error("Anticipation error: {0}")]
     AnticipationError(String),
-    
+
     #[error("Debugger error: {0}")]
     DebuggerError(String),
-    
+
     #[error("Bug prediction error: {0}")]
     BugPredictionError(String),
-    
+
     #[error("Root cause analysis error: {0}")]
     RootCauseError(String),
-    
+
     #[error("Fix suggestion error: {0}")]
     FixSuggestionError(String),
-    
+
     #[error("Hot reload error: {0}")]
     HotReloadError(String),
-    
+
     #[error("Bug knowledge base error: {0}")]
     KnowledgeBaseError(String),
 }
@@ -138,20 +137,20 @@ impl CrossDomainBugPrediction {
             last_predicted: Utc::now(),
         }
     }
-    
+
     pub fn add_prediction(&mut self, prediction: BugPrediction) {
         let bug_id = prediction.bug_id.clone();
         self.predictions.insert(bug_id, prediction);
         self.last_predicted = Utc::now();
     }
-    
+
     pub fn get_predictions_for_domain(&self, domain: &str) -> Vec<&BugPrediction> {
         self.predictions
             .values()
             .filter(|p| p.domain == domain)
             .collect()
     }
-    
+
     pub fn get_high_confidence_predictions(&self, threshold: f64) -> Vec<&BugPrediction> {
         self.predictions
             .values()
@@ -228,11 +227,17 @@ impl MultiStackRootCauseAnalysis {
             last_analyzed: Utc::now(),
         }
     }
-    
-    pub fn analyze_error(&mut self, error_id: &str, error_type: ErrorType, stack: &str, stack_trace: Vec<TracePoint>) -> Result<RootCauseAnalysis> {
+
+    pub fn analyze_error(
+        &mut self,
+        error_id: &str,
+        error_type: ErrorType,
+        stack: &str,
+        stack_trace: Vec<TracePoint>,
+    ) -> Result<RootCauseAnalysis> {
         // In a real implementation, this would analyze the stack trace
         // and use ML to identify the root cause
-        
+
         let root_cause = match error_type {
             ErrorType::Panic => "Potential null pointer or panic in safe code".to_string(),
             ErrorType::Deadlock => "Circular dependency in mutex locks".to_string(),
@@ -240,7 +245,7 @@ impl MultiStackRootCauseAnalysis {
             ErrorType::DatabaseError => "SQL syntax error or constraint violation".to_string(),
             _ => "Unknown error".to_string(),
         };
-        
+
         let analysis = RootCauseAnalysis {
             analysis_id: format!("analysis-{}", error_id),
             error_id: error_id.to_string(),
@@ -255,13 +260,14 @@ impl MultiStackRootCauseAnalysis {
             confidence: 0.8,
             analyzed_at: Utc::now(),
         };
-        
-        self.analyses.insert(analysis.analysis_id.clone(), analysis.clone());
+
+        self.analyses
+            .insert(analysis.analysis_id.clone(), analysis.clone());
         self.last_analyzed = Utc::now();
-        
+
         Ok(analysis)
     }
-    
+
     pub fn get_analysis(&self, analysis_id: &str) -> Option<&RootCauseAnalysis> {
         self.analyses.get(analysis_id)
     }
@@ -342,8 +348,13 @@ impl CrossVerticalFixSuggestion {
             last_suggested: Utc::now(),
         }
     }
-    
-    pub fn suggest_fix(&mut self, bug_id: &str, domain: &str, bug_type: BugType) -> Result<FixSuggestion> {
+
+    pub fn suggest_fix(
+        &mut self,
+        bug_id: &str,
+        domain: &str,
+        bug_type: BugType,
+    ) -> Result<FixSuggestion> {
         let fix_description = match bug_type {
             BugType::NullPointer => "Add null check before dereferencing".to_string(),
             BugType::RaceCondition => "Add mutex or use atomic operations".to_string(),
@@ -352,21 +363,23 @@ impl CrossVerticalFixSuggestion {
             BugType::XSS => "Sanitize input and use proper encoding".to_string(),
             _ => "Review error handling".to_string(),
         };
-        
+
         let code_fix = match bug_type {
             BugType::NullPointer => r#"
 if let Some(value) = optional_value {
     // Use value
 }
-"#.to_string(),
+"#
+            .to_string(),
             BugType::RaceCondition => r#"
 let mutex = Arc::new(Mutex::new(value));
 let guard = mutex.lock().unwrap_or_else(|e| e.into_inner());
 // Use guard
-"#.to_string(),
+"#
+            .to_string(),
             _ => "// TODO: Implement fix".to_string(),
         };
-        
+
         let suggestion = FixSuggestion {
             suggestion_id: format!("fix-{}", bug_id),
             bug_id: bug_id.to_string(),
@@ -382,14 +395,20 @@ let guard = mutex.lock().unwrap_or_else(|e| e.into_inner());
             similar_bugs_fixed: vec![],
             suggested_at: Utc::now(),
         };
-        
-        self.suggestions.insert(suggestion.suggestion_id.clone(), suggestion.clone());
+
+        self.suggestions
+            .insert(suggestion.suggestion_id.clone(), suggestion.clone());
         self.last_suggested = Utc::now();
-        
+
         Ok(suggestion)
     }
-    
-    pub fn record_feedback(&mut self, suggestion_id: &str, accepted: bool, feedback: Option<String>) {
+
+    pub fn record_feedback(
+        &mut self,
+        suggestion_id: &str,
+        accepted: bool,
+        feedback: Option<String>,
+    ) {
         if let Some(_suggestion) = self.suggestions.get(suggestion_id) {
             self.suggestion_history.push(SuggestionEvent {
                 suggestion_id: suggestion_id.to_string(),
@@ -399,15 +418,18 @@ let guard = mutex.lock().unwrap_or_else(|e| e.into_inner());
                 feedback,
                 event_at: Utc::now(),
             });
-            
+
             // Update effectiveness score
-            let score = self.effectiveness_scores.entry(suggestion_id.to_string()).or_insert(0.5);
+            let score = self
+                .effectiveness_scores
+                .entry(suggestion_id.to_string())
+                .or_insert(0.5);
             if accepted {
                 *score = (*score + 0.1).min(1.0);
             } else {
                 *score = (*score - 0.1).max(0.0);
             }
-            
+
             self.last_suggested = Utc::now();
         }
     }
@@ -462,29 +484,38 @@ impl Default for HotReloadSystem {
 impl HotReloadSystem {
     pub fn new() -> Self {
         let mut reload_rules = HashMap::new();
-        
+
         // Add reload rules
-        reload_rules.insert("rust-config".to_string(), ReloadRule {
-            rule_id: "rust-config".to_string(),
-            pattern: "*.toml".to_string(),
-            allow_hot_reload: true,
-            requires_restart: false,
-        });
-        
-        reload_rules.insert("typescript-code".to_string(), ReloadRule {
-            rule_id: "typescript-code".to_string(),
-            pattern: "*.ts".to_string(),
-            allow_hot_reload: true,
-            requires_restart: false,
-        });
-        
-        reload_rules.insert("rust-code".to_string(), ReloadRule {
-            rule_id: "rust-code".to_string(),
-            pattern: "*.rs".to_string(),
-            allow_hot_reload: false,
-            requires_restart: true,
-        });
-        
+        reload_rules.insert(
+            "rust-config".to_string(),
+            ReloadRule {
+                rule_id: "rust-config".to_string(),
+                pattern: "*.toml".to_string(),
+                allow_hot_reload: true,
+                requires_restart: false,
+            },
+        );
+
+        reload_rules.insert(
+            "typescript-code".to_string(),
+            ReloadRule {
+                rule_id: "typescript-code".to_string(),
+                pattern: "*.ts".to_string(),
+                allow_hot_reload: true,
+                requires_restart: false,
+            },
+        );
+
+        reload_rules.insert(
+            "rust-code".to_string(),
+            ReloadRule {
+                rule_id: "rust-code".to_string(),
+                pattern: "*.rs".to_string(),
+                allow_hot_reload: false,
+                requires_restart: true,
+            },
+        );
+
         Self {
             reloads: HashMap::new(),
             reload_history: Vec::new(),
@@ -492,20 +523,23 @@ impl HotReloadSystem {
             last_reloaded: Utc::now(),
         }
     }
-    
+
     pub fn reload(&mut self, file_path: &str, reload_type: ReloadType) -> Result<ReloadEvent> {
         // Check if hot reload is allowed
-        let rule = self.reload_rules.values()
+        let rule = self
+            .reload_rules
+            .values()
             .find(|r| file_path.contains(&r.pattern));
-        
+
         if let Some(rule) = rule {
             if rule.requires_restart {
-                return Err(PredictiveDebuggerError::HotReloadError(
-                    format!("Hot reload not allowed for {}, requires restart", file_path)
-                ));
+                return Err(PredictiveDebuggerError::HotReloadError(format!(
+                    "Hot reload not allowed for {}, requires restart",
+                    file_path
+                )));
             }
         }
-        
+
         // In a real implementation, this would perform the actual hot reload
         let reload_event = ReloadEvent {
             reload_id: format!("reload-{}", Utc::now().timestamp()),
@@ -516,14 +550,15 @@ impl HotReloadSystem {
             error: None,
             reloaded_at: Utc::now(),
         };
-        
-        self.reloads.insert(reload_event.reload_id.clone(), reload_event.clone());
+
+        self.reloads
+            .insert(reload_event.reload_id.clone(), reload_event.clone());
         self.reload_history.push(reload_event.clone());
         self.last_reloaded = Utc::now();
-        
+
         Ok(reload_event)
     }
-    
+
     pub fn get_reload_history(&self) -> &[ReloadEvent] {
         &self.reload_history
     }
@@ -581,33 +616,30 @@ impl BugKnowledgeBase {
             last_updated: Utc::now(),
         }
     }
-    
+
     pub fn add_bug(&mut self, bug: BugEntry) {
         let bug_id = bug.bug_id.clone();
         self.bugs.insert(bug_id, bug);
         self.last_updated = Utc::now();
     }
-    
+
     pub fn add_pattern(&mut self, pattern: BugPattern) {
         let pattern_id = pattern.pattern_id.clone();
         self.bug_patterns.insert(pattern_id, pattern);
         self.last_updated = Utc::now();
     }
-    
+
     pub fn search_bugs(&self, query: &str) -> Vec<&BugEntry> {
         self.bugs
             .values()
             .filter(|b| b.description.contains(query) || b.root_cause.contains(query))
             .collect()
     }
-    
+
     pub fn get_bugs_for_domain(&self, domain: &str) -> Vec<&BugEntry> {
-        self.bugs
-            .values()
-            .filter(|b| b.domain == domain)
-            .collect()
+        self.bugs.values().filter(|b| b.domain == domain).collect()
     }
-    
+
     pub fn get_similar_bugs(&self, bug_type: BugType, domain: &str) -> Vec<&BugEntry> {
         self.bugs
             .values()
@@ -640,9 +672,7 @@ pub struct PredictiveDebugger {
 }
 
 impl PredictiveDebugger {
-    pub fn new(
-        prediction_engine: Arc<PredictionEngine>,
-    ) -> Self {
+    pub fn new(prediction_engine: Arc<PredictionEngine>) -> Self {
         Self {
             prediction_engine,
             anomaly_detector: Arc::new(AnomalyDetector::new(1000)),
@@ -657,13 +687,18 @@ impl PredictiveDebugger {
             bug_knowledge_base: Arc::new(RwLock::new(BugKnowledgeBase::new())),
         }
     }
-    
+
     /// Predict potential bugs in code
     ///
     /// Pipeline real: AnticipationEngine anticipa riesgos del contexto y
     /// PredictionEngine genera predicciones desde una OptimizationOpportunity
     /// derivada del código analizado.
-    pub async fn predict_bugs(&self, domain: &str, file_path: &str, code: &str) -> Result<Vec<BugPrediction>> {
+    pub async fn predict_bugs(
+        &self,
+        domain: &str,
+        file_path: &str,
+        code: &str,
+    ) -> Result<Vec<BugPrediction>> {
         // 1. Anticipación real de riesgos sobre el contexto de la tarea
         let anticipation_result = self
             .anticipation
@@ -735,19 +770,30 @@ impl PredictiveDebugger {
         // 3. Señales de riesgo del AnticipationEngine como predicciones adicionales
         for signal in anticipation_result.risk_signals {
             let prediction = BugPrediction {
-                bug_id: format!("bug-anticipation-{}-{}", Utc::now().timestamp(), predictions.len()),
+                bug_id: format!(
+                    "bug-anticipation-{}-{}",
+                    Utc::now().timestamp(),
+                    predictions.len()
+                ),
                 bug_type: BugType::ConfigurationError,
                 domain: domain.to_string(),
                 file_path: file_path.to_string(),
                 line_number: None,
                 confidence: signal.confidence,
                 severity: match signal.severity {
-                    byebut_sidecar::modules::anticipation::RiskSeverity::Critical => BugSeverity::Critical,
+                    byebut_sidecar::modules::anticipation::RiskSeverity::Critical => {
+                        BugSeverity::Critical
+                    }
                     byebut_sidecar::modules::anticipation::RiskSeverity::High => BugSeverity::High,
-                    byebut_sidecar::modules::anticipation::RiskSeverity::Medium => BugSeverity::Medium,
+                    byebut_sidecar::modules::anticipation::RiskSeverity::Medium => {
+                        BugSeverity::Medium
+                    }
                     byebut_sidecar::modules::anticipation::RiskSeverity::Low => BugSeverity::Low,
                 },
-                prediction_reason: format!("[anticipation] {} — {}", signal.description, signal.mitigation),
+                prediction_reason: format!(
+                    "[anticipation] {} — {}",
+                    signal.description, signal.mitigation
+                ),
                 suggested_fix: Some(signal.mitigation),
                 predicted_at: Utc::now(),
             };
@@ -794,70 +840,100 @@ impl PredictiveDebugger {
     }
 
     /// Parsear stack trace con el Debugger real
-    pub fn parse_stack_trace(&self, stack_trace: &str) -> Result<byebut_sidecar::modules::debugger::StackTraceResult> {
+    pub fn parse_stack_trace(
+        &self,
+        stack_trace: &str,
+    ) -> Result<byebut_sidecar::modules::debugger::StackTraceResult> {
         self.debugger
             .parse_stack_trace(stack_trace)
             .map_err(PredictiveDebuggerError::DebuggerError)
     }
-    
+
     /// Analyze root cause of an error
-    pub async fn analyze_root_cause(&self, error_id: &str, error_type: ErrorType, stack: &str, stack_trace: Vec<TracePoint>) -> Result<RootCauseAnalysis> {
+    pub async fn analyze_root_cause(
+        &self,
+        error_id: &str,
+        error_type: ErrorType,
+        stack: &str,
+        stack_trace: Vec<TracePoint>,
+    ) -> Result<RootCauseAnalysis> {
         let mut analysis = self.root_cause_analysis.write().await;
         analysis.analyze_error(error_id, error_type, stack, stack_trace)
     }
-    
+
     /// Suggest fix for a bug
-    pub async fn suggest_fix(&self, bug_id: &str, domain: &str, bug_type: BugType) -> Result<FixSuggestion> {
+    pub async fn suggest_fix(
+        &self,
+        bug_id: &str,
+        domain: &str,
+        bug_type: BugType,
+    ) -> Result<FixSuggestion> {
         let mut fix_suggestion = self.fix_suggestion.write().await;
         fix_suggestion.suggest_fix(bug_id, domain, bug_type)
     }
-    
+
     /// Record feedback on fix suggestion
-    pub async fn record_fix_feedback(&self, suggestion_id: &str, accepted: bool, feedback: Option<String>) {
+    pub async fn record_fix_feedback(
+        &self,
+        suggestion_id: &str,
+        accepted: bool,
+        feedback: Option<String>,
+    ) {
         let mut fix_suggestion = self.fix_suggestion.write().await;
         fix_suggestion.record_feedback(suggestion_id, accepted, feedback);
     }
-    
+
     /// Hot reload a file
-    pub async fn hot_reload(&self, file_path: &str, reload_type: ReloadType) -> Result<ReloadEvent> {
+    pub async fn hot_reload(
+        &self,
+        file_path: &str,
+        reload_type: ReloadType,
+    ) -> Result<ReloadEvent> {
         let mut hot_reload = self.hot_reload.write().await;
         hot_reload.reload(file_path, reload_type)
     }
-    
+
     /// Add bug to knowledge base
     pub async fn add_bug_to_knowledge_base(&self, bug: BugEntry) -> Result<()> {
         let mut kb = self.bug_knowledge_base.write().await;
         kb.add_bug(bug);
         Ok(())
     }
-    
+
     /// Search knowledge base for similar bugs
     pub async fn search_knowledge_base(&self, query: &str) -> Vec<BugEntry> {
         let kb = self.bug_knowledge_base.read().await;
         kb.search_bugs(query).into_iter().cloned().collect()
     }
-    
+
     /// Get similar bugs from knowledge base
     pub async fn get_similar_bugs(&self, bug_type: BugType, domain: &str) -> Vec<BugEntry> {
         let kb = self.bug_knowledge_base.read().await;
-        kb.get_similar_bugs(bug_type, domain).into_iter().cloned().collect()
+        kb.get_similar_bugs(bug_type, domain)
+            .into_iter()
+            .cloned()
+            .collect()
     }
-    
+
     /// Get high confidence predictions
     pub async fn get_high_confidence_predictions(&self, threshold: f64) -> Vec<BugPrediction> {
         let bug_prediction = self.bug_prediction.read().await;
-        bug_prediction.get_high_confidence_predictions(threshold).into_iter().cloned().collect()
+        bug_prediction
+            .get_high_confidence_predictions(threshold)
+            .into_iter()
+            .cloned()
+            .collect()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[tokio::test]
     async fn test_bug_prediction() {
         let mut prediction = CrossDomainBugPrediction::new();
-        
+
         let bug = BugPrediction {
             bug_id: "bug-1".to_string(),
             bug_type: BugType::NullPointer,
@@ -870,49 +946,55 @@ mod tests {
             suggested_fix: Some("Add null check".to_string()),
             predicted_at: Utc::now(),
         };
-        
+
         prediction.add_prediction(bug);
-        
+
         let blockchain_bugs = prediction.get_predictions_for_domain("blockchain");
         assert_eq!(blockchain_bugs.len(), 1);
     }
-    
+
     #[tokio::test]
     async fn test_root_cause_analysis() {
         let mut analysis = MultiStackRootCauseAnalysis::new();
-        
+
         let trace = vec![TracePoint {
             file_path: "src/modules/test.rs".to_string(),
             line_number: 42,
             function_name: "test_function".to_string(),
             stack_trace: "stack trace".to_string(),
         }];
-        
-        let result = analysis.analyze_error("error-1", ErrorType::Panic, "rust", trace).unwrap();
+
+        let result = analysis
+            .analyze_error("error-1", ErrorType::Panic, "rust", trace)
+            .unwrap();
         assert_eq!(result.error_id, "error-1");
     }
-    
+
     #[tokio::test]
     async fn test_fix_suggestion() {
         let mut suggestion = CrossVerticalFixSuggestion::new();
-        
-        let fix = suggestion.suggest_fix("bug-1", "blockchain", BugType::NullPointer).unwrap();
+
+        let fix = suggestion
+            .suggest_fix("bug-1", "blockchain", BugType::NullPointer)
+            .unwrap();
         assert_eq!(fix.domain, "blockchain");
         assert!(fix.code_fix.contains("optional_value"));
     }
-    
+
     #[tokio::test]
     async fn test_hot_reload() {
         let mut hot_reload = HotReloadSystem::new();
-        
-        let result = hot_reload.reload("src/modules/test.ts", ReloadType::Code).unwrap();
+
+        let result = hot_reload
+            .reload("src/modules/test.ts", ReloadType::Code)
+            .unwrap();
         assert!(result.success);
     }
-    
+
     #[tokio::test]
     async fn test_bug_knowledge_base() {
         let mut kb = BugKnowledgeBase::new();
-        
+
         let bug = BugEntry {
             bug_id: "bug-1".to_string(),
             bug_type: BugType::NullPointer,
@@ -927,9 +1009,9 @@ mod tests {
             fixed_at: Utc::now(),
             related_bugs: vec![],
         };
-        
+
         kb.add_bug(bug);
-        
+
         let results = kb.search_bugs("Test");
         assert_eq!(results.len(), 1);
     }

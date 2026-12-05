@@ -37,19 +37,19 @@ use byebut_sidecar::modules::performance_metrics::{
 pub enum QuantumPerformanceError {
     #[error("Performance metrics error: {0}")]
     MetricsError(String),
-    
+
     #[error("Profiler error: {0}")]
     ProfilerError(String),
-    
+
     #[error("Bottleneck detection error: {0}")]
     BottleneckError(String),
-    
+
     #[error("Auto-optimization error: {0}")]
     OptimizationError(String),
-    
+
     #[error("Benchmark regression error: {0}")]
     RegressionError(String),
-    
+
     #[error("Performance prediction error: {0}")]
     PredictionError(String),
 }
@@ -129,13 +129,13 @@ impl MultiServiceProfiling {
             last_profiled: Utc::now(),
         }
     }
-    
+
     pub fn add_profile(&mut self, profile: ServiceProfile) {
         let service_id = profile.service_id.clone();
         self.profiles.insert(service_id, profile);
         self.last_profiled = Utc::now();
     }
-    
+
     pub fn start_profiling(&mut self, session_id: &str, service_id: &str, duration_ms: u64) {
         let session = ProfilingSession {
             session_id: session_id.to_string(),
@@ -144,18 +144,19 @@ impl MultiServiceProfiling {
             started_at: Utc::now(),
             completed_at: None,
         };
-        
-        self.profiling_sessions.insert(session_id.to_string(), session);
+
+        self.profiling_sessions
+            .insert(session_id.to_string(), session);
         self.last_profiled = Utc::now();
     }
-    
+
     pub fn complete_profiling(&mut self, session_id: &str) {
         if let Some(session) = self.profiling_sessions.get_mut(session_id) {
             session.completed_at = Some(Utc::now());
             self.last_profiled = Utc::now();
         }
     }
-    
+
     pub fn get_profile(&self, service_id: &str) -> Option<&ServiceProfile> {
         self.profiles.get(service_id)
     }
@@ -234,8 +235,15 @@ impl CrossVerticalBottleneckDetection {
             last_detected: Utc::now(),
         }
     }
-    
-    pub fn detect_bottleneck(&mut self, bottleneck_type: BottleneckType, vertical: &str, service_id: &str, severity: BottleneckSeverity, description: &str) -> Result<Bottleneck> {
+
+    pub fn detect_bottleneck(
+        &mut self,
+        bottleneck_type: BottleneckType,
+        vertical: &str,
+        service_id: &str,
+        severity: BottleneckSeverity,
+        description: &str,
+    ) -> Result<Bottleneck> {
         let bottleneck = Bottleneck {
             bottleneck_id: format!("bottleneck-{}-{}", service_id, Utc::now().timestamp()),
             bottleneck_type,
@@ -251,29 +259,30 @@ impl CrossVerticalBottleneckDetection {
             suggested_fix: Some("Optimize critical path".to_string()),
             detected_at: Utc::now(),
         };
-        
+
         let bottleneck_id = bottleneck.bottleneck_id.clone();
-        self.bottlenecks.insert(bottleneck_id.clone(), bottleneck.clone());
-        
+        self.bottlenecks
+            .insert(bottleneck_id.clone(), bottleneck.clone());
+
         self.detection_history.push(DetectionEvent {
             event_id: format!("event-{}", Utc::now().timestamp()),
             bottleneck_id: bottleneck_id.clone(),
             detection_method: "Cross-vertical analysis".to_string(),
             detected_at: Utc::now(),
         });
-        
+
         self.last_detected = Utc::now();
-        
+
         Ok(bottleneck)
     }
-    
+
     pub fn get_bottlenecks_for_vertical(&self, vertical: &str) -> Vec<&Bottleneck> {
         self.bottlenecks
             .values()
             .filter(|b| b.vertical == vertical)
             .collect()
     }
-    
+
     pub fn get_critical_bottlenecks(&self) -> Vec<&Bottleneck> {
         self.bottlenecks
             .values()
@@ -359,24 +368,30 @@ impl Default for AutoOptimization {
 impl AutoOptimization {
     pub fn new() -> Self {
         let mut optimization_rules = HashMap::new();
-        
+
         // Add optimization rules
-        optimization_rules.insert("simd-optimization".to_string(), OptimizationRule {
-            rule_id: "simd-optimization".to_string(),
-            rule_name: "SIMD Optimization".to_string(),
-            condition: "Loop with > 1000 iterations".to_string(),
-            optimization_type: OptimizationType::SIMD,
-            enabled: true,
-        });
-        
-        optimization_rules.insert("parallelization".to_string(), OptimizationRule {
-            rule_id: "parallelization".to_string(),
-            rule_name: "Parallelization".to_string(),
-            condition: "CPU-bound function".to_string(),
-            optimization_type: OptimizationType::Parallelization,
-            enabled: true,
-        });
-        
+        optimization_rules.insert(
+            "simd-optimization".to_string(),
+            OptimizationRule {
+                rule_id: "simd-optimization".to_string(),
+                rule_name: "SIMD Optimization".to_string(),
+                condition: "Loop with > 1000 iterations".to_string(),
+                optimization_type: OptimizationType::SIMD,
+                enabled: true,
+            },
+        );
+
+        optimization_rules.insert(
+            "parallelization".to_string(),
+            OptimizationRule {
+                rule_id: "parallelization".to_string(),
+                rule_name: "Parallelization".to_string(),
+                condition: "CPU-bound function".to_string(),
+                optimization_type: OptimizationType::Parallelization,
+                enabled: true,
+            },
+        );
+
         Self {
             optimizations: HashMap::new(),
             optimization_history: Vec::new(),
@@ -384,8 +399,13 @@ impl AutoOptimization {
             last_optimized: Utc::now(),
         }
     }
-    
-    pub fn apply_optimization(&mut self, optimization_type: OptimizationType, target: &str, description: &str) -> Result<Optimization> {
+
+    pub fn apply_optimization(
+        &mut self,
+        optimization_type: OptimizationType,
+        target: &str,
+        description: &str,
+    ) -> Result<Optimization> {
         let optimization = Optimization {
             optimization_id: format!("opt-{}-{}", target, Utc::now().timestamp()),
             optimization_type,
@@ -400,22 +420,23 @@ impl AutoOptimization {
             },
             optimized_at: Utc::now(),
         };
-        
+
         let optimization_id = optimization.optimization_id.clone();
-        self.optimizations.insert(optimization_id.clone(), optimization.clone());
-        
+        self.optimizations
+            .insert(optimization_id.clone(), optimization.clone());
+
         self.optimization_history.push(OptimizationEvent {
             event_id: format!("event-{}", Utc::now().timestamp()),
             optimization_id: optimization_id.clone(),
             event_type: OptimizationEventType::Applied,
             event_at: Utc::now(),
         });
-        
+
         self.last_optimized = Utc::now();
-        
+
         Ok(optimization)
     }
-    
+
     pub fn get_optimizations_for_target(&self, target: &str) -> Vec<&Optimization> {
         self.optimizations
             .values()
@@ -490,8 +511,14 @@ impl BenchmarkRegression {
             last_checked: Utc::now(),
         }
     }
-    
-    pub fn set_baseline(&mut self, benchmark_name: &str, vertical: &str, metric_value: f64, metric_unit: &str) {
+
+    pub fn set_baseline(
+        &mut self,
+        benchmark_name: &str,
+        vertical: &str,
+        metric_value: f64,
+        metric_unit: &str,
+    ) {
         let baseline = BenchmarkBaseline {
             baseline_id: format!("baseline-{}", benchmark_name),
             benchmark_name: benchmark_name.to_string(),
@@ -500,15 +527,21 @@ impl BenchmarkRegression {
             metric_unit: metric_unit.to_string(),
             established_at: Utc::now(),
         };
-        
+
         self.baselines.insert(benchmark_name.to_string(), baseline);
         self.last_checked = Utc::now();
     }
-    
-    pub fn run_benchmark(&mut self, benchmark_name: &str, metric_value: f64, metric_unit: &str) -> Result<()> {
+
+    pub fn run_benchmark(
+        &mut self,
+        benchmark_name: &str,
+        metric_value: f64,
+        metric_unit: &str,
+    ) -> Result<()> {
         if let Some(baseline) = self.baselines.get(benchmark_name) {
-            let regression_pct = ((baseline.metric_value - metric_value) / baseline.metric_value.abs()) * 100.0;
-            
+            let regression_pct =
+                ((baseline.metric_value - metric_value) / baseline.metric_value.abs()) * 100.0;
+
             let severity = if regression_pct > 20.0 {
                 RegressionSeverity::Critical
             } else if regression_pct > 10.0 {
@@ -518,7 +551,7 @@ impl BenchmarkRegression {
             } else {
                 RegressionSeverity::Minor
             };
-            
+
             // Only record as regression if performance degraded
             if regression_pct > 0.0 {
                 self.regressions.push(RegressionEvent {
@@ -531,7 +564,7 @@ impl BenchmarkRegression {
                     detected_at: Utc::now(),
                 });
             }
-            
+
             let run = BenchmarkRun {
                 run_id: format!("run-{}", Utc::now().timestamp()),
                 benchmark_name: benchmark_name.to_string(),
@@ -539,16 +572,19 @@ impl BenchmarkRegression {
                 metric_unit: metric_unit.to_string(),
                 run_at: Utc::now(),
             };
-            
+
             self.current_runs.insert(benchmark_name.to_string(), run);
             self.last_checked = Utc::now();
-            
+
             Ok(())
         } else {
-            Err(QuantumPerformanceError::RegressionError(format!("No baseline for benchmark: {}", benchmark_name)))
+            Err(QuantumPerformanceError::RegressionError(format!(
+                "No baseline for benchmark: {}",
+                benchmark_name
+            )))
         }
     }
-    
+
     pub fn get_regressions(&self) -> &[RegressionEvent] {
         &self.regressions
     }
@@ -607,8 +643,14 @@ impl PerformancePrediction {
             last_predicted: Utc::now(),
         }
     }
-    
-    pub fn predict(&mut self, change_description: &str, vertical: &str, predicted_impact: PredictedImpact, confidence: f64) -> Result<Prediction> {
+
+    pub fn predict(
+        &mut self,
+        change_description: &str,
+        vertical: &str,
+        predicted_impact: PredictedImpact,
+        confidence: f64,
+    ) -> Result<Prediction> {
         let prediction = Prediction {
             prediction_id: format!("pred-{}", Utc::now().timestamp()),
             change_description: change_description.to_string(),
@@ -617,18 +659,23 @@ impl PerformancePrediction {
             confidence,
             predicted_at: Utc::now(),
         };
-        
+
         let prediction_id = prediction.prediction_id.clone();
-        self.predictions.insert(prediction_id.clone(), prediction.clone());
+        self.predictions
+            .insert(prediction_id.clone(), prediction.clone());
         self.last_predicted = Utc::now();
-        
+
         Ok(prediction)
     }
-    
-    pub fn record_actual(&mut self, prediction_id: &str, actual_impact: PredictedImpact) -> Result<()> {
+
+    pub fn record_actual(
+        &mut self,
+        prediction_id: &str,
+        actual_impact: PredictedImpact,
+    ) -> Result<()> {
         if let Some(prediction) = self.predictions.get(prediction_id) {
             let accuracy = Self::calculate_accuracy(&prediction.predicted_impact, &actual_impact);
-            
+
             self.prediction_history.push(PredictionEvent {
                 event_id: format!("event-{}", Utc::now().timestamp()),
                 prediction_id: prediction_id.to_string(),
@@ -636,19 +683,23 @@ impl PerformancePrediction {
                 prediction_accuracy: Some(accuracy),
                 event_at: Utc::now(),
             });
-            
+
             self.last_predicted = Utc::now();
-            
+
             Ok(())
         } else {
-            Err(QuantumPerformanceError::PredictionError(format!("Prediction {} not found", prediction_id)))
+            Err(QuantumPerformanceError::PredictionError(format!(
+                "Prediction {} not found",
+                prediction_id
+            )))
         }
     }
-    
+
     fn calculate_accuracy(predicted: &PredictedImpact, actual: &PredictedImpact) -> f64 {
         let latency_error = (predicted.latency_change_ms - actual.latency_change_ms).abs();
-        let throughput_error = (predicted.throughput_change_pct - actual.throughput_change_pct).abs();
-        
+        let throughput_error =
+            (predicted.throughput_change_pct - actual.throughput_change_pct).abs();
+
         let avg_error = (latency_error + throughput_error) / 2.0;
         1.0 - (avg_error / 100.0).min(1.0)
     }
@@ -665,7 +716,7 @@ impl PerformancePrediction {
 pub struct QuantumPerformanceOptimizer {
     // SISTEMAS EXISTENTES - AMPLIFICADOS
     performance_metrics: Arc<PerformanceMetrics>,
-    
+
     // SISTEMAS NUEVOS - AGREGADOS
     multi_service_profiling: Arc<RwLock<MultiServiceProfiling>>,
     bottleneck_detection: Arc<RwLock<CrossVerticalBottleneckDetection>>,
@@ -675,9 +726,7 @@ pub struct QuantumPerformanceOptimizer {
 }
 
 impl QuantumPerformanceOptimizer {
-    pub fn new(
-        performance_metrics: Arc<PerformanceMetrics>,
-    ) -> Self {
+    pub fn new(performance_metrics: Arc<PerformanceMetrics>) -> Self {
         Self {
             performance_metrics,
             multi_service_profiling: Arc::new(RwLock::new(MultiServiceProfiling::new())),
@@ -687,9 +736,14 @@ impl QuantumPerformanceOptimizer {
             performance_prediction: Arc::new(RwLock::new(PerformancePrediction::new())),
         }
     }
-    
+
     /// Profile a service
-    pub async fn profile_service(&self, service_id: &str, service_name: &str, vertical: &str) -> Result<ServiceProfile> {
+    pub async fn profile_service(
+        &self,
+        service_id: &str,
+        service_name: &str,
+        vertical: &str,
+    ) -> Result<ServiceProfile> {
         let profile = ServiceProfile {
             service_id: service_id.to_string(),
             service_name: service_name.to_string(),
@@ -710,52 +764,85 @@ impl QuantumPerformanceOptimizer {
             },
             profiled_at: Utc::now(),
         };
-        
+
         let mut profiling = self.multi_service_profiling.write().await;
         profiling.add_profile(profile.clone());
-        
+
         Ok(profile)
     }
-    
+
     /// Detect bottleneck
-    pub async fn detect_bottleneck(&self, bottleneck_type: BottleneckType, vertical: &str, service_id: &str, severity: BottleneckSeverity, description: &str) -> Result<Bottleneck> {
+    pub async fn detect_bottleneck(
+        &self,
+        bottleneck_type: BottleneckType,
+        vertical: &str,
+        service_id: &str,
+        severity: BottleneckSeverity,
+        description: &str,
+    ) -> Result<Bottleneck> {
         let mut detection = self.bottleneck_detection.write().await;
         detection.detect_bottleneck(bottleneck_type, vertical, service_id, severity, description)
     }
-    
+
     /// Apply optimization
-    pub async fn apply_optimization(&self, optimization_type: OptimizationType, target: &str, description: &str) -> Result<Optimization> {
+    pub async fn apply_optimization(
+        &self,
+        optimization_type: OptimizationType,
+        target: &str,
+        description: &str,
+    ) -> Result<Optimization> {
         let mut optimization = self.auto_optimization.write().await;
         optimization.apply_optimization(optimization_type, target, description)
     }
-    
+
     /// Set benchmark baseline
-    pub async fn set_baseline(&self, benchmark_name: &str, vertical: &str, metric_value: f64, metric_unit: &str) -> Result<()> {
+    pub async fn set_baseline(
+        &self,
+        benchmark_name: &str,
+        vertical: &str,
+        metric_value: f64,
+        metric_unit: &str,
+    ) -> Result<()> {
         let mut regression = self.benchmark_regression.write().await;
         regression.set_baseline(benchmark_name, vertical, metric_value, metric_unit);
         Ok(())
     }
-    
+
     /// Run benchmark
-    pub async fn run_benchmark(&self, benchmark_name: &str, metric_value: f64, metric_unit: &str) -> Result<()> {
+    pub async fn run_benchmark(
+        &self,
+        benchmark_name: &str,
+        metric_value: f64,
+        metric_unit: &str,
+    ) -> Result<()> {
         let mut regression = self.benchmark_regression.write().await;
         regression.run_benchmark(benchmark_name, metric_value, metric_unit)
     }
-    
+
     /// Get regressions
     pub async fn get_regressions(&self) -> Vec<RegressionEvent> {
         let regression = self.benchmark_regression.read().await;
         regression.get_regressions().to_vec()
     }
-    
+
     /// Predict performance impact
-    pub async fn predict(&self, change_description: &str, vertical: &str, predicted_impact: PredictedImpact, confidence: f64) -> Result<Prediction> {
+    pub async fn predict(
+        &self,
+        change_description: &str,
+        vertical: &str,
+        predicted_impact: PredictedImpact,
+        confidence: f64,
+    ) -> Result<Prediction> {
         let mut prediction = self.performance_prediction.write().await;
         prediction.predict(change_description, vertical, predicted_impact, confidence)
     }
-    
+
     /// Record actual performance for comparison
-    pub async fn record_actual(&self, prediction_id: &str, actual_impact: PredictedImpact) -> Result<()> {
+    pub async fn record_actual(
+        &self,
+        prediction_id: &str,
+        actual_impact: PredictedImpact,
+    ) -> Result<()> {
         let mut prediction = self.performance_prediction.write().await;
         prediction.record_actual(prediction_id, actual_impact)
     }
@@ -778,11 +865,11 @@ impl QuantumPerformanceOptimizer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[tokio::test]
     async fn test_multi_service_profiling() {
         let mut profiler = MultiServiceProfiling::new();
-        
+
         let profile = ServiceProfile {
             service_id: "service-1".to_string(),
             service_name: "Test Service".to_string(),
@@ -803,64 +890,72 @@ mod tests {
             },
             profiled_at: Utc::now(),
         };
-        
+
         profiler.add_profile(profile);
-        
+
         assert_eq!(profiler.profiles.len(), 1);
     }
-    
+
     #[tokio::test]
     async fn test_bottleneck_detection() {
         let mut detection = CrossVerticalBottleneckDetection::new();
-        
-        let bottleneck = detection.detect_bottleneck(
-            BottleneckType::CPU,
-            "blockchain",
-            "service-1",
-            BottleneckSeverity::High,
-            "CPU bottleneck detected"
-        ).unwrap();
-        
+
+        let bottleneck = detection
+            .detect_bottleneck(
+                BottleneckType::CPU,
+                "blockchain",
+                "service-1",
+                BottleneckSeverity::High,
+                "CPU bottleneck detected",
+            )
+            .unwrap();
+
         assert_eq!(bottleneck.vertical, "blockchain");
     }
-    
+
     #[tokio::test]
     async fn test_auto_optimization() {
         let mut optimization = AutoOptimization::new();
-        
-        let opt = optimization.apply_optimization(
-            OptimizationType::SIMD,
-            "function-1",
-            "Apply SIMD optimization"
-        ).unwrap();
-        
+
+        let opt = optimization
+            .apply_optimization(
+                OptimizationType::SIMD,
+                "function-1",
+                "Apply SIMD optimization",
+            )
+            .unwrap();
+
         assert!(opt.applied);
     }
-    
+
     #[tokio::test]
     async fn test_benchmark_regression() {
         let mut regression = BenchmarkRegression::new();
-        
+
         regression.set_baseline("benchmark-1", "blockchain", 1000.0, "ops/s");
-        
-        regression.run_benchmark("benchmark-1", 800.0, "ops/s").unwrap();
-        
+
+        regression
+            .run_benchmark("benchmark-1", 800.0, "ops/s")
+            .unwrap();
+
         let regressions = regression.get_regressions();
         assert_eq!(regressions.len(), 1);
     }
-    
+
     #[tokio::test]
     async fn test_performance_prediction() {
         let mut prediction = PerformancePrediction::new();
-        
+
         let impact = PredictedImpact {
             latency_change_ms: -50.0,
             throughput_change_pct: 15.0,
             memory_change_mb: -10.0,
             cpu_change_pct: -5.0,
         };
-        
-        let pred = prediction.predict("Optimize function", "blockchain", impact, 0.9).unwrap();
+
+        let pred = prediction
+            .predict("Optimize function", "blockchain", impact, 0.9)
+            .unwrap();
         assert_eq!(pred.vertical, "blockchain");
     }
 }

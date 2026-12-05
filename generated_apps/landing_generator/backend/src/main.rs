@@ -153,21 +153,34 @@ impl LandingGeneratorV2 {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_secs();
-        
-        let features_html = spec.features.iter().enumerate().map(|(i, f)| {
-            format!(
-                r#"<div class="feature-card" style="animation-delay: {}ms">
+
+        let features_html = spec
+            .features
+            .iter()
+            .enumerate()
+            .map(|(i, f)| {
+                format!(
+                    r#"<div class="feature-card" style="animation-delay: {}ms">
                     <div class="feature-icon">{}</div>
                     <h3>{}</h3>
                     <p>{}</p>
                 </div>"#,
-                i * 100, f.icon, f.title, f.description
-            )
-        }).collect::<Vec<_>>().join("\n");
+                    i * 100,
+                    f.icon,
+                    f.title,
+                    f.description
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
 
-        let testimonials_html = spec.testimonials.iter().enumerate().map(|(i, t)| {
-            format!(
-                r#"<div class="testimonial-card" style="animation-delay: {}ms">
+        let testimonials_html = spec
+            .testimonials
+            .iter()
+            .enumerate()
+            .map(|(i, t)| {
+                format!(
+                    r#"<div class="testimonial-card" style="animation-delay: {}ms">
                     <div class="quote">"</div>
                     <p class="quote-text">{}</p>
                     <div class="author">
@@ -178,9 +191,15 @@ impl LandingGeneratorV2 {
                         </div>
                     </div>
                 </div>"#,
-                i * 150, t.quote, t.avatar_initials, t.name, t.role
-            )
-        }).collect::<Vec<_>>().join("\n");
+                    i * 150,
+                    t.quote,
+                    t.avatar_initials,
+                    t.name,
+                    t.role
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
 
         let badge_html = if let Some(badge) = &spec.hero.badge {
             format!(r#"<div class="badge">{}</div>"#, badge)
@@ -651,10 +670,7 @@ impl LandingGeneratorV2 {
                 "{} conecta equipos con mensajería en tiempo real y canales temáticos.",
                 name
             ),
-            _ => format!(
-                "{} — generado con Landing Generator SaaS.",
-                name
-            ),
+            _ => format!("{} — generado con Landing Generator SaaS.", name),
         }
     }
 
@@ -701,33 +717,111 @@ impl LandingGeneratorV2 {
     fn features_for_domain(&self, domain: &str, detected: &[String]) -> Vec<FeatureItem> {
         let mut base = match domain {
             "fitness" => vec![
-                FeatureItem { icon: "📊".to_string(), title: "Dashboard de progreso".to_string(), description: "Charts interactivos con historial de tus workouts.".to_string() },
-                FeatureItem { icon: "🏋️".to_string(), title: "Biblioteca de ejercicios".to_string(), description: "Más de 300 ejercicios con instrucciones y videos.".to_string() },
-                FeatureItem { icon: "🎯".to_string(), title: "Metas inteligentes".to_string(), description: "Define objetivos SMART y recibí alertas personalizadas.".to_string() },
-                FeatureItem { icon: "⚡".to_string(), title: "Local-first".to_string(), description: "Tus datos se guardan localmente primero.".to_string() },
+                FeatureItem {
+                    icon: "📊".to_string(),
+                    title: "Dashboard de progreso".to_string(),
+                    description: "Charts interactivos con historial de tus workouts.".to_string(),
+                },
+                FeatureItem {
+                    icon: "🏋️".to_string(),
+                    title: "Biblioteca de ejercicios".to_string(),
+                    description: "Más de 300 ejercicios con instrucciones y videos.".to_string(),
+                },
+                FeatureItem {
+                    icon: "🎯".to_string(),
+                    title: "Metas inteligentes".to_string(),
+                    description: "Define objetivos SMART y recibí alertas personalizadas."
+                        .to_string(),
+                },
+                FeatureItem {
+                    icon: "⚡".to_string(),
+                    title: "Local-first".to_string(),
+                    description: "Tus datos se guardan localmente primero.".to_string(),
+                },
             ],
             "ecommerce" => vec![
-                FeatureItem { icon: "🛍️".to_string(), title: "Catálogo dinámico".to_string(), description: "Filtros y búsqueda inteligente en tiempo real.".to_string() },
-                FeatureItem { icon: "💳".to_string(), title: "Checkout fluido".to_string(), description: "Pagos integrados con Mercado Pago.".to_string() },
-                FeatureItem { icon: "📦".to_string(), title: "Gestión de inventario".to_string(), description: "Stock en tiempo real con alertas automáticas.".to_string() },
-                FeatureItem { icon: "📊".to_string(), title: "Analytics".to_string(), description: "Métricas de ventas y comportamiento de usuarios.".to_string() },
+                FeatureItem {
+                    icon: "🛍️".to_string(),
+                    title: "Catálogo dinámico".to_string(),
+                    description: "Filtros y búsqueda inteligente en tiempo real.".to_string(),
+                },
+                FeatureItem {
+                    icon: "💳".to_string(),
+                    title: "Checkout fluido".to_string(),
+                    description: "Pagos integrados con Mercado Pago.".to_string(),
+                },
+                FeatureItem {
+                    icon: "📦".to_string(),
+                    title: "Gestión de inventario".to_string(),
+                    description: "Stock en tiempo real con alertas automáticas.".to_string(),
+                },
+                FeatureItem {
+                    icon: "📊".to_string(),
+                    title: "Analytics".to_string(),
+                    description: "Métricas de ventas y comportamiento de usuarios.".to_string(),
+                },
             ],
             "dashboard" | "saas" => vec![
-                FeatureItem { icon: "📊".to_string(), title: "Real-time dashboard".to_string(), description: "Métricas actualizadas al segundo con WebSockets.".to_string() },
-                FeatureItem { icon: "🔔".to_string(), title: "Alertas inteligentes".to_string(), description: "Notificaciones proactivas de anomalías y oportunidades.".to_string() },
-                FeatureItem { icon: "📈".to_string(), title: "Export data".to_string(), description: "Exporta en CSV, JSON o PDF con un click.".to_string() },
-                FeatureItem { icon: "🔒".to_string(), title: "RBAC".to_string(), description: "Control de acceso granular por rol y permiso.".to_string() },
+                FeatureItem {
+                    icon: "📊".to_string(),
+                    title: "Real-time dashboard".to_string(),
+                    description: "Métricas actualizadas al segundo con WebSockets.".to_string(),
+                },
+                FeatureItem {
+                    icon: "🔔".to_string(),
+                    title: "Alertas inteligentes".to_string(),
+                    description: "Notificaciones proactivas de anomalías y oportunidades."
+                        .to_string(),
+                },
+                FeatureItem {
+                    icon: "📈".to_string(),
+                    title: "Export data".to_string(),
+                    description: "Exporta en CSV, JSON o PDF con un click.".to_string(),
+                },
+                FeatureItem {
+                    icon: "🔒".to_string(),
+                    title: "RBAC".to_string(),
+                    description: "Control de acceso granular por rol y permiso.".to_string(),
+                },
             ],
             "messaging" => vec![
-                FeatureItem { icon: "💬".to_string(), title: "Mensajería en tiempo real".to_string(), description: "Latencia < 50ms con WebSockets.".to_string() },
-                FeatureItem { icon: "📁".to_string(), title: "Canales temáticos".to_string(), description: "Organiza conversaciones por proyecto o equipo.".to_string() },
-                FeatureItem { icon: "🔍".to_string(), title: "Búsqueda potente".to_string(), description: "Encuentra cualquier mensaje en segundos.".to_string() },
-                FeatureItem { icon: "🔐".to_string(), title: "E2E encryption".to_string(), description: "Mensajes cifrados de extremo a extremo.".to_string() },
+                FeatureItem {
+                    icon: "💬".to_string(),
+                    title: "Mensajería en tiempo real".to_string(),
+                    description: "Latencia < 50ms con WebSockets.".to_string(),
+                },
+                FeatureItem {
+                    icon: "📁".to_string(),
+                    title: "Canales temáticos".to_string(),
+                    description: "Organiza conversaciones por proyecto o equipo.".to_string(),
+                },
+                FeatureItem {
+                    icon: "🔍".to_string(),
+                    title: "Búsqueda potente".to_string(),
+                    description: "Encuentra cualquier mensaje en segundos.".to_string(),
+                },
+                FeatureItem {
+                    icon: "🔐".to_string(),
+                    title: "E2E encryption".to_string(),
+                    description: "Mensajes cifrados de extremo a extremo.".to_string(),
+                },
             ],
             _ => vec![
-                FeatureItem { icon: "⚡".to_string(), title: "Fast".to_string(), description: "Optimizado para velocidad.".to_string() },
-                FeatureItem { icon: "🎨".to_string(), title: "Beautiful".to_string(), description: "Diseño moderno y responsive.".to_string() },
-                FeatureItem { icon: "🔒".to_string(), title: "Secure".to_string(), description: "Seguridad built-in.".to_string() },
+                FeatureItem {
+                    icon: "⚡".to_string(),
+                    title: "Fast".to_string(),
+                    description: "Optimizado para velocidad.".to_string(),
+                },
+                FeatureItem {
+                    icon: "🎨".to_string(),
+                    title: "Beautiful".to_string(),
+                    description: "Diseño moderno y responsive.".to_string(),
+                },
+                FeatureItem {
+                    icon: "🔒".to_string(),
+                    title: "Secure".to_string(),
+                    description: "Seguridad built-in.".to_string(),
+                },
             ],
         };
 
@@ -751,7 +845,8 @@ impl LandingGeneratorV2 {
                 Testimonial {
                     name: "María González".to_string(),
                     role: "Coach".to_string(),
-                    quote: "Me ayudó a entrenar a 500 alumnos con tracking personalizado.".to_string(),
+                    quote: "Me ayudó a entrenar a 500 alumnos con tracking personalizado."
+                        .to_string(),
                     avatar_initials: "MG".to_string(),
                 },
                 Testimonial {
@@ -803,14 +898,12 @@ impl LandingGeneratorV2 {
                     avatar_initials: "SR".to_string(),
                 },
             ],
-            _ => vec![
-                Testimonial {
-                    name: "Usuario".to_string(),
-                    role: "Beta Tester".to_string(),
-                    quote: "Excelente herramienta.".to_string(),
-                    avatar_initials: "U".to_string(),
-                },
-            ],
+            _ => vec![Testimonial {
+                name: "Usuario".to_string(),
+                role: "Beta Tester".to_string(),
+                quote: "Excelente herramienta.".to_string(),
+                avatar_initials: "U".to_string(),
+            }],
         }
     }
 
@@ -853,7 +946,11 @@ impl LandingGeneratorV2 {
         SeoMeta {
             title: format!("{} - Landing Page", name),
             description: self.description_for_domain(domain, name),
-            keywords: vec![domain.to_string(), "landing page".to_string(), "saas".to_string()],
+            keywords: vec![
+                domain.to_string(),
+                "landing page".to_string(),
+                "saas".to_string(),
+            ],
             og_title: format!("{} - La mejor solución", name),
             og_description: self.description_for_domain(domain, name),
         }
@@ -938,9 +1035,9 @@ async fn handle_webhook(
 ) -> Result<Json<serde_json::Value>, StatusCode> {
     // Simulación de procesamiento de webhook Mercado Pago
     // En producción, validar firma y procesar estados
-    
+
     info!("Webhook recibido: {:?}", event);
-    
+
     Ok(Json(serde_json::json!({
         "status": "processed",
         "event_id": event.id,
@@ -981,7 +1078,11 @@ async fn main() -> anyhow::Result<()> {
         .layer(
             CorsLayer::new()
                 .allow_origin(Any)
-                .allow_methods([axum::http::Method::GET, axum::http::Method::POST, axum::http::Method::OPTIONS])
+                .allow_methods([
+                    axum::http::Method::GET,
+                    axum::http::Method::POST,
+                    axum::http::Method::OPTIONS,
+                ])
                 .allow_headers(Any)
                 .allow_credentials(false),
         )
@@ -994,7 +1095,10 @@ async fn main() -> anyhow::Result<()> {
     let bind_addr = format!("{}:{}", host, port);
 
     let listener = TcpListener::bind(&bind_addr).await?;
-    info!("Landing Generator Backend listening on http://{}", bind_addr);
+    info!(
+        "Landing Generator Backend listening on http://{}",
+        bind_addr
+    );
 
     axum::serve(listener, app).await?;
     Ok(())
