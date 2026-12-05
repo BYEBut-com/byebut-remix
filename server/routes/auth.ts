@@ -107,7 +107,7 @@ router.post(
     // Register with Supabase Auth
     const { data, error } = await supabaseAdmin.auth.admin.createUser({
       email: normalizedEmail,
-      password: password.trim(),
+      password,
       email_confirm: true, // Auto-confirm for MVP
       user_metadata: {
         displayName: normalizedDisplayName,
@@ -177,7 +177,7 @@ router.post(
     // último usuario logueado en vez de service_role).
     const { data: sessionData, error: sessionError } = await supabaseAnon.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
-      password: password.trim(),
+      password,
     });
 
     if (sessionError || !sessionData.session) {
@@ -235,7 +235,7 @@ router.post(
 
     const { data, error } = await supabaseAnon.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
-      password: password.trim(),
+      password,
     });
 
     if (error) {

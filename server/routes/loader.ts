@@ -48,6 +48,8 @@ import schedulesRoutes from './schedules.js';
 import oauthRoutes from './oauth.js';
 import validationRoutes from './validation.js';
 import reportsRoutes from './reports.js';
+import esgUnifiedRoutes from './esg_unified.js';
+import adsRoutes from './ads.js';
 import ssoRoutes from './sso.js';
 import enterpriseSSORoutes from './enterpriseSSO.js';
 import carbonCreditsRoutes from './carbonCredits.js';
@@ -204,6 +206,8 @@ import contentGenerationRoutes from './content-generation.js';
 import wiringAuditRoutes from './wiringAudit.js';
 import assetTrackerRoutes from './assetTracker.js';
 import referralsRoutes from './referrals.js';
+import verticalPricingRoutes from './verticalPricing.js';
+import externalDataRoutes from './externalData.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -244,6 +248,10 @@ export function loadRoutes(app: Express) {
   // optionalAuth: GET y claim exigen req.user dentro del router; la
   // validación de código (POST sin claim) puede ser anónima.
   apiV1Router.use('/referrals', optionalAuth, referralsRoutes);
+  // Vertical Pricing Intelligence — pricing dinámico cuántico
+  apiV1Router.use('/pricing', extractJWT(), authenticateUser(), verticalPricingRoutes);
+  // External Data Connectors — integración con APIs públicas globales
+  apiV1Router.use('/external', extractJWT(), authenticateUser(), externalDataRoutes);
 
   // 2. Devices & Agent
   apiV1Router.use('/devices/enrollment', deviceEnrollmentRoutes);
@@ -253,6 +261,8 @@ export function loadRoutes(app: Express) {
   // - /list: 60 req/min per user (list devices)
   apiV1Router.use('/devices', userRateLimiter, devicesUnifiedRoutes);
   apiV1Router.use('/smart-tv', smartTvRoutes);
+  // Alias para frontend /tv-fleet -> /smart-tv
+  apiV1Router.use('/tv-fleet', smartTvRoutes);
   // NOTE: /child-devices is mounted directly on app (line ~212) for legacy agent v0 compatibility
   // Do NOT mount here to avoid route duplication
   apiV1Router.use('/device-updates', deviceUpdatesRoutes);
@@ -348,6 +358,8 @@ export function loadRoutes(app: Express) {
   // 6. Environment & ESG
   apiV1Router.use('/co2', co2Routes);
   apiV1Router.use('/esg', esgRoutes);
+  apiV1Router.use('/esg/unified', esgUnifiedRoutes);
+  apiV1Router.use('/ads', adsRoutes);
   apiV1Router.use('/energy', energyDiscoveryRoutes);
   // Neural Media Studio (Media Generation API)
   apiV1Router.use('/media', neuralMediaRoutes);
@@ -461,6 +473,8 @@ export function loadRoutes(app: Express) {
   // videoRoutes maneja su propio verifyAuth (con dev-bypass en /generate).
   // NO montar /video/generate separado — causa doble-prefix /video/generate/generate.
   apiV1Router.use('/video', videoRoutes);
+  // Alias para frontend /video-studio -> /video
+  apiV1Router.use('/video-studio', videoRoutes);
   apiV1Router.use('/geo-routing', geoRoutingRoutes);
   apiV1Router.use('/ai-ml', aiMLRoutes);
   apiV1Router.use('/screen-time', screenTimeRoutes);

@@ -26,6 +26,11 @@ import {
 const OLLAMA_URL = process.env.OLLAMA_URL || 'http://localhost:11434';
 const LLM_MODEL = process.env.STUDIO_LLM_MODEL || 'qwen2.5:1.5b-instruct';
 const LLM_TIMEOUT_MS = Number(process.env.STUDIO_LLM_TIMEOUT_MS || 180_000);
+// STUDIO_NO_LLM=on|true|1 → salta el path LLM y va directo a heurística
+// (modo determinista: el blueprint lo decide el keyword-matcher, no un modelo).
+const NO_LLM = ['on', 'true', '1', 'yes'].includes(
+  (process.env.STUDIO_NO_LLM || '').toLowerCase()
+);
 
 const FIELD_TYPES = ['string', 'number', 'boolean', 'date', 'json', 'uuid'] as const;
 
@@ -104,6 +109,8 @@ export interface InterpretOptions {
   region?: string;
   /** Extra instructions appended to the prompt (e.g. "en español", "estilo minimalista"). */
   style?: string;
+  /** Force the deterministic heuristic path (no LLM call). Overrides env default. */
+  noLlm?: boolean;
 }
 
 export interface InterpretResult {
@@ -127,20 +134,26 @@ export async function interpretPrompt(
     throw new Error('prompt must be at least 5 characters');
   }
 
-  // 1) Try LLM path
-  try {
-    const raw = await callOllama(buildLlmPrompt(prompt, options));
-    const parsed = parseAndValidate(raw);
-    if (parsed) {
-      const blueprint = sanitizeBlueprint(parsed, options.region || 'global', warnings);
-      return { blueprint, source: 'llm', warnings, clarifications };
+  const skipLlm = NO_LLM || options.noLlm === true;
+
+  // 1) Try LLM path (unless explicitly disabled)
+  if (!skipLlm) {
+    try {
+      const raw = await callOllama(buildLlmPrompt(prompt, options));
+      const parsed = parseAndValidate(raw);
+      if (parsed) {
+        const blueprint = sanitizeBlueprint(parsed, options.region || 'global', warnings);
+        return { blueprint, source: 'llm', warnings, clarifications };
+      }
+      warnings.push('llm_output_invalid');
+    } catch (err) {
+      warnings.push(`llm_unavailable: ${err instanceof Error ? err.message : String(err)}`);
+      logger.warn('[PromptInterpreter] LLM path failed, falling back to heuristics', {
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
-    warnings.push('llm_output_invalid');
-  } catch (err) {
-    warnings.push(`llm_unavailable: ${err instanceof Error ? err.message : String(err)}`);
-    logger.warn('[PromptInterpreter] LLM path failed, falling back to heuristics', {
-      error: err instanceof Error ? err.message : String(err),
-    });
+  } else {
+    warnings.push('llm_disabled');
   }
 
   // 2) Heuristic fallback — always produces a usable blueprint

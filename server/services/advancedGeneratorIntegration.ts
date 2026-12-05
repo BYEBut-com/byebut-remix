@@ -14,6 +14,7 @@
 import { logger } from './logger.js';
 import { getPredictionsIntegrationManager, PredictionsAnalysis } from './predictionsIntegration.js';
 import { verificationPipeline, VerificationResult } from './verificationPipeline.js';
+import { runtimeManager } from './runtimeManager.js';
 import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
@@ -210,22 +211,55 @@ export class AdvancedGeneratorIntegration {
             fixedFiles = await this.autoFixVerificationIssues(result.verification, fixedFiles);
             let recheck = await this.runFullVerification(fixedFiles, blueprint);
 
-            // If heuristics didn't fix it, escalate to the local LLM repair loop
+            // If heuristics didn't fix it, escalate to a repair engine.
+            // STUDIO_REPAIR_MODE: auto (default, LLM→deterministic fallback) |
+            // llm | deterministic | off. Deterministic mode never calls Ollama.
             if (!recheck.passed && retry === 0) {
+              const repairMode = (process.env.STUDIO_REPAIR_MODE || 'auto').toLowerCase();
               try {
-                const { repairWithLlm } = await import('./llmRepairLoop.js');
-                const repair = await repairWithLlm(recheck, fixedFiles);
-                if (repair.repaired.length > 0) {
+                let repair: {
+                  files: Record<string, string>;
+                  repaired: string[];
+                  failed: string[];
+                } | null = null;
+                let engine: 'llm' | 'deterministic' | null = null;
+
+                if (repairMode === 'llm' || repairMode === 'auto') {
+                  try {
+                    const { repairWithLlm } = await import('./llmRepairLoop.js');
+                    const llmRepair = await repairWithLlm(recheck, fixedFiles);
+                    if (llmRepair.repaired.length > 0 || repairMode === 'llm') {
+                      repair = llmRepair;
+                      engine = 'llm';
+                    }
+                  } catch (llmErr) {
+                    logger.warn('[AdvancedGenerator] LLM repair loop unavailable', {
+                      error: llmErr instanceof Error ? llmErr.message : String(llmErr),
+                    });
+                  }
+                }
+
+                if (!repair && repairMode !== 'off' && repairMode !== 'llm') {
+                  const { repairDeterministically } = await import('./deterministicRepair.js');
+                  const detRepair = await repairDeterministically(recheck, fixedFiles);
+                  if (detRepair.repaired.length > 0) {
+                    repair = detRepair;
+                    engine = 'deterministic';
+                  }
+                }
+
+                if (repair && repair.repaired.length > 0) {
                   fixedFiles = repair.files;
                   recheck = await this.runFullVerification(fixedFiles, blueprint);
-                  logger.info('[AdvancedGenerator] LLM repair applied', {
+                  logger.info(`[AdvancedGenerator] ${engine} repair applied`, {
                     repaired: repair.repaired,
                     still_failing: repair.failed,
                   });
                 }
               } catch (repairError) {
-                logger.warn('[AdvancedGenerator] LLM repair loop unavailable', {
-                  error: repairError instanceof Error ? repairError.message : String(repairError),
+                logger.warn('[AdvancedGenerator] repair loop failed', {
+                  error:
+                    repairError instanceof Error ? repairError.message : String(repairError),
                 });
               }
             }
@@ -621,6 +655,65 @@ module.exports = logger;
             2
           )
         );
+      }
+
+      // Normalize scripts so verification is non-interactive and doesn't
+      // fail on "no tests found" (test files are merged into the final app
+      // AFTER verification, so the verified set usually has none).
+      try {
+        const pkgRaw = await fs.readFile(packageJsonPath, 'utf-8');
+        const pkg = JSON.parse(pkgRaw);
+        pkg.scripts = pkg.scripts || {};
+        if (!pkg.scripts['type-check']) pkg.scripts['type-check'] = 'tsc --noEmit';
+        if (typeof pkg.scripts.test === 'string' && pkg.scripts.test.includes('vitest')) {
+          if (!pkg.scripts.test.includes('passWithNoTests')) {
+            pkg.scripts.test += ' --passWithNoTests';
+          }
+        } else if (!pkg.scripts.test) {
+          pkg.scripts.test = 'vitest run --passWithNoTests';
+        }
+        // next lint prompts interactively without config → use eslint directly
+        if (pkg.scripts.lint === 'next lint') {
+          pkg.scripts.lint = 'eslint . --ext .ts,.tsx --max-warnings 999';
+        }
+        await fs.writeFile(packageJsonPath, JSON.stringify(pkg, null, 2));
+      } catch {
+        // leave package.json as-is; verification will report honestly
+      }
+
+      // Minimal eslint config so `npm run lint` doesn't die on missing config
+      const eslintPath = path.join(tempDir, '.eslintrc.json');
+      const hasEslintConfig = await fs
+        .access(eslintPath)
+        .then(() => true)
+        .catch(() => false);
+      if (!hasEslintConfig) {
+        await fs.writeFile(
+          eslintPath,
+          JSON.stringify({ extends: ['next/core-web-vitals', 'next/typescript'] }, null, 2)
+        );
+      }
+
+      // Optionally install deps so typecheck/lint/tests run against real
+      // packages. Off by default (npm install is slow); enable with
+      // STUDIO_VERIFY_NPM_INSTALL=on.
+      if (process.env.STUDIO_VERIFY_NPM_INSTALL === 'on') {
+        try {
+          const install = await runtimeManager.runCommand(
+            'npm install --no-audit --no-fund',
+            tempDir,
+            300000
+          );
+          if (install.exitCode !== 0) {
+            logger.warn('[AdvancedGenerator] npm install failed during verification setup', {
+              stderr: install.stderr.slice(0, 500),
+            });
+          }
+        } catch (installError) {
+          logger.warn('[AdvancedGenerator] npm install error during verification setup', {
+            error: installError instanceof Error ? installError.message : String(installError),
+          });
+        }
       }
 
       // Run verification pipeline

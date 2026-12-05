@@ -423,6 +423,7 @@ studioRouter.post('/interpret', requireAuth, async (req: Request, res: Response)
     const result = await interpretPrompt(prompt, {
       region: typeof region === 'string' ? region : undefined,
       style: typeof style === 'string' ? style : undefined,
+      noLlm: req.body?.no_llm === true,
     });
 
     const analysis = GeneratorEngine.analyzeBlueprint(result.blueprint);
@@ -478,6 +479,7 @@ studioRouter.post(
         const interpreted = await interpretPrompt(prompt, {
           region: typeof region === 'string' ? region : undefined,
           style: typeof style === 'string' ? style : undefined,
+          noLlm: req.body?.no_llm === true,
         });
         blueprint = interpreted.blueprint;
         interpretSource = interpreted.source;

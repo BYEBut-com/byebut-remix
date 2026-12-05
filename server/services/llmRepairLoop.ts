@@ -33,7 +33,7 @@ export interface RepairReport {
   skippedReason?: string;
 }
 
-interface FileErrors {
+export interface FileErrors {
   path: string;
   errors: string;
 }
@@ -103,14 +103,14 @@ export async function repairWithLlm(
 
 const FILE_LINE_PATTERNS = [
   // tsc: src/foo.ts(12,5): error TS2304: ...
-  /((?:src|app|pages|components|lib|__tests__|server|api|hooks|utils|types)\/[\w./@-]+\.(?:ts|tsx|js|jsx|rs|py))(\(\d+,\d+\))?:?\s*(.*)/g,
+  /((?:src|app|pages|components|lib|__tests__|server|api|hooks|utils|types)\/[\w./@-]+\.(?:tsx|ts|jsx|js|py|rs))(\(\d+,\d+\))?:?\s*(.*)/g,
   // eslint / jest style: path/to/file.ts:12:5  error  ...
-  /([\w./@-]+\.(?:ts|tsx|js|jsx|rs|py)):(\d+):(\d+)\s+(.*)/g,
+  /([\w./@-]+\.(?:tsx|ts|jsx|js|py|rs)):(\d+):(\d+)\s+(.*)/g,
   // generic "at /path/file.ts:12:3"
-  /(?:at\s+)?([\w./@-]+\.(?:ts|tsx|js|jsx|rs|py)):(\d+):(\d+)/g,
+  /(?:at\s+)?([\w./@-]+\.(?:tsx|ts|jsx|js|py|rs)):(\d+):(\d+)/g,
 ];
 
-function extractImplicatedFiles(
+export function extractImplicatedFiles(
   steps: VerificationStep[],
   files: Record<string, string>
 ): FileErrors[] {

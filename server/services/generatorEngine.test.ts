@@ -363,6 +363,72 @@ describe('GeneratorEngine — Blueprint Analysis', () => {
 // ============================================================================
 
 describe('GeneratorEngine — Validation', () => {
+  it('normalizes generated paths and replaces Windows-invalid filename characters', async () => {
+    const files = await GeneratorEngine.generateFromBlueprint({
+      name: 'Path Validation',
+      description: 'Validate generated paths',
+      domain: 'test',
+      region: 'US',
+      capabilities: [],
+      entities: [],
+      endpoints: [
+        {
+          method: 'GET',
+          path: '/api/appointments/:id,?*<>|"',
+          description: 'Get an appointment',
+        },
+      ],
+      pages: [
+        {
+          route: '/',
+          title: 'Dashboard root',
+          layout: 'dashboard',
+          components: [],
+        },
+        {
+          route: '//dashboard',
+          title: 'Dashboard',
+          layout: 'dashboard',
+          components: [],
+        },
+        { route: '/CON', title: 'Reserved name', layout: 'public', components: [] },
+      ],
+    });
+
+    expect(
+      [...files.keys()].some((filePath) => filePath.startsWith('backend/src/routes/api-appointments-'))
+    ).toBe(true);
+    expect(files.has('app/dashboard/layout.tsx')).toBe(true);
+    expect(files.has('app/dashboard/page.tsx')).toBe(true);
+    expect(files.has('app/_CON/page.tsx')).toBe(true);
+    expect([...files.keys()].every((filePath) => !/[<>:"|?*,\u0000-\u001f]/.test(filePath))).toBe(
+      true
+    );
+    expect([...files.keys()].every((filePath) => !filePath.includes('//'))).toBe(true);
+  });
+
+  it('rejects generated paths that escape the project directory', async () => {
+    await expect(
+      GeneratorEngine.generateFromBlueprint({
+        name: 'Path Traversal',
+        description: 'Reject unsafe generated paths',
+        domain: 'test',
+        region: 'US',
+        capabilities: [],
+        entities: [],
+        endpoints: [],
+        pages: [
+          {
+            route: '/../../outside',
+            title: 'Outside',
+            layout: 'public',
+            components: [],
+          },
+        ],
+      })
+    ).rejects.toThrow('Invalid generated file path');
+  });
+
   it('should detect endpoint referencing unknown entity', async () => {
     // The engine should log a warning but still generate files
     const files = await GeneratorEngine.generateFromBlueprint({

@@ -122,7 +122,7 @@ router.post(
 
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
       email: email.trim().toLowerCase(),
-      password: password.trim(),
+      password,
       email_confirm: true, // Auto-confirm for MVP (change to false in PROD for email verification)
       user_metadata: {
         displayName: displayName?.trim() || email.split('@')[0],
@@ -201,7 +201,7 @@ router.post(
 
     const { data: sessionData, error: sessionError } = await supabaseAnon.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
-      password: password.trim(),
+      password,
     });
 
     if (sessionError || !sessionData.session) {

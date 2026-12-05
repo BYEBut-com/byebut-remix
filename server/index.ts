@@ -48,6 +48,8 @@ import { healthCheck, readinessCheck } from './routes/health.js';
 import swaggerUi from 'swagger-ui-express';
 import { generalRateLimiter } from './middleware/rateLimiter.js';
 import { initializeWebSocketServer } from './services/websocketServer.js';
+import esgUnifiedRoutes from './routes/esg_unified.js';
+import adsRoutes from './routes/ads.js';
 import { startSystemEventBus } from './services/systemEventBus.js';
 import { attachRustWsProxy } from './services/rustWsProxy.js';
 import { requestLogger } from './middleware/requestLogger.js';

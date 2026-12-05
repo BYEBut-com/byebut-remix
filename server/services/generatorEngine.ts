@@ -1744,8 +1744,10 @@ export class GeneratorEngine {
     // 7. Tests — basic test suite for generated code
     this.emitTests(files, blueprint);
 
+    const normalizedFiles = this.normalizeGeneratedFilePaths(files);
+
     // 8. Validation pass — verify no broken imports / dangling refs
-    const issues = this.validate(files, blueprint);
+    const issues = this.validate(normalizedFiles, blueprint);
     if (issues.length > 0) {
       logger.warn(
         `[GeneratorEngine] Validation found ${issues.length} issue(s): ${issues.join('; ')}`
@@ -1754,9 +1756,9 @@ export class GeneratorEngine {
 
     const elapsed = Date.now() - start;
     logger.info(
-      `[GeneratorEngine] Generated ${files.size} files for "${blueprint.name}" in ${elapsed}ms`
+      `[GeneratorEngine] Generated ${normalizedFiles.size} files for "${blueprint.name}" in ${elapsed}ms`
     );
-    return files;
+    return normalizedFiles;
   }
 
   // -------------------------------------------------------------------
@@ -1855,6 +1857,7 @@ export class GeneratorEngine {
             lib: ['ES2020', 'DOM', 'DOM.Iterable'],
             module: 'ESNext',
             moduleResolution: 'bundler',
+            jsx: 'preserve',
             strict: true,
             esModuleInterop: true,
             skipLibCheck: true,
@@ -2188,6 +2191,65 @@ export class GeneratorEngine {
     }
 
     return issues;
+  }
+
+  private static normalizeGeneratedFilePaths(files: Map<string, string>): Map<string, string> {
+    const normalizedFiles = new Map<string, string>();
+    const normalizedSources = new Map<string, string>();
+
+    for (const [filePath, content] of files) {
+      const segments = filePath
+        .replace(/\\/g, '/')
+        .replace(/\/+/g, '/')
+        .split('/')
+        .filter((segment) => segment !== '' && segment !== '.');
+      const normalizedSource = segments.join('/');
+
+      if (segments.some((segment) => segment === '..')) {
+        throw new TypeError(`Invalid generated file path: ${filePath}`);
+      }
+
+      const safePath = segments
+        .map((segment) => {
+          let safeSegment = [...segment]
+            .map((character) => {
+              const code = character.charCodeAt(0);
+              return code < 32 || /[<>:"|?*,]/.test(character) ? '_' : character;
+            })
+            .join('')
+            .replace(/[. ]+$/g, '');
+
+          if (!safeSegment) {
+            throw new TypeError(`Invalid generated file path: ${filePath}`);
+          }
+
+          const windowsDeviceName = safeSegment.split('.')[0];
+          if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(windowsDeviceName)) {
+            safeSegment = `_${safeSegment}`;
+          }
+
+          return safeSegment;
+        })
+        .join('/');
+
+      if (!safePath) {
+        throw new TypeError(`Invalid generated file path: ${filePath}`);
+      }
+
+      if (normalizedFiles.has(safePath)) {
+        if (normalizedSources.get(safePath) === normalizedSource) {
+          normalizedFiles.set(safePath, content);
+          continue;
+        }
+
+        throw new TypeError(`Generated file path collision after sanitization: ${safePath}`);
+      }
+
+      normalizedFiles.set(safePath, content);
+      normalizedSources.set(safePath, normalizedSource);
+    }
+
+    return normalizedFiles;
   }
 
   private static validateEntityIdentifiers(blueprint: AppBlueprint): void {
