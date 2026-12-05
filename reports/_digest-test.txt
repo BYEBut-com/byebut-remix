@@ -1,0 +1,32 @@
+# Capacidades Faltantes — catálogo evidence-based (2026-12-04)
+## Cómo leer
+- **Dueño**: qué agente/sidecar/sistema debería ganar la capacidad.
+---
+## A. Capacidades de SISTEMA (cross-cutting)
+### A1. Loop verify→repair→re-verify para código delegado
+- **Dueño**: sistema de delegación (`scripts/strategy/` + orchestrator).
+- **Evidencia**: sesión 2026-12-04 — `capability-ledger.mjs` generado con marker
+- **Build**: `delegate-verify-loop.mjs` — dispatch → verificación mecánica
+### A2. Digestión de specs >2048 bytes para codegen
+- **Dueño**: CodeGenerationAgent / orquestador.
+- **Gap**: `instruction` cap ~2048 bytes. Specs reales (como la del capability
+- **Evidencia**: `code_generation_agent.rs` `max_instruction_bytes()`; fallo real
+### A3. Self-check de supuestos contra contratos antes de actuar
+- **Gap**: los agentes no verifican que los field names/env vars/task_types que
+- **Build**: helper determinista `contract_check` — dado un payload/params,
+### A4. Smoke probes para TODOS los agentes del registry
+- **Dueño**: orchestrator (`MAINTENANCE_PROBES` existe pero es parcial).
+- **Gap**: 2 agentes tienen `stats` vacío (nunca ejecutados):
+- **Evidencia**: contracts dump 2026-12-04 — `executions` undefined para ambos.
+- **Build**: extender `MAINTENANCE_PROBES` para cubrir los 53 (o justificar
+### A5. Ejecución de tests con scope real en monorepo
+- **Evidencia**: `improvement-pattern-stats.json` — `missing_tests` failed=6
+  implemented=0 (circuit abierto), `deprecated_module_referenced` failed=4.
+- **Build**: (a) scoping por subdirectorio/módulo (`cargo test -p <crate>
+### A6. Capability Ledger + Loop (EN PROGRESO — esta sesión)
+- **Estado**: `config/capabilities.seed.json` + `scripts/strategy/capability-ledger.mjs`
+---
+| Agente | Propósito | Gap |
+---
+---
+[...digest truncado, spec completa: docs/MISSING_CAPABILITIES_2026-12-04.md]

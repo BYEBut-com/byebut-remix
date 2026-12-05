@@ -1,0 +1,23 @@
+{
+  "ts": "2026-12-04T18-13-43",
+  "top": 3,
+  "capability": "agent-DocsVerifierAgent",
+  "dry": false,
+  "capabilities": [
+    {
+      "id": "agent-DocsVerifierAgent",
+      "kind": "agent",
+      "score_before": 51.03,
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "DocsVerifierAgent",
+          "probe_ok": true,
+          "outcome": "healthy"
+        }
+      ],
+      "score_after": 52.4,
+      "score_delta": 1.37
+    }
+  ]
+}

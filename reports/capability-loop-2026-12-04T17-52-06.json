@@ -1,0 +1,40 @@
+{
+  "ts": "2026-12-04T17-52-06",
+  "top": 4,
+  "capability": null,
+  "dry": false,
+  "capabilities": [
+    {
+      "id": "agent-E2ETestAgent",
+      "kind": "agent",
+      "score_before": 18.4,
+      "proposals": [],
+      "score_after": 18.4,
+      "score_delta": 0
+    },
+    {
+      "id": "agent-DiffReviewAgent",
+      "kind": "agent",
+      "score_before": 39.45,
+      "proposals": [],
+      "score_after": 39.45,
+      "score_delta": 0
+    },
+    {
+      "id": "agent-CodeGenerationAgent",
+      "kind": "agent",
+      "score_before": 40.69,
+      "proposals": [],
+      "score_after": 40.69,
+      "score_delta": 0
+    },
+    {
+      "id": "agent-SecurityAgent",
+      "kind": "agent",
+      "score_before": 42.65,
+      "proposals": [],
+      "score_after": 42.65,
+      "score_delta": 0
+    }
+  ]
+}

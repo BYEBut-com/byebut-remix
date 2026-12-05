@@ -1,0 +1,21 @@
+{
+  "ts": "2026-12-04T18-12-47",
+  "top": 3,
+  "capability": "agent-DiffReviewAgent",
+  "dry": true,
+  "capabilities": [
+    {
+      "id": "agent-DiffReviewAgent",
+      "kind": "agent",
+      "score_before": 49,
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "DiffReviewAgent",
+          "probe_ok": true,
+          "outcome": "healthy"
+        }
+      ]
+    }
+  ]
+}

@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-12-04T15:43:44.610Z",
+  "generated_at": "2026-12-04T23:50:04.666Z",
   "summary": {
     "express_routes": 3427,
     "next_api_routes": 79,
-    "frontend_api_calls": 288,
-    "frontend_calls_missing_backend": 0,
+    "frontend_api_calls": 285,
+    "frontend_calls_missing_backend": 2,
     "express_routes_uncalled_by_frontend": 1660,
     "express_routes_uncalled_anywhere": 1572,
-    "infra_api_call_sites": 837,
-    "env_vars_missing": 7,
-    "env_vars_default_only": 142,
-    "rust_orphan_items_total": 4303
+    "infra_api_call_sites": 841,
+    "env_vars_missing": 9,
+    "env_vars_default_only": 145,
+    "rust_orphan_items_total": 4305
   },
   "express_routes": [
     {
@@ -17149,7 +17149,20 @@
       "file": "server/index.ts"
     }
   ],
-  "frontend_missing_endpoints": [],
+  "frontend_missing_endpoints": [
+    {
+      "call": "/api/v1/pack/install",
+      "files": [
+        "landing-next/src/app/dashboard/marketplace/page.tsx"
+      ]
+    },
+    {
+      "call": "/api/v1/pack/uninstall",
+      "files": [
+        "landing-next/src/app/dashboard/marketplace/page.tsx"
+      ]
+    }
+  ],
   "express_uncalled_routes": [
     {
       "method": "GET",
@@ -20152,6 +20165,6366 @@
       "method": "POST",
       "path": "/api/analytics/identify",
       "file": "server/routes/analytics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/funnel",
+      "file": "server/routes/analytics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/activity",
+      "file": "server/routes/dashboard.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/healthcare",
+      "file": "server/routes/dashboard.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/casino/:id?",
+      "file": "server/routes/dashboard.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/health",
+      "file": "server/routes/dashboard/index.ts"
+    },
+    {
+      "method": "USE",
+      "path": "/api/dashboard/accounts",
+      "file": "server/routes/dashboard/index.ts"
+    },
+    {
+      "method": "USE",
+      "path": "/api/dashboard/members",
+      "file": "server/routes/dashboard/index.ts"
+    },
+    {
+      "method": "USE",
+      "path": "/api/dashboard/config",
+      "file": "server/routes/dashboard/index.ts"
+    },
+    {
+      "method": "USE",
+      "path": "/api/dashboard/onboarding",
+      "file": "server/routes/dashboard/index.ts"
+    },
+    {
+      "method": "USE",
+      "path": "/api/dashboard/devices",
+      "file": "server/routes/dashboard/index.ts"
+    },
+    {
+      "method": "USE",
+      "path": "/api/dashboard/eco-points",
+      "file": "server/routes/dashboard/index.ts"
+    },
+    {
+      "method": "USE",
+      "path": "/api/dashboard/challenges",
+      "file": "server/routes/dashboard/index.ts"
+    },
+    {
+      "method": "USE",
+      "path": "/api/dashboard/marketplace",
+      "file": "server/routes/dashboard/index.ts"
+    },
+    {
+      "method": "USE",
+      "path": "/api/dashboard/carbon",
+      "file": "server/routes/dashboard/index.ts"
+    },
+    {
+      "method": "USE",
+      "path": "/api/dashboard/inactive-rewards",
+      "file": "server/routes/dashboard/index.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/dashboard-analytics/week",
+      "file": "server/routes/dashboardAnalytics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/dashboard-analytics/week",
+      "file": "server/routes/dashboardAnalytics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/dashboard-analytics/month",
+      "file": "server/routes/dashboardAnalytics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard-analytics/:organizationId/productivity",
+      "file": "server/routes/dashboardAnalytics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard-analytics/:organizationId/burnout",
+      "file": "server/routes/dashboardAnalytics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard-analytics/:organizationId/esg",
+      "file": "server/routes/dashboardAnalytics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard-analytics/:organizationId/realtime",
+      "file": "server/routes/dashboardAnalytics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard-analytics/:organizationId/summary",
+      "file": "server/routes/dashboardAnalytics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/enterprise-metrics/:organizationId/wellbeing",
+      "file": "server/routes/enterpriseMetrics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/enterprise-metrics/:organizationId/burnout",
+      "file": "server/routes/enterpriseMetrics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/enterprise-metrics/:organizationId/esg",
+      "file": "server/routes/enterpriseMetrics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/enterprise-metrics/:organizationId/compliance",
+      "file": "server/routes/enterpriseMetrics.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/performance/report",
+      "file": "server/routes/performance.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/performance/summary",
+      "file": "server/routes/performance.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/performance/core-web-vitals",
+      "file": "server/routes/performance.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/health",
+      "file": "server/routes/monitoring.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/security",
+      "file": "server/routes/monitoring.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/webhooks",
+      "file": "server/routes/monitoring.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/devices/:deviceId",
+      "file": "server/routes/monitoring.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/redis",
+      "file": "server/routes/monitoring.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/r2",
+      "file": "server/routes/monitoring.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/incident-command",
+      "file": "server/routes/monitoring.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/monitoring/incident-command/update",
+      "file": "server/routes/monitoring.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ui-optimization/status",
+      "file": "server/routes/uiOptimization.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ui-optimization/predict",
+      "file": "server/routes/uiOptimization.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ui-optimization/execute",
+      "file": "server/routes/uiOptimization.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/compliance/status",
+      "file": "server/routes/complianceMetrics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/compliance/retention-report",
+      "file": "server/routes/complianceMetrics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/compliance/audit-trail",
+      "file": "server/routes/complianceMetrics.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/compliance/force-cleanup",
+      "file": "server/routes/complianceMetrics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/compliance/levels",
+      "file": "server/routes/complianceMetrics.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/compliance/download-report",
+      "file": "server/routes/complianceMetrics.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/compliance/wizard/submit",
+      "file": "server/routes/complianceMetrics.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/notifications/send",
+      "file": "server/routes/notifications.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications/config",
+      "file": "server/routes/notifications.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/notifications/test",
+      "file": "server/routes/notifications.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/notifications/slack",
+      "file": "server/routes/notifications.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/notifications/email",
+      "file": "server/routes/notifications.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/:id",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/reports/:id",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/reports/:id",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/:id/generate",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/:id/schedule",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/financial/released-money",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/financial/account-money",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/financial/all-transactions",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/financial/split-payments",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/financial/dashboard",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/financial/reconcile",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/financial/metrics",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/financial/export/account-money",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/financial/export/released-money",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/financial/generate-daily",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/financial/historical",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/financial/clean-cache",
+      "file": "server/routes/reports.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/quality-metrics/:deviceId",
+      "file": "server/routes/qualityMetrics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/quality-metrics/:deviceId/trends",
+      "file": "server/routes/qualityMetrics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/quality-metrics/:deviceId/breakdown",
+      "file": "server/routes/qualityMetrics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ab-testing/assignments",
+      "file": "server/routes/abTesting.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ab-testing/variant/:experimentId",
+      "file": "server/routes/abTesting.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ab-testing/track-event",
+      "file": "server/routes/abTesting.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ab-testing/active-experiments",
+      "file": "server/routes/abTesting.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/ab-testing/experiments",
+      "file": "server/routes/admin/abTesting.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/ab-testing/experiments/:experimentId",
+      "file": "server/routes/admin/abTesting.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/ab-testing/experiments",
+      "file": "server/routes/admin/abTesting.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/ab-testing/experiments/:experimentId/status",
+      "file": "server/routes/admin/abTesting.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/ab-testing/assign-user",
+      "file": "server/routes/admin/abTesting.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/ab-testing/assignments/:userId",
+      "file": "server/routes/admin/abTesting.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/ab-testing/assignments/:assignmentId",
+      "file": "server/routes/admin/abTesting.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/ab-testing/results/:experimentId",
+      "file": "server/routes/admin/abTesting.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/ab-testing/events",
+      "file": "server/routes/admin/abTesting.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/ab-testing/analytics",
+      "file": "server/routes/admin/abTesting.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/analysis",
+      "file": "server/routes/analysis_sed.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/landing/intelligence/segment/:sessionId",
+      "file": "server/routes/landingIntelligence.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/landing/intelligence/conversion/:sessionId",
+      "file": "server/routes/landingIntelligence.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/landing/intelligence/insights/:segment",
+      "file": "server/routes/landingIntelligence.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/landing/intelligence/metrics",
+      "file": "server/routes/landingIntelligence.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/landing/intelligence/recommendations",
+      "file": "server/routes/landingIntelligence.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/landing/intelligence/ab/assign",
+      "file": "server/routes/landingIntelligence.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/landing/intelligence/ab/convert",
+      "file": "server/routes/landingIntelligence.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/landing/intelligence/next-action",
+      "file": "server/routes/landingIntelligence.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/landing/intelligence/intervention",
+      "file": "server/routes/landingIntelligence.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/landing/intelligence/ab/results",
+      "file": "server/routes/landingIntelligence.ts"
+    },
+    {
+      "method": "USE",
+      "path": "/api/landing/content/landing/content",
+      "file": "server/routes/landingContent.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/landing/content",
+      "file": "server/routes/landingContent.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/landing/content/draft",
+      "file": "server/routes/landingContent.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/landing/content/:id/submit",
+      "file": "server/routes/landingContent.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/landing/content/pending",
+      "file": "server/routes/landingContent.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/landing/content/:id/decision",
+      "file": "server/routes/landingContent.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/landing/content/seed",
+      "file": "server/routes/landingContent.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/context/dashboard/:contextType",
+      "file": "server/routes/context.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/context/rag-query",
+      "file": "server/routes/context.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/co2/telemetry",
+      "file": "server/routes/co2.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/esg/certificate-claim",
+      "file": "server/routes/esg.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/esg/certificates",
+      "file": "server/routes/esg.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/esg/certificates/:id",
+      "file": "server/routes/esg.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/esg/certificates/:id/audit",
+      "file": "server/routes/esg.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/esg/report/demo",
+      "file": "server/routes/esg.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/esg/report/consolidated",
+      "file": "server/routes/esg.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/esg/score/:id",
+      "file": "server/routes/esg.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/energy/simulate-physics",
+      "file": "server/routes/energy_discovery.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/energy/simulate",
+      "file": "server/routes/energy_discovery.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/energy/analyze-molecular",
+      "file": "server/routes/energy_discovery.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/energy/code-to-energy",
+      "file": "server/routes/energy_discovery.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/energy/discover",
+      "file": "server/routes/energy_discovery.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/energy/batch-simulate",
+      "file": "server/routes/energy_discovery.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/energy/discoveries",
+      "file": "server/routes/energy_discovery.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/energy/export-esg",
+      "file": "server/routes/energy_discovery.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/media/generate-video",
+      "file": "server/routes/neural_media.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/media/batch-generate",
+      "file": "server/routes/neural_media.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/media/quality-check",
+      "file": "server/routes/neural_media.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/media/cache-status",
+      "file": "server/routes/neural_media.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/media/clear-cache",
+      "file": "server/routes/neural_media.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/media/templates",
+      "file": "server/routes/neural_media.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/media/export-multi-platform",
+      "file": "server/routes/neural_media.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/media/adaptive/generate",
+      "file": "server/routes/adaptive_video.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/media/adaptive/jobs",
+      "file": "server/routes/adaptive_video.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/media/adaptive/health",
+      "file": "server/routes/adaptive_video.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/media/library/projects",
+      "file": "server/routes/mediaLibrary.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/media/library/projects",
+      "file": "server/routes/mediaLibrary.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/media/library/projects/:id",
+      "file": "server/routes/mediaLibrary.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/media/library/projects/:id",
+      "file": "server/routes/mediaLibrary.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/media/library/projects/:id",
+      "file": "server/routes/mediaLibrary.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/media/library/assets",
+      "file": "server/routes/mediaLibrary.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/media/library/assets",
+      "file": "server/routes/mediaLibrary.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/media/library/assets/:id/url",
+      "file": "server/routes/mediaLibrary.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/media/library/assets/:id/file",
+      "file": "server/routes/mediaLibrary.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/media/library/render",
+      "file": "server/routes/mediaLibrary.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/media/library/generate-image",
+      "file": "server/routes/mediaLibrary.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/media/library/generate-video",
+      "file": "server/routes/mediaLibrary.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/media/library/tts/voices",
+      "file": "server/routes/mediaLibrary.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/media/library/tts",
+      "file": "server/routes/mediaLibrary.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/media/library/assets/:id",
+      "file": "server/routes/mediaLibrary.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mediaforge",
+      "file": "server/routes/mediaForge.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mediaforge/generate",
+      "file": "server/routes/mediaForge.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mediaforge/usage",
+      "file": "server/routes/mediaForge.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mediaforge/models",
+      "file": "server/routes/mediaForge.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion/organizations",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion/id, name",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion/organization_members",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion/org_id, role, organizations(id, name)",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion/user_id",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion/accepted_at",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion/is",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tasacion",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tasacion/session/forecast",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tasacion/session/domains",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tasacion/session/predict",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tasacion/session/accuracy",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tasacion/forecast",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tasacion/domains",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tasacion/predict",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tasacion/accuracy",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tasacion/usage",
+      "file": "server/routes/tasacion.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion-keys/organizations",
+      "file": "server/routes/tasacionKeys.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion-keys/id, name, slug",
+      "file": "server/routes/tasacionKeys.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion-keys/organization_members",
+      "file": "server/routes/tasacionKeys.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion-keys/org_id, role, organizations(id, name, slug)",
+      "file": "server/routes/tasacionKeys.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion-keys/user_id",
+      "file": "server/routes/tasacionKeys.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion-keys/accepted_at",
+      "file": "server/routes/tasacionKeys.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion-keys/is",
+      "file": "server/routes/tasacionKeys.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion-keys/role",
+      "file": "server/routes/tasacionKeys.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion-keys/owner",
+      "file": "server/routes/tasacionKeys.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tasacion-keys/admin",
+      "file": "server/routes/tasacionKeys.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tasacion-keys",
+      "file": "server/routes/tasacionKeys.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tasacion-keys",
+      "file": "server/routes/tasacionKeys.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tasacion-keys/checkout",
+      "file": "server/routes/tasacionKeys.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tasacion-keys/subscription",
+      "file": "server/routes/tasacionKeys.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tasacion-keys/subscription/cancel",
+      "file": "server/routes/tasacionKeys.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/tasacion-keys/:keyId",
+      "file": "server/routes/tasacionKeys.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/market-data/:path(*)",
+      "file": "server/routes/market-data.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ai/chat",
+      "file": "server/routes/ai_orchestrator.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ai/execute",
+      "file": "server/routes/ai_orchestrator.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai/pending-approvals",
+      "file": "server/routes/ai_orchestrator.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ai/approve/:id",
+      "file": "server/routes/ai_orchestrator.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai/coordinator/status",
+      "file": "server/routes/ai_orchestrator.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai/coordinator/history",
+      "file": "server/routes/ai_orchestrator.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai/approval-queue/stats",
+      "file": "server/routes/ai_orchestrator.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/spark/analyze",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/omni-test/analyze",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/nexus/route",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/chronos/optimize",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/guardian/audit",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/task",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/pipeline",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/subagents/learning/metrics",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/suggest",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/subagents/metrics",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/subagents/health",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/route",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/executor/run-all-roadmaps",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/subagents/executor/metrics",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/:taskId/cancel",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/subagents/state",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/supervisor/start",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/supervisor/stop",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/subagents/supervisor/status",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/subagents/verdict",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/subagents/power/status",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/power/ensure",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/power/sleep",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/subagents/load-balancer/status",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/subagents/evolution/status",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/subagents/evolution/proposals",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/evolution/proposals",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/subagents/evolution/proposals/:id",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/evolution/proposals/:id/debate",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/evolution/proposals/:id/decision",
+      "file": "server/routes/subagents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/training/prediction-feedback",
+      "file": "server/routes/training-feedback-loops.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/training/broadcast-insight",
+      "file": "server/routes/training-feedback-loops.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/training/extract-unknown-unknowns",
+      "file": "server/routes/training-feedback-loops.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/training/train-agent",
+      "file": "server/routes/training-feedback-loops.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/training/coherence-metrics",
+      "file": "server/routes/training-feedback-loops.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/training/consolidate-metrics",
+      "file": "server/routes/training-feedback-loops.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/training/cross-validate-example",
+      "file": "server/routes/training-feedback-loops.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autorouter/route",
+      "file": "server/routes/autorouter.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autorouter/status",
+      "file": "server/routes/autorouter.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autorouter/metrics",
+      "file": "server/routes/autorouter.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autorouter/feedback",
+      "file": "server/routes/autorouter.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autorouter/decisions",
+      "file": "server/routes/autorouter.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autorouter/approve/:id",
+      "file": "server/routes/autorouter.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autorouter/reject/:id",
+      "file": "server/routes/autorouter.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autorouter/pending",
+      "file": "server/routes/autorouter.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autorouter/learning",
+      "file": "server/routes/autorouter.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/zkp/verify",
+      "file": "server/routes/zkp.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/zkp/relay-auth",
+      "file": "server/routes/zkp.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/zkp/relay-auth/health",
+      "file": "server/routes/zkp.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/zkp/health",
+      "file": "server/routes/zkp.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon-marketplace/list",
+      "file": "server/routes/marketplace_carbon.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon-marketplace/balance",
+      "file": "server/routes/marketplace_carbon.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon-marketplace/buy",
+      "file": "server/routes/marketplace_carbon.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon-marketplace/orders/:id/delivery",
+      "file": "server/routes/marketplace_carbon.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon-marketplace/listings",
+      "file": "server/routes/marketplace_carbon.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon-marketplace/stats",
+      "file": "server/routes/marketplace_carbon.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon-marketplace/health",
+      "file": "server/routes/marketplace_carbon.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ecosystem/fusion/action",
+      "file": "server/routes/ecosystem.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ecosystem/fusion/batch",
+      "file": "server/routes/ecosystem.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ecosystem/fusion/result/:id",
+      "file": "server/routes/ecosystem.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ecosystem/fusion/impact/:user_id",
+      "file": "server/routes/ecosystem.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ecosystem/fusion/admin/price",
+      "file": "server/routes/ecosystem.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ecosystem/fusion/metrics",
+      "file": "server/routes/ecosystem.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ecosystem/fusion/tune",
+      "file": "server/routes/ecosystem.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ecosystem/device-action",
+      "file": "server/routes/ecosystem.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ecosystem/telemetry",
+      "file": "server/routes/ecosystem.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sustainability/esg-scope",
+      "file": "server/routes/sustainability.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sustainability/eco-hero",
+      "file": "server/routes/sustainability.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sustainability/marketplace",
+      "file": "server/routes/sustainability.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sustainability/mint-token",
+      "file": "server/routes/sustainability.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sustainability/certifier-partnership",
+      "file": "server/routes/sustainability.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sustainability/regulatory-report",
+      "file": "server/routes/sustainability.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon/log",
+      "file": "server/routes/carbon-log.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/recommendations",
+      "file": "server/routes/carbon-log.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/credentials",
+      "file": "server/routes/carbon.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/transactions",
+      "file": "server/routes/carbon.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/report",
+      "file": "server/routes/carbon.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon/nft/:tokenId/retire",
+      "file": "server/routes/carbon.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/organization/:id",
+      "file": "server/routes/carbon.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/credits/organization/:id",
+      "file": "server/routes/carbon.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/certifications/:id",
+      "file": "server/routes/carbon.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon/credits/generate",
+      "file": "server/routes/carbon.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/esrs/e1",
+      "file": "server/routes/carbon.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/org/:id/esrs/e1",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/org/:id/forecast",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/org/factors",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon/org/:id/activities",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon/org/:id/activities/import",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/org/:id/activities",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon/org/:id/attest",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/org/:id/api-keys",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon/org/:id/api-keys",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/carbon/org/:id/api-keys/:keyId",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon/org/:id/products",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/org/:id/products",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon/org/:id/products/:productId/items",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/org/:id/products/:productId/items",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/org/:id/products/:productId/footprint",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon/org/:id/products/:productId/attest",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon/org/:id/eacs",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/org/:id/eacs",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/org/:id/provider-credentials",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon/org/:id/provider-credentials",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/carbon/org/:id/provider-credentials/:credentialId",
+      "file": "server/routes/carbonOrg.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon/offset/purchase",
+      "file": "server/routes/dashboard/carbon-offset.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon-credits/credits/search",
+      "file": "server/routes/carbonCredits.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon-credits/credits/purchase",
+      "file": "server/routes/carbonCredits.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon-credits/savings/calculate",
+      "file": "server/routes/carbonCredits.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon-credits/esg/report",
+      "file": "server/routes/carbonCredits.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/vc/revoke",
+      "file": "server/routes/verifiable_credentials.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/vc/my",
+      "file": "server/routes/verifiable_credentials.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/vc/did/document",
+      "file": "server/routes/verifiable_credentials.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/vc/carbon",
+      "file": "server/routes/verifiable_credentials.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/vc/health",
+      "file": "server/routes/verifiable_credentials.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/identity/auth-requests/:id",
+      "file": "server/routes/identity.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/identity/me",
+      "file": "server/routes/identity.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/identity/me/did",
+      "file": "server/routes/identity.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/identity/me/personas",
+      "file": "server/routes/identity.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/identity/me/personas",
+      "file": "server/routes/identity.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/identity/me/presentations",
+      "file": "server/routes/identity.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/identity/me/auth-requests/:id/respond",
+      "file": "server/routes/identity.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/identity/me/recovery/escrow",
+      "file": "server/routes/identity.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/identity/me/recovery/escrow/claim",
+      "file": "server/routes/identity.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/identity/me/attest/web",
+      "file": "server/routes/identity.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/identity/me/attest/reclaim/status",
+      "file": "server/routes/identity.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/identity/me/attest/reclaim/session",
+      "file": "server/routes/identity.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/identity/reclaim/callback",
+      "file": "server/routes/identity.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/identity/reclaim/cancel-callback",
+      "file": "server/routes/identity.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/nft/stats",
+      "file": "server/routes/nftMarketplace.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/nft/marketplace",
+      "file": "server/routes/nftMarketplace.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/nft/my-miners",
+      "file": "server/routes/nftMarketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nft/mint",
+      "file": "server/routes/nftMarketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nft/claim-yield",
+      "file": "server/routes/nftMarketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nft/:tokenId/retire",
+      "file": "server/routes/nftMarketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nft/listings",
+      "file": "server/routes/nftMarketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nft/listings/:id/buy",
+      "file": "server/routes/nftMarketplace.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/enterprise/nft/organizations",
+      "file": "server/routes/enterpriseNFT.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/enterprise/nft/id, name",
+      "file": "server/routes/enterpriseNFT.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/enterprise/nft/organization_members",
+      "file": "server/routes/enterpriseNFT.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/enterprise/nft/org_id, role, organizations(id, name)",
+      "file": "server/routes/enterpriseNFT.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/enterprise/nft/user_id",
+      "file": "server/routes/enterpriseNFT.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/enterprise/nft/accepted_at",
+      "file": "server/routes/enterpriseNFT.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/enterprise/nft/is",
+      "file": "server/routes/enterpriseNFT.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/enterprise/nft/bulk-mint",
+      "file": "server/routes/enterpriseNFT.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/enterprise/nft/team-stats",
+      "file": "server/routes/enterpriseNFT.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/enterprise/nft/team-miners",
+      "file": "server/routes/enterpriseNFT.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mobile-bridge/telemetry",
+      "file": "server/routes/mobileBridge.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mobile-bridge/stats",
+      "file": "server/routes/mobileBridge.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mobile-bridge/buy-miner",
+      "file": "server/routes/mobileBridge.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mobile-bridge/miner-status",
+      "file": "server/routes/mobileBridge.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/marketplace/nfts",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/marketplace/collection",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/marketplace/equip",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/marketplace/purchase",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/marketplace/trade/offer",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/marketplace/trade/accept",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/marketplace/trade/cancel",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/marketplace/listings",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/marketplace/listings/:id/buy",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/gamification/family_state",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/gamification/family_xp, kid_coins, updated_at",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/gamification/user_id",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/gamification/xp_transactions",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/gamification/amount, reason, category, created_at",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/gamification/user_id",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/gamification/reference_id",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/gamification/created_at",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/gamification/events",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/gamification/rules",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/gamification/leaderboard",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/gamification/xp-history",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/gamification/device/:deviceId",
+      "file": "server/routes/gamificationEvents.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/challenges",
+      "file": "server/routes/challenges.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/challenges",
+      "file": "server/routes/challenges.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/simulator/challenges/:id",
+      "file": "server/routes/challenges.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/simulator/challenges/:id",
+      "file": "server/routes/challenges.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/challenges/:id/join",
+      "file": "server/routes/dashboard/challenges.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/challenges/:id/progress",
+      "file": "server/routes/dashboard/challenges.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/challenges/:id/progress",
+      "file": "server/routes/dashboard/challenges.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sponsored-challenges",
+      "file": "server/routes/sponsoredChallenges.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sponsored-challenges/:id/join",
+      "file": "server/routes/sponsoredChallenges.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sponsored-challenges/:id/complete",
+      "file": "server/routes/sponsoredChallenges.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/habits",
+      "file": "server/routes/habits.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/habits/:id/claim",
+      "file": "server/routes/habits.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/habits/reset",
+      "file": "server/routes/habits.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/rewards",
+      "file": "server/routes/rewards.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/rewards",
+      "file": "server/routes/rewards.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/rewards/:id/approve",
+      "file": "server/routes/rewards.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/messages",
+      "file": "server/routes/messages.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/messages",
+      "file": "server/routes/messages.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/messages/:id/claim",
+      "file": "server/routes/messages.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/messages/:id/reply",
+      "file": "server/routes/messages.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/quests",
+      "file": "server/routes/quests.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/simulator/quests/:id",
+      "file": "server/routes/quests.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/quests/:id/complete",
+      "file": "server/routes/quests.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/medals",
+      "file": "server/routes/medals.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/medals/:id/progress",
+      "file": "server/routes/medals.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/medals/:id/claim",
+      "file": "server/routes/medals.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator",
+      "file": "server/routes/state.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/simulator",
+      "file": "server/routes/state.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/initialize",
+      "file": "server/routes/state.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/members",
+      "file": "server/routes/state.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/simulator/members/:id",
+      "file": "server/routes/state.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/transactions",
+      "file": "server/routes/state.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/leaderboard",
+      "file": "server/routes/leaderboard.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/leaderboard/coins",
+      "file": "server/routes/leaderboard.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/generator/create-app",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/generator/apps",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/generator/apps/:id",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/generator/apps/:id/download",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/generator/apps/:id",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/generator/templates",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/generator/secrets/:id",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/generator/secrets/:id",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/generator/secrets/:id/:key",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/generator/secrets/:id/:key",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/generator/secrets/:id/:key",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/generator/secrets/:id/:key/rotate",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/generator/preview/:id",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/generator/preview/:id",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/generator/preview/:id",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/generator/preview/:id/restart",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/generator/previews",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/generator/predictions/analyze",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/generator/predictions/apply",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/generator/predictions/engines",
+      "file": "server/routes/generator.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/generator/preview/:id",
+      "file": "server/routes/preview.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/generator/preview/:id/status",
+      "file": "server/routes/preview.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/generator/preview/:id",
+      "file": "server/routes/preview.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/generator/preview/:id/update",
+      "file": "server/routes/preview.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/generator/secrets/:id",
+      "file": "server/routes/appSecrets.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/generator/secrets/:id",
+      "file": "server/routes/appSecrets.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/generator/secrets/:id/:key",
+      "file": "server/routes/appSecrets.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/generator/secrets/:id/:key",
+      "file": "server/routes/appSecrets.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/generator/secrets/:id/:key",
+      "file": "server/routes/appSecrets.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/generator/secrets/check-rotation",
+      "file": "server/routes/appSecrets.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/studio/usage",
+      "file": "server/routes/studio.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/studio/gallery",
+      "file": "server/routes/studio.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/studio/apps/:id/publish",
+      "file": "server/routes/studio.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/studio/generators/docker",
+      "file": "server/routes/studio.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/studio/generators/cicd",
+      "file": "server/routes/studio.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/studio/generators/logging",
+      "file": "server/routes/studio.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/studio/capabilities",
+      "file": "server/routes/studio.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/studio/interpret",
+      "file": "server/routes/studio.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/studio/generate",
+      "file": "server/routes/studio.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/factcheck-keys",
+      "file": "server/routes/factcheckKeys.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/factcheck-keys",
+      "file": "server/routes/factcheckKeys.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/factcheck-keys/reveal",
+      "file": "server/routes/factcheckKeys.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/factcheck-keys/:key",
+      "file": "server/routes/factcheckKeys.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/factcheck-keys/credits/wallet",
+      "file": "server/routes/factcheckKeys.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/factcheck/billing/checkout",
+      "file": "server/routes/factcheckBilling.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/factcheck/billing/credits/checkout",
+      "file": "server/routes/factcheckBilling.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/factcheck/billing/credits/packs",
+      "file": "server/routes/factcheckBilling.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bots/whatsapp",
+      "file": "server/routes/factcheckBot.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bots/telegram",
+      "file": "server/routes/factcheckBot.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bots/status",
+      "file": "server/routes/factcheckBot.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/surgeon/run",
+      "file": "server/routes/surgeon.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/surgeon/tasks/:id",
+      "file": "server/routes/surgeon.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous/auto-discover",
+      "file": "server/routes/autonomous.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous/full-stack-create",
+      "file": "server/routes/autonomous.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous/full-stack/:id",
+      "file": "server/routes/autonomous.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous/anticipate",
+      "file": "server/routes/autonomous.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous/investigate",
+      "file": "server/routes/autonomous.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous/execute-7-step",
+      "file": "server/routes/autonomous.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous/full-pipeline",
+      "file": "server/routes/autonomous.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous/execution/:id",
+      "file": "server/routes/autonomous.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous/health",
+      "file": "server/routes/autonomous.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous/scaffold",
+      "file": "server/routes/autonomous.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous/implement",
+      "file": "server/routes/autonomous.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous/analyze",
+      "file": "server/routes/autonomous.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous/debt",
+      "file": "server/routes/autonomous.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous/rollback",
+      "file": "server/routes/autonomous.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bybotbot/activate",
+      "file": "server/routes/bybotbot.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bybotbot/deactivate",
+      "file": "server/routes/bybotbot.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bybotbot/status",
+      "file": "server/routes/bybotbot.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bybotbot/tasks",
+      "file": "server/routes/bybotbot.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bybotbot/tasks",
+      "file": "server/routes/bybotbot.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bybotbot/tasks/:id",
+      "file": "server/routes/bybotbot.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bybotbot/tasks/:id/approve",
+      "file": "server/routes/bybotbot.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bybotbot/tasks/:id/cancel",
+      "file": "server/routes/bybotbot.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bybotbot/memory",
+      "file": "server/routes/bybotbot.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bybotbot/memory/search",
+      "file": "server/routes/bybotbot.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bybotbot/stats",
+      "file": "server/routes/bybotbot.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bybotbot/execute-next",
+      "file": "server/routes/bybotbot.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/automation/get_automation_metrics",
+      "file": "server/routes/automation.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/automation/get_current_thresholds",
+      "file": "server/routes/automation.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/automation/get_healing_statistics",
+      "file": "server/routes/automation.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/automation/get_all_lessons",
+      "file": "server/routes/automation.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/automation/metrics",
+      "file": "server/routes/automation.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/automation/thresholds",
+      "file": "server/routes/automation.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/automation/optimize",
+      "file": "server/routes/automation.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/automation/healing/history",
+      "file": "server/routes/automation.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/automation/lessons",
+      "file": "server/routes/automation.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/automation/alerts",
+      "file": "server/routes/automation.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/automation/statistics",
+      "file": "server/routes/automation.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/biological/health/:deviceId",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/biological/status",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/biological/apoptosis",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/biological/audit-logs",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/biological/metrics",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/biological/metrics/history",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/biological/metrics/trending",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/biological/metrics/predict",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/biological/predictions/cache",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/biological/policies",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/biological/policies/create",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/biological/policies/:policy_id",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/biological/policies/:policy_id/simulate",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/biological/policies/:policy_id/execute",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/biological/organizations/create",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/biological/organizations/my",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/biological/organizations/:org_id/members",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/biological/organizations/:org_id/invite",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/biological/status",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/biological/metrics",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/biological/apoptosis",
+      "file": "server/routes/biological_healing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/quantum/swarm/discover",
+      "file": "server/routes/quantum_swarm.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/quantum/shark/scan",
+      "file": "server/routes/quantum_swarm.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/quantum/multiverse/fork",
+      "file": "server/routes/quantum_swarm.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/quantum/multiverse/collapse",
+      "file": "server/routes/quantum_swarm.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/quantum/speculative/collapse",
+      "file": "server/routes/quantum_swarm.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/quantum/speculative/timeline-branch",
+      "file": "server/routes/quantum_swarm.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/quantum/speculative/simulation",
+      "file": "server/routes/quantum_swarm.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/quantum/mitochondrial/health",
+      "file": "server/routes/quantum_swarm.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/quantum/health",
+      "file": "server/routes/quantum_swarm.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/speculative/execute",
+      "file": "server/routes/speculative.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/speculative/runs",
+      "file": "server/routes/speculative.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/speculative/runs/:id",
+      "file": "server/routes/speculative.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/speculative/agents",
+      "file": "server/routes/speculative.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/speculative/health",
+      "file": "server/routes/speculative.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge/rag/process",
+      "file": "server/routes/knowledge_synthesizer.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge/iaea/scrap",
+      "file": "server/routes/knowledge_synthesizer.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge/iaea/protocols",
+      "file": "server/routes/knowledge_synthesizer.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge/iaea/sync",
+      "file": "server/routes/knowledge_synthesizer.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge/local/query",
+      "file": "server/routes/knowledge_synthesizer.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge/metrics",
+      "file": "server/routes/knowledge_synthesizer.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge/health",
+      "file": "server/routes/knowledge_synthesizer.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assets",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assets/:id",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/assets",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/assets/:id",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/assets/:id/recalculate",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assets/scorecard",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assets/gaps",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assets/milestones",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assets/gamification/leaderboard",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/assets/:id/complete-milestone",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/assets/:id/resolve-gap",
+      "file": "server/routes/assetTracker.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/video/image/health",
+      "file": "server/routes/image-generation.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/video/image/generate",
+      "file": "server/routes/image-generation.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/video/image/:id",
+      "file": "server/routes/image-generation.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/video/image",
+      "file": "server/routes/image-generation.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/video/image/:id",
+      "file": "server/routes/image-generation.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/video/generate",
+      "file": "server/routes/video.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/video/upload",
+      "file": "server/routes/video.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/video/:videoId",
+      "file": "server/routes/video.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/video/:videoId/schedule",
+      "file": "server/routes/video.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/video",
+      "file": "server/routes/video.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/video/:videoId",
+      "file": "server/routes/video.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/video/health",
+      "file": "server/routes/video.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/geo-routing/routing",
+      "file": "server/routes/geoRouting.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/geo-routing/routing/by-ip",
+      "file": "server/routes/geoRouting.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/geo-routing/regions",
+      "file": "server/routes/geoRouting.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/geo-routing/regions/:id",
+      "file": "server/routes/geoRouting.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/geo-routing/regions/:id/enable",
+      "file": "server/routes/geoRouting.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/geo-routing/failover",
+      "file": "server/routes/geoRouting.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/geo-routing/health",
+      "file": "server/routes/geoRouting.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/geo-routing/cdn/purge",
+      "file": "server/routes/geoRouting.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/geo-routing/replication/lag",
+      "file": "server/routes/geoRouting.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/geo-routing/replication/promote",
+      "file": "server/routes/geoRouting.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai-ml/churn/predict/:userId",
+      "file": "server/routes/aiML.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai-ml/churn/model",
+      "file": "server/routes/aiML.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai-ml/segments",
+      "file": "server/routes/aiML.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai-ml/personalization/:userId",
+      "file": "server/routes/aiML.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/ai-ml/personalization/:userId",
+      "file": "server/routes/aiML.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai-ml/recommendations/:userId",
+      "file": "server/routes/aiML.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ai-ml/recommendations/:userId",
+      "file": "server/routes/aiML.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/screen-time/session",
+      "file": "server/routes/screenTime.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/screen-time/:device_id/today",
+      "file": "server/routes/screenTime.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/screen-time/:device_id/history",
+      "file": "server/routes/screenTime.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/screen-time/:device_id/summary",
+      "file": "server/routes/screenTime.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings",
+      "file": "server/routes/settings.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/settings/profile",
+      "file": "server/routes/settings.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/settings/password",
+      "file": "server/routes/settings.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/schools/institutions/mine",
+      "file": "server/routes/schools.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/schools/institutions/:id",
+      "file": "server/routes/schools.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/schools/institutions/:id/teachers",
+      "file": "server/routes/schools.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/schools/institutions/:id/teachers",
+      "file": "server/routes/schools.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/schools/institutions/:id/dashboard",
+      "file": "server/routes/schools.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/schools/classrooms/:id/devices",
+      "file": "server/routes/schools.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/schools/sessions/:id",
+      "file": "server/routes/schools.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/schools/credentials",
+      "file": "server/routes/schools.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/schools/credentials/:vcId",
+      "file": "server/routes/schools.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/downloads/info",
+      "file": "server/routes/downloads.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/downloads/windows/ByeBut_Setup_v1.0.0.exe",
+      "file": "server/routes/downloads.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/downloads/windows/byebut-agent.msi",
+      "file": "server/routes/downloads.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/downloads/windows/exe",
+      "file": "server/routes/downloads.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/downloads/windows/msi",
+      "file": "server/routes/downloads.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/downloads/mac/byebut-agent.dmg",
+      "file": "server/routes/downloads.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/downloads/mac",
+      "file": "server/routes/downloads.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/downloads/linux/byebut-agent.AppImage",
+      "file": "server/routes/downloads.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/downloads/linux/byebut-agent.deb",
+      "file": "server/routes/downloads.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/downloads/linux/appimage",
+      "file": "server/routes/downloads.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/downloads/linux/deb",
+      "file": "server/routes/downloads.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/white-label/config",
+      "file": "server/routes/whiteLabel.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/white-label/config",
+      "file": "server/routes/whiteLabel.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/white-label/config",
+      "file": "server/routes/whiteLabel.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/white-label/config",
+      "file": "server/routes/whiteLabel.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/v1",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/v1/branding",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/v1/devices",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/v1/devices",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/v1/devices/:id",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/v1/devices/:id/pause",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/v1/devices/:id/resume",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/v1/devices/:id/usage",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/v1/schedules",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/v1/schedules",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/v1/metrics",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/v1/carbon/report",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/v1/carbon/products/:productId/footprint",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/v1/api-keys",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/v1/api-keys/rotate",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/validation/validate-document",
+      "file": "server/routes/validation.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/validation/identification-types/:countryCode",
+      "file": "server/routes/validation.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/validation/format-document",
+      "file": "server/routes/validation.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/validation/encrypt-document",
+      "file": "server/routes/validation.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/validation/decrypt-document",
+      "file": "server/routes/validation.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/validation/clean-cache",
+      "file": "server/routes/validation.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/validation/supported-countries",
+      "file": "server/routes/validation.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/verification/generate",
+      "file": "server/routes/verification.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/verification/verify",
+      "file": "server/routes/verification.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/verification/status/:email",
+      "file": "server/routes/verification.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/data/export/:exportId/progress",
+      "file": "server/routes/dataOperations.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/data/export/:exportId/download",
+      "file": "server/routes/dataOperations.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/data/deletion/request",
+      "file": "server/routes/dataOperations.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/data/deletion/:requestId/cancel",
+      "file": "server/routes/dataOperations.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/data/deletion/:requestId/status",
+      "file": "server/routes/dataOperations.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dpa/providers",
+      "file": "server/routes/dpaManagement.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dpa/providers/:providerName",
+      "file": "server/routes/dpaManagement.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/dpa/providers/:providerName",
+      "file": "server/routes/dpaManagement.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dpa/alerts",
+      "file": "server/routes/dpaManagement.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/content/blog/posts",
+      "file": "server/routes/content.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/content/blog/posts/:id",
+      "file": "server/routes/content.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/content/blog/posts",
+      "file": "server/routes/content.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/content/blog/posts/:id",
+      "file": "server/routes/content.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/content/blog/posts/:id",
+      "file": "server/routes/content.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/content/guides",
+      "file": "server/routes/content.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/content/guides/:id/download",
+      "file": "server/routes/content.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/content/guides",
+      "file": "server/routes/content.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/content/categories",
+      "file": "server/routes/content.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/content/tags",
+      "file": "server/routes/content.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/marketing/brief/validate",
+      "file": "server/routes/marketing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/marketing/campaigns",
+      "file": "server/routes/marketing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/marketing/campaigns/:id",
+      "file": "server/routes/marketing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/marketing/campaigns",
+      "file": "server/routes/marketing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/marketing/campaigns/:id/publish",
+      "file": "server/routes/marketing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/marketing/queue",
+      "file": "server/routes/marketing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/marketing/metrics",
+      "file": "server/routes/marketing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/marketing/queue/enqueue",
+      "file": "server/routes/publish-queue.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/marketing/queue/status",
+      "file": "server/routes/publish-queue.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/marketing/queue/process",
+      "file": "server/routes/publish-queue.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/community/groups",
+      "file": "server/routes/community.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/community/groups/:id",
+      "file": "server/routes/community.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/community/groups",
+      "file": "server/routes/community.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/community/groups/:id/join",
+      "file": "server/routes/community.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/community/groups/:id/leave",
+      "file": "server/routes/community.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/community/groups/:id/messages",
+      "file": "server/routes/community.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/community/groups/:id/messages",
+      "file": "server/routes/community.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/community/groups/:id/members",
+      "file": "server/routes/community.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/community/groups/:id/members",
+      "file": "server/routes/community.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/community/groups/:id/members/:userId",
+      "file": "server/routes/community.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/child-profiles",
+      "file": "server/routes/childProfiles.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/child-profiles",
+      "file": "server/routes/childProfiles.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/child-profiles/:id",
+      "file": "server/routes/childProfiles.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/child-profiles/:id",
+      "file": "server/routes/childProfiles.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/child-profiles/:id",
+      "file": "server/routes/childProfiles.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/family-calendar",
+      "file": "server/routes/familyCalendar.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/family-calendar",
+      "file": "server/routes/familyCalendar.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/family-calendar/:id",
+      "file": "server/routes/familyCalendar.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/family-calendar/:id",
+      "file": "server/routes/familyCalendar.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/family-agreements",
+      "file": "server/routes/familyAgreements.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/family-agreements",
+      "file": "server/routes/familyAgreements.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/family-agreements/:id",
+      "file": "server/routes/familyAgreements.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/verticals/status",
+      "file": "server/routes/verticalStatus.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/office/organization_members",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/office/user_id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/office/org_id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/office/organizations",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/office/owner_user_id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/office/id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/office/week",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/office/week",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/office/month",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/office/screen_time_logs",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/office/minutes, date",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/office/user_id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/office/date",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/office/metrics",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/organization_members",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/user_id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/org_id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/organizations",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/owner_user_id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/week",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/week",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/month",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/screen_time_logs",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/minutes, date",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/user_id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/date",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/retail/metrics",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/organization_members",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/user_id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/org_id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/organizations",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/owner_user_id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/week",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/week",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/month",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/screen_time_logs",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/minutes, date",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/user_id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/date",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/government/metrics",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/organization_members",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/user_id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/org_id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/organizations",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/owner_user_id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/week",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/week",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/month",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/screen_time_logs",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/minutes, date",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/user_id",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/date",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/healthcare/metrics",
+      "file": "server/routes/officeMetrics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/health_patients",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/id, full_name, status, created_at",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/org_id",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/health_appointments",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/id, professional_name, scheduled_at, status, patient_id",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/org_id",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/retail/scheduled_at",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/retail/specifics",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/health_patients",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/id, full_name, status, created_at",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/org_id",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/health_appointments",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/id, professional_name, scheduled_at, status, patient_id",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/org_id",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/government/scheduled_at",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/government/specifics",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/health_patients",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/id, full_name, status, created_at",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/org_id",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/health_appointments",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/id, professional_name, scheduled_at, status, patient_id",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/org_id",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/healthcare/scheduled_at",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/healthcare/specifics",
+      "file": "server/routes/verticalSpecifics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/real-estate/organizations",
+      "file": "server/routes/real-estate.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/real-estate/id, name",
+      "file": "server/routes/real-estate.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/real-estate/organization_members",
+      "file": "server/routes/real-estate.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/real-estate/org_id, role, organizations(id, name)",
+      "file": "server/routes/real-estate.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/real-estate/user_id",
+      "file": "server/routes/real-estate.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/real-estate/accepted_at",
+      "file": "server/routes/real-estate.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/real-estate/is",
+      "file": "server/routes/real-estate.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/real-estate/dashboard",
+      "file": "server/routes/real-estate.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/real-estate/items",
+      "file": "server/routes/real-estate.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/real-estate/items",
+      "file": "server/routes/real-estate.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/real-estate/items/:id",
+      "file": "server/routes/real-estate.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/real-estate/items/:id",
+      "file": "server/routes/real-estate.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/fintech/organizations",
+      "file": "server/routes/fintech.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/fintech/id, name",
+      "file": "server/routes/fintech.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/fintech/organization_members",
+      "file": "server/routes/fintech.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/fintech/org_id, role, organizations(id, name)",
+      "file": "server/routes/fintech.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/fintech/user_id",
+      "file": "server/routes/fintech.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/fintech/accepted_at",
+      "file": "server/routes/fintech.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/fintech/is",
+      "file": "server/routes/fintech.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/fintech/dashboard",
+      "file": "server/routes/fintech.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/fintech/items",
+      "file": "server/routes/fintech.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/fintech/items",
+      "file": "server/routes/fintech.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/fintech/items/:id",
+      "file": "server/routes/fintech.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/fintech/items/:id",
+      "file": "server/routes/fintech.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/energy/organizations",
+      "file": "server/routes/energy.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/energy/id, name",
+      "file": "server/routes/energy.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/energy/organization_members",
+      "file": "server/routes/energy.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/energy/org_id, role, organizations(id, name)",
+      "file": "server/routes/energy.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/energy/user_id",
+      "file": "server/routes/energy.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/energy/accepted_at",
+      "file": "server/routes/energy.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/energy/is",
+      "file": "server/routes/energy.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/energy/dashboard",
+      "file": "server/routes/energy.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/energy/items",
+      "file": "server/routes/energy.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/energy/items",
+      "file": "server/routes/energy.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/energy/items/:id",
+      "file": "server/routes/energy.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/energy/items/:id",
+      "file": "server/routes/energy.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/logistics/organizations",
+      "file": "server/routes/logistics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/logistics/id, name",
+      "file": "server/routes/logistics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/logistics/organization_members",
+      "file": "server/routes/logistics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/logistics/org_id, role, organizations(id, name)",
+      "file": "server/routes/logistics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/logistics/user_id",
+      "file": "server/routes/logistics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/logistics/accepted_at",
+      "file": "server/routes/logistics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/logistics/is",
+      "file": "server/routes/logistics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/logistics/dashboard",
+      "file": "server/routes/logistics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/logistics/items",
+      "file": "server/routes/logistics.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/logistics/items",
+      "file": "server/routes/logistics.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/logistics/items/:id",
+      "file": "server/routes/logistics.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/logistics/items/:id",
+      "file": "server/routes/logistics.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/sales/organizations",
+      "file": "server/routes/sales.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/sales/id, name",
+      "file": "server/routes/sales.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/sales/organization_members",
+      "file": "server/routes/sales.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/sales/org_id, role, organizations(id, name)",
+      "file": "server/routes/sales.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/sales/user_id",
+      "file": "server/routes/sales.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/sales/accepted_at",
+      "file": "server/routes/sales.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/sales/is",
+      "file": "server/routes/sales.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sales/dashboard",
+      "file": "server/routes/sales.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sales/items",
+      "file": "server/routes/sales.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sales/items",
+      "file": "server/routes/sales.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/sales/items/:id",
+      "file": "server/routes/sales.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/sales/items/:id",
+      "file": "server/routes/sales.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/service/organizations",
+      "file": "server/routes/service.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/service/id, name",
+      "file": "server/routes/service.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/service/organization_members",
+      "file": "server/routes/service.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/service/org_id, role, organizations(id, name)",
+      "file": "server/routes/service.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/service/user_id",
+      "file": "server/routes/service.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/service/accepted_at",
+      "file": "server/routes/service.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/service/is",
+      "file": "server/routes/service.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/service/dashboard",
+      "file": "server/routes/service.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/service/items",
+      "file": "server/routes/service.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/service/items",
+      "file": "server/routes/service.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/service/items/:id",
+      "file": "server/routes/service.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/service/items/:id",
+      "file": "server/routes/service.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/agro/organizations",
+      "file": "server/routes/agro.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/agro/id, name",
+      "file": "server/routes/agro.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/agro/organization_members",
+      "file": "server/routes/agro.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/agro/org_id, role, organizations(id, name)",
+      "file": "server/routes/agro.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/agro/user_id",
+      "file": "server/routes/agro.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/agro/accepted_at",
+      "file": "server/routes/agro.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/agro/is",
+      "file": "server/routes/agro.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agro/dashboard",
+      "file": "server/routes/agro.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agro/items",
+      "file": "server/routes/agro.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agro/items",
+      "file": "server/routes/agro.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/agro/items/:id",
+      "file": "server/routes/agro.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agro/items/:id",
+      "file": "server/routes/agro.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/manufacturing/organizations",
+      "file": "server/routes/manufacturing.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/manufacturing/id, name",
+      "file": "server/routes/manufacturing.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/manufacturing/organization_members",
+      "file": "server/routes/manufacturing.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/manufacturing/org_id, role, organizations(id, name)",
+      "file": "server/routes/manufacturing.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/manufacturing/user_id",
+      "file": "server/routes/manufacturing.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/manufacturing/accepted_at",
+      "file": "server/routes/manufacturing.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/manufacturing/is",
+      "file": "server/routes/manufacturing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/manufacturing/dashboard",
+      "file": "server/routes/manufacturing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/manufacturing/items",
+      "file": "server/routes/manufacturing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/manufacturing/items",
+      "file": "server/routes/manufacturing.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/manufacturing/items/:id",
+      "file": "server/routes/manufacturing.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/manufacturing/items/:id",
+      "file": "server/routes/manufacturing.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/legal/organizations",
+      "file": "server/routes/legal.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/legal/id, name",
+      "file": "server/routes/legal.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/legal/organization_members",
+      "file": "server/routes/legal.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/legal/org_id, role, organizations(id, name)",
+      "file": "server/routes/legal.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/legal/user_id",
+      "file": "server/routes/legal.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/legal/accepted_at",
+      "file": "server/routes/legal.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/legal/is",
+      "file": "server/routes/legal.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/legal/dashboard",
+      "file": "server/routes/legal.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/legal/items",
+      "file": "server/routes/legal.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/legal/items",
+      "file": "server/routes/legal.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/legal/items/:id",
+      "file": "server/routes/legal.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/legal/items/:id",
+      "file": "server/routes/legal.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/hospitality/organizations",
+      "file": "server/routes/hospitality.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/hospitality/id, name",
+      "file": "server/routes/hospitality.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/hospitality/organization_members",
+      "file": "server/routes/hospitality.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/hospitality/org_id, role, organizations(id, name)",
+      "file": "server/routes/hospitality.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/hospitality/user_id",
+      "file": "server/routes/hospitality.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/hospitality/accepted_at",
+      "file": "server/routes/hospitality.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/hospitality/is",
+      "file": "server/routes/hospitality.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/hospitality/dashboard",
+      "file": "server/routes/hospitality.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/hospitality/items",
+      "file": "server/routes/hospitality.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/hospitality/items",
+      "file": "server/routes/hospitality.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/hospitality/items/:id",
+      "file": "server/routes/hospitality.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/hospitality/items/:id",
+      "file": "server/routes/hospitality.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/nonprofit/organizations",
+      "file": "server/routes/nonprofit.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/nonprofit/id, name",
+      "file": "server/routes/nonprofit.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/nonprofit/organization_members",
+      "file": "server/routes/nonprofit.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/nonprofit/org_id, role, organizations(id, name)",
+      "file": "server/routes/nonprofit.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/nonprofit/user_id",
+      "file": "server/routes/nonprofit.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/nonprofit/accepted_at",
+      "file": "server/routes/nonprofit.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/nonprofit/is",
+      "file": "server/routes/nonprofit.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/nonprofit/dashboard",
+      "file": "server/routes/nonprofit.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/nonprofit/items",
+      "file": "server/routes/nonprofit.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nonprofit/items",
+      "file": "server/routes/nonprofit.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/nonprofit/items/:id",
+      "file": "server/routes/nonprofit.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/nonprofit/items/:id",
+      "file": "server/routes/nonprofit.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/sports/organization_members",
+      "file": "server/routes/sports.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/sports/org_id",
+      "file": "server/routes/sports.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/sports/user_id",
+      "file": "server/routes/sports.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/sports/accepted_at",
+      "file": "server/routes/sports.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/sports/is",
+      "file": "server/routes/sports.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/sports/organizations",
+      "file": "server/routes/sports.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/sports/id",
+      "file": "server/routes/sports.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sports/dashboard",
+      "file": "server/routes/sports.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sports/items",
+      "file": "server/routes/sports.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sports/items",
+      "file": "server/routes/sports.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/sports/items/:id",
+      "file": "server/routes/sports.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/sports/items/:id",
+      "file": "server/routes/sports.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/revenue/organizations",
+      "file": "server/routes/revenue.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/revenue/id, name",
+      "file": "server/routes/revenue.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/revenue/organization_members",
+      "file": "server/routes/revenue.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/revenue/org_id, role, organizations(id, name)",
+      "file": "server/routes/revenue.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/revenue/user_id",
+      "file": "server/routes/revenue.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/revenue/accepted_at",
+      "file": "server/routes/revenue.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/revenue/is",
+      "file": "server/routes/revenue.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/revenue/dashboard",
+      "file": "server/routes/revenue.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/revenue/items",
+      "file": "server/routes/revenue.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/revenue/items",
+      "file": "server/routes/revenue.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/revenue/items/:id",
+      "file": "server/routes/revenue.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/revenue/items/:id",
+      "file": "server/routes/revenue.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/storage/mode",
+      "file": "server/routes/storage.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/storage/mode",
+      "file": "server/routes/storage.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/storage/migrate",
+      "file": "server/routes/storage.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/storage/health",
+      "file": "server/routes/storage.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/metaverse/hologram/:childId",
+      "file": "server/routes/metaverse.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/metaverse/timespace/:childId",
+      "file": "server/routes/metaverse.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/metaverse/command",
+      "file": "server/routes/metaverse.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/metaverse/environment/:childId",
+      "file": "server/routes/metaverse.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/metaverse/settings/:childId",
+      "file": "server/routes/metaverse.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/track",
+      "file": "server/routes/webhooks.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/webhooks/logs",
+      "file": "server/routes/webhooks.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/health",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/tech-radar/signals",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/crypto/health-score",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/crypto/health",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/landing/recommendations",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/landing/personalize",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/landing/metrics",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/selfplay/status",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/selfplay/run",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/selfplay/v1",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/recommendations",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/feedback",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/metrics",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/metrics/domain/:domain",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/tune",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/thresholds",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/diana/scan",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/diana/remediate",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/diana/metrics",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/spark/analyze",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/spark/health",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/omni-test/evaluate",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/omni-test/flaky",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/nexus/route",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/nexus/mesh",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/chronos/orchestrate",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/chronos/conflicts",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/guardian/audit",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/guardian/remediate",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/validation/track",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/validation/actualize",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/validation/pending",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/validation/metrics",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/validation/metrics/:name",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/validation/drift/:name",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/validation/calibrate/:name",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/validation/validate",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/validation/ensemble",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/validation/backtest",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/validation/status",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/timing/record",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/timing/predict",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/timing/actualize",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/fatigue/ingest",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/fatigue/predict",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/fatigue/actualize",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/domain/metrics",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/segment",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/biological/predict",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/biological/degradation",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/biological/recovery",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/learning/metrics",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/learning/calibrate",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/learning/feedback",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/unified/predict",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/unified/market-research",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/strategic-query",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/synthesize",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/research/query",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/research/sources",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/research/usage",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/engines",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/state/save",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/state/load",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/state/sync",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/analyze",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/code-analysis/analyze",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/:engine/health",
+      "file": "server/routes/predictions-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ground-truth/latest",
+      "file": "server/routes/groundTruth.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ground-truth/snapshots",
+      "file": "server/routes/groundTruth.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ground-truth/snapshots/:run_id",
+      "file": "server/routes/groundTruth.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ground-truth/run",
+      "file": "server/routes/groundTruth.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ground-truth/projects",
+      "file": "server/routes/groundTruth.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ground-truth/history",
+      "file": "server/routes/groundTruth.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ground-truth/business/predictions",
+      "file": "server/routes/groundTruth.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ground-truth/business/predictions",
+      "file": "server/routes/groundTruth.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ground-truth/business/outcomes",
+      "file": "server/routes/groundTruth.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ground-truth/business/outcomes",
+      "file": "server/routes/groundTruth.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ground-truth/business/oracle/status",
+      "file": "server/routes/groundTruth.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/markets/:id",
+      "file": "server/routes/predictions.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/markets/:id/odds",
+      "file": "server/routes/predictions.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/markets/:id/odds-history",
+      "file": "server/routes/predictions.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/bets",
+      "file": "server/routes/predictions.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/bets",
+      "file": "server/routes/predictions.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/roi",
+      "file": "server/routes/predictions.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/markets/:id/resolve",
+      "file": "server/routes/predictions.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/feedback",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/metrics",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/metrics/domain/:domain",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/metrics/all-domains",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/tune",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/diana/scan",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/diana/remediate",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/diana/metrics",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/spark/analyze",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/spark/health",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/omni-test/evaluate",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/omni-test/flaky",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/nexus/route",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/nexus/mesh",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/chronos/orchestrate",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/chronos/conflicts",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/guardian/audit",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/guardian/remediate",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/messaging/publish",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/state/load",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/state/save",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/state/sync",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/state/get",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/state/set",
+      "file": "server/routes/prediction-learning.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/health",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/list",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/capacity",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/capacity/export",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/capacity/restore",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/contracts",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/smoke",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/smoke/last",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/missions",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/mission/:name",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/execute",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/task",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/route",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/agents/debt-tracker/analyze",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/agents/security/audit",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/agents/test/execute",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/agents/auto-repair/fix",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/agents/planning/generate-plan",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/engine/:engine/execute",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/tasks",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/engine/:engine/tasks",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/tasks",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/tasks/:taskId/stream",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/tasks/:taskId",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/health/dependencies",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/dataset",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/dataset/examples",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/dataset/examples",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/reload-dataset",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/repair-approvals",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/repair-approvals/:id/decision",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/guardian/briefing",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/guardian/refresh",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/duo",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/duo/pairs",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/duo/stats",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/duo/trace/:id",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/executor/run-all-roadmaps",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/executor/metrics",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autonomous-rust/executor/:taskId/cancel",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autonomous-rust/state",
+      "file": "server/routes/autonomous-rust.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/system/events",
+      "file": "server/routes/system.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/system/logs",
+      "file": "server/routes/system.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/system/logs/list",
+      "file": "server/routes/system.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/system/file",
+      "file": "server/routes/system.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/system/network",
+      "file": "server/routes/system.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/system/host-metrics",
+      "file": "server/routes/system.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/system/battery",
+      "file": "server/routes/system.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/system/upstream-latency",
+      "file": "server/routes/system.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/system/battery/record",
+      "file": "server/routes/system.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/compass/state",
+      "file": "server/routes/compass.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/compass/sweep",
+      "file": "server/routes/compass.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/compass/network",
+      "file": "server/routes/compass.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/compass/history",
+      "file": "server/routes/compass.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/compass/actions",
+      "file": "server/routes/compass.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/compass/actions/:id/approve",
+      "file": "server/routes/compass.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/compass/mode",
+      "file": "server/routes/compass.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/compass/mode",
+      "file": "server/routes/compass.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/square/state",
+      "file": "server/routes/square.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/square/sweep",
+      "file": "server/routes/square.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/square/checks/:id",
+      "file": "server/routes/square.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/square/refresh",
+      "file": "server/routes/square.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/square/alerts",
+      "file": "server/routes/square.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/square/history",
+      "file": "server/routes/square.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/audit/events",
+      "file": "server/routes/audit.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/audit/events/resource/:resourceId",
+      "file": "server/routes/audit.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/audit/logs/:orgId",
+      "file": "server/routes/audit.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/audit/events/actor/:actorId",
+      "file": "server/routes/audit.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/audit/verify",
+      "file": "server/routes/audit.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/audit/integrity-report",
+      "file": "server/routes/audit.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/audit/commit-batch",
+      "file": "server/routes/audit.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/wiring-audit",
+      "file": "server/routes/wiringAudit.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/wiring-audit/summary",
+      "file": "server/routes/wiringAudit.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/wiring-audit/run",
+      "file": "server/routes/wiringAudit.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/learning/errors/detect",
+      "file": "server/routes/learning.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/learning/feedback",
+      "file": "server/routes/learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/learning/analyze",
+      "file": "server/routes/learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/learning/suggestions/:id/apply",
+      "file": "server/routes/learning.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/learning/metrics",
+      "file": "server/routes/learning.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/learning/loop",
+      "file": "server/routes/learning.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/blockchain/health",
+      "file": "server/routes/blockchain.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/blockchain/chain-id",
+      "file": "server/routes/blockchain.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/blockchain/network-stats",
+      "file": "server/routes/blockchain.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/blockchain/validators",
+      "file": "server/routes/blockchain.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/blockchain/validator/:id/impact-score",
+      "file": "server/routes/blockchain.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/blockchain/block/:number",
+      "file": "server/routes/blockchain.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/blockchain/token/balance/:account",
+      "file": "server/routes/blockchain.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/blockchain/token/supply",
+      "file": "server/routes/blockchain.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/blockchain/token/history/:account",
+      "file": "server/routes/blockchain.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/blockchain/token/transfer",
+      "file": "server/routes/blockchain.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/blockchain/token/stake",
+      "file": "server/routes/blockchain.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/blockchain/token/unstake",
+      "file": "server/routes/blockchain.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/blockchain/token/mint",
+      "file": "server/routes/blockchain.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/blockchain-l1/vai",
+      "file": "server/routes/blockchain_l1.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/blockchain-l1/anchor/*",
+      "file": "server/routes/blockchain_l1.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/blockchain-l1/calibration/latest",
+      "file": "server/routes/blockchain_l1.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/blockchain-l1/*",
+      "file": "server/routes/blockchain_l1.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/esg-onchain/anchor/*",
+      "file": "server/routes/blockchain_l1.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/esg-onchain/*",
+      "file": "server/routes/blockchain_l1.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/esg-onchain/vai",
+      "file": "server/routes/blockchain_l1.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/esg-onchain/anchor/*",
+      "file": "server/routes/blockchain_l1.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/esg-onchain/calibration/latest",
+      "file": "server/routes/blockchain_l1.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/esg-onchain/*",
+      "file": "server/routes/blockchain_l1.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/game-dev/casino/export/:game",
+      "file": "server/routes/game_dev.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/game-dev/*",
+      "file": "server/routes/game_dev.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/voice/events",
+      "file": "server/routes/voice.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/voice/command",
+      "file": "server/routes/voice.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/voice/confirm",
+      "file": "server/routes/voice.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/voice/decisions",
+      "file": "server/routes/voice.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/speech/transcribe",
+      "file": "server/routes/speech.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/speech/voices",
+      "file": "server/routes/speech.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/speech/synthesize",
+      "file": "server/routes/speech.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/analyze/file",
+      "file": "server/routes/analyze.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/analyze/image",
+      "file": "server/routes/analyze.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/avatar/git",
+      "file": "server/routes/avatarCode.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/avatar/status",
+      "file": "server/routes/avatarCode.ts"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/avatar/--porcelain",
+      "file": "server/routes/avatarCode.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/avatar/state",
+      "file": "server/routes/avatarCode.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/avatar/plan",
+      "file": "server/routes/avatarCode.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/avatar/auto-execute",
+      "file": "server/routes/avatarCode.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/avatar/briefing",
+      "file": "server/routes/avatarCode.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/avatar/chat",
+      "file": "server/routes/avatarCode.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/avatars/mint",
+      "file": "server/routes/avatars.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/avatars/mints",
+      "file": "server/routes/avatars.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/avatars/mints/:specHash",
+      "file": "server/routes/avatars.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/gif/generate-from-video",
+      "file": "server/routes/gif_explanations.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/gif/generate-from-frames",
+      "file": "server/routes/gif_explanations.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bicc/tiers",
+      "file": "server/routes/bicc-monetization.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bicc/calculator",
+      "file": "server/routes/bicc-monetization.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bicc/usage/:tenantId",
+      "file": "server/routes/bicc-monetization.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bicc/provision",
+      "file": "server/routes/bicc-monetization.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions-saas/plans",
+      "file": "server/routes/prediction-saas.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions-saas/query",
+      "file": "server/routes/prediction-saas.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions-saas/billing/:tenantId",
+      "file": "server/routes/prediction-saas.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tokens/balance",
+      "file": "server/routes/tokens.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tokens/transactions",
+      "file": "server/routes/tokens.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tokens/stake",
+      "file": "server/routes/tokens.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tokens/staking/distribute",
+      "file": "server/routes/tokens.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/layer2/wallet/create",
+      "file": "server/routes/layer2Wallet.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/layer2/wallet",
+      "file": "server/routes/layer2Wallet.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/layer2/wallet/:address",
+      "file": "server/routes/layer2Wallet.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/layer2/transfer",
+      "file": "server/routes/layer2Wallet.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/layer2/stake",
+      "file": "server/routes/layer2Wallet.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/layer2/bridge/settle-l1",
+      "file": "server/routes/layer2Wallet.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/layer2/subscription/pay",
+      "file": "server/routes/layer2Wallet.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/layer2/transfers",
+      "file": "server/routes/layer2Wallet.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/data-consent/opt-in",
+      "file": "server/routes/dataConsent.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/data-consent/opt-out",
+      "file": "server/routes/dataConsent.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/insurance/wellness-score",
+      "file": "server/routes/insurance.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/revenue/revenue/metrics",
+      "file": "server/routes/admin/revenue.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/branding",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/devices",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/devices",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/devices/:id",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/devices/:id/pause",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/devices/:id/resume",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/devices/:id/usage",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/schedules",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/schedules",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/metrics",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/carbon/report",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/carbon/products/:productId/footprint",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/api-keys",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/api-keys/rotate",
+      "file": "server/routes/publicApi.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/data-packages/data-packages/:packageId",
+      "file": "server/routes/b2bMarketplace.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/landing/metrics",
+      "file": "server/routes/landing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/landing/gamification",
+      "file": "server/routes/landing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/landing/esg-calculator",
+      "file": "server/routes/landing.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/landing/health",
+      "file": "server/routes/landing.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/x/account-activity",
+      "file": "server/routes/platform-webhooks.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/instagram/updates",
+      "file": "server/routes/platform-webhooks.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/youtube/analytics-polling",
+      "file": "server/routes/platform-webhooks.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/code-clone-army/checkout",
+      "file": "server/routes/codeCloneArmy.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/code-clone-army/validate",
+      "file": "server/routes/codeCloneArmy.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/code-clone-army/generate",
+      "file": "server/routes/codeCloneArmy.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/code-clone-army/status",
+      "file": "server/routes/codeCloneArmy.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/eco-points/balance",
+      "file": "server/routes/ecoPoints.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/eco-points/transactions",
+      "file": "server/routes/ecoPoints.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/eco-points/transfer",
+      "file": "server/routes/ecoPoints.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/broadcast",
+      "file": "server/routes/broadcast.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/accounts",
+      "file": "server/routes/dashboard/accounts.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/accounts",
+      "file": "server/routes/dashboard/accounts.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/accounts/:id",
+      "file": "server/routes/dashboard/accounts.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/dashboard/accounts/:id",
+      "file": "server/routes/dashboard/accounts.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/dashboard/accounts/:id",
+      "file": "server/routes/dashboard/accounts.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/members",
+      "file": "server/routes/dashboard/members.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/members",
+      "file": "server/routes/dashboard/members.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/dashboard/members/:id",
+      "file": "server/routes/dashboard/members.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/dashboard/members/:id",
+      "file": "server/routes/dashboard/members.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/config",
+      "file": "server/routes/dashboard/dashboard-config.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/dashboard/config/widgets",
+      "file": "server/routes/dashboard/dashboard-config.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/config/stats",
+      "file": "server/routes/dashboard/dashboard-config.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/onboarding/qr",
+      "file": "server/routes/dashboard/onboarding.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/onboarding/pin",
+      "file": "server/routes/dashboard/onboarding.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/onboarding/verify",
+      "file": "server/routes/dashboard/onboarding.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/onboarding/register",
+      "file": "server/routes/dashboard/onboarding.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/devices",
+      "file": "server/routes/dashboard/devices.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/devices/:device_id",
+      "file": "server/routes/dashboard/devices.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/dashboard/devices/:device_id",
+      "file": "server/routes/dashboard/devices.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/dashboard/devices/:device_id",
+      "file": "server/routes/dashboard/devices.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/devices/heartbeat",
+      "file": "server/routes/dashboard/devices.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/eco-points/balance",
+      "file": "server/routes/ecoPoints.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/eco-points/transactions",
+      "file": "server/routes/ecoPoints.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/eco-points/transfer",
+      "file": "server/routes/ecoPoints.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/challenges",
+      "file": "server/routes/dashboard/challenges.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/challenges",
+      "file": "server/routes/dashboard/challenges.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/challenges/:id/join",
+      "file": "server/routes/dashboard/challenges.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/challenges/:id/progress",
+      "file": "server/routes/dashboard/challenges.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/challenges/:id/progress",
+      "file": "server/routes/dashboard/challenges.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/marketplace/nfts",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/marketplace/collection",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/marketplace/equip",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/marketplace/purchase",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/marketplace/trade/offer",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/marketplace/trade/accept",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/dashboard/marketplace/trade/cancel",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/marketplace/listings",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/marketplace/listings/:id/buy",
+      "file": "server/routes/dashboard/marketplace.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/carbon/stats",
+      "file": "server/routes/dashboard/carbon-stats.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/carbon/leaderboard",
+      "file": "server/routes/dashboard/carbon-stats.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/carbon/log",
+      "file": "server/routes/dashboard/carbon-stats.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/inactive-rewards",
+      "file": "server/routes/dashboard/inactive-rewards.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "file": "server/index.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/salud",
+      "file": "server/index.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/ready",
+      "file": "server/index.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health/admin",
+      "file": "server/index.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health/r2",
+      "file": "server/index.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health/redis",
+      "file": "server/index.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/version",
+      "file": "server/index.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/openapi.json",
+      "file": "server/index.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/health/timeline",
+      "file": "server/index.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/health/liveness",
+      "file": "server/index.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/health/readiness",
+      "file": "server/index.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics",
+      "file": "server/index.ts"
     }
   ],
   "rust_routes_by_sidecar": {
@@ -20695,6 +27068,7 @@
       "/api/v1/autonomous/reload-dataset",
       "/api/v1/autonomous/tasks",
       "/api/v1/autonomous/tasks/{task_id}",
+      "/api/v1/autonomous/tasks/{task_id}/cancel",
       "/api/v1/autonomous/tasks/{task_id}/stream",
       "/api/v1/power/ensure",
       "/api/v1/power/sleep",
@@ -20727,6 +27101,7 @@
       "/api/v1/subagents/goal",
       "/api/v1/subagents/guardian/briefing",
       "/api/v1/subagents/maintenance/last",
+      "/api/v1/subagents/maintenance/probe",
       "/api/v1/subagents/maintenance/sweep",
       "/api/v1/subagents/mission/{name}",
       "/api/v1/subagents/missions",
@@ -20742,6 +27117,7 @@
       "/api/v1/subagents/strategy",
       "/api/v1/subagents/tasks",
       "/api/v1/subagents/tasks/{task_id}",
+      "/api/v1/subagents/tasks/{task_id}/cancel",
       "/api/v1/subagents/tasks/{task_id}/stream",
       "/api/v1/subagents/verdict",
       "/api/v1/subagents/workflow",
@@ -21216,7 +27592,7 @@
     },
     "rust-autonomous-sidecar": {
       "port": 8084,
-      "rust_routes": 85,
+      "rust_routes": 88,
       "proxied_paths": 33,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
@@ -21233,6 +27609,7 @@
         "/api/v1/autonomous/rag/pull",
         "/api/v1/autonomous/reload-dataset",
         "/api/v1/autonomous/tasks/{task_id}",
+        "/api/v1/autonomous/tasks/{task_id}/cancel",
         "/api/v1/autonomous/tasks/{task_id}/stream",
         "/api/v1/power/ensure",
         "/api/v1/power/sleep",
@@ -21255,6 +27632,7 @@
         "/api/v1/subagents/feedback",
         "/api/v1/subagents/goal",
         "/api/v1/subagents/maintenance/last",
+        "/api/v1/subagents/maintenance/probe",
         "/api/v1/subagents/maintenance/sweep",
         "/api/v1/subagents/mission/{name}",
         "/api/v1/subagents/overview",
@@ -21265,6 +27643,7 @@
         "/api/v1/subagents/repair-approvals/{id}/decision",
         "/api/v1/subagents/strategy",
         "/api/v1/subagents/tasks/{task_id}",
+        "/api/v1/subagents/tasks/{task_id}/cancel",
         "/api/v1/subagents/tasks/{task_id}/stream",
         "/api/v1/subagents/verdict",
         "/api/v1/subagents/workflow",
@@ -23119,8 +29498,8 @@
       "orphan_count": 473
     },
     "rust-autonomous-sidecar": {
-      "total_public_items": 1210,
-      "wired_in_main_or_lib": 419,
+      "total_public_items": 1215,
+      "wired_in_main_or_lib": 422,
       "orphans": [
         {
           "name": "AdaptivePlan",
@@ -23359,6 +29738,10 @@
           "file": "rust-autonomous-sidecar/src/agent_capabilities.rs"
         },
         {
+          "name": "AgentRequestSchema",
+          "file": "rust-autonomous-sidecar/src/agent_contracts.rs"
+        },
+        {
           "name": "SmokeProbe",
           "file": "rust-autonomous-sidecar/src/agent_contracts.rs"
         },
@@ -23371,10 +29754,6 @@
           "file": "rust-autonomous-sidecar/src/agent_contracts.rs"
         },
         {
-          "name": "maintenance_probe_for",
-          "file": "rust-autonomous-sidecar/src/agent_contracts.rs"
-        },
-        {
           "name": "contract_json",
           "file": "rust-autonomous-sidecar/src/agent_contracts.rs"
         },
@@ -23384,6 +29763,14 @@
         },
         {
           "name": "AgentIdentity",
+          "file": "rust-autonomous-sidecar/src/agent_vc.rs"
+        },
+        {
+          "name": "PolicyMode",
+          "file": "rust-autonomous-sidecar/src/agent_vc.rs"
+        },
+        {
+          "name": "FileScope",
           "file": "rust-autonomous-sidecar/src/agent_vc.rs"
         },
         {
@@ -23913,17 +30300,9 @@
         {
           "name": "DesignPattern",
           "file": "rust-autonomous-sidecar/src/design_patterns.rs"
-        },
-        {
-          "name": "PatternCode",
-          "file": "rust-autonomous-sidecar/src/design_patterns.rs"
-        },
-        {
-          "name": "DesignPatternsRegistry",
-          "file": "rust-autonomous-sidecar/src/design_patterns.rs"
         }
       ],
-      "orphan_count": 489
+      "orphan_count": 491
     },
     "rust-media-sidecar": {
       "total_public_items": 109,
@@ -25617,6 +31996,26 @@
   "env_vars": {
     "missing": [
       {
+        "name": "STUDIO_VERIFY_NPM_INSTALL",
+        "defined_in": null,
+        "files": [
+          "server/services/advancedGeneratorIntegration.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "BASE_URL",
+        "defined_in": null,
+        "files": [
+          "scripts/ux-shots.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
         "name": "BYEBUT_AGENT_CREDENTIALS",
         "defined_in": null,
         "files": [
@@ -26273,6 +32672,16 @@
         ]
       },
       {
+        "name": "STUDIO_REPAIR_MODE",
+        "defined_in": null,
+        "files": [
+          "server/services/advancedGeneratorIntegration.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
         "name": "BYEBUT_AGENT_VC",
         "defined_in": null,
         "files": [
@@ -26282,8 +32691,8 @@
           "scripts/delegate-verticals.mjs",
           "scripts/ground-truth/loop.mjs",
           "scripts/improvement-loop/driver.mjs",
-          "scripts/strategy/apply-proposal-contract.mjs",
-          "scripts/strategy/auto-apply-loop.mjs"
+          "scripts/strategy/app-ideation-deterministic.mjs",
+          "scripts/strategy/app-ideation-research.mjs"
         ],
         "kinds": [
           "node",
@@ -26371,6 +32780,17 @@
         ]
       },
       {
+        "name": "STUDIO_REPAIR_MAX_FILES",
+        "defined_in": null,
+        "files": [
+          "server/services/deterministicRepair.ts",
+          "server/services/llmRepairLoop.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
         "name": "TWILIO_WHATSAPP_FROM",
         "defined_in": null,
         "files": [
@@ -26435,16 +32855,6 @@
       },
       {
         "name": "STUDIO_REPAIR_TIMEOUT_MS",
-        "defined_in": null,
-        "files": [
-          "server/services/llmRepairLoop.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "STUDIO_REPAIR_MAX_FILES",
         "defined_in": null,
         "files": [
           "server/services/llmRepairLoop.ts"
@@ -26586,6 +32996,16 @@
         ]
       },
       {
+        "name": "STUDIO_NO_LLM",
+        "defined_in": null,
+        "files": [
+          "server/services/promptInterpreter.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
         "name": "STAKING_APY_DEFAULT",
         "defined_in": null,
         "files": [
@@ -26717,6 +33137,16 @@
         "defined_in": null,
         "files": [
           "server/tests/integration.test.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "NEXT_PUBLIC_GAME_DEV_SIDECAR_URL",
+        "defined_in": null,
+        "files": [
+          "landing-next/src/app/dashboard/casino/page.tsx"
         ],
         "kinds": [
           "node"
@@ -28960,6 +35390,7 @@
         "name": "NEXT_PUBLIC_RUST_SIDECAR_URL",
         "defined_in": ".env.example",
         "files": [
+          "landing-next/src/app/dashboard/casino/marketplace/page.tsx",
           "landing-next/src/app/dashboard/casino/page.tsx",
           "landing-next/src/app/dashboard/esg/hooks/useEsgData.ts",
           "landing-next/src/app/dashboard/healthcare/page.tsx",
@@ -29607,12 +36038,12 @@
         "files": [
           "scripts/complete-verticals.mjs",
           "scripts/delegate-verticals.mjs",
+          "scripts/strategy/app-ideation-deterministic.mjs",
+          "scripts/strategy/app-ideation-research.mjs",
+          "scripts/strategy/app-ideation-synthesis.mjs",
           "scripts/strategy/auto-apply-loop.mjs",
           "scripts/strategy/autonomy-audit.mjs",
-          "scripts/strategy/mechanics-potential.mjs",
-          "scripts/strategy/proposal-loop.mjs",
-          "scripts/strategy/repo-e2e-sweep.mjs",
-          "rust-autonomous-sidecar/src/subagents/learning_hook.rs"
+          "scripts/strategy/capability-ledger.mjs"
         ],
         "kinds": [
           "node",
@@ -29705,6 +36136,42 @@
         ],
         "kinds": [
           "node"
+        ]
+      },
+      {
+        "name": "BYEBUT_NERVIO_GATE",
+        "defined_in": ".env.example",
+        "files": [
+          "scripts/nervio/activate-nervio-writes.mjs",
+          "rust-autonomous-sidecar/src/subagents/nervio_hook.rs"
+        ],
+        "kinds": [
+          "node",
+          "rust"
+        ]
+      },
+      {
+        "name": "BYEBUT_NERVIO_HOOK",
+        "defined_in": ".env.example",
+        "files": [
+          "scripts/nervio/activate-nervio-writes.mjs",
+          "rust-autonomous-sidecar/src/subagents/nervio_hook.rs"
+        ],
+        "kinds": [
+          "node",
+          "rust"
+        ]
+      },
+      {
+        "name": "BYEBUT_NERVIO_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "scripts/nervio/monitor-nervio.mjs",
+          "rust-autonomous-sidecar/src/subagents/nervio_hook.rs"
+        ],
+        "kinds": [
+          "node",
+          "rust"
         ]
       },
       {
@@ -31873,36 +38340,6 @@
         ]
       },
       {
-        "name": "BYEBUT_NERVIO_HOOK",
-        "defined_in": ".env.example",
-        "files": [
-          "rust-autonomous-sidecar/src/subagents/nervio_hook.rs"
-        ],
-        "kinds": [
-          "rust"
-        ]
-      },
-      {
-        "name": "BYEBUT_NERVIO_GATE",
-        "defined_in": ".env.example",
-        "files": [
-          "rust-autonomous-sidecar/src/subagents/nervio_hook.rs"
-        ],
-        "kinds": [
-          "rust"
-        ]
-      },
-      {
-        "name": "BYEBUT_NERVIO_URL",
-        "defined_in": ".env.example",
-        "files": [
-          "rust-autonomous-sidecar/src/subagents/nervio_hook.rs"
-        ],
-        "kinds": [
-          "rust"
-        ]
-      },
-      {
         "name": "ALERTMANAGER_URL",
         "defined_in": ".env.example",
         "files": [
@@ -33051,7 +39488,7 @@
         ]
       }
     ],
-    "total_refs": 690,
+    "total_refs": 695,
     "total_defined": 664
   }
 }

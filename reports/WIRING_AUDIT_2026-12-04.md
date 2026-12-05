@@ -5,17 +5,18 @@
 | Métrica | Valor |
 |---|---|
 | Rutas Express relevadas | 3427 |
-| Llamadas API desde frontend | 288 |
-| **Frontend → backend FALTANTE** | **0** |
+| Llamadas API desde frontend | 285 |
+| **Frontend → backend FALTANTE** | **2** |
 | Rutas Express sin caller frontend | 1660 |
 | Rutas Express sin caller en NINGÚN código | 1572 |
-| **Env vars referenciadas sin definir** | **7** |
-| Env vars solo con default | 142 |
-| Items Rust públicos huérfanos (no vistos en main/lib) | 4303 |
+| **Env vars referenciadas sin definir** | **9** |
+| Env vars solo con default | 145 |
+| Items Rust públicos huérfanos (no vistos en main/lib) | 4305 |
 
 ## 1. Frontend llama endpoints que NO existen en Express
 
-_Ninguno._
+- `/api/v1/pack/install` ← landing-next/src/app/dashboard/marketplace/page.tsx
+- `/api/v1/pack/uninstall` ← landing-next/src/app/dashboard/marketplace/page.tsx
 
 ## 2. Sidecars Rust ↔ proxies Express
 
@@ -61,7 +62,7 @@ _Ninguno._
   - `/api/v1/co2/calculate-savings`
 
 ### rust-autonomous-sidecar (:8084)
-- Rutas Rust: 85 | Proxied paths: 33
+- Rutas Rust: 88 | Proxied paths: 33
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api/agent/capabilities`
   - `/api/v1/acp`
@@ -76,8 +77,8 @@ _Ninguno._
   - `/api/v1/autonomous/rag/pull`
   - `/api/v1/autonomous/reload-dataset`
   - `/api/v1/autonomous/tasks/{task_id}`
+  - `/api/v1/autonomous/tasks/{task_id}/cancel`
   - `/api/v1/autonomous/tasks/{task_id}/stream`
-  - `/api/v1/power/ensure`
 
 ### rust-media-sidecar (:8083)
 - Rutas Rust: 34 | Proxied paths: 1
@@ -152,7 +153,7 @@ _Ninguno._
 ### rust-sidecar-core: 473/708 items no referenciados en main.rs/lib.rs
 `get_blind_relay_status` (rust-sidecar-core/src/api/blind_relay.rs), `CalculateSavingsRequest` (rust-sidecar-core/src/api/co2.rs), `ValidateCreditRequest` (rust-sidecar-core/src/api/co2.rs), `BatchProcessRequest` (rust-sidecar-core/src/api/co2.rs), `batch_process` (rust-sidecar-core/src/api/co2.rs), `get_esg_metrics` (rust-sidecar-core/src/api/co2.rs), `TrackCo2Request` (rust-sidecar-core/src/api/co2.rs), `track_co2` (rust-sidecar-core/src/api/co2.rs), `PublicKeyRingEntry` (rust-sidecar-core/src/api/crypto.rs), `VerifyEnvelopeRequest` (rust-sidecar-core/src/api/crypto.rs), `GenerateSigningKeyRequest` (rust-sidecar-core/src/api/crypto.rs), `ImportVerifyingKeyRequest` (rust-sidecar-core/src/api/crypto.rs), `crypto_status` (rust-sidecar-core/src/api/crypto.rs), `keyring_list` (rust-sidecar-core/src/api/crypto.rs), `EsgReportRequest` (rust-sidecar-core/src/api/esg_drp.rs)
 
-### rust-autonomous-sidecar: 489/1210 items no referenciados en main.rs/lib.rs
+### rust-autonomous-sidecar: 491/1215 items no referenciados en main.rs/lib.rs
 `AdaptivePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanStep` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceAllocation` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceRequirement` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceType` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AlternativePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdaptivePlanner` (rust-autonomous-sidecar/src/adaptive_planning.rs), `create_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `adapt_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanFeedback` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdvancedCodePattern` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PerformanceImpact` (rust-autonomous-sidecar/src/advanced_patterns.rs), `SecurityLevel` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PatternExample` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PatternVariation` (rust-autonomous-sidecar/src/advanced_patterns.rs)
 
 ### rust-media-sidecar: 56/109 items no referenciados en main.rs/lib.rs
@@ -169,8 +170,10 @@ _Ninguno._
 
 ## 4. Variables de entorno
 
-### Referenciadas SIN definir y SIN default (7)
+### Referenciadas SIN definir y SIN default (9)
 
+- `STUDIO_VERIFY_NPM_INSTALL` — node — server/services/advancedGeneratorIntegration.ts
+- `BASE_URL` — node — scripts/ux-shots.mjs
 - `BYEBUT_AGENT_CREDENTIALS` — rust — rust-sidecar/src/main.rs
 - `BYEBUT_VC_ISSUER_SEED` — rust — rust-sidecar/src/modules/verifiable_credentials.rs
 - `BYEBUT_AGENT_VC_INTERNAL` — rust — rust-autonomous-sidecar/src/bin/delegation_loop.rs, rust-autonomous-sidecar/src/bin/full_delegation.rs, rust-autonomous-sidecar/src/bin/graph_dispatcher.rs
@@ -179,7 +182,7 @@ _Ninguno._
 - `MERCADOLIBRE_ACCESS_TOKEN` — rust — rust-prediction-sidecar/src/api/market_data.rs
 - `BYEBUT_AGENT_VC_SELFPLAY` — rust — rust-prediction-sidecar/src/api/self_play.rs
 
-### Con default (informativo, 142)
+### Con default (informativo, 145)
 
 - `RUST_WS_URL` — server/config/sidecar.ts, server/routes/broadcast.test.ts
 - `RECONCILIATION_SCHEDULE` — server/cron/paymentReconciliation.ts

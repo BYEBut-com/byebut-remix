@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-04T15:05:46.174Z",
+ "generated_at": "2026-12-04T23:50:08.347Z",
  "root": "C:\\Users\\byebu\\Desktop\\ByeBut Remix",
  "summary": {
-  "files_scanned": 2590,
+  "files_scanned": 2592,
   "total_findings": 226,
   "critical": 0,
   "by_id": {
@@ -244,7 +244,7 @@
   {
    "id": "placeholder_marker",
    "file": "landing-next/src/app/dashboard/casino/page.tsx",
-   "line": 44,
+   "line": 50,
    "snippet": "placeholder_sections?: string[];",
    "severity": "medium",
    "critical_path": false
@@ -252,7 +252,7 @@
   {
    "id": "placeholder_marker",
    "file": "landing-next/src/app/dashboard/casino/page.tsx",
-   "line": 226,
+   "line": 252,
    "snippet": "const placeholders = new Set(data?.provenance?.placeholder_sections ?? []);",
    "severity": "medium",
    "critical_path": false
@@ -1348,7 +1348,7 @@
   {
    "id": "placeholder_marker",
    "file": "rust-autonomous-sidecar/src/agent_contracts.rs",
-   "line": 770,
+   "line": 841,
    "snippet": "// Navigate a example.com — liviano, sin screenshot, timeout corto.",
    "severity": "medium",
    "critical_path": false
@@ -1356,7 +1356,7 @@
   {
    "id": "placeholder_marker",
    "file": "rust-autonomous-sidecar/src/agent_contracts.rs",
-   "line": 771,
+   "line": 842,
    "snippet": "parameters: r#\"{\"url\":\"https://example.com\",\"action\":\"navigate\",\"timeout_ms\":15000}\"#,",
    "severity": "medium",
    "critical_path": false
@@ -1604,7 +1604,7 @@
   {
    "id": "simulated_flag",
    "file": "rust-prediction-sidecar/src/api/domain_predictors.rs",
-   "line": 2485,
+   "line": 2481,
    "snippet": "/// depender del crate compartido. Rechaza outputs [SIMULATED].",
    "severity": "info",
    "critical_path": false
@@ -1628,7 +1628,7 @@
   {
    "id": "placeholder_marker",
    "file": "rust-shared-modules/src/bicc/cargo.rs",
-   "line": 787,
+   "line": 802,
    "snippet": "assert!(parse_cache_uri(\"https://example.com\").is_err());",
    "severity": "medium",
    "critical_path": false
@@ -1644,7 +1644,7 @@
   {
    "id": "simulated_flag",
    "file": "rust-shared-modules/src/learning/battery.rs",
-   "line": 211,
+   "line": 208,
    "snippet": "|| serialized.contains(\"[SIMULATED]\")",
    "severity": "info",
    "critical_path": false
@@ -1652,7 +1652,7 @@
   {
    "id": "simulated_flag",
    "file": "rust-shared-modules/src/learning/battery.rs",
-   "line": 213,
+   "line": 210,
    "snippet": "return Err(\"output rechazado: marcador [SIMULATED] / simulated:true\".into());",
    "severity": "info",
    "critical_path": false
@@ -1660,7 +1660,7 @@
   {
    "id": "simulated_flag",
    "file": "rust-shared-modules/src/learning/battery.rs",
-   "line": 213,
+   "line": 210,
    "snippet": "return Err(\"output rechazado: marcador [SIMULATED] / simulated:true\".into());",
    "severity": "info",
    "critical_path": false
@@ -1668,7 +1668,7 @@
   {
    "id": "simulated_flag",
    "file": "rust-shared-modules/src/learning/battery.rs",
-   "line": 2375,
+   "line": 2335,
    "snippet": "\"[SIMULATED] duración=123ms\",",
    "severity": "info",
    "critical_path": false
@@ -1676,8 +1676,8 @@
   {
    "id": "simulated_flag",
    "file": "rust-shared-modules/src/learning/battery.rs",
-   "line": 2431,
-   "snippet": "line(\"selfplay:timing\", 0.9, \"selfplay:synthetic\", \"duración estimada tarea cuarenta y dos\", \"[SIMULATED] 42ms\"),",
+   "line": 2404,
+   "snippet": "\"[SIMULATED] 42ms\"",
    "severity": "info",
    "critical_path": false
   },
@@ -1700,23 +1700,23 @@
   {
    "id": "placeholder_marker",
    "file": "rust-shared-modules/src/marketing/email_connector.rs",
-   "line": 270,
-   "snippet": "let payload = connector.build_email_payload(\"user@example.com\", \"User\", &template, \"token123\");",
+   "line": 289,
+   "snippet": "connector.build_email_payload(\"user@example.com\", \"User\", &template, \"token123\");",
    "severity": "medium",
    "critical_path": false
   },
   {
    "id": "placeholder_marker",
    "file": "rust-shared-modules/src/marketing/email_connector.rs",
-   "line": 293,
-   "snippet": "let payload = connector.build_email_payload(\"user@example.com\", \"User\", &template, \"token123\");",
+   "line": 313,
+   "snippet": "connector.build_email_payload(\"user@example.com\", \"User\", &template, \"token123\");",
    "severity": "medium",
    "critical_path": false
   },
   {
    "id": "placeholder_marker",
    "file": "rust-shared-modules/src/marketing/linkedin_connector.rs",
-   "line": 242,
+   "line": 245,
    "snippet": "\"document_url\": \"https://example.com/doc.pdf\",",
    "severity": "medium",
    "critical_path": false
@@ -1724,7 +1724,7 @@
   {
    "id": "placeholder_marker",
    "file": "rust-shared-modules/src/marketing/linkedin_connector.rs",
-   "line": 244,
+   "line": 247,
    "snippet": "\"thumbnail_url\": \"https://example.com/thumb.jpg\"",
    "severity": "medium",
    "critical_path": false
@@ -1756,7 +1756,7 @@
   {
    "id": "placeholder_marker",
    "file": "rust-sidecar-core/src/launch_orchestrator.rs",
-   "line": 259,
+   "line": 277,
    "snippet": "async fn execute_placeholder_removal(&mut self) -> Result<()> {",
    "severity": "medium",
    "critical_path": false
@@ -1804,7 +1804,7 @@
   {
    "id": "placeholder_marker",
    "file": "rust-sidecar-core/src/modules/auth.rs",
-   "line": 576,
+   "line": 578,
    "snippet": "assert_eq!(user.email, \"new@example.com\");",
    "severity": "medium",
    "critical_path": false
@@ -1812,7 +1812,7 @@
   {
    "id": "placeholder_marker",
    "file": "rust-sidecar-core/src/modules/auth.rs",
-   "line": 586,
+   "line": 588,
    "snippet": "email: \"test@example.com\".to_string(),",
    "severity": "medium",
    "critical_path": false
@@ -1820,7 +1820,7 @@
   {
    "id": "placeholder_marker",
    "file": "rust-sidecar-core/src/modules/auth.rs",
-   "line": 601,
+   "line": 605,
    "snippet": "email: \"test@example.com\".to_string(),",
    "severity": "medium",
    "critical_path": false

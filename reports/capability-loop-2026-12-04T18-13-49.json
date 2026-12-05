@@ -1,0 +1,23 @@
+{
+  "ts": "2026-12-04T18-13-49",
+  "top": 3,
+  "capability": "agent-CompilerFixAgent",
+  "dry": false,
+  "capabilities": [
+    {
+      "id": "agent-CompilerFixAgent",
+      "kind": "agent",
+      "score_before": 65.7,
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "CompilerFixAgent",
+          "probe_ok": true,
+          "outcome": "healthy"
+        }
+      ],
+      "score_after": 68.04,
+      "score_delta": 2.34
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "timestamp": "2026-12-04T18:22:33.293Z",
+  "duration_ms": 44630,
+  "reports": [
+    {
+      "id": "agent-E2ETestAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "E2ETestAgent",
+          "probe_ok": false,
+          "error": "E2E tests fallaron (exit=Some(1), timed_out=false). Output:\nomium] › e2e\\landing-journey.spec.ts:104:3 › Landing v2 – Journey completo › Secciones de conversión: problema, beneficios, precios, FAQ y C",
+          "category": "env",
+          "outcome": "no_repair"
+        }
+      ],
+      "timestamp": "2026-12-04T18:21:49.304Z",
+      "agent_health": {
+        "agent": "E2ETestAgent",
+        "probe_task": "e2e",
+        "source_file": "rust-autonomous-sidecar/src/subagents/testing.rs",
+        "outcome": "no_repair",
+        "error_category": "env"
+      }
+    }
+  ]
+}

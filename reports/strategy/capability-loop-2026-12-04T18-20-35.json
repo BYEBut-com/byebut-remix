@@ -1,0 +1,116 @@
+{
+  "timestamp": "2026-12-04T18:21:20.742Z",
+  "duration_ms": 45710,
+  "reports": [
+    {
+      "id": "agent-CodeGenerationAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "CodeGenerationAgent",
+          "skipped": "no_probe"
+        }
+      ],
+      "timestamp": "2026-12-04T18:20:35.609Z"
+    },
+    {
+      "id": "agent-SecurityAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "SecurityAgent",
+          "probe_ok": true,
+          "outcome": "healthy"
+        }
+      ],
+      "timestamp": "2026-12-04T18:20:35.610Z"
+    },
+    {
+      "id": "agent-DiffReviewAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "DiffReviewAgent",
+          "probe_ok": true,
+          "outcome": "healthy"
+        }
+      ],
+      "timestamp": "2026-12-04T18:20:35.619Z"
+    },
+    {
+      "id": "agent-MigrationValidatorAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "MigrationValidatorAgent",
+          "probe_ok": true,
+          "outcome": "healthy"
+        }
+      ],
+      "timestamp": "2026-12-04T18:20:36.334Z"
+    },
+    {
+      "id": "agent-IntegrationTestAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "IntegrationTestAgent",
+          "skipped": "no_probe"
+        }
+      ],
+      "timestamp": "2026-12-04T18:20:36.400Z"
+    },
+    {
+      "id": "agent-WorkspaceWriterAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "WorkspaceWriterAgent",
+          "skipped": "no_probe"
+        }
+      ],
+      "timestamp": "2026-12-04T18:20:36.413Z"
+    },
+    {
+      "id": "agent-DocsVerifierAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "DocsVerifierAgent",
+          "probe_ok": true,
+          "outcome": "healthy"
+        }
+      ],
+      "timestamp": "2026-12-04T18:20:35.740Z"
+    },
+    {
+      "id": "agent-E2ETestAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "E2ETestAgent",
+          "probe_ok": false,
+          "error": "E2E tests fallaron (exit=Some(1), timed_out=false). Output:\nomium] › e2e\\landing-journey.spec.ts:104:3 › Landing v2 – Journey completo › Secciones de conversión: problema, beneficios, precios, FAQ y C",
+          "category": "env",
+          "outcome": "no_repair"
+        }
+      ],
+      "timestamp": "2026-12-04T18:20:35.608Z",
+      "agent_health": {
+        "agent": "E2ETestAgent",
+        "probe_task": "e2e",
+        "source_file": "rust-autonomous-sidecar/src/subagents/testing.rs",
+        "outcome": "no_repair",
+        "error_category": "env"
+      }
+    }
+  ]
+}

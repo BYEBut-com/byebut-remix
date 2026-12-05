@@ -1,0 +1,66 @@
+{
+  "proposal": {
+    "pattern_id": "delegate_verify_loop",
+    "instruction_file": "reports\\task-a4-smoke-audit-2026-12-04.txt",
+    "allowed_files": [
+      "scripts/audit/smoke-probes-audit.mjs",
+      "scripts/audit/smoke-probes-audit.test.mjs"
+    ],
+    "verifier": "CodeGenerationAgent.codegen_verifier + verificación determinista del harness",
+    "max_rounds": 2
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "task_id": "a4-audit-20261204-r1",
+      "delegate_ok": true,
+      "delegate_output": "task=a4-audit-20261204-r1 status=completed\nfiles_written=null",
+      "verify_ok": false,
+      "checks": [
+        {
+          "file": "scripts/audit/smoke-probes-audit.mjs",
+          "verifier": "node --check",
+          "ok": true
+        },
+        {
+          "file": "scripts/audit/smoke-probes-audit.test.mjs",
+          "verifier": "node --check",
+          "ok": true
+        }
+      ],
+      "error": "nen cobertura de sondas o reportan faltantes claramente (35.2066ms)\n  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Array.isArray(report.uncoveredContracts))\n  \n      at TestContext.<anonymous> (file:///C:/Users/byebu/Desktop/ByeBut%20Remix/scripts/audit/smoke-probes-audit.test.mjs:12:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1325:25)\n      at Test.start (node:internal/test_runner/test:1191:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n\nCommand failed: node --test scripts/audit/smoke-probes-audit.test.mjs"
+    },
+    {
+      "round": 2,
+      "task_id": "a4-audit-20261204-r2",
+      "delegate_ok": true,
+      "delegate_output": "task=a4-audit-20261204-r2 status=completed\nfiles_written=null",
+      "verify_ok": true,
+      "checks": [
+        {
+          "file": "scripts/audit/smoke-probes-audit.mjs",
+          "verifier": "node --check",
+          "ok": true
+        },
+        {
+          "file": "scripts/audit/smoke-probes-audit.test.mjs",
+          "verifier": "node --check",
+          "ok": true
+        },
+        {
+          "verifier": "node --test scripts/audit/smoke-probes-audit.test.mjs",
+          "ok": true
+        }
+      ],
+      "error": null
+    }
+  ],
+  "outcome": "implemented",
+  "record_outcome": {
+    "ok": false,
+    "http": 500,
+    "error": "pattern_id desconocido: delegate_verify_loop"
+  },
+  "final_status": "record_failed",
+  "wall_ms": 36229
+}

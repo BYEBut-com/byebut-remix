@@ -1,0 +1,31 @@
+{
+  "ts": "2026-12-04T18-13-33",
+  "top": 3,
+  "capability": "agent-DocsVerifierAgent",
+  "dry": false,
+  "capabilities": [
+    {
+      "id": "agent-DocsVerifierAgent",
+      "kind": "agent",
+      "score_before": 51.08,
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "DocsVerifierAgent",
+          "probe_ok": false,
+          "error": "Docs verification failed: factcheck HTTP 400 Bad Request: {\"error\":\"no_checkable_claims\",\"message\":\"No se encontraron claims verificables. Proveé 'text' con afirmaciones factuales o 'claims' explícito",
+          "repair_patches": 0,
+          "repair_ok": true
+        }
+      ],
+      "agent_health": {
+        "agent": "DocsVerifierAgent",
+        "probe_task": "doc_verify",
+        "source_file": "rust-autonomous-sidecar/src/subagents/docs_verifier_agent.rs",
+        "outcome": "rejected"
+      },
+      "score_after": 51.03,
+      "score_delta": -0.05
+    }
+  ]
+}

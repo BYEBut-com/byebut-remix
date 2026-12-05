@@ -1,0 +1,20 @@
+{
+  "ts": "2026-12-04T17-18-40",
+  "top": 2,
+  "capability": null,
+  "dry": true,
+  "capabilities": [
+    {
+      "id": "agent-AssetDiscoveryAgent",
+      "kind": "agent",
+      "score_before": 0,
+      "proposals": []
+    },
+    {
+      "id": "agent-RevenueValidatorAgent",
+      "kind": "agent",
+      "score_before": 0,
+      "proposals": []
+    }
+  ]
+}
