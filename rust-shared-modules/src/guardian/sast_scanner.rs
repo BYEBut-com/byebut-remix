@@ -3,8 +3,8 @@
 //! Scans Rust, TypeScript, and Python code for hardcoded secrets, injection vectors,
 //! dangerous execution primitives, and insecure cryptographic configurations.
 
-use serde::{Deserialize, Serialize};
 use regex::Regex;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum VulnerabilitySeverity {
@@ -66,13 +66,15 @@ impl SastScanner {
         // 1. Hardcoded Secret Pattern
         let secret_regex = Regex::new(r#"(?i)[a-zA-Z0-9_]*(key|token|secret|password|private_key|jwt_secret)\s*[:=]\s*["']([a-zA-Z0-9_\-\.]{12,})["']"#).unwrap();
         // 2. SQL Injection Pattern
-        let sqli_regex = Regex::new(r#"(?i)SELECT\s+.*\s+FROM\s+.*\s*(\+|\|\||\$)\s*[a-zA-Z0-9_.]+"#).unwrap();
+        let sqli_regex =
+            Regex::new(r#"(?i)SELECT\s+.*\s+FROM\s+.*\s*(\+|\|\||\$)\s*[a-zA-Z0-9_.]+"#).unwrap();
         // 3. Command Execution Pattern
         let cmd_regex = Regex::new(r#"(?i)(child_process\.exec|system\(|shell_exec\(|Command::new\s*\(\s*["'](sh|cmd|bash)["']\)\.arg\s*\(\s*["']-c["']\))"#).unwrap();
         // 4. Insecure Eval Pattern
         let eval_regex = Regex::new(r#"\beval\s*\("#).unwrap();
         // 5. Weak Crypto Pattern
-        let weak_crypto_regex = Regex::new(r#"(?i)(MD5::new|DES::new|createCipheriv\s*\(\s*["']des)"#).unwrap();
+        let weak_crypto_regex =
+            Regex::new(r#"(?i)(MD5::new|DES::new|createCipheriv\s*\(\s*["']des)"#).unwrap();
 
         for (idx, line) in content.lines().enumerate() {
             let line_num = idx + 1;
@@ -116,7 +118,8 @@ impl SastScanner {
                     file_path: file_path.to_string(),
                     line_number: line_num,
                     snippet: trimmed.to_string(),
-                    description: "Execution of unescaped shell processes. Avoid subshell execution.".into(),
+                    description:
+                        "Execution of unescaped shell processes. Avoid subshell execution.".into(),
                     cwe_id: "CWE-78".into(),
                 });
             }
@@ -189,8 +192,17 @@ mod tests {
 
         assert_eq!(report.total_vulnerabilities, 3);
         assert_eq!(report.critical_count, 3);
-        assert_eq!(report.vulnerabilities[0].vuln_type, VulnerabilityType::HardcodedSecret);
-        assert_eq!(report.vulnerabilities[1].vuln_type, VulnerabilityType::SqlInjection);
-        assert_eq!(report.vulnerabilities[2].vuln_type, VulnerabilityType::InsecureDeserialization);
+        assert_eq!(
+            report.vulnerabilities[0].vuln_type,
+            VulnerabilityType::HardcodedSecret
+        );
+        assert_eq!(
+            report.vulnerabilities[1].vuln_type,
+            VulnerabilityType::SqlInjection
+        );
+        assert_eq!(
+            report.vulnerabilities[2].vuln_type,
+            VulnerabilityType::InsecureDeserialization
+        );
     }
 }

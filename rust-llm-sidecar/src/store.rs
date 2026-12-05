@@ -76,10 +76,7 @@ fn open(path: &str) -> rusqlite::Result<LlmStore> {
     // Columna task_type para routing aprendido (agregado por task_type
     // en /api/v1/route y llamadas fusion_*). ALTER ignorando error si la
     // columna ya existe (DBs creadas antes de esta migración).
-    let _ = conn.execute(
-        "ALTER TABLE llm_requests ADD COLUMN task_type TEXT",
-        [],
-    );
+    let _ = conn.execute("ALTER TABLE llm_requests ADD COLUMN task_type TEXT", []);
     Ok(LlmStore {
         conn: Mutex::new(conn),
     })
@@ -94,7 +91,11 @@ pub fn init(path: &str) {
             Some(s)
         }
         Err(e) => {
-            tracing::warn!("[LLM] SQLite no disponible en '{}': {} — modo memoria", path, e);
+            tracing::warn!(
+                "[LLM] SQLite no disponible en '{}': {} — modo memoria",
+                path,
+                e
+            );
             None
         }
     });
@@ -133,7 +134,9 @@ pub fn key_plan(key: &str) -> Option<String> {
 /// Todas las keys persistidas (key, plan).
 pub fn all_key_plans() -> Vec<(String, String)> {
     let Some(s) = db() else { return Vec::new() };
-    let Ok(conn) = s.conn.lock() else { return Vec::new() };
+    let Ok(conn) = s.conn.lock() else {
+        return Vec::new();
+    };
     let mut stmt = match conn.prepare("SELECT key, plan FROM llm_api_keys") {
         Ok(s) => s,
         Err(_) => return Vec::new(),
@@ -145,7 +148,9 @@ pub fn all_key_plans() -> Vec<(String, String)> {
 
 pub fn upsert_key(key: &str, plan: &str) -> bool {
     let Some(s) = db() else { return false };
-    let Ok(conn) = s.conn.lock() else { return false };
+    let Ok(conn) = s.conn.lock() else {
+        return false;
+    };
     conn.execute(
         "INSERT INTO llm_api_keys (key, plan, created_at) VALUES (?1, ?2, ?3)
          ON CONFLICT(key) DO UPDATE SET plan = excluded.plan",
@@ -156,7 +161,9 @@ pub fn upsert_key(key: &str, plan: &str) -> bool {
 
 pub fn delete_key(key: &str) -> bool {
     let Some(s) = db() else { return false };
-    let Ok(conn) = s.conn.lock() else { return false };
+    let Ok(conn) = s.conn.lock() else {
+        return false;
+    };
     conn.execute("DELETE FROM llm_api_keys WHERE key = ?1", params![key])
         .map(|n| n > 0)
         .unwrap_or(false)
@@ -172,8 +179,12 @@ pub struct Usage {
 }
 
 pub fn usage_today(key: &str) -> Usage {
-    let Some(s) = db() else { return Usage::default() };
-    let Ok(conn) = s.conn.lock() else { return Usage::default() };
+    let Some(s) = db() else {
+        return Usage::default();
+    };
+    let Ok(conn) = s.conn.lock() else {
+        return Usage::default();
+    };
     conn.query_row(
         "SELECT requests, prompt_tokens, completion_tokens FROM llm_usage_daily
          WHERE key = ?1 AND day = ?2",
@@ -212,7 +223,16 @@ pub fn log_request(
     latency_ms: i64,
     status: &str,
 ) {
-    log_request_typed(key, model, endpoint, prompt_tokens, completion_tokens, latency_ms, status, None);
+    log_request_typed(
+        key,
+        model,
+        endpoint,
+        prompt_tokens,
+        completion_tokens,
+        latency_ms,
+        status,
+        None,
+    );
 }
 
 /// Variante con `task_type` — alimenta el routing aprendido
@@ -252,7 +272,9 @@ pub fn log_request_typed(
 /// Solo cuenta endpoints de inferencia real (excluye decisiones "route").
 pub fn model_stats(task_type: &str) -> Vec<(String, i64, f64, f64, f64)> {
     let Some(s) = db() else { return Vec::new() };
-    let Ok(conn) = s.conn.lock() else { return Vec::new() };
+    let Ok(conn) = s.conn.lock() else {
+        return Vec::new();
+    };
     let mut stmt = match conn.prepare(
         "SELECT model, COUNT(*) as n,
                 COALESCE(AVG(CASE WHEN status IN ('ok','cache_hit') THEN 1.0 ELSE 0.0 END), 0.0) as ok_rate,
@@ -281,7 +303,9 @@ pub fn model_stats(task_type: &str) -> Vec<(String, i64, f64, f64, f64)> {
 /// Uso agregado por key en los últimos `days` días.
 pub fn usage_range(key: &str, days: i64) -> Vec<serde_json::Value> {
     let Some(s) = db() else { return Vec::new() };
-    let Ok(conn) = s.conn.lock() else { return Vec::new() };
+    let Ok(conn) = s.conn.lock() else {
+        return Vec::new();
+    };
     let since = today_epoch_day() - days.max(1) + 1;
     let mut stmt = match conn.prepare(
         "SELECT day, requests, prompt_tokens, completion_tokens
@@ -313,7 +337,9 @@ pub fn create_subscription(
     email: Option<&str>,
 ) -> bool {
     let Some(s) = db() else { return false };
-    let Ok(conn) = s.conn.lock() else { return false };
+    let Ok(conn) = s.conn.lock() else {
+        return false;
+    };
     conn.execute(
         "INSERT INTO llm_subscriptions (id, api_key, plan, status, payer_email, amount, currency, created_at)
          VALUES (?1, ?2, ?3, 'pending', ?4, ?5, ?6, ?7)",
@@ -324,7 +350,9 @@ pub fn create_subscription(
 
 pub fn set_subscription_preference(sub_id: &str, pref_id: &str) -> bool {
     let Some(s) = db() else { return false };
-    let Ok(conn) = s.conn.lock() else { return false };
+    let Ok(conn) = s.conn.lock() else {
+        return false;
+    };
     conn.execute(
         "UPDATE llm_subscriptions SET mp_preference_id = ?2 WHERE id = ?1",
         params![sub_id, pref_id],

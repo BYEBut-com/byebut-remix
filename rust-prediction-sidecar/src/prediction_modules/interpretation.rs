@@ -42,7 +42,11 @@ impl Default for OllamaConfig {
             base_url: std::env::var("BYEBUT_LLM_URL")
                 .ok()
                 .filter(|u| !u.trim().is_empty())
-                .or_else(|| std::env::var("BYEBUT_OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+                .or_else(|| {
+                    std::env::var("BYEBUT_OLLAMA_URL")
+                        .ok()
+                        .filter(|u| !u.trim().is_empty())
+                })
                 .unwrap_or_else(|| "http://127.0.0.1:8092".to_string())
                 .trim_end_matches('/')
                 .to_string(),

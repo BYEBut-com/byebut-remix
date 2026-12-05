@@ -377,12 +377,7 @@ pub fn record_checkout_event(
 /// Marca una suscripción como pagada (webhook MP) y adjunta la key emitida.
 /// UPSERT: si no existía el checkout registrado, la crea ya paga (recovery).
 /// `plan` etiqueta el funnel (pro/business para suscripciones, credits para packs).
-pub fn mark_paid_by_ref(
-    id: &str,
-    api_key: &str,
-    payment_id: Option<&str>,
-    plan: &str,
-) -> bool {
+pub fn mark_paid_by_ref(id: &str, api_key: &str, payment_id: Option<&str>, plan: &str) -> bool {
     let Some(s) = db() else { return false };
     let conn = s.conn.lock().unwrap_or_else(|e| e.into_inner());
     let now = chrono::Utc::now().to_rfc3339();

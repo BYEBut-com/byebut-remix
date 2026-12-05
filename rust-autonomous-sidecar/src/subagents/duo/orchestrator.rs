@@ -131,6 +131,33 @@ fn verifier_param_overrides(
     };
     let crate_info = crate_for_file(&file);
     match verifier {
+        "DiffReviewAgent" => {
+            let files: Vec<String> = task
+                .parameters
+                .get("allowed_files")
+                .and_then(|v| v.as_array())
+                .into_iter()
+                .flatten()
+                .filter_map(|entry| entry.get("path").and_then(Value::as_str))
+                .map(str::to_string)
+                .collect();
+            if !files.is_empty() {
+                out.insert("files".to_string(), json!(files));
+            }
+            let request = task
+                .parameters
+                .get("instruction")
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            out.insert(
+                "instruction".to_string(),
+                json!(format!(
+                    "Verificá el código generado contra el objetivo. Cuestioná explícitamente \
+                     imports innecesarios o faltantes, estructura, tipos, errores y casos límite. \
+                     Reportá solo problemas concretos y evidenciables.\n\nObjetivo original:\n{request}"
+                )),
+            );
+        }
         "CompilerFixAgent" => {
             // Solo si el archivo vive en un crate: sin manifest_path el
             // cargo check caería al workspace entero (timeout 300s).
@@ -335,11 +362,16 @@ impl SubagentOrchestrator {
 
         let final_verdict = outcome.final_verdict.clone();
         let converged = outcome.converged;
+        let feedback_failure_kind = if converged {
+            None
+        } else {
+            Some(duo_failure_kind(&outcome))
+        };
 
         // Trazas + eventos + feedback — todo fire-and-forget al final.
         let trace_rel = self.persist_duo_trace(task, &resolved, &outcome);
         self.publish_duo_completed(task, &resolved, &outcome, wall());
-        self.report_duo_feedback(&resolved, converged, wall());
+        self.report_duo_feedback(&resolved, converged, wall(), feedback_failure_kind);
 
         let mut result = serde_json::json!({
             "simulated": false,
@@ -563,6 +595,23 @@ impl SubagentOrchestrator {
                 return outcome;
             }
 
+            for verifier in &resolved.verifiers {
+                if let Err(error) = crate::subagents::nervio_hook::handoff(
+                    &p_task,
+                    &resolved.proposer,
+                    verifier,
+                )
+                .await
+                {
+                    outcome.final_verdict = "nervio_handoff_failed".to_string();
+                    outcome.abort_reason = Some(format!(
+                        "no se pudo registrar el handoff {} → {}: {error}",
+                        resolved.proposer, verifier
+                    ));
+                    return outcome;
+                }
+            }
+
             // ── Ronda: VERIFIERS (paralelos — todos read-only) ──────
             let proposal_ctx = cap_value(p_res.result.clone(), PROPOSAL_CONTEXT_CAP);
             let v_futures: Vec<_> = resolved
@@ -771,16 +820,40 @@ impl SubagentOrchestrator {
 
     /// Feedback del dúo a :8087 — el par `duo:{name}` aprende su tasa
     /// de convergencia real (mismo loop que los agentes individuales).
-    fn report_duo_feedback(&self, resolved: &ResolvedDuo, converged: bool, wall_ms: u64) {
+    fn report_duo_feedback(
+        &self,
+        resolved: &ResolvedDuo,
+        converged: bool,
+        wall_ms: u64,
+        failure_kind: Option<&'static str>,
+    ) {
         if let Some(bridge) = self.prediction_bridge.clone() {
             let task_type = format!("duo:{}", resolved.name);
             tokio::spawn(async move {
                 let _ = bridge
-                    .record_execution("DuoOrchestrator", &task_type, converged, wall_ms, None, None)
+                    .record_execution(
+                        "DuoOrchestrator",
+                        &task_type,
+                        converged,
+                        wall_ms,
+                        None,
+                        failure_kind,
+                    )
                     .await;
                 let _ = bridge.record_timing(&task_type, wall_ms).await;
             });
         }
+    }
+}
+
+fn duo_failure_kind(outcome: &DuoOutcome) -> &'static str {
+    if let Some(reason) = outcome.abort_reason.as_deref() {
+        return crate::subagents::classify_failure_kind(Some(reason));
+    }
+
+    match outcome.final_verdict.as_str() {
+        "reject" | "revise_exhausted" | "not_converged" | "proposer_failed" => "agent_error",
+        verdict => crate::subagents::classify_failure_kind(Some(verdict)),
     }
 }
 

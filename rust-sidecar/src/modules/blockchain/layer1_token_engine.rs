@@ -1202,7 +1202,9 @@ mod tests {
         let supply_before = engine.total_supply();
         let burn_amount = ONE_BYE / 2;
 
-        engine.burn("v1", burn_amount, "test_burn").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        engine
+            .burn("v1", burn_amount, "test_burn")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert_eq!(engine.total_supply(), supply_before - burn_amount);
         assert_eq!(engine.total_burned(), burn_amount);
@@ -1219,7 +1221,9 @@ mod tests {
         let balance = engine.balance_of("sybil");
         let penalty = (balance as f64 * SYBIL_PENALTY_RATE).floor() as u128;
 
-        engine.burn("sybil", penalty, "sybil_penalty").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        engine
+            .burn("sybil", penalty, "sybil_penalty")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert_eq!(engine.balance_of("sybil"), balance - penalty);
     }
@@ -1235,18 +1239,24 @@ mod tests {
         let stake_amount = ONE_BYE; // 1 BYE (> min_stake)
 
         // Stake
-        engine.stake("staker", stake_amount).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        engine
+            .stake("staker", stake_amount)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(engine.balance_of("staker"), balance - stake_amount);
 
         // Simular que ya pasaron 30+ días (modificar staked_at en el state)
         {
             let mut accounts = engine.accounts.write().unwrap_or_else(|e| e.into_inner());
-            let acc = accounts.get_mut("staker").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            let acc = accounts.get_mut("staker").expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            );
             acc.staked_at = Some(Utc::now() - Duration::days(31));
         }
 
         // Unstake sin penalización
-        let receipt = engine.unstake("staker").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let receipt = engine
+            .unstake("staker")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(receipt.amount, stake_amount, "Sin penalización a 31 días");
     }
 
@@ -1258,10 +1268,14 @@ mod tests {
         let balance = engine.balance_of("staker");
         let stake_amount = ONE_BYE; // 1 BYE (> min_stake)
 
-        engine.stake("staker", stake_amount).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        engine
+            .stake("staker", stake_amount)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         // Unstake inmediato → penalización 5%
-        let receipt = engine.unstake("staker").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let receipt = engine
+            .unstake("staker")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         let expected = (stake_amount as f64 * (1.0 - EARLY_UNSTAKE_PENALTY_RATE)).floor() as u128;
         assert_eq!(receipt.amount, expected, "Debe aplicar penalización del 5%");
     }
@@ -1275,8 +1289,12 @@ mod tests {
         fund_account(&engine, "v2", ONE_BYE * 10);
 
         // Múltiples operaciones
-        engine.transfer("v1", "v2", ONE_BYE, None).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        engine.burn("v2", ONE_BYE / 2, "test").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        engine
+            .transfer("v1", "v2", ONE_BYE, None)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        engine
+            .burn("v2", ONE_BYE / 2, "test")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert!(
             engine.verify_supply_invariant(),

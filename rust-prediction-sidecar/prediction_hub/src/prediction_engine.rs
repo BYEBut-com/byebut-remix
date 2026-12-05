@@ -228,10 +228,14 @@ mod tests {
             description: "Optimize DB queries".to_string(),
             source: PredictionSource::CodeAnalysis,
         };
-        let pred = engine.generate_prediction(req).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let pred = engine
+            .generate_prediction(req)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(pred.impact_score, 80.0);
         // Debe estar en LRU cache
-        let fetched = engine.get_prediction(pred.id).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let fetched = engine
+            .get_prediction(pred.id)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(fetched.id, pred.id);
     }
 
@@ -250,7 +254,9 @@ mod tests {
                 source: PredictionSource::TrendAnalysis,
             },
         ];
-        let batch = engine.generate_batch(reqs).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let batch = engine
+            .generate_batch(reqs)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(batch.predictions.len(), 2);
         assert!(batch.average_confidence_pct > 0.0);
     }

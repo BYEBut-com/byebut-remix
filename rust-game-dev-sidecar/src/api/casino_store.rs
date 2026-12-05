@@ -86,10 +86,7 @@ pub fn load_packages(path: &Path) -> Vec<StoredPackage> {
             match serde_json::from_str::<StoredPackage>(trimmed) {
                 Ok(p) => Some(p),
                 Err(e) => {
-                    tracing::warn!(
-                        "[casino_store] línea corrupta en {}: {e}",
-                        path.display()
-                    );
+                    tracing::warn!("[casino_store] línea corrupta en {}: {e}", path.display());
                     None
                 }
             }
@@ -296,10 +293,7 @@ mod tests {
 
     #[test]
     fn append_and_load_roundtrip() {
-        let dir = std::env::temp_dir().join(format!(
-            "casino_store_test_{}",
-            std::process::id()
-        ));
+        let dir = std::env::temp_dir().join(format!("casino_store_test_{}", std::process::id()));
         let path = dir.join("catalog.jsonl");
         let _ = std::fs::remove_dir_all(&dir);
 
@@ -329,10 +323,7 @@ mod tests {
 
     #[test]
     fn stats_roundtrip_and_aggregate() {
-        let dir = std::env::temp_dir().join(format!(
-            "casino_stats_test_{}",
-            std::process::id()
-        ));
+        let dir = std::env::temp_dir().join(format!("casino_stats_test_{}", std::process::id()));
         let path = dir.join("stats.jsonl");
         let _ = std::fs::remove_dir_all(&dir);
 

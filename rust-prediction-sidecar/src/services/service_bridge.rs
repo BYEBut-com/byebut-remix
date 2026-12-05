@@ -152,11 +152,9 @@ mod tests {
             "rust-autonomous-sidecar",
             "rust-prediction-sidecar",
         ] {
-            let svc = registry
-                .get_service(name)
-                .expect(
-                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
-                );
+            let svc = registry.get_service(name).expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            );
             assert!(svc.enabled, "{} should be enabled", name);
             assert!(registry.get_service_url(name).is_some());
         }
@@ -254,12 +252,10 @@ impl ServiceBridge {
             let status = response.status();
             // Reintentable: rate-limit y errores transitorios del upstream.
             // Retry-After tiene prioridad sobre el backoff exponencial.
-            let retryable = status.as_u16() == 429
-                || status.is_server_error();
+            let retryable = status.as_u16() == 429 || status.is_server_error();
             if retryable && attempt + 1 < MAX_ATTEMPTS {
-                let delay = Self::retry_after_delay(&response).unwrap_or_else(|| {
-                    Duration::from_millis(RETRY_BASE_MS * 2u64.pow(attempt))
-                });
+                let delay = Self::retry_after_delay(&response)
+                    .unwrap_or_else(|| Duration::from_millis(RETRY_BASE_MS * 2u64.pow(attempt)));
                 tokio::time::sleep(delay).await;
                 continue;
             }
@@ -280,9 +276,7 @@ impl ServiceBridge {
             }
 
             let result: R = serde_json::from_slice(&body).map_err(|e| {
-                ServiceBridgeError::ParseError(format!(
-                    "{e} [correlation_id={correlation_id}]"
-                ))
+                ServiceBridgeError::ParseError(format!("{e} [correlation_id={correlation_id}]"))
             })?;
 
             return Ok(result);

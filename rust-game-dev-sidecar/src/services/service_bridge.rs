@@ -35,7 +35,7 @@ pub struct ServiceRegistry {
 impl ServiceRegistry {
     pub fn new() -> Self {
         let mut services = HashMap::new();
-        
+
         // Register known services (env-overridable; defaults = mapa de puertos
         // unificado 2026-11-12: 8080 monolito rust-sidecar, 8083 media,
         // 8091 rust-sidecar-core)
@@ -54,7 +54,7 @@ impl ServiceRegistry {
             std::env::var("RUST_SIDECAR_CORE_URL")
                 .unwrap_or_else(|_| "http://127.0.0.1:8091".to_string()),
         );
-        
+
         Self { services }
     }
 

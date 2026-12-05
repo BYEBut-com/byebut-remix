@@ -29,8 +29,8 @@ impl SemanticStore {
                     .map_err(|e| format!("create_dir_all {}: {e}", parent.display()))?;
             }
         }
-        let conn = Connection::open(path)
-            .map_err(|e| format!("sqlite open {}: {e}", path.display()))?;
+        let conn =
+            Connection::open(path).map_err(|e| format!("sqlite open {}: {e}", path.display()))?;
         // journal_mode devuelve una fila → query_row, no execute.
         conn.query_row("PRAGMA journal_mode=WAL", [], |_| Ok(()))
             .map_err(|e| format!("pragma journal_mode: {e}"))?;
@@ -92,11 +92,9 @@ impl SemanticStore {
     pub fn ensure_model(&self, model: &str) -> Result<(), String> {
         let conn = self.conn.lock().map_err(|e| e.to_string())?;
         let stored: Option<String> = conn
-            .query_row(
-                "SELECT value FROM meta WHERE key = 'model'",
-                [],
-                |row| row.get(0),
-            )
+            .query_row("SELECT value FROM meta WHERE key = 'model'", [], |row| {
+                row.get(0)
+            })
             .ok();
         if stored.as_deref() == Some(model) {
             return Ok(());
@@ -131,7 +129,9 @@ impl SemanticStore {
                 continue;
             }
             let vec: Vec<f32> = bytes
-                .as_chunks::<4>().0.iter()
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                 .collect();
             out.insert(hash, vec);

@@ -74,10 +74,7 @@ pub fn auth_ctx(req: &HttpRequest, cfg: &crate::config::Config) -> AuthCtx {
 pub async fn auth_guard(
     req: actix_web::dev::ServiceRequest,
     next: actix_web::middleware::Next<impl actix_web::body::MessageBody>,
-) -> Result<
-    actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>,
-    actix_web::Error,
-> {
+) -> Result<actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>, actix_web::Error> {
     let public = matches!(
         req.path(),
         "/health"
@@ -124,7 +121,15 @@ pub(crate) fn check_quota(auth: &AuthCtx) -> Result<(), HttpResponse> {
     Ok(())
 }
 
-fn record(auth: &AuthCtx, model: &str, endpoint: &str, pt: i64, ct: i64, start: Instant, status: &str) {
+fn record(
+    auth: &AuthCtx,
+    model: &str,
+    endpoint: &str,
+    pt: i64,
+    ct: i64,
+    start: Instant,
+    status: &str,
+) {
     store::bump_usage(&auth.key, pt, ct);
     store::log_request(
         &auth.key,
@@ -197,8 +202,16 @@ pub async fn metrics(state: web::Data<AppState>) -> HttpResponse {
     let start = state.started.elapsed().as_secs_f64();
     let runners = state.pool.runner_count().await;
     let body = rust_shared_modules::prometheus::render(&[
-        ("byebut_llm_sidecar_uptime_seconds", "Uptime del LLM sidecar", start),
-        ("byebut_llm_runners_active", "Runners llama-server activos", runners as f64),
+        (
+            "byebut_llm_sidecar_uptime_seconds",
+            "Uptime del LLM sidecar",
+            start,
+        ),
+        (
+            "byebut_llm_runners_active",
+            "Runners llama-server activos",
+            runners as f64,
+        ),
     ]);
     HttpResponse::Ok()
         .content_type("text/plain; version=0.0.4; charset=utf-8")
@@ -313,14 +326,12 @@ pub struct GenerateReq {
 
 fn resolve_model(state: &AppState, name: &str) -> Result<ModelEntry, HttpResponse> {
     let models = models::discover(&state.cfg);
-    models::resolve(&models, name)
-        .cloned()
-        .ok_or_else(|| {
-            HttpResponse::NotFound().json(json!({
-                "error": format!("model '{}' not found", name),
-                "available": models.iter().map(|m| m.name.clone()).collect::<Vec<_>>(),
-            }))
-        })
+    models::resolve(&models, name).cloned().ok_or_else(|| {
+        HttpResponse::NotFound().json(json!({
+            "error": format!("model '{}' not found", name),
+            "available": models.iter().map(|m| m.name.clone()).collect::<Vec<_>>(),
+        }))
+    })
 }
 
 fn now_ts() -> String {
@@ -412,7 +423,12 @@ pub async fn generate(
         return match resp {
             Ok(r) if r.status().is_success() => {
                 record(&auth, &model.name, "generate", 0, 0, start, "stream");
-                Ok(stream_sse(r, StreamParse::Completion, StreamEmit::Generate, model.name.clone()))
+                Ok(stream_sse(
+                    r,
+                    StreamParse::Completion,
+                    StreamEmit::Generate,
+                    model.name.clone(),
+                ))
             }
             Ok(r) => Ok(HttpResponse::BadGateway().json(json!({
                 "error": format!("runner error {}", r.status())
@@ -431,9 +447,24 @@ pub async fn generate(
         Ok(r) if r.status().is_success() => {
             let v: Value = r.json().await.unwrap_or(json!({}));
             let content = v.get("content").and_then(|c| c.as_str()).unwrap_or("");
-            let pt = v.get("tokens_evaluated").and_then(|t| t.as_i64()).unwrap_or(0);
-            let ct = v.get("tokens_predicted").and_then(|t| t.as_i64()).unwrap_or(0);
-            record_task(&auth, &model.name, "generate", pt, ct, start, "ok", body.task_type.as_deref());
+            let pt = v
+                .get("tokens_evaluated")
+                .and_then(|t| t.as_i64())
+                .unwrap_or(0);
+            let ct = v
+                .get("tokens_predicted")
+                .and_then(|t| t.as_i64())
+                .unwrap_or(0);
+            record_task(
+                &auth,
+                &model.name,
+                "generate",
+                pt,
+                ct,
+                start,
+                "ok",
+                body.task_type.as_deref(),
+            );
             Ok(HttpResponse::Ok().json(json!({
                 "model": model.name,
                 "created_at": now_ts(),
@@ -475,10 +506,7 @@ async fn generate_via_chat(
     let opts = body.options.as_ref();
     // System prompt: el del request gana; si no hay, el del manifest
     // (byebut-mistral trae el system prompt canónico de ByeBut).
-    let system = body
-        .system
-        .clone()
-        .or_else(|| model.system_prompt.clone());
+    let system = body.system.clone().or_else(|| model.system_prompt.clone());
     let mut messages = Vec::new();
     if let Some(sys) = &system {
         messages.push(json!({"role": "system", "content": sys}));
@@ -532,7 +560,12 @@ async fn generate_via_chat(
         Ok(r) if r.status().is_success() => {
             if stream {
                 record(&auth, &model.name, "generate", 0, 0, start, "stream");
-                return Ok(stream_sse(r, StreamParse::Chat, StreamEmit::Generate, model.name.clone()));
+                return Ok(stream_sse(
+                    r,
+                    StreamParse::Chat,
+                    StreamEmit::Generate,
+                    model.name.clone(),
+                ));
             }
             let v: Value = r.json().await.unwrap_or(json!({}));
             let content = v
@@ -540,12 +573,24 @@ async fn generate_via_chat(
                 .and_then(|c| c.as_str())
                 .unwrap_or("");
             let usage = v.get("usage").cloned().unwrap_or(json!({}));
-            let pt = usage.get("prompt_tokens").and_then(|t| t.as_i64()).unwrap_or(0);
+            let pt = usage
+                .get("prompt_tokens")
+                .and_then(|t| t.as_i64())
+                .unwrap_or(0);
             let ct = usage
                 .get("completion_tokens")
                 .and_then(|t| t.as_i64())
                 .unwrap_or(0);
-            record_task(&auth, &model.name, "generate", pt, ct, start, "ok", body.task_type.as_deref());
+            record_task(
+                &auth,
+                &model.name,
+                "generate",
+                pt,
+                ct,
+                start,
+                "ok",
+                body.task_type.as_deref(),
+            );
             Ok(HttpResponse::Ok().json(json!({
                 "model": model.name,
                 "created_at": now_ts(),
@@ -634,7 +679,10 @@ pub async fn chat(
         .collect();
     // Si el request no trae system message, inyectar el del manifest
     // (byebut-mistral = system prompt canónico de ByeBut).
-    if !messages.iter().any(|m| m.get("role").and_then(|r| r.as_str()) == Some("system")) {
+    if !messages
+        .iter()
+        .any(|m| m.get("role").and_then(|r| r.as_str()) == Some("system"))
+    {
         if let Some(sys) = &model.system_prompt {
             messages.insert(0, json!({"role": "system", "content": sys}));
         }
@@ -686,7 +734,12 @@ pub async fn chat(
         Ok(r) if r.status().is_success() => {
             if stream {
                 record(&auth, &model.name, "chat", 0, 0, start, "stream");
-                return Ok(stream_sse(r, StreamParse::Chat, StreamEmit::Chat, model.name.clone()));
+                return Ok(stream_sse(
+                    r,
+                    StreamParse::Chat,
+                    StreamEmit::Chat,
+                    model.name.clone(),
+                ));
             }
             let v: Value = r.json().await.unwrap_or(json!({}));
             let content = v
@@ -694,12 +747,24 @@ pub async fn chat(
                 .and_then(|c| c.as_str())
                 .unwrap_or("");
             let usage = v.get("usage").cloned().unwrap_or(json!({}));
-            let pt = usage.get("prompt_tokens").and_then(|t| t.as_i64()).unwrap_or(0);
+            let pt = usage
+                .get("prompt_tokens")
+                .and_then(|t| t.as_i64())
+                .unwrap_or(0);
             let ct = usage
                 .get("completion_tokens")
                 .and_then(|t| t.as_i64())
                 .unwrap_or(0);
-            record_task(&auth, &model.name, "chat", pt, ct, start, "ok", body.task_type.as_deref());
+            record_task(
+                &auth,
+                &model.name,
+                "chat",
+                pt,
+                ct,
+                start,
+                "ok",
+                body.task_type.as_deref(),
+            );
             Ok(HttpResponse::Ok().json(json!({
                 "model": model.name,
                 "created_at": now_ts(),
@@ -767,7 +832,9 @@ pub async fn embed(
         _ => Vec::new(),
     };
     if inputs.is_empty() {
-        return Ok(HttpResponse::BadRequest().json(json!({"error": "input must be string or array"})));
+        return Ok(
+            HttpResponse::BadRequest().json(json!({"error": "input must be string or array"}))
+        );
     }
     if crate::remote::is_remote(&model.source) {
         let n = inputs.len() as i64;
@@ -782,14 +849,32 @@ pub async fn embed(
                             .collect()
                     })
                     .unwrap_or_default();
-                record_task(&auth, &model.name, "embed", n, 0, start, "ok", body.task_type.as_deref());
+                record_task(
+                    &auth,
+                    &model.name,
+                    "embed",
+                    n,
+                    0,
+                    start,
+                    "ok",
+                    body.task_type.as_deref(),
+                );
                 Ok(HttpResponse::Ok().json(json!({
                     "model": model.name,
                     "embeddings": embeddings,
                 })))
             }
             Err(e) => {
-                record_task(&auth, &model.name, "embed", 0, 0, start, "remote_error", body.task_type.as_deref());
+                record_task(
+                    &auth,
+                    &model.name,
+                    "embed",
+                    0,
+                    0,
+                    start,
+                    "remote_error",
+                    body.task_type.as_deref(),
+                );
                 Ok(HttpResponse::BadGateway().json(json!({"error": e})))
             }
         };
@@ -797,7 +882,16 @@ pub async fn embed(
     let port = match state.pool.ensure(&model).await {
         Ok(p) => p,
         Err(e) => {
-            record_task(&auth, &model.name, "embed", 0, 0, start, "runner_error", body.task_type.as_deref());
+            record_task(
+                &auth,
+                &model.name,
+                "embed",
+                0,
+                0,
+                start,
+                "runner_error",
+                body.task_type.as_deref(),
+            );
             return Ok(HttpResponse::ServiceUnavailable().json(json!({"error": e})));
         }
     };
@@ -822,7 +916,16 @@ pub async fn embed(
                         .collect()
                 })
                 .unwrap_or_default();
-            record_task(&auth, &model.name, "embed", inputs.len() as i64, 0, start, "ok", body.task_type.as_deref());
+            record_task(
+                &auth,
+                &model.name,
+                "embed",
+                inputs.len() as i64,
+                0,
+                start,
+                "ok",
+                body.task_type.as_deref(),
+            );
             Ok(HttpResponse::Ok().json(json!({
                 "model": model.name,
                 "embeddings": embeddings,
@@ -831,13 +934,31 @@ pub async fn embed(
         Ok(r) => {
             let status = r.status();
             let text = r.text().await.unwrap_or_default();
-            record_task(&auth, &model.name, "embed", 0, 0, start, "runner_error", body.task_type.as_deref());
+            record_task(
+                &auth,
+                &model.name,
+                "embed",
+                0,
+                0,
+                start,
+                "runner_error",
+                body.task_type.as_deref(),
+            );
             Ok(HttpResponse::BadGateway().json(json!({
                 "error": format!("runner {}: {}", status, &text[..text.len().min(500)])
             })))
         }
         Err(e) => {
-            record_task(&auth, &model.name, "embed", 0, 0, start, "error", body.task_type.as_deref());
+            record_task(
+                &auth,
+                &model.name,
+                "embed",
+                0,
+                0,
+                start,
+                "error",
+                body.task_type.as_deref(),
+            );
             Ok(HttpResponse::BadGateway().json(json!({"error": e.to_string()})))
         }
     }
@@ -888,7 +1009,8 @@ pub async fn admin_create_key(
     body: web::Json<AdminKeyReq>,
 ) -> HttpResponse {
     if !admin_ok(&req, &state.cfg) {
-        return HttpResponse::Forbidden().json(json!({"error": "admin key required (x-admin-key)"}));
+        return HttpResponse::Forbidden()
+            .json(json!({"error": "admin key required (x-admin-key)"}));
     }
     if body.key.trim().is_empty() {
         return HttpResponse::BadRequest().json(json!({"error": "key required"}));
@@ -900,7 +1022,8 @@ pub async fn admin_create_key(
 /// GET /api/v1/admin/keys
 pub async fn admin_list_keys(req: HttpRequest, state: web::Data<AppState>) -> HttpResponse {
     if !admin_ok(&req, &state.cfg) {
-        return HttpResponse::Forbidden().json(json!({"error": "admin key required (x-admin-key)"}));
+        return HttpResponse::Forbidden()
+            .json(json!({"error": "admin key required (x-admin-key)"}));
     }
     HttpResponse::Ok().json(json!({"keys": store::all_key_plans()}))
 }
@@ -912,7 +1035,8 @@ pub async fn admin_delete_key(
     path: web::Path<String>,
 ) -> HttpResponse {
     if !admin_ok(&req, &state.cfg) {
-        return HttpResponse::Forbidden().json(json!({"error": "admin key required (x-admin-key)"}));
+        return HttpResponse::Forbidden()
+            .json(json!({"error": "admin key required (x-admin-key)"}));
     }
     let deleted = store::delete_key(&path);
     HttpResponse::Ok().json(json!({"deleted": deleted, "key": path.into_inner()}))
@@ -988,7 +1112,15 @@ pub async fn openai_chat_completions(
     let port = match state.pool.ensure(&model).await {
         Ok(p) => p,
         Err(e) => {
-            record(&auth, &model.name, "openai_chat", 0, 0, start, "runner_error");
+            record(
+                &auth,
+                &model.name,
+                "openai_chat",
+                0,
+                0,
+                start,
+                "runner_error",
+            );
             return Ok(HttpResponse::ServiceUnavailable().json(json!({
                 "error": {"message": e, "type": "server_error"}
             })));
@@ -1002,7 +1134,10 @@ pub async fn openai_chat_completions(
         .iter()
         .map(|m| json!({"role": m.role, "content": m.content}))
         .collect();
-    if !messages.iter().any(|m| m.get("role").and_then(|r| r.as_str()) == Some("system")) {
+    if !messages
+        .iter()
+        .any(|m| m.get("role").and_then(|r| r.as_str()) == Some("system"))
+    {
         if let Some(sys) = &model.system_prompt {
             messages.insert(0, json!({"role": "system", "content": sys}));
         }
@@ -1019,7 +1154,11 @@ pub async fn openai_chat_completions(
             .or_else(|| dp_f64(&model, "top_p")).unwrap_or(0.9),
         "stream": stream,
     });
-    if let Some(tk) = body.stop.clone().or_else(|| dp_stop(&model).map(|v| json!(v))) {
+    if let Some(tk) = body
+        .stop
+        .clone()
+        .or_else(|| dp_stop(&model).map(|v| json!(v)))
+    {
         payload["stop"] = tk;
     }
     if let Some(tk) = dp_u64(&model, "top_k") {
@@ -1046,15 +1185,38 @@ pub async fn openai_chat_completions(
                 obj.insert("model".to_string(), json!(model.name));
             }
             let usage = v.get("usage").cloned().unwrap_or(json!({}));
-            let pt = usage.get("prompt_tokens").and_then(|t| t.as_i64()).unwrap_or(0);
-            let ct = usage.get("completion_tokens").and_then(|t| t.as_i64()).unwrap_or(0);
-            record_task(&auth, &model.name, "openai_chat", pt, ct, start, "ok", body.task_type.as_deref());
+            let pt = usage
+                .get("prompt_tokens")
+                .and_then(|t| t.as_i64())
+                .unwrap_or(0);
+            let ct = usage
+                .get("completion_tokens")
+                .and_then(|t| t.as_i64())
+                .unwrap_or(0);
+            record_task(
+                &auth,
+                &model.name,
+                "openai_chat",
+                pt,
+                ct,
+                start,
+                "ok",
+                body.task_type.as_deref(),
+            );
             Ok(HttpResponse::Ok().json(v))
         }
         Ok(r) => {
             let status = r.status();
             let text = r.text().await.unwrap_or_default();
-            record(&auth, &model.name, "openai_chat", 0, 0, start, "runner_error");
+            record(
+                &auth,
+                &model.name,
+                "openai_chat",
+                0,
+                0,
+                start,
+                "runner_error",
+            );
             Ok(HttpResponse::BadGateway().json(json!({
                 "error": {"message": format!("runner {}: {}", status, &text[..text.len().min(500)]), "type": "server_error"}
             })))
@@ -1088,7 +1250,10 @@ pub async fn openai_embeddings(
     };
     let inputs: Vec<String> = match &body.input {
         Value::String(s) => vec![s.clone()],
-        Value::Array(a) => a.iter().filter_map(|v| v.as_str().map(String::from)).collect(),
+        Value::Array(a) => a
+            .iter()
+            .filter_map(|v| v.as_str().map(String::from))
+            .collect(),
         _ => Vec::new(),
     };
     if crate::remote::is_remote(&model.source) {
@@ -1098,11 +1263,28 @@ pub async fn openai_embeddings(
                 if let Some(obj) = v.as_object_mut() {
                     obj.insert("model".to_string(), json!(model.name));
                 }
-                record_task(&auth, &model.name, "openai_embed", n, 0, start, "ok", body.task_type.as_deref());
+                record_task(
+                    &auth,
+                    &model.name,
+                    "openai_embed",
+                    n,
+                    0,
+                    start,
+                    "ok",
+                    body.task_type.as_deref(),
+                );
                 Ok(HttpResponse::Ok().json(v))
             }
             Err(e) => {
-                record(&auth, &model.name, "openai_embed", 0, 0, start, "remote_error");
+                record(
+                    &auth,
+                    &model.name,
+                    "openai_embed",
+                    0,
+                    0,
+                    start,
+                    "remote_error",
+                );
                 Ok(HttpResponse::BadGateway().json(json!({
                     "error": {"message": e, "type": "server_error"}
                 })))
@@ -1112,7 +1294,15 @@ pub async fn openai_embeddings(
     let port = match state.pool.ensure(&model).await {
         Ok(p) => p,
         Err(e) => {
-            record(&auth, &model.name, "openai_embed", 0, 0, start, "runner_error");
+            record(
+                &auth,
+                &model.name,
+                "openai_embed",
+                0,
+                0,
+                start,
+                "runner_error",
+            );
             return Ok(HttpResponse::ServiceUnavailable().json(json!({
                 "error": {"message": e, "type": "server_error"}
             })));
@@ -1131,13 +1321,30 @@ pub async fn openai_embeddings(
             if let Some(obj) = v.as_object_mut() {
                 obj.insert("model".to_string(), json!(model.name));
             }
-            record_task(&auth, &model.name, "openai_embed", inputs.len() as i64, 0, start, "ok", body.task_type.as_deref());
+            record_task(
+                &auth,
+                &model.name,
+                "openai_embed",
+                inputs.len() as i64,
+                0,
+                start,
+                "ok",
+                body.task_type.as_deref(),
+            );
             Ok(HttpResponse::Ok().json(v))
         }
         Ok(r) => {
             let status = r.status();
             let text = r.text().await.unwrap_or_default();
-            record(&auth, &model.name, "openai_embed", 0, 0, start, "runner_error");
+            record(
+                &auth,
+                &model.name,
+                "openai_embed",
+                0,
+                0,
+                start,
+                "runner_error",
+            );
             Ok(HttpResponse::BadGateway().json(json!({
                 "error": {"message": format!("runner {}: {}", status, &text[..text.len().min(500)]), "type": "server_error"}
             })))
@@ -1276,9 +1483,10 @@ pub async fn route_model(
             let ln_n = n_total.ln();
             // Brazos nunca probados para este task_type → exploración
             // prioritaria (round-robin estable por orden de `candidate_arms`).
-            if let Some(unplayed) = candidate_arms.iter().find(|a| {
-                !stats.iter().any(|s| &s.0 == *a && s.1 > 0)
-            }) {
+            if let Some(unplayed) = candidate_arms
+                .iter()
+                .find(|a| !stats.iter().any(|s| &s.0 == *a && s.1 > 0))
+            {
                 model_name = Some(unplayed.clone());
                 reason = "learned_ucb1_explore";
                 ucb_debug = Some(json!({
@@ -1335,9 +1543,7 @@ pub async fn route_model(
     let default_chat = std::env::var("BYEBUT_LLM_DEFAULT_MODEL")
         .ok()
         .and_then(|n| models::resolve(&models, &n).map(|m| m.name.clone()))
-        .or_else(|| {
-            models::resolve(&models, "gemini-3.6-flash").map(|m| m.name.clone())
-        })
+        .or_else(|| models::resolve(&models, "gemini-3.6-flash").map(|m| m.name.clone()))
         .or_else(|| {
             models
                 .iter()
@@ -1361,16 +1567,7 @@ pub async fn route_model(
     };
 
     // Log de decisión para learning (qué modelo se eligió por qué task).
-    store::log_request_typed(
-        &auth.key,
-        &chosen,
-        "route",
-        0,
-        0,
-        0,
-        "ok",
-        Some(key),
-    );
+    store::log_request_typed(&auth.key, &chosen, "route", 0, 0, 0, "ok", Some(key));
 
     let mut resp = json!({
         "task_type": key,
@@ -1500,7 +1697,11 @@ async fn remote_embed_raw(
     if !r.status().is_success() {
         let status = r.status();
         let text = r.text().await.unwrap_or_default();
-        return Err(format!("remote {}: {}", status, &text[..text.len().min(500)]));
+        return Err(format!(
+            "remote {}: {}",
+            status,
+            &text[..text.len().min(500)]
+        ));
     }
     r.json().await.map_err(|e| e.to_string())
 }
@@ -1514,10 +1715,18 @@ async fn generate_remote(
     body: &GenerateReq,
     start: Instant,
 ) -> Result<HttpResponse, actix_web::Error> {
-    let Some(rcfg) = crate::remote::provider_of(&model.source)
-        .and_then(crate::remote::config_for)
+    let Some(rcfg) = crate::remote::provider_of(&model.source).and_then(crate::remote::config_for)
     else {
-        record_task(&auth, &model.name, "generate", 0, 0, start, "remote_error", body.task_type.as_deref());
+        record_task(
+            &auth,
+            &model.name,
+            "generate",
+            0,
+            0,
+            start,
+            "remote_error",
+            body.task_type.as_deref(),
+        );
         return Ok(HttpResponse::ServiceUnavailable().json(json!({
             "error": format!("remote model '{}' has no API key configured", model.name)
         })));
@@ -1532,7 +1741,9 @@ async fn generate_remote(
         &model.name,
         messages,
         body.stream.unwrap_or(false),
-        opts.and_then(|o| o.num_predict).map(|n| n as u64).unwrap_or(512),
+        opts.and_then(|o| o.num_predict)
+            .map(|n| n as u64)
+            .unwrap_or(512),
         opts.and_then(|o| o.temperature).unwrap_or(0.7),
         opts.and_then(|o| o.top_p).unwrap_or(0.9),
         opts.and_then(|o| o.stop.clone()),
@@ -1551,7 +1762,16 @@ async fn generate_remote(
     if let Some(key) = &ck {
         if let Some(cached) = store::cache_get(key) {
             if let Ok(v) = serde_json::from_str::<Value>(&cached) {
-                record_task(&auth, &model.name, "generate", 0, 0, start, "cache_hit", body.task_type.as_deref());
+                record_task(
+                    &auth,
+                    &model.name,
+                    "generate",
+                    0,
+                    0,
+                    start,
+                    "cache_hit",
+                    body.task_type.as_deref(),
+                );
                 return Ok(HttpResponse::Ok().json(v));
             }
         }
@@ -1559,26 +1779,58 @@ async fn generate_remote(
     let resp = match crate::remote::chat_completion(&state.http, &rcfg, &payload).await {
         Ok(r) => r,
         Err(e) => {
-            record_task(&auth, &model.name, "generate", 0, 0, start, "remote_error", body.task_type.as_deref());
+            record_task(
+                &auth,
+                &model.name,
+                "generate",
+                0,
+                0,
+                start,
+                "remote_error",
+                body.task_type.as_deref(),
+            );
             return Ok(HttpResponse::BadGateway().json(json!({"error": e})));
         }
     };
     if !resp.status().is_success() {
         let status = resp.status();
         let text = resp.text().await.unwrap_or_default();
-        record_task(&auth, &model.name, "generate", 0, 0, start, "remote_error", body.task_type.as_deref());
+        record_task(
+            &auth,
+            &model.name,
+            "generate",
+            0,
+            0,
+            start,
+            "remote_error",
+            body.task_type.as_deref(),
+        );
         return Ok(HttpResponse::BadGateway().json(json!({
             "error": format!("{} {}: {}", rcfg.provider, status, &text[..text.len().min(500)])
         })));
     }
     if body.stream.unwrap_or(false) {
         record(&auth, &model.name, "generate", 0, 0, start, "stream");
-        return Ok(stream_sse(resp, StreamParse::Chat, StreamEmit::Generate, model.name.clone()));
+        return Ok(stream_sse(
+            resp,
+            StreamParse::Chat,
+            StreamEmit::Generate,
+            model.name.clone(),
+        ));
     }
     let v: Value = resp.json().await.unwrap_or(json!({}));
     let content = crate::remote::extract_content(&v);
     let (pt, ct) = crate::remote::extract_usage(&v);
-    record_task(&auth, &model.name, "generate", pt, ct, start, "ok", body.task_type.as_deref());
+    record_task(
+        &auth,
+        &model.name,
+        "generate",
+        pt,
+        ct,
+        start,
+        "ok",
+        body.task_type.as_deref(),
+    );
     let out = json!({
         "model": model.name,
         "created_at": now_ts(),
@@ -1603,10 +1855,18 @@ async fn chat_remote(
     body: &ChatReq,
     start: Instant,
 ) -> Result<HttpResponse, actix_web::Error> {
-    let Some(rcfg) = crate::remote::provider_of(&model.source)
-        .and_then(crate::remote::config_for)
+    let Some(rcfg) = crate::remote::provider_of(&model.source).and_then(crate::remote::config_for)
     else {
-        record_task(&auth, &model.name, "chat", 0, 0, start, "remote_error", body.task_type.as_deref());
+        record_task(
+            &auth,
+            &model.name,
+            "chat",
+            0,
+            0,
+            start,
+            "remote_error",
+            body.task_type.as_deref(),
+        );
         return Ok(HttpResponse::ServiceUnavailable().json(json!({
             "error": format!("remote model '{}' has no API key configured", model.name)
         })));
@@ -1627,7 +1887,16 @@ async fn chat_remote(
     if let Some(key) = &ck {
         if let Some(cached) = store::cache_get(key) {
             if let Ok(v) = serde_json::from_str::<Value>(&cached) {
-                record_task(&auth, &model.name, "chat", 0, 0, start, "cache_hit", body.task_type.as_deref());
+                record_task(
+                    &auth,
+                    &model.name,
+                    "chat",
+                    0,
+                    0,
+                    start,
+                    "cache_hit",
+                    body.task_type.as_deref(),
+                );
                 return Ok(HttpResponse::Ok().json(v));
             }
         }
@@ -1636,7 +1905,9 @@ async fn chat_remote(
         &model.name,
         messages,
         body.stream.unwrap_or(false),
-        opts.and_then(|o| o.num_predict).map(|n| n as u64).unwrap_or(512),
+        opts.and_then(|o| o.num_predict)
+            .map(|n| n as u64)
+            .unwrap_or(512),
         opts.and_then(|o| o.temperature).unwrap_or(0.7),
         opts.and_then(|o| o.top_p).unwrap_or(0.9),
         opts.and_then(|o| o.stop.clone()),
@@ -1647,26 +1918,58 @@ async fn chat_remote(
     let resp = match crate::remote::chat_completion(&state.http, &rcfg, &payload).await {
         Ok(r) => r,
         Err(e) => {
-            record_task(&auth, &model.name, "chat", 0, 0, start, "remote_error", body.task_type.as_deref());
+            record_task(
+                &auth,
+                &model.name,
+                "chat",
+                0,
+                0,
+                start,
+                "remote_error",
+                body.task_type.as_deref(),
+            );
             return Ok(HttpResponse::BadGateway().json(json!({"error": e})));
         }
     };
     if !resp.status().is_success() {
         let status = resp.status();
         let text = resp.text().await.unwrap_or_default();
-        record_task(&auth, &model.name, "chat", 0, 0, start, "remote_error", body.task_type.as_deref());
+        record_task(
+            &auth,
+            &model.name,
+            "chat",
+            0,
+            0,
+            start,
+            "remote_error",
+            body.task_type.as_deref(),
+        );
         return Ok(HttpResponse::BadGateway().json(json!({
             "error": format!("{} {}: {}", rcfg.provider, status, &text[..text.len().min(500)])
         })));
     }
     if body.stream.unwrap_or(false) {
         record(&auth, &model.name, "chat", 0, 0, start, "stream");
-        return Ok(stream_sse(resp, StreamParse::Chat, StreamEmit::Chat, model.name.clone()));
+        return Ok(stream_sse(
+            resp,
+            StreamParse::Chat,
+            StreamEmit::Chat,
+            model.name.clone(),
+        ));
     }
     let v: Value = resp.json().await.unwrap_or(json!({}));
     let content = crate::remote::extract_content(&v);
     let (pt, ct) = crate::remote::extract_usage(&v);
-    record_task(&auth, &model.name, "chat", pt, ct, start, "ok", body.task_type.as_deref());
+    record_task(
+        &auth,
+        &model.name,
+        "chat",
+        pt,
+        ct,
+        start,
+        "ok",
+        body.task_type.as_deref(),
+    );
     let out = json!({
         "model": model.name,
         "created_at": now_ts(),
@@ -1693,10 +1996,18 @@ async fn openai_chat_remote(
     body: &OpenAiChatReq,
     start: Instant,
 ) -> Result<HttpResponse, actix_web::Error> {
-    let Some(rcfg) = crate::remote::provider_of(&model.source)
-        .and_then(crate::remote::config_for)
+    let Some(rcfg) = crate::remote::provider_of(&model.source).and_then(crate::remote::config_for)
     else {
-        record_task(&auth, &model.name, "openai_chat", 0, 0, start, "remote_error", body.task_type.as_deref());
+        record_task(
+            &auth,
+            &model.name,
+            "openai_chat",
+            0,
+            0,
+            start,
+            "remote_error",
+            body.task_type.as_deref(),
+        );
         return Ok(HttpResponse::ServiceUnavailable().json(json!({
             "error": {"message": format!("remote model '{}' has no API key configured", model.name), "type": "server_error"}
         })));
@@ -1721,7 +2032,9 @@ async fn openai_chat_remote(
         body.top_p
             .or_else(|| dp_f64(&model, "top_p"))
             .unwrap_or(0.9),
-        body.stop.clone().or_else(|| dp_stop(&model).map(|v| json!(v))),
+        body.stop
+            .clone()
+            .or_else(|| dp_stop(&model).map(|v| json!(v))),
     );
     if let Some(tk) = dp_u64(&model, "top_k") {
         payload["top_k"] = json!(tk);
@@ -1729,7 +2042,16 @@ async fn openai_chat_remote(
     let resp = match crate::remote::chat_completion(&state.http, &rcfg, &payload).await {
         Ok(r) => r,
         Err(e) => {
-            record_task(&auth, &model.name, "openai_chat", 0, 0, start, "remote_error", body.task_type.as_deref());
+            record_task(
+                &auth,
+                &model.name,
+                "openai_chat",
+                0,
+                0,
+                start,
+                "remote_error",
+                body.task_type.as_deref(),
+            );
             return Ok(HttpResponse::BadGateway().json(json!({
                 "error": {"message": e, "type": "server_error"}
             })));
@@ -1738,7 +2060,16 @@ async fn openai_chat_remote(
     if !resp.status().is_success() {
         let status = resp.status();
         let text = resp.text().await.unwrap_or_default();
-        record_task(&auth, &model.name, "openai_chat", 0, 0, start, "remote_error", body.task_type.as_deref());
+        record_task(
+            &auth,
+            &model.name,
+            "openai_chat",
+            0,
+            0,
+            start,
+            "remote_error",
+            body.task_type.as_deref(),
+        );
         return Ok(HttpResponse::BadGateway().json(json!({
             "error": {"message": format!("{} {}: {}", rcfg.provider, status, &text[..text.len().min(500)]), "type": "server_error"}
         })));
@@ -1766,7 +2097,16 @@ async fn openai_chat_remote(
         obj.insert("model".to_string(), json!(model.name));
     }
     let (pt, ct) = crate::remote::extract_usage(&v);
-    record_task(&auth, &model.name, "openai_chat", pt, ct, start, "ok", body.task_type.as_deref());
+    record_task(
+        &auth,
+        &model.name,
+        "openai_chat",
+        pt,
+        ct,
+        start,
+        "ok",
+        body.task_type.as_deref(),
+    );
     Ok(HttpResponse::Ok().json(v))
 }
 

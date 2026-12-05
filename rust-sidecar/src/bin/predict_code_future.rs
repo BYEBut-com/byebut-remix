@@ -5,7 +5,6 @@
 //!
 //! 💡 ESTA IDEA ES TUYA, LOCAL, CERRADA - NO SALE DE ACÁ
 
-
 struct CodeEvolutionPrediction {
     era: String,
     years_from_now: String,

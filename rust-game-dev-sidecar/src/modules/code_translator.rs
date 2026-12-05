@@ -56,7 +56,10 @@ impl CodeTranslator {
     ) -> Result<CodeTranslationResponse, String> {
         info!(
             "[CodeTranslator] Translating from {} to {}. Context: {} (model={})",
-            request.source_language, request.target_language, request.context, self.llm.model_name()
+            request.source_language,
+            request.target_language,
+            request.context,
+            self.llm.model_name()
         );
 
         let prompt = format!(
@@ -79,10 +82,8 @@ impl CodeTranslator {
                     warn!("[CodeTranslator] LLM devolvió código vacío — usando fallback");
                     return Ok(self.pattern_fallback(&request, "empty LLM response"));
                 }
-                let warnings = language_warnings(
-                    &request.source_language,
-                    &request.target_language,
-                );
+                let warnings =
+                    language_warnings(&request.source_language, &request.target_language);
                 Ok(CodeTranslationResponse {
                     translated_code: code,
                     confidence: calculate_translation_confidence(&request.source_code),
@@ -140,9 +141,9 @@ fn language_warnings(source: &str, target: &str) -> Vec<String> {
             "Type system differences between C++ and GDScript".to_string(),
             "Consider performance implications for GDScript".to_string(),
         ],
-        ("gdscript", "csharp") => vec![
-            "GDScript is dynamically typed, ensure type safety in C#".to_string(),
-        ],
+        ("gdscript", "csharp") => {
+            vec!["GDScript is dynamically typed, ensure type safety in C#".to_string()]
+        }
         _ => vec!["Translation may require manual review".to_string()],
     }
 }
@@ -151,8 +152,7 @@ fn language_warnings(source: &str, target: &str) -> Vec<String> {
 fn strip_code_fences(text: &str) -> String {
     let trimmed = text.trim();
     if let Some(stripped) = trimmed.strip_prefix("```") {
-        let without_lang = stripped.split_once('\n').map(|x| x.1)
-            .unwrap_or(stripped);
+        let without_lang = stripped.split_once('\n').map(|x| x.1).unwrap_or(stripped);
         if let Some(end) = without_lang.rfind("```") {
             return without_lang[..end].trim().to_string();
         }
@@ -174,7 +174,10 @@ fn apply_language_translation(source: &str, target_lang: &str) -> String {
         }
         "csharp" => {
             // Add C# namespace
-            format!("using System;\nusing UnityEngine;\n\nnamespace ByeBut\n{{\n{}\n}}", source)
+            format!(
+                "using System;\nusing UnityEngine;\n\nnamespace ByeBut\n{{\n{}\n}}",
+                source
+            )
         }
         _ => source.to_string(),
     }

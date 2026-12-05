@@ -160,12 +160,7 @@ fn default_critical_todo_threshold() -> usize {
 impl Default for RegisterConfig {
     fn default() -> Self {
         Self {
-            scan_extensions: vec![
-                ".rs".into(),
-                ".ts".into(),
-                ".tsx".into(),
-                ".py".into(),
-            ],
+            scan_extensions: vec![".rs".into(), ".ts".into(), ".tsx".into(), ".py".into()],
             stray_patterns: vec![
                 "*.pdb".into(),
                 "*.exe".into(),
@@ -182,11 +177,7 @@ impl Default for RegisterConfig {
                 "central_nervous_system.rs".into(),
                 "executor.rs".into(),
             ],
-            high_priority_keywords: vec![
-                "security".into(),
-                "crypto".into(),
-                "auth".into(),
-            ],
+            high_priority_keywords: vec!["security".into(), "crypto".into(), "auth".into()],
             critical_todo_threshold: 5,
         }
     }

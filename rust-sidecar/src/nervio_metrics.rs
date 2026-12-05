@@ -31,7 +31,11 @@ pub fn compute_metrics(events_path: &Path, decisions_path: &Path) -> Value {
     for e in &events {
         let kind = kind_str(e);
         *by_kind.entry(kind.clone()).or_insert(0) += 1;
-        let from = e.get("from").and_then(|v| v.as_str()).unwrap_or("?").to_string();
+        let from = e
+            .get("from")
+            .and_then(|v| v.as_str())
+            .unwrap_or("?")
+            .to_string();
         *by_from.entry(from.clone()).or_insert(0) += 1;
 
         let hour = e
@@ -115,8 +119,8 @@ pub fn compute_metrics(events_path: &Path, decisions_path: &Path) -> Value {
 
     let total_decisions: u64 = reflexes.values().sum();
     let rejects = *reflexes.get("reject").unwrap_or(&0);
-    let intents_total = *by_kind.get("write_intent").unwrap_or(&0)
-        + *by_kind.get("intent").unwrap_or(&0);
+    let intents_total =
+        *by_kind.get("write_intent").unwrap_or(&0) + *by_kind.get("intent").unwrap_or(&0);
 
     let mut series: Vec<Value> = hourly
         .into_iter()
@@ -231,7 +235,10 @@ mod tests {
     use std::io::Write;
 
     fn tmp_file(name: &str, lines: &[&str]) -> std::path::PathBuf {
-        let p = std::env::temp_dir().join(format!("nervio_metrics_test_{name}_{}.jsonl", std::process::id()));
+        let p = std::env::temp_dir().join(format!(
+            "nervio_metrics_test_{name}_{}.jsonl",
+            std::process::id()
+        ));
         let mut f = std::fs::File::create(&p).unwrap();
         for l in lines {
             writeln!(f, "{l}").unwrap();

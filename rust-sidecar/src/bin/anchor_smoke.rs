@@ -2,9 +2,7 @@
 //! Exercises insert → get-by-(kind,ref) → get-by-hash → hash recompute,
 //! including idempotency. Run: cargo run --bin anchor_smoke
 
-use byebut_sidecar::modules::blockchain::state_db::{
-    attestation_hash, StateDb,
-};
+use byebut_sidecar::modules::blockchain::state_db::{attestation_hash, StateDb};
 
 fn hex_encode(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{:02x}", b)).collect()
@@ -24,13 +22,20 @@ fn main() {
     let rec = db
         .insert_attestation(kind, ref_id, payload)
         .expect("insert attestation");
-    println!("inserted anchor_id={} hash={}", rec.anchor_id, hex_encode(&rec.hash));
+    println!(
+        "inserted anchor_id={} hash={}",
+        rec.anchor_id,
+        hex_encode(&rec.hash)
+    );
 
     // 2. Idempotent re-insert → same hash/anchor
     let rec2 = db
         .insert_attestation(kind, ref_id, payload)
         .expect("re-insert attestation");
-    assert_eq!(rec.hash, rec2.hash, "idempotent insert must return same hash");
+    assert_eq!(
+        rec.hash, rec2.hash,
+        "idempotent insert must return same hash"
+    );
     println!("idempotent re-insert OK (same hash)");
 
     // 3. Get by (kind, ref_id)
@@ -54,14 +59,23 @@ fn main() {
         .insert_attestation(kind, ref_id, br#"{"hello":"world","n":43}"#)
         .expect("insert second payload");
     assert_ne!(rec.hash, rec3.hash);
-    let records2 = db.get_attestations(kind, ref_id).expect("get attestations 2");
+    let records2 = db
+        .get_attestations(kind, ref_id)
+        .expect("get attestations 2");
     assert_eq!(records2.len(), 2);
-    println!("distinct payload → distinct hash OK (count={})", records2.len());
+    println!(
+        "distinct payload → distinct hash OK (count={})",
+        records2.len()
+    );
 
     // 6. Missing ref → empty
-    let none = db.get_attestations("smoke_test", "nope").expect("get missing");
+    let none = db
+        .get_attestations("smoke_test", "nope")
+        .expect("get missing");
     assert!(none.is_empty());
-    let missing = db.get_attestation_by_hash(&hex_encode(&[0u8; 32])).expect("get missing hash");
+    let missing = db
+        .get_attestation_by_hash(&hex_encode(&[0u8; 32]))
+        .expect("get missing hash");
     assert!(missing.is_none());
     println!("missing lookups OK");
 

@@ -113,7 +113,6 @@ impl Oracle for EnergySolarCf {
                 // Open-Meteo devuelve MJ/m²/día (NO Wh/m²) — la
                 // conversión MJ→CF vive en cf_from_radiation_array.
                 if let Some(cf) = cf_from_radiation_array(radiation_arr) {
-
                     let start_date = now.format("%Y-%m-%d").to_string();
                     let end_date = (now + Duration::days(forecast_days as i64))
                         .format("%Y-%m-%d")

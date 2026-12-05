@@ -376,8 +376,7 @@ fn collect_module_decls(root: &Path, crates: &[CrateInfo]) -> Vec<ModuleDecl> {
             .flatten()
         {
             let path = entry.path();
-            if !entry.file_type().is_file()
-                || !path.extension().map(|e| e == "rs").unwrap_or(false)
+            if !entry.file_type().is_file() || !path.extension().map(|e| e == "rs").unwrap_or(false)
             {
                 continue;
             }

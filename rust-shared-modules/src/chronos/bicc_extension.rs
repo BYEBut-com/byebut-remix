@@ -45,10 +45,7 @@ impl ChronosBiccExtension {
     }
 
     /// Generate cache manifests for an entire resolution tree
-    pub fn cache_manifest_for_tree(
-        &self,
-        deps: &[(String, String)],
-    ) -> Vec<DependencyCacheEntry> {
+    pub fn cache_manifest_for_tree(&self, deps: &[(String, String)]) -> Vec<DependencyCacheEntry> {
         deps.iter()
             .map(|(pkg, ver)| self.compute_cache_entry(pkg, ver))
             .collect()

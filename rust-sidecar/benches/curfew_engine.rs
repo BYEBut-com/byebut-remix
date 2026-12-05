@@ -9,7 +9,9 @@ use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criteri
 fn bench_curfew_validation(c: &mut Criterion) {
     let engine = WellnessEngine::new();
     let rule = create_test_rule();
-    engine.add_curfew_rule(rule.clone()).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    engine
+        .add_curfew_rule(rule.clone())
+        .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
     c.bench_function("curfew_validation", |b| {
         b.iter(|| {
@@ -42,7 +44,9 @@ fn bench_curfew_validation_multiple_configs(c: &mut Criterion) {
         .collect();
 
     for rule in &rules {
-        engine.add_curfew_rule(rule.clone()).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        engine
+            .add_curfew_rule(rule.clone())
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
     }
 
     c.bench_function("curfew_validation_100_configs", |b| {
@@ -68,7 +72,8 @@ fn bench_curfew_serialization(c: &mut Criterion) {
 
 fn bench_curfew_deserialization(c: &mut Criterion) {
     let rule = create_test_rule();
-    let json = serde_json::to_string(&rule).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    let json = serde_json::to_string(&rule)
+        .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
     c.bench_function("curfew_deserialization", |b| {
         b.iter(|| black_box(serde_json::from_str::<CurfewRule>(black_box(&json))))
@@ -78,7 +83,9 @@ fn bench_curfew_deserialization(c: &mut Criterion) {
 fn bench_curfew_validation_scaling(c: &mut Criterion) {
     let engine = WellnessEngine::new();
     let rule = create_test_rule();
-    engine.add_curfew_rule(rule.clone()).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    engine
+        .add_curfew_rule(rule.clone())
+        .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
     let mut group = c.benchmark_group("curfew_scaling");
 

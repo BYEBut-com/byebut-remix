@@ -50,18 +50,27 @@ use rust_shared_modules::learning::{BatteryEntry, BatteryRecorder};
 
 #[derive(Debug, Clone)]
 enum ProbeKind {
-    HttpHealth { port: u16 },
-    TcpConnect { port: u16 },
+    HttpHealth {
+        port: u16,
+    },
+    TcpConnect {
+        port: u16,
+    },
     GitHead,
     FileRead,
     /// GET a un endpoint del propio sidecar — trabajo real de API
     /// (metrics, battery, oracles), no un simple /health.
-    ApiGet { path: String },
+    ApiGet {
+        path: String,
+    },
     /// POST JSON a un endpoint del propio sidecar — ejercita el pipeline
     /// de predicción real (ensemble, unified orchestrator).
     /// `path` puede ser URL absoluta (http://...) para pegarle a OTROS
     /// sidecars del mesh — self-play cross-sidecar.
-    ApiPost { path: String, body: serde_json::Value },
+    ApiPost {
+        path: String,
+        body: serde_json::Value,
+    },
     /// POST /ensemble/predict rotando por TODOS los DomainType — cada
     /// ciclo predice sobre un dominio distinto (70 en total) → el
     /// ensemble aprende sobre todo el espacio de predicción, no solo
@@ -72,7 +81,9 @@ enum ProbeKind {
     /// (no solo lee estado): un subagente trabaja de verdad, se juega
     /// una partida real del casino, se hace una inferencia LLM real.
     /// `options` = (url, body) pairs; rota por cycle_count().
-    RotatingApiPost { options: Vec<(String, serde_json::Value)> },
+    RotatingApiPost {
+        options: Vec<(String, serde_json::Value)>,
+    },
 }
 
 /// Resultado de un probe: además de ok/ms/detail, puede declarar el
@@ -90,7 +101,13 @@ struct ProbeOutcome {
 
 impl ProbeOutcome {
     fn new(ok: bool, actual_ms: u64, detail: String) -> Self {
-        Self { ok, actual_ms, detail, domain: None, signals: None }
+        Self {
+            ok,
+            actual_ms,
+            detail,
+            domain: None,
+            signals: None,
+        }
     }
     fn with_signals(mut self, signals: serde_json::Value) -> Self {
         self.signals = Some(signals);
@@ -101,33 +118,75 @@ impl ProbeOutcome {
 /// Los 70 DomainType en orden estable — rotación parejo del ensemble
 /// predict. Nombres = variantes serde (PascalCase).
 const DOMAIN_ROTATION: &[DomainType] = &[
-    DomainType::Health, DomainType::Finance, DomainType::Education,
-    DomainType::Relationships, DomainType::WorkCareer, DomainType::Housing,
-    DomainType::Transportation, DomainType::Nutrition, DomainType::Entertainment,
-    DomainType::Spirituality, DomainType::PoliticsCivics, DomainType::Environment,
-    DomainType::Sustainability, DomainType::Technology, DomainType::Safety,
-    DomainType::Legal, DomainType::ArtsCulture, DomainType::Sports,
-    DomainType::Travel, DomainType::Shopping, DomainType::ESGCompliance,
-    DomainType::Sociology, DomainType::Psychology, DomainType::Psychoanalysis,
-    DomainType::Neuroscience, DomainType::Philosophy, DomainType::Ethics,
-    DomainType::Epistemology, DomainType::Logic, DomainType::Moral,
-    DomainType::Anthropology, DomainType::Economics, DomainType::PoliticalScience,
-    DomainType::History, DomainType::Architecture, DomainType::Design,
-    DomainType::Linguistics, DomainType::Semantics, DomainType::Geometry,
-    DomainType::CognitiveScience, DomainType::CivilEngineering,
-    DomainType::MechanicalEngineering, DomainType::ElectricalEngineering,
-    DomainType::ElectronicEngineering, DomainType::ChemicalEngineering,
-    DomainType::MaterialsEngineering, DomainType::AerospaceEngineering,
-    DomainType::NavalEngineering, DomainType::BiomedicalEngineering,
-    DomainType::NuclearEngineering, DomainType::SoftwareEngineering,
-    DomainType::SystemsEngineering, DomainType::IndustrialEngineering,
-    DomainType::EnvironmentalEngineering, DomainType::PetroleumGasEngineering,
-    DomainType::Mathematics, DomainType::Physics, DomainType::Chemistry,
-    DomainType::Biology, DomainType::Geography, DomainType::Astronomy,
-    DomainType::AncientTechnology, DomainType::CurrentTechnology,
-    DomainType::EnergySystems, DomainType::ReverseEngineering,
-    DomainType::VirtualAugmentedReality, DomainType::Robotics,
-    DomainType::CrossDisciplinaryInnovation, DomainType::CryptoHealth,
+    DomainType::Health,
+    DomainType::Finance,
+    DomainType::Education,
+    DomainType::Relationships,
+    DomainType::WorkCareer,
+    DomainType::Housing,
+    DomainType::Transportation,
+    DomainType::Nutrition,
+    DomainType::Entertainment,
+    DomainType::Spirituality,
+    DomainType::PoliticsCivics,
+    DomainType::Environment,
+    DomainType::Sustainability,
+    DomainType::Technology,
+    DomainType::Safety,
+    DomainType::Legal,
+    DomainType::ArtsCulture,
+    DomainType::Sports,
+    DomainType::Travel,
+    DomainType::Shopping,
+    DomainType::ESGCompliance,
+    DomainType::Sociology,
+    DomainType::Psychology,
+    DomainType::Psychoanalysis,
+    DomainType::Neuroscience,
+    DomainType::Philosophy,
+    DomainType::Ethics,
+    DomainType::Epistemology,
+    DomainType::Logic,
+    DomainType::Moral,
+    DomainType::Anthropology,
+    DomainType::Economics,
+    DomainType::PoliticalScience,
+    DomainType::History,
+    DomainType::Architecture,
+    DomainType::Design,
+    DomainType::Linguistics,
+    DomainType::Semantics,
+    DomainType::Geometry,
+    DomainType::CognitiveScience,
+    DomainType::CivilEngineering,
+    DomainType::MechanicalEngineering,
+    DomainType::ElectricalEngineering,
+    DomainType::ElectronicEngineering,
+    DomainType::ChemicalEngineering,
+    DomainType::MaterialsEngineering,
+    DomainType::AerospaceEngineering,
+    DomainType::NavalEngineering,
+    DomainType::BiomedicalEngineering,
+    DomainType::NuclearEngineering,
+    DomainType::SoftwareEngineering,
+    DomainType::SystemsEngineering,
+    DomainType::IndustrialEngineering,
+    DomainType::EnvironmentalEngineering,
+    DomainType::PetroleumGasEngineering,
+    DomainType::Mathematics,
+    DomainType::Physics,
+    DomainType::Chemistry,
+    DomainType::Biology,
+    DomainType::Geography,
+    DomainType::Astronomy,
+    DomainType::AncientTechnology,
+    DomainType::CurrentTechnology,
+    DomainType::EnergySystems,
+    DomainType::ReverseEngineering,
+    DomainType::VirtualAugmentedReality,
+    DomainType::Robotics,
+    DomainType::CrossDisciplinaryInnovation,
+    DomainType::CryptoHealth,
     DomainType::Monetization,
 ];
 
@@ -169,8 +228,7 @@ fn probe_cycle_mod(name: &str) -> u32 {
 /// Contador de ciclos para el modulador de probes pesados y la
 /// rotación de payloads. `next_cycle()` incrementa (run_cycle lo llama
 /// una vez por ciclo); `current_cycle()` solo lee.
-static CYCLE_COUNTER: std::sync::atomic::AtomicU64 =
-    std::sync::atomic::AtomicU64::new(0);
+static CYCLE_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 fn next_cycle() -> u64 {
     CYCLE_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
 }
@@ -247,7 +305,10 @@ fn agent_vc_header() -> Option<(String, String)> {
 /// TimingPredictor se acumulan por step_name entre ciclos.
 fn probes() -> Vec<Probe> {
     let mut out = Vec::new();
-    for port in parse_ports("BYEBUT_SELFPLAY_HTTP_PORTS", "8087,8080,8083,8084,8090,8091,8092") {
+    for port in parse_ports(
+        "BYEBUT_SELFPLAY_HTTP_PORTS",
+        "8087,8080,8083,8084,8090,8091,8092",
+    ) {
         out.push(Probe {
             name: format!("http_health_{}", port),
             kind: ProbeKind::HttpHealth { port },
@@ -369,7 +430,9 @@ fn probes() -> Vec<Probe> {
     ] {
         out.push(Probe {
             name: name.to_string(),
-            kind: ProbeKind::ApiGet { path: path.to_string() },
+            kind: ProbeKind::ApiGet {
+                path: path.to_string(),
+            },
         });
     }
 
@@ -386,7 +449,10 @@ fn probes() -> Vec<Probe> {
         ("api_subagents_verdict", "/api/v1/subagents/verdict"),
         ("api_autonomous_events", "/api/v1/autonomous/events"),
         ("api_training_metrics", "/api/v1/training/metrics"),
-        ("api_training_curriculum", "/api/v1/training/curriculum/status"),
+        (
+            "api_training_curriculum",
+            "/api/v1/training/curriculum/status",
+        ),
         ("api_training_gap_analysis", "/api/v1/training/gap-analysis"),
         ("api_power_status", "/api/v1/power/status"),
     ] {
@@ -401,7 +467,10 @@ fn probes() -> Vec<Probe> {
     // ── Game-dev :8090 — juegos, aprendizaje, plugins ─────────────────
     for (name, path) in [
         ("api_gamedev_casino_games", "/api/v1/game-dev/casino/games"),
-        ("api_gamedev_learning_insights", "/api/v1/game-dev/learning/insights"),
+        (
+            "api_gamedev_learning_insights",
+            "/api/v1/game-dev/learning/insights",
+        ),
         ("api_gamedev_metrics", "/metrics"),
     ] {
         out.push(Probe {
@@ -497,10 +566,17 @@ fn probes() -> Vec<Probe> {
     // live: slots ×9 + crash OK; plinko/baccarat/roulette/dice/mines
     // requieren bets/pick/cashout → 400, quedan afuera).
     let casino_games = [
-        "byebut-slots-fruity", "byebut-slots-wheel", "byebut-slots-pick",
-        "byebut-slots-respins", "byebut-slots-cluster", "byebut-slots-classic",
-        "byebut-slots-megaways", "byebut-slots-olympus", "byebut-slots-ways",
-        "byebut-slots-hold", "byebut-crash",
+        "byebut-slots-fruity",
+        "byebut-slots-wheel",
+        "byebut-slots-pick",
+        "byebut-slots-respins",
+        "byebut-slots-cluster",
+        "byebut-slots-classic",
+        "byebut-slots-megaways",
+        "byebut-slots-olympus",
+        "byebut-slots-ways",
+        "byebut-slots-hold",
+        "byebut-crash",
     ];
     out.push(Probe {
         name: "exec_casino_play".to_string(),
@@ -509,7 +585,10 @@ fn probes() -> Vec<Probe> {
                 .iter()
                 .map(|g| {
                     (
-                        format!("http://127.0.0.1:8090/api/v1/game-dev/casino/games/{}/play", g),
+                        format!(
+                            "http://127.0.0.1:8090/api/v1/game-dev/casino/games/{}/play",
+                            g
+                        ),
                         serde_json::json!({
                             "bet": 1,
                             "client_seed": format!(
@@ -710,7 +789,9 @@ async fn run_probe(probe: &Probe) -> ProbeOutcome {
                                 format!("{} {}B", status, bytes.len()),
                             );
                             if status.is_success() {
-                                if let Ok(json) = serde_json::from_slice::<serde_json::Value>(&bytes) {
+                                if let Ok(json) =
+                                    serde_json::from_slice::<serde_json::Value>(&bytes)
+                                {
                                     if let Some(sig) =
                                         extract_work_signals(&probe.name, &json, body, url)
                                     {
@@ -852,9 +933,8 @@ struct WorkAgg {
 }
 
 fn workforce() -> &'static std::sync::Mutex<std::collections::HashMap<String, WorkAgg>> {
-    static W: std::sync::OnceLock<
-        std::sync::Mutex<std::collections::HashMap<String, WorkAgg>>,
-    > = std::sync::OnceLock::new();
+    static W: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, WorkAgg>>> =
+        std::sync::OnceLock::new();
     W.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
 }
 
@@ -867,7 +947,9 @@ fn dig<'a>(v: &'a serde_json::Value, keys: &[&str]) -> Option<&'a serde_json::Va
 }
 
 fn dig_f64(v: &serde_json::Value, paths: &[&[&str]]) -> Option<f64> {
-    paths.iter().find_map(|p| dig(v, p).and_then(|x| x.as_f64()))
+    paths
+        .iter()
+        .find_map(|p| dig(v, p).and_then(|x| x.as_f64()))
 }
 
 /// Extrae señales del trabajo real según el probe que las produjo.
@@ -886,9 +968,24 @@ fn extract_work_signals(
             // vs el wall-clock del probe — esa diferencia es overhead
             // del orquestador y también es señal.
             let agent = body.get("agent_name")?.as_str()?.to_string();
-            let exec_ms = dig_f64(json, &[&["execution_time_ms"], &["result", "execution_time_ms"], &["data", "execution_time_ms"]]);
-            let wall_ms = dig_f64(json, &[&["wall_time_ms"], &["result", "wall_time_ms"], &["data", "wall_time_ms"]]);
-            let success = dig(json, &["success"]).or_else(|| dig(json, &["result", "success"]))
+            let exec_ms = dig_f64(
+                json,
+                &[
+                    &["execution_time_ms"],
+                    &["result", "execution_time_ms"],
+                    &["data", "execution_time_ms"],
+                ],
+            );
+            let wall_ms = dig_f64(
+                json,
+                &[
+                    &["wall_time_ms"],
+                    &["result", "wall_time_ms"],
+                    &["data", "wall_time_ms"],
+                ],
+            );
+            let success = dig(json, &["success"])
+                .or_else(|| dig(json, &["result", "success"]))
                 .and_then(|x| x.as_bool());
             Some(json!({
                 "kind": "agent",
@@ -901,18 +998,17 @@ fn extract_work_signals(
         "exec_casino_play" => {
             // Game id sale de la URL (.../games/{id}/play); del response
             // el resultado económico real de la partida.
-            let game = url
-                .rsplit('/')
-                .nth(1)
-                .unwrap_or("unknown")
-                .to_string();
-            let win = dig_f64(json, &[
-                &["result", "total_win"],
-                &["total_win"],
-                &["win"],
-                &["result", "win"],
-                &["payout"],
-            ]);
+            let game = url.rsplit('/').nth(1).unwrap_or("unknown").to_string();
+            let win = dig_f64(
+                json,
+                &[
+                    &["result", "total_win"],
+                    &["total_win"],
+                    &["win"],
+                    &["result", "win"],
+                    &["payout"],
+                ],
+            );
             let bet = body.get("bet").and_then(|x| x.as_f64()).unwrap_or(0.0);
             Some(json!({
                 "kind": "game",
@@ -926,8 +1022,14 @@ fn extract_work_signals(
             // lo que realmente sirvió el mesh — si difieren, el router
             // hizo fallback y eso también es señal.
             let requested = body.get("model").and_then(|x| x.as_str()).unwrap_or("?");
-            let served = json.get("model").and_then(|x| x.as_str()).unwrap_or(requested);
-            let tokens = dig_f64(json, &[&["usage", "total_tokens"], &["usage", "completion_tokens"]]);
+            let served = json
+                .get("model")
+                .and_then(|x| x.as_str())
+                .unwrap_or(requested);
+            let tokens = dig_f64(
+                json,
+                &[&["usage", "total_tokens"], &["usage", "completion_tokens"]],
+            );
             Some(json!({
                 "kind": "model",
                 "name": served,
@@ -956,10 +1058,9 @@ fn record_workforce(signals: &serde_json::Value, ok: bool, wall_ms: u64) {
             agg.fails += 1;
         }
         agg.total_ms += wall_ms as f64;
-        if kind == "game"
-            && signals.get("win").and_then(|x| x.as_f64()).unwrap_or(0.0) > 0.0 {
-                agg.wins += 1;
-            }
+        if kind == "game" && signals.get("win").and_then(|x| x.as_f64()).unwrap_or(0.0) > 0.0 {
+            agg.wins += 1;
+        }
         if let Some(t) = signals.get("tokens").and_then(|x| x.as_f64()) {
             agg.tokens += t as u64;
         }
@@ -988,7 +1089,10 @@ fn workforce_snapshot() -> serde_json::Value {
         })
         .collect();
     rows.sort_by(|a, b| {
-        b["runs"].as_u64().unwrap_or(0).cmp(&a["runs"].as_u64().unwrap_or(0))
+        b["runs"]
+            .as_u64()
+            .unwrap_or(0)
+            .cmp(&a["runs"].as_u64().unwrap_or(0))
     });
     json!(rows)
 }
@@ -1014,10 +1118,9 @@ pub async fn run_cycle() -> serde_json::Value {
     // picos de ~95% CPU al lanzar 58 probes pesados simultáneamente.
     let mut outcomes = Vec::with_capacity(pending.len());
     for chunk in pending.chunks(8) {
-        let batch = futures_util::future::join_all(
-            chunk.iter().map(|(probe, _, _)| run_probe(probe)),
-        )
-        .await;
+        let batch =
+            futures_util::future::join_all(chunk.iter().map(|(probe, _, _)| run_probe(probe)))
+                .await;
         outcomes.extend(batch);
     }
 
@@ -1094,38 +1197,37 @@ pub async fn run_cycle() -> serde_json::Value {
             // time_hours (+dims extra). Antes se replicaba la duración
             // en las 3 dims — contaminaba impact/cost con valores de
             // tiempo y diluía el accuracy de cada método.
-            let (pi, pc, pt, ai, ac, at, method_id, conf, mut ensemble_members) =
-                match &fused {
-                    Some(f) => {
-                        let a = ms_to_hours(actual_ms);
-                        (
-                            0.0,
-                            0.0,
-                            f.predicted_time_hours,
-                            0.0,
-                            0.0,
-                            a,
-                            "ensemble".to_string(),
-                            f.confidence_pct,
-                            members.clone(),
-                        )
-                    }
-                    None => {
-                        let v = ms_to_hours(pred.predicted_ms);
-                        let a = ms_to_hours(actual_ms);
-                        (
-                            0.0,
-                            0.0,
-                            v,
-                            0.0,
-                            0.0,
-                            a,
-                            "selfplay_measured".to_string(),
-                            pred.confidence_percent,
-                            Vec::new(),
-                        )
-                    }
-                };
+            let (pi, pc, pt, ai, ac, at, method_id, conf, mut ensemble_members) = match &fused {
+                Some(f) => {
+                    let a = ms_to_hours(actual_ms);
+                    (
+                        0.0,
+                        0.0,
+                        f.predicted_time_hours,
+                        0.0,
+                        0.0,
+                        a,
+                        "ensemble".to_string(),
+                        f.confidence_pct,
+                        members.clone(),
+                    )
+                }
+                None => {
+                    let v = ms_to_hours(pred.predicted_ms);
+                    let a = ms_to_hours(actual_ms);
+                    (
+                        0.0,
+                        0.0,
+                        v,
+                        0.0,
+                        0.0,
+                        a,
+                        "selfplay_measured".to_string(),
+                        pred.confidence_percent,
+                        Vec::new(),
+                    )
+                }
+            };
             for m in &mut ensemble_members {
                 m.predicted_impact = 0.0;
                 m.predicted_cost = 0.0;

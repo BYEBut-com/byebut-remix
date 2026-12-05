@@ -7,4 +7,4 @@
 
 pub mod engine_bridge;
 
-pub use engine_bridge::{SovereignRenderBridge, CharacterConsistencyBridge, CodeGenBridge};
+pub use engine_bridge::{CharacterConsistencyBridge, CodeGenBridge, SovereignRenderBridge};

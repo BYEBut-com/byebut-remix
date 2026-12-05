@@ -673,10 +673,9 @@ impl PredictorBackend for MlPredictor {
         }
         // Confidence proporcional a la cantidad de samples del mejor
         // modelo del dominio (cap 100 → /100 a fracción 0..1).
-        member.confidence =
-            ((max_samples as f64) / (self.min_train_samples as f64 * 5.0) * 100.0)
-                .clamp(30.0, 95.0)
-                / 100.0;
+        member.confidence = ((max_samples as f64) / (self.min_train_samples as f64 * 5.0) * 100.0)
+            .clamp(30.0, 95.0)
+            / 100.0;
         Some(member)
     }
 }

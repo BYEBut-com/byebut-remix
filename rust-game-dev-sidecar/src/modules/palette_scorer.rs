@@ -35,7 +35,10 @@ pub struct PaletteScore {
 }
 
 /// Compara dos imágenes enviadas como base64 (con o sin prefijo data:).
-pub fn score_pair(image_a_base64: &str, image_b_base64: &str) -> Result<PaletteScore, PaletteError> {
+pub fn score_pair(
+    image_a_base64: &str,
+    image_b_base64: &str,
+) -> Result<PaletteScore, PaletteError> {
     let hist_a = histogram_from_base64(image_a_base64)?;
     let hist_b = histogram_from_base64(image_b_base64)?;
     let score = cosine_similarity(&hist_a, &hist_b);
@@ -53,8 +56,7 @@ pub fn histogram_from_base64(b64: &str) -> Result<[f64; HISTOGRAM_BINS], Palette
     let bytes = B64
         .decode(cleaned)
         .map_err(|e| PaletteError::Base64(e.to_string()))?;
-    let img = image::load_from_memory(&bytes)
-        .map_err(|e| PaletteError::Decode(e.to_string()))?;
+    let img = image::load_from_memory(&bytes).map_err(|e| PaletteError::Decode(e.to_string()))?;
     Ok(histogram(&img))
 }
 
@@ -154,7 +156,8 @@ mod tests {
     #[test]
     fn histogram_bins_sum_to_one() {
         let a = solid_png(10, 200, 90);
-        let hist = histogram_from_base64(&a).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let hist = histogram_from_base64(&a)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         let sum: f64 = hist.iter().sum();
         assert!((sum - 1.0).abs() < 1e-9, "sum was {}", sum);
         // Un color sólido → exactamente un bin con masa 1.0

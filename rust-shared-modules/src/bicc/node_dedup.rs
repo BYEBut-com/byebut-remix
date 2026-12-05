@@ -145,8 +145,7 @@ impl NodeDedupEngine {
         // Save workspace manifest
         let manifest_path = self.cache_dir.join("workspace-manifest.json");
         let manifest_bytes = serde_json::to_vec_pretty(&manifest)?;
-        fs::write(&manifest_path, manifest_bytes)
-            .context("Failed to write workspace manifest")?;
+        fs::write(&manifest_path, manifest_bytes).context("Failed to write workspace manifest")?;
 
         Ok(manifest)
     }
@@ -158,14 +157,13 @@ impl NodeDedupEngine {
             bail!("Workspace manifest not found. Run index_project first.");
         }
 
-        let manifest_bytes = fs::read(&manifest_path)
-            .context("Failed to read workspace manifest")?;
+        let manifest_bytes =
+            fs::read(&manifest_path).context("Failed to read workspace manifest")?;
         let manifest: WorkspaceManifest = serde_json::from_slice(&manifest_bytes)
             .context("Failed to parse workspace manifest")?;
 
         let node_modules = project_dir.join("node_modules");
-        fs::create_dir_all(&node_modules)
-            .context("Failed to create node_modules directory")?;
+        fs::create_dir_all(&node_modules).context("Failed to create node_modules directory")?;
 
         // Restore each package
         for (name, version) in &manifest.packages {
@@ -199,8 +197,8 @@ impl NodeDedupEngine {
         let mut total_size_bytes = 0;
         let mut total_files = 0;
 
-        for entry in fs::read_dir(&self.packages_dir)
-            .context("Failed to read packages directory")?
+        for entry in
+            fs::read_dir(&self.packages_dir).context("Failed to read packages directory")?
         {
             let entry = entry?;
             let path = entry.path();
@@ -214,8 +212,8 @@ impl NodeDedupEngine {
                 continue;
             }
 
-            let metadata_bytes = fs::read(&metadata_path)
-                .context("Failed to read package metadata")?;
+            let metadata_bytes =
+                fs::read(&metadata_path).context("Failed to read package metadata")?;
             let metadata: PackageMetadata = serde_json::from_slice(&metadata_bytes)
                 .context("Failed to parse package metadata")?;
 
@@ -234,11 +232,10 @@ impl NodeDedupEngine {
 
     fn read_package_metadata(&self, package_dir: &Path) -> Result<PackageMetadata> {
         let package_json = package_dir.join("package.json");
-        let package_json_bytes = fs::read(&package_json)
-            .context("Failed to read package.json")?;
+        let package_json_bytes = fs::read(&package_json).context("Failed to read package.json")?;
 
-        let package_data: serde_json::Value = serde_json::from_slice(&package_json_bytes)
-            .context("Failed to parse package.json")?;
+        let package_data: serde_json::Value =
+            serde_json::from_slice(&package_json_bytes).context("Failed to parse package.json")?;
 
         let name = package_data["name"]
             .as_str()
@@ -254,10 +251,7 @@ impl NodeDedupEngine {
         let mut total_size = 0_u64;
         let mut hasher = blake3::Hasher::new();
 
-        for entry in WalkDir::new(package_dir)
-            .into_iter()
-            .filter_map(|e| e.ok())
-        {
+        for entry in WalkDir::new(package_dir).into_iter().filter_map(|e| e.ok()) {
             let path = entry.path();
             if path.is_dir() {
                 continue;
@@ -269,10 +263,8 @@ impl NodeDedupEngine {
                 .to_string_lossy()
                 .to_string();
 
-            let metadata = fs::metadata(path)
-                .context("Failed to read file metadata")?;
-            let content = fs::read(path)
-                .context("Failed to read file content")?;
+            let metadata = fs::metadata(path).context("Failed to read file metadata")?;
+            let content = fs::read(path).context("Failed to read file content")?;
 
             let content_hash = blake3::hash(&content).to_hex().to_string();
             let executable = is_executable(&metadata);
@@ -307,22 +299,17 @@ impl NodeDedupEngine {
         source_dir: &Path,
         target_dir: &Path,
     ) -> Result<()> {
-        fs::create_dir_all(target_dir)
-            .context("Failed to create package storage directory")?;
+        fs::create_dir_all(target_dir).context("Failed to create package storage directory")?;
 
         // Copy all files
         for file in &metadata.files {
             let source = source_dir.join(&file.relative_path);
             let target = target_dir.join(&file.relative_path);
 
-            let parent = target
-                .parent()
-                .context("File has no parent directory")?;
-            fs::create_dir_all(parent)
-                .context("Failed to create file parent directory")?;
+            let parent = target.parent().context("File has no parent directory")?;
+            fs::create_dir_all(parent).context("Failed to create file parent directory")?;
 
-            fs::copy(&source, &target)
-                .context("Failed to copy package file")?;
+            fs::copy(&source, &target).context("Failed to copy package file")?;
 
             if file.executable {
                 set_executable(&target)?;
@@ -332,8 +319,7 @@ impl NodeDedupEngine {
         // Write metadata
         let metadata_path = target_dir.join("bicc-metadata.json");
         let metadata_bytes = serde_json::to_vec_pretty(metadata)?;
-        fs::write(&metadata_path, metadata_bytes)
-            .context("Failed to write package metadata")?;
+        fs::write(&metadata_path, metadata_bytes).context("Failed to write package metadata")?;
 
         tracing::info!(
             package = %format!("{}@{}", metadata.name, metadata.version),
@@ -346,13 +332,9 @@ impl NodeDedupEngine {
     }
 
     fn copy_package(&self, source_dir: &Path, target_dir: &Path) -> Result<()> {
-        fs::create_dir_all(target_dir)
-            .context("Failed to create target directory")?;
+        fs::create_dir_all(target_dir).context("Failed to create target directory")?;
 
-        for entry in WalkDir::new(source_dir)
-            .into_iter()
-            .filter_map(|e| e.ok())
-        {
+        for entry in WalkDir::new(source_dir).into_iter().filter_map(|e| e.ok()) {
             let source = entry.path();
             if source.is_dir() {
                 continue;
@@ -363,14 +345,10 @@ impl NodeDedupEngine {
                 .context("File escaped source directory")?;
             let target = target_dir.join(relative);
 
-            let parent = target
-                .parent()
-                .context("File has no parent directory")?;
-            fs::create_dir_all(parent)
-                .context("Failed to create file parent directory")?;
+            let parent = target.parent().context("File has no parent directory")?;
+            fs::create_dir_all(parent).context("Failed to create file parent directory")?;
 
-            fs::copy(source, &target)
-                .context("Failed to copy package file")?;
+            fs::copy(source, &target).context("Failed to copy package file")?;
         }
 
         Ok(())
@@ -378,20 +356,15 @@ impl NodeDedupEngine {
 
     fn extract_dependencies(&self, package_dir: &Path) -> Result<Option<Vec<String>>> {
         let package_json = package_dir.join("package.json");
-        let package_json_bytes = fs::read(&package_json)
-            .context("Failed to read package.json")?;
+        let package_json_bytes = fs::read(&package_json).context("Failed to read package.json")?;
 
-        let package_data: serde_json::Value = serde_json::from_slice(&package_json_bytes)
-            .context("Failed to parse package.json")?;
+        let package_data: serde_json::Value =
+            serde_json::from_slice(&package_json_bytes).context("Failed to parse package.json")?;
 
         let deps = package_data
             .get("dependencies")
             .and_then(|d| d.as_object())
-            .map(|obj| {
-                obj.keys()
-                    .map(|k| k.to_string())
-                    .collect::<Vec<_>>()
-            });
+            .map(|obj| obj.keys().map(|k| k.to_string()).collect::<Vec<_>>());
 
         Ok(deps)
     }
@@ -459,8 +432,7 @@ fn set_executable(path: &Path) -> Result<()> {
             .context("Failed to read file permissions")?
             .permissions();
         perms.set_mode(perms.mode() | 0o111);
-        fs::set_permissions(path, perms)
-            .context("Failed to set executable permissions")?;
+        fs::set_permissions(path, perms).context("Failed to set executable permissions")?;
         Ok(())
     }
     #[cfg(not(unix))]

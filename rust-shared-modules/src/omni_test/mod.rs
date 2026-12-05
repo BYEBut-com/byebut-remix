@@ -3,15 +3,17 @@
 //! Provides automated unit test synthesis, impact-based execution prioritization,
 //! non-deterministic (flaky) test diagnosis, and parallel test scheduling.
 
-pub mod test_generator;
-pub mod impact_prioritizer;
 pub mod flaky_detector;
+pub mod impact_prioritizer;
 pub mod parallel_runner;
+pub mod test_generator;
 
-pub use test_generator::{GeneratedTestCase, GenerationReport, TestGenerator};
-pub use impact_prioritizer::{ImpactAnalysisReport, ImpactPrioritizer, ImpactedTest, TestImpactLevel};
 pub use flaky_detector::{FlakyAnalysis, FlakyDetector, FlakyStatus, TestRunRecord};
+pub use impact_prioritizer::{
+    ImpactAnalysisReport, ImpactPrioritizer, ImpactedTest, TestImpactLevel,
+};
 pub use parallel_runner::{ParallelRunner, TestSuiteExecutionPlan};
+pub use test_generator::{GeneratedTestCase, GenerationReport, TestGenerator};
 
 use serde::{Deserialize, Serialize};
 
@@ -64,9 +66,8 @@ impl OmniTestEngine {
         modified_files: &[String],
         inspect_file_content: Option<(&str, &str)>,
     ) -> OmniTestAnalysis {
-        let generation = inspect_file_content.map(|(path, content)| {
-            self.generator.generate_tests(path, content)
-        });
+        let generation = inspect_file_content
+            .map(|(path, content)| self.generator.generate_tests(path, content));
 
         let impact = self.prioritizer.prioritize_impact(modified_files);
 
@@ -99,9 +100,15 @@ mod tests {
         let mut engine = OmniTestEngine::new(50, 4);
 
         // Record some test history
-        engine.flaky_detector_mut().record_run("test_network_sync", true, 80, 1000);
-        engine.flaky_detector_mut().record_run("test_network_sync", false, 95, 1001);
-        engine.flaky_detector_mut().record_run("test_network_sync", true, 85, 1002);
+        engine
+            .flaky_detector_mut()
+            .record_run("test_network_sync", true, 80, 1000);
+        engine
+            .flaky_detector_mut()
+            .record_run("test_network_sync", false, 95, 1001);
+        engine
+            .flaky_detector_mut()
+            .record_run("test_network_sync", true, 85, 1002);
 
         let modified_files = vec![
             "rust-sidecar/src/crypto_envelope.rs".to_string(),

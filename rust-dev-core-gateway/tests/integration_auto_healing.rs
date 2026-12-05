@@ -1,7 +1,7 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Unit Tests for Auto-Healing
 
-use rust_shared_modules::nexus::{AgentMesh, AgentStatus, SubagentNode, MeshAutoHealing};
+use rust_shared_modules::nexus::{AgentMesh, AgentStatus, MeshAutoHealing, SubagentNode};
 
 #[test]
 fn test_auto_healing_marks_offline() {

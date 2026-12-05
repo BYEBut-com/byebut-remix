@@ -44,8 +44,7 @@ fn member(method: &'static str, impact: f64, cost: f64, time: f64, n: usize) -> 
 
 /// Registros del dominio ordenados por executed_at (más viejo → más nuevo).
 fn domain_records(domain: DomainType) -> Vec<PredictionExecutionRecord> {
-    let mut v: Vec<PredictionExecutionRecord> =
-        learning_engine_shared().domain_history(domain);
+    let mut v: Vec<PredictionExecutionRecord> = learning_engine_shared().domain_history(domain);
     v.sort_by_key(|r| r.executed_at);
     v
 }
@@ -93,9 +92,7 @@ fn extra_mean_dims(recs: &[&PredictionExecutionRecord]) -> std::collections::BTr
 
 /// EMA por dim extra sobre los últimos EMA_WINDOW records (los que tienen
 /// la dim). Misma filosofía que `ema_dims` pero por dimensión nombrada.
-fn extra_ema_dims(
-    recs: &[PredictionExecutionRecord],
-) -> std::collections::BTreeMap<String, f64> {
+fn extra_ema_dims(recs: &[PredictionExecutionRecord]) -> std::collections::BTreeMap<String, f64> {
     // Por dim: collector de (oldest→newest) limited a EMA_WINDOW.
     let mut per_dim: std::collections::BTreeMap<String, Vec<f64>> =
         std::collections::BTreeMap::new();

@@ -32,8 +32,16 @@ impl Default for PresentationLLMConfig {
             ollama_url: std::env::var("BYEBUT_LLM_URL")
                 .ok()
                 .filter(|u| !u.trim().is_empty())
-                .or_else(|| std::env::var("BYEBUT_OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
-                .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+                .or_else(|| {
+                    std::env::var("BYEBUT_OLLAMA_URL")
+                        .ok()
+                        .filter(|u| !u.trim().is_empty())
+                })
+                .or_else(|| {
+                    std::env::var("OLLAMA_URL")
+                        .ok()
+                        .filter(|u| !u.trim().is_empty())
+                })
                 .unwrap_or_else(|| "http://127.0.0.1:11434".to_string()),
             ollama_model: "mistral:7b-instruct-q4_K_M".to_string(),
             rag_enabled: true,

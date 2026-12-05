@@ -206,10 +206,13 @@ impl PresentationGenerator {
         use crate::modules::presentation_agent::rag_engine::{RAGConfig, RAGEngine};
 
         let llm_config = PresentationLLMConfig::default();
-        let llm_client = Arc::new(PresentationLLMClient::new(llm_config).expect("default LLM config must initialize"));
+        let llm_client = Arc::new(
+            PresentationLLMClient::new(llm_config).expect("default LLM config must initialize"),
+        );
 
         let rag_config = RAGConfig::default();
-        let rag_engine = Arc::new(RAGEngine::new(rag_config).expect("default RAG config must initialize"));
+        let rag_engine =
+            Arc::new(RAGEngine::new(rag_config).expect("default RAG config must initialize"));
 
         PresentationGenerator::new(llm_client, rag_engine)
     }

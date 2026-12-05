@@ -3,8 +3,8 @@
 
 pub mod transit_scanner;
 
-use std::sync::Arc;
 use rust_shared_modules::guardian::GuardianEngine;
+use std::sync::Arc;
 use transit_scanner::{TransitScanner, TransitSecurityFinding};
 
 pub struct SecurityAuditor {

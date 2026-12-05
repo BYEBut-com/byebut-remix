@@ -41,8 +41,7 @@ async fn main() -> std::io::Result<()> {
     dotenvy::dotenv().ok();
     tracing_subscriber::fmt()
         .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "info".into()),
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
         )
         .init();
 
@@ -112,13 +111,22 @@ async fn main() -> std::io::Result<()> {
             .route("/api/embed", web::post().to(api::embed))
             // OpenAI-compatible
             .route("/v1/models", web::get().to(api::openai_models))
-            .route("/v1/chat/completions", web::post().to(api::openai_chat_completions))
+            .route(
+                "/v1/chat/completions",
+                web::post().to(api::openai_chat_completions),
+            )
             .route("/v1/embeddings", web::post().to(api::openai_embeddings))
             // Routing por agente
             .route("/api/v1/route", web::post().to(api::route_model))
             // ByeBut Fusion: sesiones multi-modelo main+sidekick
-            .route("/api/v1/fusion/models", web::get().to(fusion::fusion_models))
-            .route("/api/v1/fusion/session", web::post().to(fusion::create_session))
+            .route(
+                "/api/v1/fusion/models",
+                web::get().to(fusion::fusion_models),
+            )
+            .route(
+                "/api/v1/fusion/session",
+                web::post().to(fusion::create_session),
+            )
             .route(
                 "/api/v1/fusion/session/{id}",
                 web::get().to(fusion::get_session),
@@ -141,9 +149,15 @@ async fn main() -> std::io::Result<()> {
             )
             // Billing (patrón factcheck)
             .route("/api/v1/billing/plans", web::get().to(billing::plans))
-            .route("/api/v1/billing/checkout", web::post().to(billing::checkout))
+            .route(
+                "/api/v1/billing/checkout",
+                web::post().to(billing::checkout),
+            )
             .route("/api/v1/billing/webhook", web::post().to(billing::webhook))
-            .route("/api/v1/billing/usage-cost", web::get().to(billing::usage_cost))
+            .route(
+                "/api/v1/billing/usage-cost",
+                web::get().to(billing::usage_cost),
+            )
             // Superficie propia
             .route("/api/v1/models", web::get().to(api::list_models))
             .route("/api/v1/cache/stats", web::get().to(api::cache_stats))

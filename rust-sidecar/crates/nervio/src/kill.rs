@@ -38,7 +38,7 @@ pub struct KillSwitch {
 #[derive(Debug, Clone)]
 pub struct KillEvent {
     pub ts: String,
-    pub op: String,     // trip | reset | arm | disarm
+    pub op: String, // trip | reset | arm | disarm
     pub by: String,
     pub reason: Option<String>,
 }
@@ -196,7 +196,14 @@ impl KillSwitch {
         let ts = json_string(s, "ts").unwrap_or_else(crate::time::now_rfc3339);
         // Log parsing: lightweight — just count entries, skip deep parse for now
         let log = Vec::new();
-        Ok(Self { armed, tripped, tripped_by, reason, ts, log })
+        Ok(Self {
+            armed,
+            tripped,
+            tripped_by,
+            reason,
+            ts,
+            log,
+        })
     }
 
     /// Resumen de una línea para el sidecar hot path.
@@ -221,9 +228,13 @@ fn json_bool(s: &str, key: &str) -> Option<bool> {
     let pat = format!("\"{key}\":");
     let start = s.find(&pat)? + pat.len();
     let rest = s[start..].trim_start();
-    if rest.starts_with("true") { Some(true) }
-    else if rest.starts_with("false") { Some(false) }
-    else { None }
+    if rest.starts_with("true") {
+        Some(true)
+    } else if rest.starts_with("false") {
+        Some(false)
+    } else {
+        None
+    }
 }
 
 fn json_string(s: &str, key: &str) -> Option<String> {
@@ -242,8 +253,8 @@ fn json_string(s: &str, key: &str) -> Option<String> {
 
 fn escape_json(s: &str) -> String {
     s.replace('\\', "\\\\")
-     .replace('"', "\\\"")
-     .replace('\n', "\\n")
-     .replace('\r', "\\r")
-     .replace('\t', "\\t")
+        .replace('"', "\\\"")
+        .replace('\n', "\\n")
+        .replace('\r', "\\r")
+        .replace('\t', "\\t")
 }

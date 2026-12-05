@@ -1,10 +1,10 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Dev-Core Gateway - Health Handler
 
+use crate::proxy::ProxyState;
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use crate::proxy::ProxyState;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct GatewayHealthResponse {

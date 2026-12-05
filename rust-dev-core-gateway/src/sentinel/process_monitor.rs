@@ -1,8 +1,8 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Dev-Core Gateway - Memory Sentinel Process Monitor
 
-use sysinfo::System;
 use std::collections::HashMap;
+use sysinfo::System;
 
 #[derive(Debug, Clone)]
 pub struct ProcessSample {
@@ -33,7 +33,7 @@ impl ProcessMonitor {
 
         for (pid, process) in self.system.processes() {
             let proc_name = process.name().to_string();
-            
+
             for target in &self.monitored_names {
                 if proc_name.to_lowercase().contains(&target.to_lowercase()) {
                     let sample = ProcessSample {

@@ -5,11 +5,11 @@
 //! - Deviation recording for audit trails
 //! - Correlation ID tracking for debugging
 
-use swarm_harness::{DecisionTrace, Deviation, TraceSink};
+use anyhow::{Context, Result};
 use sqlx::PgPool;
-use anyhow::{Result, Context};
-use tracing::{info, error, warn};
 use std::sync::{Mutex, MutexGuard, OnceLock};
+use swarm_harness::{DecisionTrace, Deviation, TraceSink};
+use tracing::{error, info, warn};
 
 /// Supabase-backed TraceSink for multi-tenant swarm traceability
 pub struct SupabaseTraceSink {
@@ -95,8 +95,8 @@ impl TraceSink for SupabaseTraceSink {
 
         tokio::spawn(async move {
             // Convert sensor hits to JSON
-            let sensor_hits_json = serde_json::to_value(&t.hits)
-                .unwrap_or_else(|_| serde_json::Value::Array(vec![]));
+            let sensor_hits_json =
+                serde_json::to_value(&t.hits).unwrap_or_else(|_| serde_json::Value::Array(vec![]));
 
             let result = sqlx::query(
                 r#"
@@ -105,7 +105,7 @@ impl TraceSink for SupabaseTraceSink {
                     autonomy, gate, was_executed, pending_approval,
                     deviation_id, why, sensor_hits
                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-                "#
+                "#,
             )
             .bind(t.ts_unix_ms as i64)
             .bind(&t.tenant_id)
@@ -126,7 +126,10 @@ impl TraceSink for SupabaseTraceSink {
                 Ok(_) => {
                     info!(
                         "SWARM decision recorded: tenant={}, correlation={}, agent={}, action={}",
-                        tenant_id, correlation_id, t.agent.as_str(), t.action
+                        tenant_id,
+                        correlation_id,
+                        t.agent.as_str(),
+                        t.action
                     );
                 }
                 Err(e) => {
@@ -157,7 +160,7 @@ impl TraceSink for SupabaseTraceSink {
                     kind, when_unix_ms, where_detail, why,
                     loop_n, correction, sensor_hits
                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-                "#
+                "#,
             )
             .bind(&d.id)
             .bind(&d.tenant_id)
@@ -274,7 +277,10 @@ pub fn before_dispatch_hook(
 pub fn set_tenant_autonomy(tenant_id: &str, level: swarm_harness::AutonomyLevel) {
     if let Some(mut harness) = get_harness() {
         harness.set_autonomy(tenant_id, level);
-        info!("SWARM_HARNESS autonomy set: tenant={}, level={:?}", tenant_id, level);
+        info!(
+            "SWARM_HARNESS autonomy set: tenant={}, level={:?}",
+            tenant_id, level
+        );
     }
 }
 

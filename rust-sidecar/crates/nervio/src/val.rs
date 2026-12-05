@@ -69,7 +69,10 @@ impl Val {
 
     pub fn str_vec(&self) -> Vec<String> {
         match self {
-            Val::Arr(a) => a.iter().filter_map(|v| v.as_str().map(|s| s.to_string())).collect(),
+            Val::Arr(a) => a
+                .iter()
+                .filter_map(|v| v.as_str().map(|s| s.to_string()))
+                .collect(),
             Val::Str(s) => vec![s.clone()],
             _ => vec![],
         }
@@ -146,7 +149,13 @@ pub fn to_json(v: &Val) -> String {
 pub fn to_json_pretty(v: &Val, indent: usize, pretty: bool) -> String {
     match v {
         Val::Null => "null".into(),
-        Val::Bool(b) => if *b { "true".into() } else { "false".into() },
+        Val::Bool(b) => {
+            if *b {
+                "true".into()
+            } else {
+                "false".into()
+            }
+        }
         Val::Int(i) => i.to_string(),
         Val::Num(n) => {
             if n.fract() == 0.0 && n.is_finite() {
@@ -367,11 +376,13 @@ impl Parser {
         }
         let raw: String = self.s[start..self.i].iter().collect();
         if frac {
-            Ok(raw.parse::<f64>()
+            Ok(raw
+                .parse::<f64>()
                 .map(Val::Num)
                 .map_err(|_| format!("bad number {raw}"))?)
         } else {
-            Ok(raw.parse::<i64>()
+            Ok(raw
+                .parse::<i64>()
                 .map(Val::Int)
                 .or_else(|_| raw.parse::<f64>().map(Val::Num))
                 .map_err(|_| format!("bad number {raw}"))?)

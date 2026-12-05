@@ -43,12 +43,22 @@ pub async fn sentry_status(sentry: web::Data<Arc<SecuritySentry>>) -> HttpRespon
     let audit_log = sentry.get_audit_log();
     let blocked_count = audit_log
         .iter()
-        .filter(|e| matches!(e.status, AccessStatus::AccessDenied | AccessStatus::KillSwitchActive))
+        .filter(|e| {
+            matches!(
+                e.status,
+                AccessStatus::AccessDenied | AccessStatus::KillSwitchActive
+            )
+        })
         .count();
     let recent_violations: Vec<_> = audit_log
         .iter()
         .rev()
-        .filter(|e| matches!(e.status, AccessStatus::AccessDenied | AccessStatus::KillSwitchActive))
+        .filter(|e| {
+            matches!(
+                e.status,
+                AccessStatus::AccessDenied | AccessStatus::KillSwitchActive
+            )
+        })
         .take(10)
         .cloned()
         .collect();
@@ -122,10 +132,12 @@ pub async fn scan_content(body: web::Json<ScanContentRequest>) -> HttpResponse {
     let risk_score = dpi.calculate_risk_score(&body.content);
     let findings: Vec<_> = detected
         .iter()
-        .map(|p| json!({
-            "pattern": p.name,
-            "severity": p.severity,
-        }))
+        .map(|p| {
+            json!({
+                "pattern": p.name,
+                "severity": p.severity,
+            })
+        })
         .collect();
 
     let propose_fix = body.propose_fix.unwrap_or(true);

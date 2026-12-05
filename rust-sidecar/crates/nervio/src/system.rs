@@ -7,14 +7,14 @@
 //! `handoff.md`. Todo replayable desde disco.
 
 use crate::body::Body;
-use crate::commitment::CommitmentLedger;
+use crate::commitment::{CommitState, Commitment, CommitmentLedger};
 use crate::config::NervioConfig;
-use crate::event::Event;
+use crate::event::{Event, EventKind};
 use crate::graph::Graph;
 use crate::kill::KillSwitch;
 use crate::medulla::{self, TickInput};
 use crate::paths::NervioDir;
-use crate::reflex::Decision;
+use crate::reflex::{Decision, Reflex};
 use crate::Result;
 use std::fs::OpenOptions;
 use std::io::{BufRead, BufReader, Write};
@@ -73,6 +73,18 @@ impl System {
             event: ev,
             kill_switch: Some(&self.kill_switch),
         });
+        if ev.kind == EventKind::WriteIntent
+            && out
+                .decisions
+                .iter()
+                .any(|decision| matches!(decision.reflex, Reflex::Admit { .. }))
+        {
+            self.reserve_write_intent(ev)?;
+        } else if matches!(&ev.kind, EventKind::Implement)
+            || matches!(&ev.kind, EventKind::Custom(kind) if kind == "agent:execute")
+        {
+            self.release_write_intents(ev.task.as_deref())?;
+        }
         medulla::append_decisions(&self.dir.decision_log_path(), &out.decisions)?;
         append_decisions_md(&self.dir.decisions_path(), &out.decisions)?;
 
@@ -88,12 +100,59 @@ impl System {
         Ok(out.decisions)
     }
 
+    fn reserve_write_intent(&mut self, ev: &Event) -> Result<()> {
+        let Some(task) = ev.task.as_deref() else {
+            return Ok(());
+        };
+        if ev.paths.is_empty()
+            || self.commitments.open_items().any(|commitment| {
+                commitment.task.as_deref() == Some(task)
+                    && commitment.cell == ev.from
+                    && commitment.paths == ev.paths
+                    && commitment
+                        .units
+                        .iter()
+                        .any(|unit| unit == "nervio:write-intent")
+            })
+        {
+            return Ok(());
+        }
+
+        let mut commitment = Commitment::open(&ev.from, ev.paths.clone());
+        commitment.task = Some(task.to_string());
+        commitment.units.push("nervio:write-intent".to_string());
+        self.commitments.items.push(commitment);
+        self.commitments.save(&self.dir.commitments_path())
+    }
+
+    fn release_write_intents(&mut self, task: Option<&str>) -> Result<()> {
+        let Some(task) = task else {
+            return Ok(());
+        };
+        let mut released = false;
+        for commitment in &mut self.commitments.items {
+            if commitment.state == CommitState::Open
+                && commitment.task.as_deref() == Some(task)
+                && commitment
+                    .units
+                    .iter()
+                    .any(|unit| unit == "nervio:write-intent")
+            {
+                commitment.state = CommitState::Released;
+                released = true;
+            }
+        }
+        if released {
+            self.commitments.save(&self.dir.commitments_path())?;
+        }
+        Ok(())
+    }
+
     /// Verifica el hash-chain de `.nervio/events.jsonl` (Alloy G1):
     /// recomputa BLAKE3 sobre cada línea chainada. Cubre solo la sección
     /// chainada — líneas legacy previas quedan fuera (genésis propio).
     pub fn verify_events(&self) -> Result<()> {
-        crate::event_chain::verify_events(&self.dir.events_path())
-            .map_err(crate::Error)
+        crate::event_chain::verify_events(&self.dir.events_path()).map_err(crate::Error)
     }
 
     /// Re-pulsa vitals y re-renderiza handoff sin evento nuevo.
@@ -127,8 +186,7 @@ fn append_decisions_md(path: &Path, decisions: &[Decision]) -> Result<()> {
 /// deserializar, así el replay no se rompe.
 fn append_event_line(path: &Path, ev: &Event) -> Result<()> {
     let v = serde_json::to_value(ev).map_err(|e| crate::Error(e.to_string()))?;
-    crate::event_chain::append_event_entry(path, &v)
-        .map_err(crate::Error)
+    crate::event_chain::append_event_entry(path, &v).map_err(crate::Error)
 }
 
 fn load_events(path: &Path) -> Result<Vec<Event>> {

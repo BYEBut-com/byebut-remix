@@ -1570,4 +1570,43 @@ mod tests {
         assert!(!args.iter().any(|a| a == "--watchAll=false"), "npm sobre vitest no debe recibir flag Jest: {:?}", args);
         let _ = fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn scoped_cargo_limits_tests_to_package_library_and_filter() {
+        let dir = std::env::temp_dir().join(format!(
+            "byebut_cargo_scope_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join("Cargo.toml"),
+            "[package]\nname = \"fixture\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+        )
+        .unwrap();
+
+        let (program, args) = build_scoped_command(
+            &dir,
+            "cargo",
+            Some("subagents::tests"),
+            None,
+            Some("rust-autonomous-sidecar"),
+            true,
+        )
+        .expect("ecosystem cargo debe construir comando");
+
+        assert_eq!(program, "cargo");
+        assert_eq!(
+            args,
+            [
+                "test",
+                "-p",
+                "rust-autonomous-sidecar",
+                "--lib",
+                "--",
+                "subagents::tests",
+            ]
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

@@ -100,11 +100,7 @@ impl GameDesigner {
     }
 
     /// Fallback determinista cuando Ollama no responde.
-    fn template_fallback(
-        &self,
-        request: &GameDesignRequest,
-        reason: &str,
-    ) -> GameDesignResponse {
+    fn template_fallback(&self, request: &GameDesignRequest, reason: &str) -> GameDesignResponse {
         let assets_note = match request.asset_context.as_ref() {
             Some(items) if !items.is_empty() => {
                 format!("\n\nAssets disponibles: {}", items.len())

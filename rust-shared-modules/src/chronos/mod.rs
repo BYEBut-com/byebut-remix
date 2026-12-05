@@ -3,15 +3,17 @@
 //! Provides ML-enhanced semantic version resolution, predictive conflict detection,
 //! DAG-based parallel build optimization, and deep BICC cache integration.
 
-pub mod dep_resolver;
-pub mod conflict_detector;
-pub mod build_optimizer;
 pub mod bicc_extension;
+pub mod build_optimizer;
+pub mod conflict_detector;
+pub mod dep_resolver;
 
-pub use dep_resolver::{DependencyNode, DependencyResolver, ResolutionPlan};
-pub use conflict_detector::{ConflictAuditReport, ConflictDetector, ConflictSeverity, PredictedConflict};
-pub use build_optimizer::{BuildOptimizationPlan, BuildOptimizer, BuildStage};
 pub use bicc_extension::{ChronosBiccExtension, DependencyCacheEntry};
+pub use build_optimizer::{BuildOptimizationPlan, BuildOptimizer, BuildStage};
+pub use conflict_detector::{
+    ConflictAuditReport, ConflictDetector, ConflictSeverity, PredictedConflict,
+};
+pub use dep_resolver::{DependencyNode, DependencyResolver, ResolutionPlan};
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -104,12 +106,12 @@ mod tests {
 
         let conflict_pairs = vec![("serde", "1.0.190", "1.0.190")];
 
-        let crates = vec![
-            "rust-shared-modules".into(),
-            "rust-sidecar-core".into(),
-        ];
+        let crates = vec!["rust-shared-modules".into(), "rust-sidecar-core".into()];
         let mut dag = HashMap::new();
-        dag.insert("rust-sidecar-core".into(), vec!["rust-shared-modules".into()]);
+        dag.insert(
+            "rust-sidecar-core".into(),
+            vec!["rust-shared-modules".into()],
+        );
 
         let report = engine.orchestrate_build(&manifest_deps, &conflict_pairs, &crates, &dag);
 
@@ -117,6 +119,8 @@ mod tests {
         assert_eq!(report.conflicts.conflicts_detected, 0);
         assert_eq!(report.optimization.total_stages, 2);
         assert_eq!(report.cache_manifest.len(), 2);
-        assert!(report.cache_manifest[0].bicc_uri.starts_with("bicc://dependencies/"));
+        assert!(report.cache_manifest[0]
+            .bicc_uri
+            .starts_with("bicc://dependencies/"));
     }
 }

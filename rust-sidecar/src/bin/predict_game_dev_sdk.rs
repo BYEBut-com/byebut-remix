@@ -168,7 +168,11 @@ fn main() {
 
     println!("🎯 TOP PREDICTIONS (by Priority Score):");
     let mut sorted_preds = analysis.predictions.clone();
-    sorted_preds.sort_by(|a, b| b.priority_score.partial_cmp(&a.priority_score).unwrap_or(std::cmp::Ordering::Equal));
+    sorted_preds.sort_by(|a, b| {
+        b.priority_score
+            .partial_cmp(&a.priority_score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
 
     for (i, pred) in sorted_preds.iter().take(5).enumerate() {
         println!(
@@ -193,7 +197,8 @@ fn main() {
     }
 
     println!("💡 RECOMMENDED ROADMAP (by Implementation Order):");
-    let roadmap = [(
+    let roadmap = [
+        (
             "Unity Plugin (Basic)",
             4,
             "Unity FFI bindings + Sovereign Render",
@@ -212,7 +217,8 @@ fn main() {
             "Unity ↔ Unreal ↔ Godot translator",
         ),
         ("AI Game Designer", 12, "Mechanics + balance generation"),
-        ("Performance Profiler", 6, "Predictive bottleneck detection")];
+        ("Performance Profiler", 6, "Predictive bottleneck detection"),
+    ];
 
     for (i, (feature, weeks, description)) in roadmap.iter().enumerate() {
         println!("{}. {} ({} weeks) - {}", i + 1, feature, weeks, description);

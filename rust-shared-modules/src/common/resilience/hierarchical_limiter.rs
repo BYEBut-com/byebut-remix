@@ -128,8 +128,14 @@ impl HierarchicalLimiter {
         // low ≥ 1: con low=0 la condición de salida `inflight < low`
         // sería inalcanzable y over_high no se limpiaría nunca.
         assert!(cfg.low_watermark >= 1, "low_watermark debe ser ≥ 1");
-        assert!(cfg.low_watermark < cfg.high_watermark, "low < high requerido");
-        assert!(cfg.high_watermark <= cfg.global_max, "high ≤ global_max requerido");
+        assert!(
+            cfg.low_watermark < cfg.high_watermark,
+            "low < high requerido"
+        );
+        assert!(
+            cfg.high_watermark <= cfg.global_max,
+            "high ≤ global_max requerido"
+        );
         Self {
             inner: Arc::new(Mutex::new(Inner {
                 inflight: 0,
@@ -164,7 +170,9 @@ impl HierarchicalLimiter {
         }
         if g.over_high || g.inflight >= cfg.high_watermark {
             g.over_high = true;
-            return Admission::Denied { reason: DenyReason::GlobalSaturated };
+            return Admission::Denied {
+                reason: DenyReason::GlobalSaturated,
+            };
         }
 
         // Banda degraded: entre low y high la cuota por-cliente se reduce
@@ -177,7 +185,9 @@ impl HierarchicalLimiter {
         };
         let count = g.per_client.entry(client.to_string()).or_insert(0);
         if *count >= client_cap {
-            return Admission::Denied { reason: DenyReason::ClientSaturated };
+            return Admission::Denied {
+                reason: DenyReason::ClientSaturated,
+            };
         }
         *count += 1;
         g.inflight += 1;
@@ -213,10 +223,12 @@ mod tests {
             per_client_max: 2,
         });
         let _p1 = lim.acquire("a").into_permit().unwrap(); // inflight 0→1
-        // inflight=1 ≥ low → banda degraded → cap "a" = max(2/2,1)=1, ya tiene 1 → deny
+                                                           // inflight=1 ≥ low → banda degraded → cap "a" = max(2/2,1)=1, ya tiene 1 → deny
         assert!(matches!(
             lim.acquire("a"),
-            Admission::Denied { reason: DenyReason::ClientSaturated }
+            Admission::Denied {
+                reason: DenyReason::ClientSaturated
+            }
         ));
         // "b" no tiene slots → en degraded cap=1 → permite 1
         assert!(lim.acquire("b").is_permit());
@@ -229,11 +241,13 @@ mod tests {
         // cfg(): low=1 → con 1 in-flight ya estamos en banda degraded.
         let lim = HierarchicalLimiter::new(cfg());
         let p = lim.acquire("a").into_permit().unwrap(); // inflight 0→1
-        // Ahora inflight=1 ≥ low → degraded: cap por-cliente = max(2/2,1)=1.
-        // "a" ya tiene 1 → deny; "b" tiene 0 < 1 → permit.
+                                                         // Ahora inflight=1 ≥ low → degraded: cap por-cliente = max(2/2,1)=1.
+                                                         // "a" ya tiene 1 → deny; "b" tiene 0 < 1 → permit.
         assert!(matches!(
             lim.acquire("a"),
-            Admission::Denied { reason: DenyReason::ClientSaturated }
+            Admission::Denied {
+                reason: DenyReason::ClientSaturated
+            }
         ));
         assert!(lim.acquire("b").is_permit());
         drop(p);
@@ -247,26 +261,34 @@ mod tests {
         held.push(lim.acquire("a").into_permit().unwrap()); // inflight 1 (banda degraded)
         held.push(lim.acquire("b").into_permit().unwrap()); // inflight 2
         held.push(lim.acquire("c").into_permit().unwrap()); // inflight 3 → NO: acquire evalúa ANTES de incrementar.
-        // acquire "c": inflight=2 < high=3 → pasa; queda inflight=3, over_high aún false.
-        // Siguiente acquire: inflight=3 ≥ high → over_high + deny total.
+                                                            // acquire "c": inflight=2 < high=3 → pasa; queda inflight=3, over_high aún false.
+                                                            // Siguiente acquire: inflight=3 ≥ high → over_high + deny total.
         assert!(matches!(
             lim.acquire("d"),
-            Admission::Denied { reason: DenyReason::GlobalSaturated }
+            Admission::Denied {
+                reason: DenyReason::GlobalSaturated
+            }
         ));
         assert!(matches!(
             lim.acquire("a"),
-            Admission::Denied { reason: DenyReason::GlobalSaturated }
+            Admission::Denied {
+                reason: DenyReason::GlobalSaturated
+            }
         ));
         // Histeresis: liberar hasta inflight < low=1 → solo cuando quede 0.
         drop(held.pop()); // inflight 2 — sigue over_high
         assert!(matches!(
             lim.acquire("x"),
-            Admission::Denied { reason: DenyReason::GlobalSaturated }
+            Admission::Denied {
+                reason: DenyReason::GlobalSaturated
+            }
         ));
         drop(held.pop()); // inflight 1 — sigue over_high (1 < low=1 es falso)
         assert!(matches!(
             lim.acquire("x"),
-            Admission::Denied { reason: DenyReason::GlobalSaturated }
+            Admission::Denied {
+                reason: DenyReason::GlobalSaturated
+            }
         ));
         drop(held.pop()); // inflight 0 < low → próxima acquire limpia over_high y permite
         assert!(lim.acquire("x").is_permit());
@@ -294,15 +316,19 @@ mod tests {
         });
         let p1 = lim.acquire("a").into_permit().unwrap(); // inflight 1
         let p2 = lim.acquire("b").into_permit().unwrap(); // inflight 2
-        // inflight=2 ≥ high=2 → over_high + shed total
+                                                          // inflight=2 ≥ high=2 → over_high + shed total
         assert!(matches!(
             lim.acquire("c"),
-            Admission::Denied { reason: DenyReason::GlobalSaturated }
+            Admission::Denied {
+                reason: DenyReason::GlobalSaturated
+            }
         ));
         drop(p2); // inflight 1 — over_high persiste (1 < low=1 falso)
         assert!(matches!(
             lim.acquire("c"),
-            Admission::Denied { reason: DenyReason::GlobalSaturated }
+            Admission::Denied {
+                reason: DenyReason::GlobalSaturated
+            }
         ));
         drop(p1); // inflight 0 < low=1 → se limpia over_high
         assert!(lim.acquire("c").is_permit());

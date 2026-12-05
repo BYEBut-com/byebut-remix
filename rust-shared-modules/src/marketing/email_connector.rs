@@ -1,10 +1,11 @@
+use super::platform_connector::{
+    PlatformAuth, PlatformConnector, PlatformContent, PlatformMetrics, PublishResult,
+    RateLimitStatus,
+};
 use async_trait::async_trait;
 use chrono::Utc;
-use serde_json::json;
 use serde::{Deserialize, Serialize};
-use super::platform_connector::{
-    PlatformConnector, PlatformContent, PublishResult, PlatformMetrics, RateLimitStatus, PlatformAuth,
-};
+use serde_json::json;
 
 #[derive(Debug, Clone)]
 pub struct EmailConnectorConfig {
@@ -143,43 +144,52 @@ impl PlatformConnector for EmailConnector {
             return Err(format!("factcheck_blocked: {}", reason));
         }
 
-        let to_email = content.metadata.get("to_email")
+        let to_email = content
+            .metadata
+            .get("to_email")
             .and_then(|v| v.as_str())
             .ok_or("Missing to_email in metadata")?;
 
-        let to_name = content.metadata.get("to_name")
+        let to_name = content
+            .metadata
+            .get("to_name")
             .and_then(|v| v.as_str())
             .unwrap_or("Valued Customer");
 
-        let template_type = content.metadata.get("template_type")
+        let template_type = content
+            .metadata
+            .get("template_type")
             .and_then(|v| v.as_str())
             .unwrap_or("generic");
 
         let template = match template_type {
             "referral" => {
-                let referral_link = content.metadata.get("referral_link")
+                let referral_link = content
+                    .metadata
+                    .get("referral_link")
                     .and_then(|v| v.as_str())
                     .ok_or("Missing referral_link for referral template")?;
                 Self::create_referral_template(to_name, referral_link)
             }
-            _ => {
-                EmailTemplate {
-                    name: "generic".to_string(),
-                    subject: content.metadata.get("subject")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("Update from ByeBut")
-                        .to_string(),
-                    html_body: format!("<html><body>{}</body></html>", content.text),
-                    text_body: content.text.clone(),
-                    list_unsubscribe_url: "{{UNSUBSCRIBE_URL}}".to_string(),
-                }
-            }
+            _ => EmailTemplate {
+                name: "generic".to_string(),
+                subject: content
+                    .metadata
+                    .get("subject")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Update from ByeBut")
+                    .to_string(),
+                html_body: format!("<html><body>{}</body></html>", content.text),
+                text_body: content.text.clone(),
+                list_unsubscribe_url: "{{UNSUBSCRIBE_URL}}".to_string(),
+            },
         };
 
         let unsubscribe_token = uuid::Uuid::new_v4().to_string();
         let payload = self.build_email_payload(to_email, to_name, &template, &unsubscribe_token);
 
-        match self.http_client
+        match self
+            .http_client
             .post(self.get_api_endpoint())
             .header("Authorization", format!("Bearer {}", self.config.api_key))
             .json(&payload)
@@ -187,12 +197,19 @@ impl PlatformConnector for EmailConnector {
             .await
         {
             Ok(response) if response.status().is_success() => {
-                let data: serde_json::Value = response.json().await
+                let data: serde_json::Value = response
+                    .json()
+                    .await
                     .map_err(|e| format!("JSON parse error: {}", e))?;
 
                 let email_id = match self.config.provider {
-                    EmailProvider::Resend => data["id"].as_str().ok_or("Missing email ID")?.to_string(),
-                    EmailProvider::Postmark => data["MessageID"].as_str().ok_or("Missing MessageID")?.to_string(),
+                    EmailProvider::Resend => {
+                        data["id"].as_str().ok_or("Missing email ID")?.to_string()
+                    }
+                    EmailProvider::Postmark => data["MessageID"]
+                        .as_str()
+                        .ok_or("Missing MessageID")?
+                        .to_string(),
                 };
 
                 Ok(PublishResult {
@@ -243,7 +260,8 @@ mod tests {
 
     #[test]
     fn test_create_referral_template() {
-        let template = EmailConnector::create_referral_template("Juan", "https://byebut.com/?ref=ABC");
+        let template =
+            EmailConnector::create_referral_template("Juan", "https://byebut.com/?ref=ABC");
         assert!(template.html_body.contains("Juan"));
         assert!(template.html_body.contains("https://byebut.com/?ref=ABC"));
         assert!(template.subject.contains("Referí"));
@@ -267,7 +285,8 @@ mod tests {
             list_unsubscribe_url: "https://unsub.byebut.com".to_string(),
         };
 
-        let payload = connector.build_email_payload("user@example.com", "User", &template, "token123");
+        let payload =
+            connector.build_email_payload("user@example.com", "User", &template, "token123");
         assert!(payload["from"].as_str().is_some());
         assert!(payload["to"].as_str().is_some());
     }
@@ -290,7 +309,8 @@ mod tests {
             list_unsubscribe_url: "https://unsub.byebut.com".to_string(),
         };
 
-        let payload = connector.build_email_payload("user@example.com", "User", &template, "token123");
+        let payload =
+            connector.build_email_payload("user@example.com", "User", &template, "token123");
         assert!(payload["From"].as_str().is_some());
         assert!(payload["To"].as_str().is_some());
     }
@@ -305,7 +325,10 @@ mod tests {
         };
 
         let resend_connector = EmailConnector::new(resend_config);
-        assert_eq!(resend_connector.get_api_endpoint(), "https://api.resend.com/emails");
+        assert_eq!(
+            resend_connector.get_api_endpoint(),
+            "https://api.resend.com/emails"
+        );
 
         let postmark_config = EmailConnectorConfig {
             api_key: "test".to_string(),
@@ -315,6 +338,9 @@ mod tests {
         };
 
         let postmark_connector = EmailConnector::new(postmark_config);
-        assert_eq!(postmark_connector.get_api_endpoint(), "https://api.postmarkapp.com/email");
+        assert_eq!(
+            postmark_connector.get_api_endpoint(),
+            "https://api.postmarkapp.com/email"
+        );
     }
 }

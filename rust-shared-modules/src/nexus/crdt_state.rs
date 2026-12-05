@@ -37,7 +37,8 @@ impl<T: Clone + PartialEq> LWWRegister<T> {
     /// Merge another register using LWW rule (commutative, associative, idempotent)
     pub fn merge(&mut self, other: &Self) {
         if other.timestamp_epoch_ms > self.timestamp_epoch_ms
-            || (other.timestamp_epoch_ms == self.timestamp_epoch_ms && other.writer_id > self.writer_id)
+            || (other.timestamp_epoch_ms == self.timestamp_epoch_ms
+                && other.writer_id > self.writer_id)
         {
             self.value = other.value.clone();
             self.timestamp_epoch_ms = other.timestamp_epoch_ms;

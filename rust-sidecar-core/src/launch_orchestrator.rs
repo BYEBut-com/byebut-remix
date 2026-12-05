@@ -2,12 +2,12 @@
 //! Ejecuta limpieza, fixes, validación y entrenamiento continuo sin intervención humana.
 //! Cada subtarea alimenta el loop de aprendizaje. Zero debt, full autonomy.
 
+use anyhow::{anyhow, Result};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, SystemTime};
-use serde::{Deserialize, Serialize};
-use anyhow::{anyhow, Result};
 
 /// Estado global del lanzamiento.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -122,9 +122,24 @@ impl LaunchOrchestrator {
 
         self.state.phase = LaunchPhase::Completed;
         eprintln!("\n✅ LAUNCH COMPLETE");
-        eprintln!("   Duration: {}ms", self.state.start_time.elapsed().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").as_millis());
-        eprintln!("   Debt reduced: ~{:.1}h", self.state.learning_metrics.estimated_debt_reduction);
-        eprintln!("   Fixes applied: {}", self.state.learning_metrics.total_fixes_applied);
+        eprintln!(
+            "   Duration: {}ms",
+            self.state
+                .start_time
+                .elapsed()
+                .expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+                )
+                .as_millis()
+        );
+        eprintln!(
+            "   Debt reduced: ~{:.1}h",
+            self.state.learning_metrics.estimated_debt_reduction
+        );
+        eprintln!(
+            "   Fixes applied: {}",
+            self.state.learning_metrics.total_fixes_applied
+        );
 
         Ok(self.state.clone())
     }
@@ -149,7 +164,10 @@ impl LaunchOrchestrator {
             match self.safe_rm_recursive(target).await {
                 Ok(_) => {
                     let duration_ms = start.elapsed().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").as_millis();
-                    eprintln!("   ✓ Removed {} ({} MB) — {}ms", target, size_mb, duration_ms);
+                    eprintln!(
+                        "   ✓ Removed {} ({} MB) — {}ms",
+                        target, size_mb, duration_ms
+                    );
                     self.state.subtasks.insert(
                         format!("cleanup_{}", target.replace('/', "_")),
                         SubtaskResult {
@@ -425,7 +443,11 @@ const mountOrder = [
             .file_stem()
             .and_then(|s| s.to_str())
             .unwrap_or("");
-        let grep_cmd = format!("grep -r \"use.*{}\" {} 2>/dev/null | wc -l", file_stem, self.repo_root.display());
+        let grep_cmd = format!(
+            "grep -r \"use.*{}\" {} 2>/dev/null | wc -l",
+            file_stem,
+            self.repo_root.display()
+        );
         let output = self.run_command(&grep_cmd).await.unwrap_or_default();
         Ok(output.trim().parse::<usize>().unwrap_or(0) > 1)
     }
@@ -476,7 +498,10 @@ const mountOrder = [
             .count();
 
         if successes > 0 {
-            eprintln!("   📊 Learning: {} success(es), {} failure(ies)", successes, failures);
+            eprintln!(
+                "   📊 Learning: {} success(es), {} failure(ies)",
+                successes, failures
+            );
             self.state.learning_metrics.patterns_learned += 1;
         }
 

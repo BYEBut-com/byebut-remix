@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 
 /// Orden real de la rueda europea (para animación fiel en el frontend).
 pub const WHEEL_ORDER: [u8; 37] = [
-    0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1,
-    20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26,
+    0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20,
+    14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26,
 ];
 
 const REDS: [u8; 18] = [
@@ -33,7 +33,9 @@ fn column_of(n: u8) -> Option<u8> {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RouletteBet {
     /// Número exacto 0-36. Paga 35:1 (retorna 36x total).
-    Straight { number: u8 },
+    Straight {
+        number: u8,
+    },
     Red,
     Black,
     Even,
@@ -43,9 +45,13 @@ pub enum RouletteBet {
     /// 19-36
     High,
     /// Docenas: 1=1-12, 2=13-24, 3=25-36. Paga 2:1 (retorna 3x).
-    Dozen { dozen: u8 },
+    Dozen {
+        dozen: u8,
+    },
     /// Columnas: 1,2,3. Paga 2:1 (retorna 3x).
-    Column { column: u8 },
+    Column {
+        column: u8,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -92,10 +98,9 @@ impl RouletteBet {
                     return Err("dozen must be 1-3".into());
                 }
             }
-            RouletteBet::Column { column }
-                if !(1..=3).contains(column) => {
-                    return Err("column must be 1-3".into());
-                }
+            RouletteBet::Column { column } if !(1..=3).contains(column) => {
+                return Err("column must be 1-3".into());
+            }
             _ => {}
         }
         Ok(())
@@ -193,7 +198,10 @@ mod tests {
 
     #[test]
     fn spin_is_deterministic() {
-        let bets = vec![PlacedBet { bet: RouletteBet::Red, amount: 10 }];
+        let bets = vec![PlacedBet {
+            bet: RouletteBet::Red,
+            amount: 10,
+        }];
         let mut r1 = game_rng(b"s", "c", 3);
         let mut r2 = game_rng(b"s", "c", 3);
         let a = spin(&mut r1, &bets);
@@ -232,8 +240,14 @@ mod tests {
     #[test]
     fn invalid_bet_doesnt_abort_round() {
         let bets = vec![
-            PlacedBet { bet: RouletteBet::Straight { number: 99 }, amount: 10 },
-            PlacedBet { bet: RouletteBet::Red, amount: 10 },
+            PlacedBet {
+                bet: RouletteBet::Straight { number: 99 },
+                amount: 10,
+            },
+            PlacedBet {
+                bet: RouletteBet::Red,
+                amount: 10,
+            },
         ];
         let mut rng = game_rng(b"s", "c", 0);
         let s = spin(&mut rng, &bets);

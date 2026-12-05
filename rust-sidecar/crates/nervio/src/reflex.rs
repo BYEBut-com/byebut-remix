@@ -1,5 +1,5 @@
 use crate::time::now_rfc3339;
-use crate::val::{to_json_pretty, strings, Val};
+use crate::val::{strings, to_json_pretty, Val};
 
 #[derive(Debug, Clone)]
 pub struct Decision {
@@ -11,15 +11,39 @@ pub struct Decision {
 
 #[derive(Debug, Clone)]
 pub enum Reflex {
-    Admit { cell: String, files: Vec<String> },
-    Serialize { reason: String, tasks: Vec<String> },
-    Parallelize { cells: Vec<String>, tasks: Vec<String>, worktrees: bool },
-    Reject { reason: String },
-    Revert { to: String },
-    Consensus { quorum: u8, topic: String, cells: Vec<String> },
-    Escalate { why: String },
-    Predict { moves: Vec<GrowthMove> },
-    Hold { why: String },
+    Admit {
+        cell: String,
+        files: Vec<String>,
+    },
+    Serialize {
+        reason: String,
+        tasks: Vec<String>,
+    },
+    Parallelize {
+        cells: Vec<String>,
+        tasks: Vec<String>,
+        worktrees: bool,
+    },
+    Reject {
+        reason: String,
+    },
+    Revert {
+        to: String,
+    },
+    Consensus {
+        quorum: u8,
+        topic: String,
+        cells: Vec<String>,
+    },
+    Escalate {
+        why: String,
+    },
+    Predict {
+        moves: Vec<GrowthMove>,
+    },
+    Hold {
+        why: String,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -35,7 +59,12 @@ pub struct GrowthMove {
 
 impl Decision {
     pub fn new(event_id: impl Into<String>, reflex: Reflex, reasons: Vec<String>) -> Self {
-        Self { event_id: event_id.into(), ts: now_rfc3339(), reflex, reasons }
+        Self {
+            event_id: event_id.into(),
+            ts: now_rfc3339(),
+            reflex,
+            reasons,
+        }
     }
 }
 
@@ -68,7 +97,11 @@ impl Reflex {
                 o.put("reason", reason.as_str().into());
                 o.put("tasks", strings(tasks));
             }
-            Reflex::Parallelize { cells, tasks, worktrees } => {
+            Reflex::Parallelize {
+                cells,
+                tasks,
+                worktrees,
+            } => {
                 o.put("kind", "parallelize".into());
                 o.put("cells", strings(cells));
                 o.put("tasks", strings(tasks));
@@ -82,7 +115,11 @@ impl Reflex {
                 o.put("kind", "revert".into());
                 o.put("to", to.as_str().into());
             }
-            Reflex::Consensus { quorum, topic, cells } => {
+            Reflex::Consensus {
+                quorum,
+                topic,
+                cells,
+            } => {
                 o.put("kind", "consensus".into());
                 o.put("quorum", (*quorum).into());
                 o.put("topic", topic.as_str().into());
@@ -94,16 +131,19 @@ impl Reflex {
             }
             Reflex::Predict { moves } => {
                 o.put("kind", "predict".into());
-                let arr = moves.iter().map(|m| {
-                    let mut x = Val::obj();
-                    x.put("title", m.title.as_str().into());
-                    x.put("score", m.score.into());
-                    x.put("debt", m.debt.into());
-                    x.put("ship", m.ship.into());
-                    x.put("rework", m.rework.into());
-                    x.put("risk", m.risk.into());
-                    x
-                }).collect();
+                let arr = moves
+                    .iter()
+                    .map(|m| {
+                        let mut x = Val::obj();
+                        x.put("title", m.title.as_str().into());
+                        x.put("score", m.score.into());
+                        x.put("debt", m.debt.into());
+                        x.put("ship", m.ship.into());
+                        x.put("rework", m.rework.into());
+                        x.put("risk", m.risk.into());
+                        x
+                    })
+                    .collect();
                 o.put("moves", Val::Arr(arr));
             }
             Reflex::Hold { why } => {
@@ -113,7 +153,9 @@ impl Reflex {
         }
         o
     }
-    pub fn to_json(&self) -> String { to_json_pretty(&self.to_val(), 0, true) }
+    pub fn to_json(&self) -> String {
+        to_json_pretty(&self.to_val(), 0, true)
+    }
 }
 
 impl Decision {
@@ -125,5 +167,7 @@ impl Decision {
         o.put("reasons", strings(&self.reasons));
         o
     }
-    pub fn to_json(&self) -> String { to_json_pretty(&self.to_val(), 0, false) }
+    pub fn to_json(&self) -> String {
+        to_json_pretty(&self.to_val(), 0, false)
+    }
 }

@@ -22,8 +22,8 @@
 //! Cobertura forzada por test: `cargo test --lib agent_contracts` falla si
 //! un agente registrado no tiene contrato (o viceversa).
 
-use serde::Serialize;
 use rust_shared_modules::common::DependencyGraph;
+use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct AgentContract {
@@ -146,21 +146,30 @@ pub const CONTRACTS: &[AgentContract] = &[
     },
     AgentContract {
         agent: "CodeGenerationAgent",
-        purpose: "Generación de código local vía Ollama + escritura real acotada al workspace (WriteScope::Workspace + allowlist por tarea).",
+        purpose: "Generación de código local vía Ollama + digestión determinista de specs grandes con subtareas por sección y escritura acotada al workspace.",
         task_types: &["code_generation", "generate_code", "local_code_generation"],
-        inputs: &["task.parameters (prompt/spec)", "allowed_files", "parameters.paths"],
+        inputs: &["task.parameters (prompt/spec)", "allowed_files", "parameters.paths", "parameters.evidence_files (solo lectura)"],
         outputs: &["files_written", "fixed_files", "verification"],
         limits: &[
             "Solo paths relativos no sensibles dentro del workspace root",
-            "Requiere capability `local_code_generation`",
+            "Requiere capability `local_code_generation` para codegen normal o `large_spec_handling` para subtareas de specs digestadas",
             "Context injection: archivos existentes se inyectan en el prompt (el modelo edita sobre la realidad, no reescribe a ciegas)",
             "Post-gate: codegen_verifier compila/parsea + verifica preservación de exports públicos vs baseline",
+            "Capability `large_spec_handling`: acepta instrucciones por sección <=2048 bytes y evidencia de solo lectura validada dentro del workspace",
+            "evidence_files: máximo 8 archivos, 16KB por archivo y 32KB combinados",
+            "Digestión de specs grandes y delegación por secciones vía scripts/strategy/large-spec-workflow.mjs",
             "Overwrite de archivo >64KB se rechaza: usar PatchAgent para edits quirúrgicos",
+            "Antes de escribir declara allowed_files a Nervio; la médula reserva los paths y rechaza escrituras solapadas hasta el fin de ejecución",
+            "Gate Nervio bloqueante por defecto; enviar nervio_cell si el path no permite inferir ownership",
             "Registro condicional: si falla new() no se registra",
         ],
         write_scope: "workspace_write",
         fallback: Some("Si no está registrado: WorkspaceWriterAgent para docs, PatchAgent para ediciones"),
-        references: &[REGISTRY_DOC, "docs/STUDIO.md"],
+        references: &[
+            REGISTRY_DOC,
+            "docs/STUDIO.md",
+            "rust-autonomous-sidecar/src/subagents/nervio_hook.rs",
+        ],
     },
     AgentContract {
         agent: "CompassAgent",
@@ -314,7 +323,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         agent: "EnvMeshAgent",
         purpose: "Auditor de variables de entorno: drift entre .env locales, Vercel y Railway contra envs/envs.json (secrets inventory).",
         task_types: &["env_mesh", "env_audit", "env_drift", "env_sync", "secrets_inventory", "envvar", "environment_variables", "dotenv", "vercel_envs", "railway_vars"],
-        inputs: &["task.parameters (scope/targets)"],
+        inputs: &["task.parameters (scope/targets)", "mode", "write_report"],
         outputs: &["drift", "missing", "secrets_inventory", "sync_plan"],
         limits: &[
             "Tokens solo vía env vars del proceso — nunca loguea valores",
@@ -328,7 +337,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         agent: "GuardianBriefingAgent",
         purpose: "Agregador del estado del sistema en un briefing criollo priorizado para el operador (solo lectura, sin LLM).",
         task_types: &["guardian_briefing", "briefing", "owner_digest", "daily_briefing", "launch_readiness", "status_digest", "token_launch", "executive_summary"],
-        inputs: &[],
+        inputs: &["include_opportunities", "launch_check", "write_report"],
         outputs: &["briefing", "priorities", "launch_gate"],
         limits: &[
             "Solo lectura de salidas de otros agentes — no duplica trabajo",
@@ -471,10 +480,15 @@ pub const CONTRACTS: &[AgentContract] = &[
         limits: &[
             "EOL-tolerant (CRLF↔LF), escritura atómica temp+rename",
             "Acotado al workspace root; rechaza paths sensibles",
+            "Antes de escribir declara file_path/proposal.files a Nervio; la médula reserva el path y rechaza escrituras solapadas hasta el fin de ejecución",
+            "Gate Nervio bloqueante por defecto; enviar nervio_cell si el path no permite inferir ownership",
         ],
         write_scope: "workspace_write",
         fallback: Some("WorkspaceWriterAgent para reescritura completa de docs"),
-        references: &[REGISTRY_DOC],
+        references: &[
+            REGISTRY_DOC,
+            "rust-autonomous-sidecar/src/subagents/nervio_hook.rs",
+        ],
     },
     AgentContract {
         agent: "PerformanceTestAgent",
@@ -730,6 +744,61 @@ pub fn contract_for(agent: &str) -> Option<&'static AgentContract> {
     CONTRACTS.iter().find(|c| c.agent == agent)
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct AgentRequestSchema {
+    pub parameter_fields: &'static [&'static str],
+    pub env_vars: &'static [&'static str],
+}
+
+/// Machine-readable request schemas for agents used by the delegate-verify loop.
+pub fn request_schema(agent: &str) -> Option<AgentRequestSchema> {
+    let (parameter_fields, env_vars) = match agent {
+        "CodeGenerationAgent" => (
+            &[
+                "instruction",
+                "allowed_files",
+                "evidence_files",
+                "language",
+                "natural_language",
+                "target_workspace",
+            ][..],
+            &[
+                "BYEBUT_CODEGEN_MAX_INSTRUCTION_BYTES",
+                "BYEBUT_CODEGEN_CONTEXT_BYTES",
+                "BYEBUT_CODEGEN_MODEL",
+                "BYEBUT_CODEGEN_TIMEOUT_SECS",
+                "BYEBUT_CODEGEN_LLM",
+                "BYEBUT_CODEGEN_FALLBACK_MODEL",
+            ][..],
+        ),
+        "ImprovementDiscoveryAgent" => (
+            &[
+                "mode",
+                "max_files",
+                "max_proposals",
+                "min_score",
+                "include_reports",
+                "dirs",
+                "pattern_id",
+                "outcome",
+                "allowed_files",
+            ][..],
+            &[
+                "BYEBUT_WORKSPACE_ROOT",
+                "IMPROVEMENT_MAX_FILES",
+                "IMPROVEMENT_MAX_PROPOSALS",
+                "IMPROVEMENT_STATS_PATH",
+            ][..],
+        ),
+        _ => return None,
+    };
+
+    Some(AgentRequestSchema {
+        parameter_fields,
+        env_vars,
+    })
+}
+
 // ─── Smoke probes ─────────────────────────────────────────────────────
 //
 // Sonda de humo por agente `delegates_http`: ejecución mínima que
@@ -744,8 +813,9 @@ pub fn contract_for(agent: &str) -> Option<&'static AgentContract> {
 // - `agent_name` explícito: el smoke prueba el AGENTE, no el routing
 //   (el routing ya tiene su propio test).
 // - `parameters` es un objeto JSON literal — se parsea en runtime.
-// - Todo agente con `write_scope == "delegates_http"` DEBE tener sonda
-//   (forzado por test).
+// - `SMOKE_PROBES` ejecuta tareas acotadas para agentes delegates_http y
+//   read_only. Los demás agentes reciben una sonda de registro derivada
+//   del contrato para evitar ejecutar writers o runners pesados.
 
 /// Sonda de humo declarativa de un agente.
 pub struct SmokeProbe {
@@ -755,7 +825,8 @@ pub struct SmokeProbe {
     pub parameters: &'static str,
 }
 
-/// Sondas de humo canónicas — una por agente `delegates_http`.
+/// Sondas de ejecución acotadas; la cobertura de registro para los demás
+/// agentes se deriva de `CONTRACTS` en el smoke runner.
 pub const SMOKE_PROBES: &[SmokeProbe] = &[
     SmokeProbe {
         agent: "CompassAgent",
@@ -769,6 +840,11 @@ pub const SMOKE_PROBES: &[SmokeProbe] = &[
         task_type: "browser",
         // Navigate a example.com — liviano, sin screenshot, timeout corto.
         parameters: r#"{"url":"https://example.com","action":"navigate","timeout_ms":15000}"#,
+    },
+    SmokeProbe {
+        agent: "AssetDiscoveryAgent",
+        task_type: "asset_discovery",
+        parameters: r#"{"scan_dirs":["scripts/strategy"],"max_files":50}"#,
     },
     SmokeProbe {
         agent: "CasinoGameAgent",
@@ -816,6 +892,11 @@ pub const SMOKE_PROBES: &[SmokeProbe] = &[
         agent: "WiringAuditAgent",
         task_type: "wiring_audit",
         parameters: r#"{"section":"summary"}"#,
+    },
+    SmokeProbe {
+        agent: "RevenueValidatorAgent",
+        task_type: "revenue_validation",
+        parameters: r#"{"asset_id":"smoke-probe","auto_repo":false,"billing_endpoints":[],"pricing_config":"smoke-probe","checkout_implemented":false,"webhook_implemented":false}"#,
     },
 ];
 
@@ -871,19 +952,37 @@ fn scope_default_wall_ms(scope: &str) -> u64 {
 /// default de su scope.
 pub const ENERGY_BUDGETS: &[EnergyBudget] = &[
     // FusionDelegateAgent: turnos LLM main↔sidekick, timeout interno 600s.
-    EnergyBudget { agent: "FusionDelegateAgent", wall_budget_ms: 620_000 },
+    EnergyBudget {
+        agent: "FusionDelegateAgent",
+        wall_budget_ms: 620_000,
+    },
     // PanelRagAgent ×5: modo LLM con dataset canónico + Ollama CPU.
-    EnergyBudget { agent: "PanelRagAgent", wall_budget_ms: 600_000 },
+    EnergyBudget {
+        agent: "PanelRagAgent",
+        wall_budget_ms: 600_000,
+    },
     // DocumentationAgent/WebSearchAgent: research/query hasta 19
     // providers en paralelo, timeout param default 180s + margen.
-    EnergyBudget { agent: "DocumentationAgent", wall_budget_ms: 300_000 },
-    EnergyBudget { agent: "WebSearchAgent", wall_budget_ms: 300_000 },
-    EnergyBudget { agent: "ContextBrokerAgent", wall_budget_ms: 300_000 },
+    EnergyBudget {
+        agent: "DocumentationAgent",
+        wall_budget_ms: 300_000,
+    },
+    EnergyBudget {
+        agent: "WebSearchAgent",
+        wall_budget_ms: 300_000,
+    },
+    EnergyBudget {
+        agent: "ContextBrokerAgent",
+        wall_budget_ms: 300_000,
+    },
     // DiffReviewAgent: review de diffs vía Ollama local con timeout
     // interno de 300s; diffs grandes en CPU lo exceden — el default
     // read_only (120s) lo cortaba antes de que el LLM respondiera
     // ("wall_budget exceeded: 120000ms" en DLQ).
-    EnergyBudget { agent: "DiffReviewAgent", wall_budget_ms: 320_000 },
+    EnergyBudget {
+        agent: "DiffReviewAgent",
+        wall_budget_ms: 320_000,
+    },
 ];
 
 /// Wall-clock budget efectivo para un agente (ms). None = sin budget
@@ -926,6 +1025,11 @@ pub const MAINTENANCE_PROBES: &[SmokeProbe] = &[
         parameters: r#"{"path":"src"}"#,
     },
     SmokeProbe {
+        agent: "GapAnalyzerAgent",
+        task_type: "gap_analysis",
+        parameters: r#"{"asset_id":"maintenance-smoke","target_dir":"scripts/audit","max_files":5}"#,
+    },
+    SmokeProbe {
         agent: "CompilerFixAgent",
         task_type: "compiler_fix",
         parameters: r#"{"file_path":"src/main.rs","error_message":"error[E0425]: cannot find value `x` in this scope\n --> src/main.rs:10:5","workspace_path":".","run_cargo_check":false}"#,
@@ -941,14 +1045,24 @@ pub const MAINTENANCE_PROBES: &[SmokeProbe] = &[
         parameters: r#"{"scope":"repo"}"#,
     },
     SmokeProbe {
+        agent: "GroundTruthAgent",
+        task_type: "ground_truth",
+        parameters: r#"{"mode":"status","engine":false,"project":"maintenance-smoke"}"#,
+    },
+    SmokeProbe {
+        agent: "EnvMeshAgent",
+        task_type: "env_mesh",
+        parameters: r#"{"mode":"local","write_report":false}"#,
+    },
+    SmokeProbe {
+        agent: "GuardianBriefingAgent",
+        task_type: "guardian_briefing",
+        parameters: r#"{"include_opportunities":false,"launch_check":false,"write_report":false}"#,
+    },
+    SmokeProbe {
         agent: "InsightsAgent",
         task_type: "insight",
         parameters: r#"{"topic":"arquitectura del monorepo"}"#,
-    },
-    SmokeProbe {
-        agent: "ImprovementDiscoveryAgent",
-        task_type: "improvement",
-        parameters: r#"{"mode":"scan","max_files":300,"max_proposals":5,"include_reports":false}"#,
     },
     SmokeProbe {
         agent: "MarketAgent",
@@ -1007,14 +1121,9 @@ pub const MAINTENANCE_PROBES: &[SmokeProbe] = &[
         parameters: r#"{"auto_workspace":true}"#,
     },
     SmokeProbe {
-        agent: "UptimeSentryAgent",
-        task_type: "uptime",
-        parameters: r#"{"action":"sweep"}"#,
-    },
-    SmokeProbe {
-        agent: "ServiceGuardianAgent",
-        task_type: "health_sweep",
-        parameters: r#"{}"#,
+        agent: "DiffReviewAgent",
+        task_type: "code_review",
+        parameters: r#"{"files":["scripts/strategy/capability-ledger.mjs"],"instruction":"smoke probe: revisar sintaxis y obvios"}"#,
     },
 ];
 
@@ -1073,11 +1182,15 @@ pub const DUO_PAIRS: &[DuoPair] = &[
     },
     DuoPair {
         name: "codegen-verify",
-        task_types: &["duo_codegen", "debate_codegen"],
+        task_types: &[
+            "duo_codegen",
+            "debate_codegen",
+            "duo_code_verification",
+        ],
         proposer: "CodeGenerationAgent",
         verifiers: &["DiffReviewAgent", "UnitTestAgent", "CompilerFixAgent"],
         max_rounds: 3,
-        notes: "Codegen con tres verificadores reales: review LLM del diff, tests que corren de verdad y cargo check. Requiere capability local_code_generation en el request.",
+        notes: "Codegen verificado en hasta 3 rondas: DiffReview cuestiona imports, estructura y casos límite; UnitTest corre tests reales y CompilerFix verifica compilación cuando aplica. Requiere capability local_code_generation en el request.",
     },
     DuoPair {
         name: "docs-duo",
@@ -1332,13 +1445,85 @@ mod tests {
         }
     }
 
+    #[test]
+    fn code_generation_contract_declares_large_spec_evidence_support() {
+        let contract = contract_for("CodeGenerationAgent").expect("CodeGenerationAgent contract");
+        assert!(contract
+            .inputs
+            .iter()
+            .any(|input| input.contains("evidence_files")));
+        assert!(contract
+            .limits
+            .iter()
+            .any(|limit| limit.contains("large_spec_handling")));
+    }
+
+    #[tokio::test]
+    async fn asset_discovery_and_revenue_smoke_probes_execute() {
+        let orchestrator = SubagentOrchestrator::new();
+        for agent in ["AssetDiscoveryAgent", "RevenueValidatorAgent"] {
+            let probe = smoke_probe_for(agent).expect("execution probe");
+            let parameters: std::collections::HashMap<String, serde_json::Value> =
+                serde_json::from_str(probe.parameters).expect("valid probe parameters");
+            let task = crate::subagents::Task {
+                task_id: format!("smoke-test-{agent}"),
+                task_type: probe.task_type.to_string(),
+                parameters,
+                context: None,
+                required_capability: None,
+                agent_name: Some(agent.to_string()),
+            };
+            let result = orchestrator.execute_for_agent(&task, Some(agent)).await;
+            assert!(
+                result.success,
+                "{agent} smoke probe failed: {:?}",
+                result.error
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn bounded_read_only_maintenance_probes_execute_without_writes() {
+        let orchestrator = SubagentOrchestrator::new();
+        for agent in [
+            "EnvMeshAgent",
+            "GapAnalyzerAgent",
+            "GroundTruthAgent",
+            "GuardianBriefingAgent",
+        ] {
+            let probe = maintenance_probe_for(agent).expect("maintenance probe");
+            let parameters: std::collections::HashMap<String, serde_json::Value> =
+                serde_json::from_str(probe.parameters).expect("valid probe parameters");
+            let task = crate::subagents::Task {
+                task_id: format!("maintenance-smoke-{agent}"),
+                task_type: probe.task_type.to_string(),
+                parameters,
+                context: None,
+                required_capability: None,
+                agent_name: Some(agent.to_string()),
+            };
+            let result = orchestrator.execute_for_agent(&task, Some(agent)).await;
+            assert!(
+                result.success,
+                "{agent} maintenance probe failed: {:?}",
+                result.error
+            );
+            if agent == "GuardianBriefingAgent" {
+                assert!(result.result["generated_at"].as_str().is_some());
+            }
+        }
+    }
+
     /// Todo agente que delega HTTP debe tener sonda de humo: es la clase
     /// de agente donde el wiring se rompe en silencio (parámetros que el
     /// agente no forwardea, sidecar caído, endpoint movido).
     #[test]
     fn every_delegates_http_agent_has_smoke_probe() {
         let mut missing = Vec::new();
-        for c in CONTRACTS.iter().filter(|c| c.write_scope == "delegates_http") {
+        for c in CONTRACTS
+            .iter()
+            .filter(|c| c.write_scope == "delegates_http")
+        {
             if smoke_probe_for(c.agent).is_none() {
                 missing.push(c.agent);
             }
@@ -1348,15 +1533,68 @@ mod tests {
             "agentes delegates_http sin smoke probe: {:?}",
             missing
         );
-        // Y al revés: ninguna sonda apunta a un agente inexistente o que
-        // no delega HTTP.
-        for p in SMOKE_PROBES {
+        // Las sondas solo pueden delegar, leer o generar análisis; nunca mutar
+        // el workspace ni controlar procesos.
+        for p in SMOKE_PROBES.iter().chain(MAINTENANCE_PROBES) {
             let c = contract_for(p.agent)
                 .unwrap_or_else(|| panic!("smoke probe de agente sin contrato: {}", p.agent));
-            assert_eq!(
-                c.write_scope, "delegates_http",
-                "smoke probe {} pero write_scope={}",
-                p.agent, c.write_scope
+            assert!(
+                matches!(
+                    c.write_scope,
+                    "delegates_http" | "read_only" | "llm_generate"
+                ),
+                "smoke probe {} tiene scope mutante o de control: {}",
+                p.agent,
+                c.write_scope
+            );
+        }
+    }
+
+    #[test]
+    fn delegate_agents_publish_machine_readable_parameter_and_environment_schemas() {
+        let codegen = request_schema("CodeGenerationAgent").expect("CodeGenerationAgent schema");
+        assert!(codegen.parameter_fields.contains(&"evidence_files"));
+        assert!(codegen
+            .env_vars
+            .contains(&"BYEBUT_CODEGEN_MAX_INSTRUCTION_BYTES"));
+
+        let improvement =
+            request_schema("ImprovementDiscoveryAgent").expect("ImprovementDiscoveryAgent schema");
+        assert!(improvement.parameter_fields.contains(&"pattern_id"));
+        assert!(improvement.env_vars.contains(&"IMPROVEMENT_STATS_PATH"));
+        assert!(request_schema("UnitTestAgent").is_none());
+    }
+
+    #[test]
+    fn smoke_probe_task_types_are_declared_by_contracts() {
+        for probe in SMOKE_PROBES.iter().chain(MAINTENANCE_PROBES) {
+            let contract = contract_for(probe.agent)
+                .unwrap_or_else(|| panic!("probe de agente sin contrato: {}", probe.agent));
+            assert!(
+                contract.task_types.contains(&probe.task_type),
+                "probe {} usa task_type no declarado: {}",
+                probe.agent,
+                probe.task_type
+            );
+        }
+    }
+
+    #[test]
+    fn every_contract_can_back_a_registry_probe() {
+        let registered: HashSet<String> = SubagentOrchestrator::new()
+            .list_agents()
+            .into_iter()
+            .collect();
+        for contract in CONTRACTS {
+            assert!(
+                !contract.task_types.is_empty(),
+                "{} no tiene task_type para su sonda de registro",
+                contract.agent
+            );
+            assert!(
+                registered.contains(contract.agent),
+                "{} no está registrado para su sonda de registro",
+                contract.agent
             );
         }
     }
@@ -1404,9 +1642,20 @@ mod tests {
         // Universo de params que el API casino podría documentar.
         // Si el doc menciona uno, el contrato debe declararlo en inputs.
         let param_universe = [
-            "bet", "client_seed", "nonce", "bets", "cashout", "pick",
-            "baccarat_bets", "game_type", "reveal", "game_id", "action",
-            "prompt", "with_assets", "timeout_secs",
+            "bet",
+            "client_seed",
+            "nonce",
+            "bets",
+            "cashout",
+            "pick",
+            "baccarat_bets",
+            "game_type",
+            "reveal",
+            "game_id",
+            "action",
+            "prompt",
+            "with_assets",
+            "timeout_secs",
         ];
 
         // Tokeniza un input del contrato en palabras [a-z0-9_].
@@ -1418,11 +1667,8 @@ mod tests {
         }
 
         let contract = contract_for("CasinoGameAgent").expect("casino contract");
-        let covered: std::collections::HashSet<String> = contract
-            .inputs
-            .iter()
-            .flat_map(|i| tokens(i))
-            .collect();
+        let covered: std::collections::HashSet<String> =
+            contract.inputs.iter().flat_map(|i| tokens(i)).collect();
 
         let mut undocumented = Vec::new();
         for param in param_universe {
@@ -1443,10 +1689,14 @@ mod tests {
 
     #[test]
     fn smoke_probe_parameters_are_valid_json_objects() {
-        for p in SMOKE_PROBES {
+        for p in SMOKE_PROBES.iter().chain(MAINTENANCE_PROBES) {
             let v: serde_json::Value = serde_json::from_str(p.parameters)
-                .unwrap_or_else(|e| panic!("smoke {} parameters JSON inválido: {}", p.agent, e));
-            assert!(v.is_object(), "smoke {} parameters debe ser objeto", p.agent);
+                .unwrap_or_else(|e| panic!("probe {} parameters JSON inválido: {}", p.agent, e));
+            assert!(
+                v.is_object(),
+                "probe {} parameters debe ser objeto",
+                p.agent
+            );
         }
     }
 
@@ -1471,7 +1721,9 @@ mod tests {
                 assert!(
                     duo_verifier_scope_allowed(c.write_scope),
                     "verifier {} del par {} tiene scope mutante: {}",
-                    v, p.name, c.write_scope
+                    v,
+                    p.name,
+                    c.write_scope
                 );
                 assert_ne!(
                     *v, p.proposer,
@@ -1480,11 +1732,7 @@ mod tests {
                 );
             }
             for tt in p.task_types {
-                assert!(
-                    task_types.insert(*tt),
-                    "task_type duo duplicada: {}",
-                    tt
-                );
+                assert!(task_types.insert(*tt), "task_type duo duplicada: {}", tt);
                 assert!(
                     tt.starts_with("duo_") || tt.starts_with("debate_"),
                     "task_type duo fuera de namespace: {}",
@@ -1492,6 +1740,15 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn code_verification_task_type_resolves_to_codegen_pair() {
+        let pair = duo_pair_for_task_type("duo_code_verification")
+            .expect("duo_code_verification debe resolver un par canónico");
+        assert_eq!(pair.name, "codegen-verify");
+        assert_eq!(pair.proposer, "CodeGenerationAgent");
+        assert!(pair.verifiers.contains(&"DiffReviewAgent"));
     }
 
     #[test]

@@ -112,7 +112,12 @@ impl AgentEvent {
         wall_time_ms: u64,
     ) -> Self {
         let mut ev = Self::agent_completed(
-            source, task_id, agent_name, task_type, success, execution_time_ms,
+            source,
+            task_id,
+            agent_name,
+            task_type,
+            success,
+            execution_time_ms,
         );
         ev.wall_time_ms = Some(wall_time_ms);
         ev
@@ -136,10 +141,7 @@ pub async fn publish(redis_url: &str, event: &AgentEvent) -> anyhow::Result<Stri
     let fields: Vec<(String, String)> = vec![
         ("event".into(), event.event.clone()),
         ("source".into(), event.source.clone()),
-        (
-            "task_id".into(),
-            event.task_id.clone().unwrap_or_default(),
-        ),
+        ("task_id".into(), event.task_id.clone().unwrap_or_default()),
         (
             "agent_name".into(),
             event.agent_name.clone().unwrap_or_default(),
@@ -201,10 +203,7 @@ impl EventHub {
     /// Suscribe un handler. `event == "*"` recibe todos los eventos.
     pub fn subscribe(&self, event: &str, handler: EventHandler) {
         let mut handlers = self.handlers.write().unwrap();
-        handlers
-            .entry(event.to_string())
-            .or_default()
-            .push(handler);
+        handlers.entry(event.to_string()).or_default().push(handler);
     }
 
     pub fn handler_count(&self) -> usize {
@@ -222,9 +221,7 @@ impl EventHub {
             matched.extend(specific.iter());
         }
         for handler in matched {
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                handler(event)
-            }));
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handler(event)));
             if result.is_err() {
                 tracing::warn!("event handler panicked for event '{}'", event.event);
             }
@@ -260,10 +257,9 @@ fn parse_xread(value: &redis::Value) -> Vec<(String, AgentEvent)> {
             }
             let id = redis_value_to_string(&parts[0]);
             let fields = match &parts[1] {
-                redis::Value::Bulk(items) => items
-                    .iter()
-                    .map(redis_value_to_string)
-                    .collect::<Vec<_>>(),
+                redis::Value::Bulk(items) => {
+                    items.iter().map(redis_value_to_string).collect::<Vec<_>>()
+                }
                 _ => Vec::new(),
             };
             out.push((id, event_from_fields(&fields)));
@@ -333,7 +329,12 @@ fn event_from_fields(fields: &[String]) -> AgentEvent {
 /// no invocarlo — el check está acá para consumidores genéricos).
 pub fn spawn_redis_consumer(redis_url: String, hub: Arc<EventHub>) {
     if std::env::var("BYEBUT_EVENTS_CONSUMER")
-        .map(|v| matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+        .map(|v| {
+            matches!(
+                v.trim().to_lowercase().as_str(),
+                "off" | "0" | "false" | "no"
+            )
+        })
         .unwrap_or(false)
     {
         tracing::info!("event consumer disabled via BYEBUT_EVENTS_CONSUMER");
@@ -517,9 +518,15 @@ mod tests {
         let hub = EventHub::new();
         let hits = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
         let h1 = Arc::clone(&hits);
-        hub.subscribe("*", Arc::new(move |e| h1.lock().unwrap().push(format!("wild:{}", e.event))));
+        hub.subscribe(
+            "*",
+            Arc::new(move |e| h1.lock().unwrap().push(format!("wild:{}", e.event))),
+        );
         let h2 = Arc::clone(&hits);
-        hub.subscribe("agent.completed", Arc::new(move |e| h2.lock().unwrap().push(format!("spec:{}", e.event))));
+        hub.subscribe(
+            "agent.completed",
+            Arc::new(move |e| h2.lock().unwrap().push(format!("spec:{}", e.event))),
+        );
 
         let ev = AgentEvent::agent_completed("s", "t", "a", "tt", true, 1);
         hub.dispatch(&ev);

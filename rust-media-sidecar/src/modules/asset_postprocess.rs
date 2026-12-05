@@ -120,7 +120,11 @@ fn run_pipeline(img: DynamicImage, ops: &[PostOp]) -> Result<PostprocessResponse
 
     for op in ops {
         match op {
-            PostOp::ChromaKey { color, tolerance, despill } => {
+            PostOp::ChromaKey {
+                color,
+                tolerance,
+                despill,
+            } => {
                 let key = parse_color(color.as_deref().unwrap_or("#00FF00"))?;
                 let tol = tolerance.unwrap_or(60).min(441) as i32; // max dist RGB ~441
                 let do_despill = despill.unwrap_or(true);
@@ -137,13 +141,23 @@ fn run_pipeline(img: DynamicImage, ops: &[PostOp]) -> Result<PostprocessResponse
                     return Err("resize width/height deben ser > 0".into());
                 }
                 cur = resize_fit(&cur, w, h, fit.as_deref().unwrap_or("exact"))?;
-                applied.push(format!("resize:{}x{}:{}", w, h, fit.as_deref().unwrap_or("exact")));
+                applied.push(format!(
+                    "resize:{}x{}:{}",
+                    w,
+                    h,
+                    fit.as_deref().unwrap_or("exact")
+                ));
             }
-            PostOp::SliceGrid { cols, rows, trim_cells } => {
+            PostOp::SliceGrid {
+                cols,
+                rows,
+                trim_cells,
+            } => {
                 if *cols == 0 || *rows == 0 {
                     return Err("slice_grid cols/rows deben ser > 0".into());
                 }
-                let (cells, meta) = slice_grid(&cur.to_rgba8(), *cols, *rows, trim_cells.unwrap_or(false))?;
+                let (cells, meta) =
+                    slice_grid(&cur.to_rgba8(), *cols, *rows, trim_cells.unwrap_or(false))?;
                 cells_out = Some((cells, meta));
                 applied.push(format!("slice_grid:{}x{}", cols, rows));
                 // slice_grid es terminal: devuelve las celdas, no sigue.
@@ -201,15 +215,28 @@ fn chroma_key(img: &RgbaImage, key: [u8; 3], tol: i32, despill: bool) -> RgbaIma
             let kr = key[0] as i32;
             let kg = key[1] as i32;
             let kb = key[2] as i32;
-            let dominance = [kr, kg, kb].iter().enumerate().max_by_key(|(_, v)| **v).map(|(i, _)| i).unwrap_or(0);
+            let dominance = [kr, kg, kb]
+                .iter()
+                .enumerate()
+                .max_by_key(|(_, v)| **v)
+                .map(|(i, _)| i)
+                .unwrap_or(0);
             // despeckle simple: si un canal domina en el key y el pixel lo tiene alto, clampear
             if dominance == 1 && p[1] as i32 > p[0] as i32 + 20 && p[1] as i32 > p[2] as i32 + 20 {
                 np[1] = p[0].max(p[2]);
             } else if dominance != 1 {
-                let others_max = if dominance == 0 { p[1].max(p[2]) } else { p[0].max(p[1]) };
+                let others_max = if dominance == 0 {
+                    p[1].max(p[2])
+                } else {
+                    p[0].max(p[1])
+                };
                 let dominated = if dominance == 0 { p[0] } else { p[2] };
                 if dominated as i32 > others_max as i32 + 20 {
-                    if dominance == 0 { np[0] = others_max; } else { np[2] = others_max; }
+                    if dominance == 0 {
+                        np[0] = others_max;
+                    } else {
+                        np[2] = others_max;
+                    }
                 }
             }
         }
@@ -325,7 +352,11 @@ fn parse_color(s: &str) -> Result<[u8; 3], String> {
             "green" | "chroma_green" => "#00FF00",
             "magenta" | "chroma_magenta" | "fuchsia" => "#FF00FF",
             "blue" => "#0000FF",
-            other => return Err(format!("color desconocido: {other} (#RRGGBB|green|magenta|blue)")),
+            other => {
+                return Err(format!(
+                    "color desconocido: {other} (#RRGGBB|green|magenta|blue)"
+                ))
+            }
         }
     };
     let hex = named.trim_start_matches('#');

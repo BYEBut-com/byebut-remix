@@ -19,7 +19,8 @@ struct TestData {
 
 fn benchmark_lock_read_intensive(c: &mut Criterion) {
     let mut group = c.benchmark_group("lock_contention_read_intensive");
-    let rt = tokio::runtime::Runtime::new().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    let rt = tokio::runtime::Runtime::new()
+        .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
     for concurrency in [10, 50, 100, 500].iter() {
         group.bench_with_input(
@@ -59,7 +60,8 @@ fn benchmark_lock_read_intensive(c: &mut Criterion) {
 
 fn benchmark_lock_write_intensive(c: &mut Criterion) {
     let mut group = c.benchmark_group("lock_contention_write_intensive");
-    let rt = tokio::runtime::Runtime::new().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    let rt = tokio::runtime::Runtime::new()
+        .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
     for concurrency in [10, 50, 100].iter() {
         group.bench_with_input(

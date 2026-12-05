@@ -988,9 +988,7 @@ impl TickTask for SwarmOrchestrator {
 /// del SwarmHarness — alimenta los sensores Scope/ZeroKnowledge que antes
 /// veían `meta` vacío. Claves fuera de allowlist solo generan Warn; los
 /// valores se truncan a 256 chars por si hay payloads grandes.
-fn swarm_meta_from_payload(
-    payload: &super::types::SwarmMessagePayload,
-) -> HashMap<String, String> {
+fn swarm_meta_from_payload(payload: &super::types::SwarmMessagePayload) -> HashMap<String, String> {
     let mut meta = HashMap::new();
     let Ok(value) = serde_json::to_value(payload) else {
         return meta;
@@ -1019,11 +1017,9 @@ fn swarm_meta_from_payload(
 /// expects. `PolicyEnvelope.allowed_actions` only contains canonical verbs
 /// (pause, record_estimate, raise_alert, ...), so payloads must be translated —
 /// free-form names like "carbon_alert" always Scope-Block.
-fn harness_dispatch_target(
-    msg: &SwarmMessage,
-) -> (Option<swarm_harness::SwarmAgent>, String) {
-    use swarm_harness::SwarmAgent;
+fn harness_dispatch_target(msg: &SwarmMessage) -> (Option<swarm_harness::SwarmAgent>, String) {
     use super::types::SwarmMessagePayload as P;
+    use swarm_harness::SwarmAgent;
 
     let (agent, action) = match &msg.payload {
         P::CurfewCheck {
@@ -1045,9 +1041,9 @@ fn harness_dispatch_target(
         P::RelaySync { .. } | P::RelayEnvelopeReceived { .. } => {
             (SwarmAgent::Relay, "accept_envelope".to_string())
         }
-        P::HabitCompleted { .. }
-        | P::UserFeedbackReceived(_)
-        | P::InsightGenerated { .. } => (SwarmAgent::Learning, "adjust_threshold".to_string()),
+        P::HabitCompleted { .. } | P::UserFeedbackReceived(_) | P::InsightGenerated { .. } => {
+            (SwarmAgent::Learning, "adjust_threshold".to_string())
+        }
         P::PolicyCheck { .. } => (SwarmAgent::Curfew, "set_curfew".to_string()),
         P::Heartbeat { .. } => (SwarmAgent::Curfew, "resume".to_string()),
         // No harness agent exists for code improvement yet; map to an

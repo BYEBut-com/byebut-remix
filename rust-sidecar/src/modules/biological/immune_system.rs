@@ -462,7 +462,10 @@ mod tests {
     #[tokio::test]
     async fn test_vulnerability_scan() {
         let immune = BiologicalImmuneSystem::new();
-        let vulns = immune.scan_vulnerabilities().await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let vulns = immune
+            .scan_vulnerabilities()
+            .await
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert!(!vulns.is_empty());
         assert!(vulns.iter().any(|v| v.auto_repairable));
@@ -473,10 +476,16 @@ mod tests {
         let immune = BiologicalImmuneSystem::new();
 
         // First scan
-        immune.scan_vulnerabilities().await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        immune
+            .scan_vulnerabilities()
+            .await
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         // Repair
-        let result = immune.heal_detected_issues().await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let result = immune
+            .heal_detected_issues()
+            .await
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert!(result.repaired > 0);
         assert_eq!(result.completed_at, immune.get_state().await.last_repair);
@@ -496,7 +505,10 @@ mod tests {
             requires_immediate_action: true,
         };
 
-        immune.learn_threat_pattern(&threat).await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        immune
+            .learn_threat_pattern(&threat)
+            .await
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         let memory = immune.get_memory_cells().await;
         assert!(!memory.is_empty());

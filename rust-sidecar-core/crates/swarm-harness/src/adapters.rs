@@ -3,7 +3,6 @@
 //!
 //! Do not invent a 7th product agent. Wrap the six that exist.
 
-
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]

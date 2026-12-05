@@ -1,16 +1,16 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Dev-Core Gateway - Memory Sentinel Module
 
-pub mod process_monitor;
 pub mod oom_preventer;
+pub mod process_monitor;
 
+use crate::config::GatewayConfig;
+use oom_preventer::{OomAction, OomPreventer};
+use process_monitor::ProcessMonitor;
+use rust_shared_modules::spark::SparkEngine;
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use serde::{Deserialize, Serialize};
-use crate::config::GatewayConfig;
-use process_monitor::ProcessMonitor;
-use oom_preventer::{OomPreventer, OomAction};
-use rust_shared_modules::spark::SparkEngine;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SentinelStatus {
@@ -30,7 +30,9 @@ pub struct MemorySentinel {
 
 impl MemorySentinel {
     pub fn new(config: GatewayConfig) -> Self {
-        let spark = Arc::new(tokio::sync::Mutex::new(SparkEngine::new("gateway-sentinel")));
+        let spark = Arc::new(tokio::sync::Mutex::new(SparkEngine::new(
+            "gateway-sentinel",
+        )));
         let preventer = OomPreventer::new(0.80, 0.95);
         let status = Arc::new(RwLock::new(SentinelStatus {
             total_system_memory_mb: 0.0,
@@ -73,7 +75,11 @@ impl MemorySentinel {
                 let samples = monitor.scan();
                 let total_mem = monitor.total_memory_bytes();
                 let used_mem = monitor.used_memory_bytes();
-                let usage_ratio = if total_mem > 0 { used_mem as f64 / total_mem as f64 } else { 0.0 };
+                let usage_ratio = if total_mem > 0 {
+                    used_mem as f64 / total_mem as f64
+                } else {
+                    0.0
+                };
 
                 let total_mb = total_mem as f64 / (1024.0 * 1024.0);
                 let used_mb = used_mem as f64 / (1024.0 * 1024.0);
@@ -83,16 +89,17 @@ impl MemorySentinel {
                 // Evaluate with SPARK engine
                 {
                     let mut sp = spark.lock().await;
-                    let total_rss_monitored: u64 = samples.values().map(|s| s.memory_rss_bytes).sum();
+                    let total_rss_monitored: u64 =
+                        samples.values().map(|s| s.memory_rss_bytes).sum();
                     sp.record_memory(total_rss_monitored, used_mem);
                     let (_leak, oom) = sp.evaluate_system(used_mem, total_mem);
-                    if oom.risk_level == rust_shared_modules::spark::OomRiskLevel::High 
-                        || oom.risk_level == rust_shared_modules::spark::OomRiskLevel::Critical 
+                    if oom.risk_level == rust_shared_modules::spark::OomRiskLevel::High
+                        || oom.risk_level == rust_shared_modules::spark::OomRiskLevel::Critical
                     {
-                        let alert = format!("[SPARK OOM WARNING] Risk: {:?}, Seconds to OOM: {:.1?}, Action: {:?}", 
-                            oom.risk_level,
-                            oom.estimated_seconds_to_oom,
-                            oom.recommended_action);
+                        let alert = format!(
+                            "[SPARK OOM WARNING] Risk: {:?}, Seconds to OOM: {:.1?}, Action: {:?}",
+                            oom.risk_level, oom.estimated_seconds_to_oom, oom.recommended_action
+                        );
                         log::warn!("{}", alert);
                         current_actions.push(alert);
                     }
@@ -100,12 +107,21 @@ impl MemorySentinel {
 
                 for (name, sample) in &samples {
                     let rss_mb = sample.memory_rss_bytes as f64 / (1024.0 * 1024.0);
-                    let proc_ratio = if total_mem > 0 { sample.memory_rss_bytes as f64 / total_mem as f64 } else { 0.0 };
+                    let proc_ratio = if total_mem > 0 {
+                        sample.memory_rss_bytes as f64 / total_mem as f64
+                    } else {
+                        0.0
+                    };
 
-                    if let Some(action) = preventer.evaluate_risk(proc_ratio.max(usage_ratio), name, rss_mb) {
+                    if let Some(action) =
+                        preventer.evaluate_risk(proc_ratio.max(usage_ratio), name, rss_mb)
+                    {
                         match action {
                             OomAction::EmergencyThrottle { ref target_service } => {
-                                let msg = format!("[CRITICAL OOM RISK] Throttling service: {}", target_service);
+                                let msg = format!(
+                                    "[CRITICAL OOM RISK] Throttling service: {}",
+                                    target_service
+                                );
                                 log::error!("{}", msg);
                                 current_actions.push(msg);
                             }

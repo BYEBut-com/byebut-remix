@@ -249,11 +249,7 @@ impl EnsembleForecaster {
     /// Override vigente para una dim concreta: busca la key
     /// `"{domain:?}:{dim}"`. NO cae al override de dominio — la
     /// precedencia la decide `fuse` (dim-específico > dominio).
-    fn dim_override_for(
-        &self,
-        domain: Option<DomainType>,
-        dim: &str,
-    ) -> Option<StrategyOverride> {
+    fn dim_override_for(&self, domain: Option<DomainType>, dim: &str) -> Option<StrategyOverride> {
         let d = domain?;
         self.strategy_overrides
             .read()
@@ -347,10 +343,7 @@ impl EnsembleForecaster {
             let (intervals, drifted) = self.calibration_for(domain, &m.method_id);
             let mut weights_used = BTreeMap::new();
             for (dim, _) in m.voted_predictions() {
-                weights_used.insert(
-                    dim.to_string(),
-                    HashMap::from([(m.method_id.clone(), 1.0)]),
-                );
+                weights_used.insert(dim.to_string(), HashMap::from([(m.method_id.clone(), 1.0)]));
             }
             return Some(FusedPrediction {
                 predicted_impact: m.predicted_impact,
@@ -523,16 +516,17 @@ impl EnsembleForecaster {
                 }
             }
         }
-        let intervals = if impact.is_some() || cost.is_some() || time_hours.is_some() || !extra.is_empty() {
-            Some(EnsembleIntervals {
-                impact,
-                cost,
-                time_hours,
-                extra,
-            })
-        } else {
-            None
-        };
+        let intervals =
+            if impact.is_some() || cost.is_some() || time_hours.is_some() || !extra.is_empty() {
+                Some(EnsembleIntervals {
+                    impact,
+                    cost,
+                    time_hours,
+                    extra,
+                })
+            } else {
+                None
+            };
 
         let mut drifted = Vec::new();
         for dim in &dims {
@@ -594,10 +588,7 @@ impl EnsembleForecaster {
                 .or_else(|| state.log_weights.get(&base))
                 .copied()
         };
-        let max_log = members
-            .iter()
-            .filter_map(resolved)
-            .fold(0.0f64, f64::max);
+        let max_log = members.iter().filter_map(resolved).fold(0.0f64, f64::max);
 
         let mut raw: HashMap<String, f64> = HashMap::new();
         let mut sum = 0.0;
@@ -634,10 +625,7 @@ impl EnsembleForecaster {
     /// replaya ~30K records; persistir por record eran ~30K escrituras
     /// de ensemble_weights.json en cada restart). El caller debe llamar
     /// `persist_now()` una vez al terminar el lote.
-    pub(crate) fn update_from_record_unpersisted(
-        &self,
-        record: &PredictionExecutionRecord,
-    ) {
+    pub(crate) fn update_from_record_unpersisted(&self, record: &PredictionExecutionRecord) {
         self.update_from_record_inner(record, false);
     }
 
@@ -691,10 +679,7 @@ impl EnsembleForecaster {
                 if !a.is_finite() {
                     continue;
                 }
-                dim_updates.push((
-                    dim.to_string(),
-                    dim_accuracy(p, a, is_core_dim(dim)),
-                ));
+                dim_updates.push((dim.to_string(), dim_accuracy(p, a, is_core_dim(dim))));
             }
             let mut state = self.state.write().expect("invariant");
             *state.log_weights.entry(key.clone()).or_insert(0.0) += self.eta * accuracy;
@@ -724,14 +709,7 @@ impl EnsembleForecaster {
                 if let Some(actual) = record.outcome_actual(dim) {
                     // voted_predictions ya aplicó la regla de voto —
                     // positive_only=false para todas (extras pueden ser <=0).
-                    self.push_residual(
-                        record.domain,
-                        &m.method_id,
-                        dim,
-                        predicted,
-                        actual,
-                        false,
-                    );
+                    self.push_residual(record.domain, &m.method_id, dim, predicted, actual, false);
                 }
             }
         }
@@ -754,10 +732,7 @@ impl EnsembleForecaster {
         actual: f64,
         positive_only: bool,
     ) {
-        if (positive_only && predicted <= 0.0)
-            || !predicted.is_finite()
-            || !actual.is_finite()
-        {
+        if (positive_only && predicted <= 0.0) || !predicted.is_finite() || !actual.is_finite() {
             return;
         }
         let key = format!("{:?}:{}:{}", domain, method, dim);
@@ -936,9 +911,7 @@ impl EnsembleForecaster {
     /// dim-specific > prior de dominio > (softmax sobre lo resuelto).
     /// Keys de dominio = `{:?}` de DomainType (sin ':' — el parseo por
     /// primer ':' es seguro; la dim es el ÚLTIMO segmento).
-    pub fn all_domain_dim_weights(
-        &self,
-    ) -> HashMap<String, HashMap<String, HashMap<String, f64>>> {
+    pub fn all_domain_dim_weights(&self) -> HashMap<String, HashMap<String, HashMap<String, f64>>> {
         let state = self.state.read().expect("invariant");
         // domain → method → logw (prior)
         let mut domain_priors: HashMap<String, HashMap<String, f64>> = HashMap::new();
@@ -1129,12 +1102,7 @@ fn normalize_explicit_weights(weights: &HashMap<String, f64>) -> Option<HashMap<
     if sum <= f64::EPSILON {
         return None;
     }
-    Some(
-        weights
-            .iter()
-            .map(|(k, v)| (k.clone(), v / sum))
-            .collect(),
-    )
+    Some(weights.iter().map(|(k, v)| (k.clone(), v / sum)).collect())
 }
 
 /// Resta el máximo log-weight del prefijo de dominio a todas las claves
@@ -1509,10 +1477,7 @@ mod tests {
         extras: &[(&str, f64)],
     ) -> EnsembleMember {
         let mut m = member(method, impact, cost, time, conf);
-        m.outcomes = extras
-            .iter()
-            .map(|(k, v)| (k.to_string(), *v))
-            .collect();
+        m.outcomes = extras.iter().map(|(k, v)| (k.to_string(), *v)).collect();
         m
     }
 
@@ -1551,15 +1516,8 @@ mod tests {
     fn extra_dim_residuals_feed_intervals_and_drift() {
         let f = EnsembleForecaster::new();
         for i in 0..25 {
-            let mut record = record_predicted(
-                DomainType::EnergySystems,
-                0.5,
-                10.0,
-                5.0,
-                0.5,
-                10.0,
-                5.0,
-            );
+            let mut record =
+                record_predicted(DomainType::EnergySystems, 0.5, 10.0, 5.0, 0.5, 10.0, 5.0);
             // error constante en lcoe: pred 50, actual 55 → |err|=5
             record.set_outcome("lcoe_usd_mwh", 50.0, 55.0);
             let _ = i;
@@ -1571,9 +1529,7 @@ mod tests {
             member_with_outcomes("a", 0.5, 10.0, 5.0, 0.9, &[("lcoe_usd_mwh", 50.0)]),
             member_with_outcomes("b", 0.6, 11.0, 5.5, 0.8, &[("lcoe_usd_mwh", 52.0)]),
         ];
-        let out = f
-            .fuse(Some(DomainType::EnergySystems), &members)
-            .unwrap();
+        let out = f.fuse(Some(DomainType::EnergySystems), &members).unwrap();
         let iv = out.intervals.expect("debería haber intervalos");
         let lcoe = iv.extra.get("lcoe_usd_mwh").expect("intervalo lcoe");
         assert!((lcoe.p50 - 5.0).abs() < 1e-6, "p50={}", lcoe.p50);
@@ -1587,15 +1543,8 @@ mod tests {
             good.outcomes.insert("lcoe_usd_mwh".to_string(), 50.0);
             let mut bad = member("bad", 0.0, 0.0, 0.0, 0.3);
             bad.outcomes.insert("lcoe_usd_mwh".to_string(), 500.0);
-            let mut record = record_predicted(
-                DomainType::EnergySystems,
-                0.0,
-                0.0,
-                0.0,
-                0.0,
-                0.0,
-                0.0,
-            );
+            let mut record =
+                record_predicted(DomainType::EnergySystems, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
             record.ensemble_members = vec![good, bad];
             record.set_outcome("lcoe_usd_mwh", 50.0, 50.0);
             f.update_from_record(&record);
@@ -1622,13 +1571,7 @@ mod tests {
                 member_with_outcomes("a", 0.8, 100.0, 5.0, 0.9, &[("lcoe_usd_mwh", 500.0)]),
                 member_with_outcomes("b", 0.2, 300.0, 20.0, 0.3, &[("lcoe_usd_mwh", 50.0)]),
             ];
-            let mut record = record_with_members(
-                DomainType::Technology,
-                0.8,
-                100.0,
-                5.0,
-                members,
-            );
+            let mut record = record_with_members(DomainType::Technology, 0.8, 100.0, 5.0, members);
             record.set_outcome("lcoe_usd_mwh", 50.0, 50.0);
             f.update_from_record(&record);
         }
@@ -1693,11 +1636,7 @@ mod tests {
     #[test]
     fn domain_override_still_filters_all_dims() {
         let f = EnsembleForecaster::new();
-        f.set_strategy_override(
-            "Technology",
-            vec!["a".to_string()],
-            HashMap::new(),
-        );
+        f.set_strategy_override("Technology", vec!["a".to_string()], HashMap::new());
         let members = vec![
             member_with_outcomes("a", 0.8, 100.0, 5.0, 0.9, &[("lcoe_usd_mwh", 500.0)]),
             member_with_outcomes("b", 0.2, 300.0, 20.0, 0.3, &[("lcoe_usd_mwh", 50.0)]),
@@ -1723,13 +1662,8 @@ mod tests {
                     member_with_outcomes("a", 0.8, 100.0, 5.0, 0.9, &[("lcoe_usd_mwh", 500.0)]),
                     member_with_outcomes("b", 0.2, 300.0, 20.0, 0.3, &[("lcoe_usd_mwh", 50.0)]),
                 ];
-                let mut record = record_with_members(
-                    DomainType::Technology,
-                    0.8,
-                    100.0,
-                    5.0,
-                    members,
-                );
+                let mut record =
+                    record_with_members(DomainType::Technology, 0.8, 100.0, 5.0, members);
                 record.set_outcome("lcoe_usd_mwh", 50.0, 50.0);
                 f.update_from_record(&record);
             }

@@ -251,11 +251,7 @@ impl IdentityEngine {
                 let cfg = RecoveryConfig {
                     threshold,
                     total,
-                    share_commitments: pkg
-                        .shares
-                        .iter()
-                        .map(|s| s.commitment.clone())
-                        .collect(),
+                    share_commitments: pkg.shares.iter().map(|s| s.commitment.clone()).collect(),
                 };
                 (Some(cfg), Some(pkg))
             }
@@ -304,7 +300,10 @@ impl IdentityEngine {
 
     pub fn get_user_did_document(&self, user_id: Uuid) -> Option<DidDocument> {
         let identity = self.get_identity(user_id)?;
-        Some(self.vc.get_user_did_document(user_id, &identity.public_key_hex))
+        Some(
+            self.vc
+                .get_user_did_document(user_id, &identity.public_key_hex),
+        )
     }
 
     // -- Personas ------------------------------------------------------------
@@ -455,15 +454,28 @@ impl IdentityEngine {
 
     /// Verifica una presentation: firma Ed25519 + binding nonce/domain +
     /// devuelve el holder_nullifier para que el relying party valide unicidad.
-    pub fn verify_presentation(&self, presentation: &VerifiableCredential) -> VcResult<serde_json::Value> {
-        let verify = self.vc.verify_credential(crate::modules::verifiable_credentials::VcVerificationRequest {
-            verifiable_credential: presentation.clone(),
-        })?;
+    pub fn verify_presentation(
+        &self,
+        presentation: &VerifiableCredential,
+    ) -> VcResult<serde_json::Value> {
+        let verify = self.vc.verify_credential(
+            crate::modules::verifiable_credentials::VcVerificationRequest {
+                verifiable_credential: presentation.clone(),
+            },
+        )?;
 
         let subject = &presentation.credential_subject;
-        let domain = subject.extra.get("domain").and_then(|v| v.as_str()).unwrap_or("");
+        let domain = subject
+            .extra
+            .get("domain")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
         let user_did = &subject.id;
-        let derived_from = subject.extra.get("derived_from").and_then(|v| v.as_str()).unwrap_or("");
+        let derived_from = subject
+            .extra
+            .get("derived_from")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
         let nullifier = holder_nullifier(user_did, domain, derived_from);
 
         Ok(serde_json::json!({
@@ -572,7 +584,10 @@ impl IdentityEngine {
         let presentation_vc: VerifiableCredential =
             serde_json::from_value(presentation["presentation"].clone())
                 .map_err(|e| VcError::Serialization(e.to_string()))?;
-        let nullifier = presentation["holder_nullifier"].as_str().unwrap_or("").to_string();
+        let nullifier = presentation["holder_nullifier"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
 
         {
             let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -607,7 +622,9 @@ impl IdentityEngine {
         fetched_at: DateTime<Utc>,
         http_status: u16,
     ) -> VcResult<serde_json::Value> {
-        let _identity = self.get_identity(user_id).ok_or(VcError::IdentityNotFound)?;
+        let _identity = self
+            .get_identity(user_id)
+            .ok_or(VcError::IdentityNotFound)?;
 
         let mut extra = HashMap::new();
         extra.insert(
@@ -670,7 +687,9 @@ impl IdentityEngine {
         proof_hash: &str,
         context: &str,
     ) -> VcResult<serde_json::Value> {
-        let _identity = self.get_identity(user_id).ok_or(VcError::IdentityNotFound)?;
+        let _identity = self
+            .get_identity(user_id)
+            .ok_or(VcError::IdentityNotFound)?;
 
         let mut extra = HashMap::new();
         extra.insert(
@@ -775,7 +794,10 @@ impl IdentityEngine {
     /// Reclama los shares del escrow si ya venció el timelock.
     pub fn claim_escrow(&self, user_id: Uuid) -> VcResult<serde_json::Value> {
         let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        let escrow = s.escrows.get_mut(&user_id).ok_or(VcError::CredentialNotFound)?;
+        let escrow = s
+            .escrows
+            .get_mut(&user_id)
+            .ok_or(VcError::CredentialNotFound)?;
         if escrow.claimed {
             return Err(VcError::InvalidCredential); // ya reclamado
         }
@@ -811,7 +833,9 @@ mod tests {
             let dir = std::env::temp_dir().join(format!("vc-test-{}", Uuid::new_v4()));
             dir.join("state.json").to_string_lossy().to_string()
         });
-        IdentityEngine::new(Arc::new(VerifiableCredentialsEngine::new(VcConfig::default())))
+        IdentityEngine::new(Arc::new(VerifiableCredentialsEngine::new(
+            VcConfig::default(),
+        )))
     }
 
     #[test]
@@ -853,7 +877,9 @@ mod tests {
         let engine = engine();
         let user_id = Uuid::new_v4();
         let _ = engine.setup_identity(user_id, None).unwrap();
-        let persona = engine.create_persona(user_id, "trabajo".into(), "Professional".into()).unwrap();
+        let persona = engine
+            .create_persona(user_id, "trabajo".into(), "Professional".into())
+            .unwrap();
         assert!(persona.did.starts_with("did:web:byebut.com:personas:"));
         assert_eq!(engine.list_personas(user_id).len(), 1);
     }

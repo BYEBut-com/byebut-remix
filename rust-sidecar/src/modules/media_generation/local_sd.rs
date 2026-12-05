@@ -71,7 +71,9 @@ impl LocalSdAdapter {
     /// diffusers (unet/ vae/ text_encoder/) vía `-m <dir>`.
     /// Si falta, crea hardlinks desde los safetensors sueltos.
     fn ensure_turbo_diffusers_layout(&self) -> Result<PathBuf, LocalSdError> {
-        let unet = self.turbo_model_dir.join("unet/diffusion_pytorch_model.safetensors");
+        let unet = self
+            .turbo_model_dir
+            .join("unet/diffusion_pytorch_model.safetensors");
         if unet.exists() {
             let abs = self
                 .turbo_model_dir
@@ -80,7 +82,9 @@ impl LocalSdAdapter {
             return Ok(strip_verbatim_prefix(&abs));
         }
         if !(self.turbo_unet.exists() && self.turbo_clip.exists() && self.turbo_vae.exists()) {
-            return Err(LocalSdError::ModelNotFound("sd-turbo (unet/clip/vae)".into()));
+            return Err(LocalSdError::ModelNotFound(
+                "sd-turbo (unet/clip/vae)".into(),
+            ));
         }
         let link = |src: &Path, dst: &Path| -> Result<(), LocalSdError> {
             if let Some(p) = dst.parent() {
@@ -95,11 +99,22 @@ impl LocalSdAdapter {
             Ok(())
         };
         link(&self.turbo_unet, &unet)?;
-        link(&self.turbo_vae, &self.turbo_model_dir.join("vae/diffusion_pytorch_model.safetensors"))?;
-        link(&self.turbo_clip, &self.turbo_model_dir.join("text_encoder/model.safetensors"))?;
+        link(
+            &self.turbo_vae,
+            &self
+                .turbo_model_dir
+                .join("vae/diffusion_pytorch_model.safetensors"),
+        )?;
+        link(
+            &self.turbo_clip,
+            &self.turbo_model_dir.join("text_encoder/model.safetensors"),
+        )?;
         // sd-cli corre con cwd=temporal: el path del modelo debe ser absoluto.
         // canonicalize() en Windows devuelve prefijo \\?\ que sd-cli no traga — se recorta.
-        let abs = self.turbo_model_dir.canonicalize().unwrap_or_else(|_| self.turbo_model_dir.clone());
+        let abs = self
+            .turbo_model_dir
+            .canonicalize()
+            .unwrap_or_else(|_| self.turbo_model_dir.clone());
         Ok(strip_verbatim_prefix(&abs))
     }
 
@@ -126,16 +141,26 @@ impl LocalSdAdapter {
 
         let status = Command::new(&self.sd_cli)
             .args([
-                "-M", "img_gen",
-                "-m", model_dir.to_str().unwrap_or_default(),
-                "-p", prompt,
-                "-n", "worst quality, blurry, lowres, jpeg artifacts",
-                "-W", &width.to_string(),
-                "-H", &height.to_string(),
-                "--steps", "4",
-                "--cfg-scale", "1.0",
-                "-s", "42",
-                "-o", out.to_str().unwrap_or_default(),
+                "-M",
+                "img_gen",
+                "-m",
+                model_dir.to_str().unwrap_or_default(),
+                "-p",
+                prompt,
+                "-n",
+                "worst quality, blurry, lowres, jpeg artifacts",
+                "-W",
+                &width.to_string(),
+                "-H",
+                &height.to_string(),
+                "--steps",
+                "4",
+                "--cfg-scale",
+                "1.0",
+                "-s",
+                "42",
+                "-o",
+                out.to_str().unwrap_or_default(),
             ])
             .current_dir(dir.path())
             .stdout(std::process::Stdio::null())
@@ -144,10 +169,17 @@ impl LocalSdAdapter {
             .map_err(LocalSdError::Io)?;
 
         if !status.success() {
-            return Err(LocalSdError::Generation(format!("exit {:?}", status.code())));
+            return Err(LocalSdError::Generation(format!(
+                "exit {:?}",
+                status.code()
+            )));
         }
         let bytes = std::fs::read(&out).map_err(LocalSdError::Io)?;
-        info!("SD-Turbo local: {} bytes en {}ms", bytes.len(), start.elapsed().as_millis());
+        info!(
+            "SD-Turbo local: {} bytes en {}ms",
+            bytes.len(),
+            start.elapsed().as_millis()
+        );
         Ok(bytes)
     }
 
@@ -176,15 +208,26 @@ impl LocalSdAdapter {
             let seed = 42 + i as i64 * 137;
             let status = Command::new(&self.sd_cli)
                 .args([
-                    "-M", "img_gen",
-                    "-m", model_dir_s.as_str(),
-                    "-p", prompt,
-                    "-n", "worst quality, blurry, lowres",
-                    "-W", "768", "-H", "432",
-                    "--steps", "4",
-                    "--cfg-scale", "1.0",
-                    "-s", &seed.to_string(),
-                    "-o", out.to_str().unwrap_or_default(),
+                    "-M",
+                    "img_gen",
+                    "-m",
+                    model_dir_s.as_str(),
+                    "-p",
+                    prompt,
+                    "-n",
+                    "worst quality, blurry, lowres",
+                    "-W",
+                    "768",
+                    "-H",
+                    "432",
+                    "--steps",
+                    "4",
+                    "--cfg-scale",
+                    "1.0",
+                    "-s",
+                    &seed.to_string(),
+                    "-o",
+                    out.to_str().unwrap_or_default(),
                 ])
                 .current_dir(root)
                 .stdout(std::process::Stdio::null())
@@ -192,7 +235,11 @@ impl LocalSdAdapter {
                 .status()
                 .map_err(LocalSdError::Io)?;
             if !status.success() {
-                return Err(LocalSdError::Generation(format!("keyframe {} exit {:?}", i, status.code())));
+                return Err(LocalSdError::Generation(format!(
+                    "keyframe {} exit {:?}",
+                    i,
+                    status.code()
+                )));
             }
             info!("keyframe {}/{} generado", i + 1, n);
         }
@@ -207,16 +254,32 @@ impl LocalSdAdapter {
             let img = kf_dir.join(format!("kf_{:02}.png", i));
             let seg = seg_dir.join(format!("seg_{:02}.mp4", i));
             // zoompan formula: d=frames, z alterna 1.0→1.15 (in) o 1.15→1.0 (out)
-            let (z, dz) = if i % 2 == 0 { ("1.0", "0.15") } else { ("1.15", "-0.15") };
+            let (z, dz) = if i % 2 == 0 {
+                ("1.0", "0.15")
+            } else {
+                ("1.15", "-0.15")
+            };
             let zexpr = format!(
                 "zoompan=z='{}+({})*on/{}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={}:s=1280x720:fps=24",
                 z, dz, frames_per_seg, frames_per_seg
             );
             let st = Command::new("ffmpeg")
                 .args([
-                    "-y", "-loop", "1", "-i", img.to_str().unwrap_or_default(),
-                    "-vf", &zexpr, "-t", &seconds_per.to_string(),
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20",
+                    "-y",
+                    "-loop",
+                    "1",
+                    "-i",
+                    img.to_str().unwrap_or_default(),
+                    "-vf",
+                    &zexpr,
+                    "-t",
+                    &seconds_per.to_string(),
+                    "-c:v",
+                    "libx264",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-crf",
+                    "20",
                     seg.to_str().unwrap_or_default(),
                 ])
                 .stdout(std::process::Stdio::null())
@@ -240,8 +303,16 @@ impl LocalSdAdapter {
         let mp4 = root.join("kf_video.mp4");
         let st = Command::new("ffmpeg")
             .args([
-                "-y", "-f", "concat", "-safe", "0", "-i", list.to_str().unwrap_or_default(),
-                "-c", "copy", mp4.to_str().unwrap_or_default(),
+                "-y",
+                "-f",
+                "concat",
+                "-safe",
+                "0",
+                "-i",
+                list.to_str().unwrap_or_default(),
+                "-c",
+                "copy",
+                mp4.to_str().unwrap_or_default(),
             ])
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
@@ -283,25 +354,43 @@ impl LocalSdAdapter {
         let mp4 = root.join("out.mp4");
 
         let mut args: Vec<String> = vec![
-            "-M".into(), "vid_gen".into(),
-            "--model".into(), self.anim_model.to_string_lossy().to_string(),
-            "--motion-module".into(), self.motion_module.to_string_lossy().to_string(),
+            "-M".into(),
+            "vid_gen".into(),
+            "--model".into(),
+            self.anim_model.to_string_lossy().to_string(),
+            "--motion-module".into(),
+            self.motion_module.to_string_lossy().to_string(),
             "--offload-to-cpu".into(),
-            "-p".into(), prompt.to_string(),
-            "-n".into(), "worst quality, blurry, jittery, distorted, watermark".into(),
-            "--cfg-scale".into(), "8.0".into(),
-            "--sampling-method".into(), "euler".into(),
-            "--scheduler".into(), "discrete".into(),
-            "-H".into(), "512".into(),
-            "-W".into(), "512".into(),
-            "--video-frames".into(), frames.max(2).min(32).to_string(),
-            "--fps".into(), fps.max(1).min(30).to_string(),
-            "--steps".into(), "20".into(),
-            "-s".into(), "42".into(),
-            "-o".into(), avi.to_string_lossy().to_string(),
+            "-p".into(),
+            prompt.to_string(),
+            "-n".into(),
+            "worst quality, blurry, jittery, distorted, watermark".into(),
+            "--cfg-scale".into(),
+            "8.0".into(),
+            "--sampling-method".into(),
+            "euler".into(),
+            "--scheduler".into(),
+            "discrete".into(),
+            "-H".into(),
+            "512".into(),
+            "-W".into(),
+            "512".into(),
+            "--video-frames".into(),
+            frames.max(2).min(32).to_string(),
+            "--fps".into(),
+            fps.max(1).min(30).to_string(),
+            "--steps".into(),
+            "20".into(),
+            "-s".into(),
+            "42".into(),
+            "-o".into(),
+            avi.to_string_lossy().to_string(),
         ];
         if self.anim_vae.exists() {
-            args.splice(4..4, ["--vae".into(), self.anim_vae.to_string_lossy().to_string()]);
+            args.splice(
+                4..4,
+                ["--vae".into(), self.anim_vae.to_string_lossy().to_string()],
+            );
         }
 
         let status = Command::new(&self.sd_cli)
@@ -313,14 +402,24 @@ impl LocalSdAdapter {
             .map_err(LocalSdError::Io)?;
 
         if !status.success() {
-            return Err(LocalSdError::Generation(format!("exit {:?}", status.code())));
+            return Err(LocalSdError::Generation(format!(
+                "exit {:?}",
+                status.code()
+            )));
         }
 
         // AVI → MP4 (h264) para consistencia con el resto del pipeline
         let st = Command::new("ffmpeg")
             .args([
-                "-y", "-i", avi.to_str().unwrap_or_default(),
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20",
+                "-y",
+                "-i",
+                avi.to_str().unwrap_or_default(),
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                "-crf",
+                "20",
                 mp4.to_str().unwrap_or_default(),
             ])
             .stdout(std::process::Stdio::null())
@@ -367,11 +466,7 @@ fn find_sd_cli() -> Option<PathBuf> {
             return Some(pb);
         }
     }
-    for c in [
-        "tools/sdcpp/sd-cli.exe",
-        "tools/sdcpp/sd-cli",
-        "sd-cli.exe",
-    ] {
+    for c in ["tools/sdcpp/sd-cli.exe", "tools/sdcpp/sd-cli", "sd-cli.exe"] {
         let p = PathBuf::from(c);
         if p.exists() {
             return Some(p);

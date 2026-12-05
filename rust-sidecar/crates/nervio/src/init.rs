@@ -1,8 +1,8 @@
 use crate::config::NervioConfig;
 use crate::graph::{Graph, Node, Status};
 use crate::paths::NervioDir;
-use crate::{Body, CommitmentLedger};
 use crate::{err, Result};
+use crate::{Body, CommitmentLedger};
 use std::fs;
 use std::path::Path;
 

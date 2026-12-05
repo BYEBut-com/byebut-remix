@@ -126,11 +126,7 @@ pub fn play(rng: &mut ChaCha20Rng, bet: u64, pick: &DicePick) -> DiceRound {
         valid,
         win,
         bet,
-        win_chance_centipct: if valid {
-            pick.win_chance_centipct()
-        } else {
-            0
-        },
+        win_chance_centipct: if valid { pick.win_chance_centipct() } else { 0 },
     }
 }
 

@@ -79,7 +79,11 @@ fn scan_heavy_directories(
     }
 
     // Sort by size descending
-    heavy_dirs.sort_by(|a, b| b.size_gb.partial_cmp(&a.size_gb).unwrap_or(std::cmp::Ordering::Equal));
+    heavy_dirs.sort_by(|a, b| {
+        b.size_gb
+            .partial_cmp(&a.size_gb)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
 
     Ok(heavy_dirs)
 }

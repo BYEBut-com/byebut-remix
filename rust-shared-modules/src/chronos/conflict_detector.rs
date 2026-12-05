@@ -136,7 +136,13 @@ mod tests {
         let report = detector.audit_manifest_pairs(&pairs);
         assert_eq!(report.conflicts_detected, 2);
         assert_eq!(report.critical_count, 1);
-        assert_eq!(report.conflicts[0].severity, ConflictSeverity::CriticalBreakingMajor);
-        assert_eq!(report.conflicts[1].severity, ConflictSeverity::WarningMinorDivergence);
+        assert_eq!(
+            report.conflicts[0].severity,
+            ConflictSeverity::CriticalBreakingMajor
+        );
+        assert_eq!(
+            report.conflicts[1].severity,
+            ConflictSeverity::WarningMinorDivergence
+        );
     }
 }

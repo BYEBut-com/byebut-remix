@@ -103,7 +103,11 @@ pub struct BuildReport {
 impl BuildReport {
     /// Compute passed/failed counts from results
     pub fn compute_summary(&mut self) {
-        self.passed = self.results.iter().filter(|r| r.status == CheckStatus::Pass).count();
+        self.passed = self
+            .results
+            .iter()
+            .filter(|r| r.status == CheckStatus::Pass)
+            .count();
         self.failed = self.results.len() - self.passed;
     }
 }

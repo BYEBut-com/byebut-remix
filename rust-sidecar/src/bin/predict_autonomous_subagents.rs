@@ -3,7 +3,6 @@
 //! Consulta al predictor sobre prioridad, effort y dependencias
 //! de los componentes faltantes para el estado autónomo.
 
-
 #[derive(Debug, Clone)]
 struct Component {
     name: String,
@@ -94,7 +93,11 @@ fn main() {
 
     // Ordenar por prioridad
     let mut sorted = components.clone();
-    sorted.sort_by(|a, b| b.priority.partial_cmp(&a.priority).unwrap_or(std::cmp::Ordering::Equal));
+    sorted.sort_by(|a, b| {
+        b.priority
+            .partial_cmp(&a.priority)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
 
     println!("📊 Análisis de Prioridad (según Predictor)\n");
     println!("# | Componente                 | Prioridad | Effort (h) | Riesgo | Dependencias");

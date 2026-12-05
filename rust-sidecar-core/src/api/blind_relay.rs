@@ -34,7 +34,10 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         web::scope("/api/v1/blind-relay")
             .route("/status", web::get().to(get_blind_relay_status))
             .route("/session", web::post().to(blind_relay::create_session))
-            .route("/session/{id}/stats", web::get().to(blind_relay::get_session_stats)),
+            .route(
+                "/session/{id}/stats",
+                web::get().to(blind_relay::get_session_stats),
+            ),
     );
 }
 

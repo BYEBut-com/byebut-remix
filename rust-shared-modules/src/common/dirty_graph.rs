@@ -81,11 +81,7 @@ impl<N: Eq + Hash + Clone> DirtyGraph<N> {
     /// Declara `node depends_on deps` — mismas reglas que
     /// `DependencyGraph::depends_on` (deps no registradas se resuelven
     /// al `add_node` posterior o fallan en `topo_order`).
-    pub fn depends_on(
-        &mut self,
-        node: &N,
-        deps: impl IntoIterator<Item = N>,
-    ) -> bool {
+    pub fn depends_on(&mut self, node: &N, deps: impl IntoIterator<Item = N>) -> bool {
         // Deps en el snapshot de verify arrancan "desconocidas": si el
         // nodo nunca verificó, cualquier dep con revision > 0 lo dirty.
         // Para no requerir verify previo, inicializamos el snapshot con
@@ -371,10 +367,7 @@ mod tests {
         g.depends_on(&"b".to_string(), names(&["a"]));
         // is_dirty no loopea (visited-set); topo_order sí lo reporta.
         assert!(!g.is_dirty(&"a".to_string()));
-        assert!(matches!(
-            g.dirty_in_order(),
-            Err(TopoError::Cycle(_))
-        ));
+        assert!(matches!(g.dirty_in_order(), Err(TopoError::Cycle(_))));
     }
 
     #[test]

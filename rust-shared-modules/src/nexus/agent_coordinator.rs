@@ -58,19 +58,19 @@ pub struct AgentConflict {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ConflictType {
     ResourceConflict(String), // Conflicto por recurso específico
-    DecisionConflict,       // Decisiones contradictorias
-    TimingConflict,         // Conflictos de timing
-    CapabilityConflict,     // Conflictos de capacidad
+    DecisionConflict,         // Decisiones contradictorias
+    TimingConflict,           // Conflictos de timing
+    CapabilityConflict,       // Conflictos de capacidad
 }
 
 /// Estrategia de resolución
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ResolutionStrategy {
     PrioritizeByAgent(String), // Priorizar un agente específico
-    PrioritizeByPriority,     // Priorizar por prioridad de tarea
-    MergeAndExecute,          // Fusionar y ejecutar
-    RequestApproval,          // Solicitar aprobación humana
-    RollbackAll,              // Revertir todas las decisiones
+    PrioritizeByPriority,      // Priorizar por prioridad de tarea
+    MergeAndExecute,           // Fusionar y ejecutar
+    RequestApproval,           // Solicitar aprobación humana
+    RollbackAll,               // Revertir todas las decisiones
 }
 
 /// Coordinador de agentes
@@ -97,7 +97,8 @@ impl AgentCoordinator {
         let mut inserted = false;
         for (i, existing) in self.priority_queue.iter().enumerate() {
             if task.priority > existing.priority
-                || (task.priority == existing.priority && task.urgency_score > existing.urgency_score)
+                || (task.priority == existing.priority
+                    && task.urgency_score > existing.urgency_score)
             {
                 self.priority_queue.insert(i, task.clone());
                 inserted = true;
@@ -155,8 +156,16 @@ impl AgentCoordinator {
     }
 
     /// Resolver un conflicto específico
-    pub fn resolve_conflict(&mut self, conflict_id: &str, strategy: ResolutionStrategy) -> Result<(), String> {
-        if let Some(conflict) = self.active_conflicts.iter_mut().find(|c| c.conflict_id == conflict_id) {
+    pub fn resolve_conflict(
+        &mut self,
+        conflict_id: &str,
+        strategy: ResolutionStrategy,
+    ) -> Result<(), String> {
+        if let Some(conflict) = self
+            .active_conflicts
+            .iter_mut()
+            .find(|c| c.conflict_id == conflict_id)
+        {
             conflict.resolution_strategy = Some(strategy);
             Ok(())
         } else {

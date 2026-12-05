@@ -2,10 +2,10 @@
 //! Ejecuta smoke tests, integration tests, performance baseline, regression suite.
 //! Coordina validación en staging antes de producción.
 
+use anyhow::Result;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::time::SystemTime;
-use serde::{Deserialize, Serialize};
-use anyhow::Result;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StagingValidationReport {
@@ -125,7 +125,10 @@ impl StagingValidator {
         self.finalize_report();
 
         eprintln!("\n✅ STAGING VALIDATION COMPLETE");
-        eprintln!("   Production Readiness: {:.1}%", self.report.summary.estimated_production_readiness * 100.0);
+        eprintln!(
+            "   Production Readiness: {:.1}%",
+            self.report.summary.estimated_production_readiness * 100.0
+        );
 
         Ok(self.report.clone())
     }
@@ -139,12 +142,27 @@ impl StagingValidator {
         let endpoints = vec![
             ("GET http://localhost:3002/health", "Express Health"),
             ("GET http://localhost:8080/ready", "Rust Core Readiness"),
-            ("GET http://localhost:3000/api/v1/dashboard/stats", "Dashboard Stats"),
-            ("POST http://localhost:3000/api/v1/co2/calculate", "CO2 Calculator"),
+            (
+                "GET http://localhost:3000/api/v1/dashboard/stats",
+                "Dashboard Stats",
+            ),
+            (
+                "POST http://localhost:3000/api/v1/co2/calculate",
+                "CO2 Calculator",
+            ),
             ("POST http://localhost:3000/api/v1/auth/login", "Auth Login"),
-            ("POST http://localhost:3000/api/v1/media/generate", "Media Generation"),
-            ("GET http://localhost:3000/api/v1/screen/activity", "Screen Activity"),
-            ("POST http://localhost:3000/api/v1/blind-relay/sync", "Blind Relay Sync"),
+            (
+                "POST http://localhost:3000/api/v1/media/generate",
+                "Media Generation",
+            ),
+            (
+                "GET http://localhost:3000/api/v1/screen/activity",
+                "Screen Activity",
+            ),
+            (
+                "POST http://localhost:3000/api/v1/blind-relay/sync",
+                "Blind Relay Sync",
+            ),
         ];
 
         for (endpoint, label) in endpoints {
@@ -202,7 +220,10 @@ impl StagingValidator {
                     self.report.blockers.push(Blocker {
                         severity: BlockerSeverity::Critical,
                         title: format!("{} failed", label),
-                        description: format!("Endpoint {} is unreachable or erroring: {}", endpoint, e),
+                        description: format!(
+                            "Endpoint {} is unreachable or erroring: {}",
+                            endpoint, e
+                        ),
                         remediation: "Start service and verify connectivity".to_string(),
                         affected_component: label.to_string(),
                     });
@@ -225,7 +246,10 @@ impl StagingValidator {
             ("Auth Flow", "Sign up → Login → Session validation"),
             ("Device Management", "Register → Heartbeat → List devices"),
             ("Carbon Tracking", "Submit activity → Calculate CO2 → Store"),
-            ("Media Generation", "Request → Poll status → Retrieve result"),
+            (
+                "Media Generation",
+                "Request → Poll status → Retrieve result",
+            ),
         ];
 
         for (flow_name, description) in flows {
@@ -333,7 +357,8 @@ impl StagingValidator {
                 severity: BlockerSeverity::High,
                 title: "Performance degradation detected".to_string(),
                 description: "Load test results exceed SLA targets".to_string(),
-                remediation: "Add caching layer (Redis), optimize queries, increase compute".to_string(),
+                remediation: "Add caching layer (Redis), optimize queries, increase compute"
+                    .to_string(),
                 affected_component: "Infrastructure".to_string(),
             });
         } else {
@@ -353,8 +378,8 @@ impl StagingValidator {
 
         // Simulate regression test suite (would run actual test commands in real scenario)
         let test_results = vec![
-            ("Express API", 48, 0),   // 48 passed, 0 failed
-            ("Rust API", 12, 0),      // 12 passed, 0 failed
+            ("Express API", 48, 0),     // 48 passed, 0 failed
+            ("Rust API", 12, 0),        // 12 passed, 0 failed
             ("Next.js Routing", 15, 0), // 15 passed, 0 failed
         ];
 
@@ -395,7 +420,8 @@ impl StagingValidator {
                     severity: BlockerSeverity::Critical,
                     title: format!("{} regressions detected", failed),
                     description: format!("{} test suite has {} failing tests", suite, failed),
-                    remediation: "Review test failures and fix regressions before production".to_string(),
+                    remediation: "Review test failures and fix regressions before production"
+                        .to_string(),
                     affected_component: suite.to_string(),
                 });
             }
@@ -505,7 +531,9 @@ impl StagingValidator {
         let critical_penalty = (critical_count as f64) * 0.2;
 
         self.report.summary.estimated_production_readiness =
-            (score - blocker_penalty - critical_penalty).max(0.0).min(1.0);
+            (score - blocker_penalty - critical_penalty)
+                .max(0.0)
+                .min(1.0);
     }
 }
 

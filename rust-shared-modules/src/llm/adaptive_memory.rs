@@ -174,10 +174,7 @@ fn extract_record(v: &serde_json::Value, min_conf: f64, local_repo: &str) -> Opt
     let confidence = v
         .get("confidence")
         .and_then(|c| c.as_f64())
-        .or_else(|| {
-            v.pointer("/metadata/confidence")
-                .and_then(|c| c.as_f64())
-        })
+        .or_else(|| v.pointer("/metadata/confidence").and_then(|c| c.as_f64()))
         .unwrap_or(0.0);
     if confidence < min_conf {
         return None;
@@ -185,10 +182,7 @@ fn extract_record(v: &serde_json::Value, min_conf: f64, local_repo: &str) -> Opt
     let source = v
         .get("source")
         .and_then(|s| s.as_str())
-        .or_else(|| {
-            v.pointer("/metadata/source")
-                .and_then(|s| s.as_str())
-        })
+        .or_else(|| v.pointer("/metadata/source").and_then(|s| s.as_str()))
         .unwrap_or("unknown")
         .to_string();
     Some(AmRecord {
@@ -231,10 +225,7 @@ fn load_records() -> Vec<AmRecord> {
             let Some(rec) = extract_record(&v, min_conf, &local_repo) else {
                 continue;
             };
-            let key = (
-                rec.domain.clone(),
-                rec.query.trim().to_lowercase(),
-            );
+            let key = (rec.domain.clone(), rec.query.trim().to_lowercase());
             match best.get(&key) {
                 Some(existing) if existing.confidence >= rec.confidence => {}
                 _ => {
@@ -348,12 +339,11 @@ fn dataset_fingerprint() -> u64 {
     items.sort();
     let mut h: u64 = 0xcbf29ce484222325;
     for (name, mtime, len) in items {
-        for b in name.as_bytes().iter().chain(
-            mtime
-                .to_le_bytes()
-                .iter()
-                .chain(len.to_le_bytes().iter()),
-        ) {
+        for b in name
+            .as_bytes()
+            .iter()
+            .chain(mtime.to_le_bytes().iter().chain(len.to_le_bytes().iter()))
+        {
             h ^= *b as u64;
             h = h.wrapping_mul(0x100000001b3);
         }
@@ -372,7 +362,9 @@ fn vector_db_path() -> PathBuf {
     // RAG (rag_embeddings.sqlite) para no mezclar meta ni vectores.
     let root = canonical_root();
     if let Some(agents_dir) = root.parent().and_then(|p| p.parent()) {
-        return agents_dir.join("data").join("adaptive_memory_vectors.sqlite");
+        return agents_dir
+            .join("data")
+            .join("adaptive_memory_vectors.sqlite");
     }
     PathBuf::from(".agents")
         .join("data")
@@ -549,7 +541,9 @@ fn data_dir() -> PathBuf {
     if let Some(agents_dir) = root.parent().and_then(|p| p.parent()) {
         return agents_dir.join("data").join("adaptive_memory");
     }
-    PathBuf::from(".agents").join("data").join("adaptive_memory")
+    PathBuf::from(".agents")
+        .join("data")
+        .join("adaptive_memory")
 }
 
 fn usage_event(
@@ -633,7 +627,14 @@ pub async fn consult(
                     if let Ok(mut g) = state().write() {
                         g.shadow_hits += 1;
                     }
-                    usage_event("shadow_hit", mode, score, Some(&e.record.domain), caller, query);
+                    usage_event(
+                        "shadow_hit",
+                        mode,
+                        score,
+                        Some(&e.record.domain),
+                        caller,
+                        query,
+                    );
                     None
                 }
                 AmMode::Off => None,
@@ -644,7 +645,14 @@ pub async fn consult(
                 g.misses += 1;
             }
             if best_score > f32::NEG_INFINITY {
-                usage_event("miss", mode, best_score, best.map(|e| e.record.domain.as_str()), caller, query);
+                usage_event(
+                    "miss",
+                    mode,
+                    best_score,
+                    best.map(|e| e.record.domain.as_str()),
+                    caller,
+                    query,
+                );
             }
             None
         }
@@ -660,7 +668,12 @@ pub async fn consult(
 /// tier honesto, nunca se disfraza de verified.
 pub fn maybe_distill(query: &str, output: &str, caller: Option<&str>, model: &str) {
     let enabled = std::env::var("BYEBUT_AM_DISTILL")
-        .map(|v| matches!(v.trim().to_lowercase().as_str(), "on" | "1" | "true" | "yes"))
+        .map(|v| {
+            matches!(
+                v.trim().to_lowercase().as_str(),
+                "on" | "1" | "true" | "yes"
+            )
+        })
         .unwrap_or(false);
     if !enabled {
         return;
@@ -759,7 +772,12 @@ mod tests {
 
     #[test]
     fn extract_accepts_text_answer() {
-        let v = rec("ops:test", "¿Cómo se despliega ByeBut?", "Via pm2 + docker", 0.9);
+        let v = rec(
+            "ops:test",
+            "¿Cómo se despliega ByeBut?",
+            "Via pm2 + docker",
+            0.9,
+        );
         let r = extract_record(&v, 0.7, "byebut-remix").unwrap();
         assert_eq!(r.domain, "ops:test");
         assert_eq!(r.output, "Via pm2 + docker");

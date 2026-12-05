@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use crate::commitment::{paths_overlap, Commitment, CommitmentLedger, CommitState};
+use crate::commitment::{paths_overlap, CommitState, Commitment, CommitmentLedger};
 use crate::config::{path_owns, NervioConfig};
 use crate::coupling::{classify, Coupling};
 use crate::event::{Event, EventKind};
@@ -76,8 +76,7 @@ fn write_intent_rejects_unknown_cell() {
 fn write_intent_admits_owner() {
     let cfg = NervioConfig::default();
     let ledger = CommitmentLedger::default();
-    let ev =
-        Event::new("implementer", EventKind::WriteIntent).with_paths(vec!["src/a.rs".into()]);
+    let ev = Event::new("implementer", EventKind::WriteIntent).with_paths(vec!["src/a.rs".into()]);
     let out = tick(TickInput {
         cfg: &cfg,
         graph: &Graph::default(),
@@ -107,6 +106,62 @@ fn commitment_conflict_rejects() {
     assert!(matches!(out.decisions[0].reflex, Reflex::Reject { .. }));
 }
 
+#[test]
+fn active_write_intent_reserves_paths_until_execution_finishes() {
+    let root = std::env::temp_dir().join(format!("nervio-write-intent-{}", uuid::Uuid::new_v4()));
+    let dir = crate::paths::NervioDir::new(&root);
+    dir.ensure_layout().expect("create Nervio layout");
+    let config = NervioConfig::default();
+    config.save(&dir.config_path()).expect("save config");
+    let mut system = crate::System::open(dir.clone()).expect("open Nervio system");
+
+    let path = vec!["src/shared.rs".to_string()];
+    let first = Event::new("implementer", EventKind::WriteIntent)
+        .with_task("task-a")
+        .with_paths(path.clone());
+    let first_decisions = system.append_event(&first).expect("admit first intent");
+    assert!(matches!(&first_decisions[0].reflex, Reflex::Admit { .. }));
+
+    let competing = Event::new("implementer", EventKind::WriteIntent)
+        .with_task("task-b")
+        .with_paths(path.clone());
+    let competing_decisions = system
+        .append_event(&competing)
+        .expect("record competing intent");
+    assert!(matches!(
+        &competing_decisions[0].reflex,
+        Reflex::Reject { .. }
+    ));
+
+    let finished = Event::new("hook:autonomous", EventKind::Implement)
+        .with_task("task-a")
+        .with_paths(path.clone());
+    let finish_decisions = system
+        .append_event(&finished)
+        .expect("record implementation");
+    assert!(matches!(&finish_decisions[1].reflex, Reflex::Admit { .. }));
+
+    let retry = Event::new("implementer", EventKind::WriteIntent)
+        .with_task("task-b")
+        .with_paths(path.clone());
+    let retry_decisions = system.append_event(&retry).expect("admit retry");
+    assert!(matches!(&retry_decisions[0].reflex, Reflex::Admit { .. }));
+
+    let failed_task_intent = Event::new("implementer", EventKind::WriteIntent)
+        .with_task("task-c")
+        .with_paths(path);
+    system
+        .append_event(&failed_task_intent)
+        .expect("admit failed task intent");
+    let failed_task_done = Event::new("hook:autonomous", EventKind::Custom("agent:execute".into()))
+        .with_task("task-c");
+    system
+        .append_event(&failed_task_done)
+        .expect("release failed task intent");
+
+    std::fs::remove_dir_all(root).expect("remove temporary Nervio state");
+}
+
 // ── Kill switch tests ────────────────────────────────────────────────────────
 
 #[test]
@@ -132,8 +187,7 @@ fn kill_switch_halted_blocks_admit() {
     let mut ks = KillSwitch::default_armed();
     ks.trip("sentry", "critical: test");
 
-    let ev = Event::new("implementer", EventKind::WriteIntent)
-        .with_paths(vec!["src/a.rs".into()]);
+    let ev = Event::new("implementer", EventKind::WriteIntent).with_paths(vec!["src/a.rs".into()]);
     let out = tick(TickInput {
         cfg: &cfg,
         graph: &Graph::default(),

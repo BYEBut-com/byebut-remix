@@ -42,7 +42,11 @@ fn hash_payload(payload: &[u8]) -> [u8; HASH_LEN] {
 }
 
 /// Hash de una entrada: `H(DOMAIN || ENTRY_TAG || seq_le || prev_hash || payload_hash)`.
-fn hash_entry(seq: u64, prev_hash: &[u8; HASH_LEN], payload_hash: &[u8; HASH_LEN]) -> [u8; HASH_LEN] {
+fn hash_entry(
+    seq: u64,
+    prev_hash: &[u8; HASH_LEN],
+    payload_hash: &[u8; HASH_LEN],
+) -> [u8; HASH_LEN] {
     let mut hasher = blake3::Hasher::new();
     hasher.update(DOMAIN.as_bytes());
     hasher.update(&[ENTRY_TAG]);
@@ -69,7 +73,9 @@ pub struct HashChain {
 impl HashChain {
     /// Cadena vacía (genesis implícito).
     pub fn new() -> Self {
-        Self { entries: Vec::new() }
+        Self {
+            entries: Vec::new(),
+        }
     }
 
     /// Agrega un payload y devuelve la entrada creada.
@@ -79,7 +85,11 @@ impl HashChain {
         let prev_hash = self.head();
         let payload_hash = hash_payload(&payload);
         let hash = hash_entry(seq, &prev_hash, &payload_hash);
-        let entry = ChainEntry { seq, prev_hash, hash };
+        let entry = ChainEntry {
+            seq,
+            prev_hash,
+            hash,
+        };
         self.entries.push(entry.clone());
         entry
     }
@@ -91,7 +101,10 @@ impl HashChain {
 
     /// Hash de la cabeza: último `hash`, o el genésis si está vacía.
     pub fn head(&self) -> [u8; HASH_LEN] {
-        self.entries.last().map(|e| e.hash).unwrap_or_else(genesis_hash)
+        self.entries
+            .last()
+            .map(|e| e.hash)
+            .unwrap_or_else(genesis_hash)
     }
 }
 

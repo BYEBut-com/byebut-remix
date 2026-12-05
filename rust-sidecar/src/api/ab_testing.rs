@@ -149,8 +149,16 @@ pub async fn list_tests(state: web::Data<ABTestingState>) -> impl Responder {
         Ok(g) => g,
         Err(_) => return HttpResponse::InternalServerError().finish(),
     };
-    let active: Vec<ABTest> = engine.get_active_tests_status().into_iter().cloned().collect();
-    let completed: Vec<ABTest> = engine.get_completed_tests_history().into_iter().cloned().collect();
+    let active: Vec<ABTest> = engine
+        .get_active_tests_status()
+        .into_iter()
+        .cloned()
+        .collect();
+    let completed: Vec<ABTest> = engine
+        .get_completed_tests_history()
+        .into_iter()
+        .cloned()
+        .collect();
     HttpResponse::Ok().json(serde_json::json!({
         "active": active,
         "completed": completed,

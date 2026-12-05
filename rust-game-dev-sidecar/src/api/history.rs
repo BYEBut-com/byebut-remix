@@ -100,12 +100,7 @@ impl HistoryStore {
     }
 
     pub fn get(&self, id: &str) -> Option<HistoryEntry> {
-        self.inner
-            .lock()
-            .ok()?
-            .iter()
-            .find(|e| e.id == id)
-            .cloned()
+        self.inner.lock().ok()?.iter().find(|e| e.id == id).cloned()
     }
 
     /// Lista filtrada por `entry_type` (None = todos), más nueva primero.
@@ -142,7 +137,11 @@ fn append_jsonl(path: &PathBuf, entry: &HistoryEntry) {
         }
     };
     use std::io::Write;
-    match std::fs::OpenOptions::new().create(true).append(true).open(path) {
+    match std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
         Ok(mut f) => {
             if let Err(e) = writeln!(f, "{}", line) {
                 warn!("[History] Write error {:?}: {}", path, e);
@@ -238,7 +237,17 @@ pub fn configure_history_routes(cfg: &mut web::ServiceConfig) {
 mod tests {
     use super::*;
 
-    fn entry(type_: &str, summary: &str) -> (String, serde_json::Value, u64, bool, Option<String>, Option<String>) {
+    fn entry(
+        type_: &str,
+        summary: &str,
+    ) -> (
+        String,
+        serde_json::Value,
+        u64,
+        bool,
+        Option<String>,
+        Option<String>,
+    ) {
         (
             type_.to_string(),
             serde_json::json!({"summary": summary}),

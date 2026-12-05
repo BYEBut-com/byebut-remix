@@ -437,10 +437,26 @@ void main() {
 
     pub fn generate_shader_config(&self, domain: &str) -> ShaderConfig {
         let effects = match domain {
-            "fitness" => vec![self.effects.get("aurora").cloned().expect("asset registered in knowledge base")],
-            "ecommerce" => vec![self.effects.get("starfield").cloned().expect("asset registered in knowledge base")],
-            "dashboard" | "saas" => vec![self.effects.get("aurora").cloned().expect("asset registered in knowledge base")],
-            _ => vec![self.effects.get("starfield").cloned().expect("asset registered in knowledge base")],
+            "fitness" => vec![self
+                .effects
+                .get("aurora")
+                .cloned()
+                .expect("asset registered in knowledge base")],
+            "ecommerce" => vec![self
+                .effects
+                .get("starfield")
+                .cloned()
+                .expect("asset registered in knowledge base")],
+            "dashboard" | "saas" => vec![self
+                .effects
+                .get("aurora")
+                .cloned()
+                .expect("asset registered in knowledge base")],
+            _ => vec![self
+                .effects
+                .get("starfield")
+                .cloned()
+                .expect("asset registered in knowledge base")],
         };
 
         ShaderConfig {
@@ -543,8 +559,14 @@ float sdCircle(vec2 p, float r) {
     pub fn generate_sdf_config(&self, domain: &str) -> SDFConfig {
         SDFConfig {
             shapes: vec![
-                self.shapes.get("rounded-rect").cloned().expect("asset registered in knowledge base"),
-                self.shapes.get("circle").cloned().expect("asset registered in knowledge base"),
+                self.shapes
+                    .get("rounded-rect")
+                    .cloned()
+                    .expect("asset registered in knowledge base"),
+                self.shapes
+                    .get("circle")
+                    .cloned()
+                    .expect("asset registered in knowledge base"),
             ],
             font_rendering: FontRenderingMode::MSDF,
             composition_mode: CompositionMode::SmoothUnion,
@@ -659,7 +681,11 @@ void main() {
 
     pub fn generate_texture_config(&self, domain: &str) -> TextureConfig {
         TextureConfig {
-            textures: vec![self.textures.get("marble").cloned().expect("asset registered in knowledge base")],
+            textures: vec![self
+                .textures
+                .get("marble")
+                .cloned()
+                .expect("asset registered in knowledge base")],
             noise_type: NoiseType::Simplex,
             domain_warping: true,
         }

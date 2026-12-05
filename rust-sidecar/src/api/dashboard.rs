@@ -652,8 +652,22 @@ impl DashboardHandler {
                 next_billing_date,
             },
             provenance: MetricsProvenance::new(
-                &["energy", "carbon_certificate", "billing.plan", "billing.seats_used", "team.departments", "esg.compliance_status"],
-                &["burnout", "productivity", "team.engagement", "team.nps", "esg.esg_score", "billing.next_billing_date"],
+                &[
+                    "energy",
+                    "carbon_certificate",
+                    "billing.plan",
+                    "billing.seats_used",
+                    "team.departments",
+                    "esg.compliance_status",
+                ],
+                &[
+                    "burnout",
+                    "productivity",
+                    "team.engagement",
+                    "team.nps",
+                    "esg.esg_score",
+                    "billing.next_billing_date",
+                ],
             ),
         })
     }
@@ -742,7 +756,13 @@ impl DashboardHandler {
             },
             provenance: MetricsProvenance::new(
                 &["device_management", "energy_savings"],
-                &["student_wellbeing", "class_analytics", "parent_engagement", "esg", "teacher_dashboard"],
+                &[
+                    "student_wellbeing",
+                    "class_analytics",
+                    "parent_engagement",
+                    "esg",
+                    "teacher_dashboard",
+                ],
             ),
         })
     }
@@ -807,7 +827,13 @@ impl DashboardHandler {
             },
             provenance: MetricsProvenance::new(
                 &["energy"],
-                &["public_health", "esg", "public_dashboard", "program_analytics", "compliance"],
+                &[
+                    "public_health",
+                    "esg",
+                    "public_dashboard",
+                    "program_analytics",
+                    "compliance",
+                ],
             ),
         })
     }
@@ -895,7 +921,12 @@ impl DashboardHandler {
             },
             provenance: MetricsProvenance::new(
                 &["device_management", "energy_savings"],
-                &["patient_wellbeing", "staff_burnout", "esg", "patient_analytics"],
+                &[
+                    "patient_wellbeing",
+                    "staff_burnout",
+                    "esg",
+                    "patient_analytics",
+                ],
             ),
         })
     }
@@ -963,7 +994,13 @@ impl DashboardHandler {
             },
             provenance: MetricsProvenance::new(
                 &["energy"],
-                &["eco_dimming", "regulatory", "machine_analytics", "player_experience", "energy_forecast"],
+                &[
+                    "eco_dimming",
+                    "regulatory",
+                    "machine_analytics",
+                    "player_experience",
+                    "energy_forecast",
+                ],
             ),
         })
     }
@@ -1051,7 +1088,12 @@ impl DashboardHandler {
             },
             provenance: MetricsProvenance::new(
                 &["device_management", "energy_savings"],
-                &["staff_productivity", "esg", "staff_analytics", "performance_metrics"],
+                &[
+                    "staff_productivity",
+                    "esg",
+                    "staff_analytics",
+                    "performance_metrics",
+                ],
             ),
         })
     }
@@ -1116,7 +1158,13 @@ impl DashboardHandler {
             },
             provenance: MetricsProvenance::new(
                 &["energy_savings"],
-                &["staff_productivity", "burnout_reduction", "esg", "hybrid_work", "space_utilization"],
+                &[
+                    "staff_productivity",
+                    "burnout_reduction",
+                    "esg",
+                    "hybrid_work",
+                    "space_utilization",
+                ],
             ),
         })
     }

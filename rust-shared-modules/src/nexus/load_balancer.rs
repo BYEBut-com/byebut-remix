@@ -142,7 +142,9 @@ mod tests {
             last_heartbeat_epoch_ms: 1000,
         });
 
-        let decision = balancer.route_task(&mesh, "task_analyze_text", "nlp").expect("routed");
+        let decision = balancer
+            .route_task(&mesh, "task_analyze_text", "nlp")
+            .expect("routed");
         assert_eq!(decision.assigned_agent_id, "node_free");
     }
 }

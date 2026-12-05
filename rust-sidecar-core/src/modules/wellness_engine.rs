@@ -508,8 +508,26 @@ mod tests {
     #[test]
     fn test_wellness_engine_creation() {
         let engine = WellnessEngine::new();
-        assert_eq!(engine.curfew_rules.read().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").len(), 0);
-        assert_eq!(engine.habits.read().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").len(), 0);
+        assert_eq!(
+            engine
+                .curfew_rules
+                .read()
+                .expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+                )
+                .len(),
+            0
+        );
+        assert_eq!(
+            engine
+                .habits
+                .read()
+                .expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+                )
+                .len(),
+            0
+        );
     }
 
     #[test]
@@ -532,7 +550,16 @@ mod tests {
 
         let result = engine.add_curfew_rule(rule);
         assert!(result.is_ok());
-        assert_eq!(engine.curfew_rules.read().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").len(), 1);
+        assert_eq!(
+            engine
+                .curfew_rules
+                .read()
+                .expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+                )
+                .len(),
+            1
+        );
     }
 
     #[test]
@@ -550,7 +577,16 @@ mod tests {
 
         let result = engine.add_habit(habit);
         assert!(result.is_ok());
-        assert_eq!(engine.habits.read().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").len(), 1);
+        assert_eq!(
+            engine
+                .habits
+                .read()
+                .expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+                )
+                .len(),
+            1
+        );
     }
 
     #[test]
@@ -578,9 +614,20 @@ mod tests {
             streak_increment: true,
         };
 
-        let xp = engine.complete_habit(completion).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let xp = engine
+            .complete_habit(completion)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(xp, 30);
-        assert_eq!(engine.habit_completions.read().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").len(), 1);
+        assert_eq!(
+            engine
+                .habit_completions
+                .read()
+                .expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+                )
+                .len(),
+            1
+        );
     }
 
     #[test]
@@ -608,9 +655,13 @@ mod tests {
             streak_increment: true,
         };
 
-        engine.complete_habit(completion).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        engine
+            .complete_habit(completion)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
-        let score = engine.get_wellness_score("user1").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let score = engine
+            .get_wellness_score("user1")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(score > 0.0);
         assert!(score <= 100.0);
     }

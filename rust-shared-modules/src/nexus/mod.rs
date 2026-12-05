@@ -3,25 +3,31 @@
 //! Provides P2P mesh discovery, dynamic load balancing, automated deadlock resolution,
 //! CRDT shared state, and self-healing for the 42 ByeBut subagents.
 
-pub mod agent_mesh;
-pub mod load_balancer;
-pub mod deadlock_resolver;
-pub mod crdt_state;
-pub mod auto_healing;
-pub mod heartbeat_client;
-pub mod task_executor;
-pub mod feedback_loop;
 pub mod agent_coordinator;
+pub mod agent_mesh;
+pub mod auto_healing;
+pub mod crdt_state;
+pub mod deadlock_resolver;
+pub mod feedback_loop;
+pub mod heartbeat_client;
+pub mod load_balancer;
+pub mod task_executor;
 
+pub use agent_coordinator::{
+    AgentConflict, AgentCoordinator, ConflictType, CoordinatorStats, QueuedTask,
+    ResolutionStrategy, TaskPriority,
+};
 pub use agent_mesh::{AgentMesh, AgentStatus, SubagentNode};
-pub use load_balancer::{MeshLoadBalancer, MeshLoadSummary, TaskRoutingDecision};
-pub use deadlock_resolver::{DeadlockResolution, DeadlockResolver};
-pub use crdt_state::{LWWRegister, PNCounter};
 pub use auto_healing::{HealingEvent, MeshAutoHealing};
-pub use heartbeat_client::{HeartbeatClient, HeartbeatUpdate, HeartbeatResponse};
-pub use task_executor::{TaskExecutor, AssignedTask, TaskResult, TaskStatus, TaskHandler};
-pub use feedback_loop::{FeedbackLoop, ExecutionFeedback, DecisionRecord, AgentPerformanceMetrics, FeedbackLoopStats, LearningLoopConfig};
-pub use agent_coordinator::{AgentCoordinator, QueuedTask, TaskPriority, AgentConflict, ConflictType, ResolutionStrategy, CoordinatorStats};
+pub use crdt_state::{LWWRegister, PNCounter};
+pub use deadlock_resolver::{DeadlockResolution, DeadlockResolver};
+pub use feedback_loop::{
+    AgentPerformanceMetrics, DecisionRecord, ExecutionFeedback, FeedbackLoop, FeedbackLoopStats,
+    LearningLoopConfig,
+};
+pub use heartbeat_client::{HeartbeatClient, HeartbeatResponse, HeartbeatUpdate};
+pub use load_balancer::{MeshLoadBalancer, MeshLoadSummary, TaskRoutingDecision};
+pub use task_executor::{AssignedTask, TaskExecutor, TaskHandler, TaskResult, TaskStatus};
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -60,14 +66,46 @@ impl NexusEngine {
 
         // Pre-register canonical ByeBut subagents
         let canonical_agents = vec![
-            ("CurfewAgent", "Digital curfew enforcement", vec!["curfew", "screentime"]),
-            ("Co2Agent", "CO2 tracking & Merkle verification", vec!["co2_audit", "merkle_cert"]),
-            ("SecurityAgent", "Zero-Knowledge killswitch sentry", vec!["zk_proof", "security_sentry"]),
-            ("RelayAgent", "P2P relay & mesh bridging", vec!["relay", "mesh_sync"]),
-            ("PredictionAgent", "Unified domain prediction engine", vec!["prediction", "ml_tuning"]),
-            ("DianaAgent", "Debt intelligence & remediation", vec!["debt_scan", "remediation"]),
-            ("SparkAgent", "Performance & auto-recovery", vec!["perf_profile", "oom_prevention"]),
-            ("OmniTestAgent", "Intelligent test generation", vec!["test_gen", "impact_testing"]),
+            (
+                "CurfewAgent",
+                "Digital curfew enforcement",
+                vec!["curfew", "screentime"],
+            ),
+            (
+                "Co2Agent",
+                "CO2 tracking & Merkle verification",
+                vec!["co2_audit", "merkle_cert"],
+            ),
+            (
+                "SecurityAgent",
+                "Zero-Knowledge killswitch sentry",
+                vec!["zk_proof", "security_sentry"],
+            ),
+            (
+                "RelayAgent",
+                "P2P relay & mesh bridging",
+                vec!["relay", "mesh_sync"],
+            ),
+            (
+                "PredictionAgent",
+                "Unified domain prediction engine",
+                vec!["prediction", "ml_tuning"],
+            ),
+            (
+                "DianaAgent",
+                "Debt intelligence & remediation",
+                vec!["debt_scan", "remediation"],
+            ),
+            (
+                "SparkAgent",
+                "Performance & auto-recovery",
+                vec!["perf_profile", "oom_prevention"],
+            ),
+            (
+                "OmniTestAgent",
+                "Intelligent test generation",
+                vec!["test_gen", "impact_testing"],
+            ),
         ];
 
         for (id, name, caps) in canonical_agents {
@@ -129,13 +167,20 @@ impl NexusEngine {
     }
 
     /// Route a task autonomously across the mesh
-    pub fn route_task(&self, task_id: &str, required_capability: &str) -> Option<TaskRoutingDecision> {
-        self.balancer.route_task(&self.mesh, task_id, required_capability)
+    pub fn route_task(
+        &self,
+        task_id: &str,
+        required_capability: &str,
+    ) -> Option<TaskRoutingDecision> {
+        self.balancer
+            .route_task(&self.mesh, task_id, required_capability)
     }
 
     /// Audit the entire mesh: auto-heal dead nodes, detect deadlocks, and generate report
     pub fn audit_mesh(&mut self, current_time_ms: u64) -> NexusMeshReport {
-        let recent_healing_events = self.auto_healing.audit_and_heal(&mut self.mesh, current_time_ms);
+        let recent_healing_events = self
+            .auto_healing
+            .audit_and_heal(&mut self.mesh, current_time_ms);
         let mut deadlocks_resolved = Vec::new();
 
         if let Some(res) = self.deadlock_resolver.detect_and_resolve() {

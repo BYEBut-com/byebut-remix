@@ -77,7 +77,9 @@ mod tests {
         for _ in 0..3 {
             last = Some(h.before_dispatch(input.clone(), &mut sink));
         }
-        match last.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production") {
+        match last
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")
+        {
             GateDecision::Block { deviation } => {
                 assert_eq!(deviation.loop_n, 3);
                 assert_eq!(deviation.correction, Correction::StopAskHuman);

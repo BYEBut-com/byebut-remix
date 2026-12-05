@@ -184,9 +184,7 @@ async fn simulate_operation(
     circuit_breaker_trips: &Arc<AtomicU64>,
 ) -> OperationResult {
     // Simulate operation with fault injection
-    let seed = _worker_id
-        .wrapping_mul(1103515245)
-        .wrapping_add(12345);
+    let seed = _worker_id.wrapping_mul(1103515245).wrapping_add(12345);
     let fault_chance = (seed / 65536) % 100;
 
     // Check for circuit breaker trip

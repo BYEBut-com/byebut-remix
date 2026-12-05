@@ -62,8 +62,11 @@ impl AssetConverter {
             .map_err(|e| ConversionError::ImageProcessingFailed(e.to_string()))?;
 
         let mut buffer = Vec::new();
-        img.write_to(&mut std::io::Cursor::new(&mut buffer), image::ImageFormat::Png)
-            .map_err(|e| ConversionError::ImageProcessingFailed(e.to_string()))?;
+        img.write_to(
+            &mut std::io::Cursor::new(&mut buffer),
+            image::ImageFormat::Png,
+        )
+        .map_err(|e| ConversionError::ImageProcessingFailed(e.to_string()))?;
 
         Ok(buffer)
     }

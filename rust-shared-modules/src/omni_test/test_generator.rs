@@ -3,8 +3,8 @@
 //! Analyzes functions in Rust, TypeScript, and Python code to synthesize
 //! unit tests covering boundary conditions, normal paths, and error scenarios.
 
-use serde::{Deserialize, Serialize};
 use regex::Regex;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GeneratedTestCase {
@@ -38,7 +38,8 @@ impl TestGenerator {
     /// Generate unit tests for source code
     pub fn generate_tests(&self, file_path: &str, content: &str) -> GenerationReport {
         let is_rust = file_path.ends_with(".rs");
-        let is_ts = file_path.ends_with(".ts") || file_path.ends_with(".tsx") || file_path.ends_with(".js");
+        let is_ts =
+            file_path.ends_with(".ts") || file_path.ends_with(".tsx") || file_path.ends_with(".js");
         let is_py = file_path.ends_with(".py");
 
         let mut tests = Vec::new();
@@ -59,7 +60,8 @@ impl TestGenerator {
                 });
             }
         } else if is_ts {
-            let fn_regex = Regex::new(r"(?:export\s+)?(?:async\s+)?function\s+([a-zA-Z0-9_]+)\s*\(").unwrap();
+            let fn_regex =
+                Regex::new(r"(?:export\s+)?(?:async\s+)?function\s+([a-zA-Z0-9_]+)\s*\(").unwrap();
             for cap in fn_regex.captures_iter(content) {
                 let fn_name = cap[1].to_string();
                 tests.push(GeneratedTestCase {
@@ -119,7 +121,9 @@ mod tests {
         let report = gen.generate_tests("src/billing.rs", code);
         assert_eq!(report.detected_functions, 2);
         assert_eq!(report.generated_tests[0].function_name, "calculate_balance");
-        assert!(report.generated_tests[0].test_code.contains("test_calculate_balance_happy_path"));
+        assert!(report.generated_tests[0]
+            .test_code
+            .contains("test_calculate_balance_happy_path"));
     }
 
     #[test]
@@ -132,6 +136,8 @@ mod tests {
         let gen = TestGenerator::new();
         let report = gen.generate_tests("lib/payment.ts", code);
         assert_eq!(report.detected_functions, 1);
-        assert!(report.generated_tests[0].test_code.contains("describe('processPayment'"));
+        assert!(report.generated_tests[0]
+            .test_code
+            .contains("describe('processPayment'"));
     }
 }

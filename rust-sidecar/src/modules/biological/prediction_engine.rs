@@ -472,7 +472,8 @@ mod tests {
         let data = create_test_data(60, 0.001);
         let result = PredictionEngine::predict_efficiency_7days(&data);
         assert!(result.is_ok());
-        let pred = result.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let pred = result
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(pred.forecast.len(), 7);
         assert_eq!(pred.timestamps.len(), 7);
     }

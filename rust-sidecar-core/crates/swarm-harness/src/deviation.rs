@@ -1,7 +1,6 @@
 //! Deviation + correction. Generation ≠ evaluation also applies at runtime:
 //! a blocked action is not retried as-is.
 
-
 use crate::adapters::SwarmAgent;
 use crate::sensor::{now_ms, SensorHit};
 use serde::{Deserialize, Serialize};

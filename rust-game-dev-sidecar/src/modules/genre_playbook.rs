@@ -113,7 +113,12 @@ mod tests {
 
     #[test]
     fn casino_genre_gets_magenta_chroma_and_trim() {
-        for g in ["casino slots", "roulette table", "crash game", "gambling ui"] {
+        for g in [
+            "casino slots",
+            "roulette table",
+            "crash game",
+            "gambling ui",
+        ] {
             let ops = recommended_ops(g);
             assert_eq!(ops.len(), 2, "{g}");
             match &ops[0] {

@@ -257,10 +257,7 @@ impl Polynomial {
     /// NO es puntual: opera sobre pares (4i,4i+1) con zeta=zetas[64+i] y
     /// (4i+2,4i+3) con zeta=-zetas[64+i], implementando la reducción módulo
     /// X² - ζ_{2i+1} en cada par.
-    fn ntt_basemul(
-        a: &[i32; RING_DIMENSION],
-        b: &[i32; RING_DIMENSION],
-    ) -> [i32; RING_DIMENSION] {
+    fn ntt_basemul(a: &[i32; RING_DIMENSION], b: &[i32; RING_DIMENSION]) -> [i32; RING_DIMENSION] {
         let zetas = Self::kyber_zetas();
         let mut out = [0i32; RING_DIMENSION];
         for i in 0..(RING_DIMENSION / 4) {
@@ -270,11 +267,9 @@ impl Polynomial {
                 let base = 4 * i + off;
                 let (a0, a1) = (a[base], a[base + 1]);
                 let (b0, b1) = (b[base], b[base + 1]);
-                out[base] = Self::mod_q(
-                    Self::mulmod(a0, b0) + Self::mulmod(Self::mulmod(a1, b1), zeta),
-                );
-                out[base + 1] =
-                    Self::mod_q(Self::mulmod(a0, b1) + Self::mulmod(a1, b0));
+                out[base] =
+                    Self::mod_q(Self::mulmod(a0, b0) + Self::mulmod(Self::mulmod(a1, b1), zeta));
+                out[base + 1] = Self::mod_q(Self::mulmod(a0, b1) + Self::mulmod(a1, b0));
             }
         }
         out

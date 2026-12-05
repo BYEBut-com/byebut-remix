@@ -1,5 +1,5 @@
 //! Plugins del Meta-Orchestrator (Tasks 5.2-5.5)
-//! 
+//!
 //! Implementación de los 5 superpoderes de orquestación:
 //! - Task 5.2: UserFlowPlugin
 //! - Task 5.3: AiPlugin
@@ -148,30 +148,38 @@ impl OrchestratorPlugin for UserFlowPlugin {
         match action {
             "transition_state" => {
                 let user_id: Uuid = serde_json::from_value(
-                    payload.get("user_id")
-                        .ok_or_else(|| MetaOrchestratorError::InvalidRequest("user_id required".to_string()))?
-                        .clone()
-                ).map_err(|e| MetaOrchestratorError::InvalidRequest(e.to_string()))?;
+                    payload
+                        .get("user_id")
+                        .ok_or_else(|| {
+                            MetaOrchestratorError::InvalidRequest("user_id required".to_string())
+                        })?
+                        .clone(),
+                )
+                .map_err(|e| MetaOrchestratorError::InvalidRequest(e.to_string()))?;
 
                 let new_state_str: String = serde_json::from_value(
-                    payload.get("new_state")
-                        .ok_or_else(|| MetaOrchestratorError::InvalidRequest("new_state required".to_string()))?
-                        .clone()
-                ).map_err(|e| MetaOrchestratorError::InvalidRequest(e.to_string()))?;
+                    payload
+                        .get("new_state")
+                        .ok_or_else(|| {
+                            MetaOrchestratorError::InvalidRequest("new_state required".to_string())
+                        })?
+                        .clone(),
+                )
+                .map_err(|e| MetaOrchestratorError::InvalidRequest(e.to_string()))?;
 
-                let mut states = self.user_states.write()
-                    .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
+                let mut states = self.user_states.write().map_err(|e| {
+                    MetaOrchestratorError::PluginExecutionFailed {
                         plugin: self.plugin_name().to_string(),
                         reason: format!("Lock error: {}", e),
-                    })?;
+                    }
+                })?;
 
-                let state = states.entry(user_id)
-                    .or_insert_with(|| UserFlowState {
-                        user_id,
-                        current_state: FlowState::LandingVisitor,
-                        state_transitions: vec![],
-                        last_updated: Utc::now(),
-                    });
+                let state = states.entry(user_id).or_insert_with(|| UserFlowState {
+                    user_id,
+                    current_state: FlowState::LandingVisitor,
+                    state_transitions: vec![],
+                    last_updated: Utc::now(),
+                });
 
                 // Parse new state (simplified)
                 let new_state = match new_state_str.as_str() {
@@ -180,9 +188,12 @@ impl OrchestratorPlugin for UserFlowPlugin {
                     "registered" => FlowState::Registered,
                     "onboarding_started" => FlowState::OnboardingStarted,
                     "dashboard_active" => FlowState::DashboardActive,
-                    _ => return Err(MetaOrchestratorError::InvalidRequest(
-                        format!("Unknown state: {}", new_state_str)
-                    )),
+                    _ => {
+                        return Err(MetaOrchestratorError::InvalidRequest(format!(
+                            "Unknown state: {}",
+                            new_state_str
+                        )))
+                    }
                 };
 
                 if !state.current_state.is_valid_transition_to(&new_state) {
@@ -196,7 +207,8 @@ impl OrchestratorPlugin for UserFlowPlugin {
                     from: state.current_state,
                     to: new_state,
                     timestamp: Utc::now(),
-                    reason: payload.get("reason")
+                    reason: payload
+                        .get("reason")
                         .and_then(|v| v.as_str())
                         .unwrap_or("manual")
                         .to_string(),
@@ -216,41 +228,51 @@ impl OrchestratorPlugin for UserFlowPlugin {
             }
             "get_user_state" => {
                 let user_id: Uuid = serde_json::from_value(
-                    payload.get("user_id")
-                        .ok_or_else(|| MetaOrchestratorError::InvalidRequest("user_id required".to_string()))?
-                        .clone()
-                ).map_err(|e| MetaOrchestratorError::InvalidRequest(e.to_string()))?;
+                    payload
+                        .get("user_id")
+                        .ok_or_else(|| {
+                            MetaOrchestratorError::InvalidRequest("user_id required".to_string())
+                        })?
+                        .clone(),
+                )
+                .map_err(|e| MetaOrchestratorError::InvalidRequest(e.to_string()))?;
 
-                let states = self.user_states.read()
-                    .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
+                let states = self.user_states.read().map_err(|e| {
+                    MetaOrchestratorError::PluginExecutionFailed {
                         plugin: self.plugin_name().to_string(),
                         reason: format!("Lock error: {}", e),
-                    })?;
+                    }
+                })?;
 
                 if let Some(state) = states.get(&user_id) {
-                    Ok(serde_json::to_value(state)
-                        .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
+                    Ok(serde_json::to_value(state).map_err(|e| {
+                        MetaOrchestratorError::PluginExecutionFailed {
                             plugin: self.plugin_name().to_string(),
                             reason: format!("Serialization error: {}", e),
-                        })?)
+                        }
+                    })?)
                 } else {
-                    Err(MetaOrchestratorError::InvalidRequest(
-                        format!("User {} not found", user_id)
-                    ))
+                    Err(MetaOrchestratorError::InvalidRequest(format!(
+                        "User {} not found",
+                        user_id
+                    )))
                 }
             }
-            _ => Err(MetaOrchestratorError::InvalidRequest(
-                format!("Unknown action: {}", action)
-            )),
+            _ => Err(MetaOrchestratorError::InvalidRequest(format!(
+                "Unknown action: {}",
+                action
+            ))),
         }
     }
 
     async fn get_state(&self) -> MetaOrchestratorResult<serde_json::Value> {
-        let states = self.user_states.read()
-            .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
-                plugin: self.plugin_name().to_string(),
-                reason: format!("Lock error: {}", e),
-            })?;
+        let states =
+            self.user_states
+                .read()
+                .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
+                    plugin: self.plugin_name().to_string(),
+                    reason: format!("Lock error: {}", e),
+                })?;
 
         Ok(serde_json::json!({
             "plugin": self.plugin_name(),
@@ -317,10 +339,14 @@ impl OrchestratorPlugin for AiPlugin {
         match action {
             "analyze" => {
                 let analysis_type: String = serde_json::from_value(
-                    payload.get("type")
-                        .ok_or_else(|| MetaOrchestratorError::InvalidRequest("type required".to_string()))?
-                        .clone()
-                ).map_err(|e| MetaOrchestratorError::InvalidRequest(e.to_string()))?;
+                    payload
+                        .get("type")
+                        .ok_or_else(|| {
+                            MetaOrchestratorError::InvalidRequest("type required".to_string())
+                        })?
+                        .clone(),
+                )
+                .map_err(|e| MetaOrchestratorError::InvalidRequest(e.to_string()))?;
 
                 // Simplified analysis result
                 Ok(serde_json::json!({
@@ -331,16 +357,20 @@ impl OrchestratorPlugin for AiPlugin {
                 }))
             }
             "learn" => {
-                let feedback: serde_json::Value = payload.get("feedback")
-                    .ok_or_else(|| MetaOrchestratorError::InvalidRequest("feedback required".to_string()))?
+                let feedback: serde_json::Value = payload
+                    .get("feedback")
+                    .ok_or_else(|| {
+                        MetaOrchestratorError::InvalidRequest("feedback required".to_string())
+                    })?
                     .clone();
 
                 // Cache learning
-                let mut cache = self.analysis_cache.write()
-                    .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
+                let mut cache = self.analysis_cache.write().map_err(|e| {
+                    MetaOrchestratorError::PluginExecutionFailed {
                         plugin: self.plugin_name().to_string(),
                         reason: format!("Lock error: {}", e),
-                    })?;
+                    }
+                })?;
 
                 cache.insert("last_feedback".to_string(), feedback);
 
@@ -349,18 +379,20 @@ impl OrchestratorPlugin for AiPlugin {
                     "cache_size": cache.len(),
                 }))
             }
-            _ => Err(MetaOrchestratorError::InvalidRequest(
-                format!("Unknown action: {}", action)
-            )),
+            _ => Err(MetaOrchestratorError::InvalidRequest(format!(
+                "Unknown action: {}",
+                action
+            ))),
         }
     }
 
     async fn get_state(&self) -> MetaOrchestratorResult<serde_json::Value> {
-        let cache = self.analysis_cache.read()
-            .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
+        let cache = self.analysis_cache.read().map_err(|e| {
+            MetaOrchestratorError::PluginExecutionFailed {
                 plugin: self.plugin_name().to_string(),
                 reason: format!("Lock error: {}", e),
-            })?;
+            }
+        })?;
 
         Ok(serde_json::json!({
             "plugin": self.plugin_name(),
@@ -590,18 +622,20 @@ impl OrchestratorPlugin for BiologicalRecoveryPlugin {
                     "status": "monitoring",
                 }))
             }
-            _ => Err(MetaOrchestratorError::InvalidRequest(
-                format!("Unknown action: {}", action)
-            )),
+            _ => Err(MetaOrchestratorError::InvalidRequest(format!(
+                "Unknown action: {}",
+                action
+            ))),
         }
     }
 
     async fn get_state(&self) -> MetaOrchestratorResult<serde_json::Value> {
-        let sessions = self.recovery_sessions.read()
-            .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
+        let sessions = self.recovery_sessions.read().map_err(|e| {
+            MetaOrchestratorError::PluginExecutionFailed {
                 plugin: self.plugin_name().to_string(),
                 reason: format!("Lock error: {}", e),
-            })?;
+            }
+        })?;
 
         let metrics_source = self
             .metrics_source
@@ -704,11 +738,12 @@ impl OrchestratorPlugin for BlockchainPlugin {
                     status: TransactionStatus::Pending,
                 };
 
-                let mut txs = self.transactions.write()
-                    .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
+                let mut txs = self.transactions.write().map_err(|e| {
+                    MetaOrchestratorError::PluginExecutionFailed {
                         plugin: self.plugin_name().to_string(),
                         reason: format!("Lock error: {}", e),
-                    })?;
+                    }
+                })?;
 
                 txs.push(tx.clone());
 
@@ -718,16 +753,26 @@ impl OrchestratorPlugin for BlockchainPlugin {
                 }))
             }
             "get_chain_status" => {
-                let txs = self.transactions.read()
-                    .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
+                let txs = self.transactions.read().map_err(|e| {
+                    MetaOrchestratorError::PluginExecutionFailed {
                         plugin: self.plugin_name().to_string(),
                         reason: format!("Lock error: {}", e),
-                    })?;
+                    }
+                })?;
 
                 // Contadores reales por estado — antes devolvía solo el total.
-                let pending = txs.iter().filter(|t| matches!(t.status, TransactionStatus::Pending)).count();
-                let confirmed = txs.iter().filter(|t| matches!(t.status, TransactionStatus::Confirmed)).count();
-                let failed = txs.iter().filter(|t| matches!(t.status, TransactionStatus::Failed)).count();
+                let pending = txs
+                    .iter()
+                    .filter(|t| matches!(t.status, TransactionStatus::Pending))
+                    .count();
+                let confirmed = txs
+                    .iter()
+                    .filter(|t| matches!(t.status, TransactionStatus::Confirmed))
+                    .count();
+                let failed = txs
+                    .iter()
+                    .filter(|t| matches!(t.status, TransactionStatus::Failed))
+                    .count();
 
                 Ok(serde_json::json!({
                     "total_transactions": txs.len(),
@@ -742,18 +787,21 @@ impl OrchestratorPlugin for BlockchainPlugin {
                     "status": "operational",
                 }))
             }
-            _ => Err(MetaOrchestratorError::InvalidRequest(
-                format!("Unknown action: {}", action)
-            )),
+            _ => Err(MetaOrchestratorError::InvalidRequest(format!(
+                "Unknown action: {}",
+                action
+            ))),
         }
     }
 
     async fn get_state(&self) -> MetaOrchestratorResult<serde_json::Value> {
-        let txs = self.transactions.read()
-            .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
-                plugin: self.plugin_name().to_string(),
-                reason: format!("Lock error: {}", e),
-            })?;
+        let txs =
+            self.transactions
+                .read()
+                .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
+                    plugin: self.plugin_name().to_string(),
+                    reason: format!("Lock error: {}", e),
+                })?;
 
         Ok(serde_json::json!({
             "plugin": self.plugin_name(),
@@ -840,10 +888,14 @@ impl OrchestratorPlugin for DRPPlugin {
         match action {
             "create_recovery_plan" => {
                 let plan_name: String = serde_json::from_value(
-                    payload.get("name")
-                        .ok_or_else(|| MetaOrchestratorError::InvalidRequest("name required".to_string()))?
-                        .clone()
-                ).map_err(|e| MetaOrchestratorError::InvalidRequest(e.to_string()))?;
+                    payload
+                        .get("name")
+                        .ok_or_else(|| {
+                            MetaOrchestratorError::InvalidRequest("name required".to_string())
+                        })?
+                        .clone(),
+                )
+                .map_err(|e| MetaOrchestratorError::InvalidRequest(e.to_string()))?;
 
                 let plan_id = uuid::Uuid::new_v4().to_string();
                 let plan = RecoveryPlan {
@@ -854,11 +906,12 @@ impl OrchestratorPlugin for DRPPlugin {
                     status: DRPStatus::Drafted,
                 };
 
-                let mut plans = self.recovery_plans.write()
-                    .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
+                let mut plans = self.recovery_plans.write().map_err(|e| {
+                    MetaOrchestratorError::PluginExecutionFailed {
                         plugin: self.plugin_name().to_string(),
                         reason: format!("Lock error: {}", e),
-                    })?;
+                    }
+                })?;
 
                 plans.insert(plan_id.clone(), plan);
 
@@ -868,29 +921,32 @@ impl OrchestratorPlugin for DRPPlugin {
                 }))
             }
             "execute_recovery" => {
-                let plans = self.recovery_plans.read()
-                    .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
+                let plans = self.recovery_plans.read().map_err(|e| {
+                    MetaOrchestratorError::PluginExecutionFailed {
                         plugin: self.plugin_name().to_string(),
                         reason: format!("Lock error: {}", e),
-                    })?;
+                    }
+                })?;
 
                 Ok(serde_json::json!({
                     "plans_available": plans.len(),
                     "status": "ready",
                 }))
             }
-            _ => Err(MetaOrchestratorError::InvalidRequest(
-                format!("Unknown action: {}", action)
-            )),
+            _ => Err(MetaOrchestratorError::InvalidRequest(format!(
+                "Unknown action: {}",
+                action
+            ))),
         }
     }
 
     async fn get_state(&self) -> MetaOrchestratorResult<serde_json::Value> {
-        let plans = self.recovery_plans.read()
-            .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
+        let plans = self.recovery_plans.read().map_err(|e| {
+            MetaOrchestratorError::PluginExecutionFailed {
                 plugin: self.plugin_name().to_string(),
                 reason: format!("Lock error: {}", e),
-            })?;
+            }
+        })?;
 
         Ok(serde_json::json!({
             "plugin": self.plugin_name(),

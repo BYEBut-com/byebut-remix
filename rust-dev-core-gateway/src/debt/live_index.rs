@@ -1,8 +1,8 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Dev-Core Gateway - Debt Watcher Live Index
 
-use std::sync::RwLock;
 use serde::{Deserialize, Serialize};
+use std::sync::RwLock;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct DebtIndexSummary {
@@ -23,11 +23,17 @@ impl LiveDebtIndex {
     }
 
     pub fn get_summary(&self) -> DebtIndexSummary {
-        self.summary.read().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").clone()
+        self.summary
+            .read()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")
+            .clone()
     }
 
     pub fn update(&self, summary: DebtIndexSummary) {
-        let mut w = self.summary.write().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let mut w = self
+            .summary
+            .write()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         *w = summary;
     }
 }

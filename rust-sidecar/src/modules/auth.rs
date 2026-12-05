@@ -214,11 +214,15 @@ impl AuthEngine {
             .filter(|u| !u.is_empty());
         // Prioridad: service role > genérica > anon. La key identifica el
         // proyecto GoTrue; los endpoints de usuario usan el JWT del usuario.
-        let supabase_key = ["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_KEY", "SUPABASE_ANON_KEY"]
-            .iter()
-            .find_map(|k| std::env::var(k).ok())
-            .map(|k| k.trim().to_string())
-            .filter(|k| !k.is_empty());
+        let supabase_key = [
+            "SUPABASE_SERVICE_ROLE_KEY",
+            "SUPABASE_KEY",
+            "SUPABASE_ANON_KEY",
+        ]
+        .iter()
+        .find_map(|k| std::env::var(k).ok())
+        .map(|k| k.trim().to_string())
+        .filter(|k| !k.is_empty());
         Self {
             http,
             supabase_url,
@@ -260,9 +264,10 @@ impl AuthEngine {
         if let Some(b) = body {
             req = req.json(&b);
         }
-        let resp = req.send().await.map_err(|e| {
-            AuthError::Internal(format!("GoTrue request failed: {}", e))
-        })?;
+        let resp = req
+            .send()
+            .await
+            .map_err(|e| AuthError::Internal(format!("GoTrue request failed: {}", e)))?;
         let status = resp.status().as_u16();
         let text = resp.text().await.unwrap_or_default();
         let value: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
@@ -282,7 +287,10 @@ impl AuthEngine {
             .and_then(|v| v.as_str())
             .unwrap_or("")
             .to_lowercase();
-        if code == "user_already_exists" || msg.contains("already registered") || msg.contains("already been registered") {
+        if code == "user_already_exists"
+            || msg.contains("already registered")
+            || msg.contains("already been registered")
+        {
             return AuthError::EmailAlreadyExists;
         }
         if code == "email_not_confirmed" || msg.contains("email not confirmed") {
@@ -439,7 +447,10 @@ impl AuthEngine {
 
         // Step-up MFA: si vino código y hay factor verificado, challenge+verify.
         if request.mfa_code.is_some() && response.user.mfa_enabled {
-            if let Some(fid) = self.first_verified_totp_factor(&session.access_token).await? {
+            if let Some(fid) = self
+                .first_verified_totp_factor(&session.access_token)
+                .await?
+            {
                 let upgraded = self
                     .verify_mfa_challenge(&session.access_token, &fid, request.mfa_code.unwrap())
                     .await?;
@@ -781,15 +792,11 @@ impl AuthEngine {
     pub async fn validate_token(&self, token: &str) -> Result<TokenClaims, AuthError> {
         // GoTrue valida la firma — si /user responde 200 el token es válido.
         self.get_user(token).await?;
-        let payload = token
-            .split('.')
-            .nth(1)
-            .ok_or(AuthError::InvalidToken)?;
+        let payload = token.split('.').nth(1).ok_or(AuthError::InvalidToken)?;
         let bytes = URL_SAFE_NO_PAD
             .decode(payload)
             .map_err(|_| AuthError::InvalidToken)?;
-        let claims: Value =
-            serde_json::from_slice(&bytes).map_err(|_| AuthError::InvalidToken)?;
+        let claims: Value = serde_json::from_slice(&bytes).map_err(|_| AuthError::InvalidToken)?;
         let exp = claims
             .get("exp")
             .and_then(|v| v.as_i64())
@@ -804,10 +811,7 @@ impl AuthEngine {
                 .unwrap_or_default()
                 .to_string(),
             exp,
-            iat: claims
-                .get("iat")
-                .and_then(|v| v.as_i64())
-                .unwrap_or(0) as usize,
+            iat: claims.get("iat").and_then(|v| v.as_i64()).unwrap_or(0) as usize,
         })
     }
 }
@@ -859,6 +863,9 @@ mod tests {
         // así que solo verificamos que el path existe compilando — el test
         // real de integración requiere credenciales.
         let engine = AuthEngine::new("test_secret".to_string());
-        assert!(engine.gotrue_base().is_ok() || matches!(engine.gotrue_base(), Err(AuthError::NotConfigured)));
+        assert!(
+            engine.gotrue_base().is_ok()
+                || matches!(engine.gotrue_base(), Err(AuthError::NotConfigured))
+        );
     }
 }

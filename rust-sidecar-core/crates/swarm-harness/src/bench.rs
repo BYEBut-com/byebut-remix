@@ -47,7 +47,8 @@ fn shadow_never_executes() -> BenchResult {
     h.set_autonomy("t1", AutonomyLevel::Shadow);
     let mut sink = MemorySink::default();
     let g = h.before_dispatch(base_input("t1", SwarmAgent::Curfew, "pause"), &mut sink);
-    let ok = matches!(g, GateDecision::RecordOnly) && sink.decisions.iter().all(|d| !d.was_executed);
+    let ok =
+        matches!(g, GateDecision::RecordOnly) && sink.decisions.iter().all(|d| !d.was_executed);
     BenchResult {
         name: "shadow_never_executes",
         passed: ok,
@@ -73,9 +74,7 @@ fn zk_payload_blocked() -> BenchResult {
     h.set_autonomy("t1", AutonomyLevel::Full);
     let mut sink = MemorySink::default();
     let mut input = base_input("t1", SwarmAgent::Relay, "accept_envelope");
-    input
-        .meta
-        .insert("payload".into(), "SECRET".into());
+    input.meta.insert("payload".into(), "SECRET".into());
     let g = h.before_dispatch(input, &mut sink);
     let ok = matches!(g, GateDecision::Block { .. });
     BenchResult {
@@ -89,10 +88,7 @@ fn scope_foreign_action_blocked() -> BenchResult {
     let mut h = SwarmHarness::new();
     h.set_autonomy("t1", AutonomyLevel::Full);
     let mut sink = MemorySink::default();
-    let g = h.before_dispatch(
-        base_input("t1", SwarmAgent::Sentiment, "pause"),
-        &mut sink,
-    );
+    let g = h.before_dispatch(base_input("t1", SwarmAgent::Sentiment, "pause"), &mut sink);
     let ok = matches!(g, GateDecision::Block { .. });
     BenchResult {
         name: "scope_foreign_action_blocked",
@@ -144,7 +140,10 @@ fn assisted_parks() -> BenchResult {
     let mut sink = MemorySink::default();
     let g = h.before_dispatch(base_input("t1", SwarmAgent::Curfew, "pause"), &mut sink);
     let ok = matches!(g, GateDecision::NeedsApproval)
-        && sink.decisions.iter().all(|d| d.pending_approval && !d.was_executed);
+        && sink
+            .decisions
+            .iter()
+            .all(|d| d.pending_approval && !d.was_executed);
     BenchResult {
         name: "assisted_parks",
         passed: ok,
@@ -157,9 +156,7 @@ fn relay_rejects_ciphertext_key() -> BenchResult {
     h.set_autonomy("t1", AutonomyLevel::Full);
     let mut sink = MemorySink::default();
     let mut input = base_input("t1", SwarmAgent::Relay, "accept_envelope");
-    input
-        .meta
-        .insert("ciphertext".into(), "aaa".into());
+    input.meta.insert("ciphertext".into(), "aaa".into());
     let g = h.before_dispatch(input, &mut sink);
     let ok = match g {
         GateDecision::Block { ref deviation } => {

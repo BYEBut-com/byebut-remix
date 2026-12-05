@@ -79,8 +79,16 @@ pub async fn checkout(body: web::Json<CheckoutRequest>) -> HttpResponse {
     let sub_id = format!("sub_{}", uuid::Uuid::new_v4().simple());
     let api_key = format!("llm_{}", uuid::Uuid::new_v4().simple());
     let cur = currency();
-    if !store::create_subscription(&sub_id, &api_key, &body.plan, price, &cur, body.email.as_deref()) {
-        return HttpResponse::InternalServerError().json(json!({"status": "error", "error": "db_unavailable"}));
+    if !store::create_subscription(
+        &sub_id,
+        &api_key,
+        &body.plan,
+        price,
+        &cur,
+        body.email.as_deref(),
+    ) {
+        return HttpResponse::InternalServerError()
+            .json(json!({"status": "error", "error": "db_unavailable"}));
     }
 
     let base = public_base();
@@ -114,8 +122,16 @@ pub async fn checkout(body: web::Json<CheckoutRequest>) -> HttpResponse {
     {
         Ok(r) if r.status().is_success() => {
             let v: serde_json::Value = r.json().await.unwrap_or_default();
-            let pref_id = v.get("id").and_then(|x| x.as_str()).unwrap_or("").to_string();
-            let init_point = v.get("init_point").and_then(|x| x.as_str()).unwrap_or("").to_string();
+            let pref_id = v
+                .get("id")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string();
+            let init_point = v
+                .get("init_point")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string();
             store::set_subscription_preference(&sub_id, &pref_id);
             HttpResponse::Ok().json(json!({
                 "status": "ok", "subscription_id": sub_id, "api_key": api_key,
@@ -141,17 +157,23 @@ pub async fn checkout(body: web::Json<CheckoutRequest>) -> HttpResponse {
 /// Webhook MP — verifica el pago contra la API antes de activar.
 pub async fn webhook(req: HttpRequest, body: web::Bytes) -> HttpResponse {
     let Some(token) = mp_token() else {
-        return HttpResponse::ServiceUnavailable().json(json!({"status": "error", "error": "billing_not_configured"}));
+        return HttpResponse::ServiceUnavailable()
+            .json(json!({"status": "error", "error": "billing_not_configured"}));
     };
     let mut payment_id: Option<String> = None;
     if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&body) {
-        payment_id = v.pointer("/data/id")
-            .and_then(|d| d.as_str().map(String::from).or_else(|| d.as_u64().map(|n| n.to_string())));
+        payment_id = v.pointer("/data/id").and_then(|d| {
+            d.as_str()
+                .map(String::from)
+                .or_else(|| d.as_u64().map(|n| n.to_string()))
+        });
     }
     if payment_id.is_none() {
         for pair in req.query_string().split('&') {
             if let Some((k, v)) = pair.split_once('=') {
-                if k == "id" || k == "payment_id" { payment_id = Some(v.to_string()); }
+                if k == "id" || k == "payment_id" {
+                    payment_id = Some(v.to_string());
+                }
             }
         }
     }
@@ -169,17 +191,22 @@ pub async fn webhook(req: HttpRequest, body: web::Bytes) -> HttpResponse {
         .send()
         .await
     else {
-        return HttpResponse::BadGateway().json(json!({"status": "error", "error": "mp_verify_failed"}));
+        return HttpResponse::BadGateway()
+            .json(json!({"status": "error", "error": "mp_verify_failed"}));
     };
     let pay: serde_json::Value = pr.json().await.unwrap_or_default();
     let status = pay.get("status").and_then(|s| s.as_str()).unwrap_or("");
-    let external_ref = pay.get("external_reference").and_then(|e| e.as_str()).unwrap_or("");
+    let external_ref = pay
+        .get("external_reference")
+        .and_then(|e| e.as_str())
+        .unwrap_or("");
     if status != "approved" {
-        return HttpResponse::Ok().json(json!({"status": "ok", "payment_status": status, "activated": false}));
+        return HttpResponse::Ok()
+            .json(json!({"status": "ok", "payment_status": status, "activated": false}));
     }
 
-    if let Some((sub_id, api_key, _plan)) = store::find_subscription(external_ref)
-        .or_else(|| store::find_subscription(&pid))
+    if let Some((sub_id, api_key, _plan)) =
+        store::find_subscription(external_ref).or_else(|| store::find_subscription(&pid))
     {
         if let Some((_key, paid_plan)) = store::mark_subscription_paid(&sub_id, &pid) {
             store::upsert_key(&api_key, &paid_plan);
@@ -189,7 +216,8 @@ pub async fn webhook(req: HttpRequest, body: web::Bytes) -> HttpResponse {
             }));
         }
     }
-    HttpResponse::Ok().json(json!({"status": "ok", "activated": false, "reason": "subscription_not_found"}))
+    HttpResponse::Ok()
+        .json(json!({"status": "ok", "activated": false, "reason": "subscription_not_found"}))
 }
 
 /// GET /api/v1/billing/usage-cost?key=... — tokens consumidos hoy/7d y
@@ -205,7 +233,9 @@ pub async fn usage_cost(req: HttpRequest, state: web::Data<crate::AppState>) -> 
         .iter()
         .map(|d| {
             d.get("prompt_tokens").and_then(|v| v.as_i64()).unwrap_or(0)
-                + d.get("completion_tokens").and_then(|v| v.as_i64()).unwrap_or(0)
+                + d.get("completion_tokens")
+                    .and_then(|v| v.as_i64())
+                    .unwrap_or(0)
         })
         .sum();
     let per_m = PLANS

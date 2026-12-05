@@ -5,12 +5,12 @@
 //! Connects to rust-media-sidecar:8083 for Sovereign Render
 //! Integrates Game Learning Engine for continuous improvement
 
-use actix_web::{web, App, HttpServer, HttpResponse, Responder, middleware};
 use actix_cors::Cors;
+use actix_web::{middleware, web, App, HttpResponse, HttpServer, Responder};
+use rust_shared_modules::meta_orchestrator::MetaOrchestrator;
 use std::sync::{Arc, OnceLock};
 use tracing::info;
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
-use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.5: Meta-Orchestrator integration
+use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt}; // Wave 4 Task 6.5: Meta-Orchestrator integration
 
 mod api;
 mod modules;
@@ -20,7 +20,7 @@ mod services;
 mod tests;
 
 use api::configure_routes;
-use modules::game_learning_engine::{GameLearningEngine, GameLearningBridge};
+use modules::game_learning_engine::{GameLearningBridge, GameLearningEngine};
 
 static SIDECAR_API_KEY: OnceLock<Option<String>> = OnceLock::new();
 static START_INSTANT: OnceLock<std::time::Instant> = OnceLock::new();
@@ -30,10 +30,7 @@ static DEFAULT_PORT: u16 = 8090;
 async fn sidecar_api_key_guard(
     req: actix_web::dev::ServiceRequest,
     next: actix_web::middleware::Next<impl actix_web::body::MessageBody>,
-) -> Result<
-    actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>,
-    actix_web::Error,
-> {
+) -> Result<actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>, actix_web::Error> {
     if matches!(req.path(), "/live" | "/ready" | "/health")
         || req.path().starts_with("/api/v1/referrals/r/")
     {
@@ -76,8 +73,7 @@ async fn main() -> std::io::Result<()> {
     let _ = START_INSTANT.set(std::time::Instant::now());
 
     // GAME_DEV_SIDECAR_HOST / GAME_DEV_SIDECAR_PORT (default 127.0.0.1:8090)
-    let host = std::env::var("GAME_DEV_SIDECAR_HOST")
-        .unwrap_or_else(|_| DEFAULT_HOST.to_string());
+    let host = std::env::var("GAME_DEV_SIDECAR_HOST").unwrap_or_else(|_| DEFAULT_HOST.to_string());
     let port = match std::env::var("GAME_DEV_SIDECAR_PORT") {
         Ok(port) => port.parse::<u16>().map_err(std::io::Error::other)?,
         Err(std::env::VarError::NotPresent) => DEFAULT_PORT,
@@ -118,8 +114,8 @@ async fn main() -> std::io::Result<()> {
     };
 
     let meta_orchestrator_clone = meta_orchestrator.clone(); // Wave 4 Task 6.5
-    // Stores compartidos: el factory de HttpServer corre por worker (6) —
-    // instancias creadas adentro quedan fragmentadas por worker.
+                                                             // Stores compartidos: el factory de HttpServer corre por worker (6) —
+                                                             // instancias creadas adentro quedan fragmentadas por worker.
     let asset_store = Arc::new(api::assets::AssetStore::default());
     let llm_cache = Arc::new(modules::llm_cache::LlmCache::new());
     // History + manifest: instanciados FUERA del factory (compartidos por workers).
@@ -159,11 +155,26 @@ async fn main() -> std::io::Result<()> {
             // Intelligence endpoints — LLM-backed (Ollama byebut-mistral).
             // OJO: van ANTES de configure_routes — el scope "/api/v1/game-dev"
             // matchea por prefijo y devolvía 404 para /design y /translate.
-            .route("/api/v1/game-dev/design", web::post().to(api::intelligence::generate_design))
-            .route("/api/v1/game-dev/translate", web::post().to(api::intelligence::translate_code))
-            .route("/api/v1/game-dev/consistency", web::post().to(api::intelligence::check_consistency))
-            .route("/api/v1/game-dev/learning/metrics", web::get().to(get_learning_metrics))
-            .route("/api/v1/game-dev/learning/insights", web::get().to(get_learning_insights))
+            .route(
+                "/api/v1/game-dev/design",
+                web::post().to(api::intelligence::generate_design),
+            )
+            .route(
+                "/api/v1/game-dev/translate",
+                web::post().to(api::intelligence::translate_code),
+            )
+            .route(
+                "/api/v1/game-dev/consistency",
+                web::post().to(api::intelligence::check_consistency),
+            )
+            .route(
+                "/api/v1/game-dev/learning/metrics",
+                web::get().to(get_learning_metrics),
+            )
+            .route(
+                "/api/v1/game-dev/learning/insights",
+                web::get().to(get_learning_insights),
+            )
             .route(
                 "/api/v1/game-dev/learning/suggestions",
                 web::get().to(get_learning_suggestions),
@@ -172,8 +183,14 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/game-dev/services/status",
                 web::get().to(get_services_status),
             )
-            .route("/api/v1/game-dev/learning/sync", web::post().to(sync_learning))
-            .route("/api/v1/game-dev/overview", web::get().to(game_dev_overview))
+            .route(
+                "/api/v1/game-dev/learning/sync",
+                web::post().to(sync_learning),
+            )
+            .route(
+                "/api/v1/game-dev/overview",
+                web::get().to(game_dev_overview),
+            )
             .configure(configure_routes)
             .route("/health", web::get().to(health_check))
             .route("/metrics", web::get().to(prometheus_metrics))
@@ -186,9 +203,11 @@ async fn main() -> std::io::Result<()> {
 /// GET /metrics — formato Prometheus (text 0.0.4) para scrape del mesh.
 async fn prometheus_metrics() -> HttpResponse {
     let start = START_INSTANT.get_or_init(std::time::Instant::now);
-    let body = rust_shared_modules::prometheus::render(&[
-        ("byebut_game_dev_sidecar_uptime_seconds", "Uptime del game-dev sidecar en segundos", start.elapsed().as_secs_f64()),
-    ]);
+    let body = rust_shared_modules::prometheus::render(&[(
+        "byebut_game_dev_sidecar_uptime_seconds",
+        "Uptime del game-dev sidecar en segundos",
+        start.elapsed().as_secs_f64(),
+    )]);
     HttpResponse::Ok()
         .content_type("text/plain; version=0.0.4; charset=utf-8")
         .body(body)
@@ -308,6 +327,6 @@ async fn sync_learning(engine: web::Data<Arc<GameLearningEngine>>) -> impl Respo
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
             "error": e.to_string(),
             "timestamp": chrono::Utc::now().to_rfc3339()
-        }))
+        })),
     }
 }

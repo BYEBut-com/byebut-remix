@@ -22,18 +22,29 @@ async fn main() -> anyhow::Result<()> {
     // Exit code based on readiness
     let readiness = report.summary.estimated_production_readiness;
     if readiness >= 0.9 {
-        eprintln!("\n✅ PRODUCTION READY (readiness: {:.1}%)", readiness * 100.0);
+        eprintln!(
+            "\n✅ PRODUCTION READY (readiness: {:.1}%)",
+            readiness * 100.0
+        );
         Ok(())
     } else if readiness >= 0.7 {
-        eprintln!("\n⚠️  STAGING READY WITH WARNINGS (readiness: {:.1}%)", readiness * 100.0);
+        eprintln!(
+            "\n⚠️  STAGING READY WITH WARNINGS (readiness: {:.1}%)",
+            readiness * 100.0
+        );
         eprintln!("   Blockers: {}", report.blockers.len());
         Ok(())
     } else {
         eprintln!("\n❌ NOT READY (readiness: {:.1}%)", readiness * 100.0);
-        eprintln!("   Critical blockers: {}", 
-            report.blockers.iter()
-                .filter(|b| b.severity == rust_sidecar_core::staging_validator::BlockerSeverity::Critical)
-                .count());
+        eprintln!(
+            "   Critical blockers: {}",
+            report
+                .blockers
+                .iter()
+                .filter(|b| b.severity
+                    == rust_sidecar_core::staging_validator::BlockerSeverity::Critical)
+                .count()
+        );
         Err(anyhow::anyhow!("Staging validation failed"))
     }
 }

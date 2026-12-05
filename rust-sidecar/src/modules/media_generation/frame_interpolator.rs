@@ -63,11 +63,15 @@ impl FrameInterpolator {
 
         // FPS fuente vía ffprobe
         let fps = probe_fps(&input_mp4)?;
-        info!("FrameInterpolator: fuente {}fps, multiplier x{}", fps, self.multiplier);
+        info!(
+            "FrameInterpolator: fuente {}fps, multiplier x{}",
+            fps, self.multiplier
+        );
 
         // 1. Extraer frames
         run_ffmpeg(&[
-            "-y", "-i",
+            "-y",
+            "-i",
             input_mp4.to_str().unwrap_or_default(),
             &format!("{}/%08d.png", in_dir.display()),
         ])?;
@@ -91,11 +95,16 @@ impl FrameInterpolator {
         let out_fps = (fps * self.multiplier as f64).round().max(24.0);
         run_ffmpeg(&[
             "-y",
-            "-framerate", &out_fps.to_string(),
-            "-i", &format!("{}/%08d.png", out_dir.display()),
-            "-c:v", "libx264",
-            "-pix_fmt", "yuv420p",
-            "-crf", "20",
+            "-framerate",
+            &out_fps.to_string(),
+            "-i",
+            &format!("{}/%08d.png", out_dir.display()),
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-crf",
+            "20",
             output_mp4.to_str().unwrap_or_default(),
         ])?;
 
@@ -145,10 +154,14 @@ fn find_rife() -> Option<PathBuf> {
 fn probe_fps(mp4: &Path) -> Result<f64, InterpError> {
     let out = Command::new("ffprobe")
         .args([
-            "-v", "error",
-            "-select_streams", "v:0",
-            "-show_entries", "stream=r_frame_rate",
-            "-of", "csv=p=0",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=r_frame_rate",
+            "-of",
+            "csv=p=0",
         ])
         .arg(mp4)
         .output()

@@ -1795,9 +1795,11 @@ impl OrchestratorPlugin for BiologicalRecoveryPlugin {
                                 reason: format!("Serialization error: {}", e),
                             }
                         })?)
-                        .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
-                            plugin: self.plugin_name().to_string(),
-                            reason: format!("Default policy conversion error: {}", e),
+                        .map_err(|e| {
+                            MetaOrchestratorError::PluginExecutionFailed {
+                                plugin: self.plugin_name().to_string(),
+                                reason: format!("Default policy conversion error: {}", e),
+                            }
                         })?
                     }
                 };
@@ -1827,8 +1829,7 @@ impl OrchestratorPlugin for BiologicalRecoveryPlugin {
                     }
                 };
 
-                let simulation =
-                    RecoveryOrchestrator::simulate_policy(&policy, &metrics);
+                let simulation = RecoveryOrchestrator::simulate_policy(&policy, &metrics);
                 let dry_run = payload
                     .get("dry_run")
                     .and_then(|v| v.as_bool())
@@ -1843,7 +1844,8 @@ impl OrchestratorPlugin for BiologicalRecoveryPlugin {
                             reason: format!("Lock error: {}", e),
                         }
                     })?;
-                    st.executions.insert(execution.execution_id, execution.clone());
+                    st.executions
+                        .insert(execution.execution_id, execution.clone());
                     st.last_metrics = Some(metrics.clone());
                     st.last_simulation = Some(simulation.clone());
                     st.metrics_source = metrics_source.clone();
@@ -1898,12 +1900,13 @@ impl OrchestratorPlugin for BiologicalRecoveryPlugin {
     }
 
     async fn get_state(&self) -> MetaOrchestratorResult<serde_json::Value> {
-        let st = self.state.read().map_err(|e| {
-            MetaOrchestratorError::PluginExecutionFailed {
+        let st = self
+            .state
+            .read()
+            .map_err(|e| MetaOrchestratorError::PluginExecutionFailed {
                 plugin: self.plugin_name().to_string(),
                 reason: format!("Lock error: {}", e),
-            }
-        })?;
+            })?;
         Ok(serde_json::json!({
             "plugin": self.plugin_name(),
             "status": "active",

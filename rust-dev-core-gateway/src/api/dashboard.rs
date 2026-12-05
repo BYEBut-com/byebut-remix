@@ -1,9 +1,9 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Dev-Core Gateway - Dashboard API Handlers
 
+use crate::proxy::ProxyState;
 use actix_web::{web, HttpResponse, Responder};
 use std::sync::Arc;
-use crate::proxy::ProxyState;
 
 pub async fn get_dashboard_summary(data: web::Data<Arc<ProxyState>>) -> impl Responder {
     let routes_summary = data.route_map.get_summary();

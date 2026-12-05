@@ -215,11 +215,7 @@ where
     ///
     /// Errores: `NotHeld` (recurso libre), `StaleFencingToken` (otro
     /// holder lo tomó), `Expired` (vigente pero TTL vencido — re-adquirir).
-    pub fn renew(
-        &self,
-        lease: &FencingLease<K>,
-        ttl: Duration,
-    ) -> Result<Duration, LeaseError> {
+    pub fn renew(&self, lease: &FencingLease<K>, ttl: Duration) -> Result<Duration, LeaseError> {
         self.renew_token(&lease.token, ttl)
     }
 
@@ -312,7 +308,12 @@ where
     /// `true` si el recurso tiene un lease registrado (no implica vigente:
     /// puede estar expirado esperando reclaim).
     pub fn is_held(&self, resource: &K) -> bool {
-        self.inner.state.lock().unwrap().leases.contains_key(resource)
+        self.inner
+            .state
+            .lock()
+            .unwrap()
+            .leases
+            .contains_key(resource)
     }
 
     /// Cantidad de leases registrados (observabilidad/tests).
@@ -472,7 +473,7 @@ mod tests {
         let (m, clock) = mgr();
         let a = m.acquire("res", Duration::from_secs(10)).unwrap();
         clock.advance(Duration::from_secs(11)); // expirado, nadie lo robó
-        // Ni siquiera "expirado pero no robado" habilita writes.
+                                                // Ni siquiera "expirado pero no robado" habilita writes.
         assert_eq!(m.check(&a.token()), Err(LeaseError::Expired));
         assert!(!m.is_current(&a.token()));
         // renew sobre expirado también falla → hay que re-adquirir.

@@ -1,9 +1,10 @@
+use super::platform_connector::{
+    PlatformAuth, PlatformConnector, PlatformContent, PlatformMetrics, PublishResult,
+    RateLimitStatus,
+};
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use serde_json::json;
-use super::platform_connector::{
-    PlatformConnector, PlatformContent, PublishResult, PlatformMetrics, RateLimitStatus, PlatformAuth,
-};
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
@@ -64,7 +65,8 @@ impl LinkedInConnector {
 
     /// Adapta contenido para LinkedIn (article/post/document carousel)
     fn prepare_linkedin_content(content: &PlatformContent) -> serde_json::Value {
-        let is_document = content.metadata.get("content_type").map(|v| v.as_str()) == Some(Some("article"));
+        let is_document =
+            content.metadata.get("content_type").map(|v| v.as_str()) == Some(Some("article"));
 
         if is_document {
             // Document carousel (PDF, image carousel)
@@ -107,7 +109,7 @@ impl LinkedInConnector {
 
     async fn wait_rate_limit(&self) -> Result<(), String> {
         let mut limiter = self.rate_limiter.write().await;
-        
+
         let mut attempts = 0;
         while !limiter.can_post() && attempts < 60 {
             drop(limiter);
@@ -151,7 +153,8 @@ impl PlatformConnector for LinkedInConnector {
 
         let payload = Self::prepare_linkedin_content(&content);
 
-        match self.http_client
+        match self
+            .http_client
             .post("https://api.linkedin.com/v2/ugcPosts")
             .bearer_auth(&self.config.access_token)
             .json(&payload)

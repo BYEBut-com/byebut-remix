@@ -60,8 +60,14 @@ pub struct ImportVerifyingKeyRequest {
 
 pub async fn crypto_status() -> impl Responder {
     let entries = shared_crypto_engine().key_ring_entries();
-    let active = entries.iter().filter(|e| e.state == KeyState::Active).count();
-    let retired = entries.iter().filter(|e| e.state == KeyState::Retired).count();
+    let active = entries
+        .iter()
+        .filter(|e| e.state == KeyState::Active)
+        .count();
+    let retired = entries
+        .iter()
+        .filter(|e| e.state == KeyState::Retired)
+        .count();
     HttpResponse::Ok().json(json!({
         "status": "ready",
         "algorithms": ["Ed25519", "AES-256-GCM", "SHA-256"],

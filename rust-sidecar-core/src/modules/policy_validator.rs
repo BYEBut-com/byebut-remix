@@ -476,21 +476,27 @@ mod tests {
     #[test]
     fn test_validate_legal_mexico() {
         let validator = PolicyValidator::new();
-        let result = validator.validate_legal("org1", "Mexico").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let result = validator
+            .validate_legal("org1", "Mexico")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(result);
     }
 
     #[test]
     fn test_validate_legal_brazil() {
         let validator = PolicyValidator::new();
-        let result = validator.validate_legal("org1", "Brazil").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let result = validator
+            .validate_legal("org1", "Brazil")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(result);
     }
 
     #[test]
     fn test_validate_legal_europe() {
         let validator = PolicyValidator::new();
-        let result = validator.validate_legal("org1", "Europe").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let result = validator
+            .validate_legal("org1", "Europe")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(result);
     }
 
@@ -543,8 +549,12 @@ mod tests {
             user_agent: None,
         };
 
-        validator.create_audit_log(log1).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        validator.create_audit_log(log2).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        validator
+            .create_audit_log(log1)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        validator
+            .create_audit_log(log2)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         let period_start = Utc::now() - chrono::Duration::days(1);
         let period_end = Utc::now();

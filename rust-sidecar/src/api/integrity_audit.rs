@@ -538,9 +538,10 @@ fn find_unmounted_rust_api_modules(
     let Some(main) = files.get("rust-sidecar/src/main.rs") else {
         return Vec::new();
     };
-    let declaration =
-        regex::Regex::new(r"(?m)^\s*pub\s+mod\s+([A-Za-z_][A-Za-z0-9_]*)\s*;").expect("static regex must compile");
-    let route_function = regex::Regex::new(r"pub\s+fn\s+[A-Za-z0-9_]*routes\s*\(").expect("static regex must compile");
+    let declaration = regex::Regex::new(r"(?m)^\s*pub\s+mod\s+([A-Za-z_][A-Za-z0-9_]*)\s*;")
+        .expect("static regex must compile");
+    let route_function = regex::Regex::new(r"pub\s+fn\s+[A-Za-z0-9_]*routes\s*\(")
+        .expect("static regex must compile");
     let mut findings = Vec::new();
 
     for capture in declaration.captures_iter(api_modules) {
@@ -786,7 +787,8 @@ fn package_contexts(
         .map(|(index, _)| index)
         .unwrap_or(lines.len());
     let working_directory_pattern =
-        regex::Regex::new(r#"^\s*working-directory:\s*['"]?([^'"\s]+)"#).expect("static regex must compile");
+        regex::Regex::new(r#"^\s*working-directory:\s*['"]?([^'"\s]+)"#)
+            .expect("static regex must compile");
     let step_directory = lines[step_start..step_end].iter().find_map(|candidate| {
         working_directory_pattern
             .captures(candidate)
@@ -807,7 +809,8 @@ fn package_contexts(
             .map(|value| value.as_str())
         {
             let environment_pattern =
-                regex::Regex::new(&format!(r#"^\s*{environment_key}:\s*['"]?([^'"\s]+)"#)).expect("static regex must compile");
+                regex::Regex::new(&format!(r#"^\s*{environment_key}:\s*['"]?([^'"\s]+)"#))
+                    .expect("static regex must compile");
             if let Some(value) = lines.iter().find_map(|candidate| {
                 environment_pattern
                     .captures(candidate)
@@ -830,7 +833,8 @@ fn package_contexts(
         }
     }
     if workflow.contains("matrix.workspace") || workflow.contains("working-directory: ${{") {
-        let workspace_pattern = regex::Regex::new(r"workspace:\s*\[([^\]]+)\]").expect("static regex must compile");
+        let workspace_pattern =
+            regex::Regex::new(r"workspace:\s*\[([^\]]+)\]").expect("static regex must compile");
         if let Some(captures) = workspace_pattern.captures(workflow) {
             let declared: Vec<String> = captures
                 .get(1)
@@ -1025,10 +1029,12 @@ fn find_missing_cargo_targets(
     packages: &[CargoPackageTargets],
     analysis_incomplete: bool,
 ) -> Vec<AuditFinding> {
-    let command_pattern =
-        regex::Regex::new(r"\bcargo\s+(test|check|build|clippy)\b([^#]*)").expect("static regex must compile");
-    let target_pattern = regex::Regex::new(r"--(test|bin)(?:\s+|=)([A-Za-z0-9_-]+)").expect("static regex must compile");
-    let package_pattern = regex::Regex::new(r"(?:-p|--package)(?:\s+|=)([A-Za-z0-9_-]+)").expect("static regex must compile");
+    let command_pattern = regex::Regex::new(r"\bcargo\s+(test|check|build|clippy)\b([^#]*)")
+        .expect("static regex must compile");
+    let target_pattern = regex::Regex::new(r"--(test|bin)(?:\s+|=)([A-Za-z0-9_-]+)")
+        .expect("static regex must compile");
+    let package_pattern = regex::Regex::new(r"(?:-p|--package)(?:\s+|=)([A-Za-z0-9_-]+)")
+        .expect("static regex must compile");
     let mut findings = Vec::new();
     for (line_index, line) in content.lines().enumerate() {
         for command in command_pattern.captures_iter(line) {
@@ -1140,8 +1146,8 @@ fn find_node_runtime_mismatches(
     let version_pattern =
         regex::Regex::new(r#"node-version:\s*(?:['"]([^'"]+)['"]|(\$\{\{\s*[^}]+\s*\}\}|[^\s]+))"#)
             .expect("static regex must compile");
-    let env_pattern =
-        regex::Regex::new(r#"^\s*NODE_VERSION:\s*(?:['"]([^'"]+)['"]|([^\s]+))"#).expect("static regex must compile");
+    let env_pattern = regex::Regex::new(r#"^\s*NODE_VERSION:\s*(?:['"]([^'"]+)['"]|([^\s]+))"#)
+        .expect("static regex must compile");
     let mut configured_env = None;
     for line in content.lines() {
         if let Some(captures) = env_pattern.captures(line) {

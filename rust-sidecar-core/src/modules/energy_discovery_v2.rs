@@ -240,7 +240,8 @@ mod tests {
         let result = engine.code_to_energy(code).await;
         assert!(result.is_ok());
 
-        let energy = result.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let energy = result
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(energy.total_energy_joules > 0.0);
         assert!(energy.discoveries.len() > 0);
     }

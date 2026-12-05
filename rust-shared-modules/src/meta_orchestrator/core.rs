@@ -1,5 +1,5 @@
 //! Core trait y tipos del Meta-Orchestrator (Task 5.1)
-//! 
+//!
 //! Define la interfaz base que todos los plugins deben implementar.
 
 use chrono::{DateTime, Utc};
@@ -53,16 +53,16 @@ pub type MetaOrchestratorResult<T> = Result<T, MetaOrchestratorError>;
 pub enum OrchestratorPluginType {
     /// 5.2: User Flow Orchestrator — Onboarding y estados de usuario
     UserFlow,
-    
+
     /// 5.3: AI Orchestrator — Motor de inteligencia unificado
     Ai,
-    
+
     /// 5.4: Biological Recovery Orchestrator — Auto-recuperación biológica
     BiologicalRecovery,
-    
+
     /// 5.5: Blockchain L1 Orchestrator — Coordinación de ByeBut Chain
     Blockchain,
-    
+
     /// 5.6: DRP Orchestrator — Disaster Recovery & Predictability
     Drp,
 }
@@ -88,16 +88,16 @@ impl OrchestratorPluginType {
 pub struct MetaOrchestratorRequest {
     /// Tipo de plugin a invocar
     pub plugin_type: OrchestratorPluginType,
-    
+
     /// Acción específica del plugin
     pub action: String,
-    
+
     /// Datos de la solicitud
     pub payload: serde_json::Value,
-    
+
     /// Metadatos adicionales (user_id, tenant_id, etc.)
     pub metadata: Option<HashMap<String, String>>,
-    
+
     /// Timestamp de solicitud
     pub timestamp: DateTime<Utc>,
 }
@@ -123,25 +123,29 @@ impl MetaOrchestratorRequest {
 pub struct MetaOrchestratorResponse {
     /// Tipo de plugin que ejecutó
     pub plugin_type: OrchestratorPluginType,
-    
+
     /// Éxito o fracaso
     pub success: bool,
-    
+
     /// Datos de respuesta
     pub data: serde_json::Value,
-    
+
     /// Mensaje de error (si aplica)
     pub error: Option<String>,
-    
+
     /// Tiempo de ejecución en milisegundos
     pub execution_time_ms: f64,
-    
+
     /// Timestamp de respuesta
     pub timestamp: DateTime<Utc>,
 }
 
 impl MetaOrchestratorResponse {
-    pub fn success(plugin_type: OrchestratorPluginType, data: serde_json::Value, execution_time_ms: f64) -> Self {
+    pub fn success(
+        plugin_type: OrchestratorPluginType,
+        data: serde_json::Value,
+        execution_time_ms: f64,
+    ) -> Self {
         Self {
             plugin_type,
             success: true,
@@ -152,7 +156,11 @@ impl MetaOrchestratorResponse {
         }
     }
 
-    pub fn failure(plugin_type: OrchestratorPluginType, error: impl Into<String>, execution_time_ms: f64) -> Self {
+    pub fn failure(
+        plugin_type: OrchestratorPluginType,
+        error: impl Into<String>,
+        execution_time_ms: f64,
+    ) -> Self {
         let error_str = error.into();
         Self {
             plugin_type,
@@ -170,7 +178,7 @@ impl MetaOrchestratorResponse {
 // ────────────────────────────────────────────────────────────────────────────────
 
 /// Trait base para todos los plugins de orquestador
-/// 
+///
 /// Cada plugin implementa estas 5 operaciones:
 /// 1. Nombre y tipo del plugin
 /// 2. Inicialización
@@ -189,11 +197,11 @@ pub trait OrchestratorPlugin: Send + Sync {
     async fn initialize(&mut self) -> MetaOrchestratorResult<()>;
 
     /// Ejecutar una acción en el plugin
-    /// 
+    ///
     /// # Arguments
     /// * `action` - Acción específica (ej: "transition_state", "analyze_risk")
     /// * `payload` - Datos de entrada
-    /// 
+    ///
     /// # Returns
     /// JSON con resultado de la acción
     async fn execute(
@@ -206,7 +214,7 @@ pub trait OrchestratorPlugin: Send + Sync {
     async fn get_state(&self) -> MetaOrchestratorResult<serde_json::Value>;
 
     /// Verificar salud del plugin
-    /// 
+    ///
     /// # Returns
     /// true si el plugin está operativo, false si hay problemas
     async fn health_check(&self) -> MetaOrchestratorResult<bool>;
@@ -240,7 +248,10 @@ mod tests {
     fn test_orchestrator_plugin_type_as_str() {
         assert_eq!(OrchestratorPluginType::UserFlow.as_str(), "user_flow");
         assert_eq!(OrchestratorPluginType::Ai.as_str(), "ai");
-        assert_eq!(OrchestratorPluginType::BiologicalRecovery.as_str(), "biological_recovery");
+        assert_eq!(
+            OrchestratorPluginType::BiologicalRecovery.as_str(),
+            "biological_recovery"
+        );
         assert_eq!(OrchestratorPluginType::Blockchain.as_str(), "blockchain");
         assert_eq!(OrchestratorPluginType::Drp.as_str(), "drp");
     }
@@ -252,7 +263,7 @@ mod tests {
             "transition_state",
             serde_json::json!({"user_id": "123", "new_state": "onboarding_started"}),
         );
-        
+
         assert_eq!(req.plugin_type, OrchestratorPluginType::UserFlow);
         assert_eq!(req.action, "transition_state");
         assert!(req.metadata.is_none());
@@ -265,7 +276,7 @@ mod tests {
             serde_json::json!({"result": "ok"}),
             1.5,
         );
-        
+
         assert!(resp.success);
         assert_eq!(resp.plugin_type, OrchestratorPluginType::Ai);
         assert!(resp.error.is_none());
@@ -278,7 +289,7 @@ mod tests {
             "Connection timeout",
             2.0,
         );
-        
+
         assert!(!resp.success);
         assert_eq!(resp.error, Some("Connection timeout".to_string()));
     }

@@ -27,14 +27,14 @@ pub struct VideoMetrics {
     pub size_bytes: usize,
     // temporal
     pub sampled_frames: usize,
-    pub avg_frame_diff: f64,      // 0..255 — magnitud media de movimiento
-    pub motion_variance: f64,     // varianza de los diffs — suavidad
+    pub avg_frame_diff: f64,  // 0..255 — magnitud media de movimiento
+    pub motion_variance: f64, // varianza de los diffs — suavidad
     pub max_frame_diff: f64,
-    pub scene_cuts: usize,        // cortes bruscos (diff > umbral)
-    pub frozen_frames: usize,     // frames casi idénticos al anterior
+    pub scene_cuts: usize,    // cortes bruscos (diff > umbral)
+    pub frozen_frames: usize, // frames casi idénticos al anterior
     // imagen
-    pub mean_luma: f64,           // 0..255
-    pub luma_stddev: f64,         // contraste
+    pub mean_luma: f64,   // 0..255
+    pub luma_stddev: f64, // contraste
     // scores derivados
     pub temporal_consistency: f64, // 0..1
     pub motion_smoothness: f64,    // 0..1
@@ -56,7 +56,9 @@ impl VideoEvaluator {
 
     /// Evalúa un archivo de video en disco (tests/CLI).
     pub fn evaluate_path(&self, path: &Path) -> Result<VideoMetrics, String> {
-        let size = std::fs::metadata(path).map(|m| m.len() as usize).unwrap_or(0);
+        let size = std::fs::metadata(path)
+            .map(|m| m.len() as usize)
+            .unwrap_or(0);
         self.evaluate_file(path, size, Instant::now())
     }
 
@@ -69,11 +71,14 @@ impl VideoEvaluator {
         // ── 1. ffprobe metadata ──────────────────────────────────────
         let probe = Command::new("ffprobe")
             .args([
-                "-v", "error",
-                "-select_streams", "v:0",
+                "-v",
+                "error",
+                "-select_streams",
+                "v:0",
                 "-show_entries",
                 "stream=codec_name,width,height,r_frame_rate,nb_frames,duration",
-                "-of", "json",
+                "-of",
+                "json",
             ])
             .arg(input)
             .output()
@@ -114,15 +119,15 @@ impl VideoEvaluator {
         // ── 2. Decodificar a gray 160px para métricas ───────────────
         // rawvideo gray: bytes por frame = 160 * scaled_h
         let mut child = Command::new("ffmpeg")
-            .args([
-                "-v", "error",
-                "-i",
-            ])
+            .args(["-v", "error", "-i"])
             .arg(input)
             .args([
-                "-vf", "scale=160:-2",
-                "-f", "rawvideo",
-                "-pix_fmt", "gray",
+                "-vf",
+                "scale=160:-2",
+                "-f",
+                "rawvideo",
+                "-pix_fmt",
+                "gray",
                 "-",
             ])
             .stdout(Stdio::piped())
@@ -133,7 +138,11 @@ impl VideoEvaluator {
         let mut stdout = child.stdout.take().ok_or("sin stdout")?;
         // dims del stream escalado: probe con scale aplicado
         let small_h = ((height as f64) * (160.0 / width.max(1) as f64)).round() as usize;
-        let small_h = if small_h % 2 == 1 { small_h + 1 } else { small_h };
+        let small_h = if small_h % 2 == 1 {
+            small_h + 1
+        } else {
+            small_h
+        };
         let frame_bytes = 160usize * small_h.max(2);
 
         let mut diffs: Vec<f64> = Vec::new();

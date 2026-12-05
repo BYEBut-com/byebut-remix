@@ -358,8 +358,12 @@ mod tests {
         assert_eq!(response.status(), StatusCode::OK);
         let body: Value = test::read_body_json(response).await;
 
-        let avoided_kg = body["avoided_kg"].as_f64().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let avoided_tons = body["avoided_tons"].as_f64().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let avoided_kg = body["avoided_kg"]
+            .as_f64()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let avoided_tons = body["avoided_tons"]
+            .as_f64()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!((avoided_kg - 0.0028).abs() < 1e-12);
         assert!((avoided_tons - 0.0000028).abs() < 1e-15);
     }

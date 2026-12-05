@@ -1213,10 +1213,9 @@ impl KnowledgeIngester {
         &self,
         prompts: Vec<String>,
     ) -> Result<Vec<ReasoningPattern>> {
-        let (Some(client), Some(api_key)) = (
-            self.groq_client.as_ref(),
-            self.config.groq_api_key.as_ref(),
-        ) else {
+        let (Some(client), Some(api_key)) =
+            (self.groq_client.as_ref(), self.config.groq_api_key.as_ref())
+        else {
             tracing::warn!("Groq client not configured, skipping extraction");
             return Ok(Vec::new());
         };

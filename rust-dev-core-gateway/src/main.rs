@@ -3,17 +3,20 @@
 
 use actix_cors::Cors;
 use actix_web::{web, App, HttpServer};
-use std::sync::Arc;
-use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.5b: Meta-Orchestrator integration
+use rust_shared_modules::meta_orchestrator::MetaOrchestrator;
+use std::sync::Arc; // Wave 4 Task 6.5b: Meta-Orchestrator integration
 
 use rust_dev_core_gateway::{
+    api::{
+        configure_api,
+        health::{health_handler, live_handler, ready_handler},
+    },
     config::GatewayConfig,
+    dispatcher::TaskDispatcher,
+    health_monitor::{HealthMonitor, HealthMonitorConfig},
     init_logging,
     proxy::{proxy_handler, ProxyState},
     sentinel::MemorySentinel,
-    dispatcher::TaskDispatcher,
-    health_monitor::{HealthMonitor, HealthMonitorConfig},
-    api::{configure_api, health::{health_handler, live_handler, ready_handler}},
 };
 
 #[actix_web::main]

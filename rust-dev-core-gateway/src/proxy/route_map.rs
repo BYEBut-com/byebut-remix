@@ -1,10 +1,10 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Dev-Core Gateway - Route Coverage Map & Aggregator
 
+use super::RouteObservation;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::RwLock;
-use serde::{Deserialize, Serialize};
-use super::RouteObservation;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RouteMetricSummary {
@@ -30,7 +30,10 @@ impl RouteMap {
 
     pub fn record(&self, obs: RouteObservation) {
         let key = format!("{} {}", obs.method, obs.path);
-        let mut map = self.observations.write().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let mut map = self
+            .observations
+            .write()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         let list = map.entry(key).or_default();
         if list.len() >= 100 {
             list.remove(0); // keep rolling window of last 100
@@ -39,7 +42,10 @@ impl RouteMap {
     }
 
     pub fn get_summary(&self) -> HashMap<String, RouteMetricSummary> {
-        let map = self.observations.read().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let map = self
+            .observations
+            .read()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         let mut summaries = HashMap::new();
 
         for (route, records) in map.iter() {
@@ -52,11 +58,14 @@ impl RouteMap {
 
             let mut sorted_latencies: Vec<u64> = records.iter().map(|r| r.latency_ms).collect();
             sorted_latencies.sort_unstable();
-            let p95_idx = ((sorted_latencies.len() as f64 * 0.95).ceil() as usize).saturating_sub(1);
+            let p95_idx =
+                ((sorted_latencies.len() as f64 * 0.95).ceil() as usize).saturating_sub(1);
             let p95 = sorted_latencies.get(p95_idx).copied().unwrap_or(0);
 
             let errors = records.iter().filter(|r| r.status_code >= 400).count() as u64;
-            let last = records.last().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            let last = records.last().expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            );
 
             summaries.insert(
                 route.clone(),

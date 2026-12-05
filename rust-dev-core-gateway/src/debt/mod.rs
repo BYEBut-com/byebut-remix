@@ -3,9 +3,9 @@
 
 pub mod live_index;
 
-use std::sync::Arc;
-use rust_shared_modules::diana::{DianaEngine, ScannerConfig};
 use live_index::LiveDebtIndex;
+use rust_shared_modules::diana::{DianaEngine, ScannerConfig};
+use std::sync::Arc;
 
 pub struct DebtWatcher {
     diana: Arc<DianaEngine>,

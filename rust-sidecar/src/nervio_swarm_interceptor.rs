@@ -100,7 +100,9 @@ impl NervioSwarmInterceptor {
     }
 
     fn track(&self, d: &AgentDecision, now_ms: u64) {
-        let Ok(mut recent) = self.recent.lock() else { return };
+        let Ok(mut recent) = self.recent.lock() else {
+            return;
+        };
         // Poda por ventana antes de insertar.
         while let Some(front) = recent.front() {
             if now_ms.saturating_sub(front.ts_ms) > CONFLICT_WINDOW_MS {

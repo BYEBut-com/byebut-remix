@@ -37,7 +37,13 @@ const BINS: usize = LEVELS * LEVELS * LEVELS;
 /// Muestreo: cada N-ésimo píxel para frames grandes (determinista).
 fn pixel_stride(width: u32, height: u32) -> usize {
     let px = (width * height) as usize;
-    if px > 200_000 { 16 } else if px > 50_000 { 8 } else { 4 }
+    if px > 200_000 {
+        16
+    } else if px > 50_000 {
+        8
+    } else {
+        4
+    }
 }
 
 /// Histograma RGB normalizado [0,1] de un frame RGBA, ponderado por alpha.
@@ -88,7 +94,11 @@ fn appearance_score(frames: &[u8], count: u32, width: u32, height: u32) -> f64 {
         }
         prev = Some(hist);
     }
-    if pairs == 0 { 0.0 } else { sum / pairs as f64 }
+    if pairs == 0 {
+        0.0
+    } else {
+        sum / pairs as f64
+    }
 }
 
 /// Fallback: uniformidad de tamaño de frame (comportamiento anterior).
@@ -167,7 +177,10 @@ impl CharacterConsistency {
         }
 
         if consistency_score < 0.7 {
-            issues.push("Low consistency detected - character appearance may vary across frames".to_string());
+            issues.push(
+                "Low consistency detected - character appearance may vary across frames"
+                    .to_string(),
+            );
         }
 
         info!(

@@ -57,7 +57,10 @@ impl Arm {
             Arm::Plinko { risk } => format!("plinko:{risk:?}"),
             Arm::Baccarat { kind } => format!("baccarat:{kind:?}"),
             Arm::Crash { cashout_centimult } => format!("crash:{cashout_centimult}"),
-            Arm::Mines { mines, cashout_after } => format!("mines:{mines}:{cashout_after}"),
+            Arm::Mines {
+                mines,
+                cashout_after,
+            } => format!("mines:{mines}:{cashout_after}"),
             Arm::Slots => "slots".to_string(),
         }
     }
@@ -166,7 +169,10 @@ fn arms_for(game: &str) -> Vec<Arm> {
             .flat_map(|mines| {
                 [1u32, 2, 4]
                     .into_iter()
-                    .map(move |cashout_after| Arm::Mines { mines, cashout_after })
+                    .map(move |cashout_after| Arm::Mines {
+                        mines,
+                        cashout_after,
+                    })
             })
             .collect(),
         _ => Vec::new(),
@@ -208,11 +214,7 @@ fn field_rng(arm_id: &str, seed: u64) -> ChaCha20Rng {
 fn mines_episode(mines_count: u32, cashout_after: u32, seed: u64) -> f64 {
     let arm_id = format!("mines:{mines_count}:{cashout_after}");
     // Orden de tiles desde un rng "chooser" distinto (no consume el del layout).
-    let mut chooser = rng::game_rng(
-        SELF_PLAY_SEED,
-        &format!("mines-tiles|{arm_id}|{seed}"),
-        1,
-    );
+    let mut chooser = rng::game_rng(SELF_PLAY_SEED, &format!("mines-tiles|{arm_id}|{seed}"), 1);
     let mut order: Vec<u32> = (0..25).collect();
     order.shuffle(&mut chooser);
 
@@ -293,9 +295,10 @@ fn play_arm_round(game: &str, arm: &Arm, seed: u64) -> f64 {
             };
             ret as f64 - res.bet as f64
         }
-        Arm::Mines { mines, cashout_after } => {
-            mines_episode(*mines, *cashout_after, seed)
-        }
+        Arm::Mines {
+            mines,
+            cashout_after,
+        } => mines_episode(*mines, *cashout_after, seed),
         Arm::Slots => {
             let cfg = slots::SlotsConfig::default_classic();
             let mut r = sim_rng("learn-slots", seed);
@@ -415,7 +418,10 @@ pub fn learn(pulls: u64, rounds_per_pull: u64) -> LearnReport {
                 },
             );
         }
-        let gp = policy.games.get_mut(*game).expect("policy just initialized");
+        let gp = policy
+            .games
+            .get_mut(*game)
+            .expect("policy just initialized");
         for _ in 0..pulls {
             let total_now: u64 = gp.arms.iter().map(|e| e.stats.pulls).sum();
             let idx = ucb1_pick(&gp.arms, total_now);

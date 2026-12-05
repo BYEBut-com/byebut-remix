@@ -49,10 +49,7 @@ fn is_embed_name(name: &str) -> bool {
 fn kind_for(name: &str) -> ModelKind {
     // BYEBUT_LLM_EMBED_MODELS="a,b" fuerza kind=Embed por nombre.
     if let Ok(list) = std::env::var("BYEBUT_LLM_EMBED_MODELS") {
-        if list
-            .split(',')
-            .any(|m| m.trim().eq_ignore_ascii_case(name))
-        {
+        if list.split(',').any(|m| m.trim().eq_ignore_ascii_case(name)) {
             return ModelKind::Embed;
         }
     }
@@ -87,7 +84,9 @@ struct ManifestInfo {
 
 fn read_blob_text(blobs_dir: &Path, hex: &str) -> Option<String> {
     let p = blobs_dir.join(format!("sha256-{hex}"));
-    std::fs::read_to_string(p).ok().map(|s| s.trim().to_string())
+    std::fs::read_to_string(p)
+        .ok()
+        .map(|s| s.trim().to_string())
 }
 
 /// Parsea un manifest OCI de Ollama: nombre `modelo:tag`, digest del
@@ -267,10 +266,7 @@ pub fn resolve<'a>(models: &'a [ModelEntry], requested: &str) -> Option<&'a Mode
 }
 
 /// Estado de runner por modelo para /api/v1/models.
-pub fn runner_states(
-    models: &[ModelEntry],
-    running: &HashMap<String, u16>,
-) -> serde_json::Value {
+pub fn runner_states(models: &[ModelEntry], running: &HashMap<String, u16>) -> serde_json::Value {
     serde_json::json!({
         "models": models.iter().map(|m| serde_json::json!({
             "name": m.name,

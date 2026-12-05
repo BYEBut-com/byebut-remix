@@ -95,10 +95,7 @@ impl PredictorBackend for EnergyBackend {
                     let gen_mwh_per_kw_year = cf * HOURS_PER_YEAR / 1000.0;
                     let net_annual = gen_mwh_per_kw_year * price - annual_cost_per_kw;
                     if net_annual > 0.0 {
-                        outcomes.insert(
-                            "payback_years".to_string(),
-                            capex / net_annual,
-                        );
+                        outcomes.insert("payback_years".to_string(), capex / net_annual);
                         // Payback descontado — misma fórmula que AbisaliS:
                         // n = -ln(1 - r·capex/net_annual) / ln(1+r).
                         // Solo converge si r·capex < net_annual (ratio>0);
@@ -235,8 +232,14 @@ mod tests {
             .expect("debería predecir");
         let simple = m.outcomes["payback_years"];
         let disc = m.outcomes["payback_years_discounted"];
-        assert!(disc > simple, "discounted={disc} debe ser > simple={simple}");
-        assert!(disc > 0.0 && disc < 100.0, "discounted={disc} fuera de rango");
+        assert!(
+            disc > simple,
+            "discounted={disc} debe ser > simple={simple}"
+        );
+        assert!(
+            disc > 0.0 && disc < 100.0,
+            "discounted={disc} fuera de rango"
+        );
 
         // Precio bajo → net_annual apenas positivo → ratio <= 0 → la dim
         // NO se emite (honesto: no converge).

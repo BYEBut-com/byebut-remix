@@ -316,10 +316,9 @@ async fn resolve_pending(
                     match oracle.resolve_outcomes(&p).await {
                         Ok(actuals) => {
                             for dim in oracle.outcome_dims() {
-                                let (Some(&pred), Some(&act)) = (
-                                    p.predicted_outcomes.get(*dim),
-                                    actuals.get(*dim),
-                                ) else {
+                                let (Some(&pred), Some(&act)) =
+                                    (p.predicted_outcomes.get(*dim), actuals.get(*dim))
+                                else {
                                     continue;
                                 };
                                 outcomes.insert(
@@ -331,11 +330,7 @@ async fn resolve_pending(
                                 );
                             }
                         }
-                        Err(e) => warn!(
-                            "[Oracle:{}] resolve_outcomes failed: {}",
-                            oracle.id(),
-                            e
-                        ),
+                        Err(e) => warn!("[Oracle:{}] resolve_outcomes failed: {}", oracle.id(), e),
                     }
                 }
                 // El oráculo resuelve UN scalar (espacio actual_impact) +

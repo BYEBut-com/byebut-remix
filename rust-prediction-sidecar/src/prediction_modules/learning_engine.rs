@@ -191,7 +191,11 @@ impl PredictionExecutionRecord {
         [
             ("impact", self.predicted_impact, self.actual_impact),
             ("cost", self.predicted_cost, self.actual_cost),
-            ("time_hours", self.predicted_time_hours, self.actual_time_hours),
+            (
+                "time_hours",
+                self.predicted_time_hours,
+                self.actual_time_hours,
+            ),
         ]
         .into_iter()
         .chain(
@@ -244,10 +248,8 @@ impl PredictionExecutionRecord {
     /// reservado (el triple canónico se escribe en sus campos).
     pub fn set_outcome(&mut self, dim: &str, predicted: f64, actual: f64) {
         if is_valid_extra_dim(dim) {
-            self.outcomes.insert(
-                dim.to_string(),
-                OutcomePair { predicted, actual },
-            );
+            self.outcomes
+                .insert(dim.to_string(), OutcomePair { predicted, actual });
         }
     }
 }
@@ -453,15 +455,18 @@ impl PredictionLearningEngine {
         // Índice por dominio (alpha dinámico): O(1) por ingest en vez
         // del scan O(N) que hacía calculate_dynamic_alpha.
         {
-            let mut index = self
-                .domain_index
-                .write()
-                .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            let mut index = self.domain_index.write().expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            );
             let entry = index.entry(record.domain).or_default();
             if is_new_id {
                 entry.total += 1;
             }
-            if let Some(pos) = entry.recent.iter().position(|id| *id == record.prediction_id) {
+            if let Some(pos) = entry
+                .recent
+                .iter()
+                .position(|id| *id == record.prediction_id)
+            {
                 entry.recent.remove(pos);
             }
             entry.recent.push_back(record.prediction_id);
@@ -470,10 +475,9 @@ impl PredictionLearningEngine {
             }
         }
         {
-            let mut recent = self
-                .recent_ids
-                .write()
-                .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            let mut recent = self.recent_ids.write().expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            );
             if let Some(pos) = recent.iter().position(|id| *id == record.prediction_id) {
                 recent.remove(pos);
             }
@@ -489,9 +493,7 @@ impl PredictionLearningEngine {
             .write()
             .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
-        let metrics = metrics_map
-            .entry(domain)
-            .or_default();
+        let metrics = metrics_map.entry(domain).or_default();
         metrics.total_predictions_executed += 1;
 
         let cost_accuracy = if record.predicted_cost > 0.0 {
@@ -542,11 +544,18 @@ impl PredictionLearningEngine {
             let acc_pct = if is_core_dim(dim) {
                 (1.0 - (predicted - actual).abs() / predicted) * 100.0
             } else if predicted == 0.0 {
-                if actual == 0.0 { 100.0 } else { 0.0 }
+                if actual == 0.0 {
+                    100.0
+                } else {
+                    0.0
+                }
             } else {
                 (1.0 - (predicted - actual).abs() / predicted.abs()).clamp(0.0, 1.0) * 100.0
             };
-            let entry = metrics.dimension_accuracies.entry(dim.to_string()).or_insert(0.0);
+            let entry = metrics
+                .dimension_accuracies
+                .entry(dim.to_string())
+                .or_insert(0.0);
             *entry = (*entry * (1.0 - alpha)) + (acc_pct * alpha);
         }
 
@@ -647,10 +656,7 @@ impl PredictionLearningEngine {
     /// verifica que existan suficientes ejecuciones reales registradas antes
     /// de confiar en `calibrate_confidence`. Devuelve `validation_result`
     /// con data_sources/methodology/confidence_interval/error_margin.
-    pub fn validate_calibration(
-        &self,
-        domain: Option<DomainType>,
-    ) -> ValidationResult {
+    pub fn validate_calibration(&self, domain: Option<DomainType>) -> ValidationResult {
         let metrics = match domain {
             Some(d) => self.get_domain_metrics(d),
             None => self.get_metrics(),
@@ -664,8 +670,14 @@ impl PredictionLearningEngine {
             data_points: vec![
                 format!("total_predictions_made: {}", metrics.total_predictions_made),
                 format!("total_predictions_executed: {}", executed),
-                format!("prediction_accuracy_pct: {:.2}", metrics.prediction_accuracy_pct),
-                format!("confidence_calibration: {:.4}", metrics.confidence_calibration),
+                format!(
+                    "prediction_accuracy_pct: {:.2}",
+                    metrics.prediction_accuracy_pct
+                ),
+                format!(
+                    "confidence_calibration: {:.4}",
+                    metrics.confidence_calibration
+                ),
             ],
             is_validated: executed > 0,
         }];
@@ -805,7 +817,9 @@ impl PredictionLearningEngine {
             .execution_history
             .read()
             .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        ids.iter().filter_map(|id| history.get(id).cloned()).collect()
+        ids.iter()
+            .filter_map(|id| history.get(id).cloned())
+            .collect()
     }
 
     /// Solo los records de un dominio — evita clonar el historial
@@ -827,10 +841,9 @@ impl PredictionLearningEngine {
         // en el replay; y `.rev()` sobre HashMap ni siquiera era
         // cronológico — era una muestra arbitraria).
         let recent_ids: Vec<Uuid> = {
-            let index = self
-                .domain_index
-                .read()
-                .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            let index = self.domain_index.read().expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            );
             match index.get(&domain) {
                 Some(entry) if entry.total >= 5 => {
                     entry.recent.iter().rev().take(20).cloned().collect()
@@ -872,8 +885,6 @@ impl PredictionLearningEngine {
         }
 
         let variance = self.calculate_variance(&all_errors);
-
-        
 
         if variance < 0.1 {
             0.2
@@ -920,7 +931,11 @@ impl PredictionLearningEngine {
             if !voted {
                 continue;
             }
-            let denom = if is_core_dim(dim) { predicted } else { predicted.abs() };
+            let denom = if is_core_dim(dim) {
+                predicted
+            } else {
+                predicted.abs()
+            };
             if denom <= f64::EPSILON {
                 continue;
             }
@@ -980,7 +995,10 @@ impl PredictionLearningEngine {
             // métricas de accuracy.
             debug!(
                 "[UnknownUnknown] Detected {} error: domain={:?}, deviation={:.1}%, severity={}",
-                dim, record.domain, deviation * 100.0, error_type
+                dim,
+                record.domain,
+                deviation * 100.0,
+                error_type
             );
         }
     }
@@ -1160,7 +1178,11 @@ mod tests {
         assert!(dims.contains_key("lcoe_usd_mwh"));
         assert!(dims.contains_key("payback_years"));
         // lcoe: |50-55|/50 = 10% error → acc ~90%. payback exacto → 100%.
-        assert!((dims["lcoe_usd_mwh"] - 90.0).abs() < 1.0, "lcoe={}", dims["lcoe_usd_mwh"]);
+        assert!(
+            (dims["lcoe_usd_mwh"] - 90.0).abs() < 1.0,
+            "lcoe={}",
+            dims["lcoe_usd_mwh"]
+        );
         assert!((dims["payback_years"] - 100.0).abs() < 1.0);
         // Triple fields legacy intactos.
         assert!(metrics.cost_estimate_accuracy_pct > 0.0);
@@ -1187,7 +1209,7 @@ mod tests {
             confidence: 0.5,
             outcomes: BTreeMap::from([
                 ("lcoe_usd_mwh".to_string(), -2.5), // negativo permitido
-                ("impact".to_string(), 9.9),       // reservado → filtrado
+                ("impact".to_string(), 9.9),        // reservado → filtrado
             ]),
         };
         let votes = m.voted_predictions();
@@ -1209,7 +1231,9 @@ mod tests {
         engine.record_execution(record);
         let unknowns = engine.get_unknown_unknowns();
         assert!(
-            unknowns.iter().any(|u| u.error_type == "lcoe_usd_mwh_overflow"),
+            unknowns
+                .iter()
+                .any(|u| u.error_type == "lcoe_usd_mwh_overflow"),
             "debería detectar overflow en dim extra: {:?}",
             unknowns.iter().map(|u| &u.error_type).collect::<Vec<_>>()
         );

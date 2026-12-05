@@ -619,10 +619,18 @@ mod tests {
         // First assignment persists; second call hits AlreadyAssigned, so
         // verify determinism through the pure selector instead.
         let first = engine
-            .select_variant(user, "exp_det", &engine.get_experiment("exp_det").unwrap().variants)
+            .select_variant(
+                user,
+                "exp_det",
+                &engine.get_experiment("exp_det").unwrap().variants,
+            )
             .unwrap();
         let second = engine
-            .select_variant(user, "exp_det", &engine.get_experiment("exp_det").unwrap().variants)
+            .select_variant(
+                user,
+                "exp_det",
+                &engine.get_experiment("exp_det").unwrap().variants,
+            )
             .unwrap();
         assert_eq!(first, second);
         assert!(matches!(first.as_str(), "control" | "variant_a"));
@@ -632,7 +640,11 @@ mod tests {
         for _ in 0..200 {
             let u = Uuid::new_v4();
             let v = engine
-                .select_variant(u, "exp_det", &engine.get_experiment("exp_det").unwrap().variants)
+                .select_variant(
+                    u,
+                    "exp_det",
+                    &engine.get_experiment("exp_det").unwrap().variants,
+                )
                 .unwrap();
             seen.insert(v);
         }

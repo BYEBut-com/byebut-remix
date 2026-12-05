@@ -42,6 +42,7 @@ pub mod image_editor; // ✅ FASE 1 — Image Editor with layer composition & bl
 pub mod image_generator;
 pub mod inferenceport_adapter; // InferencePort AI — video IA real (Wan/Kling/Seedance), plan free 3 videos/día
 pub mod local_image_generator;
+pub mod local_sd; // Stable Diffusion local vía Vulkan/iGPU — independencia total de externos
 pub mod media_cache;
 pub mod media_subagent; // ✅ Sub-agente delegable desde SevenStepExecutor
 pub mod multi_reference; // ✅ FASE 1 — Multi-Reference Engine for feature extraction
@@ -52,7 +53,6 @@ pub mod provider_adapter;
 pub mod quality_checker;
 pub mod sovereign_render_engine; // ✅ BSRE — Motor soberano sin LLM
 pub mod style_transfer; // ✅ FASE 2 — Style Transfer Module for artistic style application
-pub mod local_sd; // Stable Diffusion local vía Vulkan/iGPU — independencia total de externos
 pub mod upscaler; // Real-ESRGAN-ncnn-vulkan — super-resolución IA en iGPU/CPU (DLSS trick)
 pub mod video_evaluator; // métricas de calidad: consistencia temporal, scene cuts, brillo
 pub mod video_generator; // GIF Generator for explanatory GIFs

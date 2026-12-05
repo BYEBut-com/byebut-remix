@@ -1,8 +1,8 @@
 //! LAUNCH BIN — Punto de entrada para orquestación P0 autónoma.
 //! Ejecuta: cargo run --bin launch --release
 
-use std::path::PathBuf;
 use rust_sidecar_core::launch_orchestrator::LaunchOrchestrator;
+use std::path::PathBuf;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -25,10 +25,7 @@ async fn main() -> anyhow::Result<()> {
     println!("\n📋 FINAL STATE:\n{}", report);
 
     // Exportar a JSON para auditoría.
-    std::fs::write(
-        "launch_state_final.json",
-        report,
-    )?;
+    std::fs::write("launch_state_final.json", report)?;
 
     eprintln!("\n✅ Orchestration complete. State saved to launch_state_final.json");
 

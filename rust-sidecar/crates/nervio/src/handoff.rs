@@ -1,7 +1,7 @@
-use crate::System;
 use crate::graph::Status;
 use crate::time::now_rfc3339;
 use crate::Result;
+use crate::System;
 
 /// Projection any new cell (or a device waking from sleep) can read in one glance.
 pub fn render(sys: &System) -> String {
@@ -15,11 +15,7 @@ pub fn render(sys: &System) -> String {
         sys.body.revision.as_deref().unwrap_or("-"),
         sys.body.branch.as_deref().unwrap_or("-"),
         sys.body.dirty,
-        sys.body
-            .device
-            .hostname
-            .as_deref()
-            .unwrap_or("-")
+        sys.body.device.hostname.as_deref().unwrap_or("-")
     ));
 
     s.push_str("## Live work\n\n");
@@ -71,7 +67,9 @@ pub fn render(sys: &System) -> String {
 
     s.push_str("## How to continue\n\n");
     s.push_str("1. Read this file. Do not invent prior context.\n");
-    s.push_str("2. `nervio status` then `nervio intent --from <cell> --path <file>` before writing.\n");
+    s.push_str(
+        "2. `nervio status` then `nervio intent --from <cell> --path <file>` before writing.\n",
+    );
     s.push_str("3. Publish an event when you adjust, implement, test, or finish a slice.\n");
     s.push_str("4. Never write a path you do not own. The medulla will reject it.\n");
     s

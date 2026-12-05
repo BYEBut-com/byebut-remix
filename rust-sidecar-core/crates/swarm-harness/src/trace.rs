@@ -1,11 +1,10 @@
 //! Append-only traces. This is the swarm's `.kiro/trace/`.
 
-
 use crate::adapters::{AutonomyLevel, SwarmAgent};
-use serde::{Deserialize, Serialize};
 use crate::deviation::Deviation;
 use crate::gate::GateDecision;
 use crate::sensor::{now_ms, SensorHit};
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DecisionTrace {

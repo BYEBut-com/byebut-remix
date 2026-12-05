@@ -456,7 +456,11 @@ impl PredictiveCICDEngine {
         }
 
         // Sort by probability
-        predictions.sort_by(|a, b| b.probability.partial_cmp(&a.probability).unwrap_or(std::cmp::Ordering::Equal));
+        predictions.sort_by(|a, b| {
+            b.probability
+                .partial_cmp(&a.probability)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
 
         Ok(predictions)
     }

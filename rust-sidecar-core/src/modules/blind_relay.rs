@@ -84,7 +84,6 @@ pub struct BlindRelayState {
 
     /// Active WebSocket connections: device_id -> actix Addr
     connections: HashMap<String, actix::Addr<RelayWebSocket>>,
-
     // NOTE: SwarmOrchestrator integration disabled for rust-sidecar-core MVP
     // swarm_orchestrator: Option<Arc<crate::swarm::SwarmOrchestrator>>,
 }

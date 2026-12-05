@@ -17,12 +17,10 @@ use std::env;
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 use uuid::Uuid;
 
-use rust_autonomous_sidecar::agents::{UXMasterOrchestrator, TaskStatus as UXTaskStatus};
+use rust_autonomous_sidecar::agents::{TaskStatus as UXTaskStatus, UXMasterOrchestrator};
 use rust_autonomous_sidecar::carbon::CarbonEngine;
 use rust_autonomous_sidecar::subagents::{SubagentOrchestrator, Task};
-use rust_shared_modules::common::{
-    GenerationalHandle, GenerationalSlab, SpecMachine,
-};
+use rust_shared_modules::common::{GenerationalHandle, GenerationalSlab, SpecMachine};
 
 // Constants
 const DEFAULT_HOST: &str = "127.0.0.1";
@@ -105,17 +103,61 @@ async fn get_metrics(req: HttpRequest) -> HttpResponse {
         .to_lowercase();
     if accept.contains("openmetrics") || accept.contains("text/plain") {
         let body = rust_shared_modules::prometheus::render(&[
-            ("byebut_sidecar_uptime_seconds", "Uptime del sidecar en segundos", uptime_seconds as f64),
-            ("byebut_sidecar_requests_total", "Requests HTTP totales", total_requests as f64),
-            ("byebut_sidecar_execution_time_ms_total", "Tiempo total de ejecución en ms", total_execution_time_ms as f64),
-            ("byebut_sidecar_cache_hits_total", "Cache hits totales", cache_hits as f64),
-            ("byebut_sidecar_cache_misses_total", "Cache misses totales", cache_misses as f64),
-            ("byebut_sidecar_cache_hit_rate", "Ratio de cache hits", cache_hit_rate),
-            ("byebut_sidecar_worker_threads", "Tokio worker threads", worker_threads as f64),
-            ("byebut_sidecar_blocking_threads", "Tokio blocking threads", blocking_threads as f64),
-            ("byebut_smoke_probes_failed", "Sondas delegates_http fallidas en el último smoke (-1 = nunca corrió)", SMOKE_LAST_FAILED.load(Ordering::Relaxed) as f64),
-            ("byebut_smoke_probes_passed", "Sondas delegates_http OK en el último smoke", SMOKE_LAST_PASSED.load(Ordering::Relaxed) as f64),
-            ("byebut_smoke_last_run_timestamp_seconds", "Unix ts de la última corrida de smoke", SMOKE_LAST_RUN_TS.load(Ordering::Relaxed) as f64),
+            (
+                "byebut_sidecar_uptime_seconds",
+                "Uptime del sidecar en segundos",
+                uptime_seconds as f64,
+            ),
+            (
+                "byebut_sidecar_requests_total",
+                "Requests HTTP totales",
+                total_requests as f64,
+            ),
+            (
+                "byebut_sidecar_execution_time_ms_total",
+                "Tiempo total de ejecución en ms",
+                total_execution_time_ms as f64,
+            ),
+            (
+                "byebut_sidecar_cache_hits_total",
+                "Cache hits totales",
+                cache_hits as f64,
+            ),
+            (
+                "byebut_sidecar_cache_misses_total",
+                "Cache misses totales",
+                cache_misses as f64,
+            ),
+            (
+                "byebut_sidecar_cache_hit_rate",
+                "Ratio de cache hits",
+                cache_hit_rate,
+            ),
+            (
+                "byebut_sidecar_worker_threads",
+                "Tokio worker threads",
+                worker_threads as f64,
+            ),
+            (
+                "byebut_sidecar_blocking_threads",
+                "Tokio blocking threads",
+                blocking_threads as f64,
+            ),
+            (
+                "byebut_smoke_probes_failed",
+                "Sondas delegates_http fallidas en el último smoke (-1 = nunca corrió)",
+                SMOKE_LAST_FAILED.load(Ordering::Relaxed) as f64,
+            ),
+            (
+                "byebut_smoke_probes_passed",
+                "Sondas delegates_http OK en el último smoke",
+                SMOKE_LAST_PASSED.load(Ordering::Relaxed) as f64,
+            ),
+            (
+                "byebut_smoke_last_run_timestamp_seconds",
+                "Unix ts de la última corrida de smoke",
+                SMOKE_LAST_RUN_TS.load(Ordering::Relaxed) as f64,
+            ),
         ]);
         return HttpResponse::Ok()
             .content_type("text/plain; version=0.0.4; charset=utf-8")
@@ -204,7 +246,7 @@ async fn get_ux_status() -> HttpResponse {
 async fn schedule_phase(req: web::Json<PhaseRequest>) -> HttpResponse {
     let orchestrator = ux_orchestrator();
     orchestrator.schedule_phase(req.phase);
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "scheduled": true,
         "phase": req.phase,
@@ -216,7 +258,7 @@ async fn schedule_phase(req: web::Json<PhaseRequest>) -> HttpResponse {
 async fn get_blockers() -> HttpResponse {
     let orchestrator = ux_orchestrator();
     let blockers = orchestrator.detect_blockers();
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "count": blockers.len(),
         "blockers": blockers,
@@ -227,7 +269,7 @@ async fn get_blockers() -> HttpResponse {
 async fn get_runnable_tasks() -> HttpResponse {
     let orchestrator = ux_orchestrator();
     let runnable = orchestrator.get_runnable_tasks();
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "count": runnable.len(),
         "task_ids": runnable,
@@ -238,7 +280,7 @@ async fn get_runnable_tasks() -> HttpResponse {
 async fn get_all_ux_tasks() -> HttpResponse {
     let orchestrator = ux_orchestrator();
     let tasks = orchestrator.get_all_tasks();
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "count": tasks.len(),
         "tasks": tasks,
@@ -249,7 +291,7 @@ async fn get_all_ux_tasks() -> HttpResponse {
 async fn get_execution_dag() -> HttpResponse {
     let orchestrator = ux_orchestrator();
     let dag = orchestrator.get_execution_dag();
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "layers": dag.len(),
         "dag": dag,
@@ -259,7 +301,7 @@ async fn get_execution_dag() -> HttpResponse {
 
 async fn update_task_status(req: web::Json<TaskUpdateRequest>) -> HttpResponse {
     let orchestrator = ux_orchestrator();
-    
+
     let status = match req.status.as_str() {
         "pending" => UXTaskStatus::Pending,
         "in_progress" => UXTaskStatus::InProgress,
@@ -270,9 +312,9 @@ async fn update_task_status(req: web::Json<TaskUpdateRequest>) -> HttpResponse {
             "error": "Invalid status. Must be: pending, in_progress, blocked, completed, or failed",
         })),
     };
-    
+
     orchestrator.update_task_status(&req.task_id, status, req.blocker_reason.clone());
-    
+
     HttpResponse::Ok().json(serde_json::json!({
         "updated": true,
         "task_id": req.task_id,
@@ -301,7 +343,8 @@ async fn list_agents() -> HttpResponse {
 
 /// GET /api/v1/architecture/patterns — todos los patrones del registry.
 async fn architecture_patterns() -> HttpResponse {
-    let registry = rust_autonomous_sidecar::system_architecture::ArchitecturePatternsRegistry::new();
+    let registry =
+        rust_autonomous_sidecar::system_architecture::ArchitecturePatternsRegistry::new();
     let patterns: Vec<_> = registry.all_patterns().into_iter().cloned().collect();
     HttpResponse::Ok().json(serde_json::json!({
         "count": patterns.len(),
@@ -311,7 +354,8 @@ async fn architecture_patterns() -> HttpResponse {
 
 /// GET /api/v1/architecture/patterns/{id} — un patrón por id.
 async fn architecture_pattern(path: web::Path<String>) -> HttpResponse {
-    let registry = rust_autonomous_sidecar::system_architecture::ArchitecturePatternsRegistry::new();
+    let registry =
+        rust_autonomous_sidecar::system_architecture::ArchitecturePatternsRegistry::new();
     match registry.get_pattern(&path.into_inner()) {
         Some(p) => HttpResponse::Ok().json(serde_json::json!({ "pattern": p })),
         None => HttpResponse::NotFound().json(serde_json::json!({
@@ -488,7 +532,7 @@ async fn decide_repair_approval(
 // .agents/data/duo/. GET /duo/pairs lista los pares declarados;
 // GET /duo/trace/{task_id} devuelve la traza completa de un debate.
 
-#[derive(Debug, Deserialize, Default)]
+#[derive(Debug, Deserialize, Serialize, Default)]
 struct DuoRequest {
     #[serde(default)]
     task_id: Option<String>,
@@ -521,7 +565,13 @@ struct DuoRequest {
 }
 
 async fn execute_duo_endpoint(req: HttpRequest, payload: web::Json<DuoRequest>) -> HttpResponse {
-    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope(&req, "subagents:execute").await {
+    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope_with_payload(
+        &req,
+        "subagents:execute",
+        Some(&*payload),
+    )
+    .await
+    {
         return resp;
     }
     let req = payload.into_inner();
@@ -584,8 +634,7 @@ async fn duo_trace(path: web::Path<String>) -> HttpResponse {
             "error": "invalid task_id"
         }));
     }
-    let trace_path =
-        rust_autonomous_sidecar::subagents::duo::trace_path_for(&task_id);
+    let trace_path = rust_autonomous_sidecar::subagents::duo::trace_path_for(&task_id);
     match std::fs::read_to_string(&trace_path) {
         Ok(content) => match serde_json::from_str::<serde_json::Value>(&content) {
             Ok(v) => HttpResponse::Ok().json(v),
@@ -702,11 +751,16 @@ async fn evolution_debate(path: web::Path<String>) -> HttpResponse {
         "goal".to_string(),
         serde_json::json!(format!(
             "Debate de propuesta de evolución '{}' ({}): {} — {}",
-            proposal.title, proposal.kind, proposal.rationale,
+            proposal.title,
+            proposal.kind,
+            proposal.rationale,
             serde_json::to_string(&proposal.target).unwrap_or_default()
         )),
     );
-    parameters.insert("evolution_proposal".to_string(), serde_json::json!(&proposal));
+    parameters.insert(
+        "evolution_proposal".to_string(),
+        serde_json::json!(&proposal),
+    );
 
     let task = Task {
         task_id: format!("evo-{}", proposal.id),
@@ -760,7 +814,8 @@ async fn evolution_decision(
         return r;
     }
     let id = path.into_inner();
-    match rust_autonomous_sidecar::subagents::evolution::record_decision(&id, payload.into_inner()) {
+    match rust_autonomous_sidecar::subagents::evolution::record_decision(&id, payload.into_inner())
+    {
         Ok(p) => HttpResponse::Ok().json(p),
         Err(e) => evolution_error(e),
     }
@@ -787,8 +842,7 @@ async fn get_guardian_briefing() -> HttpResponse {
                 .map(|p| p.to_path_buf())
         })
         .unwrap_or_else(|| std::path::PathBuf::from("."));
-    let path = workspace
-        .join(".agents/guardian/briefing-latest.json");
+    let path = workspace.join(".agents/guardian/briefing-latest.json");
     match std::fs::read_to_string(&path) {
         Ok(body) => match serde_json::from_str::<serde_json::Value>(&body) {
             Ok(json) => HttpResponse::Ok().json(json),
@@ -802,10 +856,19 @@ async fn get_guardian_briefing() -> HttpResponse {
     }
 }
 
-async fn execute_agent(req: HttpRequest, payload: web::Json<AgentExecutionRequest>) -> HttpResponse {
+async fn execute_agent(
+    req: HttpRequest,
+    payload: web::Json<AgentExecutionRequest>,
+) -> HttpResponse {
     // AgentCredential gate (dogfooding identidad soberana): scope
     // "subagents:execute". Modo audit por default — ver agent_vc.rs.
-    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope(&req, "subagents:execute").await {
+    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope_with_payload(
+        &req,
+        "subagents:execute",
+        Some(&*payload),
+    )
+    .await
+    {
         return resp;
     }
     execute_agent_dispatch(payload).await
@@ -821,13 +884,10 @@ async fn execute_agent_dispatch(payload: web::Json<AgentExecutionRequest>) -> Ht
     }
     let response = execute_agent_request(req).await;
 
-    let agent_not_registered = response
-        .error
-        .as_deref()
-        .is_some_and(|error| {
-            error.contains("is not registered in orchestrator")
-                || error.contains("No agent matches task_type")
-        });
+    let agent_not_registered = response.error.as_deref().is_some_and(|error| {
+        error.contains("is not registered in orchestrator")
+            || error.contains("No agent matches task_type")
+    });
 
     let status = if response.success {
         actix_web::http::StatusCode::OK
@@ -838,9 +898,11 @@ async fn execute_agent_dispatch(payload: web::Json<AgentExecutionRequest>) -> Ht
     {
         // Gate de capacidad: la task quedó en la cola de aprobación humana.
         actix_web::http::StatusCode::ACCEPTED
-    } else if response.error.as_deref().is_some_and(|e| {
-        e.starts_with("DUO_SPEC") || e.starts_with("DUO_DISABLED")
-    }) {
+    } else if response
+        .error
+        .as_deref()
+        .is_some_and(|e| e.starts_with("DUO_SPEC") || e.starts_with("DUO_DISABLED"))
+    {
         // Spec de dúo inválido o kill-switch — error del caller, no del server.
         actix_web::http::StatusCode::BAD_REQUEST
     } else if agent_not_registered {
@@ -925,13 +987,10 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
     let wall_start = std::time::Instant::now();
     let result = orchestrator.execute(&task).await;
     let wall_ms = wall_start.elapsed().as_millis() as u64;
-    let agent_not_registered = result
-        .error
-        .as_deref()
-        .is_some_and(|error| {
-            error.contains("is not registered in orchestrator")
-                || error.contains("No agent matches task_type")
-        });
+    let agent_not_registered = result.error.as_deref().is_some_and(|error| {
+        error.contains("is not registered in orchestrator")
+            || error.contains("No agent matches task_type")
+    });
     let pending_approval = result
         .error
         .as_deref()
@@ -988,9 +1047,7 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
 fn agent_prediction_payload(result: &serde_json::Value) -> Option<serde_json::Value> {
     let perf = result.get("agent_performance_prediction");
     let timing = result.get("timing_prediction");
-    let mode = result
-        .get("agent_selection_mode")
-        .and_then(|v| v.as_str());
+    let mode = result.get("agent_selection_mode").and_then(|v| v.as_str());
     let instinct = result.get("agent_instinct");
     if perf.is_none() && timing.is_none() && mode.is_none() && instinct.is_none() {
         return None;
@@ -1153,7 +1210,10 @@ async fn agent_capacity(query: web::Query<CapacityQuery>) -> HttpResponse {
         arr.append(&mut no_data);
     }
     if let Some(obj) = snapshot.as_object_mut() {
-        obj.insert("agents_registered".to_string(), serde_json::json!(registered_total));
+        obj.insert(
+            "agents_registered".to_string(),
+            serde_json::json!(registered_total),
+        );
     }
     HttpResponse::Ok().json(snapshot)
 }
@@ -1162,7 +1222,8 @@ async fn agent_capacity(query: web::Query<CapacityQuery>) -> HttpResponse {
 /// (agent_contracts.rs), enriquecido con las métricas vivas del event bus
 /// (mismo join que /capacity pero keyed por contrato). Sirve para que
 /// tooling/agentes externos sepan qué esperar de cada agente sin leer
-/// el código Rust.
+/// el código Rust. Publica schemas machine-readable para agentes con
+/// contratos de parámetros y entorno completos.
 async fn agent_contracts() -> HttpResponse {
     let capacity = rust_autonomous_sidecar::event_hub::capacity_snapshot();
     let stats_by_agent: std::collections::HashMap<String, serde_json::Value> = capacity["agents"]
@@ -1188,6 +1249,11 @@ async fn agent_contracts() -> HttpResponse {
         .filter(|c| registered.contains(c.agent))
         .map(|c| {
             let mut obj = serde_json::json!(c);
+            if let Some(schema) = rust_autonomous_sidecar::agent_contracts::request_schema(c.agent)
+            {
+                obj["parameter_fields"] = serde_json::json!(schema.parameter_fields);
+                obj["env_vars"] = serde_json::json!(schema.env_vars);
+            }
             // Alloy 3e: deps reales agente→agente (duo verifier→proposer
             // + consumidores de reports/*.json). Aditivo — no rompe el
             // shape del contrato.
@@ -1221,9 +1287,8 @@ async fn agent_contracts() -> HttpResponse {
 /// Último reporte del smoke runner (scheduler o POST manual). Lo lee
 /// `GET /api/v1/subagents/smoke/last` — el dashboard/operator ve el
 /// estado de wiring sin disparar una corrida nueva.
-static LAST_SMOKE_REPORT: std::sync::OnceLock<
-    std::sync::RwLock<Option<serde_json::Value>>,
-> = std::sync::OnceLock::new();
+static LAST_SMOKE_REPORT: std::sync::OnceLock<std::sync::RwLock<Option<serde_json::Value>>> =
+    std::sync::OnceLock::new();
 
 fn last_smoke_store() -> &'static std::sync::RwLock<Option<serde_json::Value>> {
     LAST_SMOKE_REPORT.get_or_init(|| std::sync::RwLock::new(None))
@@ -1237,8 +1302,9 @@ static SMOKE_LAST_FAILED: AtomicI64 = AtomicI64::new(-1);
 static SMOKE_LAST_PASSED: AtomicI64 = AtomicI64::new(0);
 static SMOKE_LAST_RUN_TS: AtomicI64 = AtomicI64::new(0);
 
-/// Corre todas las SMOKE_PROBES en paralelo y devuelve el reporte JSON
-/// ({total, passed, failed, results[], wall_ms}). Lo usan el endpoint
+/// Corre las SMOKE_PROBES ejecutables y agrega probes de registro para
+/// agentes cuyo scope no permite una ejecución automática segura.
+/// ({total, passed, failed, results[], wall_ms}).
 /// Puertos gobernados que cada agente `delegates_http` necesita vivo
 /// para su sonda. Agentes sin mapeo (ObservabilityAgent → Alertmanager
 /// :9093, WiringAuditAgent → Express :3002) no se skipean: esos
@@ -1252,6 +1318,62 @@ fn delegate_probe_ports(agent: &str) -> &'static [u16] {
         "FusionDelegateAgent" => &[8092],
         _ => &[],
     }
+}
+
+fn build_registry_probe_results(
+    task_probe_agents: &std::collections::HashSet<&str>,
+    registered_agents: &[String],
+) -> Vec<serde_json::Value> {
+    use rust_autonomous_sidecar::agent_contracts;
+
+    let registered: std::collections::HashSet<&str> =
+        registered_agents.iter().map(String::as_str).collect();
+    let contracted: std::collections::HashSet<&str> = agent_contracts::all()
+        .iter()
+        .map(|contract| contract.agent)
+        .collect();
+    let mut results = Vec::new();
+
+    for contract in agent_contracts::all() {
+        if task_probe_agents.contains(contract.agent) {
+            continue;
+        }
+        let is_registered = registered.contains(contract.agent);
+        let task_type = contract.task_types.first().copied();
+        let error = if !is_registered {
+            Some("agent contract is not registered in SubagentOrchestrator")
+        } else if task_type.is_none() {
+            Some("agent contract has no task_type for registry probe")
+        } else {
+            None
+        };
+        results.push(serde_json::json!({
+            "agent": contract.agent,
+            "task_type": task_type,
+            "probe_kind": "registry",
+            "ok": error.is_none(),
+            "wall_ms": 0,
+            "error": error,
+            "result_preview": null,
+        }));
+    }
+
+    for agent in registered_agents
+        .iter()
+        .filter(|agent| !contracted.contains(agent.as_str()))
+    {
+        results.push(serde_json::json!({
+            "agent": agent,
+            "task_type": null,
+            "probe_kind": "registry",
+            "ok": false,
+            "wall_ms": 0,
+            "error": "registered agent has no contract",
+            "result_preview": null,
+        }));
+    }
+
+    results
 }
 
 /// POST /smoke y el scheduler periódico.
@@ -1281,12 +1403,15 @@ async fn run_smoke_report() -> serde_json::Value {
 
     let mut results = Vec::new();
     let mut set = tokio::task::JoinSet::new();
+    let task_probe_agents: std::collections::HashSet<&str> =
+        SMOKE_PROBES.iter().map(|probe| probe.agent).collect();
     for probe in SMOKE_PROBES {
         let needs = delegate_probe_ports(probe.agent);
         if !needs.is_empty() && needs.iter().any(|p| asleep_ports.contains(p)) {
             results.push(serde_json::json!({
                 "agent": probe.agent,
                 "task_type": probe.task_type,
+                "probe_kind": "execution",
                 "ok": true,
                 "skipped_asleep": true,
                 "wall_ms": 0,
@@ -1320,20 +1445,13 @@ async fn run_smoke_report() -> serde_json::Value {
                         repo: None,
                         background: false,
                     };
-                    match tokio::time::timeout(
-                        SMOKE_TIMEOUT,
-                        execute_agent_request(request),
-                    )
-                    .await
+                    match tokio::time::timeout(SMOKE_TIMEOUT, execute_agent_request(request)).await
                     {
                         Ok(resp) if resp.success => Ok(resp),
-                        Ok(resp) => Err(resp
-                            .error
-                            .unwrap_or_else(|| "execution failed".to_string())),
-                        Err(_) => Err(format!(
-                            "timeout after {}s",
-                            SMOKE_TIMEOUT.as_secs()
-                        )),
+                        Ok(resp) => {
+                            Err(resp.error.unwrap_or_else(|| "execution failed".to_string()))
+                        }
+                        Err(_) => Err(format!("timeout after {}s", SMOKE_TIMEOUT.as_secs())),
                     }
                 }
                 None => Err("probe parameters JSON inválido".to_string()),
@@ -1341,6 +1459,7 @@ async fn run_smoke_report() -> serde_json::Value {
             serde_json::json!({
                 "agent": agent,
                 "task_type": task_type,
+                "probe_kind": "execution",
                 "ok": outcome.is_ok(),
                 "wall_ms": started.elapsed().as_millis() as u64,
                 "error": outcome.as_ref().err().cloned(),
@@ -1361,10 +1480,24 @@ async fn run_smoke_report() -> serde_json::Value {
             })),
         }
     }
+
+    results.extend(build_registry_probe_results(
+        &task_probe_agents,
+        cached_registered_agents(),
+    ));
+
     results.sort_by(|a, b| a["agent"].as_str().cmp(&b["agent"].as_str()));
     let passed = results
         .iter()
         .filter(|r| r["ok"].as_bool() == Some(true))
+        .count();
+    let execution_probes = results
+        .iter()
+        .filter(|r| r["probe_kind"].as_str() == Some("execution"))
+        .count();
+    let registry_probes = results
+        .iter()
+        .filter(|r| r["probe_kind"].as_str() == Some("registry"))
         .count();
 
     let skipped_asleep = results
@@ -1376,6 +1509,8 @@ async fn run_smoke_report() -> serde_json::Value {
         "total": results.len(),
         "passed": passed,
         "failed": results.len() - passed,
+        "execution_probes": execution_probes,
+        "registry_probes": registry_probes,
         "skipped_asleep": skipped_asleep,
         "wall_ms": started.elapsed().as_millis() as u64,
         "results": results,
@@ -1384,8 +1519,9 @@ async fn run_smoke_report() -> serde_json::Value {
 }
 
 /// POST /api/v1/subagents/smoke — corre las sondas declaradas en
-/// `agent_contracts::SMOKE_PROBES` (una por agente `delegates_http`)
-/// en paralelo, cada una con timeout. Además de responder el reporte,
+/// `agent_contracts::SMOKE_PROBES` (tareas seguras acotadas) en paralelo,
+/// cada una con timeout; los demás contratos reciben un chequeo de registro.
+/// Además de responder el reporte,
 /// lo guarda como último estado y lo publica al event bus
 /// (`smoke.completed`) — el scheduler periódico usa el mismo camino.
 async fn smoke_agents() -> HttpResponse {
@@ -1414,18 +1550,9 @@ fn publish_smoke_report(report: &serde_json::Value) {
     if let Ok(mut guard) = last_smoke_store().write() {
         *guard = Some(report.clone());
     }
-    SMOKE_LAST_FAILED.store(
-        report["failed"].as_i64().unwrap_or(-1),
-        Ordering::Relaxed,
-    );
-    SMOKE_LAST_PASSED.store(
-        report["passed"].as_i64().unwrap_or(0),
-        Ordering::Relaxed,
-    );
-    SMOKE_LAST_RUN_TS.store(
-        chrono::Utc::now().timestamp(),
-        Ordering::Relaxed,
-    );
+    SMOKE_LAST_FAILED.store(report["failed"].as_i64().unwrap_or(-1), Ordering::Relaxed);
+    SMOKE_LAST_PASSED.store(report["passed"].as_i64().unwrap_or(0), Ordering::Relaxed);
+    SMOKE_LAST_RUN_TS.store(chrono::Utc::now().timestamp(), Ordering::Relaxed);
     let failed_agents: Vec<String> = report["results"]
         .as_array()
         .map(|arr| {
@@ -1437,10 +1564,8 @@ fn publish_smoke_report(report: &serde_json::Value) {
         .unwrap_or_default();
     let all_ok = report["failed"].as_u64().unwrap_or(1) == 0;
 
-    let mut event = rust_shared_modules::events::AgentEvent::new(
-        "smoke.completed",
-        "rust-autonomous-sidecar",
-    );
+    let mut event =
+        rust_shared_modules::events::AgentEvent::new("smoke.completed", "rust-autonomous-sidecar");
     event.success = Some(all_ok);
     event.task_type = Some("smoke_probes".to_string());
     event.execution_time_ms = report["wall_ms"].as_u64();
@@ -1455,12 +1580,14 @@ fn publish_smoke_report(report: &serde_json::Value) {
     if all_ok {
         tracing::info!(
             "smoke: {}/{} agentes delegates_http OK",
-            report["passed"], report["total"]
+            report["passed"],
+            report["total"]
         );
     } else {
         tracing::warn!(
             "smoke: {} agentes delegates_http FALLARON: {:?}",
-            report["failed"], failed_agents
+            report["failed"],
+            failed_agents
         );
         if env::var("BYEBUT_SMOKE_AUTODISPATCH").ok().as_deref() == Some("on") {
             tokio::spawn(async move {
@@ -1489,10 +1616,7 @@ async fn subagents_overview() -> HttpResponse {
     let registered = cached_registered_agents();
     let cap = rust_autonomous_sidecar::event_hub::capacity_snapshot();
     let bus = rust_autonomous_sidecar::event_hub::stats_snapshot();
-    let smoke = last_smoke_store()
-        .read()
-        .ok()
-        .and_then(|g| g.clone());
+    let smoke = last_smoke_store().read().ok().and_then(|g| g.clone());
     let total_execs: u64 = cap["agents"]
         .as_array()
         .map(|a| a.iter().filter_map(|v| v["executions"].as_u64()).sum())
@@ -1522,7 +1646,7 @@ async fn subagents_overview() -> HttpResponse {
     }))
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 struct ComposeStep {
     #[serde(default)]
     agent_name: Option<String>,
@@ -1534,7 +1658,7 @@ struct ComposeStep {
     context: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 struct ComposeRequest {
     #[serde(default)]
     preset: Option<String>,
@@ -1547,11 +1671,14 @@ struct ComposeRequest {
 /// POST /api/v1/subagents/compose — ejecuta un pipeline compuesto multi-agente
 /// (presets verificados o `steps[]` explícitos) reutilizando `execute_chain`
 /// bajo el mismo gate `x-agent-vc` scope `subagents:execute`.
-async fn compose_agents(
-    req: HttpRequest,
-    payload: web::Json<ComposeRequest>,
-) -> HttpResponse {
-    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope(&req, "subagents:execute").await {
+async fn compose_agents(req: HttpRequest, payload: web::Json<ComposeRequest>) -> HttpResponse {
+    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope_with_payload(
+        &req,
+        "subagents:execute",
+        Some(&*payload),
+    )
+    .await
+    {
         return resp;
     }
     let body = payload.into_inner();
@@ -1662,7 +1789,10 @@ async fn compose_agents(
 /// corrida y mínimo 120s entre corridas. `BYEBUT_POWER_WAKE_SMOKE=0`
 /// lo desactiva.
 fn spawn_power_wake_probe_trigger() {
-    if env::var("BYEBUT_POWER_WAKE_SMOKE").map(|v| v == "0").unwrap_or(false) {
+    if env::var("BYEBUT_POWER_WAKE_SMOKE")
+        .map(|v| v == "0")
+        .unwrap_or(false)
+    {
         tracing::info!("power.wake → smoke trigger: desactivado (BYEBUT_POWER_WAKE_SMOKE=0)");
         return;
     }
@@ -1763,8 +1893,8 @@ fn spawn_smoke_scheduler() {
         let mut ticker = jittered_interval("smoke", secs, false);
         loop {
             for _ in 0..ticker.tick().await {
-            let report = run_smoke_report().await;
-            publish_smoke_report(&report);
+                let report = run_smoke_report().await;
+                publish_smoke_report(&report);
             }
         }
     });
@@ -1801,18 +1931,18 @@ fn spawn_rag_eval_scheduler() {
         let mut ticker = jittered_interval("rag_eval", secs, false);
         loop {
             for _ in 0..ticker.tick().await {
-            match tokio::task::spawn_blocking(run_rag_eval).await {
-                Ok(Ok(v)) => {
-                    let hr = v["hit_rate_at_5"].as_f64().unwrap_or(0.0);
-                    let ar = v["abstain_rate"].as_f64().unwrap_or(0.0);
-                    tracing::info!(
-                        "rag eval: hit_rate={hr:.3} abstain_rate={ar:.3} semantic_ready={}",
-                        v["semantic_index_ready"].as_bool().unwrap_or(false)
-                    );
+                match tokio::task::spawn_blocking(run_rag_eval).await {
+                    Ok(Ok(v)) => {
+                        let hr = v["hit_rate_at_5"].as_f64().unwrap_or(0.0);
+                        let ar = v["abstain_rate"].as_f64().unwrap_or(0.0);
+                        tracing::info!(
+                            "rag eval: hit_rate={hr:.3} abstain_rate={ar:.3} semantic_ready={}",
+                            v["semantic_index_ready"].as_bool().unwrap_or(false)
+                        );
+                    }
+                    Ok(Err(e)) => tracing::warn!("rag eval failed: {}", e),
+                    Err(e) => tracing::warn!("rag eval join error: {}", e),
                 }
-                Ok(Err(e)) => tracing::warn!("rag eval failed: {}", e),
-                Err(e) => tracing::warn!("rag eval join error: {}", e),
-            }
             }
         }
     });
@@ -1857,29 +1987,27 @@ fn spawn_mission_scheduler() {
             let mut ticker = jittered_interval(&name, secs, true);
             loop {
                 for _ in 0..ticker.tick().await {
-                let orchestrator = build_orchestrator().await;
-                let req = rust_autonomous_sidecar::subagents::MissionRunRequest {
-                    task_id: None,
-                    background: true,
-                    plan_only: false,
-                    auto_execute: None,
-                    deduce: None,
-                    step_parameters: None,
-                    parallel: None,
-                };
-                let out = orchestrator.execute_mission(&name, req).await;
-                let ok = out
-                    .get("success")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(false);
-                tracing::info!(
-                    "mission scheduler: '{}' finished success={} ({} ms)",
-                    name,
-                    ok,
-                    out.get("duration_ms")
-                        .and_then(|v| v.as_u64())
-                        .unwrap_or(0)
-                );
+                    let orchestrator = build_orchestrator().await;
+                    let req = rust_autonomous_sidecar::subagents::MissionRunRequest {
+                        task_id: None,
+                        background: true,
+                        plan_only: false,
+                        auto_execute: None,
+                        deduce: None,
+                        step_parameters: None,
+                        parallel: None,
+                    };
+                    let out = orchestrator.execute_mission(&name, req).await;
+                    let ok = out
+                        .get("success")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false);
+                    tracing::info!(
+                        "mission scheduler: '{}' finished success={} ({} ms)",
+                        name,
+                        ok,
+                        out.get("duration_ms").and_then(|v| v.as_u64()).unwrap_or(0)
+                    );
                 }
             }
         });
@@ -1950,20 +2078,14 @@ async fn run_maintenance_report() -> serde_json::Value {
                         repo: None,
                         background: false,
                     };
-                    match tokio::time::timeout(
-                        MAINTENANCE_TIMEOUT,
-                        execute_agent_request(request),
-                    )
-                    .await
+                    match tokio::time::timeout(MAINTENANCE_TIMEOUT, execute_agent_request(request))
+                        .await
                     {
                         Ok(resp) if resp.success => Ok(resp),
-                        Ok(resp) => Err(resp
-                            .error
-                            .unwrap_or_else(|| "execution failed".to_string())),
-                        Err(_) => Err(format!(
-                            "timeout after {}s",
-                            MAINTENANCE_TIMEOUT.as_secs()
-                        )),
+                        Ok(resp) => {
+                            Err(resp.error.unwrap_or_else(|| "execution failed".to_string()))
+                        }
+                        Err(_) => Err(format!("timeout after {}s", MAINTENANCE_TIMEOUT.as_secs())),
                     }
                 }
                 None => Err("probe parameters JSON inválido".to_string()),
@@ -2018,11 +2140,41 @@ async fn maintenance_sweep() -> HttpResponse {
 
 /// GET /api/v1/subagents/maintenance/last — último reporte del sweep.
 async fn maintenance_last() -> HttpResponse {
-    let guard = last_maintenance_store().read().unwrap_or_else(|e| e.into_inner());
+    let guard = last_maintenance_store()
+        .read()
+        .unwrap_or_else(|e| e.into_inner());
     match guard.as_ref() {
         Some(r) => HttpResponse::Ok().json(r),
         None => HttpResponse::Ok().json(serde_json::json!({
             "error": "no maintenance report yet — POST /api/v1/subagents/maintenance/sweep o esperar al scheduler"
+        })),
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct MaintenanceProbeQuery {
+    agent: String,
+}
+
+/// GET /api/v1/subagents/maintenance/probe?agent=X — devuelve la
+/// MAINTENANCE_PROBE de un agente (task_type + parameters) para que
+/// drivers externos (capability-loop) corran diagnósticos puntuales
+/// sin disparar el sweep completo. 404 si el agente no tiene sonda.
+async fn maintenance_probe(query: web::Query<MaintenanceProbeQuery>) -> HttpResponse {
+    use rust_autonomous_sidecar::agent_contracts::maintenance_probe_for;
+    match maintenance_probe_for(&query.agent) {
+        Some(p) => {
+            let parameters = serde_json::from_str::<serde_json::Value>(p.parameters)
+                .unwrap_or_else(|_| serde_json::json!({}));
+            HttpResponse::Ok().json(serde_json::json!({
+                "agent": p.agent,
+                "task_type": p.task_type,
+                "parameters": parameters,
+            }))
+        }
+        None => HttpResponse::NotFound().json(serde_json::json!({
+            "error": format!("no maintenance probe for agent '{}'", query.agent),
+            "agent": query.agent,
         })),
     }
 }
@@ -2056,8 +2208,7 @@ async fn power_status(query: web::Query<PowerStatusQuery>) -> HttpResponse {
         .as_deref()
         .map(|v| matches!(v, "1" | "true" | "yes"))
         .unwrap_or(false);
-    HttpResponse::Ok()
-        .json(rust_autonomous_sidecar::power::status_json(probe).await)
+    HttpResponse::Ok().json(rust_autonomous_sidecar::power::status_json(probe).await)
 }
 
 async fn power_touch(body: web::Json<PowerServiceBody>) -> HttpResponse {
@@ -2084,10 +2235,7 @@ async fn power_ensure(body: web::Json<PowerServiceBody>) -> HttpResponse {
 }
 
 async fn power_sleep(body: web::Json<PowerServiceBody>) -> HttpResponse {
-    let reason = body
-        .reason
-        .clone()
-        .unwrap_or_else(|| "manual".to_string());
+    let reason = body.reason.clone().unwrap_or_else(|| "manual".to_string());
     // Capability gate: dormir un servicio es process_control —
     // aprobación humana por defecto (bypass dev: BYEBUT_REPAIR_REQUIRE_APPROVAL=off).
     let mut params = serde_json::json!({
@@ -2206,7 +2354,10 @@ async fn subagents_verdict() -> HttpResponse {
         reasons.push(format!("power: {} servicios despertando", waking.len()));
     }
     if !asleep.is_empty() {
-        reasons.push(format!("power: {} servicios dormidos (no es falla)", asleep.len()));
+        reasons.push(format!(
+            "power: {} servicios dormidos (no es falla)",
+            asleep.len()
+        ));
     }
 
     if pending_approvals > 0 && verdict == "green" {
@@ -2267,12 +2418,14 @@ fn publish_maintenance_report(report: &serde_json::Value) {
     if all_ok {
         tracing::info!(
             "maintenance sweep: {}/{} agentes subutilizados OK",
-            report["passed"], report["total"]
+            report["passed"],
+            report["total"]
         );
     } else {
         tracing::warn!(
             "maintenance sweep: {} agentes FALLARON: {:?}",
-            report["failed"], failed_agents
+            report["failed"],
+            failed_agents
         );
     }
 }
@@ -2295,8 +2448,8 @@ fn spawn_maintenance_scheduler() {
         let mut ticker = jittered_interval("maintenance", secs, false);
         loop {
             for _ in 0..ticker.tick().await {
-            let report = run_maintenance_report().await;
-            publish_maintenance_report(&report);
+                let report = run_maintenance_report().await;
+                publish_maintenance_report(&report);
             }
         }
     });
@@ -2332,10 +2485,13 @@ fn spawn_swarm_self_audit() {
         let mut ticker = jittered_interval("swarm_self_audit", secs, false);
         loop {
             for _ in 0..ticker.tick().await {
-            let created = run_swarm_self_audit().await;
-            if created > 0 {
-                tracing::info!("[SelfAudit] {} proposals creadas en evolution ledger", created);
-            }
+                let created = run_swarm_self_audit().await;
+                if created > 0 {
+                    tracing::info!(
+                        "[SelfAudit] {} proposals creadas en evolution ledger",
+                        created
+                    );
+                }
             }
         }
     });
@@ -2365,9 +2521,9 @@ async fn run_swarm_self_audit() -> usize {
     // Markers ya propuestos (cualquier estado) — dedup honesto.
     let existing = list_proposals(None).unwrap_or_default();
     let has_marker = |marker: &str| {
-        existing.iter().any(|p| {
-            p.evidence.iter().any(|e| e.contains(marker))
-        })
+        existing
+            .iter()
+            .any(|p| p.evidence.iter().any(|e| e.contains(marker)))
     };
 
     let mut created = 0usize;
@@ -2389,7 +2545,8 @@ async fn run_swarm_self_audit() -> usize {
         let pred_samples = pred["samples"].as_u64().unwrap_or(0);
 
         let degraded = capacity.map(|c| c < MIN_CAPACITY_PCT).unwrap_or(false);
-        let miscalibrated = mae.map(|m| m > MAX_MAE).unwrap_or(false) && pred_samples >= MIN_PRED_SAMPLES;
+        let miscalibrated =
+            mae.map(|m| m > MAX_MAE).unwrap_or(false) && pred_samples >= MIN_PRED_SAMPLES;
         if !degraded && !miscalibrated {
             continue;
         }
@@ -2547,98 +2704,95 @@ async fn rag_feedback(body: web::Json<serde_json::Value>) -> HttpResponse {
 /// Núcleo del eval del golden set — sync, lo usan el endpoint HTTP y
 /// el scheduler periódico (`BYEBUT_RAG_EVAL_INTERVAL_SECS`).
 fn run_rag_eval() -> Result<serde_json::Value, String> {
-        let golden_path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("..")
-            .join(".agents/eval/rag_golden.jsonl");
-        let raw = std::fs::read_to_string(golden_path)
-            .map_err(|e| format!("golden set: {e}"))?;
-        let dataset =
-            rust_autonomous_sidecar::subagents::predictions::canonical_dataset()?;
-        let semantic_ready = dataset.semantic_index_ready();
-        let (mut hits, mut total, mut abstain_ok, mut abstain_total) =
-            (0usize, 0usize, 0usize, 0usize);
-        let mut misses: Vec<serde_json::Value> = Vec::new();
-        for line in raw.lines() {
-            let line = line.trim();
-            if line.is_empty() {
-                continue;
-            }
-            let Ok(rec) = serde_json::from_str::<serde_json::Value>(line) else {
-                continue;
-            };
-            let query = rec["query"].as_str().unwrap_or("").to_string();
-            let expect: Vec<String> = rec["expect_any"]
-                .as_array()
-                .map(|a| {
-                    a.iter()
-                        .filter_map(|v| v.as_str().map(str::to_lowercase))
-                        .collect()
-                })
-                .unwrap_or_default();
-            let scored = dataset.retrieve_hybrid_scored(&query, 5, None, None);
-            if expect.is_empty() {
-                abstain_total += 1;
-                let top = scored.first().map(|(s, _)| *s).unwrap_or(0.0);
-                if scored.is_empty() || top < 0.34 {
-                    abstain_ok += 1;
-                }
-                continue;
-            }
-            total += 1;
-            let hit = scored.iter().any(|(_, ex)| {
-                let hay = format!("{} {}", ex.domain, ex.query).to_lowercase();
-                expect.iter().any(|e| hay.contains(e.as_str()))
-            });
-            if hit {
-                hits += 1;
-            } else {
-                misses.push(serde_json::json!({
-                    "query": query,
-                    "top_domain": scored.first().map(|(_, e)| e.domain.clone()),
-                    "top_score": scored.first().map(|(s, _)| *s),
-                }));
-            }
+    let golden_path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join(".agents/eval/rag_golden.jsonl");
+    let raw = std::fs::read_to_string(golden_path).map_err(|e| format!("golden set: {e}"))?;
+    let dataset = rust_autonomous_sidecar::subagents::predictions::canonical_dataset()?;
+    let semantic_ready = dataset.semantic_index_ready();
+    let (mut hits, mut total, mut abstain_ok, mut abstain_total) = (0usize, 0usize, 0usize, 0usize);
+    let mut misses: Vec<serde_json::Value> = Vec::new();
+    for line in raw.lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
         }
-        let hit_rate = if total > 0 {
-            hits as f64 / total as f64
-        } else {
-            0.0
+        let Ok(rec) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
         };
-        let abstain_rate = if abstain_total > 0 {
-            abstain_ok as f64 / abstain_total as f64
-        } else {
-            1.0
-        };
-        let out = serde_json::json!({
-            "success": true,
-            "kind": "rag_eval",
-            "ts": chrono::Utc::now().to_rfc3339(),
-            "dataset_examples": dataset.len(),
-            "semantic_index_ready": semantic_ready,
-            "golden_queries": total + abstain_total,
-            "hit_rate_at_5": hit_rate,
-            "hits": hits,
-            "total": total,
-            "abstain_correct": abstain_ok,
-            "abstain_total": abstain_total,
-            "abstain_rate": abstain_rate,
-            "misses": misses,
+        let query = rec["query"].as_str().unwrap_or("").to_string();
+        let expect: Vec<String> = rec["expect_any"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(str::to_lowercase))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let scored = dataset.retrieve_hybrid_scored(&query, 5, None, None);
+        if expect.is_empty() {
+            abstain_total += 1;
+            let top = scored.first().map(|(s, _)| *s).unwrap_or(0.0);
+            if scored.is_empty() || top < 0.34 {
+                abstain_ok += 1;
+            }
+            continue;
+        }
+        total += 1;
+        let hit = scored.iter().any(|(_, ex)| {
+            let hay = format!("{} {}", ex.domain, ex.query).to_lowercase();
+            expect.iter().any(|e| hay.contains(e.as_str()))
         });
-        let hist = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("..")
-            .join(".agents/data/rag_eval_history.jsonl");
-        if let Some(dir) = hist.parent() {
-            let _ = std::fs::create_dir_all(dir);
+        if hit {
+            hits += 1;
+        } else {
+            misses.push(serde_json::json!({
+                "query": query,
+                "top_domain": scored.first().map(|(_, e)| e.domain.clone()),
+                "top_score": scored.first().map(|(s, _)| *s),
+            }));
         }
-        if let Ok(mut f) = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(hist)
-        {
-            use std::io::Write;
-            let _ = writeln!(f, "{}", serde_json::to_string(&out).unwrap_or_default());
-        }
-        Ok(out)
+    }
+    let hit_rate = if total > 0 {
+        hits as f64 / total as f64
+    } else {
+        0.0
+    };
+    let abstain_rate = if abstain_total > 0 {
+        abstain_ok as f64 / abstain_total as f64
+    } else {
+        1.0
+    };
+    let out = serde_json::json!({
+        "success": true,
+        "kind": "rag_eval",
+        "ts": chrono::Utc::now().to_rfc3339(),
+        "dataset_examples": dataset.len(),
+        "semantic_index_ready": semantic_ready,
+        "golden_queries": total + abstain_total,
+        "hit_rate_at_5": hit_rate,
+        "hits": hits,
+        "total": total,
+        "abstain_correct": abstain_ok,
+        "abstain_total": abstain_total,
+        "abstain_rate": abstain_rate,
+        "misses": misses,
+    });
+    let hist = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join(".agents/data/rag_eval_history.jsonl");
+    if let Some(dir) = hist.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(hist)
+    {
+        use std::io::Write;
+        let _ = writeln!(f, "{}", serde_json::to_string(&out).unwrap_or_default());
+    }
+    Ok(out)
 }
 
 /// POST /rag/pull — Fase C: la battery EMPUJA conocimiento al que lo
@@ -2691,9 +2845,21 @@ async fn rag_pull(body: web::Json<RagPullRequest>) -> HttpResponse {
         let base = std::env::var("BYEBUT_EMBED_URL")
             .ok()
             .filter(|u| !u.trim().is_empty())
-            .or_else(|| std::env::var("BYEBUT_EMBED_OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
-            .or_else(|| std::env::var("BYEBUT_LLM_URL").ok().filter(|u| !u.trim().is_empty()))
-            .or_else(|| std::env::var("BYEBUT_OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+            .or_else(|| {
+                std::env::var("BYEBUT_EMBED_OLLAMA_URL")
+                    .ok()
+                    .filter(|u| !u.trim().is_empty())
+            })
+            .or_else(|| {
+                std::env::var("BYEBUT_LLM_URL")
+                    .ok()
+                    .filter(|u| !u.trim().is_empty())
+            })
+            .or_else(|| {
+                std::env::var("BYEBUT_OLLAMA_URL")
+                    .ok()
+                    .filter(|u| !u.trim().is_empty())
+            })
             .unwrap_or_else(|| "http://127.0.0.1:8092".to_string());
         let model = std::env::var("BYEBUT_EMBED_MODEL")
             .unwrap_or_else(|_| "nomic-embed-text:latest".to_string());
@@ -2830,10 +2996,8 @@ async fn list_dataset_examples(
 /// dataset canónico, self-generated, agentes registrados y bridge al
 /// prediction-sidecar. Usado por /consolidate-metrics del Express route.
 async fn training_metrics() -> HttpResponse {
-    let dataset_examples =
-        rust_autonomous_sidecar::subagents::predictions::canonical_dataset_len();
-    let self_generated =
-        rust_autonomous_sidecar::subagents::self_training::self_generated_count();
+    let dataset_examples = rust_autonomous_sidecar::subagents::predictions::canonical_dataset_len();
+    let self_generated = rust_autonomous_sidecar::subagents::self_training::self_generated_count();
     let agents = cached_registered_agents().clone();
     let prediction_url = env::var("RUST_PREDICTION_SIDECAR_URL")
         .unwrap_or_else(|_| "http://127.0.0.1:8087".to_string());
@@ -2884,9 +3048,7 @@ struct GenerateQuestionsRequest {
 /// que un oráculo (LLM externo/agente) puede responder para engordar el
 /// dataset canónico. Las respuestas se ingieren vía
 /// POST /api/v1/subagents/dataset/examples.
-async fn training_generate_questions(
-    payload: web::Json<GenerateQuestionsRequest>,
-) -> HttpResponse {
+async fn training_generate_questions(payload: web::Json<GenerateQuestionsRequest>) -> HttpResponse {
     let req = payload.into_inner();
     let questions = rust_autonomous_sidecar::training::gap_analysis::generate_questions(
         req.limit.unwrap_or(25),
@@ -3002,17 +3164,18 @@ fn spawn_dataset_refresher() {
         let mut ticker = jittered_interval("dataset_refresh", secs, true);
         loop {
             for _ in 0..ticker.tick().await {
-            let fp = rust_autonomous_sidecar::subagents::predictions::canonical_source_fingerprint();
-            if fp != last_fp {
-                match rust_autonomous_sidecar::subagents::predictions::reload_canonical_dataset()
-                {
-                    Ok(n) => {
-                        tracing::info!("Canonical dataset auto-reloaded: {} examples", n);
-                        last_fp = fp;
+                let fp =
+                    rust_autonomous_sidecar::subagents::predictions::canonical_source_fingerprint();
+                if fp != last_fp {
+                    match rust_autonomous_sidecar::subagents::predictions::reload_canonical_dataset(
+                    ) {
+                        Ok(n) => {
+                            tracing::info!("Canonical dataset auto-reloaded: {} examples", n);
+                            last_fp = fp;
+                        }
+                        Err(e) => tracing::warn!("Dataset auto-reload failed: {}", e),
                     }
-                    Err(e) => tracing::warn!("Dataset auto-reload failed: {}", e),
                 }
-            }
             }
         }
     });
@@ -3028,7 +3191,12 @@ fn spawn_dataset_refresher() {
 /// Desactivar: `BYEBUT_BATTERY_VERIFIER=off|0|false|no`.
 fn spawn_battery_verifier() {
     let disabled = env::var("BYEBUT_BATTERY_VERIFIER")
-        .map(|v| matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+        .map(|v| {
+            matches!(
+                v.trim().to_lowercase().as_str(),
+                "off" | "0" | "false" | "no"
+            )
+        })
         .unwrap_or(false);
     if disabled {
         tracing::info!("[BatteryVerifier] desactivado vía BYEBUT_BATTERY_VERIFIER");
@@ -3053,89 +3221,91 @@ fn spawn_battery_verifier() {
         let mut cycle: usize = 0;
         loop {
             for _ in 0..ticker.tick().await {
-            let orchestrator = build_orchestrator().await;
-            let mut jobs: Vec<Task> = Vec::new();
+                let orchestrator = build_orchestrator().await;
+                let mut jobs: Vec<Task> = Vec::new();
 
-            // 1) Validación de predictors — barata, filesystem, defaults.
-            jobs.push(Task {
-                task_id: Uuid::new_v4().to_string(),
-                task_type: "validate_predictors".to_string(),
-                parameters: Default::default(),
-                context: None,
-                required_capability: None,
-                agent_name: Some("PredictionValidationAgent".to_string()),
-            });
-
-            // 2) Unit tests del crate en rotación.
-            let krate = CRATES[cycle % CRATES.len()];
-            jobs.push(Task {
-                task_id: Uuid::new_v4().to_string(),
-                task_type: "unit_test".to_string(),
-                parameters: [
-                    ("target_path".to_string(), serde_json::json!(krate)),
-                    ("timeout_secs".to_string(), serde_json::json!(600)),
-                ]
-                .into_iter()
-                .collect(),
-                context: None,
-                required_capability: None,
-                agent_name: Some("UnitTestAgent".to_string()),
-            });
-
-            // 3) Wiring audit — solo graba si el upstream responde 200.
-            jobs.push(Task {
-                task_id: Uuid::new_v4().to_string(),
-                task_type: "wiring_audit".to_string(),
-                parameters: Default::default(),
-                context: None,
-                required_capability: None,
-                agent_name: Some("WiringAuditAgent".to_string()),
-            });
-
-            // 4) Security audit (cargo/npm audit) cada 8 ciclos — es pesada
-            // y requiere cargo-audit instalado; si no está, falla sin grabar.
-            if cycle.is_multiple_of(8) {
+                // 1) Validación de predictors — barata, filesystem, defaults.
                 jobs.push(Task {
                     task_id: Uuid::new_v4().to_string(),
-                    task_type: "security_test".to_string(),
-                    parameters: [(
-                        "target_path".to_string(),
-                        serde_json::json!("."),
-                    )]
+                    task_type: "validate_predictors".to_string(),
+                    parameters: Default::default(),
+                    context: None,
+                    required_capability: None,
+                    agent_name: Some("PredictionValidationAgent".to_string()),
+                });
+
+                // 2) Unit tests del crate en rotación.
+                let krate = CRATES[cycle % CRATES.len()];
+                jobs.push(Task {
+                    task_id: Uuid::new_v4().to_string(),
+                    task_type: "unit_test".to_string(),
+                    parameters: [
+                        ("target_path".to_string(), serde_json::json!(krate)),
+                        ("timeout_secs".to_string(), serde_json::json!(600)),
+                    ]
                     .into_iter()
                     .collect(),
                     context: None,
                     required_capability: None,
-                    agent_name: Some("SecurityTestAgent".to_string()),
+                    agent_name: Some("UnitTestAgent".to_string()),
                 });
-            }
 
-            for task in jobs {
-                let agent = task.agent_name.clone().unwrap_or_default();
-                let task_type = task.task_type.clone();
-                let task_id = task.task_id.clone();
-                let res = orchestrator.execute_for_agent(&task, task.agent_name.as_deref()).await;
-                tracing::info!(
-                    "[BatteryVerifier] cycle={} {} → success={} ({}ms)",
-                    cycle, agent, res.success, res.execution_time_ms
-                );
-                // Event bus: estas ejecuciones bypassean execute_agent_request
-                // — publicar acá para que las stats cubran todo el swarm.
-                publish_agent_event(
-                    &task_id,
-                    &agent,
-                    &task_type,
-                    res.success,
-                    res.error.as_deref(),
-                    res.execution_time_ms,
-                    None,
-                    None,
-                    agent_prediction_payload(&res.result),
-                );
-                // Respiro entre jobs — los tests compilan, no spamear CPU.
-                tokio::time::sleep(std::time::Duration::from_secs(10)).await;
-            }
-            cycle += 1;
+                // 3) Wiring audit — solo graba si el upstream responde 200.
+                jobs.push(Task {
+                    task_id: Uuid::new_v4().to_string(),
+                    task_type: "wiring_audit".to_string(),
+                    parameters: Default::default(),
+                    context: None,
+                    required_capability: None,
+                    agent_name: Some("WiringAuditAgent".to_string()),
+                });
+
+                // 4) Security audit (cargo/npm audit) cada 8 ciclos — es pesada
+                // y requiere cargo-audit instalado; si no está, falla sin grabar.
+                if cycle.is_multiple_of(8) {
+                    jobs.push(Task {
+                        task_id: Uuid::new_v4().to_string(),
+                        task_type: "security_test".to_string(),
+                        parameters: [("target_path".to_string(), serde_json::json!("."))]
+                            .into_iter()
+                            .collect(),
+                        context: None,
+                        required_capability: None,
+                        agent_name: Some("SecurityTestAgent".to_string()),
+                    });
+                }
+
+                for task in jobs {
+                    let agent = task.agent_name.clone().unwrap_or_default();
+                    let task_type = task.task_type.clone();
+                    let task_id = task.task_id.clone();
+                    let res = orchestrator
+                        .execute_for_agent(&task, task.agent_name.as_deref())
+                        .await;
+                    tracing::info!(
+                        "[BatteryVerifier] cycle={} {} → success={} ({}ms)",
+                        cycle,
+                        agent,
+                        res.success,
+                        res.execution_time_ms
+                    );
+                    // Event bus: estas ejecuciones bypassean execute_agent_request
+                    // — publicar acá para que las stats cubran todo el swarm.
+                    publish_agent_event(
+                        &task_id,
+                        &agent,
+                        &task_type,
+                        res.success,
+                        res.error.as_deref(),
+                        res.execution_time_ms,
+                        None,
+                        None,
+                        agent_prediction_payload(&res.result),
+                    );
+                    // Respiro entre jobs — los tests compilan, no spamear CPU.
+                    tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+                }
+                cycle += 1;
             }
         }
     });
@@ -3156,7 +3326,12 @@ fn spawn_battery_verifier() {
 /// Modo: `ENVMESH_DRIFT_MODE` = local|remote|full (default full).
 fn spawn_envmesh_drift() {
     let disabled = env::var("ENVMESH_DRIFT")
-        .map(|v| matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+        .map(|v| {
+            matches!(
+                v.trim().to_lowercase().as_str(),
+                "off" | "0" | "false" | "no"
+            )
+        })
         .unwrap_or(false);
     if disabled {
         tracing::info!("[EnvMeshDrift] desactivado vía ENVMESH_DRIFT");
@@ -3173,61 +3348,63 @@ fn spawn_envmesh_drift() {
         let mut ticker = jittered_interval("envmesh_drift", secs, true);
         loop {
             for _ in 0..ticker.tick().await {
-            let orchestrator = build_orchestrator().await;
-            let task = Task {
-                task_id: Uuid::new_v4().to_string(),
-                task_type: "env_audit".to_string(),
-                parameters: [
-                    ("mode".to_string(), serde_json::json!(drift_mode)),
-                    ("write_report".to_string(), serde_json::json!(true)),
-                ]
-                .into_iter()
-                .collect(),
-                context: None,
-                required_capability: None,
-                agent_name: Some("EnvMeshAgent".to_string()),
-            };
-            let task_id = task.task_id.clone();
-            let res = orchestrator
-                .execute_for_agent(&task, task.agent_name.as_deref())
-                .await;
-            tracing::info!(
-                "[EnvMeshDrift] mode={} → success={} ({}ms)",
-                drift_mode, res.success, res.execution_time_ms
-            );
-            publish_agent_event(
-                &task_id,
-                "EnvMeshAgent",
-                "env_audit",
-                res.success,
-                res.error.as_deref(),
-                res.execution_time_ms,
-                None,
-                None,
-                agent_prediction_payload(&res.result),
-            );
-            if let Some(totals) = res.result.get("totals") {
-                let missing_required = totals
-                    .get("missing_required")
-                    .and_then(|v| v.as_u64())
-                    .unwrap_or(0);
-                let undeclared = totals
-                    .get("undeclared")
-                    .and_then(|v| v.as_u64())
-                    .unwrap_or(0);
-                if missing_required > 0 || undeclared > 0 {
-                    tracing::warn!(
+                let orchestrator = build_orchestrator().await;
+                let task = Task {
+                    task_id: Uuid::new_v4().to_string(),
+                    task_type: "env_audit".to_string(),
+                    parameters: [
+                        ("mode".to_string(), serde_json::json!(drift_mode)),
+                        ("write_report".to_string(), serde_json::json!(true)),
+                    ]
+                    .into_iter()
+                    .collect(),
+                    context: None,
+                    required_capability: None,
+                    agent_name: Some("EnvMeshAgent".to_string()),
+                };
+                let task_id = task.task_id.clone();
+                let res = orchestrator
+                    .execute_for_agent(&task, task.agent_name.as_deref())
+                    .await;
+                tracing::info!(
+                    "[EnvMeshDrift] mode={} → success={} ({}ms)",
+                    drift_mode,
+                    res.success,
+                    res.execution_time_ms
+                );
+                publish_agent_event(
+                    &task_id,
+                    "EnvMeshAgent",
+                    "env_audit",
+                    res.success,
+                    res.error.as_deref(),
+                    res.execution_time_ms,
+                    None,
+                    None,
+                    agent_prediction_payload(&res.result),
+                );
+                if let Some(totals) = res.result.get("totals") {
+                    let missing_required = totals
+                        .get("missing_required")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0);
+                    let undeclared = totals
+                        .get("undeclared")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0);
+                    if missing_required > 0 || undeclared > 0 {
+                        tracing::warn!(
                         "[EnvMeshDrift] drift detectado: missing_required={} undeclared={} — ver reports/envmesh-*.json",
                         missing_required, undeclared
                     );
+                    }
                 }
-            }
-            if !res.success {
-                tracing::warn!(
-                    "[EnvMeshDrift] audit falló: {}",
-                    res.error.as_deref().unwrap_or("unknown")
-                );
-            }
+                if !res.success {
+                    tracing::warn!(
+                        "[EnvMeshDrift] audit falló: {}",
+                        res.error.as_deref().unwrap_or("unknown")
+                    );
+                }
             }
         }
     });
@@ -3244,7 +3421,12 @@ fn spawn_envmesh_drift() {
 /// Modo: `DOC_FRESHNESS_MODE` = docs|learnings|full (default full).
 fn spawn_doc_freshness_drift() {
     let disabled = env::var("DOC_FRESHNESS")
-        .map(|v| matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+        .map(|v| {
+            matches!(
+                v.trim().to_lowercase().as_str(),
+                "off" | "0" | "false" | "no"
+            )
+        })
         .unwrap_or(false);
     if disabled {
         tracing::info!("[DocFreshnessDrift] desactivado vía DOC_FRESHNESS");
@@ -3261,63 +3443,74 @@ fn spawn_doc_freshness_drift() {
         let mut ticker = jittered_interval("doc_freshness", secs, true);
         loop {
             for _ in 0..ticker.tick().await {
-            let orchestrator = build_orchestrator().await;
-            let task = Task {
-                task_id: Uuid::new_v4().to_string(),
-                task_type: "doc_freshness".to_string(),
-                parameters: [
-                    ("mode".to_string(), serde_json::json!(drift_mode)),
-                    ("write_report".to_string(), serde_json::json!(true)),
-                    // apply_addendums: opt-in vía DOC_FRESHNESS_APPLY=on.
-                    // Agrega bloques de auditoría fechados a docs stale.
-                    (
-                        "apply_addendums".to_string(),
-                        serde_json::json!(env::var("DOC_FRESHNESS_APPLY")
-                            .map(|v| matches!(v.trim().to_lowercase().as_str(), "on" | "1" | "true" | "yes" | "apply"))
-                            .unwrap_or(false)),
-                    ),
-                ]
-                .into_iter()
-                .collect(),
-                context: None,
-                required_capability: None,
-                agent_name: Some("DocFreshnessAgent".to_string()),
-            };
-            let task_id = task.task_id.clone();
-            let res = orchestrator
-                .execute_for_agent(&task, task.agent_name.as_deref())
-                .await;
-            tracing::info!(
-                "[DocFreshnessDrift] mode={} → success={} ({}ms)",
-                drift_mode, res.success, res.execution_time_ms
-            );
-            publish_agent_event(
-                &task_id,
-                "DocFreshnessAgent",
-                "doc_freshness",
-                res.success,
-                res.error.as_deref(),
-                res.execution_time_ms,
-                None,
-                None,
-                agent_prediction_payload(&res.result),
-            );
-            if let Some(totals) = res.result.get("totals") {
-                let stale = totals.get("docs_stale").and_then(|v| v.as_u64()).unwrap_or(0);
-                let dormant = totals.get("learnings_dormant_high_conf").and_then(|v| v.as_u64()).unwrap_or(0);
-                if stale > 0 || dormant > 0 {
-                    tracing::warn!(
+                let orchestrator = build_orchestrator().await;
+                let task = Task {
+                    task_id: Uuid::new_v4().to_string(),
+                    task_type: "doc_freshness".to_string(),
+                    parameters: [
+                        ("mode".to_string(), serde_json::json!(drift_mode)),
+                        ("write_report".to_string(), serde_json::json!(true)),
+                        // apply_addendums: opt-in vía DOC_FRESHNESS_APPLY=on.
+                        // Agrega bloques de auditoría fechados a docs stale.
+                        (
+                            "apply_addendums".to_string(),
+                            serde_json::json!(env::var("DOC_FRESHNESS_APPLY")
+                                .map(|v| matches!(
+                                    v.trim().to_lowercase().as_str(),
+                                    "on" | "1" | "true" | "yes" | "apply"
+                                ))
+                                .unwrap_or(false)),
+                        ),
+                    ]
+                    .into_iter()
+                    .collect(),
+                    context: None,
+                    required_capability: None,
+                    agent_name: Some("DocFreshnessAgent".to_string()),
+                };
+                let task_id = task.task_id.clone();
+                let res = orchestrator
+                    .execute_for_agent(&task, task.agent_name.as_deref())
+                    .await;
+                tracing::info!(
+                    "[DocFreshnessDrift] mode={} → success={} ({}ms)",
+                    drift_mode,
+                    res.success,
+                    res.execution_time_ms
+                );
+                publish_agent_event(
+                    &task_id,
+                    "DocFreshnessAgent",
+                    "doc_freshness",
+                    res.success,
+                    res.error.as_deref(),
+                    res.execution_time_ms,
+                    None,
+                    None,
+                    agent_prediction_payload(&res.result),
+                );
+                if let Some(totals) = res.result.get("totals") {
+                    let stale = totals
+                        .get("docs_stale")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0);
+                    let dormant = totals
+                        .get("learnings_dormant_high_conf")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0);
+                    if stale > 0 || dormant > 0 {
+                        tracing::warn!(
                         "[DocFreshnessDrift] drift detectado: docs_stale={} learnings_dormant={} — ver reports/doc-freshness-*.json",
                         stale, dormant
                     );
+                    }
                 }
-            }
-            if !res.success {
-                tracing::warn!(
-                    "[DocFreshnessDrift] audit falló: {}",
-                    res.error.as_deref().unwrap_or("unknown")
-                );
-            }
+                if !res.success {
+                    tracing::warn!(
+                        "[DocFreshnessDrift] audit falló: {}",
+                        res.error.as_deref().unwrap_or("unknown")
+                    );
+                }
             }
         }
     });
@@ -3333,7 +3526,12 @@ fn spawn_doc_freshness_drift() {
 /// Desactivar: `GUARDIAN_BRIEFING=off|0|false|no`.
 fn spawn_guardian_briefing() {
     let disabled = env::var("GUARDIAN_BRIEFING")
-        .map(|v| matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+        .map(|v| {
+            matches!(
+                v.trim().to_lowercase().as_str(),
+                "off" | "0" | "false" | "no"
+            )
+        })
         .unwrap_or(false);
     if disabled {
         tracing::info!("[GuardianBriefing] desactivado vía GUARDIAN_BRIEFING");
@@ -3348,42 +3546,45 @@ fn spawn_guardian_briefing() {
         let mut ticker = jittered_interval("guardian_briefing", secs, true);
         loop {
             for _ in 0..ticker.tick().await {
-            let orchestrator = build_orchestrator().await;
-            let task = Task {
-                task_id: Uuid::new_v4().to_string(),
-                task_type: "guardian_briefing".to_string(),
-                parameters: Default::default(),
-                context: None,
-                required_capability: None,
-                agent_name: Some("GuardianBriefingAgent".to_string()),
-            };
-            let task_id = task.task_id.clone();
-            let res = orchestrator
-                .execute_for_agent(&task, task.agent_name.as_deref())
-                .await;
-            tracing::info!(
-                "[GuardianBriefing] → success={} status={} ({}ms)",
-                res.success,
-                res.result.get("status").and_then(|v| v.as_str()).unwrap_or("?"),
-                res.execution_time_ms
-            );
-            publish_agent_event(
-                &task_id,
-                "GuardianBriefingAgent",
-                "guardian_briefing",
-                res.success,
-                res.error.as_deref(),
-                res.execution_time_ms,
-                None,
-                None,
-                agent_prediction_payload(&res.result),
-            );
-            if !res.success {
-                tracing::warn!(
-                    "[GuardianBriefing] falló: {}",
-                    res.error.as_deref().unwrap_or("unknown")
+                let orchestrator = build_orchestrator().await;
+                let task = Task {
+                    task_id: Uuid::new_v4().to_string(),
+                    task_type: "guardian_briefing".to_string(),
+                    parameters: Default::default(),
+                    context: None,
+                    required_capability: None,
+                    agent_name: Some("GuardianBriefingAgent".to_string()),
+                };
+                let task_id = task.task_id.clone();
+                let res = orchestrator
+                    .execute_for_agent(&task, task.agent_name.as_deref())
+                    .await;
+                tracing::info!(
+                    "[GuardianBriefing] → success={} status={} ({}ms)",
+                    res.success,
+                    res.result
+                        .get("status")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("?"),
+                    res.execution_time_ms
                 );
-            }
+                publish_agent_event(
+                    &task_id,
+                    "GuardianBriefingAgent",
+                    "guardian_briefing",
+                    res.success,
+                    res.error.as_deref(),
+                    res.execution_time_ms,
+                    None,
+                    None,
+                    agent_prediction_payload(&res.result),
+                );
+                if !res.success {
+                    tracing::warn!(
+                        "[GuardianBriefing] falló: {}",
+                        res.error.as_deref().unwrap_or("unknown")
+                    );
+                }
             }
         }
     });
@@ -3440,7 +3641,13 @@ async fn execute_engine(
     engine: web::Path<String>,
     mut payload: web::Json<AgentExecutionRequest>,
 ) -> HttpResponse {
-    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope(&req, "subagents:execute").await {
+    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope_with_payload(
+        &req,
+        "subagents:execute",
+        Some(&*payload),
+    )
+    .await
+    {
         return resp;
     }
     let Some(agent) = engine_agent_name(&engine) else {
@@ -3558,7 +3765,11 @@ async fn run_pipeline_request(req: PipelineRequest) -> AgentExecutionResponse {
         error: if all_succeeded {
             None
         } else {
-            Some(format!("{}/{} pipeline steps failed — see results", total - succeeded, total))
+            Some(format!(
+                "{}/{} pipeline steps failed — see results",
+                total - succeeded,
+                total
+            ))
         },
         error_code: if all_succeeded {
             None
@@ -3569,7 +3780,9 @@ async fn run_pipeline_request(req: PipelineRequest) -> AgentExecutionResponse {
 }
 
 /// Corre un goal end-to-end y devuelve la respuesta serializable estándar.
-async fn run_goal_request(mut req: rust_autonomous_sidecar::subagents::GoalRequest) -> AgentExecutionResponse {
+async fn run_goal_request(
+    mut req: rust_autonomous_sidecar::subagents::GoalRequest,
+) -> AgentExecutionResponse {
     let started = std::time::Instant::now();
     let task_id = req
         .task_id
@@ -3579,7 +3792,10 @@ async fn run_goal_request(mut req: rust_autonomous_sidecar::subagents::GoalReque
     let orchestrator = build_orchestrator().await;
     let out = orchestrator.execute_goal(req).await;
 
-    let success = out.get("success").and_then(|v| v.as_bool()).unwrap_or(false);
+    let success = out
+        .get("success")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
     TOTAL_REQUESTS.fetch_add(1, Ordering::Relaxed);
     TOTAL_EXECUTION_TIME_MS.fetch_add(started.elapsed().as_millis() as u64, Ordering::Relaxed);
 
@@ -3596,13 +3812,19 @@ async fn run_goal_request(mut req: rust_autonomous_sidecar::subagents::GoalReque
         } else {
             Some("goal execution failed — see result".to_string())
         },
-        error_code: if success { None } else { Some("GOAL_FAILED".to_string()) },
+        error_code: if success {
+            None
+        } else {
+            Some("GOAL_FAILED".to_string())
+        },
     }
 }
 
 /// Convierte WorkflowRequest a PipelineStepRequest aplanando phases en steps
 /// con depends_on como índices globales. Valida ciclos básicos.
-fn workflow_to_pipeline_steps(req: WorkflowRequest) -> Result<Vec<rust_autonomous_sidecar::subagents::PipelineStepRequest>, String> {
+fn workflow_to_pipeline_steps(
+    req: WorkflowRequest,
+) -> Result<Vec<rust_autonomous_sidecar::subagents::PipelineStepRequest>, String> {
     let mut all_steps = Vec::new();
 
     for (phase_idx, phase) in req.phases.iter().enumerate() {
@@ -3615,9 +3837,12 @@ fn workflow_to_pipeline_steps(req: WorkflowRequest) -> Result<Vec<rust_autonomou
                 let mut mapped = Vec::new();
                 for dep_name in deps {
                     // Buscar la phase por nombre
-                    if let Some(dep_phase_idx) = req.phases.iter().position(|p| &p.name == dep_name) {
+                    if let Some(dep_phase_idx) = req.phases.iter().position(|p| &p.name == dep_name)
+                    {
                         // Depende del último step de esa phase (simplificación)
-                        if let Some(last_step_idx) = req.phases[dep_phase_idx].steps.len().checked_sub(1) {
+                        if let Some(last_step_idx) =
+                            req.phases[dep_phase_idx].steps.len().checked_sub(1)
+                        {
                             // Calcular el índice global del último step de la phase dependiente
                             let mut dep_global_idx = 0;
                             for p in 0..dep_phase_idx {
@@ -3628,7 +3853,11 @@ fn workflow_to_pipeline_steps(req: WorkflowRequest) -> Result<Vec<rust_autonomou
                         }
                     }
                 }
-                if mapped.is_empty() { None } else { Some(mapped) }
+                if mapped.is_empty() {
+                    None
+                } else {
+                    Some(mapped)
+                }
             });
 
             all_steps.push(rust_autonomous_sidecar::subagents::PipelineStepRequest {
@@ -3650,7 +3879,10 @@ fn workflow_to_pipeline_steps(req: WorkflowRequest) -> Result<Vec<rust_autonomou
         if let Some(ref deps) = step.depends_on {
             for &dep in deps {
                 if dep >= i {
-                    return Err(format!("step {} depends on step {} which is later (cycle)", i, dep));
+                    return Err(format!(
+                        "step {} depends on step {} which is later (cycle)",
+                        i, dep
+                    ));
                 }
             }
         }
@@ -3682,7 +3914,9 @@ async fn run_workflow_request(req: WorkflowRequest) -> AgentExecutionResponse {
     };
 
     let orchestrator = build_orchestrator().await;
-    let results = orchestrator.execute_pipeline_steps(steps, &task_id, true).await;
+    let results = orchestrator
+        .execute_pipeline_steps(steps, &task_id, true)
+        .await;
 
     let total = results.len();
     let succeeded = results.iter().filter(|r| r.success).count();
@@ -3707,8 +3941,20 @@ async fn run_workflow_request(req: WorkflowRequest) -> AgentExecutionResponse {
         execution_time_ms: started.elapsed().as_millis() as u64,
         wall_time_ms: started.elapsed().as_millis() as u64,
         overhead_ms: 0,
-        error: if all_succeeded { None } else { Some(format!("{}/{} workflow steps failed", total - succeeded, total)) },
-        error_code: if all_succeeded { None } else { Some("WORKFLOW_PARTIAL_FAILURE".to_string()) },
+        error: if all_succeeded {
+            None
+        } else {
+            Some(format!(
+                "{}/{} workflow steps failed",
+                total - succeeded,
+                total
+            ))
+        },
+        error_code: if all_succeeded {
+            None
+        } else {
+            Some("WORKFLOW_PARTIAL_FAILURE".to_string())
+        },
     }
 }
 
@@ -3829,51 +4075,74 @@ fn acp_sessions() -> &'static Mutex<HashMap<String, serde_json::Value>> {
 async fn acp_endpoint(payload: web::Json<AcpRequest>) -> HttpResponse {
     let req = payload.into_inner();
     match req.method.as_str() {
-        "initialize" => acp_ok(&req.id, serde_json::json!({
-            "protocolVersion": 1,
-            "agentCapabilities": {
-                "loadSession": false,
-                "promptCapabilities": { "image": false, "audio": false, "embeddedContext": true },
-                "mcpCapabilities": { "http": true, "sse": false },
-            },
-            "agentInfo": { "name": "byebut-swarm", "version": "0.1.0" },
-            "byeButEndpoints": {
-                "execute": "/api/v1/subagents/execute",
-                "workflow": "/api/v1/subagents/workflow",
-                "mission": "/api/v1/subagents/mission/{name}",
-                "contracts": "/api/v1/subagents/contracts",
-            },
-        })),
+        "initialize" => acp_ok(
+            &req.id,
+            serde_json::json!({
+                "protocolVersion": 1,
+                "agentCapabilities": {
+                    "loadSession": false,
+                    "promptCapabilities": { "image": false, "audio": false, "embeddedContext": true },
+                    "mcpCapabilities": { "http": true, "sse": false },
+                },
+                "agentInfo": { "name": "byebut-swarm", "version": "0.1.0" },
+                "byeButEndpoints": {
+                    "execute": "/api/v1/subagents/execute",
+                    "workflow": "/api/v1/subagents/workflow",
+                    "mission": "/api/v1/subagents/mission/{name}",
+                    "contracts": "/api/v1/subagents/contracts",
+                },
+            }),
+        ),
         "session/new" => {
             let session_id = Uuid::new_v4().to_string();
-            let cwd = req.params.as_ref()
-                .and_then(|p| p.get("cwd")).and_then(|v| v.as_str())
-                .unwrap_or(".").to_string();
-            let mcp_servers = req.params.as_ref()
-                .and_then(|p| p.get("mcpServers")).cloned()
+            let cwd = req
+                .params
+                .as_ref()
+                .and_then(|p| p.get("cwd"))
+                .and_then(|v| v.as_str())
+                .unwrap_or(".")
+                .to_string();
+            let mcp_servers = req
+                .params
+                .as_ref()
+                .and_then(|p| p.get("mcpServers"))
+                .cloned()
                 .unwrap_or(serde_json::json!([]));
             if let Ok(mut s) = acp_sessions().lock() {
-                s.insert(session_id.clone(), serde_json::json!({
-                    "cwd": cwd,
-                    "mcpServers": mcp_servers,
-                    "created_at": chrono::Utc::now().to_rfc3339(),
-                }));
+                s.insert(
+                    session_id.clone(),
+                    serde_json::json!({
+                        "cwd": cwd,
+                        "mcpServers": mcp_servers,
+                        "created_at": chrono::Utc::now().to_rfc3339(),
+                    }),
+                );
             }
             acp_ok(&req.id, serde_json::json!({ "sessionId": session_id }))
         }
         "session/list" => {
-            let list: Vec<serde_json::Value> = acp_sessions().lock()
-                .map(|s| s.iter().map(|(id, v)| serde_json::json!({
-                    "sessionId": id,
-                    "cwd": v.get("cwd"),
-                    "created_at": v.get("created_at"),
-                })).collect())
+            let list: Vec<serde_json::Value> = acp_sessions()
+                .lock()
+                .map(|s| {
+                    s.iter()
+                        .map(|(id, v)| {
+                            serde_json::json!({
+                                "sessionId": id,
+                                "cwd": v.get("cwd"),
+                                "created_at": v.get("created_at"),
+                            })
+                        })
+                        .collect()
+                })
                 .unwrap_or_default();
             acp_ok(&req.id, serde_json::json!({ "sessions": list }))
         }
         "session/cancel" => {
-            let sid = req.params.as_ref()
-                .and_then(|p| p.get("sessionId")).and_then(|v| v.as_str())
+            let sid = req
+                .params
+                .as_ref()
+                .and_then(|p| p.get("sessionId"))
+                .and_then(|v| v.as_str())
                 .unwrap_or_default();
             acp_ok(&req.id, serde_json::json!({ "cancelled": !sid.is_empty() }))
         }
@@ -3882,22 +4151,34 @@ async fn acp_endpoint(payload: web::Json<AcpRequest>) -> HttpResponse {
                 Some(p) => p,
                 None => return acp_err(&req.id, -32602, "params required"),
             };
-            let sid = params.get("sessionId").and_then(|v| v.as_str()).unwrap_or_default();
-            let prompt = params.get("prompt")
+            let sid = params
+                .get("sessionId")
+                .and_then(|v| v.as_str())
+                .unwrap_or_default();
+            let prompt = params
+                .get("prompt")
                 .and_then(|v| v.as_str())
                 .or_else(|| params.get("text").and_then(|v| v.as_str()))
                 .unwrap_or_default();
             if prompt.trim().is_empty() {
                 return acp_err(&req.id, -32602, "prompt must not be empty");
             }
-            let agent_name = params.get("agent_name").and_then(|v| v.as_str()).map(str::to_string);
-            let task_type = params.get("task_type").and_then(|v| v.as_str()).map(str::to_string);
+            let agent_name = params
+                .get("agent_name")
+                .and_then(|v| v.as_str())
+                .map(str::to_string);
+            let task_type = params
+                .get("task_type")
+                .and_then(|v| v.as_str())
+                .map(str::to_string);
 
             let mut parameters = serde_json::Map::new();
             parameters.insert("prompt".into(), serde_json::json!(prompt));
             parameters.insert("query".into(), serde_json::json!(prompt));
             if let Some(extra) = params.get("parameters").and_then(|v| v.as_object()) {
-                for (k, v) in extra { parameters.insert(k.clone(), v.clone()); }
+                for (k, v) in extra {
+                    parameters.insert(k.clone(), v.clone());
+                }
             }
 
             let task = rust_autonomous_sidecar::subagents::Task {
@@ -3914,19 +4195,26 @@ async fn acp_endpoint(payload: web::Json<AcpRequest>) -> HttpResponse {
 
             let text = serde_json::to_string_pretty(&result.result)
                 .unwrap_or_else(|_| "(sin resultado)".to_string());
-            acp_ok(&req.id, serde_json::json!({
-                "stopReason": if result.success { "end_turn" } else { "refusal" },
-                "content": [{ "type": "text", "text": text }],
-                "meta": {
-                    "success": result.success,
-                    "agent_name": result.agent_name,
-                    "execution_time_ms": result.execution_time_ms,
-                    "sessionId": sid,
-                    "error": result.error,
-                },
-            }))
+            acp_ok(
+                &req.id,
+                serde_json::json!({
+                    "stopReason": if result.success { "end_turn" } else { "refusal" },
+                    "content": [{ "type": "text", "text": text }],
+                    "meta": {
+                        "success": result.success,
+                        "agent_name": result.agent_name,
+                        "execution_time_ms": result.execution_time_ms,
+                        "sessionId": sid,
+                        "error": result.error,
+                    },
+                }),
+            )
         }
-        _ => acp_err(&req.id, -32601, &format!("method not found: {}", req.method)),
+        _ => acp_err(
+            &req.id,
+            -32601,
+            &format!("method not found: {}", req.method),
+        ),
     }
 }
 
@@ -4009,7 +4297,10 @@ async fn run_mission_request(
     run_req.task_id = Some(task_id.clone());
     let out = orchestrator.execute_mission(&name, run_req).await;
 
-    let success = out.get("success").and_then(|v| v.as_bool()).unwrap_or(false);
+    let success = out
+        .get("success")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
     TOTAL_REQUESTS.fetch_add(1, Ordering::Relaxed);
     TOTAL_EXECUTION_TIME_MS.fetch_add(started.elapsed().as_millis() as u64, Ordering::Relaxed);
 
@@ -4026,7 +4317,11 @@ async fn run_mission_request(
         } else {
             Some("mission failed — see result".to_string())
         },
-        error_code: if success { None } else { Some("MISSION_FAILED".to_string()) },
+        error_code: if success {
+            None
+        } else {
+            Some("MISSION_FAILED".to_string())
+        },
     }
 }
 
@@ -4035,15 +4330,17 @@ async fn execute_mission_endpoint(
     payload: Option<web::Json<MissionHttpRequest>>,
 ) -> HttpResponse {
     let name = path.into_inner();
-    let http_req = payload.map(|j| j.into_inner()).unwrap_or(MissionHttpRequest {
-        task_id: None,
-        background: false,
-        plan_only: false,
-        auto_execute: None,
-        deduce: None,
-        parallel: None,
-        step_parameters: None,
-    });
+    let http_req = payload
+        .map(|j| j.into_inner())
+        .unwrap_or(MissionHttpRequest {
+            task_id: None,
+            background: false,
+            plan_only: false,
+            auto_execute: None,
+            deduce: None,
+            parallel: None,
+            step_parameters: None,
+        });
 
     let run_req = rust_autonomous_sidecar::subagents::MissionRunRequest {
         task_id: http_req.task_id.clone(),
@@ -4132,6 +4429,7 @@ enum AsyncTaskStatus {
     Running,
     Completed,
     Failed,
+    Cancelled,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -4150,8 +4448,7 @@ struct AsyncTaskRecord {
 const MAX_PERSISTED_TASKS: usize = 200;
 
 fn async_tasks_file() -> std::path::PathBuf {
-    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../.agents/data/async_tasks.json")
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.agents/data/async_tasks.json")
 }
 
 /// Store en memoria de tasks async (alloy 2a): `GenerationalSlab` guarda
@@ -4199,6 +4496,36 @@ impl AsyncTaskStore {
         self.slab.len()
     }
 
+    /// Marca la task como cancelled si sigue Running. Devuelve false si no
+    /// existe o ya terminó (completed/failed/cancelled).
+    fn mark_cancelled(&mut self, task_id: &str) -> bool {
+        let Some(handle) = self.by_id.get(task_id).copied() else {
+            return false;
+        };
+        let Some(record) = self.slab.get_mut(handle) else {
+            return false;
+        };
+        if !matches!(record.status, AsyncTaskStatus::Running) {
+            return false;
+        }
+        record.status = AsyncTaskStatus::Cancelled;
+        if record.response.is_none() {
+            record.response = Some(AgentExecutionResponse {
+                success: false,
+                task_id: task_id.to_string(),
+                agent_name: record.agent_name.clone().unwrap_or_default(),
+                result: serde_json::Value::Null,
+                execution_time_ms: 0,
+                wall_time_ms: 0,
+                overhead_ms: 0,
+                error: Some("Task cancelled via POST /tasks/{id}/cancel".to_string()),
+                error_code: Some("CANCELLED".to_string()),
+            });
+        }
+        record.completed_at = Some(chrono::Utc::now().to_rfc3339());
+        true
+    }
+
     fn iter(&self) -> impl Iterator<Item = (GenerationalHandle, &AsyncTaskRecord)> {
         self.slab.iter()
     }
@@ -4220,9 +4547,7 @@ fn load_async_tasks() -> AsyncTaskStore {
             record.status = AsyncTaskStatus::Failed;
             if let Some(response) = record.response.as_mut() {
                 response.success = false;
-                response.error = Some(
-                    "Tarea interrumpida por restart del sidecar".to_string(),
-                );
+                response.error = Some("Tarea interrumpida por restart del sidecar".to_string());
             } else {
                 record.response = Some(AgentExecutionResponse {
                     success: false,
@@ -4232,9 +4557,7 @@ fn load_async_tasks() -> AsyncTaskStore {
                     execution_time_ms: 0,
                     wall_time_ms: 0,
                     overhead_ms: 0,
-                    error: Some(
-                        "Tarea interrumpida por restart del sidecar".to_string(),
-                    ),
+                    error: Some("Tarea interrumpida por restart del sidecar".to_string()),
                     error_code: Some("INTERRUPTED_BY_RESTART".to_string()),
                 });
             }
@@ -4244,8 +4567,7 @@ fn load_async_tasks() -> AsyncTaskStore {
     }
     // Recorte por si el archivo creció más que el cap en disco.
     if store.len() > MAX_ASYNC_TASKS {
-        let mut ordered: Vec<AsyncTaskRecord> =
-            store.iter().map(|(_, r)| r.clone()).collect();
+        let mut ordered: Vec<AsyncTaskRecord> = store.iter().map(|(_, r)| r.clone()).collect();
         ordered.sort_by(|a, b| b.created_at.cmp(&a.created_at));
         ordered.truncate(MAX_ASYNC_TASKS);
         let mut fresh = AsyncTaskStore::new();
@@ -4274,9 +4596,9 @@ fn persist_async_tasks(store: &AsyncTaskStore) {
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    let Ok(json) = serde_json::to_string_pretty(
-        &records.iter().map(|r| (*r).clone()).collect::<Vec<_>>(),
-    ) else {
+    let Ok(json) =
+        serde_json::to_string_pretty(&records.iter().map(|r| (*r).clone()).collect::<Vec<_>>())
+    else {
         return;
     };
     // Escritura atómica tmp+rename (mismo patrón que repair_approvals).
@@ -4291,6 +4613,27 @@ fn async_tasks() -> &'static RwLock<AsyncTaskStore> {
     TASKS.get_or_init(|| RwLock::new(load_async_tasks()))
 }
 
+/// JoinHandles de las tasks async vivas, indexados por task_id. Permite
+/// `abort()` real desde POST /tasks/{id}/cancel — sin esto la task seguía
+/// corriendo hasta terminar aunque el cliente la diera por cancelada.
+fn task_handles() -> &'static RwLock<HashMap<String, tokio::task::JoinHandle<()>>> {
+    static HANDLES: OnceLock<RwLock<HashMap<String, tokio::task::JoinHandle<()>>>> =
+        OnceLock::new();
+    HANDLES.get_or_init(|| RwLock::new(HashMap::new()))
+}
+
+fn track_task_handle(task_id: &str, handle: tokio::task::JoinHandle<()>) {
+    if let Ok(mut map) = task_handles().write() {
+        map.insert(task_id.to_string(), handle);
+    }
+}
+
+fn untrack_task_handle(task_id: &str) {
+    if let Ok(mut map) = task_handles().write() {
+        map.remove(task_id);
+    }
+}
+
 fn prune_async_tasks(store: &mut AsyncTaskStore) {
     if store.len() <= MAX_ASYNC_TASKS {
         return;
@@ -4301,7 +4644,9 @@ fn prune_async_tasks(store: &mut AsyncTaskStore) {
         .map(|(h, t)| {
             (
                 h,
-                t.completed_at.clone().unwrap_or_else(|| t.created_at.clone()),
+                t.completed_at
+                    .clone()
+                    .unwrap_or_else(|| t.created_at.clone()),
             )
         })
         .collect();
@@ -4356,6 +4701,11 @@ fn complete_async_task(handle: GenerationalHandle, response: AgentExecutionRespo
         );
         return;
     };
+    // Cancel explícito: el resultado tardío del future abortado (si llegó a
+    // producirlo antes del drop) no pisa el estado cancelled.
+    if matches!(record.status, AsyncTaskStatus::Cancelled) {
+        return;
+    }
     record.status = status;
     record.response = Some(response);
     record.completed_at = Some(chrono::Utc::now().to_rfc3339());
@@ -4402,8 +4752,8 @@ fn agent_fsm_start(_task_id: &str) -> Option<SpecMachine> {
     if !agent_fsm_enabled() {
         return None;
     }
-    let mut m = SpecMachine::canonical("agent")
-        .expect("agent lifecycle spec is static and duplicate-free");
+    let mut m =
+        SpecMachine::canonical("agent").expect("agent lifecycle spec is static and duplicate-free");
     let _ = m.fire("dispatch", &serde_json::Value::Null);
     Some(m)
 }
@@ -4451,12 +4801,17 @@ fn submit_tracked_task(
     let handle = register_async_task(&task_id, agent_name.clone());
     let fsm = agent_fsm_start(&task_id);
     let trace_agent = agent_name.clone();
-    tokio::spawn(async move {
-        let response = fut.await;
-        let success = response.success;
-        complete_async_task(handle, response);
-        agent_fsm_finish(fsm, &task_id, trace_agent.as_deref(), success);
+    let join = tokio::spawn({
+        let task_id = task_id.clone();
+        async move {
+            let response = fut.await;
+            let success = response.success;
+            complete_async_task(handle, response);
+            agent_fsm_finish(fsm, &task_id, trace_agent.as_deref(), success);
+            untrack_task_handle(&task_id);
+        }
     });
+    track_task_handle(&task_id, join);
 }
 
 fn submit_async_task(mut payload: AgentExecutionRequest) -> (String, Option<String>) {
@@ -4471,21 +4826,32 @@ fn submit_async_task(mut payload: AgentExecutionRequest) -> (String, Option<Stri
     let fsm = agent_fsm_start(&task_id);
     let trace_agent = agent_name.clone();
 
-    tokio::spawn({
+    let join = tokio::spawn({
         let task_id = task_id.clone();
         async move {
             let response = execute_agent_request(payload).await;
             let success = response.success;
             complete_async_task(handle, response);
             agent_fsm_finish(fsm, &task_id, trace_agent.as_deref(), success);
+            untrack_task_handle(&task_id);
         }
     });
+    track_task_handle(&task_id, join);
 
     (task_id, agent_name)
 }
 
-async fn execute_agent_async(req: HttpRequest, payload: web::Json<AgentExecutionRequest>) -> HttpResponse {
-    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope(&req, "subagents:execute").await {
+async fn execute_agent_async(
+    req: HttpRequest,
+    payload: web::Json<AgentExecutionRequest>,
+) -> HttpResponse {
+    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope_with_payload(
+        &req,
+        "subagents:execute",
+        Some(&*payload),
+    )
+    .await
+    {
         return resp;
     }
     let (task_id, agent_name) = submit_async_task(payload.into_inner());
@@ -4504,7 +4870,13 @@ async fn execute_engine_async(
     engine: web::Path<String>,
     mut payload: web::Json<AgentExecutionRequest>,
 ) -> HttpResponse {
-    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope(&req, "subagents:execute").await {
+    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope_with_payload(
+        &req,
+        "subagents:execute",
+        Some(&*payload),
+    )
+    .await
+    {
         return resp;
     }
     let Some(agent) = engine_agent_name(&engine) else {
@@ -4558,6 +4930,48 @@ async fn list_async_tasks() -> HttpResponse {
     }))
 }
 
+/// POST /tasks/{id}/cancel — cancel real: marca el record `cancelled` y
+/// aborta el JoinHandle del future spawned (sin handle = task ya terminó
+/// o nunca fue async). 404 si no existe, 409 si ya está en estado terminal.
+async fn cancel_async_task(req: HttpRequest, task_id: web::Path<String>) -> HttpResponse {
+    if let Err(resp) =
+        rust_autonomous_sidecar::agent_vc::check_agent_scope(&req, "subagents:execute").await
+    {
+        return resp;
+    }
+    let tid = task_id.into_inner();
+    let join = task_handles()
+        .write()
+        .map(|mut m| m.remove(&tid))
+        .unwrap_or(None);
+
+    let mut store = async_tasks().write().unwrap_or_else(|e| e.into_inner());
+    if store.mark_cancelled(&tid) {
+        persist_async_tasks(&store);
+        if let Some(handle) = join {
+            handle.abort();
+        }
+        return HttpResponse::Ok().json(serde_json::json!({
+            "cancelled": true,
+            "task_id": tid,
+            "status": "cancelled",
+            "timestamp": chrono::Utc::now().to_rfc3339(),
+        }));
+    }
+    match store.get(&tid) {
+        Some(record) => HttpResponse::Conflict().json(serde_json::json!({
+            "cancelled": false,
+            "task_id": tid,
+            "status": record.status,
+            "error": "task already in terminal state",
+        })),
+        None => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "task not found",
+            "task_id": tid,
+        })),
+    }
+}
+
 /// GET /tasks/{id}/stream — SSE: empuja el estado de la tarea cada ~1.5s
 /// hasta completed/failed (o ~15min). El cliente puede cerrar cuando quiera;
 /// al dropear el stream se libera el future sin trabajo extra.
@@ -4592,9 +5006,9 @@ async fn stream_async_task(task_id: web::Path<String>) -> HttpResponse {
             "response": if terminal { rec.response.clone() } else { None },
         });
         let data = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
-        let item = Ok::<actix_web::web::Bytes, actix_web::Error>(
-            actix_web::web::Bytes::from(format!("event: task\ndata: {}\n\n", data)),
-        );
+        let item = Ok::<actix_web::web::Bytes, actix_web::Error>(actix_web::web::Bytes::from(
+            format!("event: task\ndata: {}\n\n", data),
+        ));
         // Tras emitir el estado terminal, la siguiente iteración devuelve None
         // y el stream termina limpio.
         let next_ticks = if terminal { MAX_TICKS } else { ticks + 1 };
@@ -4632,22 +5046,39 @@ async fn dependency_health() -> HttpResponse {
     let llm_url = env::var("BYEBUT_LLM_URL")
         .ok()
         .filter(|u| !u.trim().is_empty())
-        .or_else(|| env::var("BYEBUT_OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+        .or_else(|| {
+            env::var("BYEBUT_OLLAMA_URL")
+                .ok()
+                .filter(|u| !u.trim().is_empty())
+        })
         .or_else(|| env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
         .unwrap_or_else(|| "http://127.0.0.1:11434".to_string());
     let ollama_ok = probe_url(&client, &format!("{}/api/tags", llm_url)).await;
 
     let sidecars = [
-        ("media", env::var("MEDIA_SIDECAR_URL").unwrap_or_else(|_| "http://127.0.0.1:8083".to_string())),
-        ("prediction", env::var("PREDICTION_SIDECAR_URL").unwrap_or_else(|_| "http://127.0.0.1:8087".to_string())),
-        ("dev-gateway", env::var("DEV_GATEWAY_URL").unwrap_or_else(|_| "http://127.0.0.1:4040".to_string())),
+        (
+            "media",
+            env::var("MEDIA_SIDECAR_URL").unwrap_or_else(|_| "http://127.0.0.1:8083".to_string()),
+        ),
+        (
+            "prediction",
+            env::var("PREDICTION_SIDECAR_URL")
+                .unwrap_or_else(|_| "http://127.0.0.1:8087".to_string()),
+        ),
+        (
+            "dev-gateway",
+            env::var("DEV_GATEWAY_URL").unwrap_or_else(|_| "http://127.0.0.1:4040".to_string()),
+        ),
     ];
 
     let mut sidecar_status = serde_json::Map::new();
     for (name, base) in sidecars {
         let ok = probe_url(&client, &format!("{}/health", base)).await
             || probe_url(&client, &format!("{}/live", base)).await;
-        sidecar_status.insert(name.to_string(), serde_json::json!({ "url": base, "healthy": ok }));
+        sidecar_status.insert(
+            name.to_string(),
+            serde_json::json!({ "url": base, "healthy": ok }),
+        );
     }
 
     let start_time = *START_TIME.get_or_init(|| chrono::Utc::now().timestamp());
@@ -4673,10 +5104,7 @@ static SIDECAR_API_KEY: OnceLock<Option<String>> = OnceLock::new();
 async fn sidecar_api_key_guard(
     req: actix_web::dev::ServiceRequest,
     next: actix_web::middleware::Next<impl actix_web::body::MessageBody>,
-) -> Result<
-    actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>,
-    actix_web::Error,
-> {
+) -> Result<actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>, actix_web::Error> {
     if matches!(req.path(), "/live" | "/ready" | "/health") {
         return next.call(req).await;
     }
@@ -4762,7 +5190,10 @@ async fn main() -> std::io::Result<()> {
     // Precarga inicial para que /health reporte dataset_examples de inmediato.
     match rust_autonomous_sidecar::subagents::predictions::reload_canonical_dataset() {
         Ok(n) => tracing::info!("Canonical dataset loaded at startup: {} examples", n),
-        Err(e) => tracing::warn!("Canonical dataset preload failed (se reintentará en el primer tick): {}", e),
+        Err(e) => tracing::warn!(
+            "Canonical dataset preload failed (se reintentará en el primer tick): {}",
+            e
+        ),
     }
     spawn_dataset_refresher();
     spawn_battery_verifier();
@@ -4840,13 +5271,14 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/autonomous/tasks",
                 web::post().to(execute_agent_async),
             )
-            .route(
-                "/api/v1/autonomous/tasks",
-                web::get().to(list_async_tasks),
-            )
+            .route("/api/v1/autonomous/tasks", web::get().to(list_async_tasks))
             .route(
                 "/api/v1/autonomous/tasks/{task_id}",
                 web::get().to(get_async_task),
+            )
+            .route(
+                "/api/v1/autonomous/tasks/{task_id}/cancel",
+                web::post().to(cancel_async_task),
             )
             .route(
                 "/api/v1/autonomous/tasks/{task_id}/stream",
@@ -4864,10 +5296,7 @@ async fn main() -> std::io::Result<()> {
                 web::get().to(get_capabilities),
             )
             .route("/api/v1/subagents/dataset", web::get().to(dataset_info))
-            .route(
-                "/api/v1/subagents/feedback",
-                web::post().to(rag_feedback),
-            )
+            .route("/api/v1/subagents/feedback", web::post().to(rag_feedback))
             .route("/api/v1/subagents/rag/eval", web::get().to(rag_eval))
             .route("/api/v1/subagents/rag/pull", web::post().to(rag_pull))
             .route("/api/v1/autonomous/rag/pull", web::post().to(rag_pull))
@@ -4881,8 +5310,14 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/subagents/capacity/restore",
                 web::post().to(capacity_restore),
             )
-            .route("/api/v1/subagents/contracts", web::get().to(agent_contracts))
-            .route("/api/v1/subagents/overview", web::get().to(subagents_overview))
+            .route(
+                "/api/v1/subagents/contracts",
+                web::get().to(agent_contracts),
+            )
+            .route(
+                "/api/v1/subagents/overview",
+                web::get().to(subagents_overview),
+            )
             .route("/api/v1/subagents/compose", web::post().to(compose_agents))
             .route("/api/v1/subagents/smoke", web::post().to(smoke_agents))
             .route("/api/v1/subagents/smoke/last", web::get().to(smoke_last))
@@ -4894,12 +5329,19 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/subagents/maintenance/last",
                 web::get().to(maintenance_last),
             )
+            .route(
+                "/api/v1/subagents/maintenance/probe",
+                web::get().to(maintenance_probe),
+            )
             // Power Governor — sleep/wake por demanda (2026-11-24)
             .route("/api/v1/power/status", web::get().to(power_status))
             .route("/api/v1/power/touch", web::post().to(power_touch))
             .route("/api/v1/power/ensure", web::post().to(power_ensure))
             .route("/api/v1/power/sleep", web::post().to(power_sleep))
-            .route("/api/v1/subagents/verdict", web::get().to(subagents_verdict))
+            .route(
+                "/api/v1/subagents/verdict",
+                web::get().to(subagents_verdict),
+            )
             // Architecture Patterns API (system_architecture, wired 2026-11-18)
             .route(
                 "/api/v1/architecture/patterns",
@@ -4933,10 +5375,7 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/subagents/workflow",
                 web::post().to(execute_workflow_endpoint),
             )
-            .route(
-                "/api/v1/acp",
-                web::post().to(acp_endpoint),
-            )
+            .route("/api/v1/acp", web::post().to(acp_endpoint))
             .route(
                 "/api/v1/subagents/goal",
                 web::post().to(execute_goal_endpoint),
@@ -4954,14 +5393,8 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/subagents/duo",
                 web::post().to(execute_duo_endpoint),
             )
-            .route(
-                "/api/v1/subagents/duo/pairs",
-                web::get().to(duo_pairs),
-            )
-            .route(
-                "/api/v1/subagents/duo/stats",
-                web::get().to(duo_stats),
-            )
+            .route("/api/v1/subagents/duo/pairs", web::get().to(duo_pairs))
+            .route("/api/v1/subagents/duo/stats", web::get().to(duo_stats))
             .route(
                 "/api/v1/subagents/duo/trace/{task_id}",
                 web::get().to(duo_trace),
@@ -5017,13 +5450,14 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/subagents/tasks",
                 web::post().to(execute_agent_async),
             )
-            .route(
-                "/api/v1/subagents/tasks",
-                web::get().to(list_async_tasks),
-            )
+            .route("/api/v1/subagents/tasks", web::get().to(list_async_tasks))
             .route(
                 "/api/v1/subagents/tasks/{task_id}",
                 web::get().to(get_async_task),
+            )
+            .route(
+                "/api/v1/subagents/tasks/{task_id}/cancel",
+                web::post().to(cancel_async_task),
             )
             .route(
                 "/api/v1/subagents/tasks/{task_id}/stream",
@@ -5036,10 +5470,22 @@ async fn main() -> std::io::Result<()> {
             // Training loop API — consumido por server/routes/training-feedback-loops.ts
             .route("/api/v1/training/metrics", web::get().to(training_metrics))
             .route("/api/v1/training/train-agent", web::post().to(train_agent))
-            .route("/api/v1/training/gap-analysis", web::get().to(training_gap_analysis))
-            .route("/api/v1/training/generate-questions", web::post().to(training_generate_questions))
-            .route("/api/v1/training/curriculum/run", web::post().to(training_curriculum_run))
-            .route("/api/v1/training/curriculum/status", web::get().to(training_curriculum_status))
+            .route(
+                "/api/v1/training/gap-analysis",
+                web::get().to(training_gap_analysis),
+            )
+            .route(
+                "/api/v1/training/generate-questions",
+                web::post().to(training_generate_questions),
+            )
+            .route(
+                "/api/v1/training/curriculum/run",
+                web::post().to(training_curriculum_run),
+            )
+            .route(
+                "/api/v1/training/curriculum/status",
+                web::get().to(training_curriculum_status),
+            )
             // UX Orchestration API
             .route(
                 "/api/v1/ux-orchestration/status",
@@ -5089,10 +5535,99 @@ mod tests {
     use actix_web::{http::StatusCode, test, App};
 
     #[actix_web::test]
+    async fn contracts_endpoint_includes_machine_readable_delegate_schemas() {
+        let app = test::init_service(App::new().route(
+            "/api/v1/subagents/contracts",
+            web::get().to(agent_contracts),
+        ))
+        .await;
+        let response = test::call_service(
+            &app,
+            test::TestRequest::get()
+                .uri("/api/v1/subagents/contracts")
+                .to_request(),
+        )
+        .await;
+
+        assert_eq!(response.status(), StatusCode::OK);
+        let body: serde_json::Value =
+            serde_json::from_slice(&to_bytes(response.into_body()).await.expect("response body"))
+                .expect("valid contract response");
+        let contracts = body["contracts"].as_array().expect("contracts array");
+        let codegen = contracts
+            .iter()
+            .find(|contract| contract["agent"] == "CodeGenerationAgent")
+            .expect("CodeGenerationAgent contract");
+        assert!(codegen["parameter_fields"]
+            .as_array()
+            .expect("parameter fields")
+            .iter()
+            .any(|field| field == "evidence_files"));
+        assert!(codegen["env_vars"]
+            .as_array()
+            .expect("environment variables")
+            .iter()
+            .any(|name| name == "BYEBUT_CODEGEN_MODEL"));
+    }
+
+    #[actix_web::test]
+    async fn smoke_registry_probes_cover_registered_agents_without_execution_probes() {
+        let registered = cached_registered_agents();
+        let task_probes: std::collections::HashSet<&str> =
+            rust_autonomous_sidecar::agent_contracts::SMOKE_PROBES
+                .iter()
+                .map(|probe| probe.agent)
+                .collect();
+        let registry_probes = build_registry_probe_results(&task_probes, registered);
+        let mut covered: std::collections::HashSet<String> =
+            task_probes.iter().map(|agent| agent.to_string()).collect();
+
+        for result in &registry_probes {
+            let agent = result["agent"].as_str().expect("probe agent");
+            assert!(result["ok"].as_bool() == Some(true), "{result}");
+            assert_eq!(result["probe_kind"], "registry");
+            assert!(
+                covered.insert(agent.to_string()),
+                "probe duplicado para {agent}"
+            );
+        }
+
+        assert_eq!(
+            covered.len(),
+            rust_autonomous_sidecar::agent_contracts::all().len()
+        );
+    }
+
+    #[actix_web::test]
+    async fn smoke_registry_probe_fails_when_an_agent_is_not_registered() {
+        let mut registered = cached_registered_agents().clone();
+        registered.retain(|agent| agent != "CodeGenerationAgent");
+        let task_probes: std::collections::HashSet<&str> =
+            rust_autonomous_sidecar::agent_contracts::SMOKE_PROBES
+                .iter()
+                .map(|probe| probe.agent)
+                .collect();
+        let registry_probes = build_registry_probe_results(&task_probes, &registered);
+        let probe = registry_probes
+            .iter()
+            .find(|result| result["agent"] == "CodeGenerationAgent")
+            .expect("registry probe for CodeGenerationAgent");
+
+        assert_eq!(probe["ok"], false);
+        assert_eq!(
+            probe["error"],
+            "agent contract is not registered in SubagentOrchestrator"
+        );
+    }
+
+    #[actix_web::test]
     async fn health_and_agent_registry_report_only_executable_agents() {
         let health = health_check().await;
-        let health_body = to_bytes(health.into_body()).await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let health_json: serde_json::Value = serde_json::from_slice(&health_body).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let health_body = to_bytes(health.into_body())
+            .await
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let health_json: serde_json::Value = serde_json::from_slice(&health_body)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         let agents = list_agents().await;
         let agents_body = to_bytes(agents.into_body()).await.unwrap();
@@ -5119,13 +5654,15 @@ mod tests {
         // 2026-11-11: el registry creció a 27 agentes (22 base + 3 rescatados
         // de _attic + 2 condicionales). El count exacto depende de si el
         // workspace root resuelve para los condicionales — assert por rango.
-        assert!(registered_agents.len() >= 25, "expected >=25 agents, got {}", registered_agents.len());
+        assert!(
+            registered_agents.len() >= 25,
+            "expected >=25 agents, got {}",
+            registered_agents.len()
+        );
         assert!(registered_agents
             .iter()
             .any(|name| name == "AutoDiscoveryAgent"));
-        assert!(registered_agents
-            .iter()
-            .any(|name| name == "WorkflowAgent"));
+        assert!(registered_agents.iter().any(|name| name == "WorkflowAgent"));
         assert!(registered_agents
             .iter()
             .any(|name| name == "CompilerFixAgent"));
@@ -5271,9 +5808,15 @@ mod tests {
     async fn async_tasks_submit_poll_and_report_unregistered_agent() {
         let app = test::init_service(
             App::new()
-                .route("/api/v1/subagents/tasks", web::post().to(execute_agent_async))
+                .route(
+                    "/api/v1/subagents/tasks",
+                    web::post().to(execute_agent_async),
+                )
                 .route("/api/v1/subagents/tasks", web::get().to(list_async_tasks))
-                .route("/api/v1/subagents/tasks/{task_id}", web::get().to(get_async_task)),
+                .route(
+                    "/api/v1/subagents/tasks/{task_id}",
+                    web::get().to(get_async_task),
+                ),
         )
         .await;
 
@@ -5333,7 +5876,9 @@ mod tests {
         // List incluye la tarea completada.
         let resp = test::call_service(
             &app,
-            test::TestRequest::get().uri("/api/v1/subagents/tasks").to_request(),
+            test::TestRequest::get()
+                .uri("/api/v1/subagents/tasks")
+                .to_request(),
         )
         .await;
         assert_eq!(resp.status(), StatusCode::OK);

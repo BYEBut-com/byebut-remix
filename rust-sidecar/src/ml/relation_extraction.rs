@@ -104,7 +104,11 @@ impl RelationExtractor {
         }
 
         // Limit relations per topic
-        relations.sort_by(|a, b| b.strength.partial_cmp(&a.strength).unwrap_or(std::cmp::Ordering::Equal));
+        relations.sort_by(|a, b| {
+            b.strength
+                .partial_cmp(&a.strength)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         relations.truncate(config.max_relations_per_topic * topics.len());
 
         Ok(relations)

@@ -184,9 +184,7 @@ where
         match map.get(&key) {
             Some(Entry::InFlight(_)) => BeginResult::InProgress,
             Some(Entry::Done { value, expires_at }) => {
-                let expired = expires_at
-                    .map(|t| Instant::now() >= t)
-                    .unwrap_or(false);
+                let expired = expires_at.map(|t| Instant::now() >= t).unwrap_or(false);
                 if !expired {
                     BeginResult::AlreadyDone(value.clone())
                 } else {
@@ -326,7 +324,10 @@ mod tests {
         let v1 = {
             let c = &calls;
             store
-                .run_once("k", move || async move { c.fetch_add(1, Ordering::SeqCst) + 1 })
+                .run_once(
+                    "k",
+                    move || async move { c.fetch_add(1, Ordering::SeqCst) + 1 },
+                )
                 .await
         };
         let v2 = store.run_once("k", || async { 999 }).await;
@@ -341,7 +342,9 @@ mod tests {
         let calls = AtomicU32::new(0);
         for key in ["a", "b", "c"] {
             let c = &calls;
-            store.run_once(key, move || async move { c.fetch_add(1, Ordering::SeqCst) }).await;
+            store
+                .run_once(key, move || async move { c.fetch_add(1, Ordering::SeqCst) })
+                .await;
         }
         assert_eq!(calls.load(Ordering::SeqCst), 3);
     }
@@ -352,12 +355,19 @@ mod tests {
         let calls = AtomicU32::new(0);
         let v1 = {
             let c = &calls;
-            store.run_once("k", move || async move { c.fetch_add(1, Ordering::SeqCst) }).await
+            store
+                .run_once("k", move || async move { c.fetch_add(1, Ordering::SeqCst) })
+                .await
         };
         tokio::time::sleep(Duration::from_millis(80)).await;
         let v2 = {
             let c = &calls;
-            store.run_once("k", move || async move { c.fetch_add(1, Ordering::SeqCst) + 10 }).await
+            store
+                .run_once(
+                    "k",
+                    move || async move { c.fetch_add(1, Ordering::SeqCst) + 10 },
+                )
+                .await
         };
         assert_eq!(v1, 0);
         assert_eq!(v2, 11, "tras TTL la key re-ejecuta");
@@ -389,7 +399,11 @@ mod tests {
             results.push(h.await.unwrap());
         }
         assert!(results.iter().all(|&v| v == 1));
-        assert_eq!(calls.load(Ordering::SeqCst), 1, "N concurrentes → 1 ejecución");
+        assert_eq!(
+            calls.load(Ordering::SeqCst),
+            1,
+            "N concurrentes → 1 ejecución"
+        );
     }
 
     #[tokio::test]
@@ -419,7 +433,12 @@ mod tests {
         let store = IdempotencyStore::<&'static str, bool>::new();
         let calls = AtomicU32::new(0);
         let c = &calls;
-        let r1 = store.run_once("k", move || async move { c.fetch_add(1, Ordering::SeqCst); false }).await;
+        let r1 = store
+            .run_once("k", move || async move {
+                c.fetch_add(1, Ordering::SeqCst);
+                false
+            })
+            .await;
         let r2 = store.run_once("k", || async { true }).await;
         assert!(!r1 && !r2);
         assert_eq!(calls.load(Ordering::SeqCst), 1);

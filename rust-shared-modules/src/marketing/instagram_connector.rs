@@ -1,9 +1,10 @@
+use super::platform_connector::{
+    PlatformAuth, PlatformConnector, PlatformContent, PlatformMetrics, PublishResult,
+    RateLimitStatus,
+};
 use async_trait::async_trait;
 use chrono::Utc;
 use serde_json::json;
-use super::platform_connector::{
-    PlatformConnector, PlatformContent, PublishResult, PlatformMetrics, RateLimitStatus, PlatformAuth,
-};
 
 #[derive(Debug, Clone)]
 pub struct InstagramConnectorConfig {
@@ -27,15 +28,20 @@ impl InstagramConnector {
     #[cfg(test)]
     fn get_aspect_ratio(content_type: &str) -> &'static str {
         match content_type {
-            "reel" => "9:16",      // Reels: vertical
-            "story" => "9:16",     // Stories: vertical
-            "carousel" => "1:1",   // Feed carousel: square
-            _ => "1.91:1",         // Default feed: landscape
+            "reel" => "9:16",    // Reels: vertical
+            "story" => "9:16",   // Stories: vertical
+            "carousel" => "1:1", // Feed carousel: square
+            _ => "1.91:1",       // Default feed: landscape
         }
     }
 
     #[cfg(test)]
-    async fn validate_media_dimensions(&self, width: u32, height: u32, aspect_ratio: &str) -> Result<(), String> {
+    async fn validate_media_dimensions(
+        &self,
+        width: u32,
+        height: u32,
+        aspect_ratio: &str,
+    ) -> Result<(), String> {
         let (target_w, target_h) = match aspect_ratio {
             "9:16" => (1080, 1920),
             "1:1" => (1080, 1080),
@@ -76,7 +82,9 @@ impl PlatformConnector for InstagramConnector {
             return Err(format!("factcheck_blocked: {}", reason));
         }
 
-        let _content_type = content.metadata.get("content_type")
+        let _content_type = content
+            .metadata
+            .get("content_type")
             .and_then(|v| v.as_str())
             .unwrap_or("post");
 
@@ -88,7 +96,8 @@ impl PlatformConnector for InstagramConnector {
                 "caption": &content.text,
             });
 
-            match self.http_client
+            match self
+                .http_client
                 .post(format!(
                     "https://graph.instagram.com/v18.0/{}/media",
                     self.config.business_account_id
@@ -99,7 +108,9 @@ impl PlatformConnector for InstagramConnector {
                 .await
             {
                 Ok(response) if response.status().is_success() => {
-                    let data: serde_json::Value = response.json().await
+                    let data: serde_json::Value = response
+                        .json()
+                        .await
                         .map_err(|e| format!("JSON parse error: {}", e))?;
                     data["id"].as_str().ok_or("Missing media ID")?.to_string()
                 }
@@ -119,7 +130,8 @@ impl PlatformConnector for InstagramConnector {
             "caption": &content.text,
         });
 
-        match self.http_client
+        match self
+            .http_client
             .post(format!(
                 "https://graph.instagram.com/v18.0/{}/media_publish",
                 self.config.business_account_id
@@ -130,9 +142,11 @@ impl PlatformConnector for InstagramConnector {
             .await
         {
             Ok(response) if response.status().is_success() => {
-                let data: serde_json::Value = response.json().await
+                let data: serde_json::Value = response
+                    .json()
+                    .await
                     .map_err(|e| format!("JSON parse error: {}", e))?;
-                
+
                 let post_id = data["id"].as_str().ok_or("Missing post ID")?.to_string();
 
                 Ok(PublishResult {
@@ -225,7 +239,10 @@ mod tests {
         let connector = InstagramConnector::new(config);
 
         // 9:16 aspect ratio: 1080x1920 should pass
-        assert!(connector.validate_media_dimensions(1080, 1920, "9:16").await.is_ok());
+        assert!(connector
+            .validate_media_dimensions(1080, 1920, "9:16")
+            .await
+            .is_ok());
     }
 
     #[tokio::test]
@@ -237,7 +254,10 @@ mod tests {
         let connector = InstagramConnector::new(config);
 
         // 1:1 aspect ratio: 1080x1080 should pass
-        assert!(connector.validate_media_dimensions(1080, 1080, "1:1").await.is_ok());
+        assert!(connector
+            .validate_media_dimensions(1080, 1080, "1:1")
+            .await
+            .is_ok());
     }
 
     #[tokio::test]
@@ -249,7 +269,10 @@ mod tests {
         let connector = InstagramConnector::new(config);
 
         // Wrong ratio should fail
-        assert!(connector.validate_media_dimensions(500, 500, "9:16").await.is_err());
+        assert!(connector
+            .validate_media_dimensions(500, 500, "9:16")
+            .await
+            .is_err());
     }
 
     #[tokio::test]

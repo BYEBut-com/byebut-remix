@@ -42,7 +42,7 @@ pub struct MediaLearningEvent {
     pub execution_time_ms: u64,
     pub success: bool,
     pub quality_score: Option<f64>, // 0-100
-    pub user_rating: Option<u8>, // 1-5
+    pub user_rating: Option<u8>,    // 1-5
     pub generation_params: Option<serde_json::Value>,
     pub co2_emissions_grams: Option<f64>,
     pub learned_at: DateTime<Utc>,
@@ -139,29 +139,27 @@ impl MediaLearningEngine {
             let successful = events.iter().filter(|e| e.success).count() as f64;
             let success_rate = successful / total as f64;
 
-            let avg_time: f64 = events.iter().map(|e| e.execution_time_ms as f64).sum::<f64>() / total as f64;
+            let avg_time: f64 = events
+                .iter()
+                .map(|e| e.execution_time_ms as f64)
+                .sum::<f64>()
+                / total as f64;
 
-            let quality_scores: Vec<f64> = events.iter()
-                .filter_map(|e| e.quality_score)
-                .collect();
+            let quality_scores: Vec<f64> = events.iter().filter_map(|e| e.quality_score).collect();
             let avg_quality = if quality_scores.is_empty() {
                 0.0
             } else {
                 quality_scores.iter().sum::<f64>() / quality_scores.len() as f64
             };
 
-            let user_ratings: Vec<u8> = events.iter()
-                .filter_map(|e| e.user_rating)
-                .collect();
+            let user_ratings: Vec<u8> = events.iter().filter_map(|e| e.user_rating).collect();
             let avg_rating = if user_ratings.is_empty() {
                 0.0
             } else {
                 user_ratings.iter().map(|&r| r as f64).sum::<f64>() / user_ratings.len() as f64
             };
 
-            let total_co2: f64 = events.iter()
-                .filter_map(|e| e.co2_emissions_grams)
-                .sum();
+            let total_co2: f64 = events.iter().filter_map(|e| e.co2_emissions_grams).sum();
             let co2_efficiency = if total_co2 > 0.0 && avg_quality > 0.0 {
                 avg_quality / total_co2
             } else {
@@ -193,7 +191,8 @@ impl MediaLearningEngine {
             }
 
             // Encontrar eventos con mejor balance calidad/tiempo
-            let successful: Vec<_> = events.iter()
+            let successful: Vec<_> = events
+                .iter()
                 .filter(|e| e.success && e.quality_score.is_some())
                 .collect();
 
@@ -202,12 +201,13 @@ impl MediaLearningEngine {
             }
 
             // Calcular score óptimo (quality / time)
-            let best_event = successful.iter()
-                .max_by(|a, b| {
-                    let score_a = a.quality_score.unwrap_or(0.0) / (a.execution_time_ms as f64);
-                    let score_b = b.quality_score.unwrap_or(0.0) / (b.execution_time_ms as f64);
-                    score_a.partial_cmp(&score_b).unwrap_or(std::cmp::Ordering::Equal)
-                });
+            let best_event = successful.iter().max_by(|a, b| {
+                let score_a = a.quality_score.unwrap_or(0.0) / (a.execution_time_ms as f64);
+                let score_b = b.quality_score.unwrap_or(0.0) / (b.execution_time_ms as f64);
+                score_a
+                    .partial_cmp(&score_b)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
 
             if let Some(best) = best_event {
                 let config = AdaptiveConfig {
@@ -233,7 +233,10 @@ impl MediaLearningEngine {
     }
 
     /// Obtener configuración adaptativa para un dominio
-    pub async fn get_adaptive_config(&self, domain: &MediaLearningDomain) -> Option<AdaptiveConfig> {
+    pub async fn get_adaptive_config(
+        &self,
+        domain: &MediaLearningDomain,
+    ) -> Option<AdaptiveConfig> {
         let configs = self.adaptive_configs.read().await;
         configs.get(domain).cloned()
     }
@@ -251,7 +254,10 @@ impl MediaLearningEngine {
     }
 
     /// Sugerir optimizaciones de eficiencia
-    pub async fn suggest_efficiency_optimizations(&self, domain: &MediaLearningDomain) -> Vec<String> {
+    pub async fn suggest_efficiency_optimizations(
+        &self,
+        domain: &MediaLearningDomain,
+    ) -> Vec<String> {
         let mut suggestions = Vec::new();
 
         if let Some(metrics) = self.get_metrics(domain).await {
@@ -417,9 +423,18 @@ mod tests {
 
         engine.record_event(event).await;
 
-        let metrics = engine.get_metrics(&MediaLearningDomain::ImageGeneration).await;
+        let metrics = engine
+            .get_metrics(&MediaLearningDomain::ImageGeneration)
+            .await;
         assert!(metrics.is_some());
-        assert_eq!(metrics.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").total_events, 1);
+        assert_eq!(
+            metrics
+                .expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+                )
+                .total_events,
+            1
+        );
     }
 
     #[tokio::test]
@@ -443,7 +458,9 @@ mod tests {
             engine.record_event(event).await;
         }
 
-        let config = engine.get_adaptive_config(&MediaLearningDomain::VideoGeneration).await;
+        let config = engine
+            .get_adaptive_config(&MediaLearningDomain::VideoGeneration)
+            .await;
         assert!(config.is_some());
     }
 }

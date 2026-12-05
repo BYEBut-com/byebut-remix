@@ -10,9 +10,7 @@ use std::sync::Arc;
 use crate::services::service_bridge::ServiceBridge;
 
 /// GET /api/v1/services/registry — bridges configurados hacia otros sidecars
-pub async fn services_registry(
-    bridge: web::Data<Arc<ServiceBridge>>,
-) -> impl Responder {
+pub async fn services_registry(bridge: web::Data<Arc<ServiceBridge>>) -> impl Responder {
     let services = bridge.list_services().await;
     let count = services.len();
     let enabled_count = services.iter().filter(|s| s.enabled).count();

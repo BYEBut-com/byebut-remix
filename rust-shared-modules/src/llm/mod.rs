@@ -4,9 +4,9 @@
 //! sin requerir GPU.
 
 pub mod adaptive_memory;
-pub mod canonical_rag;
 #[cfg(feature = "sqlite")]
 pub mod canonical_fts;
+pub mod canonical_rag;
 pub mod external;
 pub mod ollama;
 #[cfg(feature = "sqlite")]

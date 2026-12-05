@@ -1,7 +1,7 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Integration Tests for Agent Failure Simulation
 
-use rust_shared_modules::nexus::{AgentMesh, AgentStatus, SubagentNode, MeshAutoHealing};
+use rust_shared_modules::nexus::{AgentMesh, AgentStatus, MeshAutoHealing, SubagentNode};
 
 #[test]
 fn test_agent_failure_detection() {
@@ -32,7 +32,7 @@ fn test_agent_failure_detection() {
 
 #[test]
 fn test_task_rerouting_after_failure() {
-    use rust_shared_modules::nexus::{NexusEngine};
+    use rust_shared_modules::nexus::NexusEngine;
 
     let mut nexus = NexusEngine::new();
 

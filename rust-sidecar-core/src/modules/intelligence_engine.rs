@@ -1006,7 +1006,9 @@ mod tests {
                 idempotency_key: None,
             };
             let mut engine = IntelligenceEngine::new();
-            engine.add_rule(rule).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            engine.add_rule(rule).expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            );
             assert!(engine.evaluate_rules(&context)[0].matched);
         }
     }

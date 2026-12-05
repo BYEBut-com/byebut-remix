@@ -1,7 +1,7 @@
+use super::content_brief::Segment;
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use super::content_brief::Segment;
 
 /// Playbook configuration for a segment''s referral strategy
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -58,8 +58,8 @@ impl ReferralEngine {
                     segment: Enterprise,
                     min_reward_multiplier: 2.0,
                     max_reward_multiplier: 5.0,
-                    incentive_message:
-                        "Enterprise clients receive premium referral rewards".to_string(),
+                    incentive_message: "Enterprise clients receive premium referral rewards"
+                        .to_string(),
                     bonus_thresholds: vec![
                         BonusThreshold {
                             referral_count: 5,
@@ -189,25 +189,29 @@ impl ReferralEngine {
         referrer_segment: Segment,
         referred_segment: Segment,
     ) -> RewardPackage {
-        let referrer_playbook = self.playbooks.get(&referrer_segment).cloned().unwrap_or_else(|| {
-            PlaybookConfig {
+        let referrer_playbook = self
+            .playbooks
+            .get(&referrer_segment)
+            .cloned()
+            .unwrap_or_else(|| PlaybookConfig {
                 segment: referrer_segment,
                 min_reward_multiplier: 1.0,
                 max_reward_multiplier: 2.0,
                 incentive_message: "Standard referral rewards".to_string(),
                 bonus_thresholds: vec![],
-            }
-        });
+            });
 
-        let referred_playbook = self.playbooks.get(&referred_segment).cloned().unwrap_or_else(|| {
-            PlaybookConfig {
+        let referred_playbook = self
+            .playbooks
+            .get(&referred_segment)
+            .cloned()
+            .unwrap_or_else(|| PlaybookConfig {
                 segment: referred_segment,
                 min_reward_multiplier: 1.0,
                 max_reward_multiplier: 2.0,
                 incentive_message: "Standard referral rewards".to_string(),
                 bonus_thresholds: vec![],
-            }
-        });
+            });
 
         // Calculate multiplier based on segment importance
         let multiplier = (referrer_playbook.max_reward_multiplier
@@ -244,11 +248,7 @@ impl ReferralEngine {
     }
 
     /// Validate a referral relationship
-    pub fn validate_referral(
-        &self,
-        referrer_id: &str,
-        referred_id: &str,
-    ) -> Result<(), String> {
+    pub fn validate_referral(&self, referrer_id: &str, referred_id: &str) -> Result<(), String> {
         // Check basic validation
         if referrer_id.is_empty() {
             return Err("Referrer ID cannot be empty".to_string());
@@ -281,7 +281,11 @@ impl ReferralEngine {
     }
 
     /// Apply bonus to reward package
-    pub fn apply_bonus_to_reward(&self, mut package: RewardPackage, bonus_percentage: f32) -> RewardPackage {
+    pub fn apply_bonus_to_reward(
+        &self,
+        mut package: RewardPackage,
+        bonus_percentage: f32,
+    ) -> RewardPackage {
         let bonus_multiplier = 1.0 + (bonus_percentage / 100.0);
         package.referrer_reward *= bonus_multiplier;
         package.referred_reward *= bonus_multiplier;
@@ -315,8 +319,7 @@ mod tests {
     #[test]
     fn test_calculate_reward() {
         let engine = ReferralEngine::new(10.0);
-        let reward =
-            engine.calculate_reward(Segment::Enterprise, Segment::Hospital);
+        let reward = engine.calculate_reward(Segment::Enterprise, Segment::Hospital);
         assert!(reward.referrer_reward > 0.0);
         assert!(reward.referred_reward > 0.0);
         assert!(reward.total_value > 0.0);
@@ -334,9 +337,7 @@ mod tests {
     fn test_validate_referral() {
         let engine = ReferralEngine::new(10.0);
 
-        assert!(engine
-            .validate_referral("user1", "user2")
-            .is_ok());
+        assert!(engine.validate_referral("user1", "user2").is_ok());
 
         assert!(engine.validate_referral("", "user2").is_err());
         assert!(engine.validate_referral("user1", "").is_err());

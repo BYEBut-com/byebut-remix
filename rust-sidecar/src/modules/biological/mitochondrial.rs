@@ -681,7 +681,14 @@ mod tests {
 
         let bottleneck = mito.bottleneck();
         assert!(bottleneck.is_some());
-        assert_eq!(bottleneck.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").name, "auth_validation");
+        assert_eq!(
+            bottleneck
+                .expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+                )
+                .name,
+            "auth_validation"
+        );
     }
 
     #[test]

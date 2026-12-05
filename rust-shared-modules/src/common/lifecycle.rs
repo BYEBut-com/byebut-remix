@@ -128,8 +128,7 @@ impl SpecMachine {
 
     /// ¿`on` es disparable desde el estado actual bajo `ctx`?
     pub fn can_fire(&self, on: &str, ctx: &Value) -> bool {
-        let Some(spec) = self.specs.get(&(self.state().to_string(), on.to_string()))
-        else {
+        let Some(spec) = self.specs.get(&(self.state().to_string(), on.to_string())) else {
             return false;
         };
         spec.guard_allows(ctx)

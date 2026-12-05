@@ -158,9 +158,7 @@ impl LearningQueue {
                         Err(e) => {
                             warn!("[LearningQueue] Batch processing failed: {}", e);
                             if let Some(monitor) = &health_monitor_clone {
-                                monitor
-                                    .mark_failed(&batch_task_id, e.to_string())
-                                    .await;
+                                monitor.mark_failed(&batch_task_id, e.to_string()).await;
                             }
                         }
                     }

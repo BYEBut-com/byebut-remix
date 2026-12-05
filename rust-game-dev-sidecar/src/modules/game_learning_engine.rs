@@ -59,7 +59,7 @@ pub struct GameLearningMetrics {
 pub struct GameLearningInsight {
     pub domain: GameLearningDomain,
     pub pattern: String,
-    pub confidence: f64, // 0-1
+    pub confidence: f64,            // 0-1
     pub improvement_potential: f64, // 0-1
     pub discovered_at: DateTime<Utc>,
 }
@@ -139,11 +139,13 @@ impl GameLearningEngine {
             let successful = events.iter().filter(|e| e.success).count() as f64;
             let success_rate = successful / total as f64;
 
-            let avg_time: f64 = events.iter().map(|e| e.execution_time_ms as f64).sum::<f64>() / total as f64;
+            let avg_time: f64 = events
+                .iter()
+                .map(|e| e.execution_time_ms as f64)
+                .sum::<f64>()
+                / total as f64;
 
-            let quality_scores: Vec<f64> = events.iter()
-                .filter_map(|e| e.quality_score)
-                .collect();
+            let quality_scores: Vec<f64> = events.iter().filter_map(|e| e.quality_score).collect();
             let avg_quality = if quality_scores.is_empty() {
                 0.0
             } else {
@@ -175,14 +177,25 @@ impl GameLearningEngine {
             let recent: Vec<_> = events.iter().rev().take(20).collect();
             let older: Vec<_> = events.iter().take(20).collect();
 
-            let recent_avg: f64 = recent.iter().map(|e| e.execution_time_ms as f64).sum::<f64>() / recent.len() as f64;
-            let older_avg: f64 = older.iter().map(|e| e.execution_time_ms as f64).sum::<f64>() / older.len() as f64;
+            let recent_avg: f64 = recent
+                .iter()
+                .map(|e| e.execution_time_ms as f64)
+                .sum::<f64>()
+                / recent.len() as f64;
+            let older_avg: f64 = older
+                .iter()
+                .map(|e| e.execution_time_ms as f64)
+                .sum::<f64>()
+                / older.len() as f64;
 
             if recent_avg < older_avg * 0.8 {
                 // 20% improvement
                 let insight = GameLearningInsight {
                     domain: domain.clone(),
-                    pattern: format!("Execution time improved from {:.1}ms to {:.1}ms", older_avg, recent_avg),
+                    pattern: format!(
+                        "Execution time improved from {:.1}ms to {:.1}ms",
+                        older_avg, recent_avg
+                    ),
                     confidence: 0.8,
                     improvement_potential: 0.3,
                     discovered_at: Utc::now(),
@@ -427,9 +440,18 @@ mod tests {
 
         engine.record_event(event).await;
 
-        let metrics = engine.get_metrics(&GameLearningDomain::AssetGeneration).await;
+        let metrics = engine
+            .get_metrics(&GameLearningDomain::AssetGeneration)
+            .await;
         assert!(metrics.is_some());
-        assert_eq!(metrics.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").total_events, 1);
+        assert_eq!(
+            metrics
+                .expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+                )
+                .total_events,
+            1
+        );
     }
 
     #[tokio::test]
@@ -451,7 +473,9 @@ mod tests {
             engine.record_event(event).await;
         }
 
-        let suggestions = engine.suggest_optimizations(&GameLearningDomain::CodeTranslation).await;
+        let suggestions = engine
+            .suggest_optimizations(&GameLearningDomain::CodeTranslation)
+            .await;
         assert!(!suggestions.is_empty());
     }
 }

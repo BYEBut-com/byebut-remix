@@ -37,15 +37,13 @@ impl HeartbeatClient {
         }
     }
 
-    pub async fn send_heartbeat(&self, update: HeartbeatUpdate) -> Result<HeartbeatResponse, String> {
+    pub async fn send_heartbeat(
+        &self,
+        update: HeartbeatUpdate,
+    ) -> Result<HeartbeatResponse, String> {
         let url = format!("{}/api/gateway/nexus/agents/heartbeat", self.gateway_url);
 
-        match self.client
-            .post(&url)
-            .json(&update)
-            .send()
-            .await
-        {
+        match self.client.post(&url).json(&update).send().await {
             Ok(response) => {
                 if response.status().is_success() {
                     match response.json().await {

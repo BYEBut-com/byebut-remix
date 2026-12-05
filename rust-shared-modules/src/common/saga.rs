@@ -122,10 +122,21 @@ mod tests {
     #[test]
     fn orchestrator_success_path() {
         let orch = Orchestrator::new(vec![
-            Step { name: "a", forward: ok, backward: ok_b },
-            Step { name: "b", forward: ok, backward: ok_b },
+            Step {
+                name: "a",
+                forward: ok,
+                backward: ok_b,
+            },
+            Step {
+                name: "b",
+                forward: ok,
+                backward: ok_b,
+            },
         ]);
-        let mut c = C { attempt: 0, log: vec![] };
+        let mut c = C {
+            attempt: 0,
+            log: vec![],
+        };
         assert!(orch.run(&mut c).is_ok());
         assert_eq!(c.log, vec!["f", "f"]);
     }
@@ -133,11 +144,26 @@ mod tests {
     #[test]
     fn orchestrator_compensates_in_reverse() {
         let orch = Orchestrator::new(vec![
-            Step { name: "a", forward: ok, backward: ok_b },
-            Step { name: "b", forward: ok, backward: ok_b },
-            Step { name: "c", forward: fail, backward: fail_b },
+            Step {
+                name: "a",
+                forward: ok,
+                backward: ok_b,
+            },
+            Step {
+                name: "b",
+                forward: ok,
+                backward: ok_b,
+            },
+            Step {
+                name: "c",
+                forward: fail,
+                backward: fail_b,
+            },
         ]);
-        let mut c = C { attempt: 0, log: vec![] };
+        let mut c = C {
+            attempt: 0,
+            log: vec![],
+        };
         let r = orch.run(&mut c);
         assert!(r.is_err());
         // f,f,F luego compensación reversa de a y b (no de c: nunca completó)
@@ -147,10 +173,17 @@ mod tests {
     #[test]
     fn retry_saga_retries_until_success() {
         let s = RetrySaga::new(
-            vec![Step { name: "flaky", forward: flaky, backward: fail_b }],
+            vec![Step {
+                name: "flaky",
+                forward: flaky,
+                backward: fail_b,
+            }],
             3,
         );
-        let mut c = C { attempt: 0, log: vec![] };
+        let mut c = C {
+            attempt: 0,
+            log: vec![],
+        };
         assert!(s.run(&mut c).is_ok());
         assert_eq!(c.attempt, 2);
     }
@@ -162,12 +195,23 @@ mod tests {
         }
         let s = RetrySaga::new(
             vec![
-                Step { name: "ok", forward: ok, backward: ok_b },
-                Step { name: "bad", forward: always_fail, backward: fail_b },
+                Step {
+                    name: "ok",
+                    forward: ok,
+                    backward: ok_b,
+                },
+                Step {
+                    name: "bad",
+                    forward: always_fail,
+                    backward: fail_b,
+                },
             ],
             2,
         );
-        let mut c = C { attempt: 0, log: vec![] };
+        let mut c = C {
+            attempt: 0,
+            log: vec![],
+        };
         assert!(s.run(&mut c).is_err());
         // ok corrió, bad falló tras 3 intentos, se compensó ok
         assert_eq!(c.log, vec!["f", "b"]);

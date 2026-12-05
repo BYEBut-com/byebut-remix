@@ -1,9 +1,9 @@
-use std::collections::HashMap;
 use chrono::{DateTime, Utc};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 use thiserror::Error;
 
 /// Transformaciones aplicables a un claim extraído para convertirlo a booleano u otro formato.
@@ -127,20 +127,19 @@ impl WebAttestationEngine {
             name: "Google DoH Domain Resolution".to_string(),
             description: "Verifica la existencia de registros DNS via Google DoH".to_string(),
             url_template: "https://dns.google/resolve?name={domain}&type=A".to_string(),
-            claims_spec: vec![
-                ClaimSpec {
-                    claim_name: "domain_verified".to_string(),
-                    json_path: "Status".to_string(),
-                    transform: Some(ClaimTransform::BoolEqualsZero),
-                },
-            ],
+            claims_spec: vec![ClaimSpec {
+                claim_name: "domain_verified".to_string(),
+                json_path: "Status".to_string(),
+                transform: Some(ClaimTransform::BoolEqualsZero),
+            }],
         });
 
         // c) npm_downloads
         self.register_template(AttestationTemplate {
             id: "npm_downloads".to_string(),
             name: "NPM Package Downloads".to_string(),
-            description: "Verifica las descargas de un paquete en NPM durante la última semana".to_string(),
+            description: "Verifica las descargas de un paquete en NPM durante la última semana"
+                .to_string(),
             url_template: "https://api.npmjs.org/downloads/point/last-week/{package}".to_string(),
             claims_spec: vec![
                 ClaimSpec {
@@ -199,7 +198,9 @@ impl WebAttestationEngine {
                     }
                 }
                 _ => {
-                    return Err(format!("No se puede navegar por path '{path}' en tipo JSON no objeto"));
+                    return Err(format!(
+                        "No se puede navegar por path '{path}' en tipo JSON no objeto"
+                    ));
                 }
             }
         }
@@ -208,7 +209,10 @@ impl WebAttestationEngine {
     }
 
     /// Aplica la transformación correspondiente sobre el valor extraído.
-    pub fn apply_transform(value: &Value, transform: Option<ClaimTransform>) -> Result<Value, String> {
+    pub fn apply_transform(
+        value: &Value,
+        transform: Option<ClaimTransform>,
+    ) -> Result<Value, String> {
         let t = transform.unwrap_or(ClaimTransform::None);
         match t {
             ClaimTransform::None => Ok(value.clone()),
@@ -281,19 +285,15 @@ impl WebAttestationEngine {
 
         let mut extracted_claims = serde_json::Map::new();
         for spec in &template.claims_spec {
-            let raw_val = Self::extract_claim_value(&json_body, &spec.json_path).map_err(|err| {
-                AttestationError::ClaimExtractionFailed(
-                    spec.claim_name.clone(),
-                    err,
-                )
-            })?;
+            let raw_val =
+                Self::extract_claim_value(&json_body, &spec.json_path).map_err(|err| {
+                    AttestationError::ClaimExtractionFailed(spec.claim_name.clone(), err)
+                })?;
 
-            let transformed_val = Self::apply_transform(&raw_val, spec.transform).map_err(|err| {
-                AttestationError::ClaimExtractionFailed(
-                    spec.claim_name.clone(),
-                    err,
-                )
-            })?;
+            let transformed_val =
+                Self::apply_transform(&raw_val, spec.transform).map_err(|err| {
+                    AttestationError::ClaimExtractionFailed(spec.claim_name.clone(), err)
+                })?;
 
             extracted_claims.insert(spec.claim_name.clone(), transformed_val);
         }
@@ -363,7 +363,8 @@ mod tests {
         assert_eq!(val_nested.unwrap(), json!("byebut"));
 
         // Test campo anidado headers
-        let val_headers = WebAttestationEngine::extract_claim_value(&sample_json, "headers.X-Forwarded-Proto");
+        let val_headers =
+            WebAttestationEngine::extract_claim_value(&sample_json, "headers.X-Forwarded-Proto");
         assert!(val_headers.is_ok());
         assert_eq!(val_headers.unwrap(), json!("https"));
 
@@ -375,20 +376,24 @@ mod tests {
     #[test]
     fn test_claim_transforms() {
         // BoolNonZero
-        let res_nz_zero = WebAttestationEngine::apply_transform(&json!(0), Some(ClaimTransform::BoolNonZero));
+        let res_nz_zero =
+            WebAttestationEngine::apply_transform(&json!(0), Some(ClaimTransform::BoolNonZero));
         assert!(res_nz_zero.is_ok());
         assert_eq!(res_nz_zero.unwrap(), json!(false));
 
-        let res_nz_five = WebAttestationEngine::apply_transform(&json!(5), Some(ClaimTransform::BoolNonZero));
+        let res_nz_five =
+            WebAttestationEngine::apply_transform(&json!(5), Some(ClaimTransform::BoolNonZero));
         assert!(res_nz_five.is_ok());
         assert_eq!(res_nz_five.unwrap(), json!(true));
 
         // BoolEqualsZero
-        let res_ez_zero = WebAttestationEngine::apply_transform(&json!(0), Some(ClaimTransform::BoolEqualsZero));
+        let res_ez_zero =
+            WebAttestationEngine::apply_transform(&json!(0), Some(ClaimTransform::BoolEqualsZero));
         assert!(res_ez_zero.is_ok());
         assert_eq!(res_ez_zero.unwrap(), json!(true));
 
-        let res_ez_five = WebAttestationEngine::apply_transform(&json!(5), Some(ClaimTransform::BoolEqualsZero));
+        let res_ez_five =
+            WebAttestationEngine::apply_transform(&json!(5), Some(ClaimTransform::BoolEqualsZero));
         assert!(res_ez_five.is_ok());
         assert_eq!(res_ez_five.unwrap(), json!(false));
     }

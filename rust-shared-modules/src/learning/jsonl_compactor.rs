@@ -115,10 +115,7 @@ fn record_keys(v: &Value) -> Vec<u64> {
             keys.push(dedup_hash(&repo, b'q', &q));
         }
     }
-    if let Some(dk) = v
-        .pointer("/metadata/dedup_key")
-        .and_then(|x| x.as_str())
-    {
+    if let Some(dk) = v.pointer("/metadata/dedup_key").and_then(|x| x.as_str()) {
         keys.push(dedup_hash(&repo, b'k', dk));
     }
     keys
@@ -263,15 +260,14 @@ pub fn compact(path: &Path, opts: &CompactOptions) -> io::Result<CompactReport> 
             })
             .or_insert(i);
     }
-    let survivors: std::collections::HashSet<usize> =
-        best.values().copied().collect();
+    let survivors: std::collections::HashSet<usize> = best.values().copied().collect();
 
     // 3. Partición por edad (si se pidió): los records con timestamp más
     //    viejo que el cutoff van a archive; sin timestamp parseable o
     //    timestamp futuro quedan en el principal (conservador).
-    let cutoff = opts.older_than_days.map(|d| {
-        chrono::Utc::now() - chrono::Duration::days(d.max(0))
-    });
+    let cutoff = opts
+        .older_than_days
+        .map(|d| chrono::Utc::now() - chrono::Duration::days(d.max(0)));
     let mut main_idx: Vec<usize> = Vec::with_capacity(n);
     let mut archive_idx: Vec<usize> = Vec::new();
     for (i, r) in records.iter().enumerate() {
@@ -308,8 +304,7 @@ pub fn compact(path: &Path, opts: &CompactOptions) -> io::Result<CompactReport> 
         .map(|&i| records[i].raw.len() as u64 + 1)
         .sum();
     let reduction_pct = if bytes_before > 0 {
-        ((bytes_before as f64 - bytes_after as f64) / bytes_before as f64 * 100.0)
-            .max(0.0)
+        ((bytes_before as f64 - bytes_after as f64) / bytes_before as f64 * 100.0).max(0.0)
     } else {
         0.0
     };
@@ -343,7 +338,10 @@ pub fn compact(path: &Path, opts: &CompactOptions) -> io::Result<CompactReport> 
 
     let main_target: PathBuf = if opts.in_place {
         // Temporal en el mismo dir → rename atómico-ish sobre el original.
-        dir.join(format!("{}.compact-tmp", path.file_name().unwrap_or_default().to_string_lossy()))
+        dir.join(format!(
+            "{}.compact-tmp",
+            path.file_name().unwrap_or_default().to_string_lossy()
+        ))
     } else if let Some(o) = &opts.output {
         o.clone()
     } else {
@@ -391,11 +389,7 @@ pub fn compact(path: &Path, opts: &CompactOptions) -> io::Result<CompactReport> 
 }
 
 /// Escribe los records seleccionados, una línea por write syscall.
-fn write_lines(
-    target: &Path,
-    records: &[LineRecord],
-    idxs: &[usize],
-) -> io::Result<()> {
+fn write_lines(target: &Path, records: &[LineRecord], idxs: &[usize]) -> io::Result<()> {
     let mut out = File::create(target)?;
     // Buffer manual por línea: cada write_all emite una sola write
     // syscall con la línea completa + '\n' (nunca JSON y newline en
@@ -507,11 +501,7 @@ mod tests {
     fn invalid_lines_preserved() {
         let dir = tempfile::tempdir().unwrap();
         let good = rec("q", "k", "");
-        let p = write_jsonl(
-            dir.path(),
-            "t.jsonl",
-            &[&good, "{corrupt line!!!", &good],
-        );
+        let p = write_jsonl(dir.path(), "t.jsonl", &[&good, "{corrupt line!!!", &good]);
         let out = dir.path().join("out.jsonl");
         let report = compact(
             &p,
@@ -568,9 +558,7 @@ mod tests {
         .unwrap();
         assert_eq!(report.archived_lines, 1);
         assert_eq!(report.lines_kept, 1);
-        let archives: Vec<_> = fs::read_dir(dir.path().join("archive"))
-            .unwrap()
-            .collect();
+        let archives: Vec<_> = fs::read_dir(dir.path().join("archive")).unwrap().collect();
         assert_eq!(archives.len(), 1);
         let arch = fs::read_to_string(archives[0].as_ref().unwrap().path()).unwrap();
         assert!(arch.contains("old q"));

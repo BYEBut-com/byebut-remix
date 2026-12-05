@@ -49,16 +49,41 @@ impl ImpactPrioritizer {
 
         for file in modified_files {
             let lower = file.to_lowercase();
-            let (target, impact) = if lower.contains("billing") || lower.contains("ledger") || lower.contains("wallet") {
-                (format!("test_{}_financial", sanitize_name(file)), TestImpactLevel::Critical)
-            } else if lower.contains("crypto") || lower.contains("auth") || lower.contains("security") {
-                (format!("test_{}_security", sanitize_name(file)), TestImpactLevel::Critical)
-            } else if lower.contains("core") || lower.contains("sidecar") || lower.contains("shared") {
-                (format!("test_{}_integration", sanitize_name(file)), TestImpactLevel::High)
-            } else if lower.contains("routes") || lower.contains("api") || lower.contains("server") {
-                (format!("test_{}_api", sanitize_name(file)), TestImpactLevel::Medium)
+            let (target, impact) = if lower.contains("billing")
+                || lower.contains("ledger")
+                || lower.contains("wallet")
+            {
+                (
+                    format!("test_{}_financial", sanitize_name(file)),
+                    TestImpactLevel::Critical,
+                )
+            } else if lower.contains("crypto")
+                || lower.contains("auth")
+                || lower.contains("security")
+            {
+                (
+                    format!("test_{}_security", sanitize_name(file)),
+                    TestImpactLevel::Critical,
+                )
+            } else if lower.contains("core")
+                || lower.contains("sidecar")
+                || lower.contains("shared")
+            {
+                (
+                    format!("test_{}_integration", sanitize_name(file)),
+                    TestImpactLevel::High,
+                )
+            } else if lower.contains("routes") || lower.contains("api") || lower.contains("server")
+            {
+                (
+                    format!("test_{}_api", sanitize_name(file)),
+                    TestImpactLevel::Medium,
+                )
             } else {
-                (format!("test_{}_ui", sanitize_name(file)), TestImpactLevel::Low)
+                (
+                    format!("test_{}_ui", sanitize_name(file)),
+                    TestImpactLevel::Low,
+                )
             };
 
             impacted.push(ImpactedTest {
@@ -118,8 +143,14 @@ mod tests {
         assert_eq!(report.execution_time_reduction_pct, 97.0);
 
         // Billing and Crypto should come first
-        assert_eq!(report.scheduled_tests[0].impact_level, TestImpactLevel::Critical);
-        assert_eq!(report.scheduled_tests[1].impact_level, TestImpactLevel::Critical);
+        assert_eq!(
+            report.scheduled_tests[0].impact_level,
+            TestImpactLevel::Critical
+        );
+        assert_eq!(
+            report.scheduled_tests[1].impact_level,
+            TestImpactLevel::Critical
+        );
         assert_eq!(report.scheduled_tests[2].impact_level, TestImpactLevel::Low);
     }
 }

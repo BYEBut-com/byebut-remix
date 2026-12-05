@@ -16,6 +16,10 @@
 //!
 //! Kill-switch por scope: `BYEBUT_AGENT_VC_OFF=<scope>` desactiva un
 //! scope puntual sin tocar el modo global.
+//!
+//! El Policy Engine es independiente del modo VC: `config/policy_lists.json`
+//! define `mode` (`audit` registra; `strict` bloquea), listas de acción y
+//! `file_scope` para los paths declarados en los payloads de ejecución.
 
 use actix_web::{HttpRequest, HttpResponse};
 use base64::Engine;
@@ -41,14 +45,34 @@ enum VcMode {
 
 // ─── Policy Engine action(target) ─────────────────────────────────────
 
+#[derive(Debug, Clone, Copy, Deserialize, Default, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum PolicyMode {
+    #[default]
+    Strict,
+    Audit,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+pub struct FileScope {
+    #[serde(default)]
+    pub allowed: Vec<String>,
+    #[serde(default)]
+    pub denied: Vec<String>,
+}
+
 #[derive(Debug, Clone, Deserialize, Default)]
 pub struct PolicyLists {
+    #[serde(default)]
+    pub mode: PolicyMode,
     #[serde(default)]
     pub deny: Vec<String>,
     #[serde(default)]
     pub ask: Vec<String>,
     #[serde(default)]
     pub allow: Vec<String>,
+    #[serde(default)]
+    pub file_scope: FileScope,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,54 +92,71 @@ impl PolicyDecision {
     }
 }
 
-fn load_policy_lists() -> PolicyLists {
-    static POLICY: OnceLock<PolicyLists> = OnceLock::new();
-    POLICY.get_or_init(|| {
-        let path = std::path::Path::new("config/policy_lists.json");
-        if let Ok(content) = std::fs::read_to_string(path) {
-            serde_json::from_str(&content).unwrap_or_default()
-        } else {
-            PolicyLists::default()
+fn load_policy_lists() -> Result<PolicyLists, String> {
+    static POLICY: OnceLock<Result<PolicyLists, String>> = OnceLock::new();
+    POLICY
+        .get_or_init(|| {
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .parent()
+                .ok_or_else(|| "sidecar manifest has no repository parent".to_string())?
+                .join("config/policy_lists.json");
+            let content = std::fs::read_to_string(&path)
+                .map_err(|e| format!("read {}: {e}", path.display()))?;
+            serde_json::from_str(&content).map_err(|e| format!("parse {}: {e}", path.display()))
+        })
+        .clone()
+}
+
+fn glob_matches(pattern: &str, target: &str, path_glob: bool) -> bool {
+    let normalized_pattern;
+    let normalized_target;
+    let (pattern, target) = if path_glob {
+        normalized_pattern = pattern.to_ascii_lowercase();
+        normalized_target = target.to_ascii_lowercase();
+        (normalized_pattern.as_str(), normalized_target.as_str())
+    } else {
+        (pattern, target)
+    };
+    let mut regex = String::from("^");
+    let chars: Vec<char> = pattern.chars().collect();
+    let mut i = 0;
+    while i < chars.len() {
+        match chars[i] {
+            '*' if i + 1 < chars.len() && chars[i + 1] == '*' => {
+                i += 1;
+                if path_glob && i + 1 < chars.len() && chars[i + 1] == '/' {
+                    regex.push_str("(?:.*/)?");
+                    i += 1;
+                } else {
+                    regex.push_str(".*");
+                }
+            }
+            '*' if path_glob => regex.push_str("[^/]*"),
+            '*' => regex.push_str(".*"),
+            '?' if path_glob => regex.push_str("[^/]"),
+            '?' => regex.push('.'),
+            c => regex.push_str(&regex::escape(&c.to_string())),
         }
-    }).clone()
+        i += 1;
+    }
+    regex.push('$');
+    regex::Regex::new(&regex)
+        .map(|compiled| compiled.is_match(target))
+        .unwrap_or(false)
 }
 
 fn matches_pattern(pattern: &str, action: &str, target: &str) -> bool {
-    // Simplificación: wildcard matching simple (sin regex completo)
-    // Patrón: "command(npm test)" matchea action="command", target contiene "npm test"
     if let Some((p_action, p_target)) = pattern.split_once('(') {
         if let Some(p_target_clean) = p_target.strip_suffix(')') {
             if action == p_action {
-                // Wildcard matching simple
-                let parts: Vec<&str> = p_target_clean.split('*').collect();
-                if parts.len() == 1 {
-                    return target.contains(p_target_clean);
-                }
-                let mut pos = 0;
-                for (i, part) in parts.iter().enumerate() {
-                    if i == 0 {
-                        if !target.starts_with(part) { return false; }
-                        pos = part.len();
-                    } else if i == parts.len() - 1 {
-                        return target.ends_with(part);
-                    } else {
-                        if let Some(idx) = target[pos..].find(part) {
-                            pos += idx + part.len();
-                        } else {
-                            return false;
-                        }
-                    }
-                }
-                return true;
+                return glob_matches(p_target_clean, target, false);
             }
         }
     }
     false
 }
 
-pub fn evaluate_policy(action: &str, target: &str) -> PolicyDecision {
-    let lists = load_policy_lists();
-
+fn evaluate_policy_with_lists(lists: &PolicyLists, action: &str, target: &str) -> PolicyDecision {
     // Precedencia: Deny > Ask > Allow
     for pattern in &lists.deny {
         if matches_pattern(pattern, action, target) {
@@ -139,6 +180,229 @@ pub fn evaluate_policy(action: &str, target: &str) -> PolicyDecision {
     PolicyDecision::Allow
 }
 
+pub fn evaluate_policy(action: &str, target: &str) -> PolicyDecision {
+    match load_policy_lists() {
+        Ok(lists) => evaluate_policy_with_lists(&lists, action, target),
+        Err(error) => {
+            tracing::error!(error = %error, "policy engine configuration unavailable");
+            PolicyDecision::Deny
+        }
+    }
+}
+
+fn normalize_relative_path(path: &str) -> Option<String> {
+    let path = path
+        .trim()
+        .trim_matches('"')
+        .trim_matches('\'')
+        .replace('\\', "/");
+    if path.starts_with('/') || path.starts_with("//") || path.as_bytes().get(1) == Some(&b':') {
+        return None;
+    }
+
+    let mut parts = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => return None,
+            part => parts.push(part),
+        }
+    }
+    (!parts.is_empty()).then(|| parts.join("/"))
+}
+
+fn evaluate_file_scope(scope: &FileScope, path: &str) -> PolicyDecision {
+    let Some(path) = normalize_relative_path(path) else {
+        return PolicyDecision::Deny;
+    };
+    if scope
+        .denied
+        .iter()
+        .any(|pattern| glob_matches(pattern, &path, true))
+    {
+        return PolicyDecision::Deny;
+    }
+    if !scope.allowed.is_empty()
+        && !scope
+            .allowed
+            .iter()
+            .any(|pattern| glob_matches(pattern, &path, true))
+    {
+        return PolicyDecision::Deny;
+    }
+    PolicyDecision::Allow
+}
+
+fn normalized_key(key: &str) -> String {
+    key.chars()
+        .filter(|c| *c != '_' && *c != '-')
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+fn collect_policy_inputs(
+    value: &serde_json::Value,
+    commands: &mut Vec<String>,
+    paths: &mut Vec<String>,
+) {
+    match value {
+        serde_json::Value::Object(object) => {
+            for (key, value) in object {
+                let key = normalized_key(key);
+                let command_field = matches!(
+                    key.as_str(),
+                    "command" | "cmd" | "shellcommand" | "shell" | "commands"
+                );
+                let path_field = matches!(
+                    key.as_str(),
+                    "file"
+                        | "files"
+                        | "filepath"
+                        | "filepaths"
+                        | "filename"
+                        | "path"
+                        | "targetpath"
+                        | "targetfile"
+                        | "targetdir"
+                        | "outputpath"
+                        | "outputfile"
+                        | "outputdir"
+                        | "outputs"
+                        | "filestowrite"
+                        | "writefiles"
+                        | "destinationpath"
+                        | "destinationfile"
+                        | "destination"
+                        | "writepath"
+                        | "writeto"
+                );
+                if command_field {
+                    collect_string_values(value, commands);
+                } else if path_field {
+                    collect_string_values(value, paths);
+                } else {
+                    collect_policy_inputs(value, commands, paths);
+                }
+            }
+        }
+        serde_json::Value::Array(values) => {
+            for value in values {
+                collect_policy_inputs(value, commands, paths);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn collect_string_values(value: &serde_json::Value, output: &mut Vec<String>) {
+    match value {
+        serde_json::Value::String(value) => output.push(value.clone()),
+        serde_json::Value::Array(values) => {
+            for value in values {
+                collect_string_values(value, output);
+            }
+        }
+        serde_json::Value::Object(_) => {
+            let mut commands = Vec::new();
+            let mut paths = Vec::new();
+            collect_policy_inputs(value, &mut commands, &mut paths);
+            output.extend(commands);
+            output.extend(paths);
+        }
+        _ => {}
+    }
+}
+
+fn enforce_policy(
+    req: &HttpRequest,
+    scope: &str,
+    payload: Option<&serde_json::Value>,
+) -> Result<(), HttpResponse> {
+    let lists = match load_policy_lists() {
+        Ok(lists) => lists,
+        Err(error) => {
+            tracing::error!(error = %error, "policy engine configuration unavailable");
+            return Err(HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "error": "policy_engine_unavailable",
+                "detail": error,
+            })));
+        }
+    };
+    enforce_policy_with_lists(req, scope, payload, &lists)
+}
+
+fn enforce_policy_with_lists(
+    req: &HttpRequest,
+    scope: &str,
+    payload: Option<&serde_json::Value>,
+    lists: &PolicyLists,
+) -> Result<(), HttpResponse> {
+    let mut checks = vec![("scope", scope.to_string())];
+    let mut commands = Vec::new();
+    let mut paths = Vec::new();
+    if let Some(payload) = payload {
+        collect_policy_inputs(payload, &mut commands, &mut paths);
+    }
+    for command in commands {
+        let normalized = command.split_whitespace().collect::<Vec<_>>().join(" ");
+        checks.push(("command", normalized.to_ascii_lowercase()));
+    }
+
+    let mut denied = Vec::new();
+    for (action, target) in checks {
+        let decision = evaluate_policy_with_lists(&lists, action, &target);
+        if matches!(decision, PolicyDecision::Deny | PolicyDecision::Ask) {
+            denied.push((action, target, decision));
+        }
+    }
+    for path in paths {
+        let decision = evaluate_file_scope(&lists.file_scope, &path);
+        if decision == PolicyDecision::Deny {
+            denied.push(("file", path, decision));
+        } else {
+            let decision = evaluate_policy_with_lists(&lists, "file", &path);
+            if matches!(decision, PolicyDecision::Deny | PolicyDecision::Ask) {
+                denied.push(("file", path, decision));
+            }
+        }
+    }
+
+    for (action, target, decision) in &denied {
+        if lists.mode == PolicyMode::Audit {
+            tracing::warn!(
+                action,
+                target,
+                decision = decision.as_str(),
+                path = %req.path(),
+                "policy engine audit: request would be blocked"
+            );
+        } else {
+            tracing::warn!(
+                action,
+                target,
+                decision = decision.as_str(),
+                path = %req.path(),
+                "policy engine strict: request blocked"
+            );
+        }
+    }
+    if lists.mode == PolicyMode::Strict {
+        if let Some((action, target, decision)) = denied.first() {
+            return Err(HttpResponse::Forbidden().json(serde_json::json!({
+                "error": if *decision == PolicyDecision::Ask {
+                    "policy_approval_required"
+                } else {
+                    "policy_denied"
+                },
+                "action": action,
+                "target": target,
+                "decision": decision.as_str(),
+            })));
+        }
+    }
+    Ok(())
+}
+
 fn mode() -> VcMode {
     match std::env::var("BYEBUT_AGENT_VC_MODE")
         .unwrap_or_default()
@@ -156,10 +420,7 @@ fn mode() -> VcMode {
 
 fn scope_disabled(scope: &str) -> bool {
     std::env::var("BYEBUT_AGENT_VC_OFF")
-        .map(|v| {
-            v.split(',')
-                .any(|s| s.trim().eq_ignore_ascii_case(scope))
-        })
+        .map(|v| v.split(',').any(|s| s.trim().eq_ignore_ascii_case(scope)))
         .unwrap_or(false)
 }
 
@@ -322,6 +583,25 @@ pub async fn check_agent_scope(
     req: &HttpRequest,
     scope: &str,
 ) -> Result<Option<AgentIdentity>, HttpResponse> {
+    check_agent_scope_with_payload::<serde_json::Value>(req, scope, None).await
+}
+
+pub async fn check_agent_scope_with_payload<T: serde::Serialize>(
+    req: &HttpRequest,
+    scope: &str,
+    payload: Option<&T>,
+) -> Result<Option<AgentIdentity>, HttpResponse> {
+    let payload = match payload {
+        Some(payload) => Some(serde_json::to_value(payload).map_err(|error| {
+            HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": "policy_payload_serialization_failed",
+                "detail": error.to_string(),
+            }))
+        })?),
+        None => None,
+    };
+    enforce_policy(req, scope, payload.as_ref())?;
+
     if mode() == VcMode::Off || scope_disabled(scope) {
         return Ok(None);
     }
@@ -369,19 +649,138 @@ pub async fn check_agent_scope(
         })));
     }
 
-    // Policy engine: evaluar action(target) contra Deny/Ask/Allow lists
-    // MVP: solo audit/logging, no bloquea (enforce se implementa después)
-    let action = format!("scope({})", scope);
-    let target = req.path().to_string();
-    let decision = evaluate_policy(&action, &target);
-    if decision == PolicyDecision::Deny {
-        tracing::warn!(
-            scope = scope,
-            path = %req.path(),
-            agent = %identity.name,
-            "policy engine: DENY (audit mode - not blocking)"
+    Ok(Some(identity))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn glob_matcher_supports_nested_and_root_files() {
+        assert!(glob_matches("src/**/*.ts", "src/index.ts", true));
+        assert!(glob_matches(
+            "src/**/*.ts",
+            "src/components/button.ts",
+            true
+        ));
+        assert!(!glob_matches("src/*.ts", "src/components/button.ts", true));
+    }
+
+    #[test]
+    fn policy_patterns_match_actions_and_globs() {
+        let lists = PolicyLists {
+            deny: vec!["command(*rm -rf*)".to_string()],
+            allow: vec!["scope(subagents:execute)".to_string()],
+            ..PolicyLists::default()
+        };
+
+        assert_eq!(
+            evaluate_policy_with_lists(&lists, "command", "sh -c rm -rf /"),
+            PolicyDecision::Deny
+        );
+        assert_eq!(
+            evaluate_policy_with_lists(&lists, "scope", "subagents:execute"),
+            PolicyDecision::Allow
         );
     }
 
-    Ok(Some(identity))
+    #[test]
+    fn file_scope_rejects_unlisted_and_traversal_paths() {
+        let scope = FileScope {
+            allowed: vec!["src/**/*.ts".to_string(), "docs/**/*.md".to_string()],
+            denied: vec!["**/.env*".to_string()],
+        };
+
+        assert_eq!(
+            evaluate_file_scope(&scope, "src/components/button.ts"),
+            PolicyDecision::Allow
+        );
+        assert_eq!(
+            evaluate_file_scope(&scope, "src/../../.env"),
+            PolicyDecision::Deny
+        );
+        assert_eq!(
+            evaluate_file_scope(&scope, "config/secrets.json"),
+            PolicyDecision::Deny
+        );
+    }
+
+    #[test]
+    fn request_payload_exposes_commands_and_write_paths() {
+        let payload = serde_json::json!({
+            "parameters": {
+                "shell_command": "rm -rf ./tmp",
+                "output_path": "outside/result.txt"
+            }
+        });
+        let mut commands = Vec::new();
+        let mut paths = Vec::new();
+        collect_policy_inputs(&payload, &mut commands, &mut paths);
+
+        assert_eq!(commands, vec!["rm -rf ./tmp"]);
+        assert_eq!(paths, vec!["outside/result.txt"]);
+    }
+
+    #[test]
+    fn strict_policy_blocks_while_audit_policy_only_logs() {
+        let req = actix_web::test::TestRequest::default().to_http_request();
+        let payload = serde_json::json!({"command": "rm -rf /"});
+        let lists = PolicyLists {
+            mode: PolicyMode::Strict,
+            deny: vec!["command(*rm -rf*)".to_string()],
+            ..PolicyLists::default()
+        };
+        let response =
+            enforce_policy_with_lists(&req, "subagents:execute", Some(&payload), &lists)
+                .expect_err("strict mode must block a denied command");
+        assert_eq!(response.status(), actix_web::http::StatusCode::FORBIDDEN);
+
+        let audit_lists = PolicyLists {
+            mode: PolicyMode::Audit,
+            ..lists
+        };
+        assert!(enforce_policy_with_lists(
+            &req,
+            "subagents:execute",
+            Some(&payload),
+            &audit_lists
+        )
+        .is_ok());
+    }
+
+    #[test]
+    fn strict_policy_blocks_file_paths_outside_the_allowlist() {
+        let req = actix_web::test::TestRequest::default().to_http_request();
+        let payload = serde_json::json!({"output_path": "reports/result.json"});
+        let lists = PolicyLists {
+            mode: PolicyMode::Strict,
+            file_scope: FileScope {
+                allowed: vec!["src/**/*.ts".to_string()],
+                denied: Vec::new(),
+            },
+            ..PolicyLists::default()
+        };
+        let response =
+            enforce_policy_with_lists(&req, "subagents:execute", Some(&payload), &lists)
+                .expect_err("strict mode must block a path outside file_scope");
+        assert_eq!(response.status(), actix_web::http::StatusCode::FORBIDDEN);
+    }
+
+    #[test]
+    fn configured_policy_enforces_commands_and_file_scope() {
+        let lists = load_policy_lists().expect("policy config should load from the repo root");
+        assert_eq!(lists.mode, PolicyMode::Strict);
+        let req = actix_web::test::TestRequest::default().to_http_request();
+
+        let command = serde_json::json!({"parameters": {"command": "rm -rf /tmp/data"}});
+        let response = enforce_policy(&req, "subagents:execute", Some(&command))
+            .expect_err("configured policy must block destructive commands");
+        assert_eq!(response.status(), actix_web::http::StatusCode::FORBIDDEN);
+
+        let path = serde_json::json!({"parameters": {"output_path": "reports/result.json"}});
+        let response = enforce_policy(&req, "subagents:execute", Some(&path))
+            .expect_err("configured file scope must block paths outside its allowlist");
+        assert_eq!(response.status(), actix_web::http::StatusCode::FORBIDDEN);
+    }
 }

@@ -40,14 +40,18 @@ fn predict_opportunities_workload(count: usize) {
 
         // Lock and insert (potential hotspot)
         {
-            let mut preds = predictions.write().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            let mut preds = predictions.write().expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            );
             preds.insert(format!("pred_{}", i), prediction_score);
         }
     }
 
     // Simulate read phase
     for _ in 0..10 {
-        let _preds = predictions.read().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let _preds = predictions
+            .read()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         let _count = _preds.len();
     }
 }

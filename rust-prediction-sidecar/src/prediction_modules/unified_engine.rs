@@ -1294,8 +1294,6 @@ impl PredictionOptimizer {
         _context: &LearningContext,
         current_urgency: f64,
     ) -> ModalityDecision {
-        
-
         match domain {
             LearningDomain::RoadmapBlockchain => {
                 if current_urgency > 0.8 {

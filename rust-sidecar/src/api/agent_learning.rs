@@ -190,8 +190,8 @@ pub async fn receive_learning_metrics(
         .as_deref()
         .and_then(AgentLearningDomain::from_str)
         .unwrap_or(AgentLearningDomain::Autonomous);
-    let learning_domain = LearningDomain::from_str(&metrics.domain)
-        .unwrap_or(LearningDomain::Performance);
+    let learning_domain =
+        LearningDomain::from_str(&metrics.domain).unwrap_or(LearningDomain::Performance);
 
     let task_type = metrics.task_type.as_deref().unwrap_or("unknown");
     let question = format!(
@@ -212,13 +212,23 @@ pub async fn receive_learning_metrics(
         let mut t = vec![
             "execution".to_string(),
             metrics.modality.clone(),
-            if metrics.success { "success" } else { "failure" }.to_string(),
+            if metrics.success {
+                "success"
+            } else {
+                "failure"
+            }
+            .to_string(),
         ];
         t.extend(metrics.tags.iter().cloned());
         t
     };
-    event.metrics.insert("latency_ms".to_string(), metrics.latency);
-    event.metrics.insert("success".to_string(), if metrics.success { 1.0 } else { 0.0 });
+    event
+        .metrics
+        .insert("latency_ms".to_string(), metrics.latency);
+    event.metrics.insert(
+        "success".to_string(),
+        if metrics.success { 1.0 } else { 0.0 },
+    );
 
     // Alimentar el loop: capture → cross-learning → knowledge graph.
     let bridge = global_bridge();
@@ -230,7 +240,9 @@ pub async fn receive_learning_metrics(
     // quedó registrada en el bridge — nunca rompemos el endpoint por la cola.
     if let Some(queue) = crate::modules::learning_queue::global_learning_queue() {
         let mut request = LearningRequest::new(learning_domain, question);
-        request.metadata.insert("agent_name".to_string(), agent_name);
+        request
+            .metadata
+            .insert("agent_name".to_string(), agent_name);
         request
             .metadata
             .insert("agent_domain".to_string(), format!("{:?}", agent_domain));
@@ -320,7 +332,10 @@ pub async fn register_learning_webhook(
         user_id,
         url: req.url.clone(),
         events,
-        secret: req.secret.clone().unwrap_or_else(|| uuid::Uuid::new_v4().to_string()),
+        secret: req
+            .secret
+            .clone()
+            .unwrap_or_else(|| uuid::Uuid::new_v4().to_string()),
         active: true,
         created_at: Utc::now(),
         last_triggered: None,
@@ -362,12 +377,11 @@ pub async fn list_learning_webhooks(
             })).collect::<Vec<_>>(),
         })),
         // WebhookNotFound = scope sin webhooks registrados → lista vacía, no error.
-        Err(crate::modules::webhook_system::WebhookError::WebhookNotFound(_)) => {
-            HttpResponse::Ok().json(serde_json::json!({
+        Err(crate::modules::webhook_system::WebhookError::WebhookNotFound(_)) => HttpResponse::Ok()
+            .json(serde_json::json!({
                 "success": true,
                 "webhooks": Vec::<serde_json::Value>::new(),
-            }))
-        }
+            })),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
             "success": false,
             "error": e.to_string(),

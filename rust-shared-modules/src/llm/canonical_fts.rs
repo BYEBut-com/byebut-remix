@@ -132,8 +132,8 @@ impl CanonicalFtsIndex {
                     .map_err(|e| format!("create_dir_all {}: {e}", parent.display()))?;
             }
         }
-        let conn = Connection::open(path)
-            .map_err(|e| format!("sqlite open {}: {e}", path.display()))?;
+        let conn =
+            Connection::open(path).map_err(|e| format!("sqlite open {}: {e}", path.display()))?;
         // La DB es COMPARTIDA entre sidecars (autonomous + prediction +
         // benches): sin busy_timeout un rebuild concurrente falla con
         // "database is locked" en vez de esperar el commit del otro.
@@ -187,9 +187,8 @@ impl CanonicalFtsIndex {
         let has_confidence = conn
             .prepare("PRAGMA table_info(examples)")
             .and_then(|mut s| {
-                s.query_map([], |r| r.get::<_, String>(1)).map(|rows| {
-                    rows.flatten().any(|name| name == "confidence")
-                })
+                s.query_map([], |r| r.get::<_, String>(1))
+                    .map(|rows| rows.flatten().any(|name| name == "confidence"))
             })
             .map_err(|e| format!("pragma table_info: {e}"))?;
         if !has_confidence {
@@ -206,9 +205,8 @@ impl CanonicalFtsIndex {
         let has_path = conn
             .prepare("PRAGMA table_info(examples)")
             .and_then(|mut s| {
-                s.query_map([], |r| r.get::<_, String>(1)).map(|rows| {
-                    rows.flatten().any(|name| name == "path")
-                })
+                s.query_map([], |r| r.get::<_, String>(1))
+                    .map(|rows| rows.flatten().any(|name| name == "path"))
             })
             .map_err(|e| format!("pragma table_info path: {e}"))?;
         if !has_path {
@@ -224,17 +222,13 @@ impl CanonicalFtsIndex {
         let has_provenance = conn
             .prepare("PRAGMA table_info(examples)")
             .and_then(|mut s| {
-                s.query_map([], |r| r.get::<_, String>(1)).map(|rows| {
-                    rows.flatten().any(|name| name == "provenance")
-                })
+                s.query_map([], |r| r.get::<_, String>(1))
+                    .map(|rows| rows.flatten().any(|name| name == "provenance"))
             })
             .map_err(|e| format!("pragma table_info provenance: {e}"))?;
         if !has_provenance {
-            conn.execute(
-                "ALTER TABLE examples ADD COLUMN provenance TEXT",
-                [],
-            )
-            .map_err(|e| format!("migrate provenance: {e}"))?;
+            conn.execute("ALTER TABLE examples ADD COLUMN provenance TEXT", [])
+                .map_err(|e| format!("migrate provenance: {e}"))?;
         }
         // user_version=2: schema con `confidence` + `path`. Las filas
         // viejas no tienen path poblado (el DELETE por archivo no las
@@ -307,11 +301,12 @@ impl CanonicalFtsIndex {
             }
         }
         // cwd → ancestros → CARGO_MANIFEST_DIR (ver agents_data_path).
-        let path = crate::llm::canonical_rag::agents_data_path("canonical_fts.sqlite")
-            .ok_or_else(|| {
+        let path = crate::llm::canonical_rag::agents_data_path("canonical_fts.sqlite").ok_or_else(
+            || {
                 "no se encontró .agents/data/canonical_fts.sqlite desde cwd ni ancestros"
                     .to_string()
-            })?;
+            },
+        )?;
         Self::open(&path)
     }
 
@@ -336,8 +331,7 @@ impl CanonicalFtsIndex {
         // literalmente los mismos helpers pub(crate) de canonical_rag
         // (parser compartido, sin drift posible).
         let local_repo = crate::learning::repo_tag();
-        let golden_queries =
-            crate::llm::canonical_rag::load_golden_queries(&root);
+        let golden_queries = crate::llm::canonical_rag::load_golden_queries(&root);
         let include_inbox = crate::llm::canonical_rag::rag_include_inbox();
 
         let mut stats = RebuildStats::default();
@@ -395,8 +389,7 @@ impl CanonicalFtsIndex {
         self.conn
             .execute_batch("BEGIN IMMEDIATE")
             .map_err(|e| format!("begin immediate {rel}: {e}"))?;
-        let result =
-            self.sync_file_inner(path, rel, root, local_repo, golden_queries, stats);
+        let result = self.sync_file_inner(path, rel, root, local_repo, golden_queries, stats);
         match result {
             Ok(v) => {
                 self.conn
@@ -474,7 +467,15 @@ impl CanonicalFtsIndex {
             .file_name()
             .map(|n| n.to_string_lossy().to_string())
             .unwrap_or_else(|| rel.to_string());
-        let rows = self.parse_file(path, from_offset, root, local_repo, golden_queries, &file_name, stats)?;
+        let rows = self.parse_file(
+            path,
+            from_offset,
+            root,
+            local_repo,
+            golden_queries,
+            &file_name,
+            stats,
+        )?;
         let parsed = rows.len() as i64;
 
         // Rows + files row atómicas dentro de la tx IMMEDIATE del caller
@@ -490,7 +491,16 @@ impl CanonicalFtsIndex {
                 .map_err(|e| format!("prepare insert: {e}"))?;
             for r in &rows {
                 stmt.execute(params![
-                    r.file, r.domain, r.query, r.body, r.source, r.ts, r.dedup_key, r.confidence, r.path, r.provenance
+                    r.file,
+                    r.domain,
+                    r.query,
+                    r.body,
+                    r.source,
+                    r.ts,
+                    r.dedup_key,
+                    r.confidence,
+                    r.path,
+                    r.provenance
                 ])
                 .map_err(|e| format!("insert row: {e}"))?;
             }
@@ -512,15 +522,16 @@ impl CanonicalFtsIndex {
         // offset = bytes consumidos (último '\n' incluido). Si el tail
         // terminó en línea parcial, queda para el próximo sync.
         let consumed = self.last_consumed_offset(path, from_offset)?;
-        self.conn.execute(
-            "INSERT INTO files(path, size, offset, mtime, indexed_rows)
+        self.conn
+            .execute(
+                "INSERT INTO files(path, size, offset, mtime, indexed_rows)
              VALUES(?1, ?2, ?3, ?4, ?5)
              ON CONFLICT(path) DO UPDATE SET
                size=excluded.size, offset=excluded.offset,
                mtime=excluded.mtime, indexed_rows=excluded.indexed_rows",
-            params![rel, size, consumed, mtime, new_rows],
-        )
-        .map_err(|e| format!("upsert files {rel}: {e}"))?;
+                params![rel, size, consumed, mtime, new_rows],
+            )
+            .map_err(|e| format!("upsert files {rel}: {e}"))?;
 
         stats.lines_parsed += rows.len();
         stats.lines_inserted += rows.len();
@@ -690,26 +701,23 @@ impl CanonicalFtsIndex {
             .prepare(&sql)
             .map_err(|e| format!("prepare fetch_by_ids: {e}"))?;
         let rows = stmt
-            .query_map(
-                rusqlite::params_from_iter(ids.iter()),
-                |r| {
-                    Ok(FtsHit {
-                        id: r.get(0)?,
-                        file: r.get(1)?,
-                        domain: r.get(2)?,
-                        query: r.get(3)?,
-                        body: r.get(4)?,
-                        source: r.get(5)?,
-                        ts: r.get(6)?,
-                        dedup_key: r.get(7)?,
-                        confidence: r.get(8)?,
-                        provenance: r
-                            .get::<_, Option<String>>(9)?
-                            .and_then(|j| serde_json::from_str::<Provenance>(&j).ok()),
-                        score: r.get(10)?,
-                    })
-                },
-            )
+            .query_map(rusqlite::params_from_iter(ids.iter()), |r| {
+                Ok(FtsHit {
+                    id: r.get(0)?,
+                    file: r.get(1)?,
+                    domain: r.get(2)?,
+                    query: r.get(3)?,
+                    body: r.get(4)?,
+                    source: r.get(5)?,
+                    ts: r.get(6)?,
+                    dedup_key: r.get(7)?,
+                    confidence: r.get(8)?,
+                    provenance: r
+                        .get::<_, Option<String>>(9)?
+                        .and_then(|j| serde_json::from_str::<Provenance>(&j).ok()),
+                    score: r.get(10)?,
+                })
+            })
             .map_err(|e| format!("query fetch_by_ids: {e}"))?;
         let mut out = Vec::new();
         for r in rows {
@@ -772,7 +780,8 @@ impl CanonicalFtsIndex {
             };
             stats.files_seen += 1;
             let files_key = format!("doc:{rel}");
-            let meta = fs::metadata(&path).map_err(|e| format!("metadata {}: {e}", path.display()))?;
+            let meta =
+                fs::metadata(&path).map_err(|e| format!("metadata {}: {e}", path.display()))?;
             let size = meta.len() as i64;
             let mtime = meta
                 .modified()
@@ -813,8 +822,7 @@ impl CanonicalFtsIndex {
                         params![rel],
                     )
                     .map_err(|e| format!("delete doc rows {rel}: {e}"))?;
-                let examples =
-                    crate::llm::canonical_rag::chunk_markdown_doc(&rel, &content);
+                let examples = crate::llm::canonical_rag::chunk_markdown_doc(&rel, &content);
                 let parsed = examples.len() as i64;
                 {
                     let mut stmt = self
@@ -887,7 +895,9 @@ impl CanonicalFtsIndex {
             .unwrap_or(0);
         let fts_rows = self
             .conn
-            .query_row("SELECT COUNT(*) FROM examples_fts", [], |r| r.get::<_, i64>(0))
+            .query_row("SELECT COUNT(*) FROM examples_fts", [], |r| {
+                r.get::<_, i64>(0)
+            })
             .unwrap_or(0);
         (examples.max(0) as usize, fts_rows.max(0) as usize)
     }
@@ -912,9 +922,7 @@ enum FileSync {
 /// equivalente al matching por solapamiento del retrieve memory.
 ///
 /// Devuelve None si no quedan términos útiles → retrieve vacío.
-pub(crate) fn match_query_from_terms(
-    terms: &std::collections::HashSet<String>,
-) -> Option<String> {
+pub(crate) fn match_query_from_terms(terms: &std::collections::HashSet<String>) -> Option<String> {
     let mut terms: Vec<String> = terms
         .iter()
         .map(|t| t.replace('"', " ")) // comillas rompen la sintaxis FTS5
@@ -945,8 +953,8 @@ pub(crate) fn match_query_from_terms(
 /// `match_query_from_terms`.
 fn build_match_query(query: &str) -> Option<String> {
     const STOPWORDS: &[&str] = &[
-        "para", "con", "los", "las", "del", "una", "uno", "por", "como", "mas",
-        "the", "and", "for", "with", "that", "this", "from", "are", "was",
+        "para", "con", "los", "las", "del", "una", "uno", "por", "como", "mas", "the", "and",
+        "for", "with", "that", "this", "from", "are", "was",
     ];
     let terms: std::collections::HashSet<String> = query
         .to_lowercase()

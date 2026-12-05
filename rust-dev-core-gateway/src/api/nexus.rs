@@ -1,11 +1,11 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Dev-Core Gateway - NEXUS Mesh API Endpoints
 
+use crate::dispatcher::TaskDispatcher;
 use actix_web::{web, HttpResponse, Responder};
+use rust_shared_modules::nexus::AssignedTask;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use crate::dispatcher::TaskDispatcher;
-use rust_shared_modules::nexus::AssignedTask;
 
 /// Request to route a task through the NEXUS mesh
 #[derive(Debug, Deserialize)]
@@ -60,11 +60,11 @@ pub struct AuditMeshResponse {
 }
 
 /// Get the current status of the NEXUS mesh
-pub async fn get_mesh_status(
-    dispatcher: web::Data<Arc<TaskDispatcher>>,
-) -> impl Responder {
+pub async fn get_mesh_status(dispatcher: web::Data<Arc<TaskDispatcher>>) -> impl Responder {
     let nexus = dispatcher.nexus();
-    let nexus_guard = nexus.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    let nexus_guard = nexus
+        .lock()
+        .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
     let mesh = nexus_guard.mesh();
     let balancer = nexus_guard.balancer();
 
@@ -100,7 +100,9 @@ pub async fn route_task(
     req: web::Json<RouteTaskRequest>,
 ) -> impl Responder {
     let nexus = dispatcher.nexus();
-    let nexus_guard = nexus.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    let nexus_guard = nexus
+        .lock()
+        .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
     match nexus_guard.route_task(&req.task_id, &req.required_capability) {
         Some(routing) => {
@@ -112,13 +114,11 @@ pub async fn route_task(
             };
             HttpResponse::Ok().json(response)
         }
-        None => {
-            HttpResponse::NotFound().json(serde_json::json!({
-                "error": "No suitable agent found for the required capability",
-                "task_id": req.task_id,
-                "required_capability": req.required_capability,
-            }))
-        }
+        None => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "No suitable agent found for the required capability",
+            "task_id": req.task_id,
+            "required_capability": req.required_capability,
+        })),
     }
 }
 
@@ -128,7 +128,9 @@ pub async fn audit_mesh(
     req: web::Json<AuditMeshRequest>,
 ) -> impl Responder {
     let nexus = dispatcher.nexus();
-    let mut nexus_guard = nexus.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    let mut nexus_guard = nexus
+        .lock()
+        .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
     let current_time = req.current_time_ms.unwrap_or_else(|| {
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -145,7 +147,10 @@ pub async fn audit_mesh(
         new_status: if report.recent_healing_events.is_empty() {
             "No healing required".to_string()
         } else {
-            format!("{} healing events processed", report.recent_healing_events.len())
+            format!(
+                "{} healing events processed",
+                report.recent_healing_events.len()
+            )
         },
     };
 
@@ -153,11 +158,11 @@ pub async fn audit_mesh(
 }
 
 /// List all registered agents with their capabilities
-pub async fn list_agents(
-    dispatcher: web::Data<Arc<TaskDispatcher>>,
-) -> impl Responder {
+pub async fn list_agents(dispatcher: web::Data<Arc<TaskDispatcher>>) -> impl Responder {
     let nexus = dispatcher.nexus();
-    let nexus_guard = nexus.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    let nexus_guard = nexus
+        .lock()
+        .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
     let mesh = nexus_guard.mesh();
     let nodes = mesh.list_nodes();
 
@@ -191,11 +196,13 @@ pub async fn register_agent(
     dispatcher: web::Data<Arc<TaskDispatcher>>,
     req: web::Json<RegisterAgentRequest>,
 ) -> impl Responder {
-    use rust_shared_modules::nexus::{SubagentNode, AgentStatus};
     use chrono::Utc;
+    use rust_shared_modules::nexus::{AgentStatus, SubagentNode};
 
     let nexus = dispatcher.nexus();
-    let mut nexus_guard = nexus.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    let mut nexus_guard = nexus
+        .lock()
+        .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
     let mesh = nexus_guard.mesh_mut();
 
     let node = SubagentNode {
@@ -231,23 +238,21 @@ pub async fn update_heartbeat(
     req: web::Json<HeartbeatRequest>,
 ) -> impl Responder {
     let nexus = dispatcher.nexus();
-    let mut nexus_guard = nexus.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    let mut nexus_guard = nexus
+        .lock()
+        .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
     let mesh = nexus_guard.mesh_mut();
 
     match mesh.update_heartbeat(&req.agent_id, req.current_load_pct, req.avg_latency_ms) {
-        Ok(_) => {
-            HttpResponse::Ok().json(serde_json::json!({
-                "message": "Heartbeat updated successfully",
-                "agent_id": req.agent_id,
-            }))
-        }
-        Err(e) => {
-            HttpResponse::NotFound().json(serde_json::json!({
-                "error": "Agent not found",
-                "agent_id": req.agent_id,
-                "details": e,
-            }))
-        }
+        Ok(_) => HttpResponse::Ok().json(serde_json::json!({
+            "message": "Heartbeat updated successfully",
+            "agent_id": req.agent_id,
+        })),
+        Err(e) => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "Agent not found",
+            "agent_id": req.agent_id,
+            "details": e,
+        })),
     }
 }
 

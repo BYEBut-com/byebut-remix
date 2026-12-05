@@ -37,7 +37,7 @@ const MAX_ASSET_SIZE_BYTES: u64 = 64 * 1024 * 1024;
 /// Metadata for a stored Webpack asset
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AssetMetadata {
-    pub content_hash: String, // BLAKE3 hash
+    pub content_hash: String,  // BLAKE3 hash
     pub original_path: String, // Original path in .next
     pub asset_type: AssetType,
     pub size_bytes: u64,
@@ -82,10 +82,8 @@ impl WebpackAssetStorage {
         let assets_dir = cache_dir.join("assets");
         let manifests_dir = cache_dir.join("manifests");
 
-        fs::create_dir_all(&assets_dir)
-            .context("Failed to create BICC assets directory")?;
-        fs::create_dir_all(&manifests_dir)
-            .context("Failed to create BICC manifests directory")?;
+        fs::create_dir_all(&assets_dir).context("Failed to create BICC assets directory")?;
+        fs::create_dir_all(&manifests_dir).context("Failed to create BICC manifests directory")?;
 
         Ok(Self {
             cache_dir,
@@ -110,12 +108,22 @@ impl WebpackAssetStorage {
 
         // Scan static assets
         if static_dir.exists() {
-            self.scan_directory(&static_dir, &mut assets, &mut total_size, &mut total_compressed)?;
+            self.scan_directory(
+                &static_dir,
+                &mut assets,
+                &mut total_size,
+                &mut total_compressed,
+            )?;
         }
 
         // Scan server assets
         if server_dir.exists() {
-            self.scan_directory(&server_dir, &mut assets, &mut total_size, &mut total_compressed)?;
+            self.scan_directory(
+                &server_dir,
+                &mut assets,
+                &mut total_size,
+                &mut total_compressed,
+            )?;
         }
 
         let overall_ratio = if total_compressed > 0 {
@@ -136,8 +144,7 @@ impl WebpackAssetStorage {
         // Save manifest
         let manifest_path = self.manifests_dir.join(format!("{}.json", build_id));
         let manifest_bytes = serde_json::to_vec_pretty(&manifest)?;
-        fs::write(&manifest_path, manifest_bytes)
-            .context("Failed to write asset manifest")?;
+        fs::write(&manifest_path, manifest_bytes).context("Failed to write asset manifest")?;
 
         tracing::info!(
             build_id = %build_id,
@@ -158,10 +165,9 @@ impl WebpackAssetStorage {
             bail!("Build manifest not found for build_id: {}", build_id);
         }
 
-        let manifest_bytes = fs::read(&manifest_path)
-            .context("Failed to read asset manifest")?;
-        let manifest: AssetManifest = serde_json::from_slice(&manifest_bytes)
-            .context("Failed to parse asset manifest")?;
+        let manifest_bytes = fs::read(&manifest_path).context("Failed to read asset manifest")?;
+        let manifest: AssetManifest =
+            serde_json::from_slice(&manifest_bytes).context("Failed to parse asset manifest")?;
 
         // Create target directories
         fs::create_dir_all(next_dir.join("static"))
@@ -195,11 +201,9 @@ impl WebpackAssetStorage {
             let parent = target_path
                 .parent()
                 .context("Asset has no parent directory")?;
-            fs::create_dir_all(parent)
-                .context("Failed to create asset parent directory")?;
+            fs::create_dir_all(parent).context("Failed to create asset parent directory")?;
 
-            fs::copy(&asset_path, &target_path)
-                .context("Failed to copy asset")?;
+            fs::copy(&asset_path, &target_path).context("Failed to copy asset")?;
 
             restored += 1;
         }
@@ -222,8 +226,7 @@ impl WebpackAssetStorage {
         for hash in content_hashes {
             let asset_path = self.assets_dir.join(hash);
             if asset_path.exists() {
-                fs::remove_file(&asset_path)
-                    .context("Failed to remove asset")?;
+                fs::remove_file(&asset_path).context("Failed to remove asset")?;
                 removed += 1;
             }
         }
@@ -237,24 +240,21 @@ impl WebpackAssetStorage {
         let mut total_size = 0_u64;
         let mut total_compressed = 0_u64;
 
-        for entry in fs::read_dir(&self.assets_dir)
-            .context("Failed to read assets directory")?
-        {
+        for entry in fs::read_dir(&self.assets_dir).context("Failed to read assets directory")? {
             let entry = entry?;
             let path = entry.path();
             if !path.is_file() {
                 continue;
             }
 
-            let metadata = fs::metadata(&path)
-                .context("Failed to read asset metadata")?;
+            let metadata = fs::metadata(&path).context("Failed to read asset metadata")?;
             total_assets += 1;
             total_compressed += metadata.len();
         }
 
         // Read manifests to get original sizes
-        for entry in fs::read_dir(&self.manifests_dir)
-            .context("Failed to read manifests directory")?
+        for entry in
+            fs::read_dir(&self.manifests_dir).context("Failed to read manifests directory")?
         {
             let entry = entry?;
             let path = entry.path();
@@ -262,8 +262,7 @@ impl WebpackAssetStorage {
                 continue;
             }
 
-            let manifest_bytes = fs::read(&path)
-                .context("Failed to read manifest")?;
+            let manifest_bytes = fs::read(&path).context("Failed to read manifest")?;
             if let Ok(manifest) = serde_json::from_slice::<AssetManifest>(&manifest_bytes) {
                 total_size += manifest.total_size_bytes;
             }
@@ -287,8 +286,7 @@ impl WebpackAssetStorage {
             bail!("BUILD_ID file not found in .next directory");
         }
 
-        let build_id = fs::read_to_string(&build_id_path)
-            .context("Failed to read BUILD_ID")?;
+        let build_id = fs::read_to_string(&build_id_path).context("Failed to read BUILD_ID")?;
         Ok(build_id.trim().to_string())
     }
 
@@ -299,17 +297,13 @@ impl WebpackAssetStorage {
         total_size: &mut u64,
         total_compressed: &mut u64,
     ) -> Result<()> {
-        for entry in WalkDir::new(dir)
-            .into_iter()
-            .filter_map(|e| e.ok())
-        {
+        for entry in WalkDir::new(dir).into_iter().filter_map(|e| e.ok()) {
             let path = entry.path();
             if path.is_dir() {
                 continue;
             }
 
-            let metadata = fs::metadata(path)
-                .context("Failed to read file metadata")?;
+            let metadata = fs::metadata(path).context("Failed to read file metadata")?;
 
             if metadata.len() > MAX_ASSET_SIZE_BYTES {
                 tracing::warn!(
@@ -320,8 +314,7 @@ impl WebpackAssetStorage {
                 continue;
             }
 
-            let content = fs::read(path)
-                .context("Failed to read asset content")?;
+            let content = fs::read(path).context("Failed to read asset content")?;
             let content_hash = blake3::hash(&content).to_hex().to_string();
 
             let original_path = path
@@ -340,8 +333,7 @@ impl WebpackAssetStorage {
             // Store compressed asset
             let asset_path = self.assets_dir.join(&content_hash);
             if !asset_path.exists() {
-                fs::write(&asset_path, compressed)
-                    .context("Failed to write compressed asset")?;
+                fs::write(&asset_path, compressed).context("Failed to write compressed asset")?;
             }
 
             let asset_metadata = AssetMetadata {
@@ -376,9 +368,18 @@ impl WebpackAssetStorage {
             }
         } else if path.ends_with(".css") {
             AssetType::CssChunk
-        } else if path.ends_with(".png") || path.ends_with(".jpg") || path.ends_with(".jpeg") || path.ends_with(".svg") || path.ends_with(".webp") {
+        } else if path.ends_with(".png")
+            || path.ends_with(".jpg")
+            || path.ends_with(".jpeg")
+            || path.ends_with(".svg")
+            || path.ends_with(".webp")
+        {
             AssetType::StaticImage
-        } else if path.ends_with(".woff") || path.ends_with(".woff2") || path.ends_with(".ttf") || path.ends_with(".otf") {
+        } else if path.ends_with(".woff")
+            || path.ends_with(".woff2")
+            || path.ends_with(".ttf")
+            || path.ends_with(".otf")
+        {
             AssetType::StaticFont
         } else if path.contains("server") {
             AssetType::ServerRoute
@@ -451,7 +452,7 @@ mod tests {
     fn calculates_time_savings() {
         let stats = AssetStorageStats {
             total_assets: 1000,
-            total_size_bytes: 100 * 1024 * 1024, // 100MB
+            total_size_bytes: 100 * 1024 * 1024,      // 100MB
             total_compressed_bytes: 20 * 1024 * 1024, // 20MB
             compression_ratio: 5.0,
         };

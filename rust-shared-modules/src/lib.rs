@@ -31,9 +31,11 @@ pub mod knowledge;
 pub mod learning;
 pub mod llm;
 pub mod marketing;
+pub mod marketplace;
 pub mod meta_orchestrator; // NEW: Wave 3 Tasks 5.1-5.6 - Unified Meta-Orchestrator with 5 plugins
 pub mod nexus;
 pub mod omni_test;
+pub mod post_quantum_lattice;
 pub mod power;
 pub mod prediction;
 pub mod prometheus;
@@ -42,25 +44,23 @@ pub mod spark;
 pub mod tech_debt_register;
 pub mod tech_debt_register_scanner;
 pub mod web_search;
-pub mod marketplace;
-pub mod post_quantum_lattice;
 
 #[cfg(test)]
 #[cfg(test)]
 pub mod property_tests_wave2;
 // Orchestrator & Training Loop Modules (NEW 2026-11-07)
+pub mod orchestrator_coordinator;
 pub mod prediction_orchestrator_maestro;
 pub mod supabase_training_loop;
-pub mod orchestrator_coordinator;
 
 // Traits - Shared contracts for all sidecars
 pub mod traits;
-pub use traits::predictor::Predictor;
 pub use traits::executor::Executor;
 pub use traits::manager::Manager;
-pub use traits::stateful::Stateful;
 pub use traits::observable::Observable;
 pub use traits::persistable::Persistable;
+pub use traits::predictor::Predictor;
+pub use traits::stateful::Stateful;
 
 // Re-export common types for convenience
 pub use common::{InMemoryStorage, ScoringUtils, TimeValidator, ValidationResult};
@@ -104,31 +104,29 @@ pub use chronos::{
 };
 
 pub use build_verifier::{
-    CheckType, ServiceSpec, BuildResult, CheckStatus, BuildReport, VerifierConfig,
+    BuildReport, BuildResult, CheckStatus, CheckType, ServiceSpec, VerifierConfig,
 };
 
 pub use build_verifier_executor::{execute_build, run_all};
 
 pub use drift_detector::{
-    DriftType, ResolutionAction, DriftItem, DriftError, DriftSummary, DriftReport,
+    DriftError, DriftItem, DriftReport, DriftSummary, DriftType, ResolutionAction,
 };
 
 pub use drift_detector_comparators::{
-    compare_endpoints, compare_schema, compare_service_status, compare_document_age,
+    compare_document_age, compare_endpoints, compare_schema, compare_service_status,
 };
 
 pub use tech_debt_register::{
-    Priority, DebtStatus, DebtEntry, StrayFileEntry, CriticalModuleAlert,
-    DebtRegisterReport, DebtRegisterSummary, RegisterConfig,
+    CriticalModuleAlert, DebtEntry, DebtRegisterReport, DebtRegisterSummary, DebtStatus, Priority,
+    RegisterConfig, StrayFileEntry,
 };
 
-pub use tech_debt_register_scanner::{
-    scan_debt_markers, scan_stray_files, generate_report,
-};
+pub use tech_debt_register_scanner::{generate_report, scan_debt_markers, scan_stray_files};
 
 pub use excellence_standard::{
-    CheckType as ExcellenceCheckType, CheckStatus as ExcellenceCheckStatus, CheckResult,
-    ExcellenceSummary, ExcellenceReport, ExcellenceConfig, ServiceCheckSpec, ServiceType,
+    CheckResult, CheckStatus as ExcellenceCheckStatus, CheckType as ExcellenceCheckType,
+    ExcellenceConfig, ExcellenceReport, ExcellenceSummary, ServiceCheckSpec, ServiceType,
 };
 
 pub use guardian::{
@@ -139,11 +137,11 @@ pub use guardian::{
 };
 
 pub use post_quantum_lattice::{
-    LatticeCryptoEngine, PqPublicKey, PqSecretKey, PqCiphertext, Polynomial,
-    QuantumProtectedBioTelemetry, RING_DIMENSION, LATTICE_Q,
+    LatticeCryptoEngine, Polynomial, PqCiphertext, PqPublicKey, PqSecretKey,
+    QuantumProtectedBioTelemetry, LATTICE_Q, RING_DIMENSION,
 };
 
 pub use marketing::{
-    CTA, ContentBrief, ContentType, CopyVariant, Platform, Tone, VisualRequirements, Segment,
-    PublishResult, PlatformConnector, PlaybookConfig, ReferralEngine, RewardPackage,
+    ContentBrief, ContentType, CopyVariant, Platform, PlatformConnector, PlaybookConfig,
+    PublishResult, ReferralEngine, RewardPackage, Segment, Tone, VisualRequirements, CTA,
 };

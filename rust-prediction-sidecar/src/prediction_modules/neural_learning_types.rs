@@ -196,8 +196,7 @@ impl LearningRequest {
 // CONTEXTO DE APRENDIZAJE
 // ============================================================================
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[derive(Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct LearningContext {
     pub current_file: Option<String>,
     pub current_function: Option<String>,
@@ -209,7 +208,6 @@ pub struct LearningContext {
     pub related_files: Vec<String>,
     pub metrics: HashMap<String, f64>,
 }
-
 
 impl LearningContext {
     pub fn from_roadmap(roadmap_id: String, step: String) -> Self {

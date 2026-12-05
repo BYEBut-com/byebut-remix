@@ -402,13 +402,17 @@ impl AbiCodec {
         match abi_type {
             AbiType::Uint(_) => {
                 let bytes = Self::read_word(data, *offset)?;
-                let value = u128::from_be_bytes(bytes[16..32].try_into().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
+                let value = u128::from_be_bytes(bytes[16..32].try_into().expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+                ));
                 *offset += 32;
                 Ok(AbiValue::Uint(value))
             }
             AbiType::Int(_) => {
                 let bytes = Self::read_word(data, *offset)?;
-                let value = i128::from_be_bytes(bytes[16..32].try_into().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
+                let value = i128::from_be_bytes(bytes[16..32].try_into().expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+                ));
                 *offset += 32;
                 Ok(AbiValue::Int(value))
             }
@@ -426,9 +430,14 @@ impl AbiCodec {
             }
             AbiType::Bytes => {
                 let head = Self::read_word(data, *offset)?;
-                let offset_pos = u32::from_be_bytes(head[28..32].try_into().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")) as usize * 32;
+                let offset_pos = u32::from_be_bytes(head[28..32].try_into().expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+                )) as usize
+                    * 32;
                 let len_word = Self::read_word(data, offset_pos)?;
-                let length = u32::from_be_bytes(len_word[28..32].try_into().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")) as usize;
+                let length = u32::from_be_bytes(len_word[28..32].try_into().expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+                )) as usize;
                 let start = offset_pos.checked_add(32).ok_or_else(|| {
                     AbiCodecError::DecodingError("Overflow en offset ABI".to_string())
                 })?;
@@ -530,7 +539,9 @@ impl AbiCodec {
                         data.len()
                     )));
                 }
-                let value = u128::from_be_bytes(data[16..32].try_into().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
+                let value = u128::from_be_bytes(data[16..32].try_into().expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+                ));
                 Ok(AbiValue::Uint(value))
             }
             AbiType::Address => {
@@ -640,7 +651,9 @@ mod tests {
     fn test_encode_uint() {
         let codec = AbiCodec::new();
         let value = AbiValue::Uint(123456);
-        let encoded = codec.encode(&[value]).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let encoded = codec
+            .encode(&[value])
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(encoded.len(), 32);
     }
 
@@ -648,7 +661,9 @@ mod tests {
     fn test_encode_address() {
         let codec = AbiCodec::new();
         let value = AbiValue::Address("0x1234567890abcdef1234567890abcdef12345678".to_string());
-        let encoded = codec.encode(&[value]).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let encoded = codec
+            .encode(&[value])
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(encoded.len(), 32);
     }
 
@@ -656,8 +671,12 @@ mod tests {
     fn test_decode_uint() {
         let codec = AbiCodec::new();
         let value = AbiValue::Uint(123456);
-        let encoded = codec.encode(&[value]).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let decoded = codec.decode(&encoded, &[AbiType::Uint(256)]).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let encoded = codec
+            .encode(&[value])
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let decoded = codec
+            .decode(&encoded, &[AbiType::Uint(256)])
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(decoded.len(), 1);
         if let AbiValue::Uint(n) = &decoded[0] {
             assert_eq!(*n, 123456);
@@ -668,16 +687,33 @@ mod tests {
 
     #[test]
     fn test_abi_type_from_string() {
-        assert_eq!(AbiType::from_string("uint256").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"), AbiType::Uint(256));
-        assert_eq!(AbiType::from_string("address").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"), AbiType::Address);
-        assert_eq!(AbiType::from_string("bool").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"), AbiType::Bool);
+        assert_eq!(
+            AbiType::from_string("uint256").expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+            ),
+            AbiType::Uint(256)
+        );
+        assert_eq!(
+            AbiType::from_string("address").expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+            ),
+            AbiType::Address
+        );
+        assert_eq!(
+            AbiType::from_string("bool").expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+            ),
+            AbiType::Bool
+        );
     }
 
     #[test]
     fn test_rust_to_abi() {
         let codec = AbiCodec::new();
         let rust_value = serde_json::Value::Number(123456.into());
-        let abi_value = codec.rust_to_abi(&rust_value, &AbiType::Uint(256)).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let abi_value = codec
+            .rust_to_abi(&rust_value, &AbiType::Uint(256))
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         if let AbiValue::Uint(n) = abi_value {
             assert_eq!(n, 123456);
         } else {
@@ -689,9 +725,16 @@ mod tests {
     fn test_abi_to_rust() {
         let codec = AbiCodec::new();
         let abi_value = AbiValue::Uint(123456);
-        let rust_value = codec.abi_to_rust(&abi_value).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let rust_value = codec
+            .abi_to_rust(&abi_value)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         if let serde_json::Value::Number(n) = rust_value {
-            assert_eq!(n.as_u64().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"), 123456);
+            assert_eq!(
+                n.as_u64().expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+                ),
+                123456
+            );
         } else {
             panic!("Expected Number");
         }

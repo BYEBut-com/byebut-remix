@@ -81,11 +81,7 @@ impl LlmCache {
         if let Ok(mut map) = self.map.lock() {
             if map.len() >= max_entries() {
                 // Evicción simple: dropea la entrada más vieja.
-                if let Some(oldest) = map
-                    .iter()
-                    .min_by_key(|(_, e)| e.stored_at)
-                    .map(|(k, _)| *k)
-                {
+                if let Some(oldest) = map.iter().min_by_key(|(_, e)| e.stored_at).map(|(k, _)| *k) {
                     map.remove(&oldest);
                 }
             }

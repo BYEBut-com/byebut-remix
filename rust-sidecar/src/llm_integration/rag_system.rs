@@ -169,7 +169,11 @@ impl RAGSystem {
         }
 
         // Sort by relevance and limit results
-        results.sort_by(|a, b| b.relevance_score.partial_cmp(&a.relevance_score).unwrap_or(std::cmp::Ordering::Equal));
+        results.sort_by(|a, b| {
+            b.relevance_score
+                .partial_cmp(&a.relevance_score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         results.truncate(self.config.top_k_results);
 
         Ok(results)
@@ -223,7 +227,11 @@ impl RAGSystem {
             }
         }
 
-        combined.sort_by(|a, b| b.relevance_score.partial_cmp(&a.relevance_score).unwrap_or(std::cmp::Ordering::Equal));
+        combined.sort_by(|a, b| {
+            b.relevance_score
+                .partial_cmp(&a.relevance_score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         combined.truncate(self.config.top_k_results);
 
         Ok(combined)
@@ -365,7 +373,11 @@ impl RAGSystem {
             }
         }
 
-        results.sort_by(|a, b| b.relevance_score.partial_cmp(&a.relevance_score).unwrap_or(std::cmp::Ordering::Equal));
+        results.sort_by(|a, b| {
+            b.relevance_score
+                .partial_cmp(&a.relevance_score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         results.truncate(self.config.top_k_results);
 
         Ok(results)

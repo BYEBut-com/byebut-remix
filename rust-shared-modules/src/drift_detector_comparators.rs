@@ -69,7 +69,10 @@ pub fn compare_schema(doc_section: &str, migration_dir: &str) -> Vec<DriftItem> 
                     },
                     doc_location: Some("docs".to_string()),
                     code_location: Some(migration_dir.to_string()),
-                    description: format!("Column {} type mismatch: expected {}, found {}", col_name, expected_type, found_type),
+                    description: format!(
+                        "Column {} type mismatch: expected {}, found {}",
+                        col_name, expected_type, found_type
+                    ),
                     recommendation: ResolutionAction::UpdateCode,
                 });
             }
@@ -103,7 +106,8 @@ pub fn compare_service_status(agents_md: &str, services_dir: &str) -> Vec<DriftI
     // Check each service on disk
     for service_name in declared_services.keys() {
         let service_path = Path::new(services_dir).join(service_name);
-        let entrypoint_exists = service_path.join("src/main.rs").exists() || service_path.join("src/lib.rs").exists();
+        let entrypoint_exists =
+            service_path.join("src/main.rs").exists() || service_path.join("src/lib.rs").exists();
 
         if !entrypoint_exists {
             drifts.push(DriftItem {
@@ -120,7 +124,10 @@ pub fn compare_service_status(agents_md: &str, services_dir: &str) -> Vec<DriftI
 }
 
 /// Compare document modification date vs current date (90 days threshold)
-pub fn compare_document_age(doc_path: &str, current_date: chrono::DateTime<chrono::Utc>) -> Vec<DriftItem> {
+pub fn compare_document_age(
+    doc_path: &str,
+    current_date: chrono::DateTime<chrono::Utc>,
+) -> Vec<DriftItem> {
     let mut drifts = Vec::new();
 
     if !Path::new(doc_path).exists() {
@@ -142,10 +149,15 @@ pub fn compare_document_age(doc_path: &str, current_date: chrono::DateTime<chron
 
     if days_since > 90 {
         drifts.push(DriftItem {
-            drift_type: DriftType::PotentiallyObsolete { days_since_update: days_since as u64 },
+            drift_type: DriftType::PotentiallyObsolete {
+                days_since_update: days_since as u64,
+            },
             doc_location: Some(doc_path.to_string()),
             code_location: None,
-            description: format!("Document not updated for {} days (threshold: 90)", days_since),
+            description: format!(
+                "Document not updated for {} days (threshold: 90)",
+                days_since
+            ),
             recommendation: ResolutionAction::ArchiveDocument,
         });
     }
@@ -184,9 +196,8 @@ fn parse_actual_routes(loader_path: &str) -> Vec<String> {
     };
 
     // Simple pattern: apiV1Router.use('/path', ...)
-    let route_regex = Regex::new(r"\.use\('(/\S+?)',").unwrap_or_else(|_| {
-        Regex::new(r"use").unwrap()
-    });
+    let route_regex =
+        Regex::new(r"\.use\('(/\S+?)',").unwrap_or_else(|_| Regex::new(r"use").unwrap());
 
     route_regex
         .captures_iter(&content)
@@ -200,9 +211,8 @@ fn parse_documented_schema(doc_section: &str) -> HashMap<String, String> {
     let mut columns = HashMap::new();
 
     // Simple pattern: column_name | type
-    let column_regex = Regex::new(r"(\w+)\s*\|\s*(\w+)").unwrap_or_else(|_| {
-        Regex::new(r"\w").unwrap()
-    });
+    let column_regex =
+        Regex::new(r"(\w+)\s*\|\s*(\w+)").unwrap_or_else(|_| Regex::new(r"\w").unwrap());
 
     for cap in column_regex.captures_iter(doc_section) {
         columns.insert(cap[1].to_string(), cap[2].to_string());
@@ -225,9 +235,9 @@ fn parse_migrations_schema(migration_dir: &str) -> HashMap<String, String> {
             if path.extension().is_some_and(|ext| ext == "sql") {
                 if let Ok(content) = fs::read_to_string(&path) {
                     // Simple SQL pattern: column_name type
-                    let col_regex = Regex::new(r"(\w+)\s+(VARCHAR|TEXT|UUID|INT|BIGINT|BOOLEAN|TIMESTAMP)").unwrap_or_else(|_| {
-                        Regex::new(r"\w").unwrap()
-                    });
+                    let col_regex =
+                        Regex::new(r"(\w+)\s+(VARCHAR|TEXT|UUID|INT|BIGINT|BOOLEAN|TIMESTAMP)")
+                            .unwrap_or_else(|_| Regex::new(r"\w").unwrap());
 
                     for cap in col_regex.captures_iter(&content) {
                         columns.insert(cap[1].to_string(), cap[2].to_string());
@@ -244,9 +254,8 @@ fn parse_declared_services(agents_md: &str) -> HashMap<String, String> {
     let mut services = HashMap::new();
 
     // Simple pattern: service_name | port (from table-like structure)
-    let service_regex = Regex::new(r"\|\s*(\w+-\w+-\w+)\s*\|\s*(\d+)\s*\|").unwrap_or_else(|_| {
-        Regex::new(r"\|").unwrap()
-    });
+    let service_regex = Regex::new(r"\|\s*(\w+-\w+-\w+)\s*\|\s*(\d+)\s*\|")
+        .unwrap_or_else(|_| Regex::new(r"\|").unwrap());
 
     for cap in service_regex.captures_iter(agents_md) {
         services.insert(cap[1].to_string(), cap[2].to_string());
@@ -278,7 +287,7 @@ mod tests {
     #[test]
     fn test_compare_document_age() {
         let now = chrono::Utc::now();
-        
+
         // This test requires actual file system, so we just verify the logic
         let drifts = compare_document_age("/nonexistent", now);
         assert_eq!(drifts.len(), 0); // File doesn't exist, no drifts

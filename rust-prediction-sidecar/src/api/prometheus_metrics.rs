@@ -97,13 +97,11 @@ fn has_outcome(v: &serde_json::Value) -> bool {
     ["actual_impact", "actual_cost", "actual_time_hours"]
         .iter()
         .any(|k| v.get(k).map(|x| x.is_number()).unwrap_or(false))
-        || v
-            .get("outcomes")
+        || v.get("outcomes")
             .and_then(|o| o.as_object())
             .map(|o| {
-                o.values().any(|pair| {
-                    pair.get("actual").map(|x| x.is_number()).unwrap_or(false)
-                })
+                o.values()
+                    .any(|pair| pair.get("actual").map(|x| x.is_number()).unwrap_or(false))
             })
             .unwrap_or(false)
 }

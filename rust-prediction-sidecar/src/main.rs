@@ -246,8 +246,7 @@ async fn main() -> std::io::Result<()> {
     // y todos los debug! del proceso se escribían igual (con el
     // UnknownUnknown spam eso eran ~400K líneas y logs de 117MB).
     // Para debug real: RUST_LOG=debug (o crate=debug).
-    let env_filter = EnvFilter::from_default_env()
-        .add_directive(tracing::Level::INFO.into());
+    let env_filter = EnvFilter::from_default_env().add_directive(tracing::Level::INFO.into());
 
     fmt().with_env_filter(env_filter).init();
 
@@ -307,11 +306,8 @@ async fn main() -> std::io::Result<()> {
     // Market Data (:8087): observaciones de mercado UY (índices oficiales
     // datosuruguay + ML UY token-gated + ingest client_push) → tasador con
     // certificado sha256. Scheduler propio; store en .agents/state/.
-    let market_data_state =
-        rust_prediction_sidecar::api::market_data::MarketDataState::new();
-    rust_prediction_sidecar::api::market_data::spawn_scheduler(
-        market_data_state.clone(),
-    );
+    let market_data_state = rust_prediction_sidecar::api::market_data::MarketDataState::new();
+    rust_prediction_sidecar::api::market_data::spawn_scheduler(market_data_state.clone());
 
     // Outcome oracles: dominios sin self-play posible pero con API
     // ground-truth (Finance/Binance hoy). Predict → pending → resolve
@@ -433,7 +429,12 @@ async fn main() -> std::io::Result<()> {
     // sigue respondiendo siempre — cálculo live, sin loop).
     {
         let enabled = std::env::var("BYEBUT_BATTERY_SENSE")
-            .map(|v| !matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+            .map(|v| {
+                !matches!(
+                    v.trim().to_lowercase().as_str(),
+                    "off" | "0" | "false" | "no"
+                )
+            })
             .unwrap_or(true);
         if enabled {
             let interval = std::env::var("BYEBUT_BATTERY_SENSE_SECS")
@@ -441,7 +442,8 @@ async fn main() -> std::io::Result<()> {
                 .and_then(|v| v.parse::<u64>().ok())
                 .unwrap_or(3_600);
             tokio::spawn(async move {
-                rust_prediction_sidecar::prediction_modules::battery_sense::run_loop(interval).await;
+                rust_prediction_sidecar::prediction_modules::battery_sense::run_loop(interval)
+                    .await;
             });
             info!("[BatterySense] activo: cada {}s", interval);
         } else {

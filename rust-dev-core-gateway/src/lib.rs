@@ -28,15 +28,15 @@
 //! `security_scanning_enabled`), pero aún NO están cableadas al runtime
 //! en `main.rs` — wiring pendiente para Phase 2.
 
-pub mod config;
-pub mod proxy;
-pub mod sentinel;
+pub mod api;
 pub mod auditor;
-pub mod debt;
 pub mod cache;
+pub mod config;
+pub mod debt;
 pub mod dispatcher;
 pub mod health_monitor;
-pub mod api;
+pub mod proxy;
+pub mod sentinel;
 
 pub use config::GatewayConfig;
 
@@ -44,10 +44,11 @@ pub use config::GatewayConfig;
 pub fn init_logging() {
     use tracing_subscriber::{fmt, EnvFilter};
 
-    let env_filter = EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| {
-            EnvFilter::new("info")
-                .add_directive("rust_dev_core_gateway=debug".parse().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"))
+    let env_filter =
+        EnvFilter::try_from_default_env().unwrap_or_else(|_| {
+            EnvFilter::new("info").add_directive("rust_dev_core_gateway=debug".parse().expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            ))
         });
 
     fmt()

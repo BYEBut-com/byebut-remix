@@ -736,8 +736,10 @@ mod tests {
     fn generates_stable_build_uris_and_target_paths() {
         let workspace = workspace();
         let args = vec![OsString::from("--release")];
-        let first = build_plan(workspace.path(), &args, None).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let second = build_plan(workspace.path(), &args, None).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let first = build_plan(workspace.path(), &args, None)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let second = build_plan(workspace.path(), &args, None)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(first.cache_uri, second.cache_uri);
         assert!(first.cache_uri.starts_with("bicc://"));
         assert_eq!(first.target_dir, second.target_dir);
@@ -747,13 +749,15 @@ mod tests {
     fn source_changes_invalidate_the_build_key() {
         let workspace = workspace();
         let args = vec![OsString::from("--release")];
-        let before = build_plan(workspace.path(), &args, None).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let before = build_plan(workspace.path(), &args, None)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         fs::write(
             workspace.path().join("src/main.rs"),
             "fn main() { println!(\"changed\"); }\n",
         )
         .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let after = build_plan(workspace.path(), &args, None).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let after = build_plan(workspace.path(), &args, None)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_ne!(before.cache_uri, after.cache_uri);
         assert_eq!(before.target_dir, after.target_dir);
     }
@@ -761,8 +765,10 @@ mod tests {
     #[test]
     fn build_arguments_invalidate_the_build_key() {
         let workspace = workspace();
-        let debug = build_plan(workspace.path(), &[], None).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let release = build_plan(workspace.path(), &[OsString::from("--release")], None).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let debug = build_plan(workspace.path(), &[], None)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let release = build_plan(workspace.path(), &[OsString::from("--release")], None)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_ne!(debug.cache_uri, release.cache_uri);
     }
 
@@ -770,10 +776,14 @@ mod tests {
     fn excludes_the_configured_cache_directory_from_build_inputs() {
         let workspace = workspace();
         let cache_dir = workspace.path().join("build-cache");
-        let before = build_plan(workspace.path(), &[], Some(&cache_dir)).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        fs::create_dir_all(&cache_dir).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        fs::write(cache_dir.join("generated-state"), "not a build input").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let after = build_plan(workspace.path(), &[], Some(&cache_dir)).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let before = build_plan(workspace.path(), &[], Some(&cache_dir))
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        fs::create_dir_all(&cache_dir)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        fs::write(cache_dir.join("generated-state"), "not a build input")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let after = build_plan(workspace.path(), &[], Some(&cache_dir))
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert_eq!(before.cache_uri, after.cache_uri);
         assert!(build_plan(workspace.path(), &[], Some(workspace.path())).is_err());
@@ -783,7 +793,12 @@ mod tests {
     fn round_trips_bicc_cache_uris() {
         let key = [0xabu8; 32];
         let uri = format!("bicc://{}", blake3::Hash::from_bytes(key).to_hex());
-        assert_eq!(parse_cache_uri(&uri).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"), key);
+        assert_eq!(
+            parse_cache_uri(&uri).expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+            ),
+            key
+        );
         assert!(parse_cache_uri("https://example.com").is_err());
         assert!(parse_cache_uri("bicc://../outside").is_err());
     }
@@ -792,17 +807,29 @@ mod tests {
     async fn restores_verified_artifacts_from_the_bicc_store() {
         let workspace = workspace();
         let cache_dir = workspace.path().join("cache");
-        let plan = build_plan(workspace.path(), &[], Some(&cache_dir)).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        fs::create_dir_all(plan.target_dir.join("debug")).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        fs::write(plan.target_dir.join("debug/app"), b"compiled artifact").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let cache = BICC::new(cache_dir.join("artifact-store")).await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let plan = build_plan(workspace.path(), &[], Some(&cache_dir))
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        fs::create_dir_all(plan.target_dir.join("debug"))
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        fs::write(plan.target_dir.join("debug/app"), b"compiled artifact")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let cache = BICC::new(cache_dir.join("artifact-store"))
+            .await
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
-        store_artifacts(&cache, &plan).await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        fs::remove_dir_all(&plan.target_dir).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        store_artifacts(&cache, &plan)
+            .await
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        fs::remove_dir_all(&plan.target_dir)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
-        assert!(restore_artifacts(&cache, &plan).await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
+        assert!(restore_artifacts(&cache, &plan)
+            .await
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
         assert_eq!(
-            fs::read(plan.target_dir.join("debug/app")).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
+            fs::read(plan.target_dir.join("debug/app")).expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+            ),
             b"compiled artifact"
         );
     }
@@ -851,9 +878,20 @@ mod tests {
             OsString::from("feature=\"fixture\""),
         ];
         let result = cargo_build_args(&args, Path::new("target-cache"));
-        let separator = result.iter().position(|arg| arg == "--").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let target_dir = result.iter().position(|arg| arg == "--target-dir").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let separator = result
+            .iter()
+            .position(|arg| arg == "--")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let target_dir = result
+            .iter()
+            .position(|arg| arg == "--target-dir")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(target_dir < separator);
-        assert_eq!(result.last().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"), "feature=\"fixture\"");
+        assert_eq!(
+            result.last().expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+            ),
+            "feature=\"fixture\""
+        );
     }
 }

@@ -1,7 +1,6 @@
 /// QSP (Quantum Speculative Planning) Engine
 /// Inspired by quantum computing principles but implemented via simulated annealing.
 /// Optimizes under constraints using quantum-inspired heuristics.
-
 use serde::{Deserialize, Serialize};
 use std::time::Instant;
 
@@ -92,7 +91,9 @@ impl QSPEngine {
         }
 
         let execution_time_ms = start.elapsed().as_millis() as u64;
-        let convergence_ratio = (best_value / (initial_temp * max_iterations as f32)).abs().min(1.0);
+        let convergence_ratio = (best_value / (initial_temp * max_iterations as f32))
+            .abs()
+            .min(1.0);
 
         Ok(QSPResponse {
             solution: best_solution,

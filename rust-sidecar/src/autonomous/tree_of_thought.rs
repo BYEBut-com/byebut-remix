@@ -188,7 +188,10 @@ impl TreeOfThoughtEngine {
 
     /// Breadth-first search (alternative to MCTS)
     async fn breadth_first_search(&self, problem: &str) -> Result<ThoughtPath> {
-        let mut queue = vec![self.root_node_id.clone().expect("root node initialized before search")];
+        let mut queue = vec![self
+            .root_node_id
+            .clone()
+            .expect("root node initialized before search")];
         let mut visited = HashSet::new();
 
         while let Some(node_id) = queue.pop() {
@@ -367,7 +370,9 @@ impl TreeOfThoughtEngine {
                     .max_by(|a, b| {
                         let a_value = a.value / a.visits.max(1) as f32;
                         let b_value = b.value / b.visits.max(1) as f32;
-                        a_value.partial_cmp(&b_value).unwrap_or(std::cmp::Ordering::Equal)
+                        a_value
+                            .partial_cmp(&b_value)
+                            .unwrap_or(std::cmp::Ordering::Equal)
                     });
 
                 current_id = best_child.map(|n| n.node_id.clone());
@@ -624,7 +629,11 @@ impl TreeOfThoughtEngine {
         }
 
         // Sort by confidence and limit
-        alternatives.sort_by(|a, b| b.confidence.partial_cmp(&a.confidence).unwrap_or(std::cmp::Ordering::Equal));
+        alternatives.sort_by(|a, b| {
+            b.confidence
+                .partial_cmp(&a.confidence)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         alternatives.truncate(3);
 
         Ok(alternatives)

@@ -59,7 +59,11 @@ fn main() {
         }
     };
     let load_ms = t.elapsed().as_millis();
-    println!("\n[1] CanonicalDataset::load(): {}ms — {} ejemplos", load_ms, ds.len());
+    println!(
+        "\n[1] CanonicalDataset::load(): {}ms — {} ejemplos",
+        load_ms,
+        ds.len()
+    );
 
     // ── 2. Índice FTS5 ────────────────────────────────────────────────
     let index = match CanonicalFtsIndex::open_default() {
@@ -97,7 +101,10 @@ fn main() {
         }
     } else {
         let (ex, fts) = index.stats();
-        println!("[2] --skip-rebuild: DB existente | {} examples / {} fts", ex, fts);
+        println!(
+            "[2] --skip-rebuild: DB existente | {} examples / {} fts",
+            ex, fts
+        );
     }
 
     // Tamaño del archivo DB en disco (misma resolución que open_default).
@@ -160,7 +167,10 @@ fn main() {
         let kw = ds.retrieve(query, 5);
         let kw_ms = t.elapsed().as_millis();
         if kw_first {
-            println!("    (primer retrieve keyword incluye build de doc_terms: {}ms)", kw_ms);
+            println!(
+                "    (primer retrieve keyword incluye build de doc_terms: {}ms)",
+                kw_ms
+            );
             kw_first = false;
         }
         kw_lat.push(kw_ms);
@@ -200,13 +210,24 @@ fn main() {
 
     kw_lat.sort();
     fts_lat.sort();
-    let kw_rate = if total > 0 { kw_hits as f64 / total as f64 } else { 0.0 };
-    let fts_rate = if total > 0 { fts_hits as f64 / total as f64 } else { 0.0 };
+    let kw_rate = if total > 0 {
+        kw_hits as f64 / total as f64
+    } else {
+        0.0
+    };
+    let fts_rate = if total > 0 {
+        fts_hits as f64 / total as f64
+    } else {
+        0.0
+    };
 
     println!("\n== RESULTADOS ==");
     println!("queries evaluadas: {} (abstención: {})", total, abstain);
     println!("hit-rate keyword:  {}/{} = {:.2}", kw_hits, total, kw_rate);
-    println!("hit-rate FTS5:     {}/{} = {:.2}", fts_hits, total, fts_rate);
+    println!(
+        "hit-rate FTS5:     {}/{} = {:.2}",
+        fts_hits, total, fts_rate
+    );
     println!(
         "latencia keyword:  avg={:.1}ms p50={}ms p95={}ms max={}ms",
         kw_lat.iter().sum::<u128>() as f64 / kw_lat.len().max(1) as f64,

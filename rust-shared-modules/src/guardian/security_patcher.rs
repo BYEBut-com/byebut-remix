@@ -36,7 +36,8 @@ impl SecurityPatcher {
         let (patched, can_auto) = match vuln.vuln_type {
             VulnerabilityType::HardcodedSecret => {
                 let safe = if vuln.file_path.ends_with(".rs") {
-                    "std::env::var(\"BYEBUT_SECRET_KEY\").expect(\"BYEBUT_SECRET_KEY must be set\")".to_string()
+                    "std::env::var(\"BYEBUT_SECRET_KEY\").expect(\"BYEBUT_SECRET_KEY must be set\")"
+                        .to_string()
                 } else {
                     "process.env.BYEBUT_SECRET_KEY || (() => { throw new Error('Missing BYEBUT_SECRET_KEY'); })()".to_string()
                 };
@@ -45,9 +46,10 @@ impl SecurityPatcher {
             VulnerabilityType::InsecureDeserialization => {
                 ("JSON.parse(sanitizedPayload)".to_string(), true)
             }
-            VulnerabilityType::SqlInjection => {
-                ("await db.query('SELECT * FROM users WHERE id = $1', [req.body.id])".to_string(), true)
-            }
+            VulnerabilityType::SqlInjection => (
+                "await db.query('SELECT * FROM users WHERE id = $1', [req.body.id])".to_string(),
+                true,
+            ),
             _ => (
                 format!("// GUARDIAN MANUAL REVIEW REQUIRED: {}", vuln.description),
                 false,
@@ -56,7 +58,12 @@ impl SecurityPatcher {
 
         let diff = format!(
             "--- a/{}\n+++ b/{}\n@@ -{},1 +{},1 @@\n- {}\n+ {}",
-            vuln.file_path, vuln.file_path, vuln.line_number, vuln.line_number, vuln.snippet, patched
+            vuln.file_path,
+            vuln.file_path,
+            vuln.line_number,
+            vuln.line_number,
+            vuln.snippet,
+            patched
         );
 
         let mut hasher = Sha256::new();
@@ -96,7 +103,9 @@ mod tests {
 
         let patch = patcher.generate_patch(&vuln);
         assert!(patch.auto_applicable);
-        assert!(patch.patched_snippet.contains("process.env.BYEBUT_SECRET_KEY"));
+        assert!(patch
+            .patched_snippet
+            .contains("process.env.BYEBUT_SECRET_KEY"));
         assert!(patch.unified_diff.contains("--- a/server/auth.ts"));
         assert_eq!(patch.rollback_hash.len(), 64);
     }

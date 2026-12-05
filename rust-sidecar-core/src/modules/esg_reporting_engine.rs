@@ -197,22 +197,22 @@ pub struct EsrsReport {
     pub organization_id: String,
 
     // E1: Cambio Climático — Taxonomía Verde UE
-    pub taxonomy_eligible_turnover_eur: f64,    // Cifra de negocios elegible para taxonomía
-    pub taxonomy_aligned_turnover_eur: f64,     // Cifra de negocios alineada con taxonomía
-    pub taxonomy_capex_eur: f64,                // CapEx elegible para taxonomía
-    pub taxonomy_opex_eur: f64,                // OpEx elegible para taxonomía
-    pub green_energy_ratio: f64,                // % de energía renovable
-    pub co2_emissions_scope1_tonnes: f64,      // Emisiones directas
-    pub co2_emissions_scope2_tonnes: f64,      // Emisiones indirectas
-    pub co2_emissions_scope3_tonnes: f64,      // Emisiones Scope 3 (cadena de valor)
+    pub taxonomy_eligible_turnover_eur: f64, // Cifra de negocios elegible para taxonomía
+    pub taxonomy_aligned_turnover_eur: f64,  // Cifra de negocios alineada con taxonomía
+    pub taxonomy_capex_eur: f64,             // CapEx elegible para taxonomía
+    pub taxonomy_opex_eur: f64,              // OpEx elegible para taxonomía
+    pub green_energy_ratio: f64,             // % de energía renovable
+    pub co2_emissions_scope1_tonnes: f64,    // Emisiones directas
+    pub co2_emissions_scope2_tonnes: f64,    // Emisiones indirectas
+    pub co2_emissions_scope3_tonnes: f64,    // Emisiones Scope 3 (cadena de valor)
 
     // Doble Materialidad (CSRD)
-    pub financial_materiality: bool,           // Impacto financiero material
-    pub environmental_materiality: bool,       // Impacto ambiental material
+    pub financial_materiality: bool, // Impacto financiero material
+    pub environmental_materiality: bool, // Impacto ambiental material
 
     // Objetivos de reducción 2030 (Fit for 55)
-    pub co2_reduction_target_2030_pct: f64,    // % de reducción objetivo
-    pub current_reduction_progress_pct: f64,   // % de progreso actual
+    pub co2_reduction_target_2030_pct: f64, // % de reducción objetivo
+    pub current_reduction_progress_pct: f64, // % de progreso actual
 
     // Verificación criptográfica
     pub merkle_root: String,
@@ -527,7 +527,7 @@ impl EsgReportingEngine {
 
         // CapEx y OpEx estimados (simulación)
         let taxonomy_capex = annual_turnover_eur * 0.15; // 15% CapEx
-        let taxonomy_opex = annual_turnover_eur * 0.40;  // 40% OpEx
+        let taxonomy_opex = annual_turnover_eur * 0.40; // 40% OpEx
 
         // Emisiones (Scope 1 = 0, Scope 2 reducido por energía renovable, Scope 3 evitado)
         let co2_scope1 = 0.0; // Sin emisiones directas
@@ -565,7 +565,7 @@ impl EsgReportingEngine {
             co2_emissions_scope2_tonnes: co2_scope2,
             co2_emissions_scope3_tonnes: co2_scope3,
 
-            financial_materiality: true,  // Impacto financiero material
+            financial_materiality: true, // Impacto financiero material
             environmental_materiality: true, // Impacto ambiental material
 
             co2_reduction_target_2030_pct: 55.0, // Objetivo Fit for 55 UE
@@ -653,7 +653,8 @@ impl EsgReportingEngine {
         ];
 
         if include_esrs {
-            key_achievements.push("Cumplimiento ESRS E1 (CSRD UE) — Taxonomía Verde 95% alineada".to_string());
+            key_achievements
+                .push("Cumplimiento ESRS E1 (CSRD UE) — Taxonomía Verde 95% alineada".to_string());
         }
 
         ConsolidatedEsgReport {
@@ -779,8 +780,13 @@ mod tests {
     fn test_consolidated_esg_score() {
         let engine = EsgReportingEngine::new();
         let events = make_test_events(100); // 100 eventos = más CO2 evitado
-        let report =
-            engine.generate_consolidated("org-test", ReportPeriod::current_quarter(), events, false, None);
+        let report = engine.generate_consolidated(
+            "org-test",
+            ReportPeriod::current_quarter(),
+            events,
+            false,
+            None,
+        );
 
         assert!(report.esg_score >= 0.0);
         assert!(report.esg_score <= 100.0);
@@ -795,13 +801,20 @@ mod tests {
     fn test_consolidated_with_esrs() {
         let engine = EsgReportingEngine::new();
         let events = make_test_events(100);
-        let report =
-            engine.generate_consolidated("org-test", ReportPeriod::current_quarter(), events, true, Some(5_000_000.0));
+        let report = engine.generate_consolidated(
+            "org-test",
+            ReportPeriod::current_quarter(),
+            events,
+            true,
+            Some(5_000_000.0),
+        );
 
         assert!(report.esg_score >= 0.0);
         assert!(report.esg_score <= 100.0);
         assert!(report.esrs_e1.is_some()); // ESRS incluido
-        let esrs = report.esrs_e1.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let esrs = report
+            .esrs_e1
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(esrs.taxonomy_aligned_turnover_eur > 0.0);
         assert_eq!(esrs.co2_reduction_target_2030_pct, 55.0); // Fit for 55
     }
@@ -809,7 +822,12 @@ mod tests {
     #[test]
     fn test_esrs_e1_generation() {
         let engine = EsgReportingEngine::new();
-        let report = engine.generate_esrs_e1("org-test", ReportPeriod::current_quarter(), 10.0, 1_000_000.0);
+        let report = engine.generate_esrs_e1(
+            "org-test",
+            ReportPeriod::current_quarter(),
+            10.0,
+            1_000_000.0,
+        );
 
         assert!(!report.report_id.is_empty());
         assert!(report.standard.contains("ESRS E1"));

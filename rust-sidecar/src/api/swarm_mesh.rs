@@ -12,9 +12,7 @@ use actix_web::{web, HttpResponse, Responder};
 use serde::Deserialize;
 use std::sync::Arc;
 
-use crate::modules::swarm_mesh::{
-    ConsensusEnvelope, SwarmMeshManager, SwarmNodeRole,
-};
+use crate::modules::swarm_mesh::{ConsensusEnvelope, SwarmMeshManager, SwarmNodeRole};
 
 type MeshState = Arc<SwarmMeshManager>;
 
@@ -63,12 +61,7 @@ pub async fn register_peer(
     mesh: web::Data<MeshState>,
     req: web::Json<RegisterPeerRequest>,
 ) -> impl Responder {
-    match mesh.register_peer(
-        &req.peer_id,
-        &req.public_key_hex,
-        req.role,
-        &req.endpoint,
-    ) {
+    match mesh.register_peer(&req.peer_id, &req.public_key_hex, req.role, &req.endpoint) {
         Ok(()) => HttpResponse::Ok().json(serde_json::json!({
             "registered": true,
             "peer_id": req.peer_id,

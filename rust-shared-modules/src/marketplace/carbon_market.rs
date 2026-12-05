@@ -181,7 +181,9 @@ impl CarbonMarketplace {
         validate_listing_inputs(&seller_id, amount, price_usd, co2_offset)?;
 
         if let Some(sb) = &self.supabase {
-            return self.list_credits_supabase(sb, seller_id, amount, price_usd, co2_offset).await;
+            return self
+                .list_credits_supabase(sb, seller_id, amount, price_usd, co2_offset)
+                .await;
         }
 
         let listing = CarbonListing {
@@ -293,8 +295,7 @@ impl CarbonMarketplace {
 
         let mut listings: Vec<CarbonListing> = rows.into_iter().map(CarbonListing::from).collect();
         for listing in &mut listings {
-            listing.verification_status =
-                self.check_seller_verification(sb, listing).await;
+            listing.verification_status = self.check_seller_verification(sb, listing).await;
         }
         Ok(listings)
     }
@@ -385,7 +386,10 @@ impl CarbonMarketplace {
 
 #[cfg(test)]
 mod tests {
-    use super::{stats_from_listings, CarbonListing, CarbonMarketplace, ListingStatus, ListingVerificationStatus};
+    use super::{
+        stats_from_listings, CarbonListing, CarbonMarketplace, ListingStatus,
+        ListingVerificationStatus,
+    };
     use chrono::Utc;
     use uuid::Uuid;
 

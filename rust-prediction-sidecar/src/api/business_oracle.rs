@@ -86,7 +86,10 @@ fn metric_dim(metric: &str) -> String {
     if crate::prediction_modules::learning_engine::is_valid_extra_dim(&candidate) {
         candidate
     } else {
-        format!("biz_{}", candidate.trim_start_matches(|c: char| c.is_ascii_digit()))
+        format!(
+            "biz_{}",
+            candidate.trim_start_matches(|c: char| c.is_ascii_digit())
+        )
     }
 }
 
@@ -175,7 +178,11 @@ fn append_outcome(outcome: &BusinessOutcome) {
     }
     if let Ok(line) = serde_json::to_string(outcome) {
         use std::io::Write;
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+        {
             let _ = writeln!(f, "{}", line);
         }
     }
@@ -208,9 +215,7 @@ fn num_field(body: &serde_json::Value, key: &str) -> Option<f64> {
 }
 
 /// POST /api/v1/business/predictions — registra una predicción de negocio.
-pub async fn register_prediction(
-    body: web::Json<serde_json::Value>,
-) -> actix_web::HttpResponse {
+pub async fn register_prediction(body: web::Json<serde_json::Value>) -> actix_web::HttpResponse {
     let metric = match str_field(&body, "metric") {
         Some(m) if metric_allowed(m) => m.to_string(),
         Some(m) => {
@@ -282,9 +287,7 @@ pub async fn register_prediction(
 }
 
 /// POST /api/v1/business/outcomes — reporta un actual y resuelve pendientes.
-pub async fn report_outcome(
-    body: web::Json<serde_json::Value>,
-) -> actix_web::HttpResponse {
+pub async fn report_outcome(body: web::Json<serde_json::Value>) -> actix_web::HttpResponse {
     let metric = match str_field(&body, "metric") {
         Some(m) if metric_allowed(m) => m.to_string(),
         _ => {
@@ -341,7 +344,11 @@ pub async fn report_outcome(
 
     info!(
         "[BusinessOracle] outcome {} → {}={} (proyecto {}) — {} pendientes resueltos",
-        outcome.id, outcome.metric, outcome.value, outcome.project_id, resolved_ids.len()
+        outcome.id,
+        outcome.metric,
+        outcome.value,
+        outcome.project_id,
+        resolved_ids.len()
     );
 
     actix_web::HttpResponse::Ok().json(serde_json::json!({
@@ -360,9 +367,15 @@ fn record_resolution(p: &PendingBusiness, outcome: &BusinessOutcome) {
     let was_successful = deviation <= tolerance;
 
     let mut features = p.features.clone();
-    features.insert("metric_mrr_usd".to_string(), if p.metric == "mrr_usd" { 1.0 } else { 0.0 });
+    features.insert(
+        "metric_mrr_usd".to_string(),
+        if p.metric == "mrr_usd" { 1.0 } else { 0.0 },
+    );
     features.insert("horizon_days".to_string(), p.horizon_days as f64);
-    features.insert("project_default".to_string(), if p.project_id == "default" { 1.0 } else { 0.0 });
+    features.insert(
+        "project_default".to_string(),
+        if p.project_id == "default" { 1.0 } else { 0.0 },
+    );
 
     let mut record = PredictionExecutionRecord {
         prediction_id: p.id,
@@ -376,7 +389,14 @@ fn record_resolution(p: &PendingBusiness, outcome: &BusinessOutcome) {
         confidence_pct: p.confidence_pct,
         was_successful,
         executed_at: outcome.reported_at,
-        method_id: Some(format!("business_oracle:{}", if p.method_id.is_empty() { "manual" } else { &p.method_id })),
+        method_id: Some(format!(
+            "business_oracle:{}",
+            if p.method_id.is_empty() {
+                "manual"
+            } else {
+                &p.method_id
+            }
+        )),
         features,
         ensemble_members: Vec::new(),
         outcomes: std::collections::BTreeMap::new(),
@@ -433,7 +453,9 @@ pub async fn list_outcomes(query: web::Query<HashMap<String, String>>) -> actix_
 }
 
 /// GET /api/v1/business/predictions?project_id=X — pendientes de un proyecto.
-pub async fn list_predictions(query: web::Query<HashMap<String, String>>) -> actix_web::HttpResponse {
+pub async fn list_predictions(
+    query: web::Query<HashMap<String, String>>,
+) -> actix_web::HttpResponse {
     let project = query.get("project_id").cloned();
     let all = load_pending();
     let pending: Vec<&PendingBusiness> = all
@@ -453,7 +475,10 @@ pub async fn list_predictions(query: web::Query<HashMap<String, String>>) -> act
 pub fn configure_business_oracle(cfg: &mut actix_web::web::ServiceConfig) {
     cfg.service(
         actix_web::web::scope("/api/v1/business")
-            .route("/predictions", actix_web::web::post().to(register_prediction))
+            .route(
+                "/predictions",
+                actix_web::web::post().to(register_prediction),
+            )
             .route("/predictions", actix_web::web::get().to(list_predictions))
             .route("/outcomes", actix_web::web::post().to(report_outcome))
             .route("/outcomes", actix_web::web::get().to(list_outcomes))

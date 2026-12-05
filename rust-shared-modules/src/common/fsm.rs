@@ -86,9 +86,7 @@ pub enum FsmBuildError {
 impl fmt::Display for FsmBuildError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::DuplicateTransition => {
-                f.write_str("duplicate (from, on) transition in spec")
-            }
+            Self::DuplicateTransition => f.write_str("duplicate (from, on) transition in spec"),
         }
     }
 }

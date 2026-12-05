@@ -49,7 +49,12 @@ pub struct Growth {
 
 impl Default for Growth {
     fn default() -> Self {
-        Self { debt: 1.0, ship: 1.0, rework: 1.0, risk: 1.0 }
+        Self {
+            debt: 1.0,
+            ship: 1.0,
+            rework: 1.0,
+            risk: 1.0,
+        }
     }
 }
 
@@ -62,14 +67,22 @@ pub struct MedullaCfg {
 
 impl Default for MedullaCfg {
     fn default() -> Self {
-        Self { max_parallel: 4, worktrees: true, quorum: 2 }
+        Self {
+            max_parallel: 4,
+            worktrees: true,
+            quorum: 2,
+        }
     }
 }
 
 impl Default for NervioConfig {
     fn default() -> Self {
         Self {
-            project: Project { name: "unnamed".into(), roots: vec![".".into()], kind: "generic".into() },
+            project: Project {
+                name: "unnamed".into(),
+                roots: vec![".".into()],
+                kind: "generic".into(),
+            },
             verify: Verify::default(),
             cells: default_cells(),
             units: vec![],
@@ -81,12 +94,54 @@ impl Default for NervioConfig {
 
 pub fn default_cells() -> BTreeMap<String, CellSpec> {
     let mut m = BTreeMap::new();
-    m.insert("brain".into(), CellSpec { role: "plan".into(), paths: vec![], observe: vec![".".into()] });
-    m.insert("implementer".into(), CellSpec { role: "write".into(), paths: vec![".".into()], observe: vec![".".into()] });
-    m.insert("tester".into(), CellSpec { role: "verify".into(), paths: vec![], observe: vec![".".into()] });
-    m.insert("reviewer".into(), CellSpec { role: "review".into(), paths: vec![], observe: vec![".".into()] });
-    m.insert("growth".into(), CellSpec { role: "predict".into(), paths: vec![".nervio/".into()], observe: vec![".".into()] });
-    m.insert("sentry".into(), CellSpec { role: "guard".into(), paths: vec![], observe: vec![".".into()] });
+    m.insert(
+        "brain".into(),
+        CellSpec {
+            role: "plan".into(),
+            paths: vec![],
+            observe: vec![".".into()],
+        },
+    );
+    m.insert(
+        "implementer".into(),
+        CellSpec {
+            role: "write".into(),
+            paths: vec![".".into()],
+            observe: vec![".".into()],
+        },
+    );
+    m.insert(
+        "tester".into(),
+        CellSpec {
+            role: "verify".into(),
+            paths: vec![],
+            observe: vec![".".into()],
+        },
+    );
+    m.insert(
+        "reviewer".into(),
+        CellSpec {
+            role: "review".into(),
+            paths: vec![],
+            observe: vec![".".into()],
+        },
+    );
+    m.insert(
+        "growth".into(),
+        CellSpec {
+            role: "predict".into(),
+            paths: vec![".nervio/".into()],
+            observe: vec![".".into()],
+        },
+    );
+    m.insert(
+        "sentry".into(),
+        CellSpec {
+            role: "guard".into(),
+            paths: vec![],
+            observe: vec![".".into()],
+        },
+    );
     m
 }
 
@@ -117,7 +172,9 @@ impl NervioConfig {
         Ok(())
     }
 
-    pub fn cell(&self, id: &str) -> Option<&CellSpec> { self.cells.get(id) }
+    pub fn cell(&self, id: &str) -> Option<&CellSpec> {
+        self.cells.get(id)
+    }
 
     pub fn unit_for(&self, rel: &str) -> Option<&str> {
         let rel = normalize_rel(rel);
@@ -129,7 +186,9 @@ impl NervioConfig {
     }
 
     pub fn cell_owns(&self, cell: &str, rel: &str) -> bool {
-        let Some(spec) = self.cells.get(cell) else { return false };
+        let Some(spec) = self.cells.get(cell) else {
+            return false;
+        };
         let rel = normalize_rel(rel);
         spec.paths.iter().any(|p| path_owns(p, &rel))
     }
@@ -178,22 +237,34 @@ impl NervioConfig {
             s.push_str(&format!("observe = [{}]\n\n", quote_list(&spec.observe)));
         }
         for u in &self.units {
-            s.push_str(&format!("[[units]]\nname = \"{}\"\npath = \"{}\"\n\n", u.name, u.path));
+            s.push_str(&format!(
+                "[[units]]\nname = \"{}\"\npath = \"{}\"\n\n",
+                u.name, u.path
+            ));
         }
         s
     }
 }
 
 fn quote_list(xs: &[String]) -> String {
-    xs.iter().map(|x| format!("\"{x}\"")).collect::<Vec<_>>().join(", ")
+    xs.iter()
+        .map(|x| format!("\"{x}\""))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 fn from_val(v: &Val) -> NervioConfig {
     let mut cfg = NervioConfig::default();
     if let Some(p) = v.get("project") {
-        if let Some(n) = p.get("name").and_then(|x| x.as_str()) { cfg.project.name = n.into(); }
-        if let Some(n) = p.get("kind").and_then(|x| x.as_str()) { cfg.project.kind = n.into(); }
-        if let Some(r) = p.get("roots") { cfg.project.roots = r.str_vec(); }
+        if let Some(n) = p.get("name").and_then(|x| x.as_str()) {
+            cfg.project.name = n.into();
+        }
+        if let Some(n) = p.get("kind").and_then(|x| x.as_str()) {
+            cfg.project.kind = n.into();
+        }
+        if let Some(r) = p.get("roots") {
+            cfg.project.roots = r.str_vec();
+        }
     }
     cfg
 }
@@ -203,18 +274,24 @@ fn parse_toml_lite(raw: &str) -> NervioConfig {
     let mut cfg = NervioConfig::default();
     let mut section = String::new();
     let mut array_item: Option<BTreeMap<String, String>> = None;
-    let flush_unit = |cfg: &mut NervioConfig, section: &str, item: &Option<BTreeMap<String, String>>| {
-        if let Some(it) = item {
-            if section == "units" {
-                if let (Some(n), Some(p)) = (it.get("name"), it.get("path")) {
-                    cfg.units.push(Unit { name: n.clone(), path: p.clone() });
+    let flush_unit =
+        |cfg: &mut NervioConfig, section: &str, item: &Option<BTreeMap<String, String>>| {
+            if let Some(it) = item {
+                if section == "units" {
+                    if let (Some(n), Some(p)) = (it.get("name"), it.get("path")) {
+                        cfg.units.push(Unit {
+                            name: n.clone(),
+                            path: p.clone(),
+                        });
+                    }
                 }
             }
-        }
-    };
+        };
     for line in raw.lines() {
         let line = line.trim();
-        if line.is_empty() || line.starts_with('#') { continue; }
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
         if line.starts_with("[[") && line.ends_with("]]") {
             flush_unit(&mut cfg, &section, &array_item);
             section = line.trim_matches(|c| c == '[' || c == ']').to_string();
@@ -250,12 +327,22 @@ fn apply_kv(cfg: &mut NervioConfig, section: &str, k: &str, v: &str) {
             _ => {}
         },
         "verify" => {
-            if k == "commands" { cfg.verify.commands = parse_list(v); }
+            if k == "commands" {
+                cfg.verify.commands = parse_list(v);
+            }
         }
         "medulla" => match k {
-            "max_parallel" => { if let Ok(n) = v.parse() { cfg.medulla.max_parallel = n; } }
+            "max_parallel" => {
+                if let Ok(n) = v.parse() {
+                    cfg.medulla.max_parallel = n;
+                }
+            }
             "worktrees" => cfg.medulla.worktrees = v == "true",
-            "quorum" => { if let Ok(n) = v.parse() { cfg.medulla.quorum = n; } }
+            "quorum" => {
+                if let Ok(n) = v.parse() {
+                    cfg.medulla.quorum = n;
+                }
+            }
             _ => {}
         },
         "growth" => {
@@ -288,7 +375,9 @@ fn apply_kv(cfg: &mut NervioConfig, section: &str, k: &str, v: &str) {
 
 fn parse_list(v: &str) -> Vec<String> {
     let v = v.trim().trim_start_matches('[').trim_end_matches(']');
-    if v.trim().is_empty() { return vec![]; }
+    if v.trim().is_empty() {
+        return vec![];
+    }
     v.split(',')
         .map(|x| unquote(x.trim()))
         .filter(|x| !x.is_empty())
@@ -298,7 +387,7 @@ fn parse_list(v: &str) -> Vec<String> {
 fn unquote(v: &str) -> String {
     let v = v.trim();
     if v.len() >= 2 && v.starts_with('"') && v.ends_with('"') {
-        v[1..v.len()-1].to_string()
+        v[1..v.len() - 1].to_string()
     } else {
         v.to_string()
     }
@@ -313,7 +402,9 @@ pub fn normalize_rel(p: &str) -> String {
 pub fn path_owns(prefix: &str, rel: &str) -> bool {
     let prefix = normalize_rel(prefix);
     let rel = normalize_rel(rel);
-    if prefix.is_empty() || prefix == "." { return true; }
+    if prefix.is_empty() || prefix == "." {
+        return true;
+    }
     rel == prefix || rel.starts_with(&(prefix + "/"))
 }
 

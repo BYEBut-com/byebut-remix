@@ -671,7 +671,10 @@ mod tests {
 
     fn create_test_swap_engine() -> AtomicCrossChainSwaps {
         let config = AtomicSwapConfig::default();
-        let state_db = Arc::new(StateDb::new(":memory:").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
+        let state_db =
+            Arc::new(StateDb::new(":memory:").expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            ));
         AtomicCrossChainSwaps::new(config, state_db)
     }
 
@@ -737,8 +740,12 @@ mod tests {
             .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         // Obtener el hash preimage del swap
-        let swap = engine.get_swap(&initiate_result.swap_id).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let hash_preimage = swap.hash_preimage.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let swap = engine
+            .get_swap(&initiate_result.swap_id)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let hash_preimage = swap
+            .hash_preimage
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         let claim_result = engine
             .claim_swap(&initiate_result.swap_id, hash_preimage)
@@ -749,7 +756,9 @@ mod tests {
         assert!(claim_result.processing_time_ms < 100.0);
 
         // Verificar estado
-        let swap = engine.get_swap(&initiate_result.swap_id).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let swap = engine
+            .get_swap(&initiate_result.swap_id)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(swap.status, SwapStatus::Claimed);
     }
 
@@ -760,7 +769,12 @@ mod tests {
             timelock_hours: -1, // Expira inmediatamente (en el pasado)
             ..Default::default()
         };
-        engine = AtomicCrossChainSwaps::new(config, Arc::new(StateDb::new(":memory:").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")));
+        engine = AtomicCrossChainSwaps::new(
+            config,
+            Arc::new(StateDb::new(":memory:").expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            )),
+        );
 
         let initiate_result = engine
             .initiate_swap(
@@ -774,14 +788,18 @@ mod tests {
             .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         // El swap ya está expirado debido a timelock_hours: -1
-        let refund_result = engine.refund_swap(&initiate_result.swap_id).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let refund_result = engine
+            .refund_swap(&initiate_result.swap_id)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert_eq!(refund_result.swap_id, initiate_result.swap_id);
         assert_eq!(refund_result.amount, 1_000_000);
         assert!(refund_result.processing_time_ms < 100.0);
 
         // Verificar estado
-        let swap = engine.get_swap(&initiate_result.swap_id).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let swap = engine
+            .get_swap(&initiate_result.swap_id)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(swap.status, SwapStatus::Refunded);
     }
 
@@ -827,8 +845,12 @@ mod tests {
             )
             .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
-        let swap = engine.get_swap(&initiate_result.swap_id).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let hash_preimage = swap.hash_preimage.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let swap = engine
+            .get_swap(&initiate_result.swap_id)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let hash_preimage = swap
+            .hash_preimage
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         engine
             .claim_swap(&initiate_result.swap_id, hash_preimage)

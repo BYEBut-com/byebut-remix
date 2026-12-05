@@ -54,7 +54,11 @@ pub const CANONICAL_DOCS: &[&str] = &[
 pub fn canonical_doc_relpaths() -> Vec<String> {
     let mut paths: Vec<String> = CANONICAL_DOCS.iter().map(|s| s.to_string()).collect();
     if let Ok(extra) = std::env::var("BYEBUT_RAG_EXTRA_DOCS") {
-        for p in extra.split([';', ',']).map(str::trim).filter(|s| !s.is_empty()) {
+        for p in extra
+            .split([';', ','])
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
             paths.push(p.to_string());
         }
     }
@@ -403,17 +407,9 @@ pub(crate) fn parse_record_line(
         let domain = record
             .domain
             .clone()
-            .or_else(|| {
-                record
-                    .vertical
-                    .clone()
-                    .map(|v| format!("knowledge:{}", v))
-            })
+            .or_else(|| record.vertical.clone().map(|v| format!("knowledge:{}", v)))
             .unwrap_or_else(|| "knowledge".into());
-        let capability = record
-            .capability_byebut
-            .as_deref()
-            .unwrap_or("unknown");
+        let capability = record.capability_byebut.as_deref().unwrap_or("unknown");
         return Some(ParsedRecord {
             example: CanonicalExample {
                 domain,
@@ -468,7 +464,12 @@ pub(crate) fn parse_record_line(
 /// curado — escape hatch `BYEBUT_RAG_INCLUDE_INBOX=1`.
 pub(crate) fn rag_include_inbox() -> bool {
     std::env::var("BYEBUT_RAG_INCLUDE_INBOX")
-        .map(|v| matches!(v.trim().to_lowercase().as_str(), "1" | "on" | "true" | "yes"))
+        .map(|v| {
+            matches!(
+                v.trim().to_lowercase().as_str(),
+                "1" | "on" | "true" | "yes"
+            )
+        })
         .unwrap_or(false)
 }
 
@@ -479,7 +480,12 @@ pub(crate) fn rag_include_inbox() -> bool {
 /// `BYEBUT_RAG_INCLUDE_SELFPLAY=1`.
 pub(crate) fn rag_include_selfplay() -> bool {
     std::env::var("BYEBUT_RAG_INCLUDE_SELFPLAY")
-        .map(|v| matches!(v.trim().to_lowercase().as_str(), "1" | "on" | "true" | "yes"))
+        .map(|v| {
+            matches!(
+                v.trim().to_lowercase().as_str(),
+                "1" | "on" | "true" | "yes"
+            )
+        })
         .unwrap_or(false)
 }
 
@@ -488,9 +494,7 @@ pub(crate) fn rag_include_selfplay() -> bool {
 /// conocimiento real. Sin este filtro, un smoke/eval del RAG se
 /// graba en la battery y vuelve a matchear su propia query de
 /// abstención.
-pub(crate) fn load_golden_queries(
-    canonical_root: &Path,
-) -> std::collections::HashSet<String> {
+pub(crate) fn load_golden_queries(canonical_root: &Path) -> std::collections::HashSet<String> {
     let mut set = std::collections::HashSet::new();
     let golden_path = canonical_root.join("../../eval/rag_golden.jsonl");
     if let Ok(raw) = fs::read_to_string(&golden_path) {
@@ -511,9 +515,7 @@ pub(crate) fn resolve_canonical_root(dir: impl AsRef<Path>) -> Result<PathBuf, S
     if given.exists() {
         return Ok(given.to_path_buf());
     }
-    let resolved = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join(given);
+    let resolved = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(given);
     if resolved.exists() {
         return Ok(resolved);
     }
@@ -674,8 +676,7 @@ impl CanonicalDataset {
                 FtsMode::Off => {}
                 // `on`: error claro si el índice no se puede construir.
                 FtsMode::On => {
-                    let index =
-                        crate::llm::canonical_fts::CanonicalFtsIndex::open_default()?;
+                    let index = crate::llm::canonical_fts::CanonicalFtsIndex::open_default()?;
                     return Self::load_fts_dataset(canonical_root, repo_root, index);
                 }
                 // `auto`: FTS si se puede (rebuild incremental = stat por
@@ -683,9 +684,8 @@ impl CanonicalDataset {
                 // error → warn + fallback a memory (fail-open).
                 FtsMode::Auto => {
                     match crate::llm::canonical_fts::CanonicalFtsIndex::open_default()
-                        .and_then(|index| {
-                            Self::load_fts_dataset(canonical_root, repo_root, index)
-                        }) {
+                        .and_then(|index| Self::load_fts_dataset(canonical_root, repo_root, index))
+                    {
                         Ok(ds) => return Ok(ds),
                         Err(e) => {
                             eprintln!(
@@ -849,12 +849,8 @@ impl CanonicalDataset {
 
     /// Términos tokenizados por ejemplo, en el mismo orden que
     /// `self.examples`. Llamar `ensure_doc_terms` antes.
-    fn doc_terms(
-        &self,
-    ) -> std::sync::RwLockReadGuard<'_, Vec<std::collections::HashSet<String>>> {
-        self.doc_terms
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
+    fn doc_terms(&self) -> std::sync::RwLockReadGuard<'_, Vec<std::collections::HashSet<String>>> {
+        self.doc_terms.read().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Retrieve keyword — dispatch por backend:
@@ -875,9 +871,7 @@ impl CanonicalDataset {
             return match self.retrieve_fts(query, k, None) {
                 Ok(v) => v,
                 Err(e) => {
-                    eprintln!(
-                        "canonical_rag: retrieve FTS falló ({e}) — fallback memory lazy"
-                    );
+                    eprintln!("canonical_rag: retrieve FTS falló ({e}) — fallback memory lazy");
                     self.memory_fallback()
                         .map(|ds| ds.retrieve(query, k))
                         .unwrap_or_default()
@@ -934,15 +928,10 @@ impl CanonicalDataset {
     fn memory_fallback(&self) -> Option<std::sync::Arc<CanonicalDataset>> {
         let src = self.source.as_ref()?;
         let arc = self.fts_fallback.get_or_init(|| {
-            match Self::load_memory_dataset(
-                &src.canonical_dir,
-                src.repo_root.as_deref(),
-            ) {
+            match Self::load_memory_dataset(&src.canonical_dir, src.repo_root.as_deref()) {
                 Ok(ds) => std::sync::Arc::new(ds),
                 Err(e) => {
-                    eprintln!(
-                        "canonical_rag: fallback memory también falló ({e}) — dataset vacío"
-                    );
+                    eprintln!("canonical_rag: fallback memory también falló ({e}) — dataset vacío");
                     std::sync::Arc::new(CanonicalDataset::default())
                 }
             }
@@ -1083,9 +1072,7 @@ impl CanonicalDataset {
                 scored.push((score, bm25, ex));
             }
             if absolute_kw {
-                scored.sort_by(|a, b| {
-                    b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal)
-                });
+                scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
             } else {
                 scored.sort_by(|a, b| {
                     b.0.partial_cmp(&a.0)
@@ -1096,10 +1083,7 @@ impl CanonicalDataset {
             scored.truncate(k);
             // El score devuelto en modo no-absoluto no se expone al
             // caller (retrieve_hybrid descarta el f32) — kw raw alcanza.
-            return Ok(scored
-                .into_iter()
-                .map(|(s, _, ex)| (s, ex))
-                .collect());
+            return Ok(scored.into_iter().map(|(s, _, ex)| (s, ex)).collect());
         }
 
         let (qv, vectors, hash_pos) = semantic.expect("checked above");
@@ -1112,8 +1096,7 @@ impl CanonicalDataset {
             kw: usize,
             cos: f32,
         }
-        let mut by_id: std::collections::HashMap<i64, Cand> =
-            std::collections::HashMap::new();
+        let mut by_id: std::collections::HashMap<i64, Cand> = std::collections::HashMap::new();
 
         let pool = fts_pool_size(k.saturating_mul(4).max(64), domain_prefix.is_some());
         for h in index.retrieve_match(&mq, pool)? {
@@ -1129,10 +1112,8 @@ impl CanonicalDataset {
             // Hash ausente (cobertura <100%) → cos 0.0, igual que un
             // vector placeholder vacío en memory.
             let cos = {
-                let hash = crate::llm::semantic_store::SemanticStore::example_hash(
-                    &ex.domain,
-                    &ex.query,
-                );
+                let hash =
+                    crate::llm::semantic_store::SemanticStore::example_hash(&ex.domain, &ex.query);
                 hash_pos
                     .get(&hash)
                     .and_then(|pos| vectors.get(*pos))
@@ -1174,8 +1155,7 @@ impl CanonicalDataset {
                     // los candidatos léxicos): hash(domain,query) → pos.
                     let cos = {
                         let hash = crate::llm::semantic_store::SemanticStore::example_hash(
-                            &ex.domain,
-                            &ex.query,
+                            &ex.domain, &ex.query,
                         );
                         hash_pos
                             .get(&hash)
@@ -1235,8 +1215,7 @@ impl CanonicalDataset {
             .map(|g| {
                 g.as_ref().is_some_and(|(len, idx)| {
                     *len == self.len()
-                        && idx.covered.saturating_mul(10)
-                            >= self.len().saturating_mul(9)
+                        && idx.covered.saturating_mul(10) >= self.len().saturating_mul(9)
                 })
             })
             .unwrap_or(false)
@@ -1341,9 +1320,7 @@ impl CanonicalDataset {
         }
         let _reset = ResetOnDrop;
         set_rebuild_phase("building");
-        let result = self
-            .rebuild_semantic_index_inner(base_url, model)
-            .await;
+        let result = self.rebuild_semantic_index_inner(base_url, model).await;
         if let Err(e) = &result {
             set_rebuild_error(e);
         }
@@ -1373,10 +1350,7 @@ impl CanonicalDataset {
         // pares (domain,query) salen de SQLite en el MISMO orden
         // (ORDER BY id) para que los vectores posicionales alineen.
         let pairs = self.domain_query_pairs()?;
-        let texts: Vec<String> = pairs
-            .iter()
-            .map(|(d, q)| format!("{} {}", d, q))
-            .collect();
+        let texts: Vec<String> = pairs.iter().map(|(d, q)| format!("{} {}", d, q)).collect();
         // Hashes para `hash_pos` del SemanticIndex — solo con feature
         // sqlite (el retrieve híbrido FTS los necesita; example_hash
         // vive en semantic_store, también gated).
@@ -1535,9 +1509,10 @@ impl CanonicalDataset {
             .unwrap_or(0);
         let mut buf = String::new();
         for ex in examples {
-            let id = ex.dedup_key.clone().unwrap_or_else(|| {
-                format!("auto:{}:{}", ex.source_file, fnv1a(&ex.query))
-            });
+            let id = ex
+                .dedup_key
+                .clone()
+                .unwrap_or_else(|| format!("auto:{}:{}", ex.source_file, fnv1a(&ex.query)));
             // query_head truncado: correlación sin inflar el log.
             let head: String = ex.query.chars().take(160).collect();
             buf.push_str(&format!(
@@ -1721,7 +1696,9 @@ pub fn semantic_rebuild_due(dataset_len: usize) -> bool {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    let last = *last_rebuild_attempt().read().unwrap_or_else(|e| e.into_inner());
+    let last = *last_rebuild_attempt()
+        .read()
+        .unwrap_or_else(|e| e.into_inner());
     now.saturating_sub(last) >= REBUILD_RETRY_SECS
 }
 
@@ -1761,7 +1738,10 @@ pub async fn ollama_embed(
         .map_err(|e| format!("HTTP client: {e}"))?;
     let raw = client
         .post(format!("{}/api/embed", base_url.trim_end_matches('/')))
-        .json(&EmbedReq { model, input: texts })
+        .json(&EmbedReq {
+            model,
+            input: texts,
+        })
         .send()
         .await
         .map_err(|e| format!("Ollama embed request: {e}"))?
@@ -1854,8 +1834,8 @@ fn fnv1a(s: &str) -> u64 {
 
 fn tokenize(text: &str) -> HashSet<String> {
     const STOPWORDS: &[&str] = &[
-        "para", "con", "los", "las", "del", "una", "uno", "por", "como", "mas",
-        "the", "and", "for", "with", "that", "this", "from", "are", "was",
+        "para", "con", "los", "las", "del", "una", "uno", "por", "como", "mas", "the", "and",
+        "for", "with", "that", "this", "from", "are", "was",
     ];
     text.to_lowercase()
         .split(|c: char| !c.is_alphanumeric())
@@ -1872,7 +1852,11 @@ mod tests {
     fn loads_canonical_dataset() {
         let ds = CanonicalDataset::load(".agents/training/canonical")
             .expect("canonical dataset must load");
-        assert!(ds.len() >= 100, "expected >=100 SFT examples, got {}", ds.len());
+        assert!(
+            ds.len() >= 100,
+            "expected >=100 SFT examples, got {}",
+            ds.len()
+        );
     }
 
     #[test]
@@ -1882,7 +1866,9 @@ mod tests {
         let ds = CanonicalDataset::load_memory(".agents/training/canonical").unwrap();
         let hits = ds.retrieve("litigation history for borrower", 3);
         assert!(!hits.is_empty());
-        assert!(hits.iter().all(|e| e.domain.contains("legal") || e.query.to_lowercase().contains("litigation")));
+        assert!(hits
+            .iter()
+            .all(|e| e.domain.contains("legal") || e.query.to_lowercase().contains("litigation")));
     }
 
     #[test]
@@ -1895,7 +1881,8 @@ mod tests {
         // Debe recuperar docs del repo O ejemplos SFT repo:* (ambos son
         // fuentes canónicas de hechos del codebase).
         assert!(
-            hits.iter().any(|e| e.domain.starts_with("doc:") || e.domain.starts_with("repo:")),
+            hits.iter()
+                .any(|e| e.domain.starts_with("doc:") || e.domain.starts_with("repo:")),
             "repo-fact questions should retrieve canonical repo sources, got: {:?}",
             hits.iter().map(|e| &e.domain).collect::<Vec<_>>()
         );
@@ -2075,10 +2062,12 @@ mod tests {
                 );
             }
         }
-        let rate = if total > 0 { hits as f32 / total as f32 } else { 0.0 };
-        eprintln!(
-            "rag_golden: {hits}/{total} hit-rate={rate:.2} abstain_ok={abstain_ok}"
-        );
+        let rate = if total > 0 {
+            hits as f32 / total as f32
+        } else {
+            0.0
+        };
+        eprintln!("rag_golden: {hits}/{total} hit-rate={rate:.2} abstain_ok={abstain_ok}");
         assert!(rate >= 0.5, "golden hit-rate {rate:.2} < 0.5");
     }
 }
@@ -2159,8 +2148,7 @@ impl CanonicalDataset {
                 .iter()
                 .zip(kw_scores.iter())
                 .filter(|(ex, kw)| {
-                    **kw >= min_raw
-                        && domain_prefix.is_none_or(|p| ex.domain.starts_with(p))
+                    **kw >= min_raw && domain_prefix.is_none_or(|p| ex.domain.starts_with(p))
                 })
                 .map(|(ex, kw)| (*kw as f32 / kw_denom, ex.clone()))
                 .collect();
@@ -2186,9 +2174,7 @@ impl CanonicalDataset {
             .iter()
             .zip(vectors.iter())
             .zip(kw_scores.iter())
-            .filter(|((ex, _), _)| {
-                domain_prefix.is_none_or(|p| ex.domain.starts_with(p))
-            })
+            .filter(|((ex, _), _)| domain_prefix.is_none_or(|p| ex.domain.starts_with(p)))
             .map(|((ex, vec), kw)| {
                 let cos = cosine(qv, vec);
                 let cos_norm = ((cos + 1.0) / 2.0).clamp(0.0, 1.0);
@@ -2380,7 +2366,8 @@ async fn embed_texts_parallel(
                         if attempt == 2 {
                             tracing::warn!(
                                 "embed chunk {} failed after 3 attempts: {} — empty placeholder",
-                                idx, e
+                                idx,
+                                e
                             );
                         } else {
                             tokio::time::sleep(Duration::from_millis(
@@ -2422,41 +2409,83 @@ async fn embed_texts_parallel(
 /// query con su equivalente en el otro idioma — una query en español
 /// recupera ejemplos en inglés y viceversa. Determinístico, sin LLM.
 const QUERY_GLOSSARY: &[(&str, &str)] = &[
-    ("precio", "price"), ("pricing", "precio"), ("costo", "cost"),
-    ("cobro", "billing"), ("factura", "invoice"),
-    ("suscripción", "subscription"), ("suscripcion", "subscription"),
-    ("agente", "agent"), ("agentes", "agents"),
-    ("predicción", "prediction"), ("predicciones", "predictions"),
+    ("precio", "price"),
+    ("pricing", "precio"),
+    ("costo", "cost"),
+    ("cobro", "billing"),
+    ("factura", "invoice"),
+    ("suscripción", "subscription"),
+    ("suscripcion", "subscription"),
+    ("agente", "agent"),
+    ("agentes", "agents"),
+    ("predicción", "prediction"),
+    ("predicciones", "predictions"),
     ("prediccion", "prediction"),
-    ("verificación", "verification"), ("verificar", "verify"),
-    ("noticia", "news"), ("fuente", "source"), ("fuentes", "sources"),
-    ("investigación", "research"), ("investigacion", "research"),
-    ("mercado", "market"), ("seguridad", "security"),
-    ("rendimiento", "performance"), ("almacenamiento", "storage"),
-    ("prueba", "test"), ("pruebas", "tests"), ("error", "bug"),
-    ("errores", "bugs"), ("generar", "generate"), ("generación", "generation"),
-    ("imagen", "image"), ("imágenes", "images"), ("video", "video"),
-    ("código", "code"), ("codigo", "code"), ("documento", "document"),
-    ("documentos", "documents"), ("cliente", "customer"),
-    ("clientes", "customers"), ("usuario", "user"), ("usuarios", "users"),
-    ("ingreso", "revenue"), ("ingresos", "revenue"),
-    ("herramienta", "tool"), ("herramientas", "tools"),
-    ("empresa", "company"), ("empresas", "companies"),
-    ("producto", "product"), ("productos", "products"),
-    ("análisis", "analysis"), ("analisis", "analysis"),
-    ("datos", "data"), ("modelo", "model"), ("modelos", "models"),
-    ("estado", "status"), ("salud", "health"), ("tiempo", "time"),
-    ("trabajo", "work"), ("sistema", "system"), ("sistemas", "systems"),
-    ("servicio", "service"), ("servicios", "services"),
-    ("función", "function"), ("funciones", "functions"),
-    ("resultado", "result"), ("resultados", "results"),
-    ("ejemplo", "example"), ("ejemplos", "examples"),
-    ("pregunta", "question"), ("respuesta", "answer"),
-    ("búsqueda", "search"), ("busqueda", "search"),
-    ("consulta", "query"), ("consultas", "queries"),
+    ("verificación", "verification"),
+    ("verificar", "verify"),
+    ("noticia", "news"),
+    ("fuente", "source"),
+    ("fuentes", "sources"),
+    ("investigación", "research"),
+    ("investigacion", "research"),
+    ("mercado", "market"),
+    ("seguridad", "security"),
+    ("rendimiento", "performance"),
+    ("almacenamiento", "storage"),
+    ("prueba", "test"),
+    ("pruebas", "tests"),
+    ("error", "bug"),
+    ("errores", "bugs"),
+    ("generar", "generate"),
+    ("generación", "generation"),
+    ("imagen", "image"),
+    ("imágenes", "images"),
+    ("video", "video"),
+    ("código", "code"),
+    ("codigo", "code"),
+    ("documento", "document"),
+    ("documentos", "documents"),
+    ("cliente", "customer"),
+    ("clientes", "customers"),
+    ("usuario", "user"),
+    ("usuarios", "users"),
+    ("ingreso", "revenue"),
+    ("ingresos", "revenue"),
+    ("herramienta", "tool"),
+    ("herramientas", "tools"),
+    ("empresa", "company"),
+    ("empresas", "companies"),
+    ("producto", "product"),
+    ("productos", "products"),
+    ("análisis", "analysis"),
+    ("analisis", "analysis"),
+    ("datos", "data"),
+    ("modelo", "model"),
+    ("modelos", "models"),
+    ("estado", "status"),
+    ("salud", "health"),
+    ("tiempo", "time"),
+    ("trabajo", "work"),
+    ("sistema", "system"),
+    ("sistemas", "systems"),
+    ("servicio", "service"),
+    ("servicios", "services"),
+    ("función", "function"),
+    ("funciones", "functions"),
+    ("resultado", "result"),
+    ("resultados", "results"),
+    ("ejemplo", "example"),
+    ("ejemplos", "examples"),
+    ("pregunta", "question"),
+    ("respuesta", "answer"),
+    ("búsqueda", "search"),
+    ("busqueda", "search"),
+    ("consulta", "query"),
+    ("consultas", "queries"),
     // "fact-checking" tokeniza a fact+checking; el corpus usa "factcheck"
     // junto — sin este par el miss del golden set persistía.
-    ("checking", "factcheck"), ("factcheck", "verificación"),
+    ("checking", "factcheck"),
+    ("factcheck", "verificación"),
     ("factcheck", "verificacion"),
 ];
 
@@ -2535,5 +2564,8 @@ pub fn mmr_select(
         let ci = remaining.remove(best_pos);
         selected.push(ci);
     }
-    selected.into_iter().map(|i| candidates[i].clone()).collect()
+    selected
+        .into_iter()
+        .map(|i| candidates[i].clone())
+        .collect()
 }

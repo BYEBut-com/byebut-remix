@@ -57,8 +57,12 @@ impl VectorClock {
     pub fn compare(&self, other: &VectorClock) -> VectorOrder {
         let mut less = false;
         let mut greater = false;
-        let nodes: std::collections::BTreeSet<usize> =
-            self.ticks.keys().chain(other.ticks.keys()).copied().collect();
+        let nodes: std::collections::BTreeSet<usize> = self
+            .ticks
+            .keys()
+            .chain(other.ticks.keys())
+            .copied()
+            .collect();
         for n in nodes {
             let a = self.tick(n);
             let b = other.tick(n);
@@ -155,7 +159,10 @@ impl CausalLog {
     pub fn since(&self, known: &VectorClock) -> Vec<&CausalEvent> {
         self.events
             .iter()
-            .filter(|e| e.vc.compare(known) != VectorOrder::Before && e.vc.compare(known) != VectorOrder::Equal)
+            .filter(|e| {
+                e.vc.compare(known) != VectorOrder::Before
+                    && e.vc.compare(known) != VectorOrder::Equal
+            })
             .collect()
     }
 

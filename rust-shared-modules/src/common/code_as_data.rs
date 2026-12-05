@@ -89,10 +89,7 @@ impl TransitionSpec {
 pub enum CodeArtifact {
     /// Parche sobre un conjunto de `rules::Rule` (RuleEngine de 5a).
     /// Para `Remove` solo se usa `rule.id` — el resto puede ir default.
-    RulePatch {
-        op: PatchOp,
-        rule: Rule,
-    },
+    RulePatch { op: PatchOp, rule: Rule },
     /// Parche de transición FSM serializable.
     FsmTransition {
         op: PatchOp,
@@ -251,8 +248,7 @@ mod tests {
             to: "running".into(),
             guard: None,
         };
-        let t: crate::common::fsm::Transition<String, String> =
-            crate::common::fsm::Transition::new(
+        let t: crate::common::fsm::Transition<String, String> = crate::common::fsm::Transition::new(
             spec.from.clone(),
             spec.on.clone(),
             spec.to.clone(),

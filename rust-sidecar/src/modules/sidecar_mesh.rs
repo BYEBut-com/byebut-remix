@@ -164,9 +164,7 @@ impl SidecarMesh {
             let nodes = self.nodes.read().await;
             nodes
                 .iter()
-                .map(|(sidecar_type, node)| {
-                    (sidecar_type.clone(), node.host.clone(), node.port)
-                })
+                .map(|(sidecar_type, node)| (sidecar_type.clone(), node.host.clone(), node.port))
                 .collect()
         };
 
@@ -275,10 +273,7 @@ impl SidecarMesh {
         // PredictionBridge::record_execution → :8087
         // (/api/v1/predictions/agent-performance/record). Agregar la
         // pierna de nuevo requiere primero cablear ese engine.
-        let sidecars_to_sync = vec![
-            SidecarType::GameDevSidecar,
-            SidecarType::MediaSidecar,
-        ];
+        let sidecars_to_sync = vec![SidecarType::GameDevSidecar, SidecarType::MediaSidecar];
 
         for sidecar in sidecars_to_sync {
             let sidecar_clone = sidecar.clone();

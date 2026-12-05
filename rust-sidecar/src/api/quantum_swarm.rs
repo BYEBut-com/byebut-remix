@@ -323,7 +323,12 @@ pub async fn get_mitochondrial_health() -> impl Responder {
             .iter()
             .map(|d| serde_json::to_value(d).unwrap_or(serde_json::Value::Null))
             .collect();
-        (mito.health_metrics(), mito.energy_gradient(), bottleneck, apoptosis_queue)
+        (
+            mito.health_metrics(),
+            mito.energy_gradient(),
+            bottleneck,
+            apoptosis_queue,
+        )
     };
 
     HttpResponse::Ok().json(MitochondrialHealthResponse {

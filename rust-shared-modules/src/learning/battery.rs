@@ -90,10 +90,7 @@ pub fn repo_tag() -> String {
 pub fn record_repo(v: &serde_json::Value) -> String {
     v.get("repo")
         .and_then(|r| r.as_str())
-        .or_else(|| {
-            v.pointer("/metadata/repo")
-                .and_then(|r| r.as_str())
-        })
+        .or_else(|| v.pointer("/metadata/repo").and_then(|r| r.as_str()))
         .and_then(sanitize_repo)
         .unwrap_or_else(|| DEFAULT_REPO.to_string())
 }
@@ -322,8 +319,7 @@ impl DedupIndex {
         if self.size.is_none() {
             if let Some(snap) = self.persist_snapshot() {
                 let size_ok = snap.indexed_size <= disk;
-                let mtime_ok =
-                    snap.indexed_size != disk || snap.mtime_ms == mtime_ms(mtime);
+                let mtime_ok = snap.indexed_size != disk || snap.mtime_ms == mtime_ms(mtime);
                 if size_ok && mtime_ok {
                     self.size = Some(snap.indexed_size);
                     self.mtime = mtime;
@@ -388,10 +384,7 @@ impl DedupIndex {
         };
         let consumed = last_nl + 1;
         self.size = Some(from + consumed as u64);
-        self.line_count += buf[..consumed]
-            .iter()
-            .filter(|b| **b == b'\n')
-            .count();
+        self.line_count += buf[..consumed].iter().filter(|b| **b == b'\n').count();
         if let Ok(content) = std::str::from_utf8(&buf[..consumed]) {
             for line in content.lines() {
                 let line = line.trim();
@@ -485,10 +478,7 @@ impl DedupIndex {
                 insert(keys, added, dedup_hash(&repo, b'q', &q));
             }
         }
-        if let Some(dk) = v
-            .pointer("/metadata/dedup_key")
-            .and_then(|x| x.as_str())
-        {
+        if let Some(dk) = v.pointer("/metadata/dedup_key").and_then(|x| x.as_str()) {
             insert(keys, added, dedup_hash(&repo, b'k', dk));
         }
     }
@@ -516,10 +506,7 @@ impl DedupIndex {
             return true;
         }
         if let Some(dk) = entry.dedup_key.as_deref().map(|s| s.trim()) {
-            if self
-                .keys
-                .contains(&dedup_hash(repo, b'k', dk))
-            {
+            if self.keys.contains(&dedup_hash(repo, b'k', dk)) {
                 return true;
             }
         }
@@ -569,33 +556,19 @@ impl DedupIndex {
     /// reinserta todas en UNA transacción. `keys` = hashes únicos del
     /// scan recién hecho (`added` de `build`, que acá es el set entero).
     #[cfg(feature = "sqlite")]
-    fn persist_save_rebuild(
-        &mut self,
-        path: &Path,
-        mtime_ms: i64,
-        keys: &[u64],
-    ) {
+    fn persist_save_rebuild(&mut self, path: &Path, mtime_ms: i64, keys: &[u64]) {
         self.ensure_persist(path);
         if let DedupPersist::Active(store) = &self.persist {
-            if let Err(e) = store.save_rebuild(
-                self.size.unwrap_or(0),
-                mtime_ms,
-                self.line_count,
-                keys,
-            ) {
+            if let Err(e) =
+                store.save_rebuild(self.size.unwrap_or(0), mtime_ms, self.line_count, keys)
+            {
                 tracing::warn!("dedup persist rebuild ({}): {e}", store.db_key);
             }
         }
     }
 
     #[cfg(not(feature = "sqlite"))]
-    fn persist_save_rebuild(
-        &mut self,
-        _path: &Path,
-        _mtime_ms: i64,
-        _keys: &[u64],
-    ) {
-    }
+    fn persist_save_rebuild(&mut self, _path: &Path, _mtime_ms: i64, _keys: &[u64]) {}
 
     /// Persiste el avance incremental de `scan_tail`: upsert del nuevo
     /// `indexed_size`/`line_count` + INSERT OR IGNORE de los hashes
@@ -604,12 +577,9 @@ impl DedupIndex {
     fn persist_save_delta(&mut self, path: &Path, mtime_ms: i64, added: &[u64]) {
         self.ensure_persist(path);
         if let DedupPersist::Active(store) = &self.persist {
-            if let Err(e) = store.save_delta(
-                self.size.unwrap_or(0),
-                mtime_ms,
-                self.line_count,
-                added,
-            ) {
+            if let Err(e) =
+                store.save_delta(self.size.unwrap_or(0), mtime_ms, self.line_count, added)
+            {
                 tracing::warn!("dedup persist delta ({}): {e}", store.db_key);
             }
         }
@@ -705,13 +675,8 @@ impl SqliteDedupStore {
     fn open(jsonl: &Path) -> Option<Self> {
         let db_path = dedup_db_path(jsonl);
         if let Some(parent) = db_path.parent() {
-            if !parent.as_os_str().is_empty()
-                && fs::create_dir_all(parent).is_err()
-            {
-                tracing::warn!(
-                    "dedup persist: no se pudo crear {}",
-                    parent.display()
-                );
+            if !parent.as_os_str().is_empty() && fs::create_dir_all(parent).is_err() {
+                tracing::warn!("dedup persist: no se pudo crear {}", parent.display());
                 return None;
             }
         }
@@ -756,9 +721,7 @@ impl SqliteDedupStore {
             );
             return None;
         }
-        let canon = jsonl
-            .canonicalize()
-            .unwrap_or_else(|_| jsonl.to_path_buf());
+        let canon = jsonl.canonicalize().unwrap_or_else(|_| jsonl.to_path_buf());
         Some(Self {
             conn,
             db_key: canon.to_string_lossy().into_owned(),
@@ -791,9 +754,7 @@ impl SqliteDedupStore {
                 return None;
             }
         };
-        let rows = match stmt.query_map(rusqlite::params![self.db_key], |r| {
-            r.get::<_, i64>(0)
-        }) {
+        let rows = match stmt.query_map(rusqlite::params![self.db_key], |r| r.get::<_, i64>(0)) {
             Ok(r) => r,
             Err(e) => {
                 tracing::warn!("dedup persist query keys: {e}");
@@ -841,9 +802,7 @@ impl SqliteDedupStore {
         .map_err(|e| format!("delete keys: {e}"))?;
         if !keys.is_empty() {
             let mut stmt = tx
-                .prepare(
-                    "INSERT OR IGNORE INTO dedup_keys(path, hash) VALUES(?1, ?2)",
-                )
+                .prepare("INSERT OR IGNORE INTO dedup_keys(path, hash) VALUES(?1, ?2)")
                 .map_err(|e| format!("prepare insert keys: {e}"))?;
             for &h in keys {
                 stmt.execute(rusqlite::params![self.db_key, h as i64])
@@ -884,9 +843,7 @@ impl SqliteDedupStore {
             .map_err(|e| format!("begin tx: {e}"))?;
         if !new_keys.is_empty() {
             let mut stmt = tx
-                .prepare(
-                    "INSERT OR IGNORE INTO dedup_keys(path, hash) VALUES(?1, ?2)",
-                )
+                .prepare("INSERT OR IGNORE INTO dedup_keys(path, hash) VALUES(?1, ?2)")
                 .map_err(|e| format!("prepare insert keys: {e}"))?;
             for &h in new_keys {
                 stmt.execute(rusqlite::params![self.db_key, h as i64])
@@ -922,9 +879,8 @@ static DEDUP_INDEXES: std::sync::OnceLock<
     std::sync::Mutex<HashMap<PathBuf, std::sync::Arc<std::sync::Mutex<DedupIndex>>>>,
 > = std::sync::OnceLock::new();
 
-fn dedup_indexes() -> &'static std::sync::Mutex<
-    HashMap<PathBuf, std::sync::Arc<std::sync::Mutex<DedupIndex>>>,
-> {
+fn dedup_indexes(
+) -> &'static std::sync::Mutex<HashMap<PathBuf, std::sync::Arc<std::sync::Mutex<DedupIndex>>>> {
     DEDUP_INDEXES.get_or_init(|| std::sync::Mutex::new(HashMap::new()))
 }
 
@@ -937,9 +893,7 @@ fn dedup_check(path: &Path, entry: &BatteryEntry, repo: &str) -> (bool, usize) {
     let idx = {
         let mut map = dedup_indexes().lock().unwrap_or_else(|e| e.into_inner());
         map.entry(path.to_path_buf())
-            .or_insert_with(|| {
-                std::sync::Arc::new(std::sync::Mutex::new(DedupIndex::empty()))
-            })
+            .or_insert_with(|| std::sync::Arc::new(std::sync::Mutex::new(DedupIndex::empty())))
             .clone()
     };
     let mut idx = idx.lock().unwrap_or_else(|e| e.into_inner());
@@ -963,8 +917,7 @@ impl BatteryRecorder {
         self.validate(entry)?;
         let path = self.target_path(&entry.file)?;
         if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("mkdir {}: {}", parent.display(), e))?;
+            fs::create_dir_all(parent).map_err(|e| format!("mkdir {}: {}", parent.display(), e))?;
         }
 
         let repo = Self::entry_repo(entry);
@@ -995,9 +948,7 @@ impl BatteryRecorder {
         };
         metadata
             .entry("recorded_at".to_string())
-            .or_insert_with(|| {
-                serde_json::Value::String(chrono::Utc::now().to_rfc3339())
-            });
+            .or_insert_with(|| serde_json::Value::String(chrono::Utc::now().to_rfc3339()));
         if let Some(dk) = &entry.dedup_key {
             metadata
                 .entry("dedup_key".to_string())
@@ -1078,8 +1029,7 @@ struct ReportCacheKey {
 }
 
 #[cfg(not(test))]
-fn report_cache(
-) -> &'static std::sync::Mutex<
+fn report_cache() -> &'static std::sync::Mutex<
     HashMap<ReportCacheKey, (std::time::Instant, Box<dyn std::any::Any + Send>)>,
 > {
     static CACHE: std::sync::OnceLock<
@@ -1246,10 +1196,7 @@ impl BatteryStats {
                     continue;
                 };
 
-                *stats
-                    .by_repo
-                    .entry(record_repo(&v))
-                    .or_insert(0) += 1;
+                *stats.by_repo.entry(record_repo(&v)).or_insert(0) += 1;
 
                 // SFT check: input.query no vacío + expected_output presente.
                 let is_sft = v
@@ -1257,7 +1204,9 @@ impl BatteryStats {
                     .and_then(|q| q.as_str())
                     .map(|q| !q.trim().is_empty())
                     .unwrap_or(false)
-                    && v.get("expected_output").map(|o| !o.is_null()).unwrap_or(false);
+                    && v.get("expected_output")
+                        .map(|o| !o.is_null())
+                        .unwrap_or(false);
                 if is_sft {
                     stats.sft_records += 1;
                 }
@@ -1372,9 +1321,7 @@ fn quality_fields(line: &serde_json::Value) -> (Option<String>, Option<f64>, Opt
         .get("domain")
         .and_then(|v| v.as_str())
         .map(|s| s.to_string());
-    let confidence = line
-        .get("confidence")
-        .and_then(|v| v.as_f64());
+    let confidence = line.get("confidence").and_then(|v| v.as_f64());
     let meta_source = line
         .get("metadata")
         .and_then(|m| m.get("source"))
@@ -1398,7 +1345,10 @@ fn quality_fields(line: &serde_json::Value) -> (Option<String>, Option<f64>, Opt
     // es medición real pero no es un output correcto para SFT.
     if !verified
         && src_is_measured
-        && line.pointer("/expected_output/passed").and_then(|v| v.as_bool()) == Some(true)
+        && line
+            .pointer("/expected_output/passed")
+            .and_then(|v| v.as_bool())
+            == Some(true)
         && line.pointer("/expected_output/check").is_some()
     {
         verified = true;
@@ -1424,14 +1374,8 @@ fn provenance_tier(line: &serde_json::Value, verified: bool) -> &'static str {
         .pointer("/metadata/verification")
         .and_then(|v| v.as_str())
         .unwrap_or("");
-    let source = line
-        .get("source")
-        .and_then(|v| v.as_str())
-        .unwrap_or("");
-    let domain = line
-        .get("domain")
-        .and_then(|v| v.as_str())
-        .unwrap_or("");
+    let source = line.get("source").and_then(|v| v.as_str()).unwrap_or("");
+    let domain = line.get("domain").and_then(|v| v.as_str()).unwrap_or("");
     if verification == "llm_inferred" || source.contains("llm") {
         "llm_distilled"
     } else if verification == "self_reported"
@@ -1468,8 +1412,7 @@ fn quality_report_repo_scan(root: &Path, repo: Option<&str>) -> QualityReport {
     let self_gen = root.join("self_generated");
     let mut by_domain: std::collections::BTreeMap<String, DomainQuality> =
         std::collections::BTreeMap::new();
-    let mut by_tier: std::collections::BTreeMap<String, usize> =
-        std::collections::BTreeMap::new();
+    let mut by_tier: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
     let mut total_records = 0usize;
 
     if let Ok(entries) = std::fs::read_dir(&self_gen) {
@@ -1504,21 +1447,20 @@ fn quality_report_repo_scan(root: &Path, repo: Option<&str>) -> QualityReport {
                 let verified = verified_flag || is_feedback_file;
                 let domain = domain.unwrap_or_else(|| "unknown".to_string());
                 let conf = confidence.unwrap_or(0.0);
-                let entry = by_domain.entry(domain.clone()).or_insert_with(|| DomainQuality {
-                    domain,
-                    records: 0,
-                    high_confidence: 0,
-                    avg_confidence: 0.0,
-                    sources: Vec::new(),
-                    verified_records: 0,
-                    records_by_tier: std::collections::BTreeMap::new(),
-                });
+                let entry = by_domain
+                    .entry(domain.clone())
+                    .or_insert_with(|| DomainQuality {
+                        domain,
+                        records: 0,
+                        high_confidence: 0,
+                        avg_confidence: 0.0,
+                        sources: Vec::new(),
+                        verified_records: 0,
+                        records_by_tier: std::collections::BTreeMap::new(),
+                    });
                 entry.records += 1;
                 let tier = provenance_tier(&v, verified);
-                *entry
-                    .records_by_tier
-                    .entry(tier.to_string())
-                    .or_default() += 1;
+                *entry.records_by_tier.entry(tier.to_string()).or_default() += 1;
                 *by_tier.entry(tier.to_string()).or_default() += 1;
                 if conf >= FINE_TUNE_CONFIDENCE_THRESHOLD {
                     entry.high_confidence += 1;
@@ -1592,10 +1534,7 @@ pub fn export_finetune_set(root: &Path, min_confidence: f64) -> Vec<serde_json::
 /// vez de `read_to_string` del JSONL entero. `emit` devuelve false para
 /// cortar la iteración (p.ej. cliente desconectado). Devuelve cuántas
 /// líneas parseables se visitaron.
-fn for_each_jsonl_record(
-    dir: &Path,
-    mut emit: impl FnMut(serde_json::Value) -> bool,
-) -> usize {
+fn for_each_jsonl_record(dir: &Path, mut emit: impl FnMut(serde_json::Value) -> bool) -> usize {
     use std::io::BufRead;
     let Ok(entries) = fs::read_dir(dir) else {
         return 0;
@@ -1689,13 +1628,9 @@ pub fn finetune_progress_repo(
 ) -> (usize, usize, f64) {
     #[cfg(not(test))]
     {
-        cached_report(
-            "finetune_progress",
-            root,
-            repo,
-            &target.to_string(),
-            || finetune_progress_repo_scan(root, target, repo),
-        )
+        cached_report("finetune_progress", root, repo, &target.to_string(), || {
+            finetune_progress_repo_scan(root, target, repo)
+        })
     }
     #[cfg(test)]
     finetune_progress_repo_scan(root, target, repo)
@@ -1757,8 +1692,15 @@ fn record_output(v: &serde_json::Value) -> Option<&serde_json::Value> {
 /// Conservador a propósito: palabras genéricas como "test" o "benchmark" a
 /// secas NO bloquean (hay dominios legítimos `factcheck:benchmark`, `ops:test-*`).
 const BENCHMARK_MARKERS: &[&str] = &[
-    "mmlu", "gsm8k", "humaneval", "mbpp", "bigbench", "test split",
-    "leaderboard", "exam question", "quiz answer",
+    "mmlu",
+    "gsm8k",
+    "humaneval",
+    "mbpp",
+    "bigbench",
+    "test split",
+    "leaderboard",
+    "exam question",
+    "quiz answer",
 ];
 const BENCHMARK_TOKENS: &[&str] = &["exam", "exams", "examination", "quiz"];
 
@@ -1784,7 +1726,9 @@ pub fn legitimacy_check(record: &serde_json::Value) -> Result<(), &'static str> 
             return Err("simulated_output");
         }
     }
-    let blob = serde_json::to_string(record).unwrap_or_default().to_lowercase();
+    let blob = serde_json::to_string(record)
+        .unwrap_or_default()
+        .to_lowercase();
     if blob.contains("\"simulated\":true")
         || blob.contains("\"simulated\": true")
         || blob.contains("[simulated]")
@@ -1799,7 +1743,12 @@ pub fn legitimacy_check(record: &serde_json::Value) -> Result<(), &'static str> 
     }
 
     // Contaminación de benchmarks: markers en query + output serializado.
-    let haystack = format!("{} {}", query, serde_json::to_string(output).unwrap_or_default()).to_lowercase();
+    let haystack = format!(
+        "{} {}",
+        query,
+        serde_json::to_string(output).unwrap_or_default()
+    )
+    .to_lowercase();
     if BENCHMARK_MARKERS.iter().any(|m| haystack.contains(m)) {
         return Err("benchmark_contamination");
     }
@@ -1827,7 +1776,9 @@ pub fn legitimacy_class(record: &serde_json::Value) -> &'static str {
     if source.map(|s| s.contains("measured")).unwrap_or(false) {
         return "measured";
     }
-    let blob = serde_json::to_string(record).unwrap_or_default().to_lowercase();
+    let blob = serde_json::to_string(record)
+        .unwrap_or_default()
+        .to_lowercase();
     if blob.contains("selfplay")
         || blob.contains("math2corpus")
         || blob.contains("synthetic")
@@ -1992,7 +1943,9 @@ pub fn legitimacy_report_repo(root: &Path, repo: Option<&str>) -> serde_json::Va
 /// Scan completo del corpus — cómputo real detrás del cache TTL.
 fn legitimacy_report_repo_scan(root: &Path, repo: Option<&str>) -> serde_json::Value {
     fn walk(dir: &Path, files: &mut Vec<std::path::PathBuf>) {
-        let Ok(entries) = std::fs::read_dir(dir) else { return };
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
         for entry in entries.flatten() {
             let p = entry.path();
             if p.is_dir() {
@@ -2008,13 +1961,14 @@ fn legitimacy_report_repo_scan(root: &Path, repo: Option<&str>) -> serde_json::V
 
     let mut total = 0usize;
     let mut legit = 0usize;
-    let mut by_class: std::collections::BTreeMap<String, usize> =
-        std::collections::BTreeMap::new();
+    let mut by_class: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
     let mut by_reason: std::collections::BTreeMap<String, usize> =
         std::collections::BTreeMap::new();
 
     for path in &files {
-        let Ok(content) = std::fs::read_to_string(path) else { continue };
+        let Ok(content) = std::fs::read_to_string(path) else {
+            continue;
+        };
         for line in content.lines() {
             let line = line.trim();
             if line.is_empty() {
@@ -2303,7 +2257,11 @@ mod tests {
     fn legitimacy_classifies_sources() {
         let cls = |source: &str| {
             let v: serde_json::Value = serde_json::from_str(&line(
-                "d", 0.9, source, "query de prueba suficientemente larga", "output válido",
+                "d",
+                0.9,
+                source,
+                "query de prueba suficientemente larga",
+                "output válido",
             ))
             .unwrap();
             legitimacy_class(&v)
@@ -2370,7 +2328,9 @@ mod tests {
     fn legitimacy_check_rejects_simulated_short_and_benchmark() {
         // Output simulado → rechazado.
         let v: serde_json::Value = serde_json::from_str(&line(
-            "selfplay:timing", 0.5, "selfplay:synthetic",
+            "selfplay:timing",
+            0.5,
+            "selfplay:synthetic",
             "duración estimada de la tarea número cuarenta y dos",
             "[SIMULATED] duración=123ms",
         ))
@@ -2378,15 +2338,15 @@ mod tests {
         assert_eq!(legitimacy_check(&v), Err("simulated_output"));
 
         // Query corta → rechazada.
-        let v: serde_json::Value = serde_json::from_str(&line(
-            "d", 0.9, "verified:x", "short", "output válido",
-        ))
-        .unwrap();
+        let v: serde_json::Value =
+            serde_json::from_str(&line("d", 0.9, "verified:x", "short", "output válido")).unwrap();
         assert_eq!(legitimacy_check(&v), Err("query_too_short"));
 
         // Marcador de benchmark → rechazada.
         let v: serde_json::Value = serde_json::from_str(&line(
-            "d", 0.9, "verified:x",
+            "d",
+            0.9,
+            "verified:x",
             "¿Cuál es la respuesta correcta del benchmark MMLU?",
             "La respuesta del examen es la opción B",
         ))
@@ -2404,7 +2364,9 @@ mod tests {
     #[test]
     fn sft_formatters_produce_valid_shapes() {
         let v: serde_json::Value = serde_json::from_str(&line(
-            "agent:X", 0.9, "verified:x",
+            "agent:X",
+            0.9,
+            "verified:x",
             "¿Pregunta válida de prueba con longitud?",
             "Respuesta esperada del agente",
         ))
@@ -2427,9 +2389,27 @@ mod tests {
             sg.join("mixed.jsonl"),
             format!(
                 "{}\n{}\n{}\n",
-                line("agent:X", 0.9, "verified:x", "¿Pregunta válida número uno del test?", "Respuesta A"),
-                line("selfplay:timing", 0.9, "selfplay:synthetic", "duración estimada tarea cuarenta y dos", "[SIMULATED] 42ms"),
-                line("d", 0.2, "agent:Y", "query de prueba con longitud válida", "x"),
+                line(
+                    "agent:X",
+                    0.9,
+                    "verified:x",
+                    "¿Pregunta válida número uno del test?",
+                    "Respuesta A"
+                ),
+                line(
+                    "selfplay:timing",
+                    0.9,
+                    "selfplay:synthetic",
+                    "duración estimada tarea cuarenta y dos",
+                    "[SIMULATED] 42ms"
+                ),
+                line(
+                    "d",
+                    0.2,
+                    "agent:Y",
+                    "query de prueba con longitud válida",
+                    "x"
+                ),
             ),
         )
         .unwrap();
@@ -2490,7 +2470,10 @@ mod tests {
 
     #[test]
     fn repo_helpers_sanitize_and_default() {
-        assert_eq!(sanitize_repo("SS Grok Workspace").as_deref(), Some("ss-grok-workspace"));
+        assert_eq!(
+            sanitize_repo("SS Grok Workspace").as_deref(),
+            Some("ss-grok-workspace")
+        );
         assert_eq!(sanitize_repo("  ").is_none(), true);
         assert_eq!(sanitize_repo("a/b\\c:d").as_deref(), Some("a-b-c-d"));
         // Sin BYEBUT_REPO en test → default.
@@ -2591,9 +2574,7 @@ mod tests {
         let repo = BatteryRecorder::entry_repo(&e);
         let q = e.query.trim().to_lowercase();
         assert!(snap.keys.contains(&dedup_hash(&repo, b'q', &q)));
-        assert!(snap
-            .keys
-            .contains(&dedup_hash(&repo, b'k', "dk-persist-1")));
+        assert!(snap.keys.contains(&dedup_hash(&repo, b'k', "dk-persist-1")));
 
         // "Restart": evictar el índice en memoria. El próximo record
         // rehidrata desde SQLite (o rebuild — en ambos casos dedup OK).

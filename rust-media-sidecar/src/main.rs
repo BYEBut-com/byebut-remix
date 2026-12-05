@@ -1,30 +1,30 @@
 use actix_cors::Cors;
 use actix_web::{web, App, HttpResponse, HttpServer, Responder};
 use chrono::{DateTime, Utc};
+use rust_shared_modules::meta_orchestrator::MetaOrchestrator;
 use serde::{Deserialize, Serialize};
 use std::env;
-use std::sync::{Arc, OnceLock};
-use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.2: Meta-Orchestrator integration
+use std::sync::{Arc, OnceLock}; // Wave 4 Task 6.2: Meta-Orchestrator integration
 
-pub mod modules;
 pub mod fusion_api;
+pub mod modules;
 mod service_bridge_example;
 
 use modules::adaptive_video::{
     AdaptiveVideoEngine, AdaptiveVideoJobSummary, AdaptiveVideoRequest, AdaptiveVideoResult,
 };
+use modules::fusion::{
+    bsre_integration::{BiologicalMetrics, DPGBSREPipeline, PredictionParams},
+    cag_engine::CAGEngine,
+    dpg_engine::DPGEngine,
+    eps_engine::EPSEngine,
+    quantum_simulator::QuantumSimulator,
+    rdf_engine::{RDFEngine, RDFParams},
+};
+use modules::media_learning_engine::{MediaLearningBridge, MediaLearningEngine};
 use modules::sovereign_render_engine::{
     generate_image as bsre_generate_image, generate_video as bsre_generate_video, SovereignRequest,
 };
-use modules::fusion::{
-    dpg_engine::DPGEngine,
-    rdf_engine::{RDFEngine, RDFParams},
-    eps_engine::EPSEngine,
-    quantum_simulator::QuantumSimulator,
-    cag_engine::CAGEngine,
-    bsre_integration::{DPGBSREPipeline, BiologicalMetrics, PredictionParams},
-};
-use modules::media_learning_engine::{MediaLearningEngine, MediaLearningBridge};
 
 const DEFAULT_HOST: &str = "127.0.0.1";
 const DEFAULT_PORT: u16 = 8083;
@@ -38,9 +38,11 @@ static START_INSTANT: OnceLock<std::time::Instant> = OnceLock::new();
 async fn prometheus_metrics() -> HttpResponse {
     let start = START_INSTANT.get_or_init(std::time::Instant::now);
     let uptime = start.elapsed().as_secs_f64();
-    let body = rust_shared_modules::prometheus::render(&[
-        ("byebut_media_sidecar_uptime_seconds", "Uptime del media sidecar en segundos", uptime),
-    ]);
+    let body = rust_shared_modules::prometheus::render(&[(
+        "byebut_media_sidecar_uptime_seconds",
+        "Uptime del media sidecar en segundos",
+        uptime,
+    )]);
     HttpResponse::Ok()
         .content_type("text/plain; version=0.0.4; charset=utf-8")
         .body(body)
@@ -49,10 +51,7 @@ async fn prometheus_metrics() -> HttpResponse {
 async fn sidecar_api_key_guard(
     req: actix_web::dev::ServiceRequest,
     next: actix_web::middleware::Next<impl actix_web::body::MessageBody>,
-) -> Result<
-    actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>,
-    actix_web::Error,
-> {
+) -> Result<actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>, actix_web::Error> {
     if matches!(req.path(), "/live" | "/ready" | "/health") {
         return next.call(req).await;
     }
@@ -356,7 +355,11 @@ async fn media_overview(
 }
 
 async fn get_media_learning_insights(engine: web::Data<Arc<MediaLearningEngine>>) -> HttpResponse {
-    let suggestions = engine.suggest_efficiency_optimizations(&modules::media_learning_engine::MediaLearningDomain::ImageGeneration).await;
+    let suggestions = engine
+        .suggest_efficiency_optimizations(
+            &modules::media_learning_engine::MediaLearningDomain::ImageGeneration,
+        )
+        .await;
     HttpResponse::Ok().json(serde_json::json!({
         "suggestions": suggestions,
         "timestamp": Utc::now().to_rfc3339()
@@ -373,7 +376,7 @@ async fn sync_media_learning(engine: web::Data<Arc<MediaLearningEngine>>) -> Htt
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
             "error": e.to_string(),
             "timestamp": Utc::now().to_rfc3339()
-        }))
+        })),
     }
 }
 
@@ -727,20 +730,20 @@ async fn clear_cache() -> HttpResponse {
 async fn dpg_generate(req: web::Json<DPGRequest>) -> HttpResponse {
     let start = std::time::Instant::now();
     let req_data = req.into_inner();
-    
+
     let param_size = req_data.param_size.unwrap_or(10);
     let learning_rate = req_data.learning_rate.unwrap_or(0.01);
     let iterations = req_data.iterations.unwrap_or(10);
-    
+
     let mut engine = DPGEngine::new(param_size, learning_rate);
-    
+
     let result = if let Some(target) = req_data.target {
         let _history = engine.optimize(&target, iterations);
         engine.generate(&req_data.prompt)
     } else {
         engine.generate(&req_data.prompt)
     };
-    
+
     HttpResponse::Ok().json(DPGResponse {
         data: result.data,
         loss: result.loss,
@@ -752,19 +755,19 @@ async fn dpg_generate(req: web::Json<DPGRequest>) -> HttpResponse {
 async fn rdf_generate(req: web::Json<RDFRequest>) -> HttpResponse {
     let start = std::time::Instant::now();
     let req_data = req.into_inner();
-    
+
     let width = req_data.width.unwrap_or(64);
     let height = req_data.height.unwrap_or(64);
     let steps = req_data.steps.unwrap_or(100);
-    
+
     let params = match req_data.pattern_type.as_deref() {
         Some("stripes") => RDFParams::default_stripes(),
         Some("waves") => RDFParams::default_waves(),
         _ => RDFParams::default_spots(),
     };
-    
+
     let data = RDFEngine::generate_from_params(params, width, height, steps);
-    
+
     HttpResponse::Ok().json(RDFResponse {
         data,
         width,
@@ -777,23 +780,23 @@ async fn rdf_generate(req: web::Json<RDFRequest>) -> HttpResponse {
 async fn eps_evolve(req: web::Json<EPSRequest>) -> HttpResponse {
     let start = std::time::Instant::now();
     let req_data = req.into_inner();
-    
+
     let population_size = req_data.population_size.unwrap_or(20);
     let genome_size = req_data.genome_size.unwrap_or(10);
     let generations = req_data.generations.unwrap_or(10);
     let mutation_rate = req_data.mutation_rate.unwrap_or(0.01);
-    
+
     let mut engine = EPSEngine::new(population_size, genome_size);
     engine.mutation_rate = mutation_rate;
-    
+
     // Simple fitness function for demo
     engine.set_fitness_fn(|params| params.params.iter().sum());
-    
+
     engine.evolve(generations);
-    
+
     let stats = engine.get_stats();
     let best = engine.get_best().map(|g| g.fitness).unwrap_or(0.0);
-    
+
     HttpResponse::Ok().json(EPSResponse {
         best_fitness: best,
         avg_fitness: stats.avg_fitness,
@@ -805,26 +808,26 @@ async fn eps_evolve(req: web::Json<EPSRequest>) -> HttpResponse {
 async fn quantum_simulate(req: web::Json<QuantumRequest>) -> HttpResponse {
     let start = std::time::Instant::now();
     let req_data = req.into_inner();
-    
+
     let num_qubits = req_data.num_qubits.unwrap_or(4);
-    
+
     let mut sim = QuantumSimulator::new(num_qubits);
-    
+
     if req_data.apply_hadamard.unwrap_or(true) {
         sim.apply_hadamard_all();
     }
-    
+
     if req_data.apply_cnot.unwrap_or(true) {
         sim.apply_cnot_layers();
     }
-    
+
     if req_data.apply_phase.unwrap_or(true) {
         sim.apply_phase_gates();
     }
-    
+
     let measured = sim.measure();
     let params = sim.state.measure_to_params(num_qubits);
-    
+
     HttpResponse::Ok().json(QuantumResponse {
         measured_state: measured,
         params,
@@ -843,20 +846,16 @@ async fn cag_generate(req: web::Json<CAGRequest>) -> HttpResponse {
     let mut engine = CAGEngine::new(10, 0.01);
 
     match engine.generate_with_carbon_constraint(&req_data.prompt, max_co2, max_iterations) {
-        Ok((_result, carbon_report)) => {
-            HttpResponse::Ok().json(CAGResponse {
-                co2_grams: carbon_report.co2_grams,
-                iterations: carbon_report.iterations,
-                energy_joules: carbon_report.energy_joules,
-                execution_time_ms: start.elapsed().as_millis() as u64,
-            })
-        }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": "CAG_GENERATION_FAILED",
-                "message": e
-            }))
-        }
+        Ok((_result, carbon_report)) => HttpResponse::Ok().json(CAGResponse {
+            co2_grams: carbon_report.co2_grams,
+            iterations: carbon_report.iterations,
+            energy_joules: carbon_report.energy_joules,
+            execution_time_ms: start.elapsed().as_millis() as u64,
+        }),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "CAG_GENERATION_FAILED",
+            "message": e
+        })),
     }
 }
 
@@ -874,7 +873,10 @@ async fn dpg_bsre_pipeline(req: web::Json<DPGBSRERequest>) -> HttpResponse {
     // Si se proporcionan métricas biológicas, actualizar el pipeline
     if let Some(metrics) = req_data.biological_metrics {
         // En una implementación completa, actualizaríamos el bridge interno
-        tracing::info!("Using custom biological metrics: efficiency={}", metrics.efficiency);
+        tracing::info!(
+            "Using custom biological metrics: efficiency={}",
+            metrics.efficiency
+        );
     }
 
     match pipeline.run_pipeline(target_efficiency, iterations) {
@@ -886,12 +888,24 @@ async fn dpg_bsre_pipeline(req: web::Json<DPGBSRERequest>) -> HttpResponse {
                 let (width, height) = result.heatmap_dimensions;
                 let mut buffer = Vec::new();
                 let img = image::ImageBuffer::<image::Rgb<u8>, Vec<u8>>::from_raw(
-                    width as u32, height as u32, result.heatmap_image
-                ).ok_or_else(|| anyhow::anyhow!("heatmap: invalid raw buffer"));
+                    width as u32,
+                    height as u32,
+                    result.heatmap_image,
+                )
+                .ok_or_else(|| anyhow::anyhow!("heatmap: invalid raw buffer"));
                 match img {
                     Ok(img) => {
-                        if img.write_to(&mut std::io::Cursor::new(&mut buffer), image::ImageFormat::Png).is_ok() {
-                            Some(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(buffer)))
+                        if img
+                            .write_to(
+                                &mut std::io::Cursor::new(&mut buffer),
+                                image::ImageFormat::Png,
+                            )
+                            .is_ok()
+                        {
+                            Some(format!(
+                                "data:image/png;base64,{}",
+                                base64::engine::general_purpose::STANDARD.encode(buffer)
+                            ))
                         } else {
                             None
                         }
@@ -907,12 +921,25 @@ async fn dpg_bsre_pipeline(req: web::Json<DPGBSRERequest>) -> HttpResponse {
 
             let graph_base64 = if !result.graph_image.is_empty() {
                 let mut buffer = Vec::new();
-                let img = image::ImageBuffer::<image::Rgb<u8>, Vec<u8>>::from_raw(800, 400, result.graph_image)
-                    .ok_or_else(|| anyhow::anyhow!("graph: invalid raw buffer"));
+                let img = image::ImageBuffer::<image::Rgb<u8>, Vec<u8>>::from_raw(
+                    800,
+                    400,
+                    result.graph_image,
+                )
+                .ok_or_else(|| anyhow::anyhow!("graph: invalid raw buffer"));
                 match img {
                     Ok(img) => {
-                        if img.write_to(&mut std::io::Cursor::new(&mut buffer), image::ImageFormat::Png).is_ok() {
-                            Some(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(buffer)))
+                        if img
+                            .write_to(
+                                &mut std::io::Cursor::new(&mut buffer),
+                                image::ImageFormat::Png,
+                            )
+                            .is_ok()
+                        {
+                            Some(format!(
+                                "data:image/png;base64,{}",
+                                base64::engine::general_purpose::STANDARD.encode(buffer)
+                            ))
                         } else {
                             None
                         }
@@ -936,12 +963,10 @@ async fn dpg_bsre_pipeline(req: web::Json<DPGBSRERequest>) -> HttpResponse {
                 execution_time_ms: start.elapsed().as_millis() as u64,
             })
         }
-        Err(e) => {
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": "DPG_BSRE_PIPELINE_FAILED",
-                "message": e
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "DPG_BSRE_PIPELINE_FAILED",
+            "message": e
+        })),
     }
 }
 
@@ -1020,7 +1045,10 @@ async fn main() -> std::io::Result<()> {
                     .route("/overview", web::get().to(media_overview))
                     .route("/generate-image", web::post().to(generate_image))
                     .route("/generate-video", web::post().to(generate_video))
-                    .route("/postprocess", web::post().to(modules::asset_postprocess::postprocess))
+                    .route(
+                        "/postprocess",
+                        web::post().to(modules::asset_postprocess::postprocess),
+                    )
                     .route(
                         "/adaptive/generate",
                         web::post().to(generate_adaptive_video),

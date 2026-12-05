@@ -83,11 +83,15 @@ impl FlakyDetector {
         let flip_rate = flips as f64 / (total_runs - 1) as f64;
 
         // Calculate duration variance
-        let avg_dur: f64 = runs.iter().map(|r| r.duration_ms as f64).sum::<f64>() / total_runs as f64;
-        let var_sum: f64 = runs.iter().map(|r| {
-            let diff = r.duration_ms as f64 - avg_dur;
-            diff * diff
-        }).sum();
+        let avg_dur: f64 =
+            runs.iter().map(|r| r.duration_ms as f64).sum::<f64>() / total_runs as f64;
+        let var_sum: f64 = runs
+            .iter()
+            .map(|r| {
+                let diff = r.duration_ms as f64 - avg_dur;
+                diff * diff
+            })
+            .sum();
         let duration_variance = var_sum / total_runs as f64;
 
         // Composite flakiness score: 70% state flips + 30% failure rate when not 100% failure
@@ -134,7 +138,11 @@ impl FlakyDetector {
                 results.push(analysis);
             }
         }
-        results.sort_by(|a, b| b.flakiness_score.partial_cmp(&a.flakiness_score).unwrap_or(std::cmp::Ordering::Equal));
+        results.sort_by(|a, b| {
+            b.flakiness_score
+                .partial_cmp(&a.flakiness_score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         results
     }
 }

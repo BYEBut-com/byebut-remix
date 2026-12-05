@@ -286,7 +286,10 @@ mod tests {
         let mut rng3 = 7u64;
         for _ in 0..200 {
             let d = next_delay(period, jitter, &mut rng3);
-            assert!(d >= period - jitter && d <= period + jitter, "delay {d:?} fuera de bounds");
+            assert!(
+                d >= period - jitter && d <= period + jitter,
+                "delay {d:?} fuera de bounds"
+            );
         }
         // jitter zero → período exacto
         let mut rng4 = 1u64;
@@ -296,13 +299,15 @@ mod tests {
     #[tokio::test]
     async fn renews_while_alive_and_releases_on_drop() {
         let manager = LeaseManager::<&'static str>::new();
-        let lease = manager.acquire("task-1", Duration::from_millis(300)).unwrap();
+        let lease = manager
+            .acquire("task-1", Duration::from_millis(300))
+            .unwrap();
         let lock = AutoRenewLock::spawn_with(
             lease,
             manager.clone(),
             Duration::from_millis(300), // ttl
             Duration::from_millis(30),  // renew_interval
-            Duration::ZERO,            // sin jitter: determinista
+            Duration::ZERO,             // sin jitter: determinista
             None,
         );
 
@@ -323,7 +328,9 @@ mod tests {
     #[tokio::test]
     async fn lost_when_lease_released_externally() {
         let manager = LeaseManager::<&'static str>::new();
-        let lease = manager.acquire("task-2", Duration::from_millis(500)).unwrap();
+        let lease = manager
+            .acquire("task-2", Duration::from_millis(500))
+            .unwrap();
         let lock = AutoRenewLock::spawn_with(
             lease,
             manager.clone(),
@@ -350,7 +357,9 @@ mod tests {
     #[tokio::test]
     async fn lost_when_lease_stolen_by_other_holder() {
         let manager = LeaseManager::<&'static str>::new();
-        let lease = manager.acquire("task-3", Duration::from_millis(120)).unwrap();
+        let lease = manager
+            .acquire("task-3", Duration::from_millis(120))
+            .unwrap();
         let lock = AutoRenewLock::spawn_with(
             lease,
             manager.clone(),
@@ -375,7 +384,9 @@ mod tests {
         let manager = LeaseManager::<&'static str>::new();
         // Lease original corto (60ms) pero renew programado tarde (200ms)
         // con ttl de renew largo (250ms > interval).
-        let lease = manager.acquire("task-4", Duration::from_millis(60)).unwrap();
+        let lease = manager
+            .acquire("task-4", Duration::from_millis(60))
+            .unwrap();
         let lock = AutoRenewLock::spawn_with(
             lease,
             manager.clone(),
@@ -390,7 +401,9 @@ mod tests {
         let thief_manager = manager.clone();
         let thief = tokio::spawn(async move {
             tokio::time::sleep(Duration::from_millis(120)).await;
-            thief_manager.acquire("task-4", Duration::from_millis(500)).unwrap()
+            thief_manager
+                .acquire("task-4", Duration::from_millis(500))
+                .unwrap()
         });
         let thief_lease = thief.await.unwrap();
         assert!(thief_lease.epoch() > lock.epoch());
@@ -409,7 +422,9 @@ mod tests {
     #[tokio::test]
     async fn on_lost_callback_fires_once() {
         let manager = LeaseManager::<&'static str>::new();
-        let lease = manager.acquire("task-5", Duration::from_millis(300)).unwrap();
+        let lease = manager
+            .acquire("task-5", Duration::from_millis(300))
+            .unwrap();
         let calls = Arc::new(Mutex::new(Vec::new()));
         let calls_cb = Arc::clone(&calls);
         let lock = AutoRenewLock::spawn_with(
@@ -436,7 +451,9 @@ mod tests {
     #[tokio::test]
     async fn drop_cancels_renew_task() {
         let manager = LeaseManager::<&'static str>::new();
-        let lease = manager.acquire("task-6", Duration::from_millis(500)).unwrap();
+        let lease = manager
+            .acquire("task-6", Duration::from_millis(500))
+            .unwrap();
         let lock = AutoRenewLock::spawn_with(
             lease,
             manager.clone(),
@@ -450,7 +467,9 @@ mod tests {
         // Lease liberado y la task abortada: nadie renueva ni libera de nuevo.
         assert!(!manager.is_held(&"task-6"));
         // Re-adquisición inmediata funciona (epoch nuevo).
-        let lease2 = manager.acquire("task-6", Duration::from_millis(100)).unwrap();
+        let lease2 = manager
+            .acquire("task-6", Duration::from_millis(100))
+            .unwrap();
         assert!(lease2.epoch() > 0);
         drop(lease2);
         assert!(!manager.is_held(&"task-6"));
@@ -459,7 +478,9 @@ mod tests {
     #[tokio::test]
     async fn default_spawn_applies_jitter_and_stays_valid() {
         let manager = LeaseManager::<&'static str>::new();
-        let lease = manager.acquire("task-7", Duration::from_millis(400)).unwrap();
+        let lease = manager
+            .acquire("task-7", Duration::from_millis(400))
+            .unwrap();
         let lock = AutoRenewLock::spawn(
             lease,
             manager.clone(),

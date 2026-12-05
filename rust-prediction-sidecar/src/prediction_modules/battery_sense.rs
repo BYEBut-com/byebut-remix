@@ -45,8 +45,7 @@ fn llm_db_path() -> Option<PathBuf> {
             .join("..")
             .join("llm_sidecar.db"),
         PathBuf::from("llm_sidecar.db"),
-        PathBuf::from("..")
-            .join("llm_sidecar.db"),
+        PathBuf::from("..").join("llm_sidecar.db"),
     ];
     candidates.into_iter().find(|p| p.is_file())
 }
@@ -232,9 +231,7 @@ pub fn sense_once_cached(window_hours: u64, force_fresh: bool) -> SenseReport {
     > = std::sync::OnceLock::new();
     const TTL_SECS: u64 = 60;
 
-    let cache = SENSE_CACHE.get_or_init(|| {
-        std::sync::Mutex::new(std::collections::HashMap::new())
-    });
+    let cache = SENSE_CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
     if !force_fresh {
         if let Ok(guard) = cache.lock() {
             if let Some((at, rep)) = guard.get(&window_hours) {
@@ -255,7 +252,11 @@ pub fn sense_once_cached(window_hours: u64, force_fresh: bool) -> SenseReport {
 /// y el loop; no hace I/O de red.
 pub fn sense_once(window_hours: u64) -> SenseReport {
     let cutoff = rfc3339_cutoff(window_hours);
-    let cutoff_today = rfc3339_cutoff(0).split('T').next().unwrap_or("").to_string();
+    let cutoff_today = rfc3339_cutoff(0)
+        .split('T')
+        .next()
+        .unwrap_or("")
+        .to_string();
 
     let mut report = SenseReport {
         generated_at: now_rfc3339(),
@@ -390,7 +391,9 @@ pub fn sense_once(window_hours: u64) -> SenseReport {
         let is_err = matches!(status.as_str(), "remote_error" | "runner_error" | "error");
         let provider = provider_of_model(&model).to_string();
 
-        let m = model_map.entry((model.clone(), status.clone())).or_default();
+        let m = model_map
+            .entry((model.clone(), status.clone()))
+            .or_default();
         m.requests += n;
         m.errors += if is_err { n } else { 0 };
         m.cache_hits += if is_hit { n } else { 0 };
@@ -470,7 +473,11 @@ pub fn sense_once(window_hours: u64) -> SenseReport {
                 errors: a.errors,
                 prompt_tokens: a.prompt_tokens,
                 completion_tokens: a.completion_tokens,
-                avg_latency_ms: if a.lat_n > 0 { a.lat_sum / a.lat_n as f64 } else { 0.0 },
+                avg_latency_ms: if a.lat_n > 0 {
+                    a.lat_sum / a.lat_n as f64
+                } else {
+                    0.0
+                },
                 quota_rpd_est: quota,
             }
         })
@@ -493,7 +500,11 @@ pub fn sense_once(window_hours: u64) -> SenseReport {
             completion_tokens: 0,
             avg_latency_ms: 0.0,
         });
-        let lat = if a.lat_n > 0 { a.lat_sum / a.lat_n as f64 } else { 0.0 };
+        let lat = if a.lat_n > 0 {
+            a.lat_sum / a.lat_n as f64
+        } else {
+            0.0
+        };
         let prev_n = e.requests;
         let new_n = e.requests + a.requests;
         e.avg_latency_ms = if new_n > 0 {
@@ -634,12 +645,18 @@ fn generate_findings(report: &mut SenseReport) {
         }
     }
     // Tráfico LLM nulo = sensores ciegos.
-    let total_requests: u64 = report.providers.iter().map(|p| p.requests + p.cache_hits + p.errors).sum();
+    let total_requests: u64 = report
+        .providers
+        .iter()
+        .map(|p| p.requests + p.cache_hits + p.errors)
+        .sum();
     if total_requests == 0 && !report.db_missing {
         report.findings.push(Finding {
             severity: "info".into(),
             code: "no_llm_traffic".into(),
-            message: "sin requests LLM en la ventana — los agentes no están consumiendo modelos remotos".into(),
+            message:
+                "sin requests LLM en la ventana — los agentes no están consumiendo modelos remotos"
+                    .into(),
         });
     }
 }
@@ -683,7 +700,10 @@ impl OutcomeBucket {
 }
 
 fn rag_impact_once() -> Option<RagImpact> {
-    let usage_path = repo_root().join(".agents").join("training").join("rag_usage.jsonl");
+    let usage_path = repo_root()
+        .join(".agents")
+        .join("training")
+        .join("rag_usage.jsonl");
     let perf_path = std::env::var("BYEBUT_AGENT_PERF_PATH")
         .map(PathBuf::from)
         .unwrap_or_else(|_| PathBuf::from("./data/agent_perf.jsonl"));
@@ -722,7 +742,10 @@ fn rag_impact_once() -> Option<RagImpact> {
             .unwrap_or("?")
             .to_string();
         let success = p.get("success").and_then(|v| v.as_bool()).unwrap_or(false);
-        let ms = p.get("execution_time_ms").and_then(|v| v.as_u64()).unwrap_or(0);
+        let ms = p
+            .get("execution_time_ms")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0);
         let agent_key = injected.get(tid);
 
         let bump = |b: &mut OutcomeBucket| {
@@ -918,7 +941,12 @@ pub async fn run_loop(interval_secs: u64) {
     // Fase B — acción sobre findings, con su propio intervalo (default 6h,
     // alineado al regulator). BYEBUT_BATTERY_ACT=off la desactiva.
     let act_enabled = std::env::var("BYEBUT_BATTERY_ACT")
-        .map(|v| !matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+        .map(|v| {
+            !matches!(
+                v.trim().to_lowercase().as_str(),
+                "off" | "0" | "false" | "no"
+            )
+        })
         .unwrap_or(true);
     let act_interval = std::env::var("BYEBUT_BATTERY_ACT_SECS")
         .ok()

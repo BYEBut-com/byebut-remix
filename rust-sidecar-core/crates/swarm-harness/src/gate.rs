@@ -3,7 +3,6 @@
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-
 use crate::adapters::{AutonomyLevel, SwarmAgent};
 use crate::contract::PolicyEnvelope;
 use crate::deviation::{Correction, Deviation};
@@ -97,9 +96,7 @@ impl SwarmHarness {
         input: DispatchInput,
         sink: &mut impl TraceSink,
     ) -> GateDecision {
-        let agent = input
-            .agent
-            .unwrap_or(SwarmAgent::Curfew);
+        let agent = input.agent.unwrap_or(SwarmAgent::Curfew);
         let tenant = if input.tenant_id.is_empty() {
             "default"
         } else {
@@ -139,8 +136,7 @@ impl SwarmHarness {
 
         if blocking(&hits) {
             let next_loop = loop_n.saturating_add(1);
-            self.loops
-                .insert(input.correlation_id.clone(), next_loop);
+            self.loops.insert(input.correlation_id.clone(), next_loop);
             let dev = Deviation::from_hits(
                 tenant,
                 &input.correlation_id,

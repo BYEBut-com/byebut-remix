@@ -1,14 +1,14 @@
 //! API module - HTTP endpoints for Game Dev SDK
 
-pub mod unity;
-pub mod unreal;
-pub mod godot;
 pub mod assets;
 pub mod casino;
 pub mod casino_store;
-pub mod intelligence;
+pub mod godot;
 pub mod history;
+pub mod intelligence;
 pub mod referrals;
+pub mod unity;
+pub mod unreal;
 
 use actix_web::web;
 
@@ -30,35 +30,20 @@ pub fn configure_routes(cfg: &mut web::ServiceConfig) {
                 .route("/self-play/policy", web::get().to(casino::self_play_policy))
                 // Export B2B: paquete descargable del juego (mismo set de
                 // archivos que scripts/export_casino_package.mjs, inline).
-                .route("/export/{game}", web::get().to(casino::export_game))
+                .route("/export/{game}", web::get().to(casino::export_game)),
         )
         // Kinship — red de referidos multi-marca (links cruzados entre
         // identidades ByeBut). `/r/{code}` es redirect público (exento
         // del guard en main.rs); el resto requiere x-sidecar-key.
-        .service(
-            web::scope("/api/v1/referrals")
-                .configure(referrals::configure_referral_routes)
-        )
+        .service(web::scope("/api/v1/referrals").configure(referrals::configure_referral_routes))
         // Unity-specific endpoints
-        .service(
-            web::scope("/api/v1/unity")
-                .configure(unity::configure_unity_routes)
-        )
+        .service(web::scope("/api/v1/unity").configure(unity::configure_unity_routes))
         // Unreal-specific endpoints
-        .service(
-            web::scope("/api/v1/unreal")
-                .configure(unreal::configure_unreal_routes)
-        )
+        .service(web::scope("/api/v1/unreal").configure(unreal::configure_unreal_routes))
         // Godot-specific endpoints
-        .service(
-            web::scope("/api/v1/godot")
-                .configure(godot::configure_godot_routes)
-        )
+        .service(web::scope("/api/v1/godot").configure(godot::configure_godot_routes))
         // General asset endpoints
-        .service(
-            web::scope("/api/v1/assets")
-                .configure(assets::configure_assets_routes)
-        )
+        .service(web::scope("/api/v1/assets").configure(assets::configure_assets_routes))
         // Game-dev history + palette consistency
         // (design/translate/consistency base siguen en main.rs)
         .service(
@@ -67,6 +52,6 @@ pub fn configure_routes(cfg: &mut web::ServiceConfig) {
                 .route(
                     "/consistency/palette",
                     web::post().to(intelligence::check_palette_consistency),
-                )
+                ),
         );
 }

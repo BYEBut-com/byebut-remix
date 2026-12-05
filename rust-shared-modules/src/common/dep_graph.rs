@@ -131,11 +131,7 @@ impl<N: Eq + Hash + Clone> DependencyGraph<N> {
     /// Devuelve `false` si `node` no existe — hay que `add_node` primero.
     /// Los `dep` pueden no existir todavía: se resuelven en `topo_order()`,
     /// que reporta los faltantes. Auto-agregar deps acá escondería typos.
-    pub fn depends_on(
-        &mut self,
-        node: &N,
-        deps: impl IntoIterator<Item = N>,
-    ) -> bool {
+    pub fn depends_on(&mut self, node: &N, deps: impl IntoIterator<Item = N>) -> bool {
         let Some(&ni) = self.index.get(node) else {
             return false;
         };
@@ -159,11 +155,7 @@ impl<N: Eq + Hash + Clone> DependencyGraph<N> {
 
     /// Variante que acepta `&N` en deps para callers que no clonan.
     /// Requiere `N: Clone` (ya bound). Atajo sobre `depends_on` con clones.
-    pub fn depends_on_refs<'a>(
-        &mut self,
-        node: &N,
-        deps: impl IntoIterator<Item = &'a N>,
-    ) -> bool
+    pub fn depends_on_refs<'a>(&mut self, node: &N, deps: impl IntoIterator<Item = &'a N>) -> bool
     where
         N: 'a,
     {
@@ -226,9 +218,7 @@ impl<N: Eq + Hash + Clone> DependencyGraph<N> {
         // Ready en orden de inserción: Vec ordenado, siempre tomamos el
         // índice de inserción más bajo (barato para grafos de decenas de
         // nodos; si crece, un BinaryHeap<Reverse<usize>> alcanza).
-        let mut ready: Vec<usize> = (0..self.nodes.len())
-            .filter(|&i| unmet[i] == 0)
-            .collect();
+        let mut ready: Vec<usize> = (0..self.nodes.len()).filter(|&i| unmet[i] == 0).collect();
         let mut order = Vec::with_capacity(self.nodes.len());
         let mut emitted = vec![false; self.nodes.len()];
 
@@ -243,10 +233,7 @@ impl<N: Eq + Hash + Clone> DependencyGraph<N> {
                 unmet[di] = unmet[di].saturating_sub(1);
                 if unmet[di] == 0 && !emitted[di] {
                     // Insertar manteniendo orden de inserción.
-                    let pos = ready
-                        .iter()
-                        .position(|&r| r > di)
-                        .unwrap_or(ready.len());
+                    let pos = ready.iter().position(|&r| r > di).unwrap_or(ready.len());
                     ready.insert(pos, di);
                 }
             }
@@ -339,7 +326,10 @@ mod tests {
 
     #[test]
     fn cycle_is_typed_error() {
-        let g = graph(&["a", "b", "c"], &[("a", &["b"]), ("b", &["a"]), ("c", &["a"])]);
+        let g = graph(
+            &["a", "b", "c"],
+            &[("a", &["b"]), ("b", &["a"]), ("c", &["a"])],
+        );
         let err = g.topo_order().unwrap_err();
         match err {
             TopoError::Cycle(nodes) => {

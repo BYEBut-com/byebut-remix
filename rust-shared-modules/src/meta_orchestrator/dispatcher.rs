@@ -1,5 +1,5 @@
 //! Meta-Orchestrator Dispatcher — Gestor Central (Task 5.6)
-//! 
+//!
 //! Orquestador central que gestiona los 5 plugins y distribuye solicitudes.
 
 use super::core::{
@@ -7,7 +7,7 @@ use super::core::{
     MetaOrchestratorResult, OrchestratorPlugin, OrchestratorPluginType, PluginInfo,
 };
 use super::plugins::{
-    UserFlowPlugin, AiPlugin, BiologicalRecoveryPlugin, BlockchainPlugin, DRPPlugin,
+    AiPlugin, BiologicalRecoveryPlugin, BlockchainPlugin, DRPPlugin, UserFlowPlugin,
 };
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
@@ -21,7 +21,7 @@ use tokio::sync::RwLock;
 // ────────────────────────────────────────────────────────────────────────────────
 
 /// Meta-Orchestrator — Gestor central de 5 plugins
-/// 
+///
 /// Responsabilidades:
 /// 1. Registrar y gestionar plugins
 /// 2. Enrutar solicitudes al plugin correcto
@@ -68,7 +68,7 @@ impl MetaOrchestrator {
     /// Crear Meta-Orchestrator preconfigurado con los 5 plugins
     pub async fn with_all_plugins() -> MetaOrchestratorResult<Self> {
         let orchestrator = Self::new();
-        
+
         // Registrar los 5 plugins
         orchestrator.register_user_flow_plugin().await?;
         orchestrator.register_ai_plugin().await?;
@@ -209,7 +209,7 @@ impl MetaOrchestrator {
 
         for (plugin_type, plugin) in plugins.iter_mut() {
             plugin.initialize().await?;
-            
+
             if let Some(plugin_info) = info.get_mut(plugin_type) {
                 plugin_info.initialized = true;
                 plugin_info.health_status = plugin.health_check().await.unwrap_or(false);
@@ -220,10 +220,7 @@ impl MetaOrchestrator {
     }
 
     /// Ejecutar solicitud en el plugin apropiado
-    pub async fn execute(
-        &self,
-        request: MetaOrchestratorRequest,
-    ) -> MetaOrchestratorResponse {
+    pub async fn execute(&self, request: MetaOrchestratorRequest) -> MetaOrchestratorResponse {
         let start = Instant::now();
 
         // Obtener plugin
@@ -247,7 +244,9 @@ impl MetaOrchestrator {
         };
 
         // Ejecutar acción
-        let result = plugin.execute(&request.action, request.payload.clone()).await;
+        let result = plugin
+            .execute(&request.action, request.payload.clone())
+            .await;
 
         let duration_ms = start.elapsed().as_secs_f64() * 1000.0;
 
@@ -263,7 +262,9 @@ impl MetaOrchestrator {
 
         match result {
             Ok(data) => MetaOrchestratorResponse::success(request.plugin_type, data, duration_ms),
-            Err(e) => MetaOrchestratorResponse::failure(request.plugin_type, e.to_string(), duration_ms),
+            Err(e) => {
+                MetaOrchestratorResponse::failure(request.plugin_type, e.to_string(), duration_ms)
+            }
         }
     }
 
@@ -275,15 +276,15 @@ impl MetaOrchestrator {
         let plugins = self.plugins.read().await;
         let plugin = plugins
             .get(&plugin_type)
-            .ok_or_else(|| MetaOrchestratorError::PluginNotFound(
-                format!("{:?}", plugin_type)
-            ))?;
+            .ok_or_else(|| MetaOrchestratorError::PluginNotFound(format!("{:?}", plugin_type)))?;
 
         plugin.get_state().await
     }
 
     /// Verificar salud de todos los plugins
-    pub async fn health_check_all(&self) -> MetaOrchestratorResult<HashMap<OrchestratorPluginType, bool>> {
+    pub async fn health_check_all(
+        &self,
+    ) -> MetaOrchestratorResult<HashMap<OrchestratorPluginType, bool>> {
         let plugins = self.plugins.read().await;
         let mut health_status = HashMap::new();
 
@@ -347,7 +348,7 @@ mod tests {
         let orchestrator = MetaOrchestrator::new();
         orchestrator.register_user_flow_plugin().await.unwrap();
         orchestrator.register_ai_plugin().await.unwrap();
-        
+
         let plugins = orchestrator.plugins.read().await;
         assert_eq!(plugins.len(), 2);
     }
@@ -362,7 +363,7 @@ mod tests {
     #[tokio::test]
     async fn test_execute_user_flow_action() {
         let orchestrator = MetaOrchestrator::with_all_plugins().await.unwrap();
-        
+
         let request = MetaOrchestratorRequest::new(
             OrchestratorPluginType::UserFlow,
             "transition_state",
@@ -382,7 +383,7 @@ mod tests {
     async fn test_health_check() {
         let orchestrator = MetaOrchestrator::with_all_plugins().await.unwrap();
         let health = orchestrator.health_check_all().await.unwrap();
-        
+
         assert_eq!(health.len(), 5);
         for status in health.values() {
             assert!(*status); // All should be healthy
@@ -393,10 +394,10 @@ mod tests {
     async fn test_list_plugins() {
         let orchestrator = MetaOrchestrator::with_all_plugins().await.unwrap();
         let plugins_list = orchestrator.list_plugins().await.unwrap();
-        
+
         assert_eq!(plugins_list.len(), 5);
         let plugin_types: Vec<_> = plugins_list.iter().map(|p| p.plugin_type).collect();
-        
+
         assert!(plugin_types.contains(&OrchestratorPluginType::UserFlow));
         assert!(plugin_types.contains(&OrchestratorPluginType::Ai));
         assert!(plugin_types.contains(&OrchestratorPluginType::BiologicalRecovery));
@@ -407,7 +408,7 @@ mod tests {
     #[tokio::test]
     async fn test_get_stats() {
         let orchestrator = MetaOrchestrator::with_all_plugins().await.unwrap();
-        
+
         let stats = orchestrator.get_stats().await;
         assert_eq!(stats.plugins_total, 5);
         assert_eq!(stats.plugins_initialized, 5);

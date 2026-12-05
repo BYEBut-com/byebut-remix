@@ -269,9 +269,9 @@ mod tests {
             "rust-prediction-sidecar",
             "rust-game-dev-sidecar",
         ] {
-            let svc = registry
-                .get_service(name)
-                .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+            let svc = registry.get_service(name).expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            );
             assert!(svc.enabled, "{} should be enabled", name);
             assert!(registry.get_service_url(name).is_some());
         }

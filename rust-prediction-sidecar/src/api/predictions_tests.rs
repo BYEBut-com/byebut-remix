@@ -288,10 +288,7 @@ mod tests {
             ..Default::default()
         };
         let acc = compute_accuracy(&record).expect("Should return Some");
-        assert!(
-            (acc - 0.675).abs() < 1e-9,
-            "Expected 0.675, got {acc}"
-        );
+        assert!((acc - 0.675).abs() < 1e-9, "Expected 0.675, got {acc}");
     }
 
     #[test]

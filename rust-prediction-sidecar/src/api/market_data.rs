@@ -262,8 +262,12 @@ fn unit_for(endpoint: &str) -> Option<&'static str> {
         "toll-prices" => "UYU",
         "electricity-tariffs" => "UYU/kWh",
         "health-insurance-prices" => "UYU",
-        "inflation" | "gdp" | "wage-index" | "construction-cost-index"
-        | "monetary-policy-rate" | "rental-adjustment" => "%",
+        "inflation"
+        | "gdp"
+        | "wage-index"
+        | "construction-cost-index"
+        | "monetary-policy-rate"
+        | "rental-adjustment" => "%",
         "minimum-wage" | "domestic-worker-wages" => "UYU",
         _ => return None,
     })
@@ -336,7 +340,11 @@ fn ml_token() -> Option<String> {
 }
 
 fn normalize_query(q: &str) -> String {
-    q.trim().to_lowercase().split_whitespace().collect::<Vec<_>>().join(" ")
+    q.trim()
+        .to_lowercase()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// Search ML UY → observaciones de listings (una por resultado).
@@ -511,7 +519,10 @@ pub async fn refresh_all(state: &MarketDataState) -> HashMap<String, Result<u32,
         }
     }
 
-    info!("[MarketData] refresh done: {:?}", results.keys().collect::<Vec<_>>());
+    info!(
+        "[MarketData] refresh done: {:?}",
+        results.keys().collect::<Vec<_>>()
+    );
     results
 }
 
@@ -944,18 +955,17 @@ pub async fn refresh(state: web::Data<MarketDataState>) -> impl Responder {
 // ============================================================================
 
 pub fn configure(cfg: &mut web::ServiceConfig, state: MarketDataState) {
-    cfg.app_data(web::Data::new(state))
-        .service(
-            web::scope("/api/v1/market-data")
-                .route("/health", web::get().to(health))
-                .route("/sources", web::get().to(sources))
-                .route("/series", web::get().to(series))
-                .route("/series/history", web::get().to(series_history))
-                .route("/observe", web::post().to(observe))
-                .route("/tasacion", web::post().to(tasacion))
-                .route("/tasaciones/{id}", web::get().to(tasacion_get))
-                .route("/refresh", web::post().to(refresh)),
-        );
+    cfg.app_data(web::Data::new(state)).service(
+        web::scope("/api/v1/market-data")
+            .route("/health", web::get().to(health))
+            .route("/sources", web::get().to(sources))
+            .route("/series", web::get().to(series))
+            .route("/series/history", web::get().to(series_history))
+            .route("/observe", web::post().to(observe))
+            .route("/tasacion", web::post().to(tasacion))
+            .route("/tasaciones/{id}", web::get().to(tasacion_get))
+            .route("/refresh", web::post().to(refresh)),
+    );
 }
 
 // ============================================================================

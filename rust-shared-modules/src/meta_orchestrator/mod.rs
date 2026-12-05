@@ -24,25 +24,24 @@
 //! ```
 
 pub mod core;
-pub mod plugins;
 pub mod dispatcher;
+pub mod plugins;
 pub mod recovery;
 
 // Public re-exports
 pub use core::{
-    MetaOrchestratorError, MetaOrchestratorResult, MetaOrchestratorRequest,
-    MetaOrchestratorResponse, OrchestratorPlugin, OrchestratorPluginType,
+    MetaOrchestratorError, MetaOrchestratorRequest, MetaOrchestratorResponse,
+    MetaOrchestratorResult, OrchestratorPlugin, OrchestratorPluginType,
 };
 
 pub use dispatcher::MetaOrchestrator;
 
 pub use plugins::{
-    UserFlowPlugin, AiPlugin, BiologicalRecoveryPlugin, BlockchainPlugin, DRPPlugin,
+    AiPlugin, BiologicalRecoveryPlugin, BlockchainPlugin, DRPPlugin, UserFlowPlugin,
 };
 
 pub use recovery::{
     collect_system_metrics, default_recovery_policy, metrics_from_payload, ActionResult,
     ConditionRule, ExecutionResult, PolicyEvaluator, PolicySimulation, RecoveryAction,
-    RecoveryOrchestrator,
-    RecoveryPolicy, SystemMetrics, TriggerCondition,
+    RecoveryOrchestrator, RecoveryPolicy, SystemMetrics, TriggerCondition,
 };

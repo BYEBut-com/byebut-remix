@@ -41,28 +41,60 @@ use std::cmp::Ordering;
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Condition {
     /// Todas las sub-condiciones verdaderas.
-    And { all: Vec<Condition> },
+    And {
+        all: Vec<Condition>,
+    },
     /// Al menos una sub-condición verdadera.
-    Or { any: Vec<Condition> },
+    Or {
+        any: Vec<Condition>,
+    },
     /// Negación.
-    Not { cond: Box<Condition> },
+    Not {
+        cond: Box<Condition>,
+    },
     /// Campo == valor (JSON equality; números comparan como f64).
-    Eq { field: String, value: Value },
+    Eq {
+        field: String,
+        value: Value,
+    },
     /// Campo != valor.
-    Ne { field: String, value: Value },
+    Ne {
+        field: String,
+        value: Value,
+    },
     /// Comparación ordenada: numérica si ambos son número, si no string.
-    Gt { field: String, value: Value },
-    Gte { field: String, value: Value },
-    Lt { field: String, value: Value },
-    Lte { field: String, value: Value },
+    Gt {
+        field: String,
+        value: Value,
+    },
+    Gte {
+        field: String,
+        value: Value,
+    },
+    Lt {
+        field: String,
+        value: Value,
+    },
+    Lte {
+        field: String,
+        value: Value,
+    },
     /// `field` contiene `value`: substring si string, membership si array,
     /// substring del string serializado en otros tipos.
-    Contains { field: String, value: Value },
+    Contains {
+        field: String,
+        value: Value,
+    },
     /// El path existe y no es null.
-    Exists { field: String },
+    Exists {
+        field: String,
+    },
     /// Glob simple sobre string del campo: `*` (cualquier seq) y `?`
     /// (un char). Case-sensitive.
-    Matches { field: String, pattern: String },
+    Matches {
+        field: String,
+        pattern: String,
+    },
 }
 
 impl Condition {
@@ -81,7 +113,9 @@ pub enum Policy {
     Allow,
     Deny,
     /// Throttle con hint de espera en segundos (opcional).
-    Throttle { retry_after_secs: Option<u64> },
+    Throttle {
+        retry_after_secs: Option<u64>,
+    },
     /// Permite pero registra (audit).
     Log,
     /// Requiere aprobación humana antes de proceder.
@@ -136,13 +170,10 @@ pub enum CombineMode {
 /// Combina varias `Decision` en una sola.
 pub fn combine(decisions: &[Decision], mode: CombineMode) -> Decision {
     match mode {
-        CombineMode::First => decisions
-            .first()
-            .cloned()
-            .unwrap_or(Decision {
-                policy: Policy::Allow,
-                matched_rule: None,
-            }),
+        CombineMode::First => decisions.first().cloned().unwrap_or(Decision {
+            policy: Policy::Allow,
+            matched_rule: None,
+        }),
         CombineMode::DenyOverrides | CombineMode::AllowOverrides => {
             let want_max = mode == CombineMode::DenyOverrides;
             decisions
@@ -244,31 +275,23 @@ fn eval_condition(cond: &Condition, ctx: &Value) -> bool {
         Condition::Or { any } => any.iter().any(|c| eval_condition(c, ctx)),
         Condition::Not { cond } => !eval_condition(cond, ctx),
         Condition::Exists { field } => get_field(ctx, field).is_some_and(|v| !v.is_null()),
-        Condition::Eq { field, value } => {
-            get_field(ctx, field).is_some_and(|v| json_eq(v, value))
-        }
-        Condition::Ne { field, value } => {
-            get_field(ctx, field).is_some_and(|v| !json_eq(v, value))
-        }
+        Condition::Eq { field, value } => get_field(ctx, field).is_some_and(|v| json_eq(v, value)),
+        Condition::Ne { field, value } => get_field(ctx, field).is_some_and(|v| !json_eq(v, value)),
         Condition::Gt { field, value } => cmp_field(ctx, field, value, |o| o == Ordering::Greater),
         Condition::Gte { field, value } => cmp_field(ctx, field, value, |o| o != Ordering::Less),
         Condition::Lt { field, value } => cmp_field(ctx, field, value, |o| o == Ordering::Less),
         Condition::Lte { field, value } => cmp_field(ctx, field, value, |o| o != Ordering::Greater),
         Condition::Contains { field, value } => contains_field(ctx, field, value),
-        Condition::Matches { field, pattern } => {
-            get_field(ctx, field)
-                .and_then(|v| v.as_str())
-                .is_some_and(|s| glob_match(pattern, s))
-        }
+        Condition::Matches { field, pattern } => get_field(ctx, field)
+            .and_then(|v| v.as_str())
+            .is_some_and(|s| glob_match(pattern, s)),
     }
 }
 
 /// JSON equality: números comparan como f64 (1 == 1.0), el resto estricto.
 fn json_eq(a: &Value, b: &Value) -> bool {
     match (a, b) {
-        (Value::Number(x), Value::Number(y)) => {
-            x.as_f64() == y.as_f64()
-        }
+        (Value::Number(x), Value::Number(y)) => x.as_f64() == y.as_f64(),
         _ => a == b,
     }
 }
@@ -284,12 +307,7 @@ fn field_as_ordered(v: &Value) -> Option<std::borrow::Cow<'_, str>> {
     }
 }
 
-fn cmp_field(
-    ctx: &Value,
-    field: &str,
-    expected: &Value,
-    pred: impl Fn(Ordering) -> bool,
-) -> bool {
+fn cmp_field(ctx: &Value, field: &str, expected: &Value, pred: impl Fn(Ordering) -> bool) -> bool {
     let (Some(fv), Some(ev)) = (get_field(ctx, field), field_as_ordered(expected)) else {
         return false;
     };
@@ -450,24 +468,23 @@ mod tests {
 
     #[test]
     fn contains_string_array_and_glob() {
-        let engine = RuleEngine::new()
-            .with_rule(rule(
-                "vip-glob",
-                1,
-                Condition::And {
-                    all: vec![
-                        Condition::Contains {
-                            field: "user.tags".into(),
-                            value: json!("vip"),
-                        },
-                        Condition::Matches {
-                            field: "request.path".into(),
-                            pattern: "/api/v1/billing/*".into(),
-                        },
-                    ],
-                },
-                Policy::Ask,
-            ));
+        let engine = RuleEngine::new().with_rule(rule(
+            "vip-glob",
+            1,
+            Condition::And {
+                all: vec![
+                    Condition::Contains {
+                        field: "user.tags".into(),
+                        value: json!("vip"),
+                    },
+                    Condition::Matches {
+                        field: "request.path".into(),
+                        pattern: "/api/v1/billing/*".into(),
+                    },
+                ],
+            },
+            Policy::Ask,
+        ));
         assert_eq!(engine.evaluate(&ctx()).policy, Policy::Ask);
     }
 
@@ -508,10 +525,16 @@ mod tests {
         assert_eq!(d.policy, Policy::Deny);
         let d = combine(&[allow.clone(), deny], CombineMode::AllowOverrides);
         assert_eq!(d.policy, Policy::Allow);
-        let d = combine(&[allow, Decision {
-            policy: Policy::Ask,
-            matched_rule: None,
-        }], CombineMode::First);
+        let d = combine(
+            &[
+                allow,
+                Decision {
+                    policy: Policy::Ask,
+                    matched_rule: None,
+                },
+            ],
+            CombineMode::First,
+        );
         assert_eq!(d.policy, Policy::Allow); // first gana
     }
 
@@ -527,9 +550,7 @@ mod tests {
                         field: "a.b".into(),
                         value: json!(1),
                     },
-                    Condition::Exists {
-                        field: "c".into(),
-                    },
+                    Condition::Exists { field: "c".into() },
                 ],
             },
             Policy::Deny,

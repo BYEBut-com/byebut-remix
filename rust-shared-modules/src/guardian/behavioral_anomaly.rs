@@ -60,7 +60,8 @@ impl BehavioralAnomalyDetector {
                 observed_value: 1.0,
                 baseline_threshold: 0.0,
                 severity: AnomalySeverity::CriticalBreach,
-                recommended_action: "Trigger immediate Security Sentry KillSwitch and revoke auth token.".into(),
+                recommended_action:
+                    "Trigger immediate Security Sentry KillSwitch and revoke auth token.".into(),
             });
         }
 
@@ -72,7 +73,8 @@ impl BehavioralAnomalyDetector {
                 observed_value: tokens_consumed_last_min,
                 baseline_threshold: self.token_velocity_limit_per_min,
                 severity: AnomalySeverity::Warning,
-                recommended_action: "Throttle LLM generation quota and alert workspace admin.".into(),
+                recommended_action: "Throttle LLM generation quota and alert workspace admin."
+                    .into(),
             });
         }
 
@@ -84,7 +86,8 @@ impl BehavioralAnomalyDetector {
                 observed_value: failed_auth_attempts as f64,
                 baseline_threshold: self.failed_auth_limit_per_min as f64,
                 severity: AnomalySeverity::CriticalBreach,
-                recommended_action: "Block IP origin and challenge session with multi-factor proof.".into(),
+                recommended_action:
+                    "Block IP origin and challenge session with multi-factor proof.".into(),
             });
         }
 

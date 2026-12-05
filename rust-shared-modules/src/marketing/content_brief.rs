@@ -93,9 +93,9 @@ pub enum Segment {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VisualRequirements {
-    pub style: String,           // 'cinematic' | 'minimalist' | 'vibrant' | 'corporate'
-    pub colors: Vec<String>,     // hex codes
-    pub aspect_ratio: String,    // '16:9' | '9:16' | '1:1' | '4:3'
+    pub style: String,        // 'cinematic' | 'minimalist' | 'vibrant' | 'corporate'
+    pub colors: Vec<String>,  // hex codes
+    pub aspect_ratio: String, // '16:9' | '9:16' | '1:1' | '4:3'
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -165,7 +165,8 @@ impl ContentBrief {
 
     /// Check if a string is a valid hex color code
     fn is_valid_hex_color(color: &str) -> bool {
-        color.starts_with('#') && (color.len() == 7 || color.len() == 9)
+        color.starts_with('#')
+            && (color.len() == 7 || color.len() == 9)
             && color[1..].chars().all(|c| c.is_ascii_hexdigit())
     }
 

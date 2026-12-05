@@ -3,7 +3,6 @@
 
 use std::collections::BTreeSet;
 
-
 use crate::adapters::{AutonomyLevel, SwarmAgent};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -34,35 +33,95 @@ pub struct PolicyEnvelope {
 }
 
 impl PolicyEnvelope {
-    pub fn for_agent(tenant_id: impl Into<String>, agent: SwarmAgent, autonomy: AutonomyLevel) -> Self {
+    pub fn for_agent(
+        tenant_id: impl Into<String>,
+        agent: SwarmAgent,
+        autonomy: AutonomyLevel,
+    ) -> Self {
         let (allowed_actions, allowed_meta, forbidden_meta, max_bytes) = match agent {
             SwarmAgent::Curfew => (
                 btree(["pause", "resume", "set_curfew", "unlock", "clear_all"]),
-                btree(["device_id", "window", "reason_code", "policy_id", "user_id", "timestamp", "requested_action", "org_id", "policy_name", "context", "sender", "task", "file_path", "payload_kind"]),
+                btree([
+                    "device_id",
+                    "window",
+                    "reason_code",
+                    "policy_id",
+                    "user_id",
+                    "timestamp",
+                    "requested_action",
+                    "org_id",
+                    "policy_name",
+                    "context",
+                    "sender",
+                    "task",
+                    "file_path",
+                    "payload_kind",
+                ]),
                 btree(["payload", "ciphertext", "child_name", "raw_screen_time"]),
                 8 * 1024,
             ),
             SwarmAgent::Sentiment => (
                 btree(["flag_mood", "clear_flag"]),
-                btree(["device_id", "score_bucket", "reason_code", "user_id", "burnout_index", "stress_level", "trigger_context", "payload_kind"]),
+                btree([
+                    "device_id",
+                    "score_bucket",
+                    "reason_code",
+                    "user_id",
+                    "burnout_index",
+                    "stress_level",
+                    "trigger_context",
+                    "payload_kind",
+                ]),
                 btree(["payload", "ciphertext", "child_name", "raw_text"]),
                 4 * 1024,
             ),
             SwarmAgent::Co2 => (
                 btree(["record_estimate", "emit_badge"]),
-                btree(["device_id", "grams_bucket", "co2_kg", "recommendation", "decision_context", "payload_kind"]),
+                btree([
+                    "device_id",
+                    "grams_bucket",
+                    "co2_kg",
+                    "recommendation",
+                    "decision_context",
+                    "payload_kind",
+                ]),
                 btree(["payload", "ciphertext", "child_name"]),
                 4 * 1024,
             ),
             SwarmAgent::Security => (
                 btree(["raise_alert", "clear_alert"]),
-                btree(["device_id", "alert_code", "severity", "source_ip", "event_type", "tenant_id", "url", "domain", "category_hint", "timestamp", "payload_kind"]),
+                btree([
+                    "device_id",
+                    "alert_code",
+                    "severity",
+                    "source_ip",
+                    "event_type",
+                    "tenant_id",
+                    "url",
+                    "domain",
+                    "category_hint",
+                    "timestamp",
+                    "payload_kind",
+                ]),
                 btree(["payload", "ciphertext", "child_name", "raw_url"]),
                 8 * 1024,
             ),
             SwarmAgent::Learning => (
                 btree(["adjust_threshold", "revert_threshold", "weekly_summary"]),
-                btree(["metric", "old", "new", "delta", "observations", "user_id", "habit_id", "xp_gained", "agent", "insight_summary", "confidence", "payload_kind"]),
+                btree([
+                    "metric",
+                    "old",
+                    "new",
+                    "delta",
+                    "observations",
+                    "user_id",
+                    "habit_id",
+                    "xp_gained",
+                    "agent",
+                    "insight_summary",
+                    "confidence",
+                    "payload_kind",
+                ]),
                 btree(["payload", "ciphertext", "child_name"]),
                 4 * 1024,
             ),

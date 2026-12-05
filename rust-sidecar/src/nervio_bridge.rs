@@ -10,10 +10,10 @@
 //! como hook de dispositivo/CI (los `hook:*` bypassean ownership en la
 //! médula, ver `medulla::decide_write_intent`).
 
-use nervio::{Event, EventKind, NervioDir, NervioConfig, System};
+use nervio::{Event, EventKind, NervioConfig, NervioDir, System};
 use serde_json::{json, Value};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 /// Errores del bridge (los callers solo loguean/warn — fire-and-forget).
 #[derive(Debug)]
@@ -120,18 +120,14 @@ impl NervioBridge {
     /// Emite un evento de ajuste (executor start/complete, tuning, etc.).
     /// `label` queda en `note` (ej. "executor-start:<id>").
     pub async fn emit_adjust_event(&self, label: String) -> Result<(), NervioBridgeError> {
-        self.emit_event(
-            Event::new(SIDE_CAR_CELL, EventKind::Adjust).with_note(label),
-        )
-        .await
+        self.emit_event(Event::new(SIDE_CAR_CELL, EventKind::Adjust).with_note(label))
+            .await
     }
 
     /// Emite un evento de implementación con la lista de archivos tocados.
     pub async fn emit_implement_event(&self, paths: Vec<String>) -> Result<(), NervioBridgeError> {
-        self.emit_event(
-            Event::new(SIDE_CAR_CELL, EventKind::Implement).with_paths(paths),
-        )
-        .await
+        self.emit_event(Event::new(SIDE_CAR_CELL, EventKind::Implement).with_paths(paths))
+            .await
     }
 
     /// Estado resumido del handoff Nervio-Swarm.
@@ -202,11 +198,7 @@ impl NervioBridge {
         let filtered: Vec<Value> = sys
             .events
             .iter()
-            .filter(|e| {
-                kind_filter
-                    .map(|k| e.kind.as_str() == k)
-                    .unwrap_or(true)
-            })
+            .filter(|e| kind_filter.map(|k| e.kind.as_str() == k).unwrap_or(true))
             .map(event_to_value)
             .collect();
         // Últimos `limit` en orden cronológico (como el stub).

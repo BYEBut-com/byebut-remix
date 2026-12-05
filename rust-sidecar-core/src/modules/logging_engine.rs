@@ -73,7 +73,10 @@ impl LoggingEngine {
         let log_path = Path::new(&self.log_dir);
         if !log_path.exists() {
             if let Err(e) = std::fs::create_dir_all(log_path) {
-                eprintln!("[LoggingEngine] No se pudo crear directorio de logs '{}': {}", self.log_dir, e);
+                eprintln!(
+                    "[LoggingEngine] No se pudo crear directorio de logs '{}': {}",
+                    self.log_dir, e
+                );
             }
         }
 
@@ -94,8 +97,7 @@ impl LoggingEngine {
             .pretty();
 
         // Configurar filtro de entorno (INFO por defecto, DEBUG en desarrollo)
-        let env_filter = EnvFilter::from_default_env()
-            .add_directive(tracing::Level::INFO.into());
+        let env_filter = EnvFilter::from_default_env().add_directive(tracing::Level::INFO.into());
 
         // Inicializar subscriber con ambos layers
         tracing_subscriber::registry()
@@ -104,7 +106,10 @@ impl LoggingEngine {
             .with(stdout_layer)
             .init();
 
-        info!("Sistema de logging inicializado - Directorio: {}", self.log_dir);
+        info!(
+            "Sistema de logging inicializado - Directorio: {}",
+            self.log_dir
+        );
     }
 
     /// Log de transacción
@@ -323,9 +328,18 @@ mod tests {
 
     #[test]
     fn test_logging_engine_creation() {
-        let temp_dir = TempDir::new().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let engine = LoggingEngine::new(temp_dir.path().to_str().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
-        assert_eq!(engine.log_dir, temp_dir.path().to_str().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
+        let temp_dir = TempDir::new()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let engine =
+            LoggingEngine::new(temp_dir.path().to_str().expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+            ));
+        assert_eq!(
+            engine.log_dir,
+            temp_dir.path().to_str().expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+            )
+        );
     }
 
     #[test]

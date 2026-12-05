@@ -1,32 +1,34 @@
 use chrono::{DateTime, Utc};
+use rand::RngCore;
 use serde::{Deserialize, Serialize};
-use sha2::{Sha256, Digest};
+use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::sync::OnceLock;
 use thiserror::Error;
-use rand::RngCore;
 
 /// Errores posibles durante el proceso de recuperación soberana y compartición de secretos.
 #[derive(Error, Debug, PartialEq, Eq)]
 pub enum RecoveryError {
     #[error("El umbral (threshold) debe ser mayor a 0 y menor o igual al total de partes")]
     InvalidThreshold,
-    
+
     #[error("No hay suficientes partes para reconstruir el secreto (requeridas: {required}, provistas: {provided})")]
     NotEnoughShares { required: usize, provided: usize },
-    
+
     #[error("Las partes provistas contienen índices duplicados")]
     DuplicateShareIndex,
-    
+
     #[error("El compromiso criptográfico de la parte no coincide con los datos (índice {0})")]
     ShareMismatch(u8),
-    
+
     #[error("El tiempo de bloqueo (timelock) aún no se ha cumplido")]
     TimelockNotReached,
-    
-    #[error("El secreto reconstruido no coincide con el hash original (corrupción o manipulación)")]
+
+    #[error(
+        "El secreto reconstruido no coincide con el hash original (corrupción o manipulación)"
+    )]
     HashMismatch,
-    
+
     #[error("Error matemático en la aritmética de campos finitos GF(2^8)")]
     FieldError,
 }
@@ -99,7 +101,7 @@ fn get_gf_tables() -> &'static GfTables {
         let mut exp = [0u8; EXP_TABLE_SIZE];
         let mut log = [0u8; LOG_TABLE_SIZE];
         let mut x: u16 = 1;
-        
+
         for i in 0..255 {
             exp[i] = x as u8;
             exp[i + 255] = x as u8;
@@ -191,7 +193,7 @@ pub fn split_secret(
     for i in 1..=total {
         let data = &shares_data[(i - 1) as usize];
         let data_hex = hex_encode(data);
-        
+
         let mut commit_hasher = Sha256::new();
         commit_hasher.update(&[i]);
         commit_hasher.update(data);
@@ -232,7 +234,8 @@ pub fn reconstruct(pkg: &RecoveryPackage, shares: &[Share]) -> Result<Vec<u8>, R
         }
 
         // Verificar compromiso
-        let data_bytes = hex_decode(&share.data_hex).map_err(|_| RecoveryError::ShareMismatch(share.index))?;
+        let data_bytes =
+            hex_decode(&share.data_hex).map_err(|_| RecoveryError::ShareMismatch(share.index))?;
         let mut commit_hasher = Sha256::new();
         commit_hasher.update(&[share.index]);
         commit_hasher.update(&data_bytes);
@@ -243,7 +246,9 @@ pub fn reconstruct(pkg: &RecoveryPackage, shares: &[Share]) -> Result<Vec<u8>, R
         }
     }
 
-    let secret_len = hex_decode(&shares[0].data_hex).map_err(|_| RecoveryError::FieldError)?.len();
+    let secret_len = hex_decode(&shares[0].data_hex)
+        .map_err(|_| RecoveryError::FieldError)?
+        .len();
     let mut secret = vec![0u8; secret_len];
 
     // Reconstrucción byte a byte mediante interpolación de Lagrange en x = 0
@@ -252,7 +257,8 @@ pub fn reconstruct(pkg: &RecoveryPackage, shares: &[Share]) -> Result<Vec<u8>, R
 
         for i in 0..threshold {
             let x_i = shares[i].index;
-            let y_i = hex_decode(&shares[i].data_hex).map_err(|_| RecoveryError::FieldError)?[byte_idx];
+            let y_i =
+                hex_decode(&shares[i].data_hex).map_err(|_| RecoveryError::FieldError)?[byte_idx];
 
             let mut numerator = 1u8;
             let mut denominator = 1u8;
@@ -346,7 +352,8 @@ mod tests {
         assert_eq!(package.threshold, 3);
 
         // Tomar exactamente el umbral de partes (por ejemplo, índices 1, 3 y 5)
-        let selected_shares: Vec<Share> = package.shares
+        let selected_shares: Vec<Share> = package
+            .shares
             .clone()
             .into_iter()
             .filter(|s| s.index == 1 || s.index == 3 || s.index == 5)
@@ -394,7 +401,10 @@ mod tests {
         let res = reconstruct(&package, &selected_shares);
         assert_eq!(
             res,
-            Err(RecoveryError::NotEnoughShares { required: 2, provided: 1 })
+            Err(RecoveryError::NotEnoughShares {
+                required: 2,
+                provided: 1
+            })
         );
     }
 
@@ -404,8 +414,8 @@ mod tests {
         let mut package = split_secret(secret, 2, 3).unwrap();
 
         // Corromper el hash en el paquete
-        package.secret_hash = "0000000000000000000000000000000000000000000000000000000000000000"
-            .to_string();
+        package.secret_hash =
+            "0000000000000000000000000000000000000000000000000000000000000000".to_string();
 
         let selected_shares: Vec<Share> = package.shares[0..2].to_vec();
         let res = reconstruct(&package, &selected_shares);

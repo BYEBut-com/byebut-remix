@@ -43,9 +43,7 @@ fn relay_scope() -> String {
 }
 
 /// POST /api/v1/zkp/relay-auth
-pub async fn authenticate_relay_session(
-    req: web::Json<ZkpRelayAuthRequest>,
-) -> impl Responder {
+pub async fn authenticate_relay_session(req: web::Json<ZkpRelayAuthRequest>) -> impl Responder {
     let is_valid = ZkpGate::verify_proof(&req.proof);
 
     if !is_valid {

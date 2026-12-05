@@ -65,7 +65,7 @@ impl SovereignRenderBridge {
             with_audio,
             custom_width,
             custom_height,
-            width: 1024, // Default
+            width: 1024,  // Default
             height: 1024, // Default
         }
     }
@@ -96,9 +96,7 @@ impl Default for CharacterConsistencyBridge {
 
 impl CharacterConsistencyBridge {
     pub fn new() -> Self {
-        Self {
-            model_path: None,
-        }
+        Self { model_path: None }
     }
 
     pub fn check_consistency(
@@ -112,7 +110,9 @@ impl CharacterConsistencyBridge {
         // hardcodeado (0.95) se presentaría como medición real — error honesto.
         tracing::info!(
             "Character consistency check requested: frames={}, width={}, height={}",
-            frame_count, width, height
+            frame_count,
+            width,
+            height
         );
 
         Err(BridgeError::ConsistencyCheckFailed(
@@ -150,7 +150,8 @@ impl CodeGenBridge {
         // transporte todavía. Error honesto en vez de código plantilla.
         tracing::info!(
             "Code generation requested via SDK bridge: prompt={}, language={}",
-            prompt, language
+            prompt,
+            language
         );
 
         Err(BridgeError::CodeGenerationFailed(

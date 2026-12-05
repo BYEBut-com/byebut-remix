@@ -284,9 +284,7 @@ pub fn validate_auth(msg: &ConnectMessage) -> Result<AuthResult, String> {
 static WS_AUTH_ENGINE: OnceLock<AuthEngine> = OnceLock::new();
 
 fn ws_auth_engine() -> &'static AuthEngine {
-    WS_AUTH_ENGINE.get_or_init(|| {
-        AuthEngine::new(std::env::var("JWT_SECRET").unwrap_or_default())
-    })
+    WS_AUTH_ENGINE.get_or_init(|| AuthEngine::new(std::env::var("JWT_SECRET").unwrap_or_default()))
 }
 
 /// PostgREST configuration for the account↔user binding check.
@@ -360,8 +358,7 @@ async fn postgrest_has_rows(cfg: &RestConfig, path: &str) -> Result<bool, String
         return Err(format!("PostgREST responded {status}"));
     }
     let body = resp.text().await.unwrap_or_default();
-    let value: serde_json::Value =
-        serde_json::from_str(&body).unwrap_or(serde_json::Value::Null);
+    let value: serde_json::Value = serde_json::from_str(&body).unwrap_or(serde_json::Value::Null);
     Ok(value.as_array().is_some_and(|a| !a.is_empty()))
 }
 
@@ -382,9 +379,7 @@ pub async fn authorize_ws_connection(msg: &ConnectMessage) -> Result<(), String>
     let engine = ws_auth_engine();
     if !engine.is_configured() {
         // Fail closed: without Supabase config we cannot verify signatures.
-        return Err(
-            "auth backend not configured (SUPABASE_URL / SUPABASE_*_KEY missing)".into(),
-        );
+        return Err("auth backend not configured (SUPABASE_URL / SUPABASE_*_KEY missing)".into());
     }
 
     let claims = engine
@@ -418,9 +413,7 @@ pub async fn authorize_ws_connection(msg: &ConnectMessage) -> Result<(), String>
     }
 
     // 2) Direct ownership fallback (accounts.owner_id).
-    let owner_path = format!(
-        "accounts?select=id&id=eq.{acc}&owner_id=eq.{uid}&limit=1"
-    );
+    let owner_path = format!("accounts?select=id&id=eq.{acc}&owner_id=eq.{uid}&limit=1");
     if postgrest_has_rows(&cfg, &owner_path).await? {
         return Ok(());
     }

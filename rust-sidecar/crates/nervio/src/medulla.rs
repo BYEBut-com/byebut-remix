@@ -105,11 +105,7 @@ pub fn tick(input: TickInput<'_>) -> TickResult {
     TickResult { decisions }
 }
 
-fn decide_write_intent(
-    cfg: &NervioConfig,
-    ledger: &CommitmentLedger,
-    ev: &Event,
-) -> Decision {
+fn decide_write_intent(cfg: &NervioConfig, ledger: &CommitmentLedger, ev: &Event) -> Decision {
     let cell = ev.from.as_str();
     if cfg.cell(cell).is_none() && cell != "human" && !cell.starts_with("hook:") {
         return Decision::new(
@@ -132,24 +128,18 @@ fn decide_write_intent(
             return Decision::new(
                 &ev.id,
                 Reflex::Reject {
-                    reason: format!(
-                        "cell `{cell}` does not own: {}",
-                        forbidden.join(", ")
-                    ),
+                    reason: format!("cell `{cell}` does not own: {}", forbidden.join(", ")),
                 },
                 vec!["ownership contract violated".into()],
             );
         }
     }
 
-    if let Some(c) = ledger.conflict(cell, &ev.paths) {
+    if let Some(c) = ledger.write_intent_conflict(cell, ev.task.as_deref(), &ev.paths) {
         return Decision::new(
             &ev.id,
             Reflex::Reject {
-                reason: format!(
-                    "path conflict with open commitment {} by {}",
-                    c.id, c.cell
-                ),
+                reason: format!("path conflict with open commitment {} by {}", c.id, c.cell),
             },
             vec!["commitment layer blocked the write".into()],
         );

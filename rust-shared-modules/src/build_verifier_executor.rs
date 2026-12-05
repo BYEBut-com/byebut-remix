@@ -3,16 +3,16 @@
 //! Runs build commands for Rust, npm, tsc, pytest, and vitest with
 //! proper error collection and timeout enforcement.
 
-use crate::build_verifier::{BuildResult, CheckStatus, ServiceSpec, VerifierConfig, BuildReport};
+use crate::build_verifier::{BuildReport, BuildResult, CheckStatus, ServiceSpec, VerifierConfig};
 use chrono::Utc;
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Instant;
-use std::path::Path;
 
 /// Execute a single build with timeout
 pub fn execute_build(service: &ServiceSpec) -> BuildResult {
     let start = Instant::now();
-    
+
     // Verify directory exists
     if !Path::new(&service.cwd).exists() {
         return BuildResult {
@@ -26,7 +26,11 @@ pub fn execute_build(service: &ServiceSpec) -> BuildResult {
     }
 
     // Execute command with timeout
-    let result = execute_with_timeout(&service.command, service.cwd.to_str().unwrap_or(""), service.timeout_secs);
+    let result = execute_with_timeout(
+        &service.command,
+        service.cwd.to_str().unwrap_or(""),
+        service.timeout_secs,
+    );
     let duration_secs = start.elapsed().as_secs_f64();
 
     match result {
@@ -74,7 +78,12 @@ pub fn run_all(config: &VerifierConfig) -> BuildReport {
         report.results.push(result);
 
         // Check if continue on failure is enabled
-        if !config.continue_on_failure && report.results.last().is_some_and(|r| r.status != CheckStatus::Pass) {
+        if !config.continue_on_failure
+            && report
+                .results
+                .last()
+                .is_some_and(|r| r.status != CheckStatus::Pass)
+        {
             break;
         }
     }
@@ -132,7 +141,10 @@ fn execute_with_timeout(command: &str, cwd: &str, timeout_secs: u64) -> Executio
                 if status.success() {
                     return ExecutionResult::Success;
                 } else {
-                    let code = status.code().map(|c| c.to_string()).unwrap_or_else(|| "unknown".to_string());
+                    let code = status
+                        .code()
+                        .map(|c| c.to_string())
+                        .unwrap_or_else(|| "unknown".to_string());
                     return ExecutionResult::Error(vec![format!("Exit code: {}", code)]);
                 }
             }

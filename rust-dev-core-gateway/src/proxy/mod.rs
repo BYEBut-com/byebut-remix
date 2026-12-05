@@ -8,6 +8,7 @@
 
 pub mod route_map;
 
+use self::route_map::RouteMap;
 use crate::config::GatewayConfig;
 use actix_web::{web, HttpRequest, HttpResponse};
 use chrono::Utc;
@@ -16,7 +17,6 @@ use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::time::Instant;
-use self::route_map::RouteMap;
 
 /// Recorded observation of a route being called
 #[derive(Debug, Clone, Serialize, Deserialize)]

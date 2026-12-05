@@ -22,9 +22,7 @@
 //! también se pueden comparar (p.ej. "timing_stats" vs "ml_v1" sueltos).
 
 use crate::prediction_modules::domain_type::DomainType;
-use crate::prediction_modules::learning_engine::{
-    is_valid_extra_dim, PredictionExecutionRecord,
-};
+use crate::prediction_modules::learning_engine::{is_valid_extra_dim, PredictionExecutionRecord};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
@@ -380,11 +378,7 @@ fn split_folds(obs: &[RecordObservation], folds: usize) -> Vec<&[RecordObservati
 /// arrastrar regímenes que ya no aplican — clave cuando llegan oráculos
 /// de dominios/regímenes distintos). Nunca devuelve slice vacío si
 /// `end > 0` (`saturating_sub` garantiza inicio 0 como piso).
-fn train_slice(
-    obs: &[RecordObservation],
-    end: usize,
-    window: usize,
-) -> &[RecordObservation] {
+fn train_slice(obs: &[RecordObservation], end: usize, window: usize) -> &[RecordObservation] {
     if window == 0 {
         &obs[..end]
     } else {
@@ -1344,7 +1338,13 @@ mod tests {
             robustness_rounds: 10,
             ..SearchConfig::default()
         };
-        let report = search_domain(DomainType::Technology, &records, &HashMap::new(), &cfg, "impact");
+        let report = search_domain(
+            DomainType::Technology,
+            &records,
+            &HashMap::new(),
+            &cfg,
+            "impact",
+        );
         let top = &report.candidates[0];
         let r = top.robustness.as_ref().expect("robustness report");
         assert_eq!(r.rounds, 10);
@@ -1352,7 +1352,13 @@ mod tests {
         // "good" predice exacto → incluso con ruido bootstrap debería ganar.
         assert!(r.win_rate >= 0.5, "win_rate={}", r.win_rate);
         // Determinismo: misma seed → mismo resultado.
-        let report2 = search_domain(DomainType::Technology, &records, &HashMap::new(), &cfg, "impact");
+        let report2 = search_domain(
+            DomainType::Technology,
+            &records,
+            &HashMap::new(),
+            &cfg,
+            "impact",
+        );
         assert_eq!(
             report2.candidates[0]
                 .robustness
@@ -1519,7 +1525,13 @@ mod tests {
             robustness_rounds: 0,
             ..SearchConfig::default()
         };
-        let report = search_domain(DomainType::Technology, &records, &HashMap::new(), &cfg, "impact");
+        let report = search_domain(
+            DomainType::Technology,
+            &records,
+            &HashMap::new(),
+            &cfg,
+            "impact",
+        );
         assert_eq!(report.train_window, 10);
         assert!(report.methodology.contains("rolling window"));
         // Los pesos finales también respetan la ventana (mismo slice de

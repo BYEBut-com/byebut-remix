@@ -325,7 +325,14 @@ mod tests {
 
         let drp = registry.find("drp");
         assert!(drp.is_some());
-        assert_eq!(drp.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").genome.energy_cost, 700);
+        assert_eq!(
+            drp.expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+            )
+            .genome
+            .energy_cost,
+            700
+        );
     }
 
     #[test]
@@ -337,8 +344,26 @@ mod tests {
 
         // Should update, not duplicate
         assert_eq!(registry.count(), 1);
-        assert_eq!(registry.find("test").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").genome.version, "2.0.0");
-        assert_eq!(registry.find("test").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").genome.energy_cost, 200);
+        assert_eq!(
+            registry
+                .find("test")
+                .expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+                )
+                .genome
+                .version,
+            "2.0.0"
+        );
+        assert_eq!(
+            registry
+                .find("test")
+                .expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+                )
+                .genome
+                .energy_cost,
+            200
+        );
     }
 
     #[test]
@@ -386,7 +411,10 @@ mod tests {
         let graph = registry.dependency_graph();
         assert_eq!(graph.len(), 3);
 
-        let a_deps = graph.iter().find(|(n, _)| n == "a").expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let a_deps = graph
+            .iter()
+            .find(|(n, _)| n == "a")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(a_deps.1, vec!["b", "c"]);
     }
 }

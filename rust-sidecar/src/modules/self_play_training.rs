@@ -321,13 +321,11 @@ impl SelfPlayTrainingEngine {
 
             // Obtener predicción del TimingPredictor
             let prediction = timing_predictor.predict_step_duration(&task_type).await;
-            let predicted_duration = prediction
-                .map(|p| p.predicted_ms)
-                .unwrap_or(if measured {
-                    measured_base_ms(&task_type)
-                } else {
-                    base_duration
-                });
+            let predicted_duration = prediction.map(|p| p.predicted_ms).unwrap_or(if measured {
+                measured_base_ms(&task_type)
+            } else {
+                base_duration
+            });
 
             // Duración real: las tareas medidas ejecutan trabajo verdadero;
             // las sintéticas usan variación aleatoria (crear rng dentro del
@@ -591,10 +589,8 @@ async fn run_measured_probe(task_type: &str) -> u64 {
         }
         "redis_tcp_probe" => {
             let addr = std::net::SocketAddr::from(([127, 0, 0, 1], 6380));
-            let _ = std::net::TcpStream::connect_timeout(
-                &addr,
-                std::time::Duration::from_millis(500),
-            );
+            let _ =
+                std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(500));
         }
         "battery_stats_http" => {
             let base = std::env::var("BYEBUT_BATTERY_URL")
@@ -685,7 +681,10 @@ async fn run_measured_probe(task_type: &str) -> u64 {
                 .build()
             {
                 if let Ok(resp) = client
-                    .get(format!("{}/api/v1/battery/quality", base.trim_end_matches('/')))
+                    .get(format!(
+                        "{}/api/v1/battery/quality",
+                        base.trim_end_matches('/')
+                    ))
                     .send()
                     .await
                 {
@@ -700,9 +699,7 @@ async fn run_measured_probe(task_type: &str) -> u64 {
                 .timeout(std::time::Duration::from_secs(6))
                 .build()
             {
-                let mut req = client.get(
-                    "https://api.mercadopago.com/v1/payments/search?limit=1",
-                );
+                let mut req = client.get("https://api.mercadopago.com/v1/payments/search?limit=1");
                 if let Ok(token) = std::env::var("MERCADOPAGO_ACCESS_TOKEN") {
                     if !token.trim().is_empty() {
                         req = req.bearer_auth(token.trim());
@@ -744,26 +741,22 @@ async fn run_correctness_check(kind: &str) -> (u64, serde_json::Value) {
     let start = std::time::Instant::now();
     let base = battery_base();
     let verdict = match kind {
-        "health_status_8087" => {
-            match fetch_json(&format!("{}/health", base)).await {
-                Some((s, j)) => serde_json::json!({
-                    "check": kind,
-                    "passed": s == 200 && j.get("status").and_then(|v| v.as_str()) == Some("healthy"),
-                    "detail": format!("http={} status={:?}", s, j.get("status")),
-                }),
-                None => serde_json::json!({"check": kind, "passed": false, "detail": "no response"}),
-            }
-        }
-        "health_status_8080" => {
-            match fetch_json("http://127.0.0.1:8080/health").await {
-                Some((s, j)) => serde_json::json!({
-                    "check": kind,
-                    "passed": s == 200,
-                    "detail": format!("http={} status={:?}", s, j.get("status")),
-                }),
-                None => serde_json::json!({"check": kind, "passed": false, "detail": "no response"}),
-            }
-        }
+        "health_status_8087" => match fetch_json(&format!("{}/health", base)).await {
+            Some((s, j)) => serde_json::json!({
+                "check": kind,
+                "passed": s == 200 && j.get("status").and_then(|v| v.as_str()) == Some("healthy"),
+                "detail": format!("http={} status={:?}", s, j.get("status")),
+            }),
+            None => serde_json::json!({"check": kind, "passed": false, "detail": "no response"}),
+        },
+        "health_status_8080" => match fetch_json("http://127.0.0.1:8080/health").await {
+            Some((s, j)) => serde_json::json!({
+                "check": kind,
+                "passed": s == 200,
+                "detail": format!("http={} status={:?}", s, j.get("status")),
+            }),
+            None => serde_json::json!({"check": kind, "passed": false, "detail": "no response"}),
+        },
         "battery_stats_parse" => {
             match fetch_json(&format!("{}/api/v1/battery/stats", base)).await {
                 Some((s, j)) => {
@@ -774,7 +767,9 @@ async fn run_correctness_check(kind: &str) -> (u64, serde_json::Value) {
                         "detail": format!("http={} total_records={}", s, total),
                     })
                 }
-                None => serde_json::json!({"check": kind, "passed": false, "detail": "no response"}),
+                None => {
+                    serde_json::json!({"check": kind, "passed": false, "detail": "no response"})
+                }
             }
         }
         "battery_legitimacy_parse" => {
@@ -787,7 +782,9 @@ async fn run_correctness_check(kind: &str) -> (u64, serde_json::Value) {
                         "detail": format!("http={} legit_records={}", s, legit),
                     })
                 }
-                None => serde_json::json!({"check": kind, "passed": false, "detail": "no response"}),
+                None => {
+                    serde_json::json!({"check": kind, "passed": false, "detail": "no response"})
+                }
             }
         }
         "agents_roster_alive" => {
@@ -814,7 +811,9 @@ async fn run_correctness_check(kind: &str) -> (u64, serde_json::Value) {
                             "detail": format!("http={} agents={}", s, n),
                         })
                     }
-                    Err(_) => serde_json::json!({"check": kind, "passed": false, "detail": "request failed"}),
+                    Err(_) => {
+                        serde_json::json!({"check": kind, "passed": false, "detail": "request failed"})
+                    }
                 }
             } else {
                 serde_json::json!({"check": kind, "passed": false, "detail": "client build failed"})
@@ -838,16 +837,16 @@ async fn run_correctness_check(kind: &str) -> (u64, serde_json::Value) {
                         "detail": format!("head={} chars={}", &head[..head.len().min(12)], head.len()),
                     })
                 }
-                Err(e) => serde_json::json!({"check": kind, "passed": false, "detail": format!("git error: {}", e)}),
+                Err(e) => {
+                    serde_json::json!({"check": kind, "passed": false, "detail": format!("git error: {}", e)})
+                }
             }
         }
         "redis_port_open" => {
             let addr = std::net::SocketAddr::from(([127, 0, 0, 1], 6380));
-            let ok = std::net::TcpStream::connect_timeout(
-                &addr,
-                std::time::Duration::from_millis(500),
-            )
-            .is_ok();
+            let ok =
+                std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(500))
+                    .is_ok();
             serde_json::json!({"check": kind, "passed": ok, "detail": format!("tcp_6380={}", ok)})
         }
         "sidecars_min_alive" => {
@@ -894,9 +893,13 @@ async fn run_correctness_check(kind: &str) -> (u64, serde_json::Value) {
                             "detail": format!("last_line_json_valid={}", ok),
                         })
                     }
-                    _ => serde_json::json!({"check": kind, "passed": false, "detail": "empty file"}),
+                    _ => {
+                        serde_json::json!({"check": kind, "passed": false, "detail": "empty file"})
+                    }
                 },
-                Err(e) => serde_json::json!({"check": kind, "passed": false, "detail": format!("read error: {}", e)}),
+                Err(e) => {
+                    serde_json::json!({"check": kind, "passed": false, "detail": format!("read error: {}", e)})
+                }
             }
         }
         "export_sft_valid" => {
@@ -928,7 +931,9 @@ async fn run_correctness_check(kind: &str) -> (u64, serde_json::Value) {
                             "detail": format!("http={} first_record_chatml_valid={}", s, valid),
                         })
                     }
-                    Err(_) => serde_json::json!({"check": kind, "passed": false, "detail": "request failed"}),
+                    Err(_) => {
+                        serde_json::json!({"check": kind, "passed": false, "detail": "request failed"})
+                    }
                 }
             } else {
                 serde_json::json!({"check": kind, "passed": false, "detail": "client build failed"})
@@ -944,11 +949,7 @@ async fn run_correctness_check(kind: &str) -> (u64, serde_json::Value) {
                 .ok()
                 .map(|rd| {
                     rd.flatten()
-                        .filter(|e| {
-                            e.file_name()
-                                .to_string_lossy()
-                                .starts_with("envmesh-")
-                        })
+                        .filter(|e| e.file_name().to_string_lossy().starts_with("envmesh-"))
                         .max_by_key(|e| e.file_name())
                         .map(|e| e.path())
                 })
@@ -973,9 +974,13 @@ async fn run_correctness_check(kind: &str) -> (u64, serde_json::Value) {
                             "detail": format!("report={} missing_required={}", name, missing),
                         })
                     }
-                    None => serde_json::json!({"check": kind, "passed": false, "detail": "report unreadable"}),
+                    None => {
+                        serde_json::json!({"check": kind, "passed": false, "detail": "report unreadable"})
+                    }
                 },
-                None => serde_json::json!({"check": kind, "passed": false, "detail": "no envmesh report"}),
+                None => {
+                    serde_json::json!({"check": kind, "passed": false, "detail": "no envmesh report"})
+                }
             }
         }
         _ => serde_json::json!({"check": kind, "passed": false, "detail": "unknown check"}),
@@ -1005,7 +1010,12 @@ fn record_selfplay_to_battery(
     verdict: Option<serde_json::Value>,
 ) {
     let disabled = std::env::var("BYEBUT_SELFPLAY_BATTERY")
-        .map(|v| matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+        .map(|v| {
+            matches!(
+                v.trim().to_lowercase().as_str(),
+                "off" | "0" | "false" | "no"
+            )
+        })
         .unwrap_or(false);
     if disabled {
         return;
@@ -1138,7 +1148,10 @@ fn record_selfplay_to_battery(
                     tracing::debug!("[SelfPlay] prediction feedback HTTP {}", resp.status());
                 }
                 Err(e) => {
-                    tracing::debug!("[SelfPlay] prediction feedback failed (non-blocking): {}", e);
+                    tracing::debug!(
+                        "[SelfPlay] prediction feedback failed (non-blocking): {}",
+                        e
+                    );
                 }
             }
         }

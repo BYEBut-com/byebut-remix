@@ -72,7 +72,9 @@ impl DeadlockResolver {
 
         for agent in agents {
             if !visited.contains(&agent) {
-                if let Some(cycle) = self.find_cycle_dfs(&agent, &mut visited, &mut rec_stack, &mut path) {
+                if let Some(cycle) =
+                    self.find_cycle_dfs(&agent, &mut visited, &mut rec_stack, &mut path)
+                {
                     // Deadlock found! Choose victim: agent with lowest priority
                     let mut victim = cycle[0].clone();
                     let mut min_priority = *self.agent_priorities.get(&victim).unwrap_or(&10);

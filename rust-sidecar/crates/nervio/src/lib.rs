@@ -53,8 +53,8 @@ mod directory; // scaffold original; paths::NervioDir es el canónico
 mod event;
 mod event_chain;
 mod graph;
-mod hashchain;
 pub mod handoff;
+mod hashchain;
 pub mod ids;
 pub mod init;
 mod kill;

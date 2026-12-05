@@ -1,10 +1,10 @@
 //! Godot API - Endpoints for Godot Engine integration
 
+use crate::modules::asset_generator::{AssetGenerationRequest, AssetGenerator};
+use crate::services::ServiceBridge;
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use tracing::info;
-use crate::modules::asset_generator::{AssetGenerator, AssetGenerationRequest};
-use crate::services::ServiceBridge;
 
 #[derive(Debug, Deserialize)]
 pub struct GodotAssetRequest {
@@ -28,9 +28,7 @@ pub struct GodotAssetResponse {
     pub error: Option<String>,
 }
 
-pub async fn generate_godot_asset(
-    req: web::Json<GodotAssetRequest>,
-) -> impl Responder {
+pub async fn generate_godot_asset(req: web::Json<GodotAssetRequest>) -> impl Responder {
     info!("Godot asset generation request: {:?}", req);
 
     // Initialize ServiceBridge and AssetGenerator
@@ -52,7 +50,10 @@ pub async fn generate_godot_asset(
     // Call media-sidecar via AssetGenerator
     match generator.generate(asset_request).await {
         Ok(response) => {
-            info!("Godot asset generated successfully: asset_id={}", response.asset_id);
+            info!(
+                "Godot asset generated successfully: asset_id={}",
+                response.asset_id
+            );
             HttpResponse::Ok().json(GodotAssetResponse {
                 success: response.success,
                 asset_id: response.asset_id,
@@ -82,8 +83,7 @@ pub async fn generate_godot_asset(
 }
 
 pub fn configure_godot_routes(cfg: &mut web::ServiceConfig) {
-    cfg
-        .route("/generate", web::post().to(generate_godot_asset))
+    cfg.route("/generate", web::post().to(generate_godot_asset))
         .route("/status", web::get().to(godot_status));
 }
 

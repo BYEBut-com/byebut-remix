@@ -21,6 +21,8 @@ use actix_cors::Cors;
 use actix_governor::{Governor, GovernorConfigBuilder};
 use actix_web::http::header;
 use actix_web::{middleware, web, App, HttpResponse, HttpServer};
+use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.1: Meta-Orchestrator integration
+use rust_sidecar_core::compliance::{init_compliance, start_compliance_monitor};
 use rust_sidecar_core::init_logging;
 use rust_sidecar_core::modules::auth::AuthEngine;
 use rust_sidecar_core::modules::blind_relay;
@@ -33,8 +35,6 @@ use rust_sidecar_core::modules::system_bridge::SystemBridge;
 use rust_sidecar_core::modules::xp_calculator::XpCalculator;
 use rust_sidecar_core::services::{ServiceBridge, ServiceHealth};
 use rust_sidecar_core::telemetry::{init_telemetry, start_memory_sampler};
-use rust_sidecar_core::compliance::{init_compliance, start_compliance_monitor};
-use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.1: Meta-Orchestrator integration
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use std::env;
@@ -111,9 +111,11 @@ static START_INSTANT: OnceLock<std::time::Instant> = OnceLock::new();
 /// GET /metrics — formato Prometheus (text 0.0.4) para scrape del mesh.
 async fn prometheus_metrics() -> HttpResponse {
     let start = START_INSTANT.get_or_init(std::time::Instant::now);
-    let body = rust_shared_modules::prometheus::render(&[
-        ("byebut_sidecar_core_uptime_seconds", "Uptime del sidecar-core en segundos", start.elapsed().as_secs_f64()),
-    ]);
+    let body = rust_shared_modules::prometheus::render(&[(
+        "byebut_sidecar_core_uptime_seconds",
+        "Uptime del sidecar-core en segundos",
+        start.elapsed().as_secs_f64(),
+    )]);
     HttpResponse::Ok()
         .content_type("text/plain; version=0.0.4; charset=utf-8")
         .body(body)
@@ -122,10 +124,7 @@ async fn prometheus_metrics() -> HttpResponse {
 async fn sidecar_api_key_guard(
     req: actix_web::dev::ServiceRequest,
     next: actix_web::middleware::Next<impl actix_web::body::MessageBody>,
-) -> Result<
-    actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>,
-    actix_web::Error,
-> {
+) -> Result<actix_web::dev::ServiceResponse<impl actix_web::body::MessageBody>, actix_web::Error> {
     if matches!(req.path(), "/live" | "/ready" | "/health") {
         return next.call(req).await;
     }
@@ -451,7 +450,7 @@ async fn main() -> std::io::Result<()> {
     HttpServer::new(move || {
         let cors_origins = cors_allowed_origins_clone.clone();
         let meta_orchestrator_data = meta_orchestrator_clone.clone(); // Wave 4 Task 6.1
-        // Configure CORS
+                                                                      // Configure CORS
         let cors = Cors::default()
             .allowed_origin_fn(move |origin, _req_head| {
                 let origin_str = origin.to_str().unwrap_or("");
@@ -514,8 +513,8 @@ async fn main() -> std::io::Result<()> {
             // zkp_relay_auth ANTES de zkp para evitar prefix shadowing (/api/v1/zkp)
             .configure(rust_sidecar_core::api::zkp_relay_auth::configure)
             .configure(rust_sidecar_core::api::zkp::configure)
-            // Temporarily disabled due to pqcrypto compilation issues on Windows
-            // .configure(rust_sidecar_core::api::certificates::configure)
+        // Temporarily disabled due to pqcrypto compilation issues on Windows
+        // .configure(rust_sidecar_core::api::certificates::configure)
     })
     .bind(&bind_address)?
     .workers(workers)
@@ -541,10 +540,7 @@ mod tests {
 
     #[test]
     fn unhandled_feature_reports_not_implemented() {
-        for feature in [
-            "future-quantum-mesh",
-            "unsupported-legacy-sync",
-        ] {
+        for feature in ["future-quantum-mesh", "unsupported-legacy-sync"] {
             assert_eq!(
                 not_implemented(feature).status(),
                 StatusCode::NOT_IMPLEMENTED

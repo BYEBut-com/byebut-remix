@@ -594,7 +594,10 @@ mod tests {
             measured_at: Utc::now(),
         };
 
-        let analysis = nect.analyze_n15_sources(&isotopic_data).await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let analysis = nect
+            .analyze_n15_sources(&isotopic_data)
+            .await
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(analysis.confidence > 0.0);
     }
 

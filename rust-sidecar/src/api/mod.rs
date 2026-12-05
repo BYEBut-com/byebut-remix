@@ -8,8 +8,6 @@
 //! - Consistent error codes and HTTP status codes
 
 pub mod ab_testing; // A/B Testing Engine API (2026-11-18 WIRE_IT)
-pub mod tool_composition; // Tool Composition Engine API (2026-11-18 WIRE_IT: executors reales)
-pub mod studio_generators; // Studio generators API: cicd/docker/logging/git-hook (2026-11-18 WIRE_IT)
 pub mod agent;
 pub mod agent_learning;
 pub mod ai;
@@ -37,11 +35,11 @@ pub mod data_products;
 pub mod decision_fabric;
 pub mod dialogue; // Internal dialogue API for brain agent (recovered 2026-11-11)
 pub mod ecosystem_fusion; // NEW: Ecosystem Fusion Engine API (2026-10-23)
-pub mod feature_flags; // Feature Flags API (2026-11-XX wiring: module existed sin consumidores)
-pub mod financial_sovereignty; // Financial Sovereignty API: cap table, investment proposals, $BYE floor (2026-11-XX wiring)
 pub mod energy_discovery_v2; // CLEANED version
 pub mod esg_drp; // NEW: ESG Reporting & DRP Orchestration API (2026-10-01)
 pub mod evolution;
+pub mod feature_flags; // Feature Flags API (2026-11-XX wiring: module existed sin consumidores)
+pub mod financial_sovereignty; // Financial Sovereignty API: cap table, investment proposals, $BYE floor (2026-11-XX wiring)
 pub mod generator_predictions; // NEW: Generator Predictions API (2026-10-06)
 pub mod habits;
 pub mod headless; // NEW: Headless app generation API - scaffold + proxy a GeneratorEngine (2026-11-13)
@@ -58,12 +56,14 @@ pub mod landing_assets; // NEW: Landing Assets API with BSRE coordination (Unico
 pub mod landing_composition; // NEW: Landing Composition API - HTML/CSS/JS rendering (Unicorn Phase 3, 2026-11-03)
 pub mod landing_copy; // NEW: Landing Copy API - LLM-powered copywriting (Unicorn Phase 3, 2026-11-04)
 pub mod landing_optimization; // NEW: Landing Optimization API - DPG, Learning, Copy (Phase 2 - T4/T5/T6, 2026-11-03)
-pub mod notebook; // NEW: ByeBut Notebook API - research assistant local-first (2026-11-13)
-// pub mod layer2_token; // DEPRECATED - use blockchain::layer1_token_engine instead
+pub mod notebook;
+pub mod studio_generators; // Studio generators API: cicd/docker/logging/git-hook (2026-11-18 WIRE_IT)
+pub mod tool_composition; // Tool Composition Engine API (2026-11-18 WIRE_IT: executors reales) // NEW: ByeBut Notebook API - research assistant local-first (2026-11-13)
+                                                                                                // pub mod layer2_token; // DEPRECATED - use blockchain::layer1_token_engine instead
 pub mod gif; // NEW: GIF Generator API (2026-10-29)
 pub mod legal_compliance;
-pub mod mesh; // Sidecar Mesh observability: GET /api/v1/mesh/status (2026-11-XX wiring)
 pub mod media; // NEW: Media Generation API - VideoCreator (2026-09-29) // RE-ENABLED 2026-11-XX: compiles clean after module restoration
+pub mod mesh; // Sidecar Mesh observability: GET /api/v1/mesh/status (2026-11-XX wiring)
 pub mod mirror; // NEW: Code Mirror API - self-reflection snapshots/diff/options (2026-11-12)
 pub mod multi_product;
 pub mod multiverse;
@@ -82,8 +82,8 @@ pub mod review_api; // NEW: Semantic Review API (2026-10-02)
 pub mod rules;
 pub mod scientific_calculator;
 pub mod screen; // NEW: Screen capture streaming API (2026-09-30)
-pub mod services; // Service Bridge registry observability: GET /api/v1/services/registry (2026-11-XX wiring)
 pub mod security;
+pub mod services; // Service Bridge registry observability: GET /api/v1/services/registry (2026-11-XX wiring)
 pub mod speech; // NEW: Speech-to-Text API - Whisper local (2026-09-30)
 pub mod subagents; // NEW: Subagent Orchestrator API (2026-09-30)
 pub mod sustainable_materials; // NEW: Geology & Graphene structural simulation

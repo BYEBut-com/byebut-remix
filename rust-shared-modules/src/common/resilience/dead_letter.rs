@@ -80,7 +80,11 @@ pub struct PoisonTracker {
 impl PoisonTracker {
     pub fn new(window: Duration, threshold: u32) -> Self {
         assert!(threshold >= 1, "poison threshold debe ser ≥ 1");
-        Self { window, threshold, failures: HashMap::new() }
+        Self {
+            window,
+            threshold,
+            failures: HashMap::new(),
+        }
     }
 
     fn evict(q: &mut VecDeque<Duration>, now: Duration, window: Duration) {
@@ -253,8 +257,14 @@ mod tests {
         let mut q = DeadLetterQueue::new(10, Duration::from_secs(100), 3);
         // Misma key, 3 fallos dentro de la ventana → poisoned en el 3ro.
         let p1 = q.push(entry("agent:t1", DlqReason::Permanent), Duration::ZERO);
-        let p2 = q.push(entry("agent:t1", DlqReason::Permanent), Duration::from_secs(10));
-        let p3 = q.push(entry("agent:t1", DlqReason::Permanent), Duration::from_secs(20));
+        let p2 = q.push(
+            entry("agent:t1", DlqReason::Permanent),
+            Duration::from_secs(10),
+        );
+        let p3 = q.push(
+            entry("agent:t1", DlqReason::Permanent),
+            Duration::from_secs(20),
+        );
         assert!(!p1.entry.poisoned);
         assert!(!p2.entry.poisoned);
         assert!(p3.entry.poisoned);

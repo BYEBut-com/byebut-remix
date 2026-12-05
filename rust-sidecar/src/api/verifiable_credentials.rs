@@ -88,17 +88,9 @@ async fn issue_agent_credential(
         }));
     }
     let result = if body.ensure {
-        engine.ensure_agent_credential(
-            body.name.trim(),
-            body.allowed_scopes,
-            body.expiration_days,
-        )
+        engine.ensure_agent_credential(body.name.trim(), body.allowed_scopes, body.expiration_days)
     } else {
-        engine.issue_agent_credential(
-            body.name.trim(),
-            body.allowed_scopes,
-            body.expiration_days,
-        )
+        engine.issue_agent_credential(body.name.trim(), body.allowed_scopes, body.expiration_days)
     };
     match result {
         Ok(response) => HttpResponse::Ok().json(serde_json::json!({

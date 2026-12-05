@@ -21,7 +21,7 @@ use serde::Deserialize;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use crate::autonomous::tool_composition::{ToolCall, ToolCompositionEngine, CallPriority};
+use crate::autonomous::tool_composition::{CallPriority, ToolCall, ToolCompositionEngine};
 
 pub type ToolCompositionState = web::Data<Option<Arc<ToolCompositionEngine>>>;
 
@@ -57,7 +57,10 @@ pub struct DiscoverRequest {
 }
 
 /// POST /api/v1/autonomous-tools/discover — keyword matching real.
-pub async fn discover(state: ToolCompositionState, req: web::Json<DiscoverRequest>) -> impl Responder {
+pub async fn discover(
+    state: ToolCompositionState,
+    req: web::Json<DiscoverRequest>,
+) -> impl Responder {
     let Some(engine) = state.get_ref() else {
         return unavailable();
     };
@@ -97,7 +100,10 @@ pub struct ExecuteRequest {
 }
 
 /// POST /api/v1/autonomous-tools/execute — ejecución real del executor.
-pub async fn execute(state: ToolCompositionState, req: web::Json<ExecuteRequest>) -> impl Responder {
+pub async fn execute(
+    state: ToolCompositionState,
+    req: web::Json<ExecuteRequest>,
+) -> impl Responder {
     let Some(engine) = state.get_ref() else {
         return unavailable();
     };

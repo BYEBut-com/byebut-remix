@@ -283,8 +283,8 @@ pub fn run(rounds: u64, seed_label: &str) -> SelfPlayReport {
 
     // Sanity: ningún juego debería tener RTP sistemáticamente > 1.
     // Margen 1% por varianza del sample.
-    let house_edge_holds = games.iter().all(|g| g.rtp < 1.01)
-        && crash_strategies.iter().all(|s| s.rtp < 1.01);
+    let house_edge_holds =
+        games.iter().all(|g| g.rtp < 1.01) && crash_strategies.iter().all(|s| s.rtp < 1.01);
 
     SelfPlayReport {
         server_seed: "selfplay-v1".to_string(),

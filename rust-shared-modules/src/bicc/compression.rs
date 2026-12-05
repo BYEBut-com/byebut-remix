@@ -258,16 +258,30 @@ mod tests {
         let engine = CompressionEngine::new();
         let data = b"Hello, World! This is a test string for compression.";
 
-        let compressed = engine.compress(data).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        assert_eq!(engine.decompress(&compressed).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"), data);
+        let compressed = engine
+            .compress(data)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        assert_eq!(
+            engine.decompress(&compressed).expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+            ),
+            data
+        );
     }
 
     #[test]
     fn supports_empty_input() {
         let engine = CompressionEngine::default();
-        let compressed = engine.compress(&[]).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let compressed = engine
+            .compress(&[])
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
-        assert_eq!(engine.decompress(&compressed).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"), b"");
+        assert_eq!(
+            engine.decompress(&compressed).expect(
+                "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+            ),
+            b""
+        );
         let stats = engine.stats();
         assert_eq!(stats.total_input_bytes, 0);
         assert_eq!(stats.total_compressed_bytes, compressed.len() as u64);
@@ -289,8 +303,12 @@ mod tests {
     fn records_successful_compression_and_decompression() {
         let engine = CompressionEngine::new();
         let data = vec![0_u8; 10_000];
-        let compressed = engine.compress(&data).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        let decompressed = engine.decompress(&compressed).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let compressed = engine
+            .compress(&data)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let decompressed = engine
+            .decompress(&compressed)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(decompressed, data);
 
         let stats = engine.stats();
@@ -316,11 +334,15 @@ mod tests {
         let dictionary = b"common source code patterns and identifiers";
         let data = b"common source code patterns and identifiers; common source code patterns";
 
-        let compressed = engine.compress_with_dictionary(data, dictionary).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let compressed = engine
+            .compress_with_dictionary(data, dictionary)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(
             engine
                 .decompress_with_dictionary(&compressed, dictionary)
-                .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"),
+                .expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
+                ),
             data
         );
     }

@@ -6,14 +6,14 @@ use std::env;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::autonomous::subagents::SubagentOrchestrator;
-use crate::modules::biological::{
-    BiologicalImmuneSystem, MitochondrialSystem, OctopusBrain, OctopusTask, SharkImmuneSystem,
-    TaskCategory, ThreatSeverity, ThreatType,
-};
 use crate::modules::biological::historical_metrics::{
     HistoricalDataPoint, HistoricalMetricsAnalyzer,
 };
 use crate::modules::biological::prediction_engine::{PredictionEngine, RiskLevel};
+use crate::modules::biological::{
+    BiologicalImmuneSystem, MitochondrialSystem, OctopusBrain, OctopusTask, SharkImmuneSystem,
+    TaskCategory, ThreatSeverity, ThreatType,
+};
 use crate::modules::meta_orchestrator::{
     ExecutionResult, RecoveryAction, RecoveryOrchestrator, RecoveryPolicy, SystemMetrics,
     TriggerCondition,
@@ -228,10 +228,7 @@ pub async fn run_biological_feeder(
         };
         let e_persist = 1.0 / (1.0 + (o.average_latency_ms / 1000.0).min(10.0));
         let e_synth = if cur.decisions > 0 {
-            (1.0
-                - ((d_agent_fail + d_fallback) as f64
-                    / (d_msgs.max(1) as f64)))
-            .clamp(0.0, 1.0)
+            (1.0 - ((d_agent_fail + d_fallback) as f64 / (d_msgs.max(1) as f64))).clamp(0.0, 1.0)
         } else {
             1.0
         };
@@ -240,8 +237,7 @@ pub async fn run_biological_feeder(
         let input = 100.0_f64;
         let per_stage = input / efficiencies.len() as f64;
         let stage_outputs: Vec<f64> = efficiencies.iter().map(|e| e * per_stage).collect();
-        let stage_leakage: Vec<f64> =
-            efficiencies.iter().map(|e| (1.0 - e) * per_stage).collect();
+        let stage_leakage: Vec<f64> = efficiencies.iter().map(|e| (1.0 - e) * per_stage).collect();
         let stage_errors = vec![
             d_errors > 0 || d_trips > 0 || d_fallback > 0,
             d_failed > 0,
@@ -583,10 +579,7 @@ pub async fn get_mitochondrial_health() -> impl Responder {
         )
     };
 
-    let samples = mito_system()
-        .lock()
-        .map(|m| m.history().len())
-        .unwrap_or(0);
+    let samples = mito_system().lock().map(|m| m.history().len()).unwrap_or(0);
 
     HttpResponse::Ok().json(MitochondrialHealthResponse {
         health_metrics,
@@ -864,10 +857,7 @@ pub async fn get_octopus_status() -> impl Responder {
         (tentacles, st)
     };
 
-    let last_decision = last_octopus_decision()
-        .lock()
-        .ok()
-        .and_then(|d| d.clone());
+    let last_decision = last_octopus_decision().lock().ok().and_then(|d| d.clone());
 
     HttpResponse::Ok().json(OctopusStatusResponse {
         tentacles,
@@ -886,7 +876,12 @@ pub async fn get_octopus_status() -> impl Responder {
 
 /// Mapea el string de categoría del request a TaskCategory real.
 fn parse_task_category(raw: &str) -> Option<TaskCategory> {
-    match raw.trim().to_ascii_lowercase().replace(['-', ' '], "_").as_str() {
+    match raw
+        .trim()
+        .to_ascii_lowercase()
+        .replace(['-', ' '], "_")
+        .as_str()
+    {
         "code_generation" | "codegen" | "code" => Some(TaskCategory::CodeGeneration),
         "debugging" | "debug" => Some(TaskCategory::Debugging),
         "web_browsing" | "web" | "browsing" => Some(TaskCategory::WebBrowsing),
@@ -1007,7 +1002,13 @@ pub async fn get_shark_status() -> impl Responder {
 
     let (last_scan, last_scan_results) = last_shark_scan()
         .lock()
-        .map(|l| (l.as_ref().map(|v| v["timestamp"].as_str().unwrap_or("").to_string()), l.clone()))
+        .map(|l| {
+            (
+                l.as_ref()
+                    .map(|v| v["timestamp"].as_str().unwrap_or("").to_string()),
+                l.clone(),
+            )
+        })
         .unwrap_or((None, None));
 
     HttpResponse::Ok().json(SharkStatusResponse {
@@ -1038,7 +1039,8 @@ pub async fn trigger_shark_scan(req: web::Json<SharkScanRequest>) -> impl Respon
         Ok(mut report) => {
             // Filtrar responses por file_extensions si el caller las pidió.
             if !req.file_extensions.is_empty() {
-                if let Some(responses) = report.get_mut("responses").and_then(|r| r.as_array_mut()) {
+                if let Some(responses) = report.get_mut("responses").and_then(|r| r.as_array_mut())
+                {
                     let wanted: Vec<String> = req
                         .file_extensions
                         .iter()
@@ -1181,7 +1183,8 @@ pub async fn trigger_shark_scan_enhanced(req: web::Json<SharkScanRequest>) -> im
     match run_shark_scan(&req.target_path).await {
         Ok(mut report) => {
             if !req.file_extensions.is_empty() {
-                if let Some(responses) = report.get_mut("responses").and_then(|r| r.as_array_mut()) {
+                if let Some(responses) = report.get_mut("responses").and_then(|r| r.as_array_mut())
+                {
                     let wanted: Vec<String> = req
                         .file_extensions
                         .iter()
@@ -1794,11 +1797,21 @@ pub async fn update_policy(
 
     let updated = policy_store().lock().ok().and_then(|mut store| {
         store.get_mut(&id).map(|p| {
-            if let Some(n) = &req.name { p.name = n.clone(); }
-            if let Some(d) = &req.description { p.description = Some(d.clone()); }
-            if let Some(e) = req.enabled { p.enabled = e; }
-            if let Some(pr) = req.priority { p.priority = pr; }
-            if let Some(sm) = req.safe_mode { p.safe_mode = sm; }
+            if let Some(n) = &req.name {
+                p.name = n.clone();
+            }
+            if let Some(d) = &req.description {
+                p.description = Some(d.clone());
+            }
+            if let Some(e) = req.enabled {
+                p.enabled = e;
+            }
+            if let Some(pr) = req.priority {
+                p.priority = pr;
+            }
+            if let Some(sm) = req.safe_mode {
+                p.safe_mode = sm;
+            }
             p.updated_at = chrono::Utc::now();
             p.clone()
         })

@@ -152,7 +152,47 @@ impl DiffReviewAgent {
                 String::from_utf8_lossy(&output.stderr)
             ));
         }
-        let diff = String::from_utf8_lossy(&output.stdout).to_string();
+        let mut diff = String::from_utf8_lossy(&output.stdout).to_string();
+        for file in &files {
+            let normalized_file = file.replace('\\', "/");
+            if diff.contains(&format!("+++ b/{normalized_file}")) {
+                continue;
+            }
+
+            let tracked = hidden_command("git")
+                .arg("-C")
+                .arg(&root)
+                .arg("ls-files")
+                .arg("--error-unmatch")
+                .arg("--")
+                .arg(file)
+                .output()
+                .map_err(|e| format!("git ls-files falló para {file}: {e}"))?;
+            if tracked.status.success() {
+                continue;
+            }
+
+            let root = root
+                .canonicalize()
+                .map_err(|e| format!("No se pudo resolver el workspace: {e}"))?;
+            let path = root
+                .join(file)
+                .canonicalize()
+                .map_err(|e| format!("No se pudo leer archivo nuevo {file}: {e}"))?;
+            if !path.starts_with(&root) || !path.is_file() {
+                return Err(format!("Archivo fuera del workspace o inválido: {file}"));
+            }
+            let content = std::fs::read_to_string(&path)
+                .map_err(|e| format!("No se pudo leer archivo nuevo {file}: {e}"))?;
+            diff.push_str(&format!(
+                "\ndiff --git a/{normalized_file} b/{normalized_file}\nnew file mode 100644\n--- /dev/null\n+++ b/{normalized_file}\n{}\n",
+                content
+                    .lines()
+                    .map(|line| format!("+{line}"))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            ));
+        }
         Ok((diff, files))
     }
 
@@ -166,8 +206,9 @@ impl DiffReviewAgent {
             "Sos un senior code reviewer. Revisá el siguiente diff unificado \
              de un monorepo (Rust sidecars + Next.js/TypeScript frontend).\n\
              {instruction}\n\n\
-             Evaluá: corrección lógica, regresiones, type safety, convenciones \
-             del codebase, seguridad (secretos, injection), y si el cambio \
+             Evaluá: corrección lógica, regresiones, imports necesarios y \
+             correctos, estructura, tipos, casos límite, convenciones del \
+             codebase, seguridad (secretos, injection), y si el cambio \
              realmente hace lo que aparenta. NO elogie: reportá solo issues \
              concretos con severidad (critical|major|minor|nit) y archivo:línea \
              cuando sea posible.\n\n\

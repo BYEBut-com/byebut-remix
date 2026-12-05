@@ -273,7 +273,13 @@ impl VerifiableCredentialsEngine {
         let normalized = name
             .chars()
             .map(|c| c.to_ascii_lowercase())
-            .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '-' })
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                    c
+                } else {
+                    '-'
+                }
+            })
             .collect::<String>();
         format!("did:web:{}:agents:{}", self.config.domain, normalized)
     }
@@ -496,11 +502,7 @@ impl VerifiableCredentialsEngine {
             certificate_id: None,
             extra,
         };
-        self.issue_signed_vc(
-            "AgentCredential".to_string(),
-            subject,
-            expiration_days,
-        )
+        self.issue_signed_vc("AgentCredential".to_string(), subject, expiration_days)
     }
 
     /// Devuelve las AgentCredentials activas de un agente (matchea por
@@ -511,11 +513,7 @@ impl VerifiableCredentialsEngine {
         credentials
             .values()
             .filter(|vc| vc.credential_subject.id == agent_did)
-            .filter(|vc| {
-                vc.expiration_date
-                    .map(|d| Utc::now() <= d)
-                    .unwrap_or(true)
-            })
+            .filter(|vc| vc.expiration_date.map(|d| Utc::now() <= d).unwrap_or(true))
             .cloned()
             .collect()
     }
@@ -536,9 +534,9 @@ impl VerifiableCredentialsEngine {
                 .get("allowed_scopes")
                 .and_then(|v| v.as_array())
                 .map(|arr| {
-                    allowed_scopes.iter().all(|s| {
-                        arr.iter().any(|x| x.as_str() == Some(s.as_str()))
-                    })
+                    allowed_scopes
+                        .iter()
+                        .all(|s| arr.iter().any(|x| x.as_str() == Some(s.as_str())))
                 })
                 .unwrap_or(false)
         }) {
@@ -873,7 +871,9 @@ impl VerifiableCredentialsEngine {
         let signing_input = format!("{}.{}", parts[0], parts[1]);
 
         let verifying_key = self.issuer_key.verifying_key();
-        Ok(verifying_key.verify(signing_input.as_bytes(), &signature).is_ok())
+        Ok(verifying_key
+            .verify(signing_input.as_bytes(), &signature)
+            .is_ok())
     }
 
     /// Verify DID
@@ -985,7 +985,12 @@ mod tests {
         let engine = test_engine();
         assert_eq!(engine.config.domain, "byebut.com");
         assert!(engine.did_document.id.starts_with("did:web:"));
-        assert_eq!(engine.did_document.verification_method[0].public_key_hex.len(), 64);
+        assert_eq!(
+            engine.did_document.verification_method[0]
+                .public_key_hex
+                .len(),
+            64
+        );
     }
 
     #[test]
@@ -1014,7 +1019,10 @@ mod tests {
         assert!(!response.vc_id.is_empty());
         assert_eq!(response.verifiable_credential.type_.len(), 2);
         // El JWS debe tener 3 segmentos compact JWS
-        assert_eq!(response.verifiable_credential.proof.jws.split('.').count(), 3);
+        assert_eq!(
+            response.verifiable_credential.proof.jws.split('.').count(),
+            3
+        );
 
         let verify_response = engine
             .verify_credential(VcVerificationRequest {
@@ -1024,7 +1032,9 @@ mod tests {
         assert!(verify_response.is_valid);
         assert_eq!(verify_response.revocation_status, "active");
         // El subject debe ser el DID soberano, no did:example
-        assert!(verify_response.subject.starts_with("did:web:byebut.com:users:"));
+        assert!(verify_response
+            .subject
+            .starts_with("did:web:byebut.com:users:"));
     }
 
     #[test]
@@ -1154,10 +1164,7 @@ mod tests {
             vc.credential_subject.id,
             "did:web:byebut.com:agents:swarm-runner"
         );
-        assert_eq!(
-            vc.credential_subject.type_,
-            "AgentCredential"
-        );
+        assert_eq!(vc.credential_subject.type_, "AgentCredential");
         let scopes = vc
             .credential_subject
             .extra

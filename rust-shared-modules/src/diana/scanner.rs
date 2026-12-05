@@ -375,10 +375,9 @@ impl DebtScanner {
                             }
                         }
                     }
-                    "python"
-                        if !trimmed.starts_with('#') => {
-                            if self.py_bare_except_regex.is_match(scan_line) {
-                                items.push(self.create_item(
+                    "python" if !trimmed.starts_with('#') => {
+                        if self.py_bare_except_regex.is_match(scan_line) {
+                            items.push(self.create_item(
                                     DebtType::BareExcept,
                                     file_path,
                                     line_num,
@@ -388,9 +387,9 @@ impl DebtScanner {
                                     "Bare except catches SystemExit and KeyboardInterrupt, masking fatal crashes",
                                     language,
                                 ));
-                            }
-                            if trimmed.starts_with("from ") && trimmed.contains(" import *") {
-                                items.push(self.create_item(
+                        }
+                        if trimmed.starts_with("from ") && trimmed.contains(" import *") {
+                            items.push(self.create_item(
                                     DebtType::WildcardImport,
                                     file_path,
                                     line_num,
@@ -400,8 +399,8 @@ impl DebtScanner {
                                     "Wildcard import pollutes module namespace and obscures dependencies",
                                     language,
                                 ));
-                            }
                         }
+                    }
                     _ => {}
                 }
             }
@@ -524,8 +523,15 @@ fn mask_non_code(content: &str, language: &str) -> String {
     enum State {
         Normal,
         LineComment,
-        BlockComment { depth: u32 },
-        Str { quote: char, triple: bool, raw: bool, hashes: usize },
+        BlockComment {
+            depth: u32,
+        },
+        Str {
+            quote: char,
+            triple: bool,
+            raw: bool,
+            hashes: usize,
+        },
     }
 
     let chars: Vec<char> = content.chars().collect();
@@ -556,8 +562,7 @@ fn mask_non_code(content: &str, language: &str) -> String {
                 let lc: Vec<char> = line_comment.chars().collect();
                 if !lc.is_empty()
                     && c == lc[0]
-                    && (lc.len() == 1
-                        || (i + 1 < n && chars[i + 1] == lc[1]))
+                    && (lc.len() == 1 || (i + 1 < n && chars[i + 1] == lc[1]))
                 {
                     out.push(c);
                     if lc.len() > 1 {
@@ -570,11 +575,7 @@ fn mask_non_code(content: &str, language: &str) -> String {
                     continue;
                 }
                 // Block comment
-                if block_comments
-                    && c == '/'
-                    && i + 1 < n
-                    && chars[i + 1] == '*'
-                {
+                if block_comments && c == '/' && i + 1 < n && chars[i + 1] == '*' {
                     out.push(c);
                     out.push('*');
                     i += 2;
@@ -643,11 +644,7 @@ fn mask_non_code(content: &str, language: &str) -> String {
                 if c == '"' || c == '\'' || (language != "python" && c == '`') {
                     let mut triple = false;
                     let mut end = i + 1;
-                    if triple_strings
-                        && i + 2 < n
-                        && chars[i + 1] == c
-                        && chars[i + 2] == c
-                    {
+                    if triple_strings && i + 2 < n && chars[i + 1] == c && chars[i + 2] == c {
                         triple = true;
                         end = i + 3;
                     }
@@ -720,11 +717,7 @@ fn mask_non_code(content: &str, language: &str) -> String {
                     continue;
                 }
                 if triple {
-                    if c == quote
-                        && i + 2 < n
-                        && chars[i + 1] == quote
-                        && chars[i + 2] == quote
-                    {
+                    if c == quote && i + 2 < n && chars[i + 1] == quote && chars[i + 2] == quote {
                         out.push(' ');
                         out.push(' ');
                         out.push(' ');
@@ -810,8 +803,7 @@ fn test_region_mask(
                 // tratarlo como región de test enmascaraba la deuda real
                 // (574→63 items). Se remueven grupos `not(...)` antes del
                 // chequeo; `all(test, not(feature=..))` sigue funcionando.
-                let not_group =
-                    regex::Regex::new(r"not\s*\([^()]*\)").expect("regex not-group");
+                let not_group = regex::Regex::new(r"not\s*\([^()]*\)").expect("regex not-group");
                 let mut cfg_expr = t.to_string();
                 loop {
                     let cleaned = not_group.replace_all(&cfg_expr, "");

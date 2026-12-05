@@ -615,15 +615,12 @@ fn generate_segment_predictions_inner(
     tracker: Option<Arc<PredictionTrackingSystem>>,
 ) -> Vec<OptimizationPrediction> {
     match context.segment {
-        BusinessSegment::Families => {
-            
-            match tracker {
-                Some(t) => {
-                    ParentalControlPredictor::with_shared_tracking(t).generate_predictions(context)
-                }
-                None => ParentalControlPredictor::new().generate_predictions(context),
+        BusinessSegment::Families => match tracker {
+            Some(t) => {
+                ParentalControlPredictor::with_shared_tracking(t).generate_predictions(context)
             }
-        }
+            None => ParentalControlPredictor::new().generate_predictions(context),
+        },
         BusinessSegment::Schools => {
             vec![OptimizationPrediction {
                 id: Uuid::new_v4(),

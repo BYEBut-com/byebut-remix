@@ -115,8 +115,8 @@ impl FeedbackLoop {
 
         // Calcular promedio de tiempo de ejecución
         let total_time = metrics.avg_execution_time_ms * (metrics.total_tasks - 1) as f64;
-        metrics.avg_execution_time_ms = (total_time + feedback.execution_time_ms as f64)
-            / metrics.total_tasks as f64;
+        metrics.avg_execution_time_ms =
+            (total_time + feedback.execution_time_ms as f64) / metrics.total_tasks as f64;
 
         metrics.success_rate = metrics.successful_tasks as f64 / metrics.total_tasks as f64;
         metrics.last_updated_ms = feedback.timestamp_ms;
@@ -198,10 +198,8 @@ impl FeedbackLoop {
     pub fn cleanup_old_data(&mut self, current_time_ms: u64) {
         let cutoff = current_time_ms - self.config.performance_window_ms;
 
-        self.feedback_history
-            .retain(|f| f.timestamp_ms > cutoff);
-        self.decision_history
-            .retain(|d| d.timestamp_ms > cutoff);
+        self.feedback_history.retain(|f| f.timestamp_ms > cutoff);
+        self.decision_history.retain(|d| d.timestamp_ms > cutoff);
     }
 
     /// Obtener estadísticas globales

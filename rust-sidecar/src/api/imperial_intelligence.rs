@@ -698,7 +698,9 @@ pub async fn run_iterative_loop(
                 + a.impact_estimate.cost_savings_usd_per_month.unwrap_or(0.0) / 100.0;
             let score_b = b.impact_estimate.performance_improvement_pct.unwrap_or(0.0)
                 + b.impact_estimate.cost_savings_usd_per_month.unwrap_or(0.0) / 100.0;
-            score_a.partial_cmp(&score_b).unwrap_or(std::cmp::Ordering::Equal)
+            score_a
+                .partial_cmp(&score_b)
+                .unwrap_or(std::cmp::Ordering::Equal)
         }) {
             Some(opp) => opp.clone(),
             None => {

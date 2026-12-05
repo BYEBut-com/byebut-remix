@@ -16,8 +16,7 @@ use tracing::{info, warn};
 
 use crate::api::history::HistoryStore;
 use crate::modules::asset_generator::{
-    AssetGenerationRequest as GeneratorRequest, AssetGenerator, PostOp,
-    PostprocessCellMeta,
+    AssetGenerationRequest as GeneratorRequest, AssetGenerator, PostOp, PostprocessCellMeta,
 };
 use crate::services::ServiceBridge;
 
@@ -89,9 +88,7 @@ pub struct AssetStore {
 impl AssetStore {
     pub fn insert(&self, asset_id: &str, metadata: AssetMetadata) {
         if let Ok(mut map) = self.inner.lock() {
-            map.insert(asset_id.to_string(), StoredAsset {
-                metadata,
-            });
+            map.insert(asset_id.to_string(), StoredAsset { metadata });
         }
     }
 
@@ -188,7 +185,11 @@ fn append_manifest_jsonl(path: &std::path::PathBuf, entry: &AssetManifestEntry) 
         }
     };
     use std::io::Write;
-    match std::fs::OpenOptions::new().create(true).append(true).open(path) {
+    match std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
         Ok(mut f) => {
             if let Err(e) = writeln!(f, "{}", line) {
                 warn!("[Manifest] Write error {:?}: {}", path, e);

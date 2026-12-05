@@ -1671,7 +1671,9 @@ struct AnchorCreateReq {
     payload: serde_json::Value,
 }
 
-fn attestation_json(rec: &crate::modules::blockchain::state_db::AttestationRecord) -> serde_json::Value {
+fn attestation_json(
+    rec: &crate::modules::blockchain::state_db::AttestationRecord,
+) -> serde_json::Value {
     serde_json::json!({
         "anchor_id": rec.anchor_id,
         "kind": rec.kind,

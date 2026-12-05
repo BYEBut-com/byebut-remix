@@ -78,15 +78,15 @@ fn auth_error_response(e: AuthError) -> HttpResponse {
         AuthError::NotConfigured => HttpResponse::ServiceUnavailable().json(
             ApiResponse::<()>::error("Auth backend no configurado (Supabase)".to_string()),
         ),
-        AuthError::NotImplemented => HttpResponse::NotImplemented().json(
-            ApiResponse::<()>::error("Funcionalidad no implementada".to_string()),
-        ),
+        AuthError::NotImplemented => HttpResponse::NotImplemented().json(ApiResponse::<()>::error(
+            "Funcionalidad no implementada".to_string(),
+        )),
         AuthError::InvalidCredentials => HttpResponse::Unauthorized().json(
             ApiResponse::<()>::error("Invalid email or password".to_string()),
         ),
-        AuthError::EmailNotConfirmed => HttpResponse::Forbidden().json(
-            ApiResponse::<()>::error("Email not confirmed — revisá tu correo".to_string()),
-        ),
+        AuthError::EmailNotConfirmed => HttpResponse::Forbidden().json(ApiResponse::<()>::error(
+            "Email not confirmed — revisá tu correo".to_string(),
+        )),
         AuthError::InvalidToken | AuthError::TokenExpired => HttpResponse::Unauthorized().json(
             ApiResponse::<()>::error("Invalid or expired token".to_string()),
         ),
@@ -126,8 +126,9 @@ pub async fn register(
         }
         Err(AuthError::EmailAlreadyExists) => {
             warn!(email = %email, "Intento de registro con email ya existente");
-            HttpResponse::Conflict()
-                .json(ApiResponse::<()>::error("Email already registered".to_string()))
+            HttpResponse::Conflict().json(ApiResponse::<()>::error(
+                "Email already registered".to_string(),
+            ))
         }
         Err(AuthError::WeakPassword) => {
             warn!(email = %email, "Intento de registro con contraseña débil");
@@ -316,11 +317,12 @@ pub async fn sso_authenticate(
 ) -> impl Responder {
     match auth_engine.sso_authenticate(req.into_inner()).await {
         Ok(response) => HttpResponse::Ok().json(ApiResponse::success(response)),
-        Err(AuthError::NotImplemented) => HttpResponse::NotImplemented().json(
-            ApiResponse::<()>::error(
-                "SSO no implementado: usar flujo OAuth de Supabase (/auth/v1/authorize)".to_string(),
-            ),
-        ),
+        Err(AuthError::NotImplemented) => {
+            HttpResponse::NotImplemented().json(ApiResponse::<()>::error(
+                "SSO no implementado: usar flujo OAuth de Supabase (/auth/v1/authorize)"
+                    .to_string(),
+            ))
+        }
         Err(e) => auth_error_response(e),
     }
 }

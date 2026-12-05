@@ -1,6 +1,6 @@
 #[cfg(test)]
 mod integration_tests {
-    use crate::marketing::{XConnector, XConnectorConfig, PlatformConnector, PlatformContent};
+    use crate::marketing::{PlatformConnector, PlatformContent, XConnector, XConnectorConfig};
 
     #[tokio::test]
     #[ignore] // Corre solo con credenciales reales
@@ -13,7 +13,7 @@ mod integration_tests {
         };
 
         let connector = XConnector::new(config);
-        
+
         let content = PlatformContent {
             platform: "x".to_string(),
             text: "Test tweet from ByeBut integration test".to_string(),
@@ -25,10 +25,10 @@ mod integration_tests {
         match connector.publish(content).await {
             Ok(result) => {
                 println!("Published to X: {}", result.url);
-                
+
                 // Esperar un segundo para que X registre la métrica
                 tokio::time::sleep(tokio::time::Duration::from_secs(1)).await;
-                
+
                 match connector.get_metrics(result.post_id).await {
                     Ok(metrics) => println!("Metrics: {:?}", metrics),
                     Err(e) => eprintln!("Metrics error: {}", e),

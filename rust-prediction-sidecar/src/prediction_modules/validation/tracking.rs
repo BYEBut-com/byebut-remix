@@ -219,7 +219,11 @@ impl PredictionTrackingSystem {
         // Purga amortizada: cada CLEANUP_EVERY_N_RECORDS inserts corre la
         // limpieza (edad + pending TTL + cap). Sin esto los registros
         // crecían sin límite y update_metrics era O(N) por actualize.
-        if self.cleanup_counter.fetch_add(1, Ordering::Relaxed).is_multiple_of(CLEANUP_EVERY_N_RECORDS) {
+        if self
+            .cleanup_counter
+            .fetch_add(1, Ordering::Relaxed)
+            .is_multiple_of(CLEANUP_EVERY_N_RECORDS)
+        {
             self.cleanup_old_records();
         }
 
@@ -598,8 +602,11 @@ impl PredictionTrackingSystem {
                 let mut sorted: Vec<_> = records.iter().collect();
                 sorted.sort_by(|a, b| b.1.prediction_timestamp.cmp(&a.1.prediction_timestamp));
 
-                let to_remove: Vec<Uuid> =
-                    sorted.iter().skip(MAX_RECORDS).map(|(id, _)| **id).collect();
+                let to_remove: Vec<Uuid> = sorted
+                    .iter()
+                    .skip(MAX_RECORDS)
+                    .map(|(id, _)| **id)
+                    .collect();
                 removed_by_cap = to_remove.len();
 
                 for id in to_remove {

@@ -40,7 +40,8 @@ impl SupabaseTrainingLoop {
             "created_at": chrono::Utc::now().to_rfc3339(),
         });
 
-        match self.http_client
+        match self
+            .http_client
             .post(&url)
             .header("apikey", &self.supabase_key)
             .header("Authorization", format!("Bearer {}", self.supabase_key))
@@ -50,7 +51,10 @@ impl SupabaseTrainingLoop {
             .await
         {
             Ok(resp) if resp.status().is_success() => Ok(prediction_id.to_string()),
-            Ok(resp) => Err(format!("HTTP {}: Failed to register prediction", resp.status())),
+            Ok(resp) => Err(format!(
+                "HTTP {}: Failed to register prediction",
+                resp.status()
+            )),
             Err(e) => Err(format!("Request error: {}", e)),
         }
     }
@@ -62,7 +66,8 @@ impl SupabaseTrainingLoop {
         real_value: f64,
         measurement_error: Option<f64>,
     ) -> Result<f64, String> {
-        self.send_feedback_with_prediction(prediction_id, None, real_value, measurement_error).await
+        self.send_feedback_with_prediction(prediction_id, None, real_value, measurement_error)
+            .await
     }
 
     /// Enviar feedback con valor predicho conocido para cálculo exacto de MAE
@@ -79,8 +84,10 @@ impl SupabaseTrainingLoop {
         };
         let mae = (predicted_val - real_value).abs();
 
-        let url = format!("{}/rest/v1/predictions?prediction_id=eq.{}", 
-            self.supabase_url, prediction_id);
+        let url = format!(
+            "{}/rest/v1/predictions?prediction_id=eq.{}",
+            self.supabase_url, prediction_id
+        );
         let body = json!({
             "status": "validated",
             "actual_value": real_value,
@@ -89,7 +96,8 @@ impl SupabaseTrainingLoop {
             "updated_at": chrono::Utc::now().to_rfc3339(),
         });
 
-        match self.http_client
+        match self
+            .http_client
             .patch(&url)
             .header("apikey", &self.supabase_key)
             .header("Authorization", format!("Bearer {}", self.supabase_key))
@@ -106,9 +114,12 @@ impl SupabaseTrainingLoop {
 
     /// Obtener el valor predicho registrado para una predicción
     pub async fn get_predicted_value(&self, prediction_id: &str) -> Result<f64, String> {
-        let url = format!("{}/rest/v1/predictions?prediction_id=eq.{}&select=predicted_value", 
-            self.supabase_url, prediction_id);
-        let resp = self.http_client
+        let url = format!(
+            "{}/rest/v1/predictions?prediction_id=eq.{}&select=predicted_value",
+            self.supabase_url, prediction_id
+        );
+        let resp = self
+            .http_client
             .get(&url)
             .header("apikey", &self.supabase_key)
             .header("Authorization", format!("Bearer {}", self.supabase_key))
@@ -131,13 +142,17 @@ impl SupabaseTrainingLoop {
     }
 
     /// Paso 3: Obtener métricas de aprendizaje (MAE, calibration, etc)
-    pub async fn get_learning_metrics(&self, predictor_name: &str) -> Result<serde_json::Value, String> {
+    pub async fn get_learning_metrics(
+        &self,
+        predictor_name: &str,
+    ) -> Result<serde_json::Value, String> {
         let url = format!(
             "{}/rest/v1/rpc/get_predictor_metrics?predictor_name={}",
             self.supabase_url, predictor_name
         );
 
-        match self.http_client
+        match self
+            .http_client
             .get(&url)
             .header("apikey", &self.supabase_key)
             .header("Authorization", format!("Bearer {}", self.supabase_key))
@@ -160,13 +175,16 @@ impl SupabaseTrainingLoop {
     pub async fn run_training_iteration(
         &self,
         predictions: Vec<(String, String, String, f64, f64)>, // (id, predictor, dimension, pred_val, confidence)
-        outcomes: Vec<(String, f64)>, // (prediction_id, actual_value)
+        outcomes: Vec<(String, f64)>,                         // (prediction_id, actual_value)
     ) -> Result<serde_json::Map<String, serde_json::Value>, String> {
         let _training_report = serde_json::json!({});
 
         // Registrar todas las predicciones
         for (pred_id, predictor, dim, pred_val, conf) in &predictions {
-            match self.register_prediction(pred_id, predictor, dim, *pred_val, *conf).await {
+            match self
+                .register_prediction(pred_id, predictor, dim, *pred_val, *conf)
+                .await
+            {
                 Ok(_) => {
                     println!("  ✓ Predicción registrada: {} ({})", pred_id, predictor);
                 }
@@ -193,13 +211,20 @@ impl SupabaseTrainingLoop {
         }
 
         // Obtener métricas agregadas
-        let avg_mae = if mae_count > 0 { mae_sum / mae_count as f64 } else { 0.0 };
-        
+        let avg_mae = if mae_count > 0 {
+            mae_sum / mae_count as f64
+        } else {
+            0.0
+        };
+
         Ok(serde_json::json!({
             "predictions_registered": predictions.len(),
             "outcomes_processed": outcomes.len(),
             "average_mae": avg_mae,
             "training_iterations": 1,
-        }).as_object().expect("json! literal is always an object").clone())
+        })
+        .as_object()
+        .expect("json! literal is always an object")
+        .clone())
     }
 }

@@ -419,12 +419,7 @@ fn cascade_mult(cc: &CascadeConfig, k: u32) -> u64 {
             return 1;
         }
         let idx = k.saturating_sub(1) as usize;
-        return t
-            .get(idx)
-            .or_else(|| t.last())
-            .copied()
-            .unwrap_or(1)
-            .max(1);
+        return t.get(idx).or_else(|| t.last()).copied().unwrap_or(1).max(1);
     }
     (k as u64).saturating_mul(cc.mult_step)
 }
@@ -592,26 +587,17 @@ pub struct BonusSpin {
 impl SlotsConfig {
     /// Rodillos efectivos: `reels` clampeado a 3..=6 (default 5).
     pub fn reel_count(&self) -> usize {
-        self.reels
-            .map(|v| v as usize)
-            .unwrap_or(REELS)
-            .clamp(3, 6)
+        self.reels.map(|v| v as usize).unwrap_or(REELS).clamp(3, 6)
     }
 
     /// Filas efectivas: `rows` clampeado a 1..=4 (default 3).
     pub fn row_count(&self) -> usize {
-        self.rows
-            .map(|v| v as usize)
-            .unwrap_or(ROWS)
-            .clamp(1, 4)
+        self.rows.map(|v| v as usize).unwrap_or(ROWS).clamp(1, 4)
     }
 
     /// v3: mecánica efectiva (default paylines si no hay `mechanics`).
     pub fn mechanic_kind(&self) -> SlotMechanic {
-        self.mechanics
-            .as_ref()
-            .map(|m| m.kind)
-            .unwrap_or_default()
+        self.mechanics.as_ref().map(|m| m.kind).unwrap_or_default()
     }
 
     /// Config `ways` efectiva (None si no aplica).
@@ -666,15 +652,42 @@ impl SlotsConfig {
             // pays = multiplicador de line_bet por cantidad [3,4,5].
             paytable: vec![
                 // wild paga como símbolo top (5 wilds = max_win).
-                PayEntry { symbol: "wild_trident".into(), pays: [90, 440, 1750] },
-                PayEntry { symbol: "zeus".into(), pays: [50, 260, 875] },
-                PayEntry { symbol: "poseidon".into(), pays: [35, 175, 525] },
-                PayEntry { symbol: "hades".into(), pays: [25, 130, 350] },
-                PayEntry { symbol: "athena".into(), pays: [18, 90, 260] },
-                PayEntry { symbol: "aphrodite".into(), pays: [14, 55, 175] },
-                PayEntry { symbol: "ares".into(), pays: [10, 35, 130] },
-                PayEntry { symbol: "hermes".into(), pays: [7, 25, 90] },
-                PayEntry { symbol: "pegasus".into(), pays: [5, 18, 70] },
+                PayEntry {
+                    symbol: "wild_trident".into(),
+                    pays: [90, 440, 1750],
+                },
+                PayEntry {
+                    symbol: "zeus".into(),
+                    pays: [50, 260, 875],
+                },
+                PayEntry {
+                    symbol: "poseidon".into(),
+                    pays: [35, 175, 525],
+                },
+                PayEntry {
+                    symbol: "hades".into(),
+                    pays: [25, 130, 350],
+                },
+                PayEntry {
+                    symbol: "athena".into(),
+                    pays: [18, 90, 260],
+                },
+                PayEntry {
+                    symbol: "aphrodite".into(),
+                    pays: [14, 55, 175],
+                },
+                PayEntry {
+                    symbol: "ares".into(),
+                    pays: [10, 35, 130],
+                },
+                PayEntry {
+                    symbol: "hermes".into(),
+                    pays: [7, 25, 90],
+                },
+                PayEntry {
+                    symbol: "pegasus".into(),
+                    pays: [5, 18, 70],
+                },
             ],
             scatter_pays: vec![(3, 3), (4, 12), (5, 60)],
             paylines: vec![
@@ -730,13 +743,34 @@ impl SlotsConfig {
             // Classic: símbolos baratos dominan el grid (lemon/grape/melon
             // ~72% de celdas) → paytable ~50% de la olympus para RTP ~0.95.
             paytable: vec![
-                PayEntry { symbol: "wild_star".into(), pays: [35, 170, 680] },
-                PayEntry { symbol: "seven".into(), pays: [22, 100, 340] },
-                PayEntry { symbol: "bar".into(), pays: [12, 70, 210] },
-                PayEntry { symbol: "bell".into(), pays: [9, 42, 125] },
-                PayEntry { symbol: "melon".into(), pays: [7, 25, 85] },
-                PayEntry { symbol: "grape".into(), pays: [4, 18, 50] },
-                PayEntry { symbol: "lemon".into(), pays: [2, 9, 35] },
+                PayEntry {
+                    symbol: "wild_star".into(),
+                    pays: [35, 170, 680],
+                },
+                PayEntry {
+                    symbol: "seven".into(),
+                    pays: [22, 100, 340],
+                },
+                PayEntry {
+                    symbol: "bar".into(),
+                    pays: [12, 70, 210],
+                },
+                PayEntry {
+                    symbol: "bell".into(),
+                    pays: [9, 42, 125],
+                },
+                PayEntry {
+                    symbol: "melon".into(),
+                    pays: [7, 25, 85],
+                },
+                PayEntry {
+                    symbol: "grape".into(),
+                    pays: [4, 18, 50],
+                },
+                PayEntry {
+                    symbol: "lemon".into(),
+                    pays: [2, 9, 35],
+                },
             ],
             scatter_pays: vec![(3, 2), (4, 8), (5, 40)],
             paylines: vec![
@@ -793,15 +827,42 @@ impl SlotsConfig {
             wild: Some("wild_star".to_string()),
             scatter: Some("scatter_gem".to_string()),
             paytable: vec![
-                PayEntry { symbol: "wild_star".into(), pays: [120, 600, 2400] },
-                PayEntry { symbol: "diamond".into(), pays: [80, 400, 1600] },
-                PayEntry { symbol: "seven".into(), pays: [50, 260, 1000] },
-                PayEntry { symbol: "bell".into(), pays: [35, 175, 650] },
-                PayEntry { symbol: "melon".into(), pays: [25, 120, 450] },
-                PayEntry { symbol: "grape".into(), pays: [18, 85, 320] },
-                PayEntry { symbol: "orange".into(), pays: [12, 55, 200] },
-                PayEntry { symbol: "lemon".into(), pays: [8, 35, 140] },
-                PayEntry { symbol: "cherry".into(), pays: [5, 22, 90] },
+                PayEntry {
+                    symbol: "wild_star".into(),
+                    pays: [120, 600, 2400],
+                },
+                PayEntry {
+                    symbol: "diamond".into(),
+                    pays: [80, 400, 1600],
+                },
+                PayEntry {
+                    symbol: "seven".into(),
+                    pays: [50, 260, 1000],
+                },
+                PayEntry {
+                    symbol: "bell".into(),
+                    pays: [35, 175, 650],
+                },
+                PayEntry {
+                    symbol: "melon".into(),
+                    pays: [25, 120, 450],
+                },
+                PayEntry {
+                    symbol: "grape".into(),
+                    pays: [18, 85, 320],
+                },
+                PayEntry {
+                    symbol: "orange".into(),
+                    pays: [12, 55, 200],
+                },
+                PayEntry {
+                    symbol: "lemon".into(),
+                    pays: [8, 35, 140],
+                },
+                PayEntry {
+                    symbol: "cherry".into(),
+                    pays: [5, 22, 90],
+                },
             ],
             scatter_pays: vec![(4, 4), (5, 15), (6, 60)],
             paylines: megaways_paylines(),
@@ -856,15 +917,42 @@ impl SlotsConfig {
             wild: Some("wild_star".to_string()),
             scatter: Some("scatter_diamond".to_string()),
             paytable: vec![
-                PayEntry { symbol: "wild_star".into(), pays: [35, 170, 680] },
-                PayEntry { symbol: "seven".into(), pays: [22, 100, 340] },
-                PayEntry { symbol: "gold_coin".into(), pays: [16, 75, 240] },
-                PayEntry { symbol: "bell".into(), pays: [9, 42, 125] },
-                PayEntry { symbol: "melon".into(), pays: [7, 25, 85] },
-                PayEntry { symbol: "grape".into(), pays: [4, 18, 50] },
-                PayEntry { symbol: "orange".into(), pays: [3, 12, 38] },
-                PayEntry { symbol: "lemon".into(), pays: [2, 9, 35] },
-                PayEntry { symbol: "cherry".into(), pays: [2, 7, 28] },
+                PayEntry {
+                    symbol: "wild_star".into(),
+                    pays: [35, 170, 680],
+                },
+                PayEntry {
+                    symbol: "seven".into(),
+                    pays: [22, 100, 340],
+                },
+                PayEntry {
+                    symbol: "gold_coin".into(),
+                    pays: [16, 75, 240],
+                },
+                PayEntry {
+                    symbol: "bell".into(),
+                    pays: [9, 42, 125],
+                },
+                PayEntry {
+                    symbol: "melon".into(),
+                    pays: [7, 25, 85],
+                },
+                PayEntry {
+                    symbol: "grape".into(),
+                    pays: [4, 18, 50],
+                },
+                PayEntry {
+                    symbol: "orange".into(),
+                    pays: [3, 12, 38],
+                },
+                PayEntry {
+                    symbol: "lemon".into(),
+                    pays: [2, 9, 35],
+                },
+                PayEntry {
+                    symbol: "cherry".into(),
+                    pays: [2, 7, 28],
+                },
             ],
             scatter_pays: vec![(3, 2), (4, 8), (5, 40)],
             paylines: vec![
@@ -920,13 +1008,34 @@ impl SlotsConfig {
             scatter: Some("scatter_papyrus".to_string()),
             // pays = multiplicador de unit_bet (bet/20) por largo [3,4,5].
             paytable: vec![
-                PayEntry { symbol: "wild_viper".into(), pays: [0, 0, 0] },
-                PayEntry { symbol: "scarab".into(), pays: [2, 10, 50] },
-                PayEntry { symbol: "ankh".into(), pays: [2, 8, 40] },
-                PayEntry { symbol: "eye_horus".into(), pays: [3, 12, 60] },
-                PayEntry { symbol: "cobra".into(), pays: [4, 15, 80] },
-                PayEntry { symbol: "lotus".into(), pays: [5, 20, 100] },
-                PayEntry { symbol: "pharaoh".into(), pays: [8, 30, 150] },
+                PayEntry {
+                    symbol: "wild_viper".into(),
+                    pays: [0, 0, 0],
+                },
+                PayEntry {
+                    symbol: "scarab".into(),
+                    pays: [2, 10, 50],
+                },
+                PayEntry {
+                    symbol: "ankh".into(),
+                    pays: [2, 8, 40],
+                },
+                PayEntry {
+                    symbol: "eye_horus".into(),
+                    pays: [3, 12, 60],
+                },
+                PayEntry {
+                    symbol: "cobra".into(),
+                    pays: [4, 15, 80],
+                },
+                PayEntry {
+                    symbol: "lotus".into(),
+                    pays: [5, 20, 100],
+                },
+                PayEntry {
+                    symbol: "pharaoh".into(),
+                    pays: [8, 30, 150],
+                },
             ],
             scatter_pays: vec![(3, 3), (4, 12), (5, 60)],
             // Ways no usa paylines; vector vacío es válido (n_lines=1 de
@@ -995,14 +1104,38 @@ impl SlotsConfig {
             // El cluster paga por size_pays; `pays` queda en 0 (no se usa
             // en modo cluster — paytable solo declara qué símbolos agrupan).
             paytable: vec![
-                PayEntry { symbol: "wild_idol".into(), pays: [0, 0, 0] },
-                PayEntry { symbol: "coin".into(), pays: [0, 0, 0] },
-                PayEntry { symbol: "gem".into(), pays: [0, 0, 0] },
-                PayEntry { symbol: "skull".into(), pays: [0, 0, 0] },
-                PayEntry { symbol: "ankh".into(), pays: [0, 0, 0] },
-                PayEntry { symbol: "serpent".into(), pays: [0, 0, 0] },
-                PayEntry { symbol: "phoenix".into(), pays: [0, 0, 0] },
-                PayEntry { symbol: "crown".into(), pays: [0, 0, 0] },
+                PayEntry {
+                    symbol: "wild_idol".into(),
+                    pays: [0, 0, 0],
+                },
+                PayEntry {
+                    symbol: "coin".into(),
+                    pays: [0, 0, 0],
+                },
+                PayEntry {
+                    symbol: "gem".into(),
+                    pays: [0, 0, 0],
+                },
+                PayEntry {
+                    symbol: "skull".into(),
+                    pays: [0, 0, 0],
+                },
+                PayEntry {
+                    symbol: "ankh".into(),
+                    pays: [0, 0, 0],
+                },
+                PayEntry {
+                    symbol: "serpent".into(),
+                    pays: [0, 0, 0],
+                },
+                PayEntry {
+                    symbol: "phoenix".into(),
+                    pays: [0, 0, 0],
+                },
+                PayEntry {
+                    symbol: "crown".into(),
+                    pays: [0, 0, 0],
+                },
             ],
             scatter_pays: vec![(4, 4), (5, 15), (6, 60)],
             paylines: vec![],
@@ -1091,13 +1224,34 @@ impl SlotsConfig {
             // Coins NO están en paytable → nunca pagan en líneas, solo
             // en Hold & Win (donde mandan sus coin_values).
             paytable: vec![
-                PayEntry { symbol: "wild_star".into(), pays: [35, 170, 680] },
-                PayEntry { symbol: "seven".into(), pays: [22, 100, 340] },
-                PayEntry { symbol: "bell".into(), pays: [14, 65, 200] },
-                PayEntry { symbol: "grape".into(), pays: [10, 45, 140] },
-                PayEntry { symbol: "melon".into(), pays: [8, 32, 100] },
-                PayEntry { symbol: "lemon".into(), pays: [6, 22, 70] },
-                PayEntry { symbol: "cherry".into(), pays: [4, 15, 50] },
+                PayEntry {
+                    symbol: "wild_star".into(),
+                    pays: [35, 170, 680],
+                },
+                PayEntry {
+                    symbol: "seven".into(),
+                    pays: [22, 100, 340],
+                },
+                PayEntry {
+                    symbol: "bell".into(),
+                    pays: [14, 65, 200],
+                },
+                PayEntry {
+                    symbol: "grape".into(),
+                    pays: [10, 45, 140],
+                },
+                PayEntry {
+                    symbol: "melon".into(),
+                    pays: [8, 32, 100],
+                },
+                PayEntry {
+                    symbol: "lemon".into(),
+                    pays: [6, 22, 70],
+                },
+                PayEntry {
+                    symbol: "cherry".into(),
+                    pays: [4, 15, 50],
+                },
             ],
             scatter_pays: vec![],
             paylines: vec![
@@ -1177,13 +1331,34 @@ impl SlotsConfig {
             scatter: Some("scatter_diamond".to_string()),
             // Paytable ~60% de la classic: la rueda aporta el resto del RTP.
             paytable: vec![
-                PayEntry { symbol: "wild_star".into(), pays: [20, 100, 400] },
-                PayEntry { symbol: "seven".into(), pays: [14, 60, 200] },
-                PayEntry { symbol: "bar".into(), pays: [8, 40, 120] },
-                PayEntry { symbol: "bell".into(), pays: [6, 28, 85] },
-                PayEntry { symbol: "melon".into(), pays: [5, 18, 55] },
-                PayEntry { symbol: "grape".into(), pays: [3, 12, 38] },
-                PayEntry { symbol: "lemon".into(), pays: [2, 8, 28] },
+                PayEntry {
+                    symbol: "wild_star".into(),
+                    pays: [20, 100, 400],
+                },
+                PayEntry {
+                    symbol: "seven".into(),
+                    pays: [14, 60, 200],
+                },
+                PayEntry {
+                    symbol: "bar".into(),
+                    pays: [8, 40, 120],
+                },
+                PayEntry {
+                    symbol: "bell".into(),
+                    pays: [6, 28, 85],
+                },
+                PayEntry {
+                    symbol: "melon".into(),
+                    pays: [5, 18, 55],
+                },
+                PayEntry {
+                    symbol: "grape".into(),
+                    pays: [3, 12, 38],
+                },
+                PayEntry {
+                    symbol: "lemon".into(),
+                    pays: [2, 8, 28],
+                },
             ],
             scatter_pays: vec![(3, 2), (4, 8), (5, 40)],
             paylines: vec![
@@ -1209,11 +1384,31 @@ impl SlotsConfig {
                 // Calibrado por RTP sim — el trigger (3+ scatters ~0.8%)
                 // es raro, así que la rueda debe pagar fuerte.
                 segments: vec![
-                    WheelSegment { label: "x5".into(), weight: 30, mult: 5 },
-                    WheelSegment { label: "x10".into(), weight: 28, mult: 10 },
-                    WheelSegment { label: "x25".into(), weight: 20, mult: 25 },
-                    WheelSegment { label: "x50".into(), weight: 15, mult: 50 },
-                    WheelSegment { label: "x100".into(), weight: 7, mult: 100 },
+                    WheelSegment {
+                        label: "x5".into(),
+                        weight: 30,
+                        mult: 5,
+                    },
+                    WheelSegment {
+                        label: "x10".into(),
+                        weight: 28,
+                        mult: 10,
+                    },
+                    WheelSegment {
+                        label: "x25".into(),
+                        weight: 20,
+                        mult: 25,
+                    },
+                    WheelSegment {
+                        label: "x50".into(),
+                        weight: 15,
+                        mult: 50,
+                    },
+                    WheelSegment {
+                        label: "x100".into(),
+                        weight: 7,
+                        mult: 100,
+                    },
                 ],
             }),
             pick_bonus: None,
@@ -1241,13 +1436,34 @@ impl SlotsConfig {
             wild: Some("wild_star".to_string()),
             scatter: Some("scatter_diamond".to_string()),
             paytable: vec![
-                PayEntry { symbol: "wild_star".into(), pays: [20, 100, 400] },
-                PayEntry { symbol: "seven".into(), pays: [14, 60, 200] },
-                PayEntry { symbol: "bar".into(), pays: [8, 40, 120] },
-                PayEntry { symbol: "bell".into(), pays: [6, 28, 85] },
-                PayEntry { symbol: "melon".into(), pays: [5, 18, 55] },
-                PayEntry { symbol: "grape".into(), pays: [3, 12, 38] },
-                PayEntry { symbol: "lemon".into(), pays: [2, 8, 28] },
+                PayEntry {
+                    symbol: "wild_star".into(),
+                    pays: [20, 100, 400],
+                },
+                PayEntry {
+                    symbol: "seven".into(),
+                    pays: [14, 60, 200],
+                },
+                PayEntry {
+                    symbol: "bar".into(),
+                    pays: [8, 40, 120],
+                },
+                PayEntry {
+                    symbol: "bell".into(),
+                    pays: [6, 28, 85],
+                },
+                PayEntry {
+                    symbol: "melon".into(),
+                    pays: [5, 18, 55],
+                },
+                PayEntry {
+                    symbol: "grape".into(),
+                    pays: [3, 12, 38],
+                },
+                PayEntry {
+                    symbol: "lemon".into(),
+                    pays: [2, 8, 28],
+                },
             ],
             scatter_pays: vec![(3, 2), (4, 8), (5, 40)],
             paylines: vec![
@@ -1305,12 +1521,30 @@ impl SlotsConfig {
             // Calibrado por RTP sim (~1.4× la tabla inicial — el juego
             // base era muy corto: líneas 3-kind pagan poco).
             paytable: vec![
-                PayEntry { symbol: "wild_star".into(), pays: [45, 0, 0] },
-                PayEntry { symbol: "seven".into(), pays: [30, 0, 0] },
-                PayEntry { symbol: "bar".into(), pays: [18, 0, 0] },
-                PayEntry { symbol: "bell".into(), pays: [12, 0, 0] },
-                PayEntry { symbol: "melon".into(), pays: [7, 0, 0] },
-                PayEntry { symbol: "lemon".into(), pays: [4, 0, 0] },
+                PayEntry {
+                    symbol: "wild_star".into(),
+                    pays: [45, 0, 0],
+                },
+                PayEntry {
+                    symbol: "seven".into(),
+                    pays: [30, 0, 0],
+                },
+                PayEntry {
+                    symbol: "bar".into(),
+                    pays: [18, 0, 0],
+                },
+                PayEntry {
+                    symbol: "bell".into(),
+                    pays: [12, 0, 0],
+                },
+                PayEntry {
+                    symbol: "melon".into(),
+                    pays: [7, 0, 0],
+                },
+                PayEntry {
+                    symbol: "lemon".into(),
+                    pays: [4, 0, 0],
+                },
             ],
             scatter_pays: vec![(3, 2), (4, 8), (5, 25)],
             paylines: vec![
@@ -1335,11 +1569,31 @@ impl SlotsConfig {
                 // 3×3: scatters más frecuentes que en 5×3 pero EV por
                 // trigger ~19× bet (pesos 35/30/20/12/3). Calibrado por sim.
                 segments: vec![
-                    WheelSegment { label: "x5".into(), weight: 35, mult: 5 },
-                    WheelSegment { label: "x10".into(), weight: 30, mult: 10 },
-                    WheelSegment { label: "x25".into(), weight: 20, mult: 25 },
-                    WheelSegment { label: "x50".into(), weight: 12, mult: 50 },
-                    WheelSegment { label: "x100".into(), weight: 3, mult: 100 },
+                    WheelSegment {
+                        label: "x5".into(),
+                        weight: 35,
+                        mult: 5,
+                    },
+                    WheelSegment {
+                        label: "x10".into(),
+                        weight: 30,
+                        mult: 10,
+                    },
+                    WheelSegment {
+                        label: "x25".into(),
+                        weight: 20,
+                        mult: 25,
+                    },
+                    WheelSegment {
+                        label: "x50".into(),
+                        weight: 12,
+                        mult: 50,
+                    },
+                    WheelSegment {
+                        label: "x100".into(),
+                        weight: 3,
+                        mult: 100,
+                    },
                 ],
             }),
             pick_bonus: None,
@@ -1428,11 +1682,7 @@ fn sanitize_holds(
     reel_count: usize,
     row_count: usize,
 ) -> Vec<HeldColumn> {
-    let max = config
-        .hold_cols
-        .as_ref()
-        .map(|h| h.max_holds)
-        .unwrap_or(0);
+    let max = config.hold_cols.as_ref().map(|h| h.max_holds).unwrap_or(0);
     if max == 0 || held.is_empty() {
         return Vec::new();
     }
@@ -1452,8 +1702,7 @@ fn sanitize_holds(
         if c.reel >= reel_count || !seen.insert(c.reel) {
             continue;
         }
-        if c.symbols.len() != row_count
-            || !c.symbols.iter().all(|s| valid_ids.contains(s.as_str()))
+        if c.symbols.len() != row_count || !c.symbols.iter().all(|s| valid_ids.contains(s.as_str()))
         {
             continue;
         }
@@ -1599,10 +1848,7 @@ fn eval_ways(config: &SlotsConfig, grid: &[Vec<String>], unit_bet: u64) -> (Vec<
         if mult == 0 {
             continue;
         }
-        let amount = unit_bet
-            .saturating_mul(mult)
-            .saturating_mul(ways)
-            / mult_divisor;
+        let amount = unit_bet.saturating_mul(mult).saturating_mul(ways) / mult_divisor;
         total = total.saturating_add(amount);
         wins.push(MechanicWin {
             kind: "ways".to_string(),
@@ -1707,10 +1953,7 @@ fn eval_cluster(
                     .max()
                     .unwrap_or(1);
                 let mult_divisor = cc.mult_divisor.max(1);
-                let amount = unit_bet
-                    .saturating_mul(mult)
-                    .saturating_mul(cell_mult)
-                    / mult_divisor;
+                let amount = unit_bet.saturating_mul(mult).saturating_mul(cell_mult) / mult_divisor;
                 total = total.saturating_add(amount);
                 wins.push(MechanicWin {
                     kind: "cluster".to_string(),
@@ -1799,12 +2042,7 @@ fn run_wins_cascades(
         for reel in 0..reel_count {
             let survivors: Vec<(String, u64)> = (0..row_count)
                 .filter(|&r| !drop[reel][r])
-                .map(|r| {
-                    (
-                        current[reel][r].clone(),
-                        cell_mults[reel][r],
-                    )
-                })
+                .map(|r| (current[reel][r].clone(), cell_mults[reel][r]))
                 .collect();
             let n_new = row_count.saturating_sub(survivors.len());
             let mut col: Vec<String> = Vec::with_capacity(row_count);
@@ -1906,7 +2144,11 @@ fn run_hold_win(
     let mut initial_coins = 0usize;
     for r in 0..reel_count {
         for w in 0..row_count {
-            let s = grid.get(r).and_then(|c| c.get(w)).cloned().unwrap_or_default();
+            let s = grid
+                .get(r)
+                .and_then(|c| c.get(w))
+                .cloned()
+                .unwrap_or_default();
             if hw.coin_symbols.contains(&s) {
                 board[r][w] = s;
                 initial_coins += 1;
@@ -2147,14 +2389,7 @@ fn spin_inner(
             run_cascades(config, &table, &weights, rng, &grid, &line_wins, line_bet)
         }
         _ => run_wins_cascades(
-            config,
-            &table,
-            &weights,
-            rng,
-            &grid,
-            &wins,
-            line_bet,
-            cell_mults,
+            config, &table, &weights, rng, &grid, &wins, line_bet, cell_mults,
         ),
     };
     total_win = total_win.saturating_add(cascade_win);
@@ -2234,10 +2469,7 @@ fn spin_inner(
     // resolve_pick_bonus reproduciendo el spin con el mismo nonce.
     // Scatters se cuentan del grid inicial (igual que wheel/free spins).
     let pick_bonus = config.pick_bonus.as_ref().and_then(|pb| {
-        if scatters < pb.trigger_scatters
-            || pb.prize_table.is_empty()
-            || pb.picks == 0
-        {
+        if scatters < pb.trigger_scatters || pb.prize_table.is_empty() || pb.picks == 0 {
             return None;
         }
         let mut prizes = pb.prize_table.clone();
@@ -2317,12 +2549,7 @@ pub struct MathCertReport {
 /// Corre una simulación certificada de `spins` giros y devuelve métricas
 /// + hash reproducible. Determinista: mismos (game_id, config, spins,
 /// bet) → mismo reporte bit a bit, en cualquier máquina.
-pub fn math_cert(
-    config: &SlotsConfig,
-    game_id: &str,
-    spins: u64,
-    bet: u64,
-) -> MathCertReport {
+pub fn math_cert(config: &SlotsConfig, game_id: &str, spins: u64, bet: u64) -> MathCertReport {
     let spins = spins.max(1);
     let bet = bet.clamp(config.min_bet, config.max_bet);
     let config_json = serde_json::to_string(config).unwrap_or_default();
@@ -2549,7 +2776,9 @@ fn eval_payline(
     let target = if all_wild {
         wild_id
     } else {
-        syms.iter().copied().find(|s| *s != wild_id && !s.is_empty())?
+        syms.iter()
+            .copied()
+            .find(|s| *s != wild_id && !s.is_empty())?
     };
     if target.is_empty() {
         return None;
@@ -2595,15 +2824,30 @@ mod tests {
         // Config mínima para tests deterministas: 3 símbolos, 1 payline.
         SlotsConfig {
             symbols: vec![
-                SlotSymbol { id: "a".into(), weight: 1 },
-                SlotSymbol { id: "b".into(), weight: 1 },
-                SlotSymbol { id: "c".into(), weight: 1 },
+                SlotSymbol {
+                    id: "a".into(),
+                    weight: 1,
+                },
+                SlotSymbol {
+                    id: "b".into(),
+                    weight: 1,
+                },
+                SlotSymbol {
+                    id: "c".into(),
+                    weight: 1,
+                },
             ],
             wild: Some("w".into()),
             scatter: None,
             paytable: vec![
-                PayEntry { symbol: "a".into(), pays: [10, 50, 200] },
-                PayEntry { symbol: "w".into(), pays: [20, 100, 500] },
+                PayEntry {
+                    symbol: "a".into(),
+                    pays: [10, 50, 200],
+                },
+                PayEntry {
+                    symbol: "w".into(),
+                    pays: [20, 100, 500],
+                },
             ],
             scatter_pays: vec![],
             paylines: vec![vec![1, 1, 1, 1, 1]],
@@ -2627,15 +2871,30 @@ mod tests {
     fn bonus_config() -> SlotsConfig {
         SlotsConfig {
             symbols: vec![
-                SlotSymbol { id: "a".into(), weight: 10 },
-                SlotSymbol { id: "b".into(), weight: 10 },
-                SlotSymbol { id: "s".into(), weight: 10 },
+                SlotSymbol {
+                    id: "a".into(),
+                    weight: 10,
+                },
+                SlotSymbol {
+                    id: "b".into(),
+                    weight: 10,
+                },
+                SlotSymbol {
+                    id: "s".into(),
+                    weight: 10,
+                },
             ],
             wild: None,
             scatter: Some("s".into()),
             paytable: vec![
-                PayEntry { symbol: "a".into(), pays: [10, 50, 200] },
-                PayEntry { symbol: "b".into(), pays: [10, 50, 200] },
+                PayEntry {
+                    symbol: "a".into(),
+                    pays: [10, 50, 200],
+                },
+                PayEntry {
+                    symbol: "b".into(),
+                    pays: [10, 50, 200],
+                },
             ],
             scatter_pays: vec![(3, 2)],
             paylines: vec![vec![1, 1, 1, 1, 1]],
@@ -2696,7 +2955,9 @@ mod tests {
         // Todo símbolo de paytable existe en symbols o es wild/scatter.
         let ids: Vec<&str> = cfg.symbols.iter().map(|s| s.id.as_str()).collect();
         for e in &cfg.paytable {
-            assert!(ids.contains(&e.symbol.as_str()) || Some(e.symbol.as_str()) == cfg.wild.as_deref());
+            assert!(
+                ids.contains(&e.symbol.as_str()) || Some(e.symbol.as_str()) == cfg.wild.as_deref()
+            );
         }
     }
 
@@ -2706,7 +2967,10 @@ mod tests {
     /// se reporta en stdout para calibración futura.
     #[test]
     fn rtp_simulation_within_sane_bounds() {
-        for cfg in [SlotsConfig::default_olympus(), SlotsConfig::default_classic()] {
+        for cfg in [
+            SlotsConfig::default_olympus(),
+            SlotsConfig::default_classic(),
+        ] {
             let mut rng = game_rng(b"rtp-seed", "sim", 1);
             let n = 50_000u64;
             let bet = 50u64; // = min_bet olympus, válido para ambos
@@ -2727,12 +2991,18 @@ mod tests {
     fn free_spins_trigger_and_pay() {
         // Config donde TODO es scatter → siempre trigger.
         let cfg = SlotsConfig {
-            free_spins: Some(FreeSpinsConfig { trigger_scatters: 3, spins: 4 }),
+            free_spins: Some(FreeSpinsConfig {
+                trigger_scatters: 3,
+                spins: 4,
+            }),
             ..bonus_config()
         };
         // Forzar trigger: todos los símbolos son "s" (scatter) → scatters=15.
         let all_scatter = SlotsConfig {
-            symbols: vec![SlotSymbol { id: "s".into(), weight: 1 }],
+            symbols: vec![SlotSymbol {
+                id: "s".into(),
+                weight: 1,
+            }],
             wild: None,
             scatter: Some("s".into()),
             paytable: vec![],
@@ -2775,7 +3045,10 @@ mod tests {
     fn jackpot_pays_declared_pot() {
         // Grid 100% scatter → siempre supera el umbral del pozo.
         let cfg = SlotsConfig {
-            symbols: vec![SlotSymbol { id: "s".into(), weight: 1 }],
+            symbols: vec![SlotSymbol {
+                id: "s".into(),
+                weight: 1,
+            }],
             wild: None,
             scatter: Some("s".into()),
             paytable: vec![],
@@ -2833,7 +3106,10 @@ mod tests {
     /// cascada infinita hasta agotar max_cascades. Determinista total.
     fn cascade_always_config() -> SlotsConfig {
         SlotsConfig {
-            symbols: vec![SlotSymbol { id: "a".into(), weight: 1 }],
+            symbols: vec![SlotSymbol {
+                id: "a".into(),
+                weight: 1,
+            }],
             wild: None,
             scatter: None,
             paytable: vec![PayEntry {
@@ -2962,7 +3238,10 @@ mod tests {
         // Símbolos únicos por peso: "z" nunca está en paytable → sin wins
         // en grid ni en refills (siempre "z").
         let cfg = SlotsConfig {
-            symbols: vec![SlotSymbol { id: "z".into(), weight: 1 }],
+            symbols: vec![SlotSymbol {
+                id: "z".into(),
+                weight: 1,
+            }],
             wild: None,
             scatter: None,
             paytable: vec![PayEntry {
@@ -3055,7 +3334,10 @@ mod tests {
     /// ways = row_count^reel_count en cada spin (determinista total).
     fn ways_always_config() -> SlotsConfig {
         SlotsConfig {
-            symbols: vec![SlotSymbol { id: "a".into(), weight: 1 }],
+            symbols: vec![SlotSymbol {
+                id: "a".into(),
+                weight: 1,
+            }],
             wild: None,
             scatter: None,
             paytable: vec![PayEntry {
@@ -3150,7 +3432,10 @@ mod tests {
     /// (reels clampea a 3..=6 — no se puede hacer 2×2).
     fn cluster_always_config() -> SlotsConfig {
         SlotsConfig {
-            symbols: vec![SlotSymbol { id: "a".into(), weight: 1 }],
+            symbols: vec![SlotSymbol {
+                id: "a".into(),
+                weight: 1,
+            }],
             wild: None,
             scatter: None,
             paytable: vec![PayEntry {
@@ -3278,8 +3563,8 @@ mod tests {
             // por trigger — se suma como contribución esperada.
             if let Some(pb) = &cfg.pick_bonus {
                 if pick_triggers > 0 && !pb.prize_table.is_empty() {
-                    let mean = pb.prize_table.iter().sum::<u64>() as f64
-                        / pb.prize_table.len() as f64;
+                    let mean =
+                        pb.prize_table.iter().sum::<u64>() as f64 / pb.prize_table.len() as f64;
                     let picks = pb.picks.min(pb.prize_table.len()) as f64;
                     paid += (pick_triggers as f64 * picks * mean * bet as f64) as u64;
                 }
@@ -3313,9 +3598,18 @@ mod tests {
     fn holdwin_always_config() -> SlotsConfig {
         SlotsConfig {
             symbols: vec![
-                SlotSymbol { id: "c1".into(), weight: 1 },
-                SlotSymbol { id: "c2".into(), weight: 1 },
-                SlotSymbol { id: "x".into(), weight: 1 },
+                SlotSymbol {
+                    id: "c1".into(),
+                    weight: 1,
+                },
+                SlotSymbol {
+                    id: "c2".into(),
+                    weight: 1,
+                },
+                SlotSymbol {
+                    id: "x".into(),
+                    weight: 1,
+                },
             ],
             wild: None,
             scatter: None,
@@ -3384,7 +3678,10 @@ mod tests {
         // Grid 100% "x" (no-coin) → nunca trigger. Ojo: pesos en 0 NO
         // sirven (weighted_index hace fallback al último símbolo).
         let cfg = SlotsConfig {
-            symbols: vec![SlotSymbol { id: "x".into(), weight: 1 }],
+            symbols: vec![SlotSymbol {
+                id: "x".into(),
+                weight: 1,
+            }],
             ..holdwin_always_config()
         };
         let mut rng = game_rng(b"s", "c", 0);
@@ -3500,7 +3797,11 @@ mod tests {
         // reportar hit_freq/volatilidad coherentes.
         let cfg = SlotsConfig::default_ways();
         let r = math_cert(&cfg, "byebut-slots-ways", 20_000, cfg.min_bet);
-        assert!((0.85..=1.05).contains(&r.rtp), "rtp={} fuera de rango", r.rtp);
+        assert!(
+            (0.85..=1.05).contains(&r.rtp),
+            "rtp={} fuera de rango",
+            r.rtp
+        );
         assert!(r.hit_freq > 0.0 && r.hit_freq <= 1.0);
         assert!(r.volatility > 0.0);
         assert!(r.max_win_multiple >= 0.0);
@@ -3509,7 +3810,12 @@ mod tests {
 
         // Respins tiene jackpot_excluded=false pero jackpot=None →
         // el flag solo se activa si hay jackpot configurado.
-        let resp = math_cert(&SlotsConfig::default_respins(), "byebut-slots-respins", 2_000, 100);
+        let resp = math_cert(
+            &SlotsConfig::default_respins(),
+            "byebut-slots-respins",
+            2_000,
+            100,
+        );
         assert!(resp.rtp > 0.0);
         assert!(!resp.jackpot_excluded);
     }
@@ -3571,8 +3877,14 @@ mod tests {
     fn pick_always_config() -> SlotsConfig {
         SlotsConfig {
             symbols: vec![
-                SlotSymbol { id: "s1".into(), weight: 1 },
-                SlotSymbol { id: "s2".into(), weight: 1 },
+                SlotSymbol {
+                    id: "s1".into(),
+                    weight: 1,
+                },
+                SlotSymbol {
+                    id: "s2".into(),
+                    weight: 1,
+                },
             ],
             wild: None,
             scatter: Some("s1".into()),
@@ -3628,8 +3940,7 @@ mod tests {
         assert!(s.pick_bonus.is_some());
 
         let mut rng2 = game_rng(b"srv", "cli", 7);
-        let res = resolve_pick_bonus(&cfg, &mut rng2, 10, &indices)
-            .expect("debió resolver");
+        let res = resolve_pick_bonus(&cfg, &mut rng2, 10, &indices).expect("debió resolver");
         assert_eq!(res.chosen, indices);
         assert_eq!(res.options, 6);
         assert_eq!(res.picks, 2);
@@ -3648,10 +3959,10 @@ mod tests {
     fn resolve_pick_bonus_rejects_bad_picks() {
         let cfg = pick_always_config();
         for bad in [
-            vec![0usize],                    // falta un pick
-            vec![0, 0],                      // repetido
-            vec![0, 6],                      // fuera de rango
-            vec![0, 1, 2],                   // picks de más
+            vec![0usize],  // falta un pick
+            vec![0, 0],    // repetido
+            vec![0, 6],    // fuera de rango
+            vec![0, 1, 2], // picks de más
         ] {
             let mut rng = game_rng(b"srv", "cli", 7);
             assert!(
@@ -3697,11 +4008,26 @@ mod tests {
         let s = spin(&cfg, &mut rng, 10);
         let col = s.grid[0].clone();
         let bad = vec![
-            HeldColumn { reel: 0, symbols: col.clone() },   // válido
-            HeldColumn { reel: 0, symbols: col.clone() },   // duplicado → fuera
-            HeldColumn { reel: 99, symbols: col.clone() },  // reel inválido
-            HeldColumn { reel: 1, symbols: vec!["x".into(); 3] }, // símbolo inválido
-            HeldColumn { reel: 2, symbols: vec!["seven".into(); 2] }, // largo mal
+            HeldColumn {
+                reel: 0,
+                symbols: col.clone(),
+            }, // válido
+            HeldColumn {
+                reel: 0,
+                symbols: col.clone(),
+            }, // duplicado → fuera
+            HeldColumn {
+                reel: 99,
+                symbols: col.clone(),
+            }, // reel inválido
+            HeldColumn {
+                reel: 1,
+                symbols: vec!["x".into(); 3],
+            }, // símbolo inválido
+            HeldColumn {
+                reel: 2,
+                symbols: vec!["seven".into(); 2],
+            }, // largo mal
         ];
         let mut rng2 = game_rng(b"s", "c", 0);
         let s2 = spin_with_holds(&cfg, &mut rng2, 10, 0, &bad);
@@ -3715,7 +4041,10 @@ mod tests {
         let cfg = SlotsConfig::default_classic(); // sin hold_cols config
         let mut rng = game_rng(b"s", "c", 0);
         let s = spin(&cfg, &mut rng, 10);
-        let held = vec![HeldColumn { reel: 0, symbols: s.grid[0].clone() }];
+        let held = vec![HeldColumn {
+            reel: 0,
+            symbols: s.grid[0].clone(),
+        }];
         let mut rng2 = game_rng(b"s", "c", 0);
         let s2 = spin_with_holds(&cfg, &mut rng2, 10, 0, &held);
         assert!(s2.held_reels.is_empty(), "feature off debe ignorar holds");
@@ -3729,8 +4058,14 @@ mod tests {
         let mut rng = game_rng(b"s", "c", 11);
         let s = spin(&cfg, &mut rng, 10);
         let held = vec![
-            HeldColumn { reel: 0, symbols: s.grid[0].clone() },
-            HeldColumn { reel: 2, symbols: s.grid[2].clone() },
+            HeldColumn {
+                reel: 0,
+                symbols: s.grid[0].clone(),
+            },
+            HeldColumn {
+                reel: 2,
+                symbols: s.grid[2].clone(),
+            },
         ];
         let mut a = game_rng(b"s", "c", 5);
         let mut b = game_rng(b"s", "c", 5);

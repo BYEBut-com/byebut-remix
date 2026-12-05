@@ -7,7 +7,9 @@ use std::ffi::{CStr, CString};
 use std::os::raw::{c_char, c_int, c_void};
 use std::ptr;
 
-use crate::core::engine_bridge::{SovereignRenderBridge, CharacterConsistencyBridge, CodeGenBridge};
+use crate::core::engine_bridge::{
+    CharacterConsistencyBridge, CodeGenBridge, SovereignRenderBridge,
+};
 
 // ============================================================================
 // TYPES
@@ -57,9 +59,15 @@ pub extern "C" fn byebut_sovereign_render_new(
 ) -> *mut c_void {
     // Convert C strings to Rust strings
     let prompt_str = unsafe { CStr::from_ptr(prompt) }.to_str().unwrap_or("");
-    let output_type_str = unsafe { CStr::from_ptr(output_type) }.to_str().unwrap_or("image");
-    let format_str = unsafe { CStr::from_ptr(format) }.to_str().unwrap_or("square");
-    let quality_str = unsafe { CStr::from_ptr(quality) }.to_str().unwrap_or("cinematic");
+    let output_type_str = unsafe { CStr::from_ptr(output_type) }
+        .to_str()
+        .unwrap_or("image");
+    let format_str = unsafe { CStr::from_ptr(format) }
+        .to_str()
+        .unwrap_or("square");
+    let quality_str = unsafe { CStr::from_ptr(quality) }
+        .to_str()
+        .unwrap_or("cinematic");
 
     // TODO: Create SovereignRequest and bridge to rust-media-sidecar
     // For now, create a placeholder bridge
@@ -211,7 +219,9 @@ pub extern "C" fn byebut_code_gen_generate(
     }
 
     let prompt_str = unsafe { CStr::from_ptr(prompt) }.to_str().unwrap_or("");
-    let language_str = unsafe { CStr::from_ptr(language) }.to_str().unwrap_or("csharp");
+    let language_str = unsafe { CStr::from_ptr(language) }
+        .to_str()
+        .unwrap_or("csharp");
     let context_str = unsafe { CStr::from_ptr(context) }.to_str().unwrap_or("");
 
     unsafe {

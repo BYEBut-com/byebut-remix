@@ -1,12 +1,12 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Dev-Core Gateway - Health Monitor Module
 
+use crate::dispatcher::TaskDispatcher;
+use rust_shared_modules::nexus::{AgentStatus, MeshAutoHealing};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::time::interval;
 use tracing::{info, warn};
-use rust_shared_modules::nexus::{AgentStatus, MeshAutoHealing};
-use crate::dispatcher::TaskDispatcher;
 
 /// Health monitor configuration
 #[derive(Debug, Clone)]
@@ -49,9 +49,10 @@ impl HealthMonitor {
             let mut interval = interval(Duration::from_secs(self.config.check_interval_secs));
             let heartbeat_timeout_ms = self.config.heartbeat_timeout_secs * 1000;
 
-            info!("Health monitor started (interval: {}s, timeout: {}s)",
-                self.config.check_interval_secs,
-                self.config.heartbeat_timeout_secs);
+            info!(
+                "Health monitor started (interval: {}s, timeout: {}s)",
+                self.config.check_interval_secs, self.config.heartbeat_timeout_secs
+            );
 
             loop {
                 interval.tick().await;
@@ -63,7 +64,9 @@ impl HealthMonitor {
     /// Check health of all registered agents
     async fn check_agent_health(&self, _heartbeat_timeout_ms: u64) {
         let nexus = self.dispatcher.nexus();
-        let mut nexus_guard = nexus.lock().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let mut nexus_guard = nexus
+            .lock()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         let mesh = nexus_guard.mesh_mut();
 
         let current_time_ms = chrono::Utc::now().timestamp_millis() as u64;
@@ -74,22 +77,35 @@ impl HealthMonitor {
         if !healing_events.is_empty() {
             info!("Auto-healing applied {} events", healing_events.len());
             for event in &healing_events {
-                info!("Agent {}: {} -> {} - {}",
+                info!(
+                    "Agent {}: {} -> {} - {}",
                     event.agent_id,
                     format!("{:?}", event.previous_status),
                     format!("{:?}", event.new_status),
-                    event.action_taken);
+                    event.action_taken
+                );
             }
         }
 
         // Count statuses
         let nodes = mesh.list_nodes();
-        let healthy_count = nodes.iter().filter(|n| n.status == AgentStatus::Healthy).count();
-        let degraded_count = nodes.iter().filter(|n| n.status == AgentStatus::Degraded).count();
-        let offline_count = nodes.iter().filter(|n| n.status == AgentStatus::Offline).count();
+        let healthy_count = nodes
+            .iter()
+            .filter(|n| n.status == AgentStatus::Healthy)
+            .count();
+        let degraded_count = nodes
+            .iter()
+            .filter(|n| n.status == AgentStatus::Degraded)
+            .count();
+        let offline_count = nodes
+            .iter()
+            .filter(|n| n.status == AgentStatus::Offline)
+            .count();
 
-        info!("Health check completed: {} healthy, {} degraded, {} offline",
-            healthy_count, degraded_count, offline_count);
+        info!(
+            "Health check completed: {} healthy, {} degraded, {} offline",
+            healthy_count, degraded_count, offline_count
+        );
     }
 
     /// Check health of a specific upstream service

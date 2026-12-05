@@ -99,13 +99,10 @@ impl BlindCryptoRelayEngine {
 
     /// Acceso de gestión al key ring interno (generar/importar/retirar claves).
     pub fn with_key_ring<R>(&self, f: impl FnOnce(&mut KeyRing) -> R) -> R {
-        let mut ring = self
-            .key_ring
-            .lock()
-            .unwrap_or_else(|e| {
-                tracing::error!("crypto_envelope key_ring Mutex was poisoned, recovering lock");
-                e.into_inner()
-            });
+        let mut ring = self.key_ring.lock().unwrap_or_else(|e| {
+            tracing::error!("crypto_envelope key_ring Mutex was poisoned, recovering lock");
+            e.into_inner()
+        });
         f(&mut ring)
     }
 
@@ -200,7 +197,9 @@ impl BlindCryptoRelayEngine {
             let mut nonces = match self.seen_nonces.lock() {
                 Ok(guard) => guard,
                 Err(poisoned) => {
-                    tracing::error!("crypto_envelope seen_nonces Mutex was poisoned, recovering lock");
+                    tracing::error!(
+                        "crypto_envelope seen_nonces Mutex was poisoned, recovering lock"
+                    );
                     poisoned.into_inner()
                 }
             };
@@ -632,11 +631,7 @@ impl KeyRing {
     /// Firma `msg` con la clave `key_id` (o la activa si `None`).
     /// Devuelve `(key_id_usado, signature_hex)`. Falla si la clave está
     /// retirada (`KeyRetired`) — una clave retirada NUNCA firma.
-    pub fn sign(
-        &self,
-        key_id: Option<&str>,
-        msg: &[u8],
-    ) -> Result<(String, String), KeyRingError> {
+    pub fn sign(&self, key_id: Option<&str>, msg: &[u8]) -> Result<(String, String), KeyRingError> {
         let resolved = self.resolve_signing_key_id(key_id)?;
         let entry = &self.entries[&resolved];
         let seed_bytes = hex::decode(&entry.secret_hex)
@@ -674,7 +669,9 @@ impl KeyRing {
         let vk_bytes = hex::decode(&entry.verifying_key_hex)
             .map_err(|e| KeyRingError::Crypto(format!("bad verifying key hex: {e}")))?;
         if vk_bytes.len() != 32 {
-            return Err(KeyRingError::Crypto("verifying key must be 32 bytes".into()));
+            return Err(KeyRingError::Crypto(
+                "verifying key must be 32 bytes".into(),
+            ));
         }
         let mut arr = [0u8; 32];
         arr.copy_from_slice(&vk_bytes);
@@ -744,7 +741,9 @@ impl KeyRing {
             .map_err(|e| KeyRingError::Crypto(format!("bad ciphertext base64: {e}")))?;
         cipher
             .decrypt(Nonce::from_slice(&nonce_bytes), ciphertext.as_ref())
-            .map_err(|_| KeyRingError::Crypto("AES-GCM decrypt failed (wrong key or tampered)".into()))
+            .map_err(|_| {
+                KeyRingError::Crypto("AES-GCM decrypt failed (wrong key or tampered)".into())
+            })
     }
 
     /// Atajo: `open(SealedPayload::from_compact(s))`.

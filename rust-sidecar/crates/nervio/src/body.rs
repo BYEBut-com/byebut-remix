@@ -1,7 +1,7 @@
 use crate::config::NervioConfig;
 use crate::paths::NervioDir;
 use crate::time::now_rfc3339;
-use crate::val::{parse_json, to_json_pretty, opt_str, Val};
+use crate::val::{opt_str, parse_json, to_json_pretty, Val};
 use crate::Result;
 use std::collections::BTreeMap;
 use std::fs;
@@ -57,14 +57,20 @@ impl Default for Body {
 
 impl Body {
     pub fn load(path: &Path) -> Result<Self> {
-        if !path.exists() { return Ok(Self::default()); }
+        if !path.exists() {
+            return Ok(Self::default());
+        }
         let raw = fs::read_to_string(path)?;
-        if raw.trim().is_empty() || raw.trim() == "{}" { return Ok(Self::default()); }
+        if raw.trim().is_empty() || raw.trim() == "{}" {
+            return Ok(Self::default());
+        }
         let v = parse_json(&raw)?;
         Ok(Self::from_val(&v))
     }
     pub fn save(&self, path: &Path) -> Result<()> {
-        if let Some(parent) = path.parent() { fs::create_dir_all(parent)?; }
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
         fs::write(path, to_json_pretty(&self.to_val(), 0, true) + "\n")?;
         Ok(())
     }
@@ -83,7 +89,11 @@ impl Body {
             self.dirty = dirty;
         }
         for id in cfg.cells.keys() {
-            self.cells.entry(id.clone()).or_insert(CellVital { status: "idle".into(), last_seen: None, task: None });
+            self.cells.entry(id.clone()).or_insert(CellVital {
+                status: "idle".into(),
+                last_seen: None,
+                task: None,
+            });
         }
         Ok(())
     }
@@ -109,7 +119,9 @@ impl Body {
             cv.put("status", c.status.as_str().into());
             cv.put("last_seen", opt_str(c.last_seen.clone()));
             cv.put("task", opt_str(c.task.clone()));
-            if let Val::Obj(m) = &mut cells { m.insert(k.clone(), cv); }
+            if let Val::Obj(m) = &mut cells {
+                m.insert(k.clone(), cv);
+            }
         }
         o.put("cells", cells);
         let mut d = Val::obj();
@@ -121,34 +133,76 @@ impl Body {
     }
     fn from_val(v: &Val) -> Self {
         let mut body = Body::default();
-        if let Some(s) = v.get("ts").and_then(|x| x.as_str()) { body.ts = s.into(); }
-        if let Some(s) = v.get("project").and_then(|x| x.as_str()) { body.project = s.into(); }
-        if let Some(s) = v.get("kind").and_then(|x| x.as_str()) { body.kind = s.into(); }
-        body.revision = v.get("revision").and_then(|x| x.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string());
-        body.branch = v.get("branch").and_then(|x| x.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string());
+        if let Some(s) = v.get("ts").and_then(|x| x.as_str()) {
+            body.ts = s.into();
+        }
+        if let Some(s) = v.get("project").and_then(|x| x.as_str()) {
+            body.project = s.into();
+        }
+        if let Some(s) = v.get("kind").and_then(|x| x.as_str()) {
+            body.kind = s.into();
+        }
+        body.revision = v
+            .get("revision")
+            .and_then(|x| x.as_str())
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_string());
+        body.branch = v
+            .get("branch")
+            .and_then(|x| x.as_str())
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_string());
         body.dirty = v.get("dirty").and_then(|x| x.as_bool()).unwrap_or(false);
-        body.last_event_id = v.get("last_event_id").and_then(|x| x.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string());
-        body.last_reflex = v.get("last_reflex").and_then(|x| x.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string());
+        body.last_event_id = v
+            .get("last_event_id")
+            .and_then(|x| x.as_str())
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_string());
+        body.last_reflex = v
+            .get("last_reflex")
+            .and_then(|x| x.as_str())
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_string());
         body
     }
 }
 
 fn hostname() -> Option<String> {
-    Command::new("hostname").output().ok().and_then(|o| {
-        if o.status.success() { Some(String::from_utf8_lossy(&o.stdout).trim().to_string()) } else { None }
-    }).filter(|s| !s.is_empty())
+    Command::new("hostname")
+        .output()
+        .ok()
+        .and_then(|o| {
+            if o.status.success() {
+                Some(String::from_utf8_lossy(&o.stdout).trim().to_string())
+            } else {
+                None
+            }
+        })
+        .filter(|s| !s.is_empty())
 }
 
 fn git_state(root: &Path) -> Option<(String, String, bool)> {
     let rev = git(root, &["rev-parse", "--short", "HEAD"])?;
     let branch = git(root, &["rev-parse", "--abbrev-ref", "HEAD"]).unwrap_or_else(|| "HEAD".into());
-    let dirty = git(root, &["status", "--porcelain"]).map(|s| !s.trim().is_empty()).unwrap_or(false);
+    let dirty = git(root, &["status", "--porcelain"])
+        .map(|s| !s.trim().is_empty())
+        .unwrap_or(false);
     Some((rev, branch, dirty))
 }
 
 fn git(root: &Path, args: &[&str]) -> Option<String> {
-    let out = Command::new("git").args(args).current_dir(root).output().ok()?;
-    if !out.status.success() { return None; }
+    let out = Command::new("git")
+        .args(args)
+        .current_dir(root)
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
     let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    if s.is_empty() { None } else { Some(s) }
+    if s.is_empty() {
+        None
+    } else {
+        Some(s)
+    }
 }

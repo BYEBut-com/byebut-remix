@@ -170,9 +170,7 @@ fn literal_mask(line: &str) -> Vec<bool> {
 }
 
 fn find_subslice(haystack: &[u8], needle: &[u8]) -> Option<usize> {
-    haystack
-        .windows(needle.len())
-        .position(|w| w == needle)
+    haystack.windows(needle.len()).position(|w| w == needle)
 }
 
 /// Byte positions of `needle` occurrences that are in real code
@@ -225,8 +223,7 @@ fn code_positions(line: &str, needle: &str) -> Vec<usize> {
     line.match_indices(needle)
         .map(|(idx, _)| idx)
         .filter(|&idx| {
-            idx + needle.len() <= mask.len()
-                && !mask[idx..idx + needle.len()].iter().any(|&m| m)
+            idx + needle.len() <= mask.len() && !mask[idx..idx + needle.len()].iter().any(|&m| m)
         })
         .collect()
 }
@@ -256,8 +253,7 @@ impl RemediationEngine {
                     for &pos in positions.iter().rev() {
                         let receiver = unwrap_receiver(line, pos);
                         let replacement = format!(".expect(\"{} must succeed\")", receiver);
-                        new_line
-                            .replace_range(pos..pos + ".unwrap()".len(), &replacement);
+                        new_line.replace_range(pos..pos + ".unwrap()".len(), &replacement);
                     }
                     (
                         RemediationStrategy::AutomatedPatch,
@@ -338,8 +334,7 @@ impl RemediationEngine {
                     (
                         RemediationStrategy::ManualReview,
                         line.clone(),
-                        "'except' match is inside a string literal — manual review"
-                            .to_string(),
+                        "'except' match is inside a string literal — manual review".to_string(),
                         false,
                     )
                 } else {
@@ -541,9 +536,7 @@ mod tests {
     fn skips_unwrap_inside_string_literal() {
         let engine = RemediationEngine::new();
         // Regression: example code inside a string must NOT be patched.
-        let debt = rust_unwrap_debt(
-            r#"        "parse the result with .unwrap() before storing","#,
-        );
+        let debt = rust_unwrap_debt(r#"        "parse the result with .unwrap() before storing","#);
         let patch = engine.generate_patch(&debt);
         assert!(!patch.can_auto_apply);
         assert_eq!(patch.patched_content, debt.classified.item.line_content);

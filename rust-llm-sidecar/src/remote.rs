@@ -37,7 +37,11 @@ pub fn providers() -> Vec<RemoteProvider> {
             id: "groq",
             env_prefix: "GROQ",
             default_base_url: "https://api.groq.com/openai/v1",
-            models: &["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"],
+            models: &[
+                "openai/gpt-oss-120b",
+                "openai/gpt-oss-20b",
+                "qwen/qwen3.8-27b",
+            ],
         },
         RemoteProvider {
             id: "xai",
@@ -62,7 +66,14 @@ pub fn providers() -> Vec<RemoteProvider> {
             env_prefix: "GEMINI",
             // Endpoint OpenAI-compatible de Google AI Studio.
             default_base_url: "https://generativelanguage.googleapis.com/v1beta/openai",
-            models: &["gemini-3.6-flash", "gemini-3.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-embedding-001"],
+            models: &[
+                "gemini-3.6-flash",
+                "gemini-3.5-flash",
+                "gemini-flash-latest",
+                "gemini-flash-lite-latest",
+                "gemini-3.1-flash-lite",
+                "gemini-embedding-001",
+            ],
         },
         RemoteProvider {
             id: "openrouter",
@@ -78,7 +89,12 @@ pub fn providers() -> Vec<RemoteProvider> {
             id: "sambanova",
             env_prefix: "SAMBANOVA",
             default_base_url: "https://api.sambanova.ai/v1",
-            models: &["GLM-5.3", "gemma-4-31B-it", "gpt-oss-120b", "MiniMax-M3.1-Flash"],
+            models: &[
+                "GLM-5.3",
+                "gemma-4-31B-it",
+                "gpt-oss-120b",
+                "MiniMax-M3.1-Flash",
+            ],
         },
         // Kaggle Model Proxy (benchmarks): $10/día + $100/mes gratis de
         // inferencia frontera. Token de desarrollo dura ~2h — refrescar con
@@ -203,7 +219,9 @@ pub fn extract_usage(v: &Value) -> (i64, i64) {
     let u = v.get("usage").cloned().unwrap_or(json!({}));
     (
         u.get("prompt_tokens").and_then(|t| t.as_i64()).unwrap_or(0),
-        u.get("completion_tokens").and_then(|t| t.as_i64()).unwrap_or(0),
+        u.get("completion_tokens")
+            .and_then(|t| t.as_i64())
+            .unwrap_or(0),
     )
 }
 

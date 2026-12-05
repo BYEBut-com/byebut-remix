@@ -167,10 +167,12 @@ mod tests {
     fn resolution_action_serializes_as_snake_case_string() {
         let action = ResolutionAction::UpdateDocumentation;
         let json = serde_json::to_value(&action).unwrap();
-        assert_eq!(json, serde_json::Value::String("update_documentation".into()));
+        assert_eq!(
+            json,
+            serde_json::Value::String("update_documentation".into())
+        );
 
-        let restored: ResolutionAction =
-            serde_json::from_value(json).unwrap();
+        let restored: ResolutionAction = serde_json::from_value(json).unwrap();
         assert_eq!(action, restored);
     }
 
@@ -187,7 +189,10 @@ mod tests {
         let restored: DriftItem = serde_json::from_str(&json).unwrap();
         assert_eq!(restored.drift_type, item.drift_type);
         assert!(restored.doc_location.is_none());
-        assert_eq!(restored.code_location.as_deref(), Some("server/index.ts:42"));
+        assert_eq!(
+            restored.code_location.as_deref(),
+            Some("server/index.ts:42")
+        );
     }
 
     #[test]
@@ -260,7 +265,9 @@ mod tests {
                 found_type: "f".into(),
             },
             DriftType::ServiceStatusDivergence,
-            DriftType::PotentiallyObsolete { days_since_update: 95 },
+            DriftType::PotentiallyObsolete {
+                days_since_update: 95,
+            },
         ];
         for v in variants {
             let json = serde_json::to_value(&v).unwrap();

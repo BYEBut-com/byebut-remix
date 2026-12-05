@@ -113,7 +113,10 @@ impl<T> GenerationalSlab<T> {
                 generation: 0,
             });
             self.len += 1;
-            GenerationalHandle { index, generation: 0 }
+            GenerationalHandle {
+                index,
+                generation: 0,
+            }
         }
     }
 
@@ -121,9 +124,7 @@ impl<T> GenerationalSlab<T> {
     /// reutilizado con otra generation) o si el slot está vacant.
     pub fn get(&self, handle: GenerationalHandle) -> Option<&T> {
         match self.slots.get(handle.index)? {
-            Slot::Occupied { value, generation } if *generation == handle.generation => {
-                Some(value)
-            }
+            Slot::Occupied { value, generation } if *generation == handle.generation => Some(value),
             _ => None,
         }
     }
@@ -131,9 +132,7 @@ impl<T> GenerationalSlab<T> {
     /// Lookup mutable. Misma regla de generation que `get`.
     pub fn get_mut(&mut self, handle: GenerationalHandle) -> Option<&mut T> {
         match self.slots.get_mut(handle.index)? {
-            Slot::Occupied { value, generation } if *generation == handle.generation => {
-                Some(value)
-            }
+            Slot::Occupied { value, generation } if *generation == handle.generation => Some(value),
             _ => None,
         }
     }
@@ -168,16 +167,19 @@ impl<T> GenerationalSlab<T> {
     /// Itera `(handle, &T)` de los slots ocupados — los handles son los
     /// mismos que devolvió `insert`, válidos para `get`/`remove`.
     pub fn iter(&self) -> impl Iterator<Item = (GenerationalHandle, &T)> {
-        self.slots.iter().enumerate().filter_map(|(index, slot)| match slot {
-            Slot::Occupied { value, generation } => Some((
-                GenerationalHandle {
-                    index,
-                    generation: *generation,
-                },
-                value,
-            )),
-            Slot::Vacant { .. } => None,
-        })
+        self.slots
+            .iter()
+            .enumerate()
+            .filter_map(|(index, slot)| match slot {
+                Slot::Occupied { value, generation } => Some((
+                    GenerationalHandle {
+                        index,
+                        generation: *generation,
+                    },
+                    value,
+                )),
+                Slot::Vacant { .. } => None,
+            })
     }
 
     /// Vacía el slab: libera valores y deja TODOS los slots Vacant.

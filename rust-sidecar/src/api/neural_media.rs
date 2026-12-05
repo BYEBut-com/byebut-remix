@@ -431,8 +431,7 @@ pub async fn generate_image(
 
         return match adapter.generate(&media_req).await {
             Ok(result) => {
-                let data_b64 =
-                    base64::engine::general_purpose::STANDARD.encode(&result.media_data);
+                let data_b64 = base64::engine::general_purpose::STANDARD.encode(&result.media_data);
                 HttpResponse::Ok().json(serde_json::json!({
                     "success": true,
                     "provider": result.provider,
@@ -635,9 +634,7 @@ pub async fn generate_video_handler(req: web::Json<VideoGenerationRequest>) -> i
 
         // Conseguir keyframe: image_base64 del request o FLUX via Pollinations
         let keyframe: Option<Vec<u8>> = if let Some(b64) = &req.image_base64 {
-            base64::engine::general_purpose::STANDARD
-                .decode(b64)
-                .ok()
+            base64::engine::general_purpose::STANDARD.decode(b64).ok()
         } else {
             // Keyframe automático: FLUX generate una imagen del prompt
             use crate::modules::media_generation::pollinations_adapter::PollinationsAdapter;
@@ -648,7 +645,11 @@ pub async fn generate_video_handler(req: web::Json<VideoGenerationRequest>) -> i
                 mode: GenerationMode::TextToImage,
                 prompt: req.prompt.clone(),
                 reference_image: None,
-                output_format: crate::modules::media_generation::provider_adapter::OutputFormat::Custom { width: w, height: h },
+                output_format:
+                    crate::modules::media_generation::provider_adapter::OutputFormat::Custom {
+                        width: w,
+                        height: h,
+                    },
                 quality: Quality::Standard,
                 brand_constraints: None,
                 style_preset: None,
@@ -705,10 +706,11 @@ pub async fn generate_video_handler(req: web::Json<VideoGenerationRequest>) -> i
         };
     }
 
-    let ltx_provider = req
-        .provider
-        .as_deref()
-        .map(|p| p.trim_end_matches("-smooth").trim_end_matches("-interp").trim_end_matches("-upscale"));
+    let ltx_provider = req.provider.as_deref().map(|p| {
+        p.trim_end_matches("-smooth")
+            .trim_end_matches("-interp")
+            .trim_end_matches("-upscale")
+    });
     let want_smooth = req
         .provider
         .as_deref()
@@ -734,7 +736,10 @@ pub async fn generate_video_handler(req: web::Json<VideoGenerationRequest>) -> i
             })),
             Ok(adapter) => {
                 let n_kf = req.duration_seconds.clamp(2, 6);
-                match adapter.generate_keyframe_video(&req.prompt, n_kf, 2.5).await {
+                match adapter
+                    .generate_keyframe_video(&req.prompt, n_kf, 2.5)
+                    .await
+                {
                     Ok(mp4) => {
                         let b64 = base64::engine::general_purpose::STANDARD.encode(&mp4);
                         HttpResponse::Ok().json(serde_json::json!({
@@ -909,7 +914,10 @@ pub async fn generate_video_handler(req: web::Json<VideoGenerationRequest>) -> i
             }
         };
 
-        let model = req.model.clone().unwrap_or_else(|| DEFAULT_MODEL.to_string());
+        let model = req
+            .model
+            .clone()
+            .unwrap_or_else(|| DEFAULT_MODEL.to_string());
         let seconds = req.duration_seconds.clamp(1, 10);
         let (w, h) = if req.resolution.contains("1080") {
             (1920u32, 1080u32)
@@ -1266,9 +1274,7 @@ pub async fn get_cache_status(state: Option<web::Data<Arc<NeuralMediaState>>>) -
 /// Body: {"mp4_base64": "..."}  o  {"video_path": "C:/.../video.mp4"} (local)
 /// Devuelve métricas reales: consistencia temporal, scene cuts, frames
 /// congelados, brillo/contraste, scores 0..1. 100% local (ffmpeg).
-pub async fn evaluate_video_handler(
-    req: web::Json<serde_json::Value>,
-) -> impl Responder {
+pub async fn evaluate_video_handler(req: web::Json<serde_json::Value>) -> impl Responder {
     use crate::modules::media_generation::video_evaluator::VideoEvaluator;
     use base64::Engine;
 

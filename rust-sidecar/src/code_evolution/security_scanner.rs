@@ -475,7 +475,10 @@ mod tests {
     async fn test_security_scan() {
         let scanner = SecurityScanner::new();
         let code = "let password = \"secret123\";";
-        let vulnerabilities = scanner.scan_code(code).await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let vulnerabilities = scanner
+            .scan_code(code)
+            .await
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(!vulnerabilities.is_empty());
     }
 
@@ -483,7 +486,10 @@ mod tests {
     async fn test_comprehensive_scan() {
         let scanner = SecurityScanner::new();
         let code = "let x = some_value.unwrap();";
-        let result = scanner.comprehensive_scan(code).await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let result = scanner
+            .comprehensive_scan(code)
+            .await
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(result.overall_security_score >= 0.0);
     }
 
@@ -491,7 +497,10 @@ mod tests {
     async fn detects_external_secret_markers_without_logging_values() {
         let scanner = SecurityScanner::new();
         let code = "const token = ghp_123456789012345678901234567890123456;";
-        let vulnerabilities = scanner.scan_code(code).await.expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let vulnerabilities = scanner
+            .scan_code(code)
+            .await
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         assert!(vulnerabilities.iter().any(|v| {
             v.description.contains("GitHub")

@@ -333,7 +333,11 @@ impl PublicAutonomousAgent {
         all_results = self.apply_quality_filtering(all_results, &query);
 
         // Sort by relevance and limit results
-        all_results.sort_by(|a, b| b.relevance_score.partial_cmp(&a.relevance_score).unwrap_or(std::cmp::Ordering::Equal));
+        all_results.sort_by(|a, b| {
+            b.relevance_score
+                .partial_cmp(&a.relevance_score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         all_results.truncate(config.max_results);
 
         Ok(all_results)

@@ -132,10 +132,7 @@ async fn setup_identity(
 }
 
 /// GET /{user_id} — estado de la identidad.
-async fn get_identity(
-    engine: web::Data<IdentityEngine>,
-    path: web::Path<Uuid>,
-) -> impl Responder {
+async fn get_identity(engine: web::Data<IdentityEngine>, path: web::Path<Uuid>) -> impl Responder {
     let user_id = path.into_inner();
     match engine.get_identity(user_id) {
         Some(identity) => HttpResponse::Ok().json(serde_json::json!({
@@ -147,10 +144,7 @@ async fn get_identity(
 }
 
 /// GET /{user_id}/did — DID document del usuario con su clave pública real.
-async fn get_user_did(
-    engine: web::Data<IdentityEngine>,
-    path: web::Path<Uuid>,
-) -> impl Responder {
+async fn get_user_did(engine: web::Data<IdentityEngine>, path: web::Path<Uuid>) -> impl Responder {
     let user_id = path.into_inner();
     match engine.get_user_did_document(user_id) {
         Some(doc) => HttpResponse::Ok().json(doc),
@@ -170,10 +164,7 @@ async fn create_persona(
 }
 
 /// GET /{user_id}/personas — lista sub-identidades.
-async fn list_personas(
-    engine: web::Data<IdentityEngine>,
-    path: web::Path<Uuid>,
-) -> impl Responder {
+async fn list_personas(engine: web::Data<IdentityEngine>, path: web::Path<Uuid>) -> impl Responder {
     let user_id = path.into_inner();
     HttpResponse::Ok().json(serde_json::json!({
         "personas": engine.list_personas(user_id),
@@ -290,9 +281,7 @@ pub struct ClaimEscrowBody {
 }
 
 /// GET /attest/templates — catálogo de atestaciones web disponibles.
-async fn attest_templates(
-    engine: web::Data<WebAttestationEngine>,
-) -> impl Responder {
+async fn attest_templates(engine: web::Data<WebAttestationEngine>) -> impl Responder {
     let templates: Vec<serde_json::Value> = engine
         .list_templates()
         .into_iter()
@@ -319,7 +308,10 @@ async fn attest_web(
     attestor: web::Data<WebAttestationEngine>,
     body: web::Json<AttestRequest>,
 ) -> impl Responder {
-    let result = match attestor.attest(&body.template_id, body.params.clone()).await {
+    let result = match attestor
+        .attest(&body.template_id, body.params.clone())
+        .await
+    {
         Ok(r) => r,
         Err(e) => {
             return HttpResponse::BadGateway().json(serde_json::json!({
@@ -405,65 +397,26 @@ async fn health() -> impl Responder {
 /// Configura las rutas del scope /identity.
 pub fn configure_identity_routes(cfg: &mut web::ServiceConfig) {
     cfg.service(web::resource("/health").route(web::get().to(health)))
-        .service(
-            web::resource("/setup")
-                .route(web::post().to(setup_identity)),
-        )
-        .service(
-            web::resource("/{user_id}/did")
-                .route(web::get().to(get_user_did)),
-        )
+        .service(web::resource("/setup").route(web::post().to(setup_identity)))
+        .service(web::resource("/{user_id}/did").route(web::get().to(get_user_did)))
         .service(
             web::resource("/{user_id}/personas")
                 .route(web::post().to(create_persona))
                 .route(web::get().to(list_personas)),
         )
-        .service(
-            web::resource("/{user_id}")
-                .route(web::get().to(get_identity)),
-        )
-        .service(
-            web::resource("/presentations")
-                .route(web::post().to(create_presentation)),
-        )
-        .service(
-            web::resource("/presentations/verify")
-                .route(web::post().to(verify_presentation)),
-        )
-        .service(
-            web::resource("/auth-requests")
-                .route(web::post().to(create_auth_request)),
-        )
+        .service(web::resource("/{user_id}").route(web::get().to(get_identity)))
+        .service(web::resource("/presentations").route(web::post().to(create_presentation)))
+        .service(web::resource("/presentations/verify").route(web::post().to(verify_presentation)))
+        .service(web::resource("/auth-requests").route(web::post().to(create_auth_request)))
         .service(
             web::resource("/auth-requests/{id}/respond")
                 .route(web::post().to(respond_auth_request)),
         )
-        .service(
-            web::resource("/auth-requests/{id}")
-                .route(web::get().to(get_auth_request)),
-        )
-        .service(
-            web::resource("/recovery/reconstruct")
-                .route(web::post().to(reconstruct)),
-        )
-        .service(
-            web::resource("/recovery/escrow")
-                .route(web::post().to(escrow)),
-        )
-        .service(
-            web::resource("/recovery/escrow/claim")
-                .route(web::post().to(claim_escrow)),
-        )
-        .service(
-            web::resource("/attest/templates")
-                .route(web::get().to(attest_templates)),
-        )
-        .service(
-            web::resource("/attest/web")
-                .route(web::post().to(attest_web)),
-        )
-        .service(
-            web::resource("/attest/reclaim")
-                .route(web::post().to(attest_reclaim)),
-        );
+        .service(web::resource("/auth-requests/{id}").route(web::get().to(get_auth_request)))
+        .service(web::resource("/recovery/reconstruct").route(web::post().to(reconstruct)))
+        .service(web::resource("/recovery/escrow").route(web::post().to(escrow)))
+        .service(web::resource("/recovery/escrow/claim").route(web::post().to(claim_escrow)))
+        .service(web::resource("/attest/templates").route(web::get().to(attest_templates)))
+        .service(web::resource("/attest/web").route(web::post().to(attest_web)))
+        .service(web::resource("/attest/reclaim").route(web::post().to(attest_reclaim)));
 }

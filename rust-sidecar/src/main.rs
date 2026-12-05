@@ -109,18 +109,28 @@ use byebut_sidecar::modules::blockchain::{
     wasm_vm::WasmVmRuntime,
     zk_proving_system::{ZkConfig, ZkProvingSystem},
 };
+#[cfg(feature = "feedback-system")]
+use byebut_sidecar::modules::feedback_system::{FeedbackConfig, FeedbackSystem};
+#[cfg(feature = "documentation-automation")]
+use byebut_sidecar::modules::file_organizer::FileOrganizer;
 use byebut_sidecar::modules::landing_asset_coordinator::LandingAssetCoordinator;
 use byebut_sidecar::modules::landing_composition_engine::LandingCompositionEngine;
 use byebut_sidecar::modules::landing_copy_generator::LandingCopyGenerator;
 use byebut_sidecar::modules::landing_dpg_optimizer::LandingDpgOptimizer;
 use byebut_sidecar::modules::landing_generator::LandingGenerator;
 use byebut_sidecar::modules::landing_learning_engine::LandingLearningEngine;
+#[cfg(feature = "lexicon-updater")]
+use byebut_sidecar::modules::lexicon_updater::{LexiconUpdater, LexiconUpdaterConfig};
 use byebut_sidecar::modules::multi_product_pricing_engine::MultiProductPricingEngine;
 use byebut_sidecar::modules::policy_validator::PolicyValidator;
 use byebut_sidecar::modules::scientific_calculator::ScientificCalculator;
+#[cfg(feature = "documentation-automation")]
+use byebut_sidecar::modules::state_tracker::StateTracker;
 use byebut_sidecar::modules::system_bridge::SystemBridge;
 use byebut_sidecar::modules::technology_fusion_engine::TechnologyFusionEngine;
 use byebut_sidecar::modules::tenant_router::TenantRouter;
+#[cfg(feature = "training-engine")]
+use byebut_sidecar::modules::training_engine::{LLMProvider, TrainingConfig, TrainingEngine};
 use byebut_sidecar::modules::unified_prediction_engine::{
     PredictionEngine, PredictionOrchestrator,
 };
@@ -128,20 +138,10 @@ use byebut_sidecar::modules::uruguay_digital_legislative_protocol::{
     AgesicPdiConfig, GoogleWorkspaceConfig, MicrosoftGraphConfig, MicrosoftGraphEnvironment,
     UruguayDigitalLegislativeProtocol,
 };
-use byebut_sidecar::modules::wellness_engine::WellnessEngine;
-use byebut_sidecar::modules::xp_calculator::XpCalculator;
-#[cfg(feature = "training-engine")]
-use byebut_sidecar::modules::training_engine::{LLMProvider, TrainingConfig, TrainingEngine};
-#[cfg(feature = "lexicon-updater")]
-use byebut_sidecar::modules::lexicon_updater::{LexiconUpdater, LexiconUpdaterConfig};
-#[cfg(feature = "feedback-system")]
-use byebut_sidecar::modules::feedback_system::{FeedbackConfig, FeedbackSystem};
-#[cfg(feature = "documentation-automation")]
-use byebut_sidecar::modules::file_organizer::FileOrganizer;
-#[cfg(feature = "documentation-automation")]
-use byebut_sidecar::modules::state_tracker::StateTracker;
 #[cfg(feature = "broadcaster")]
 use byebut_sidecar::modules::websocket_broadcaster::Broadcaster;
+use byebut_sidecar::modules::wellness_engine::WellnessEngine;
+use byebut_sidecar::modules::xp_calculator::XpCalculator;
 use byebut_sidecar::nervio_bridge::NervioBridge;
 use byebut_sidecar::nervio_swarm_interceptor::NervioSwarmInterceptor;
 use byebut_sidecar::swarm::database::CurfewDatabase;
@@ -557,7 +557,10 @@ async fn main() -> std::io::Result<()> {
         tokio::spawn(async move {
             let mut guard = feature_flags_bg.write().await;
             if let Err(e) = guard.load_from_db().await {
-                tracing::warn!("[FeatureFlags] load_from_db falló, usando defaults en memoria: {}", e);
+                tracing::warn!(
+                    "[FeatureFlags] load_from_db falló, usando defaults en memoria: {}",
+                    e
+                );
             }
         });
     }
@@ -585,14 +588,18 @@ async fn main() -> std::io::Result<()> {
         "observer" => SwarmNodeRole::Observer,
         _ => SwarmNodeRole::MasterSentinel,
     };
-    let swarm_endpoint = std::env::var("SWARM_MESH_ENDPOINT")
-        .unwrap_or_else(|_| "127.0.0.1:8080".to_string());
+    let swarm_endpoint =
+        std::env::var("SWARM_MESH_ENDPOINT").unwrap_or_else(|_| "127.0.0.1:8080".to_string());
     let swarm_mesh_manager = Arc::new(SwarmMeshManager::new(
         &swarm_peer_id,
         swarm_role,
         &swarm_endpoint,
     ));
-    tracing::info!("[SwarmMesh] Inicializado - peer={} role={:?} API en /api/v1/swarm-mesh", swarm_peer_id, swarm_role);
+    tracing::info!(
+        "[SwarmMesh] Inicializado - peer={} role={:?} API en /api/v1/swarm-mesh",
+        swarm_peer_id,
+        swarm_role
+    );
 
     // ─── Neural Learning Bridge con Cohesion Layer ────────────────────────
     let _neural_bridge = NeuralLearningBridge::new(Arc::new(
@@ -698,7 +705,8 @@ async fn main() -> std::io::Result<()> {
 
     tracing::info!("[Blockchain] P2P Network container ready for Actix-Web integration");
 
-    let state_db = Arc::new(StateDb::new("byebut_chain.db").expect("failed to open byebut_chain.db"));
+    let state_db =
+        Arc::new(StateDb::new("byebut_chain.db").expect("failed to open byebut_chain.db"));
     tracing::info!("[Blockchain] State DB initialized with SQLite WAL mode");
 
     // Token engine compartido: rpc_server, validator onboarding y la API
@@ -839,7 +847,8 @@ async fn main() -> std::io::Result<()> {
     #[cfg(feature = "training-engine")]
     tracing::info!(
         "Training Engine initialized (TRAINING_ENABLED={}, provider={:?})",
-        training_engine.config.enabled, training_engine.config.llm_provider
+        training_engine.config.enabled,
+        training_engine.config.llm_provider
     );
 
     // TODO [2026-10-11][devin]: Initialize Lexicon Updater when autonomous development modules are stable
@@ -944,7 +953,10 @@ async fn main() -> std::io::Result<()> {
                                 states.len()
                             );
                             let report_path = format!("{}/MODULE_STATE.md", docs_path_clone);
-                            if let Err(e) = std::fs::write(&report_path, state_tracker_clone.generate_markdown_report()) {
+                            if let Err(e) = std::fs::write(
+                                &report_path,
+                                state_tracker_clone.generate_markdown_report(),
+                            ) {
                                 tracing::warn!("Failed to write {}: {}", report_path, e);
                             }
                         }
@@ -1059,14 +1071,15 @@ async fn main() -> std::io::Result<()> {
                 .await;
             let cohesion_exec: ToolExecutor = Arc::new(|_params| {
                 Box::pin(async move {
-                    let bridge =
-                        byebut_sidecar::modules::cohesion_bridge::global_bridge();
+                    let bridge = byebut_sidecar::modules::cohesion_bridge::global_bridge();
                     let status = bridge.get_status().await;
                     serde_json::to_value(status)
                         .map_err(|e| byebut_sidecar::error::SidecarError::internal(e.to_string()))
                 })
             });
-            engine.register_executor("cohesion_status", cohesion_exec).await;
+            engine
+                .register_executor("cohesion_status", cohesion_exec)
+                .await;
 
             // Tool 2: ab_tests_status — tests A/B activos/completados.
             let _ = engine
@@ -1099,14 +1112,15 @@ async fn main() -> std::io::Result<()> {
                 .await;
             let kg_exec: ToolExecutor = Arc::new(|_params| {
                 Box::pin(async move {
-                    let bridge =
-                        byebut_sidecar::modules::cohesion_bridge::global_bridge();
+                    let bridge = byebut_sidecar::modules::cohesion_bridge::global_bridge();
                     let stats = bridge.knowledge_graph.get_stats().await;
                     serde_json::to_value(stats)
                         .map_err(|e| byebut_sidecar::error::SidecarError::internal(e.to_string()))
                 })
             });
-            engine.register_executor("knowledge_graph_stats", kg_exec).await;
+            engine
+                .register_executor("knowledge_graph_stats", kg_exec)
+                .await;
 
             tracing::info!(
                 "[ToolCompositionEngine] Inicializado con {} tools reales — API en /api/v1/autonomous-tools",
@@ -1456,9 +1470,9 @@ async fn main() -> std::io::Result<()> {
     // triggers agent.reflect() so the swarm actually learns from decisions).
     // Interval: SWARM_REFLECT_INTERVAL_SECS (default 3600s).
     tick_scheduler
-        .register_task(Arc::new(
-            byebut_sidecar::swarm::SwarmReflectionTask::new(swarm_orchestrator.clone()),
-        ))
+        .register_task(Arc::new(byebut_sidecar::swarm::SwarmReflectionTask::new(
+            swarm_orchestrator.clone(),
+        )))
         .await;
 
     // Register Automation Console Alert System (Automation group - 50ms budget, can defer)
@@ -1621,9 +1635,8 @@ async fn main() -> std::io::Result<()> {
             ),
         }
     }
-    let attestation_engine = web::Data::new(
-        byebut_sidecar::modules::web_attestation::WebAttestationEngine::new(),
-    );
+    let attestation_engine =
+        web::Data::new(byebut_sidecar::modules::web_attestation::WebAttestationEngine::new());
 
     // Initialize IAEA Data Client for nuclear integration (2026-09-28)
     let iaea_client =
@@ -1771,9 +1784,8 @@ async fn main() -> std::io::Result<()> {
     // task_health_monitor: heartbeat/timeout/estado de cada batch en curso.
     // webhook_manager: AlertingEngine → WebhookEvent::SecurityAlert a webhooks
     //   suscriptos bajo el user_id de sistema (Uuid::nil()).
-    let task_health_monitor = Arc::new(
-        byebut_sidecar::modules::task_health_monitor::TaskHealthMonitor::new(30, 300),
-    );
+    let task_health_monitor =
+        Arc::new(byebut_sidecar::modules::task_health_monitor::TaskHealthMonitor::new(30, 300));
     task_health_monitor.start_monitoring().await;
     let learning_queue = byebut_sidecar::modules::learning_queue::init_global_learning_queue(
         Arc::new(
@@ -1878,8 +1890,7 @@ async fn main() -> std::io::Result<()> {
             .await;
         let _ = meta_orchestrator
             .register_plugin(
-                Arc::new(ExtraordinaryPlugin::new(".".to_string()))
-                    as Arc<dyn OrchestratorPlugin>,
+                Arc::new(ExtraordinaryPlugin::new(".".to_string())) as Arc<dyn OrchestratorPlugin>
             )
             .await;
         let _ = meta_orchestrator
@@ -1890,7 +1901,7 @@ async fn main() -> std::io::Result<()> {
             .await;
         let _ = meta_orchestrator
             .register_plugin(
-                Arc::new(BiologicalRecoveryPlugin::new()) as Arc<dyn OrchestratorPlugin>,
+                Arc::new(BiologicalRecoveryPlugin::new()) as Arc<dyn OrchestratorPlugin>
             )
             .await;
         tracing::info!("[MetaOrchestrator] plugins registrados (user_flow/extraordinary/ai/nuclear/biological_recovery)");
@@ -2335,16 +2346,18 @@ async fn main() -> std::io::Result<()> {
     // dialogue/collaboration above).
     let evolution_engine_slot: Arc<
         tokio::sync::RwLock<Option<Arc<byebut_sidecar::evolution::AutoEvolutionEngine>>>,
-    > = Arc::new(tokio::sync::RwLock::new(match (llm_client.clone(), bio_meta_opt.clone()) {
-        (Some(client), Some(meta)) => Some(Arc::new(
-            byebut_sidecar::evolution::AutoEvolutionEngine::new(
-                unified_kb.clone(),
-                client,
-                meta,
-            ),
-        )),
-        _ => None,
-    }));
+    > = Arc::new(tokio::sync::RwLock::new(
+        match (llm_client.clone(), bio_meta_opt.clone()) {
+            (Some(client), Some(meta)) => Some(Arc::new(
+                byebut_sidecar::evolution::AutoEvolutionEngine::new(
+                    unified_kb.clone(),
+                    client,
+                    meta,
+                ),
+            )),
+            _ => None,
+        },
+    ));
     let evolution_handler_data = web::Data::new(api::evolution::EvolutionApiHandler::new(
         evolution_engine_slot,
     ));

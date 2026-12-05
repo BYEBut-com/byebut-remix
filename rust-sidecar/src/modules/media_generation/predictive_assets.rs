@@ -165,7 +165,11 @@ impl PredictiveAssetEngine {
         }
 
         // Ordenar por prioridad descendente
-        predicted.sort_by(|a, b| b.priority.partial_cmp(&a.priority).unwrap_or(std::cmp::Ordering::Equal));
+        predicted.sort_by(|a, b| {
+            b.priority
+                .partial_cmp(&a.priority)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
 
         info!(
             "[PredictiveAssetEngine] Predicted {} assets for domain={}",

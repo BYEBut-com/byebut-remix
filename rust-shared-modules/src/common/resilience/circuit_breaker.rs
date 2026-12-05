@@ -57,7 +57,12 @@ impl BreakerConfig {
         assert!(failure_threshold >= 1);
         assert!(half_open_max_probes >= 1);
         assert!(success_threshold >= 1);
-        Self { failure_threshold, cooldown, half_open_max_probes, success_threshold }
+        Self {
+            failure_threshold,
+            cooldown,
+            half_open_max_probes,
+            success_threshold,
+        }
     }
 }
 
@@ -307,7 +312,10 @@ mod tests {
             cb.allow(Duration::ZERO);
             cb.record_failure(Duration::ZERO);
         }
-        assert_eq!(cb.retry_after(Duration::from_secs(10)), Some(Duration::from_secs(50)));
+        assert_eq!(
+            cb.retry_after(Duration::from_secs(10)),
+            Some(Duration::from_secs(50))
+        );
         assert_eq!(cb.retry_after(Duration::from_secs(70)), None);
     }
 

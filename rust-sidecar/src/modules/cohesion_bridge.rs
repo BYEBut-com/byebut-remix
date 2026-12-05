@@ -1320,8 +1320,12 @@ fn build_rag_enhanced(
             mistral_config.model_path = path;
         }
     }
-    mistral_config.allow_download = std::env::var("BYEBUT_MISTRAL_ALLOW_DOWNLOAD")
-        .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"));
+    mistral_config.allow_download = std::env::var("BYEBUT_MISTRAL_ALLOW_DOWNLOAD").is_ok_and(|v| {
+        matches!(
+            v.trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "yes" | "on"
+        )
+    });
 
     Some(Arc::new(ByeButRagEnhanced::new(
         ByeButRagConfig::default(),

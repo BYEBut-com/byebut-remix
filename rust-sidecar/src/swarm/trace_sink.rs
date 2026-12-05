@@ -1,8 +1,8 @@
-use swarm_harness::{DecisionTrace, Deviation, TraceSink};
 use std::env;
 use std::fs::{create_dir_all, OpenOptions};
 use std::io::Write;
 use std::path::PathBuf;
+use swarm_harness::{DecisionTrace, Deviation, TraceSink};
 use tracing::warn;
 
 /// Append-only JSONL trace sink persisted per tenant — the swarm's
@@ -37,7 +37,11 @@ impl JsonlTraceSink {
         let Ok(line) = serde_json::to_string(&record) else {
             return;
         };
-        match OpenOptions::new().append(true).create(true).open(&self.path) {
+        match OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open(&self.path)
+        {
             Ok(mut file) => {
                 if let Err(e) = writeln!(file, "{line}") {
                     warn!("JsonlTraceSink: write failed: {e}");
@@ -65,7 +69,8 @@ mod tests {
 
     #[test]
     fn persists_decision_and_deviation_as_jsonl() {
-        let base = std::env::temp_dir().join(format!("byebut_trace_sink_test_{}", std::process::id()));
+        let base =
+            std::env::temp_dir().join(format!("byebut_trace_sink_test_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::env::set_var("SWARM_DATA_DIR", &base);
         let mut sink = JsonlTraceSink::for_tenant("tenant/test.trace");

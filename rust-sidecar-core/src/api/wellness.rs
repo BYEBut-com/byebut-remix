@@ -28,8 +28,7 @@ pub async fn get_curfew_status() -> impl Responder {
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
-        web::scope("/api/v1/wellness")
-            .route("/curfew/status", web::get().to(get_curfew_status)),
+        web::scope("/api/v1/wellness").route("/curfew/status", web::get().to(get_curfew_status)),
     );
 }
 
@@ -48,4 +47,3 @@ mod tests {
         assert_eq!(resp.status(), StatusCode::OK);
     }
 }
-

@@ -271,21 +271,21 @@ pub(crate) async fn calibration_handler(
         .read()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
 
-    let domain = query.domain.as_deref().map(str::trim).filter(|d| !d.is_empty());
+    let domain = query
+        .domain
+        .as_deref()
+        .map(str::trim)
+        .filter(|d| !d.is_empty());
     let mut body = cal.snapshot(domain);
     if domain.is_none() {
         if let Some(obj) = body.as_object_mut() {
-            obj.insert(
-                "top_domains".to_string(),
-                json!(cal.domain_summaries(20)),
-            );
+            obj.insert("top_domains".to_string(), json!(cal.domain_summaries(20)));
             obj.insert("domains_tracked".to_string(), json!(cal.domain_count()));
         }
     }
     body["engine"] = json!("calibration-suite");
-    body["source"] = json!(
-        "prediction_feedback.jsonl (battery rebuild) + POST /predictions/feedback live"
-    );
+    body["source"] =
+        json!("prediction_feedback.jsonl (battery rebuild) + POST /predictions/feedback live");
     HttpResponse::Ok().json(body)
 }
 
@@ -328,10 +328,7 @@ pub(crate) async fn calibration_anchor_handler(
     // Snapshot global + top dominios (payload acotado para la L1).
     let mut snapshot = cal.snapshot(None);
     if let Some(obj) = snapshot.as_object_mut() {
-        obj.insert(
-            "top_domains".to_string(),
-            json!(cal.domain_summaries(20)),
-        );
+        obj.insert("top_domains".to_string(), json!(cal.domain_summaries(20)));
         obj.insert("domains_tracked".to_string(), json!(cal.domain_count()));
         // NO incluir timestamp en el payload: el ref_id=sha256(payload)
         // deduplica por contenido — un anchored_at haría cada anchor
@@ -346,8 +343,8 @@ pub(crate) async fn calibration_anchor_handler(
         format!("{:x}", Sha256::digest(&payload_bytes))
     };
 
-    let base = std::env::var("BYEBUT_CHAIN_URL")
-        .unwrap_or_else(|_| "http://127.0.0.1:8080".to_string());
+    let base =
+        std::env::var("BYEBUT_CHAIN_URL").unwrap_or_else(|_| "http://127.0.0.1:8080".to_string());
     rust_shared_modules::power::ensure_url(&base).await;
 
     let client = reqwest::Client::builder()
@@ -466,8 +463,8 @@ pub(crate) async fn calibration_latest_handler() -> impl Responder {
         }));
     }
 
-    let base = std::env::var("BYEBUT_CHAIN_URL")
-        .unwrap_or_else(|_| "http://127.0.0.1:8080".to_string());
+    let base =
+        std::env::var("BYEBUT_CHAIN_URL").unwrap_or_else(|_| "http://127.0.0.1:8080".to_string());
     rust_shared_modules::power::ensure_url(&base).await;
 
     let client = reqwest::Client::builder()

@@ -28,26 +28,26 @@ pub mod blockchain; // ByeBut Chain L1 - Proof-of-Impact consensus engine
 pub mod business_context;
 pub mod meta_orchestrator;
 pub mod strategic_risk_orchestrator; // Strategic Risk Orchestrator - Gestión de riesgos para proyectos deep tech (2026-11-03)
-// CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
-// → implementación real en rust-sidecar-core; shim de compatibilidad
+                                     // CONSOLIDATED TO rust-shared-modules (Wave 3, Task 4.2-4.3)
+                                     // → implementación real en rust-sidecar-core; shim de compatibilidad
 pub mod co2_tracker;
 pub mod code_clone_army;
 pub mod common;
-pub mod crypto_agility; // Pilar 1: Desacoplamiento y Agilidad Criptográfica (Anti-Burns)
-pub mod value_anchor_index; // Pilar 4: Value Anchor Index (Anti-Frinkcoin)
 pub mod content_generation_engine;
 pub mod context_analyzer; // Motor de análisis de contexto para decisiones adaptativas
 pub mod context_awareness_engine; // NEW: Chat-Build context tracking + AI chips (Unicorn Phase 2, 2026-10-20)
 pub mod context_detection;
+pub mod crypto_agility; // Pilar 1: Desacoplamiento y Agilidad Criptográfica (Anti-Burns)
 pub mod financial_sovereignty; // Sovereign Financial & Cap Table Engine
 pub mod fusion; // Ultimate Fusion Engine - 10 fusiones revolucionarias (2026-11-02)
-pub mod sentient_architect; // NEW: Arquitecto Consciente - Fusión divina (2026-10-20) // NEW: Ejército de Clones de Código - Fusión divina (2026-10-20). Consumidor vivo: landing_generator_v2.
-                                                                                       // Fusión Divina restante (omniscient_tester, predictive_debugger,
-                                                                                       // quantum_performance_optimizer, sentinel_security, central_nervous_system) → movida al crate
-                                                                                       // `byebut-lab` (2026-11-13, Plan de Consolidación Fase 2): stores en memoria con deps de
-                                                                                       // fusión fantasma, laboratorio explícito fuera del build de producción.
-                                                                                       // Excepción 2026-11-13: quantum_speculative_engine es auto-contenido (solo serde/chrono)
-                                                                                       // y se necesita en producción → vive AQUÍ y se expone vía /v1/quantum/speculative/*.
+pub mod sentient_architect;
+pub mod value_anchor_index; // Pilar 4: Value Anchor Index (Anti-Frinkcoin) // NEW: Arquitecto Consciente - Fusión divina (2026-10-20) // NEW: Ejército de Clones de Código - Fusión divina (2026-10-20). Consumidor vivo: landing_generator_v2.
+                                                                            // Fusión Divina restante (omniscient_tester, predictive_debugger,
+                                                                            // quantum_performance_optimizer, sentinel_security, central_nervous_system) → movida al crate
+                                                                            // `byebut-lab` (2026-11-13, Plan de Consolidación Fase 2): stores en memoria con deps de
+                                                                            // fusión fantasma, laboratorio explícito fuera del build de producción.
+                                                                            // Excepción 2026-11-13: quantum_speculative_engine es auto-contenido (solo serde/chrono)
+                                                                            // y se necesita en producción → vive AQUÍ y se expone vía /v1/quantum/speculative/*.
 pub mod byebut_rag; // NEW: ByeBut RAG - Retrieval-Augmented Generation para código ByeBut (2026-10-21)
 pub mod landing_asset_coordinator; // NEW: Landing Asset Coordinator - BSRE asset generation with cache (Unicorn Phase 3, 2026-10-20)
 pub mod landing_composition_engine; // NEW: Landing Composition Engine - HTML/CSS/JS rendering (Unicorn Phase 3, 2026-11-03)
@@ -107,8 +107,10 @@ pub mod plugin_marketplace;
 pub mod policy_validator;
 // post_quantum_lattice eliminado 2026-11-13 (duplicado; canónico en shared-modules)
 pub mod cohesive_ecosystem;
+pub mod identity; // Capa de identidad soberana: DIDs, personas, selective disclosure, ZK-SSO, recovery Shamir+timelock (2026-12-04)
 pub mod prompt_loader;
 pub mod proof_of_reserves; // NEW: Proof of Reserves - Merkle Tree para auditoría de custodia $BYE (2026-10-20)
+pub mod recovery; // Shamir GF(2^8) + timelock para vault keys
 pub mod scientific_calculator;
 pub mod security_sentry; // Sovereign Guardian with Kill-Switch & Path Auditing
 pub mod sentiment_analyzer;
@@ -121,10 +123,8 @@ pub mod tenant_router;
 pub mod typescript_analyzer; // TypeScript/React Analyzer for Next.js dashboard improvements
 pub mod ui_generation; // Adaptive UI Component Library (AUG-MF) - UI-aware component generation
 pub mod verifiable_credentials;
-pub mod identity; // Capa de identidad soberana: DIDs, personas, selective disclosure, ZK-SSO, recovery Shamir+timelock (2026-12-04)
-pub mod recovery; // Shamir GF(2^8) + timelock para vault keys
-pub mod web_attestation; // Atestaciones web reales (fetch HTTPS + claims → VC)
 pub mod visualization_templates; // Visualization Template Engine for Data Viz generation
+pub mod web_attestation; // Atestaciones web reales (fetch HTTPS + claims → VC)
 pub mod webauthn_engine;
 pub mod wellness_engine; // Consolidated curfew_engine + habit_tracker
 pub mod xp_calculator; // Quantum Speculative Reality Engine (Multiverse & Wormhole Router)
@@ -241,9 +241,9 @@ pub mod sidecar_mesh; // Sidecar Mesh - Conexión entre todos los sidecars Rust 
 // for reference — prefer the consolidated engines noted per module.
 pub mod ab_testing; // A/B testing coordination (distinct from ab_testing_engine)
 pub mod autonomous_mode; // 100% local autonomous operation, zero egress
-// curfew_engine eliminado 2026-11-18 (DEPRECATED, cero imports —
-// CurfewEngine vivo vive en wellness_engine; ver AGENTS.md addendum)
-                        // hybrid_rag_promlines eliminado 2026-11-13 (residual sin consumidores; HybridRAG vive en unified_knowledge_engine)
+                         // curfew_engine eliminado 2026-11-18 (DEPRECATED, cero imports —
+                         // CurfewEngine vivo vive en wellness_engine; ver AGENTS.md addendum)
+                         // hybrid_rag_promlines eliminado 2026-11-13 (residual sin consumidores; HybridRAG vive en unified_knowledge_engine)
 pub mod orchestrator; // User Flow Orchestrator (landing→signup→onboarding→dashboard)
                       // physics_simulation + smart_cache eliminados 2026-11-13 (sin consumidores; BICC canónico en shared-modules)
 pub mod rule_engine; // DEPRECATED → prefer intelligence_engine (AST rule evaluator + DPI)

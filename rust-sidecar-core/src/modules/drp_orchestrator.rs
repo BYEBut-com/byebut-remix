@@ -582,7 +582,8 @@ impl DrpOrchestrator {
             Ok(guard) => {
                 if let Some(instant) = *guard {
                     let elapsed = instant.elapsed();
-                    Utc::now() - chrono::Duration::from_std(elapsed).unwrap_or(chrono::Duration::zero())
+                    Utc::now()
+                        - chrono::Duration::from_std(elapsed).unwrap_or(chrono::Duration::zero())
                 } else {
                     Utc::now()
                 }

@@ -18,11 +18,9 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use crate::api::history::HistoryStore;
-use crate::modules::character_consistency::{
-    CharacterConsistency, ConsistencyCheckRequest,
-};
-use crate::modules::code_translator::{CodeTranslator, CodeTranslationRequest};
-use crate::modules::game_designer::{GameDesigner, GameDesignRequest};
+use crate::modules::character_consistency::{CharacterConsistency, ConsistencyCheckRequest};
+use crate::modules::code_translator::{CodeTranslationRequest, CodeTranslator};
+use crate::modules::game_designer::{GameDesignRequest, GameDesigner};
 use crate::modules::game_learning_engine::{
     GameLearningDomain, GameLearningEngine, GameLearningEvent,
 };
@@ -105,7 +103,11 @@ fn cache_hit(cache: &LlmCache, key: u64) -> Option<HttpResponse> {
         }
         return Some(HttpResponse::Ok().json(v));
     }
-    Some(HttpResponse::Ok().content_type("application/json").body(json))
+    Some(
+        HttpResponse::Ok()
+            .content_type("application/json")
+            .body(json),
+    )
 }
 
 #[derive(Debug, Deserialize)]
@@ -125,10 +127,7 @@ fn record_history(
     ok: bool,
 ) {
     let response_text = response.map(|v| v.to_string());
-    let response_size_bytes = response_text
-        .as_ref()
-        .map(|s| s.len() as u64)
-        .unwrap_or(0);
+    let response_size_bytes = response_text.as_ref().map(|s| s.len() as u64).unwrap_or(0);
     history.record(
         entry_type,
         summary,
@@ -220,8 +219,7 @@ pub async fn generate_design(
             let req_json = serde_json::to_value(&*body).unwrap_or_default();
             let sum = summary.unwrap_or_default();
             record_history(&history, "design", &sum, req_json, None, false);
-            HttpResponse::InternalServerError()
-                .json(serde_json::json!({ "error": e }))
+            HttpResponse::InternalServerError().json(serde_json::json!({ "error": e }))
         }
     }
 }
@@ -296,8 +294,7 @@ pub async fn translate_code(
             let req_json = serde_json::to_value(&*body).unwrap_or_default();
             let sum = summary.unwrap_or_default();
             record_history(&history, "translate", &sum, req_json, None, false);
-            HttpResponse::InternalServerError()
-                .json(serde_json::json!({ "error": e }))
+            HttpResponse::InternalServerError().json(serde_json::json!({ "error": e }))
         }
     }
 }
@@ -372,8 +369,7 @@ pub async fn check_consistency(
             });
             let sum = summary.unwrap_or_default();
             record_history(&history, "consistency", &sum, req_json, None, false);
-            HttpResponse::InternalServerError()
-                .json(serde_json::json!({ "error": e }))
+            HttpResponse::InternalServerError().json(serde_json::json!({ "error": e }))
         }
     }
 }
@@ -403,7 +399,10 @@ pub async fn check_palette_consistency(
             record_history(
                 &history,
                 "consistency",
-                &format!("Palette consistency: score {:.3} ({})", score.score, score.verdict),
+                &format!(
+                    "Palette consistency: score {:.3} ({})",
+                    score.score, score.verdict
+                ),
                 req_json,
                 Some(response.clone()),
                 true,

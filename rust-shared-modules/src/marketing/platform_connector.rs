@@ -109,7 +109,7 @@ impl XConnector {
     pub fn new(config: XConnectorConfig) -> Self {
         // X API v2 Free tier: 450 requests per 15 minutes = 0.5 req/sec
         let rate_limiter = Arc::new(RwLock::new(TokenBucket::new(450.0, 0.5)));
-        
+
         Self {
             config,
             rate_limiter,
@@ -119,7 +119,7 @@ impl XConnector {
 
     async fn wait_rate_limit(&self) -> Result<(), String> {
         let mut bucket = self.rate_limiter.write().await;
-        
+
         // Spin-wait until token available (with jitter)
         let mut attempts = 0;
         while !bucket.try_consume(1.0) && attempts < 30 {
@@ -138,10 +138,10 @@ impl XConnector {
     fn normalize_text_for_tweet(text: &str, referral_link: Option<&str>) -> String {
         // Remove platform branding if multi-platform
         let clean = text.replace("📱 @ByeBut", "").trim().to_string();
-        
+
         // Estimate: tweet = 280 chars, referral link ≈ 24 chars (shortened)
         let mut result = clean;
-        
+
         if let Some(link) = referral_link {
             if result.len() + link.len() < 280 {
                 result.push(' ');
@@ -164,7 +164,7 @@ impl PlatformConnector for XConnector {
     async fn authorize(&self, _oauth_code: String) -> Result<PlatformAuth, String> {
         // OAuth 2.0 code→token exchange (simplified)
         // In production: POST to https://twitter.com/2/oauth2/token with code + PKCE verifier
-        
+
         Ok(PlatformAuth {
             access_token: self.config.access_token.clone(),
             refresh_token: Some(self.config.access_token_secret.clone()),
@@ -185,7 +185,10 @@ impl PlatformConnector for XConnector {
         // Normalize text (280 char max, add referral link if space)
         let tweet_text = Self::normalize_text_for_tweet(
             &content.text,
-            content.metadata.get("referral_link").and_then(|v| v.as_str()),
+            content
+                .metadata
+                .get("referral_link")
+                .and_then(|v| v.as_str()),
         );
 
         // POST to X API v2: POST /2/tweets
@@ -193,7 +196,8 @@ impl PlatformConnector for XConnector {
             "text": tweet_text,
         });
 
-        match self.http_client
+        match self
+            .http_client
             .post("https://api.twitter.com/2/tweets")
             .bearer_auth(&self.config.access_token)
             .json(&payload)
@@ -201,7 +205,9 @@ impl PlatformConnector for XConnector {
             .await
         {
             Ok(response) if response.status().is_success() => {
-                let tweet_data: serde_json::Value = response.json().await
+                let tweet_data: serde_json::Value = response
+                    .json()
+                    .await
                     .map_err(|e| format!("JSON parse error: {}", e))?;
 
                 let post_id = tweet_data["data"]["id"]
@@ -234,22 +240,25 @@ impl PlatformConnector for XConnector {
             post_id
         );
 
-        match self.http_client
+        match self
+            .http_client
             .get(&url)
             .bearer_auth(&self.config.access_token)
             .send()
             .await
         {
             Ok(response) if response.status().is_success() => {
-                let tweet_data: serde_json::Value = response.json().await
+                let tweet_data: serde_json::Value = response
+                    .json()
+                    .await
                     .map_err(|e| format!("JSON parse error: {}", e))?;
 
                 let metrics = &tweet_data["data"]["public_metrics"];
-                
+
                 let impressions = metrics["impression_count"].as_u64().unwrap_or(0) as u32;
                 let clicks = metrics["reply_count"].as_u64().unwrap_or(0) as u32;
                 let shares = metrics["retweet_count"].as_u64().unwrap_or(0) as u32;
-                
+
                 let engagement_rate = if impressions > 0 {
                     ((clicks + shares) as f64) / (impressions as f64)
                 } else {

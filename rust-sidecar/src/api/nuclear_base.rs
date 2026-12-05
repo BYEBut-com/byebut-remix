@@ -8,10 +8,10 @@
 //! - Verificación de datos nucleares
 
 use crate::modules::iaea_data_client::{CacheStats, IaeaDataClient};
-use std::sync::Arc;
 use crate::modules::nuclear_common::{NuclearCalculations, NuclearCategory};
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 /// Estado de integración IAEA
 #[derive(Debug, Serialize, Deserialize)]

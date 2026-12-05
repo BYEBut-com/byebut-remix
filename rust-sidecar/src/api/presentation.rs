@@ -263,10 +263,12 @@ async fn recommended_hook(
         "skepticism" => Emotion::Skepticism,
         "confusion" => Emotion::Confusion,
         "interest" => Emotion::Interest,
-        other => return bad(format!(
+        other => {
+            return bad(format!(
             "unknown emotion '{}'; valid: confidence, excitement, skepticism, confusion, interest",
             other
-        )),
+        ))
+        }
     };
     match state
         .orchestrator

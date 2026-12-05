@@ -2,7 +2,10 @@
 //!
 //! Detects TODO, FIXME, HACK, XXX markers, #[allow(unused)], stray files, and prioritizes by module.
 
-use crate::tech_debt_register::{DebtEntry, StrayFileEntry, Priority, DebtStatus, DebtRegisterReport, CriticalModuleAlert, RegisterConfig};
+use crate::tech_debt_register::{
+    CriticalModuleAlert, DebtEntry, DebtRegisterReport, DebtStatus, Priority, RegisterConfig,
+    StrayFileEntry,
+};
 use regex::Regex;
 use std::collections::HashMap;
 use std::fs;
@@ -12,7 +15,7 @@ use walkdir::WalkDir;
 /// Scan directory for debt markers
 pub fn scan_debt_markers(root_path: &str, config: &RegisterConfig) -> Vec<DebtEntry> {
     let mut entries = Vec::new();
-    
+
     for entry in WalkDir::new(root_path)
         .into_iter()
         .filter_map(|e| e.ok())
@@ -34,16 +37,19 @@ pub fn scan_debt_markers(root_path: &str, config: &RegisterConfig) -> Vec<DebtEn
 }
 
 /// Scan individual file for markers
-fn scan_file_markers(content: &str, path: &Path, _config: &RegisterConfig, entries: &mut Vec<DebtEntry>) {
+fn scan_file_markers(
+    content: &str,
+    path: &Path,
+    _config: &RegisterConfig,
+    entries: &mut Vec<DebtEntry>,
+) {
     // Regex for debt markers: TODO, FIXME, HACK, XXX
-    let marker_regex = Regex::new(r"(TODO|FIXME|HACK|XXX)[:\s]+(.+?)(?:\n|$)").unwrap_or_else(|_| {
-        Regex::new(r"TODO").unwrap()
-    });
+    let marker_regex = Regex::new(r"(TODO|FIXME|HACK|XXX)[:\s]+(.+?)(?:\n|$)")
+        .unwrap_or_else(|_| Regex::new(r"TODO").unwrap());
 
     // Regex for #[allow(unused)]
-    let allow_regex = Regex::new(r"#\[allow\(unused\)\]").unwrap_or_else(|_| {
-        Regex::new(r"allow").unwrap()
-    });
+    let allow_regex =
+        Regex::new(r"#\[allow\(unused\)\]").unwrap_or_else(|_| Regex::new(r"allow").unwrap());
 
     for (line_num, line) in content.lines().enumerate() {
         // Check for debt markers
@@ -129,7 +135,9 @@ fn classify_priority(file_path: &str, marker_type: &str) -> Priority {
 
     // Security-related keywords get high priority
     let security_keywords = ["security", "crypto", "auth"];
-    let has_security = security_keywords.iter().any(|kw| file_path.to_lowercase().contains(kw));
+    let has_security = security_keywords
+        .iter()
+        .any(|kw| file_path.to_lowercase().contains(kw));
 
     if has_security {
         return Priority::Alta;
@@ -187,7 +195,9 @@ pub fn generate_report(root_path: &str, config: &RegisterConfig) -> DebtRegister
     }
 
     for (module_name, count) in module_todo_counts {
-        if config.critical_module_names.contains(&module_name) && count > config.critical_todo_threshold {
+        if config.critical_module_names.contains(&module_name)
+            && count > config.critical_todo_threshold
+        {
             report.critical_alerts.push(CriticalModuleAlert {
                 module_name,
                 todo_count: count,

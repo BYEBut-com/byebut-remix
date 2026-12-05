@@ -3,15 +3,20 @@
 //! Provides unified SAST/DAST vulnerability scanning, automated security patch synthesis,
 //! continuous regulatory compliance verification (SOC2/GDPR/IAEA/ESG), and behavioral intrusion detection.
 
+pub mod behavioral_anomaly;
+pub mod compliance_checker;
 pub mod sast_scanner;
 pub mod security_patcher;
-pub mod compliance_checker;
-pub mod behavioral_anomaly;
 
-pub use sast_scanner::{SecurityScanReport, SecurityVulnerability, VulnerabilitySeverity, VulnerabilityType, SastScanner};
-pub use security_patcher::{SecurityPatcher, SecurityRemediationPatch};
-pub use compliance_checker::{ComplianceCheckItem, ComplianceChecker, ComplianceFramework, ComplianceReport};
 pub use behavioral_anomaly::{AnomalySeverity, AnomalySignal, BehavioralAnomalyDetector};
+pub use compliance_checker::{
+    ComplianceCheckItem, ComplianceChecker, ComplianceFramework, ComplianceReport,
+};
+pub use sast_scanner::{
+    SastScanner, SecurityScanReport, SecurityVulnerability, VulnerabilitySeverity,
+    VulnerabilityType,
+};
+pub use security_patcher::{SecurityPatcher, SecurityRemediationPatch};
 
 use serde::{Deserialize, Serialize};
 
@@ -83,12 +88,15 @@ impl GuardianEngine {
             available_security_patches.push(patch);
         }
 
-        let compliance = self.compliance.assess_compliance(has_encryption, has_audit, has_gdpr, has_esg);
+        let compliance =
+            self.compliance
+                .assess_compliance(has_encryption, has_audit, has_gdpr, has_esg);
         // Sin fuente de telemetría real no hay anomalías que reportar —
         // antes se fabricaba una señal fija ("system_core", 500.0).
         let active_anomalies = Vec::new();
 
-        let is_system_secure = security_scan.critical_count == 0 && compliance.is_production_certified;
+        let is_system_secure =
+            security_scan.critical_count == 0 && compliance.is_production_certified;
 
         GuardianAuditReport {
             engine_version: env!("CARGO_PKG_VERSION").to_string(),
@@ -112,8 +120,18 @@ impl GuardianEngine {
         let lower = code.to_ascii_lowercase();
 
         let encryption_evidence: Vec<&str> = [
-            "encrypt", "aes-", "aes_", "crypto", "cipher", "bcrypt", "argon2",
-            "sha256", "sha-256", "hmac", "jsonwebtoken", "jwt.sign",
+            "encrypt",
+            "aes-",
+            "aes_",
+            "crypto",
+            "cipher",
+            "bcrypt",
+            "argon2",
+            "sha256",
+            "sha-256",
+            "hmac",
+            "jsonwebtoken",
+            "jwt.sign",
         ]
         .iter()
         .copied()
@@ -121,8 +139,14 @@ impl GuardianEngine {
         .collect();
 
         let audit_evidence: Vec<&str> = [
-            "audit", "audit_log", "auditlog", "append_only", "appendonly",
-            "immutable_log", "event_log", "log_event",
+            "audit",
+            "audit_log",
+            "auditlog",
+            "append_only",
+            "appendonly",
+            "immutable_log",
+            "event_log",
+            "log_event",
         ]
         .iter()
         .copied()
@@ -130,8 +154,15 @@ impl GuardianEngine {
         .collect();
 
         let gdpr_evidence: Vec<&str> = [
-            "gdpr", "consent", "data_subject", "data-subject", "right_to_erasure",
-            "right-to-erasure", "pii", "personal_data", "anonymiz",
+            "gdpr",
+            "consent",
+            "data_subject",
+            "data-subject",
+            "right_to_erasure",
+            "right-to-erasure",
+            "pii",
+            "personal_data",
+            "anonymiz",
         ]
         .iter()
         .copied()
@@ -139,7 +170,12 @@ impl GuardianEngine {
         .collect();
 
         let esg_evidence: Vec<&str> = [
-            "esg", "carbon", "co2", "sustainab", "renewable", "footprint",
+            "esg",
+            "carbon",
+            "co2",
+            "sustainab",
+            "renewable",
+            "footprint",
         ]
         .iter()
         .copied()
@@ -186,14 +222,7 @@ mod tests {
             const q = "SELECT * FROM secrets WHERE id = " + id;
         "#;
 
-        let report = engine.audit_system(
-            "server/auth.ts",
-            vulnerable_code,
-            true,
-            true,
-            true,
-            true,
-        );
+        let report = engine.audit_system("server/auth.ts", vulnerable_code, true, true, true, true);
 
         assert_eq!(report.security_scan.total_vulnerabilities, 2);
         assert_eq!(report.available_security_patches.len(), 2);

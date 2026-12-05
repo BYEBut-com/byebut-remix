@@ -251,7 +251,9 @@ async fn dispatch_action(action: &RecoveryAction) -> (String, serde_json::Value)
                 .get("url")
                 .and_then(|v| v.as_str())
                 .map(|s| s.to_string())
-                .unwrap_or_else(|| format!("{}/api/biological/mitochondrial/health", mito_api_base()));
+                .unwrap_or_else(|| {
+                    format!("{}/api/biological/mitochondrial/health", mito_api_base())
+                });
             let Some(client) = http_client() else {
                 return (
                     "failed".to_string(),
@@ -260,7 +262,12 @@ async fn dispatch_action(action: &RecoveryAction) -> (String, serde_json::Value)
             };
             match client.get(&url).send().await {
                 Ok(resp) => (
-                    if resp.status().is_success() { "success" } else { "failed" }.to_string(),
+                    if resp.status().is_success() {
+                        "success"
+                    } else {
+                        "failed"
+                    }
+                    .to_string(),
                     serde_json::json!({ "url": url, "status_code": resp.status().as_u16() }),
                 ),
                 Err(e) => (
@@ -286,13 +293,24 @@ async fn dispatch_action(action: &RecoveryAction) -> (String, serde_json::Value)
                     }),
                 );
             }
-            let url = format!("{}/api/biological/mitochondrial/checkpoint", mito_api_base());
+            let url = format!(
+                "{}/api/biological/mitochondrial/checkpoint",
+                mito_api_base()
+            );
             let Some(client) = http_client() else {
-                return ("failed".to_string(), serde_json::json!({ "error": "no http client" }));
+                return (
+                    "failed".to_string(),
+                    serde_json::json!({ "error": "no http client" }),
+                );
             };
             match client.post(&url).json(&action.params).send().await {
                 Ok(resp) => (
-                    if resp.status().is_success() { "success" } else { "failed" }.to_string(),
+                    if resp.status().is_success() {
+                        "success"
+                    } else {
+                        "failed"
+                    }
+                    .to_string(),
                     serde_json::json!({ "url": url, "status_code": resp.status().as_u16() }),
                 ),
                 Err(e) => (
@@ -544,17 +562,25 @@ fn sidecar_base_url() -> String {
             std::env::var("RUST_SIDECAR_URL")
                 .ok()
                 .filter(|u| !u.is_empty())
-                .map(|u| format!("{}/api/biological/mitochondrial/health", u.trim_end_matches('/')))
+                .map(|u| {
+                    format!(
+                        "{}/api/biological/mitochondrial/health",
+                        u.trim_end_matches('/')
+                    )
+                })
         })
         .or_else(|| {
             std::env::var("SIDECAR_URL")
                 .ok()
                 .filter(|u| !u.is_empty())
-                .map(|u| format!("{}/api/biological/mitochondrial/health", u.trim_end_matches('/')))
+                .map(|u| {
+                    format!(
+                        "{}/api/biological/mitochondrial/health",
+                        u.trim_end_matches('/')
+                    )
+                })
         })
-        .unwrap_or_else(|| {
-            "http://127.0.0.1:8080/api/biological/mitochondrial/health".to_string()
-        })
+        .unwrap_or_else(|| "http://127.0.0.1:8080/api/biological/mitochondrial/health".to_string())
 }
 
 /// Intenta leer health mitocondrial del monolito (rust-sidecar :8080).
@@ -582,7 +608,13 @@ async fn fetch_mitochondrial_metrics() -> Option<SystemMetrics> {
         .timeout(std::time::Duration::from_secs(2))
         .build()
         .ok()?;
-    let resp = client.get(&url).send().await.ok()?.error_for_status().ok()?;
+    let resp = client
+        .get(&url)
+        .send()
+        .await
+        .ok()?
+        .error_for_status()
+        .ok()?;
     let body: MitoHealthResponse = resp.json().await.ok()?;
     let hm = body.health_metrics?;
 
@@ -694,8 +726,18 @@ mod tests {
         let mut cond = TriggerCondition {
             logic: "AND".to_string(),
             rules: vec![
-                ConditionRule { metric: "efficiency".into(), operator: "lt".into(), threshold: 0.6, duration_minutes: None },
-                ConditionRule { metric: "error_rate".into(), operator: "gt".into(), threshold: 0.5, duration_minutes: None },
+                ConditionRule {
+                    metric: "efficiency".into(),
+                    operator: "lt".into(),
+                    threshold: 0.6,
+                    duration_minutes: None,
+                },
+                ConditionRule {
+                    metric: "error_rate".into(),
+                    operator: "gt".into(),
+                    threshold: 0.5,
+                    duration_minutes: None,
+                },
             ],
         };
         assert!(PolicyEvaluator::evaluate(&cond, &m));

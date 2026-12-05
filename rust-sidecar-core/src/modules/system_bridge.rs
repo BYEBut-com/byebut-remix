@@ -35,10 +35,8 @@
 use crate::error::Result;
 type CircuitBreakerMap = HashMap<String, (bool, DateTime<Utc>)>;
 use crate::modules::{
-    co2_tracker::Co2Tracker,
-    intelligence_engine::RuleEngine,
-    intelligence_engine::LocalAiClassifier,
-    wellness_engine::CurfewEngine,
+    co2_tracker::Co2Tracker, intelligence_engine::LocalAiClassifier,
+    intelligence_engine::RuleEngine, wellness_engine::CurfewEngine,
 };
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
@@ -334,9 +332,7 @@ impl SystemBridge {
         Self {
             curfew_engine: Arc::new(RwLock::new(CurfewEngine::new())),
             co2_tracker: Arc::new(RwLock::new(Co2Tracker::new())),
-            local_ai: Arc::new(RwLock::new(
-                LocalAiClassifier::new(),
-            )),
+            local_ai: Arc::new(RwLock::new(LocalAiClassifier::new())),
             rule_engine: Arc::new(RwLock::new(RuleEngine::new())),
             device_registry: Arc::new(RwLock::new(HashMap::new())),
             sentry_armed: Arc::new(RwLock::new(true)),

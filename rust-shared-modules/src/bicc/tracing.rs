@@ -3,10 +3,10 @@
 //! Distributed tracing integration for BICC HTTP service.
 //! Provides spans for cache operations, compression, and storage.
 
-use opentelemetry::trace::{Span, Tracer};
 use opentelemetry::global;
+use opentelemetry::trace::{Span, Tracer};
 use tracing_opentelemetry::OpenTelemetryLayer;
-use tracing_subscriber::{Registry, layer::SubscriberExt};
+use tracing_subscriber::{layer::SubscriberExt, Registry};
 
 /// Initialize OpenTelemetry tracing with OTLP exporter
 pub fn init_tracing(service_name: &str) -> Result<(), Box<dyn std::error::Error>> {
@@ -57,21 +57,30 @@ pub fn init_tracing(service_name: &str) -> Result<(), Box<dyn std::error::Error>
 pub fn create_cache_span(operation: &str, key: &str) {
     let tracer = global::tracer("bicc-http-service");
     let mut span = tracer.start(operation.to_string());
-    span.set_attributes(vec![opentelemetry::KeyValue::new("cache.key", key.to_string())]);
+    span.set_attributes(vec![opentelemetry::KeyValue::new(
+        "cache.key",
+        key.to_string(),
+    )]);
 }
 
 /// Create a span for compression operations
 pub fn create_compression_span(compression_level: i32) {
     let tracer = global::tracer("bicc-http-service");
     let mut span = tracer.start("compression");
-    span.set_attributes(vec![opentelemetry::KeyValue::new("compression.level", compression_level as i64)]);
+    span.set_attributes(vec![opentelemetry::KeyValue::new(
+        "compression.level",
+        compression_level as i64,
+    )]);
 }
 
 /// Create a span for storage operations
 pub fn create_storage_span(tier: &str) {
     let tracer = global::tracer("bicc-http-service");
     let mut span = tracer.start("storage");
-    span.set_attributes(vec![opentelemetry::KeyValue::new("storage.tier", tier.to_string())]);
+    span.set_attributes(vec![opentelemetry::KeyValue::new(
+        "storage.tier",
+        tier.to_string(),
+    )]);
 }
 
 #[cfg(test)]

@@ -18,7 +18,8 @@ use uuid::Uuid;
 
 use super::prediction_tracking::{PredictionTrackingSystem, PredictorMetrics};
 use super::prediction_validation_layer::{
-    ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionDomain, PredictionValidator, ValidationStatus,
+    ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionDomain,
+    PredictionValidator, ValidationStatus,
 };
 
 // ============================================================================

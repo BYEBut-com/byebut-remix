@@ -11,8 +11,8 @@
 //!   nervio handoff
 
 use nervio::{
-    gate_done, ids, CommitState, Commitment, CommitmentLedger, Event, EventKind, Node, NervioConfig,
-    NervioDir, Status, System,
+    gate_done, ids, CommitState, Commitment, CommitmentLedger, Event, EventKind, NervioConfig,
+    NervioDir, Node, Status, System,
 };
 use std::path::Path;
 use std::process::exit;
@@ -28,7 +28,10 @@ fn main() {
     let result = match cmd {
         "init" => cmd_init(rest),
         "status" => with_system(|sys| {
-            println!("{}", serde_json::to_string_pretty(&status_json(sys)).unwrap());
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&status_json(sys)).unwrap()
+            );
             Ok(())
         }),
         "pulse" => with_system(|sys| {
@@ -312,12 +315,7 @@ fn cmd_release(args: &[String]) -> Result<(), String> {
             return Err(format!("no hay commitment open que matchee '{id}'"));
         }
         for (cid, cell, paths) in &to_release {
-            if let Some(c) = sys
-                .commitments
-                .items
-                .iter_mut()
-                .find(|c| &c.id == cid)
-            {
+            if let Some(c) = sys.commitments.items.iter_mut().find(|c| &c.id == cid) {
                 c.state = CommitState::Released;
             }
             let ev = Event::new(cell.as_str(), EventKind::Commit)
@@ -356,7 +354,10 @@ fn cmd_task(args: &[String]) -> Result<(), String> {
     let o = parse(args);
     let title = o.get("title").ok_or("--title requerido")?;
     let owner = o.get("owner").ok_or("--owner requerido")?;
-    let id = o.get("id").map(|s| s.to_string()).unwrap_or_else(|| ids::new("T"));
+    let id = o
+        .get("id")
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| ids::new("T"));
     let status = o.get("status").map(Status::parse).unwrap_or(Status::Open);
     let node = Node {
         id: id.clone(),
@@ -374,7 +375,9 @@ fn cmd_task(args: &[String]) -> Result<(), String> {
     };
     with_system(|sys| {
         sys.graph.upsert(node);
-        sys.graph.save(&sys.dir.graph_path()).map_err(|e| e.to_string())?;
+        sys.graph
+            .save(&sys.dir.graph_path())
+            .map_err(|e| e.to_string())?;
         println!("task {id} registrada");
         Ok(())
     })
@@ -386,7 +389,9 @@ fn cmd_done(args: &[String]) -> Result<(), String> {
     let verify_ok = o.has("verify-ok") || !o.has("verify-fail");
     with_system(|sys| {
         let reflex = gate_done(&mut sys.graph, task, verify_ok);
-        sys.graph.save(&sys.dir.graph_path()).map_err(|e| e.to_string())?;
+        sys.graph
+            .save(&sys.dir.graph_path())
+            .map_err(|e| e.to_string())?;
         let kind = if verify_ok {
             EventKind::CellDone
         } else {
@@ -417,20 +422,31 @@ fn cmd_kill(args: &[String]) -> Result<(), String> {
                 let by = o.get("by").unwrap_or("cli");
                 let reason = o.get("reason").unwrap_or("manual");
                 let tripped = sys.kill_switch.trip(by, reason);
-                sys.kill_switch.save(&sys.dir.kill_path()).map_err(|e| e.to_string())?;
-                println!("kill trip={} ({by}: {reason})", if tripped { "activado" } else { "ya estaba" });
+                sys.kill_switch
+                    .save(&sys.dir.kill_path())
+                    .map_err(|e| e.to_string())?;
+                println!(
+                    "kill trip={} ({by}: {reason})",
+                    if tripped { "activado" } else { "ya estaba" }
+                );
             }
             "reset" | "disarm" => {
                 let by = o.get("from").or_else(|| o.get("by")).unwrap_or("cli");
                 let confirm = o.has("confirm");
-                sys.kill_switch.reset(by, confirm).map_err(|e| e.to_string())?;
-                sys.kill_switch.save(&sys.dir.kill_path()).map_err(|e| e.to_string())?;
+                sys.kill_switch
+                    .reset(by, confirm)
+                    .map_err(|e| e.to_string())?;
+                sys.kill_switch
+                    .save(&sys.dir.kill_path())
+                    .map_err(|e| e.to_string())?;
                 println!("kill reset por {by}");
             }
             "arm" => {
                 let by = o.get("by").unwrap_or("cli");
                 sys.kill_switch.arm(by);
-                sys.kill_switch.save(&sys.dir.kill_path()).map_err(|e| e.to_string())?;
+                sys.kill_switch
+                    .save(&sys.dir.kill_path())
+                    .map_err(|e| e.to_string())?;
                 println!("kill armado por {by}");
             }
             _ => return Err("kill <status|trip|reset|arm>".into()),
@@ -441,7 +457,10 @@ fn cmd_kill(args: &[String]) -> Result<(), String> {
 
 fn cmd_events(args: &[String]) -> Result<(), String> {
     let o = parse(args);
-    let tail = o.get("tail").and_then(|s| s.parse::<usize>().ok()).unwrap_or(20);
+    let tail = o
+        .get("tail")
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or(20);
     let kind_filter = o.get("kind");
     with_system(|sys| {
         let events: Vec<serde_json::Value> = sys
@@ -487,7 +506,10 @@ fn cmd_verify(_args: &[String]) -> Result<(), String> {
             let (ok, detail) = match out {
                 Ok(o) => (
                     o.status.success(),
-                    String::from_utf8_lossy(&o.stdout).chars().take(400).collect::<String>(),
+                    String::from_utf8_lossy(&o.stdout)
+                        .chars()
+                        .take(400)
+                        .collect::<String>(),
                 ),
                 Err(e) => (false, format!("spawn error: {e}")),
             };

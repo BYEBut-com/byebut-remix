@@ -331,8 +331,14 @@ pub async fn handle_heartbeat_failure(
         );
 
         // Trigger immediate parental notification via Node.js backend
-        let notification_status =
-            trigger_parental_notification(&curfew_database, &user_id, device_id, failure_count, &now).await;
+        let notification_status = trigger_parental_notification(
+            &curfew_database,
+            &user_id,
+            device_id,
+            failure_count,
+            &now,
+        )
+        .await;
 
         if let Err(e) = notification_status {
             error!("Failed to send parental notification: {}", e);
@@ -369,14 +375,13 @@ async fn trigger_parental_notification(
 
     // Email real del padre desde public.profiles. Si no hay perfil,
     // no notificamos con datos inventados.
-    let parent_email: Option<String> = sqlx::query_scalar(
-        "SELECT email FROM profiles WHERE id = $1::uuid LIMIT 1",
-    )
-    .bind(user_id)
-    .fetch_optional(&curfew_database.pool)
-    .await
-    .ok()
-    .flatten();
+    let parent_email: Option<String> =
+        sqlx::query_scalar("SELECT email FROM profiles WHERE id = $1::uuid LIMIT 1")
+            .bind(user_id)
+            .fetch_optional(&curfew_database.pool)
+            .await
+            .ok()
+            .flatten();
 
     let parent_email = match parent_email {
         Some(e) if !e.is_empty() => e,
@@ -389,15 +394,14 @@ async fn trigger_parental_notification(
         }
     };
 
-    let device_name: String = sqlx::query_scalar(
-        "SELECT device_name FROM devices_unified WHERE device_id = $1 LIMIT 1",
-    )
-    .bind(device_id)
-    .fetch_optional(&curfew_database.pool)
-    .await
-    .ok()
-    .flatten()
-    .unwrap_or_else(|| device_id.to_string());
+    let device_name: String =
+        sqlx::query_scalar("SELECT device_name FROM devices_unified WHERE device_id = $1 LIMIT 1")
+            .bind(device_id)
+            .fetch_optional(&curfew_database.pool)
+            .await
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| device_id.to_string());
 
     // Determine status based on failure count
     let status = if failure_count >= 10 {

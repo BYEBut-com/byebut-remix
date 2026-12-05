@@ -192,13 +192,12 @@ pub fn play(rng: &mut ChaCha20Rng, bet: u64, pick: &MinesPick) -> MinesRound {
                     safe_count += 1;
                 }
             }
-            "cashout"
-                if safe_count >= MIN_SAFE_CASHOUT => {
-                    let cm = multiplier_centimult(mines, safe_count);
-                    let raw = (bet as u128) * (cm as u128) / 100;
-                    win = u64::try_from(raw).unwrap_or(u64::MAX);
-                    cashed_out = win > 0;
-                }
+            "cashout" if safe_count >= MIN_SAFE_CASHOUT => {
+                let cm = multiplier_centimult(mines, safe_count);
+                let raw = (bet as u128) * (cm as u128) / 100;
+                win = u64::try_from(raw).unwrap_or(u64::MAX);
+                cashed_out = win > 0;
+            }
             _ => {}
         }
     }

@@ -1,9 +1,9 @@
 // Orchestrator Coordinator - Punto central de control y coordinación
 // Delega la ejecución real en PredictionOrchestratorMaestro y reporta métricas verificables.
 
+use serde_json::json;
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use serde_json::json;
 
 use crate::prediction_orchestrator_maestro::{
     OrchestrationResult, OrchestratorConfig, PredictionOrchestratorMaestro,
@@ -100,7 +100,13 @@ impl OrchestratorCoordinator {
             target_mae_threshold: 0.1,
         });
 
-        self.log_event("Orchestrator", "start", "Ejecutando PredictionOrchestratorMaestro", json!({})).await;
+        self.log_event(
+            "Orchestrator",
+            "start",
+            "Ejecutando PredictionOrchestratorMaestro",
+            json!({}),
+        )
+        .await;
 
         for result in orchestrator.run_all_phases().await {
             self.apply_phase_result(&mut summary, result).await;
@@ -110,12 +116,21 @@ impl OrchestratorCoordinator {
         summary.total_duration_ms = start.elapsed().as_secs_f64() * 1000.0;
 
         let mut state = self.execution_state.write().await;
-        state.overall_status = if summary.success { "completed" } else { "failed" }.to_string();
+        state.overall_status = if summary.success {
+            "completed"
+        } else {
+            "failed"
+        }
+        .to_string();
 
         Ok(summary)
     }
 
-    async fn apply_phase_result(&self, summary: &mut OrchestrationSummary, result: OrchestrationResult) {
+    async fn apply_phase_result(
+        &self,
+        summary: &mut OrchestrationSummary,
+        result: OrchestrationResult,
+    ) {
         let phase_label = result.phase_name.clone();
         let status = result.status.clone();
         let metrics_count = result.metrics.len();
@@ -147,8 +162,15 @@ impl OrchestratorCoordinator {
 
         self.log_event(
             &phase_label,
-            if status == "failed" { "error" } else { "completed" },
-            &format!("{} ({} metrics, {} errors)", status, metrics_count, errors_count),
+            if status == "failed" {
+                "error"
+            } else {
+                "completed"
+            },
+            &format!(
+                "{} ({} metrics, {} errors)",
+                status, metrics_count, errors_count
+            ),
             json!({ "status": status, "metrics": metrics_count, "errors": errors_count }),
         )
         .await;
@@ -168,7 +190,13 @@ impl OrchestratorCoordinator {
         }
     }
 
-    async fn log_event(&self, phase: &str, event_type: &str, message: &str, metadata: serde_json::Value) {
+    async fn log_event(
+        &self,
+        phase: &str,
+        event_type: &str,
+        message: &str,
+        metadata: serde_json::Value,
+    ) {
         let event = OrchestratorEvent {
             timestamp: chrono::Utc::now().to_rfc3339(),
             phase: phase.to_string(),

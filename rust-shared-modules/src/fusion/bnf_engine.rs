@@ -1,6 +1,5 @@
 /// BNF (Bayesian Probabilistic Generation) Engine
 /// Generates probabilistic models using Bayesian inference.
-
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::time::Instant;
@@ -61,7 +60,9 @@ impl BNFEngine {
     }
 
     pub fn with_iterations(num_mcmc_iterations: u32) -> Self {
-        Self { num_mcmc_iterations }
+        Self {
+            num_mcmc_iterations,
+        }
     }
 
     pub async fn sample(&self, request: BNFRequest) -> Result<BNFResponse, String> {
@@ -100,10 +101,7 @@ impl BNFEngine {
 
                 // Update posterior statistics
                 for (var, value) in &current_state {
-                    posteriors
-                        .entry(var.clone())
-                        .or_default()
-                        .push(*value);
+                    posteriors.entry(var.clone()).or_default().push(*value);
                 }
             }
         }
@@ -158,7 +156,11 @@ impl BNFEngine {
         (proposed_likelihood / current_likelihood).min(1.0)
     }
 
-    fn compute_likelihood(&self, state: &HashMap<String, f64>, observations: &[Observation]) -> f64 {
+    fn compute_likelihood(
+        &self,
+        state: &HashMap<String, f64>,
+        observations: &[Observation],
+    ) -> f64 {
         let mut likelihood = 1.0;
 
         for obs in observations {
@@ -203,7 +205,11 @@ impl BNFEngine {
         }
     }
 
-    fn compute_log_likelihood(&self, state: &HashMap<String, f64>, observations: &[Observation]) -> f64 {
+    fn compute_log_likelihood(
+        &self,
+        state: &HashMap<String, f64>,
+        observations: &[Observation],
+    ) -> f64 {
         self.compute_likelihood(state, observations).ln()
     }
 }

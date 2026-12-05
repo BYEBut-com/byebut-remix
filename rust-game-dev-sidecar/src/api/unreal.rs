@@ -1,10 +1,10 @@
 //! Unreal API - Endpoints for Unreal Engine integration
 
+use crate::modules::asset_generator::{AssetGenerationRequest, AssetGenerator};
+use crate::services::ServiceBridge;
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use tracing::info;
-use crate::modules::asset_generator::{AssetGenerator, AssetGenerationRequest};
-use crate::services::ServiceBridge;
 
 #[derive(Debug, Deserialize)]
 pub struct UnrealAssetRequest {
@@ -28,9 +28,7 @@ pub struct UnrealAssetResponse {
     pub error: Option<String>,
 }
 
-pub async fn generate_unreal_asset(
-    req: web::Json<UnrealAssetRequest>,
-) -> impl Responder {
+pub async fn generate_unreal_asset(req: web::Json<UnrealAssetRequest>) -> impl Responder {
     info!("Unreal asset generation request: {:?}", req);
 
     // Initialize ServiceBridge and AssetGenerator
@@ -52,7 +50,10 @@ pub async fn generate_unreal_asset(
     // Call media-sidecar via AssetGenerator
     match generator.generate(asset_request).await {
         Ok(response) => {
-            info!("Unreal asset generated successfully: asset_id={}", response.asset_id);
+            info!(
+                "Unreal asset generated successfully: asset_id={}",
+                response.asset_id
+            );
             HttpResponse::Ok().json(UnrealAssetResponse {
                 success: response.success,
                 asset_id: response.asset_id,
@@ -82,8 +83,7 @@ pub async fn generate_unreal_asset(
 }
 
 pub fn configure_unreal_routes(cfg: &mut web::ServiceConfig) {
-    cfg
-        .route("/generate", web::post().to(generate_unreal_asset))
+    cfg.route("/generate", web::post().to(generate_unreal_asset))
         .route("/status", web::get().to(unreal_status));
 }
 

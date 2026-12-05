@@ -180,7 +180,11 @@ impl MemoryIndex {
         };
 
         // Ordenar por score y limitar resultados
-        results.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
+        results.sort_by(|a, b| {
+            b.score
+                .partial_cmp(&a.score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         results.truncate(query.max_results);
 
         // Filtrar por score mínimo

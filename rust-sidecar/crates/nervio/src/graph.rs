@@ -96,7 +96,10 @@ impl Graph {
 
     /// Trabajo vivo: todo lo que no está Done ni Cancelled.
     pub fn open_nodes(&self) -> Vec<&Node> {
-        self.nodes.iter().filter(|n| !n.status.is_terminal()).collect()
+        self.nodes
+            .iter()
+            .filter(|n| !n.status.is_terminal())
+            .collect()
     }
 
     pub fn load(path: &Path) -> Result<Self> {
@@ -171,7 +174,10 @@ impl Node {
             paths: get_list("paths"),
             units: get_list("units"),
             depends_on: get_list("depends_on"),
-            independent: v.get("independent").and_then(|x| x.as_bool()).unwrap_or(false),
+            independent: v
+                .get("independent")
+                .and_then(|x| x.as_bool())
+                .unwrap_or(false),
             done_when: get_list("done_when"),
             invariants: get_list("invariants"),
             note: get_str("note"),

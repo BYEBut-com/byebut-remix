@@ -1,6 +1,6 @@
 #[cfg(test)]
 mod tests {
-    use crate::modules::asset_generator::{AssetGenerator, AssetGenerationRequest};
+    use crate::modules::asset_generator::{AssetGenerationRequest, AssetGenerator};
     use crate::services::ServiceBridge;
 
     #[tokio::test]

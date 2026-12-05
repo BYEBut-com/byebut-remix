@@ -42,7 +42,11 @@ const COGVIDEOX_SPACE: &str = "https://zai-org-cogvideoX-2b-space.hf.space";
 /// dirección de plano cinematográfico. Heurística determinista.
 pub fn director_enhance(prompt: &str) -> String {
     let p = prompt.to_lowercase();
-    let shot = if p.contains("aéreo") || p.contains("aereo") || p.contains("drone") || p.contains("vista aérea") {
+    let shot = if p.contains("aéreo")
+        || p.contains("aereo")
+        || p.contains("drone")
+        || p.contains("vista aérea")
+    {
         "aerial establishing shot, smooth drone movement"
     } else if p.contains("zoom in") || p.contains("acerc") {
         "slow cinematic zoom in"
@@ -58,7 +62,8 @@ pub fn director_enhance(prompt: &str) -> String {
         "orbiting camera around subject"
     } else if p.contains("tracking") || p.contains("siguiendo") || p.contains("persiguiendo") {
         "tracking shot following subject"
-    } else if p.contains("handheld") || p.contains("cámara en mano") || p.contains("camara en mano") {
+    } else if p.contains("handheld") || p.contains("cámara en mano") || p.contains("camara en mano")
+    {
         "handheld camera, natural movement"
     } else {
         "cinematic lighting, film grain, 24fps"
@@ -149,8 +154,7 @@ impl HfSpaceVideoAdapter {
             }
         }
         // Fallback final: CogVideoX-2B (modelo distinto, firma /generate simple)
-        match self.generate_cogvideox(prompt, duration_seconds).await
-        {
+        match self.generate_cogvideox(prompt, duration_seconds).await {
             Ok(r) => Ok(r),
             Err(e) => Err(HfVideoError::AllSpacesFailed(format!(
                 "{} | cogvideox: {}",
@@ -190,7 +194,10 @@ impl HfSpaceVideoAdapter {
                 &t[..t.len().min(150)]
             )));
         }
-        let created: serde_json::Value = resp.json().await.map_err(|e| HfVideoError::Http(e.to_string()))?;
+        let created: serde_json::Value = resp
+            .json()
+            .await
+            .map_err(|e| HfVideoError::Http(e.to_string()))?;
         let event_id = created
             .get("event_id")
             .and_then(|v| v.as_str())
@@ -323,9 +330,7 @@ impl HfSpaceVideoAdapter {
         let start = Instant::now();
 
         // 1. Subir imagen
-        let img_path = self
-            .upload_file(space, image_bytes, "keyframe.jpg")
-            .await?;
+        let img_path = self.upload_file(space, image_bytes, "keyframe.jpg").await?;
         info!("HF Space i2v: imagen subida a {}", img_path);
 
         // 2. Job image_to_video — misma firma, mode="image-to-video",
@@ -415,8 +420,8 @@ impl HfSpaceVideoAdapter {
             .await
             .map_err(|e| HfVideoError::Http(e.to_string()))?;
 
-        let is_mp4 = bytes.len() > 12
-            && (bytes.windows(4).any(|w| w == b"ftyp") || &bytes[4..8] == b"ftyp");
+        let is_mp4 =
+            bytes.len() > 12 && (bytes.windows(4).any(|w| w == b"ftyp") || &bytes[4..8] == b"ftyp");
         if !is_mp4 {
             return Err(HfVideoError::InvalidVideo(format!(
                 "no es MP4 ({} bytes)",
@@ -425,7 +430,12 @@ impl HfSpaceVideoAdapter {
         }
 
         let elapsed = start.elapsed().as_millis() as u64;
-        info!("LTX i2v listo en {}: {} bytes en {}ms", space, bytes.len(), elapsed);
+        info!(
+            "LTX i2v listo en {}: {} bytes en {}ms",
+            space,
+            bytes.len(),
+            elapsed
+        );
 
         Ok(HfSpaceVideoResult {
             mp4_bytes: bytes.to_vec(),
@@ -545,8 +555,8 @@ impl HfSpaceVideoAdapter {
             .map_err(|e| HfVideoError::Http(e.to_string()))?;
 
         // ── 4. Validar magic bytes MP4 ────────────────────────────────
-        let is_mp4 = bytes.len() > 12
-            && (bytes.windows(4).any(|w| w == b"ftyp") || &bytes[4..8] == b"ftyp");
+        let is_mp4 =
+            bytes.len() > 12 && (bytes.windows(4).any(|w| w == b"ftyp") || &bytes[4..8] == b"ftyp");
         if !is_mp4 {
             return Err(HfVideoError::InvalidVideo(format!(
                 "no es MP4 ({} bytes, head {:02X?})",

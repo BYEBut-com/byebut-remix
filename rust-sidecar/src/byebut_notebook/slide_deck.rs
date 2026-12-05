@@ -118,7 +118,6 @@ impl SlideDeckGenerator {
             },
         })
     }
-
 }
 
 impl Default for SlideDeckGenerator {

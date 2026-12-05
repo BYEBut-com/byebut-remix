@@ -21,11 +21,11 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use tracing::{info, warn};
 
+use crate::api::casino_store::{self, StoredPackage};
 use crate::modules::casino::games::{baccarat, crash, dice, mines, plinko, roulette, slots};
 use crate::modules::casino::manifest::{GameManifest, MathSpec, Theme};
 use crate::modules::casino::rng;
 use crate::modules::llm::GameDevLlm;
-use crate::api::casino_store::{self, StoredPackage};
 
 // ─── Catálogo ──────────────────────────────────────────────────────────
 
@@ -216,15 +216,40 @@ impl CasinoCatalog {
                 game_type: gtype.to_string(),
                 theme: Theme {
                     palette: if id.contains("neon") {
-                        vec!["#05070F".into(), "#22D3EE".into(), "#A78BFA".into(), "#F0ABFC".into()]
+                        vec![
+                            "#05070F".into(),
+                            "#22D3EE".into(),
+                            "#A78BFA".into(),
+                            "#F0ABFC".into(),
+                        ]
                     } else if id.contains("crypto") {
-                        vec!["#07080C".into(), "#F0B90B".into(), "#00D4AA".into(), "#8B9DFF".into()]
+                        vec![
+                            "#07080C".into(),
+                            "#F0B90B".into(),
+                            "#00D4AA".into(),
+                            "#8B9DFF".into(),
+                        ]
                     } else if id.contains("dice") {
-                        vec!["#1A0505".into(), "#FF4757".into(), "#FFFFFF".into(), "#FFD166".into()]
+                        vec![
+                            "#1A0505".into(),
+                            "#FF4757".into(),
+                            "#FFFFFF".into(),
+                            "#FFD166".into(),
+                        ]
                     } else if id.contains("baccarat") {
-                        vec!["#0B3D2E".into(), "#D4AF37".into(), "#722F37".into(), "#F5F0E6".into()]
+                        vec![
+                            "#0B3D2E".into(),
+                            "#D4AF37".into(),
+                            "#722F37".into(),
+                            "#F5F0E6".into(),
+                        ]
                     } else {
-                        vec!["#0B1020".into(), "#FFD700".into(), "#7B2FBE".into(), "#FFFFFF".into()]
+                        vec![
+                            "#0B1020".into(),
+                            "#FFD700".into(),
+                            "#7B2FBE".into(),
+                            "#FFFFFF".into(),
+                        ]
                     },
                     symbol_set: None,
                     background_asset_id: None,
@@ -327,19 +352,11 @@ impl CasinoCatalog {
     }
 
     pub fn commit_of(&self, id: &str) -> Option<String> {
-        self.inner
-            .lock()
-            .ok()?
-            .get(id)
-            .map(|p| p.commit.clone())
+        self.inner.lock().ok()?.get(id).map(|p| p.commit.clone())
     }
 
     /// Ejecuta `f` con acceso de escritura al paquete (nonce atómico).
-    pub fn with_package<R>(
-        &self,
-        id: &str,
-        f: impl FnOnce(&mut CasinoPackage) -> R,
-    ) -> Option<R> {
+    pub fn with_package<R>(&self, id: &str, f: impl FnOnce(&mut CasinoPackage) -> R) -> Option<R> {
         let mut map = self.inner.lock().ok()?;
         map.get_mut(id).map(f)
     }
@@ -347,7 +364,10 @@ impl CasinoCatalog {
     pub fn insert(&self, pkg: CasinoPackage) {
         let stored = StoredPackage::from_package(&pkg);
         if let Err(e) = casino_store::append_package(&Self::catalog_path(), &stored) {
-            warn!("[casino] catalog persist failed for {}: {e}", pkg.manifest.game_id);
+            warn!(
+                "[casino] catalog persist failed for {}: {e}",
+                pkg.manifest.game_id
+            );
         }
         if let Ok(mut map) = self.inner.lock() {
             map.insert(pkg.manifest.game_id.clone(), pkg);
@@ -355,7 +375,10 @@ impl CasinoCatalog {
     }
 
     pub fn contains(&self, id: &str) -> bool {
-        self.inner.lock().map(|m| m.contains_key(id)).unwrap_or(false)
+        self.inner
+            .lock()
+            .map(|m| m.contains_key(id))
+            .unwrap_or(false)
     }
 }
 
@@ -507,11 +530,17 @@ pub async fn get_game(
     query: web::Query<std::collections::HashMap<String, String>>,
 ) -> impl Responder {
     let id = path.into_inner();
-    let reveal = query.get("reveal").map(|v| v == "true" || v == "1").unwrap_or(false);
+    let reveal = query
+        .get("reveal")
+        .map(|v| v == "true" || v == "1")
+        .unwrap_or(false);
     // ?config=1 incluye la matemática completa (paytable/symbols del slots,
     // crash config) — necesaria para el export de paquetes B2B. Nunca
     // incluye server_seed salvo ?reveal=1.
-    let with_config = query.get("config").map(|v| v == "true" || v == "1").unwrap_or(false);
+    let with_config = query
+        .get("config")
+        .map(|v| v == "true" || v == "1")
+        .unwrap_or(false);
     let found = catalog.with_package(&id, |p| {
         let m = p.manifest.clone();
         let cfg = if with_config {
@@ -522,7 +551,17 @@ pub async fn get_game(
         } else {
             serde_json::json!(null)
         };
-        (m, p.commit.clone(), if reveal { Some(p.server_seed.clone()) } else { None }, p.next_nonce, cfg)
+        (
+            m,
+            p.commit.clone(),
+            if reveal {
+                Some(p.server_seed.clone())
+            } else {
+                None
+            },
+            p.next_nonce,
+            cfg,
+        )
     });
     match found {
         Some((manifest, commit, seed, next_nonce, cfg)) => {
@@ -662,7 +701,10 @@ pub async fn play_game(
     // Resolver client_seed y nonce. Nonce explícito no consume el
     // contador interno (verify lo reproduce); el automático sí.
     let outcome = catalog.with_package(&id, |p| {
-        let client_seed = req.client_seed.clone().unwrap_or_else(|| "default".to_string());
+        let client_seed = req
+            .client_seed
+            .clone()
+            .unwrap_or_else(|| "default".to_string());
         let nonce = match req.nonce {
             Some(n) => n,
             None => {
@@ -686,8 +728,7 @@ pub async fn play_game(
                     // Reveal de pick bonus: mismo nonce → reproduce el
                     // spin y resuelve la mesa. No es apuesta nueva →
                     // stats con bet=0 y payout=win del bonus.
-                    let res =
-                        slots::resolve_pick_bonus(cfg, &mut rng, req.bet, &pk.indices)?;
+                    let res = slots::resolve_pick_bonus(cfg, &mut rng, req.bet, &pk.indices)?;
                     let win = res.win;
                     Some((
                         serde_json::json!({
@@ -701,33 +742,33 @@ pub async fn play_game(
                         nonce,
                     ))
                 } else {
-                // Pozo: si el paquete tiene jackpot, declarar el monto
-                // actual (persistido o semilla) y liquidar después del spin.
-                let (pot_before, jcfg) = match &cfg.jackpot {
-                    Some(j) => (catalog.pot_for_play(&id, j), Some(j.clone())),
-                    None => (0, None),
-                };
-                let s = match &req.held_cols {
-                    Some(cols) if !cols.is_empty() => {
-                        slots::spin_with_holds(cfg, &mut rng, req.bet, pot_before, cols)
+                    // Pozo: si el paquete tiene jackpot, declarar el monto
+                    // actual (persistido o semilla) y liquidar después del spin.
+                    let (pot_before, jcfg) = match &cfg.jackpot {
+                        Some(j) => (catalog.pot_for_play(&id, j), Some(j.clone())),
+                        None => (0, None),
+                    };
+                    let s = match &req.held_cols {
+                        Some(cols) if !cols.is_empty() => {
+                            slots::spin_with_holds(cfg, &mut rng, req.bet, pot_before, cols)
+                        }
+                        _ => slots::spin_with_pot(cfg, &mut rng, req.bet, pot_before),
+                    };
+                    if let Some(j) = &jcfg {
+                        catalog.settle_pot(&id, j, s.bet, s.jackpot_win);
                     }
-                    _ => slots::spin_with_pot(cfg, &mut rng, req.bet, pot_before),
-                };
-                if let Some(j) = &jcfg {
-                    catalog.settle_pot(&id, j, s.bet, s.jackpot_win);
-                }
-                let (sb, sw) = (s.bet, s.total_win);
-                Some((
-                    serde_json::json!({
-                        "game_type": "slots",
-                        "nonce": nonce,
-                        "client_seed": client_seed,
-                        "result": s,
-                    }),
-                    sb,
-                    sw,
-                    nonce,
-                ))
+                    let (sb, sw) = (s.bet, s.total_win);
+                    Some((
+                        serde_json::json!({
+                            "game_type": "slots",
+                            "nonce": nonce,
+                            "client_seed": client_seed,
+                            "result": s,
+                        }),
+                        sb,
+                        sw,
+                        nonce,
+                    ))
                 }
             }
             "roulette" => {
@@ -892,7 +933,10 @@ pub async fn verify_round(
 ) -> impl Responder {
     let id = path.into_inner();
     let req = body.into_inner();
-    let client_seed = req.client_seed.clone().unwrap_or_else(|| "default".to_string());
+    let client_seed = req
+        .client_seed
+        .clone()
+        .unwrap_or_else(|| "default".to_string());
 
     // Reproduce el round con los seeds — no muta nonce (es read-only).
     let outcome = catalog.with_package(&id, |p| {
@@ -908,38 +952,32 @@ pub async fn verify_round(
                         req.pot_before.unwrap_or(0),
                         cols,
                     ),
-                    _ => slots::spin_with_pot(
-                        cfg,
-                        &mut rng,
-                        req.bet,
-                        req.pot_before.unwrap_or(0),
-                    ),
+                    _ => slots::spin_with_pot(cfg, &mut rng, req.bet, req.pot_before.unwrap_or(0)),
                 };
                 serde_json::to_value(res).unwrap_or_default()
             }),
             "roulette" => Some(
-                serde_json::to_value(roulette::spin(&mut rng, &req.bets.clone().unwrap_or_default()))
-                    .unwrap_or_default(),
+                serde_json::to_value(roulette::spin(
+                    &mut rng,
+                    &req.bets.clone().unwrap_or_default(),
+                ))
+                .unwrap_or_default(),
             ),
             "crash" => p.crash_config.as_ref().map(|cfg| {
                 serde_json::to_value(crash::play(cfg, &mut rng, req.bet, req.cashout))
                     .unwrap_or_default()
             }),
             "dice" => req.pick.as_ref().map(|pick| {
-                serde_json::to_value(dice::play(&mut rng, req.bet, pick))
-                    .unwrap_or_default()
+                serde_json::to_value(dice::play(&mut rng, req.bet, pick)).unwrap_or_default()
             }),
             "baccarat" => req.baccarat_bets.as_ref().map(|bets| {
-                serde_json::to_value(baccarat::play(&mut rng, bets))
-                    .unwrap_or_default()
+                serde_json::to_value(baccarat::play(&mut rng, bets)).unwrap_or_default()
             }),
             "mines" => req.mines.as_ref().map(|pick| {
-                serde_json::to_value(mines::play(&mut rng, req.bet, pick))
-                    .unwrap_or_default()
+                serde_json::to_value(mines::play(&mut rng, req.bet, pick)).unwrap_or_default()
             }),
             "plinko" => req.plinko.as_ref().map(|pick| {
-                serde_json::to_value(plinko::play(&mut rng, req.bet, pick))
-                    .unwrap_or_default()
+                serde_json::to_value(plinko::play(&mut rng, req.bet, pick)).unwrap_or_default()
             }),
             _ => None,
         }
@@ -1031,7 +1069,8 @@ pub struct SelfPlayRequest {
 
 pub async fn self_play(body: web::Json<SelfPlayRequest>) -> impl Responder {
     let rounds = body.rounds.unwrap_or(2000);
-    let report = crate::modules::casino::self_play::run(rounds, body.label.as_deref().unwrap_or("api"));
+    let report =
+        crate::modules::casino::self_play::run(rounds, body.label.as_deref().unwrap_or("api"));
     HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "note": "Play-money/B2B engine. RTP empírico sobre las funciones reales del motor — determinista por server_seed fijo.",
@@ -1059,8 +1098,7 @@ pub struct SelfPlayLearnRequest {
 pub async fn self_play_learn(body: web::Json<SelfPlayLearnRequest>) -> impl Responder {
     let pulls = body.pulls.unwrap_or(200);
     let rounds = body.rounds_per_pull.unwrap_or(20);
-    let report =
-        crate::modules::casino::self_play_policy::learn(pulls, rounds);
+    let report = crate::modules::casino::self_play_policy::learn(pulls, rounds);
     HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "note": "Bandidos UCB1 sobre estrategias. Neto medio por ronda <0 = la casa gana (esperado). Persistido en reports/casino-self-play-policy.json.",
@@ -1077,9 +1115,7 @@ pub async fn self_play_policy() -> impl Responder {
     }))
 }
 
-pub async fn casino_stats(
-    catalog: web::Data<std::sync::Arc<CasinoCatalog>>,
-) -> impl Responder {
+pub async fn casino_stats(catalog: web::Data<std::sync::Arc<CasinoCatalog>>) -> impl Responder {
     let stats = casino_store::load_stats(&casino_store::stats_path());
     let pots = catalog.pots_snapshot();
     // Merge: juegos con pozo pero sin plays todavía aparecen con stats en 0.
@@ -1244,7 +1280,11 @@ async fn llm_design(prompt: &str, gtype: &str) -> LlmDesign {
                 let symbol_set = v["symbol_set"].as_str().map(String::from);
                 return LlmDesign {
                     name,
-                    palette: if palette.len() >= 2 { palette } else { default_palette(gtype) },
+                    palette: if palette.len() >= 2 {
+                        palette
+                    } else {
+                        default_palette(gtype)
+                    },
                     symbol_set,
                     source: format!("ollama:{}", llm.model_name()),
                 };
@@ -1272,7 +1312,11 @@ fn template_design(prompt: &str, gtype: &str) -> LlmDesign {
         } else {
             format!(
                 "{} {}",
-                words.iter().map(|w| capitalize(w)).collect::<Vec<_>>().join(" "),
+                words
+                    .iter()
+                    .map(|w| capitalize(w))
+                    .collect::<Vec<_>>()
+                    .join(" "),
                 capitalize(gtype)
             )
         }
@@ -1287,13 +1331,48 @@ fn template_design(prompt: &str, gtype: &str) -> LlmDesign {
 
 fn default_palette(gtype: &str) -> Vec<String> {
     match gtype {
-        "roulette" => vec!["#0B1020".into(), "#E63946".into(), "#1D3557".into(), "#F1FAEE".into()],
-        "crash" => vec!["#10002B".into(), "#00F5D4".into(), "#F15BB5".into(), "#FFFFFF".into()],
-        "dice" => vec!["#1A0505".into(), "#FF4757".into(), "#FFFFFF".into(), "#FFD166".into()],
-        "baccarat" => vec!["#0B3D2E".into(), "#D4AF37".into(), "#722F37".into(), "#F5F0E6".into()],
-        "mines" => vec!["#0A0F1E".into(), "#3B82F6".into(), "#EF4444".into(), "#22C55E".into()],
-        "plinko" => vec!["#1A0B2E".into(), "#8B5CF6".into(), "#EC4899".into(), "#FDE68A".into()],
-        _ => vec!["#0B1020".into(), "#FFD700".into(), "#7B2FBE".into(), "#FFFFFF".into()],
+        "roulette" => vec![
+            "#0B1020".into(),
+            "#E63946".into(),
+            "#1D3557".into(),
+            "#F1FAEE".into(),
+        ],
+        "crash" => vec![
+            "#10002B".into(),
+            "#00F5D4".into(),
+            "#F15BB5".into(),
+            "#FFFFFF".into(),
+        ],
+        "dice" => vec![
+            "#1A0505".into(),
+            "#FF4757".into(),
+            "#FFFFFF".into(),
+            "#FFD166".into(),
+        ],
+        "baccarat" => vec![
+            "#0B3D2E".into(),
+            "#D4AF37".into(),
+            "#722F37".into(),
+            "#F5F0E6".into(),
+        ],
+        "mines" => vec![
+            "#0A0F1E".into(),
+            "#3B82F6".into(),
+            "#EF4444".into(),
+            "#22C55E".into(),
+        ],
+        "plinko" => vec![
+            "#1A0B2E".into(),
+            "#8B5CF6".into(),
+            "#EC4899".into(),
+            "#FDE68A".into(),
+        ],
+        _ => vec![
+            "#0B1020".into(),
+            "#FFD700".into(),
+            "#7B2FBE".into(),
+            "#FFFFFF".into(),
+        ],
     }
 }
 
@@ -1317,32 +1396,48 @@ fn capitalize(s: &str) -> String {
 /// (esos viven en el código del engine y en math.json).
 fn rules_for(game_type: &str) -> &'static str {
     match game_type {
-        "slots" => "Giro de rodillos determinista. Cada play = un spin sobre la config \
+        "slots" => {
+            "Giro de rodillos determinista. Cada play = un spin sobre la config \
                     (paylines/paytable/mechanics en math.json → config.slots_config) con bet \
                     dentro de [min_bet, max_bet]. El resultado es 100% reproducible vía \
-                    POST .../verify con el mismo nonce + client_seed.",
-        "roulette" => "Ruleta europea de 37 casillas (0-36, un cero). Apuestas inside/outside \
+                    POST .../verify con el mismo nonce + client_seed."
+        }
+        "roulette" => {
+            "Ruleta europea de 37 casillas (0-36, un cero). Apuestas inside/outside \
                        declaradas en bets[] (kind + amount); payouts estándar de ruleta europea \
                        con cero que gana todas las apuestas. Un play = un giro + liquidación \
-                       de todas las apuestas del ticket.",
-        "crash" => "Crash curve determinista: la curva crece hasta un punto de colisión \
+                       de todas las apuestas del ticket."
+        }
+        "crash" => {
+            "Crash curve determinista: la curva crece hasta un punto de colisión \
                     sorteado por el RNG del nonce. El jugador elige cashout (centi-mult) o deja \
-                    correr; si el crash ocurre antes del cashout, la apuesta se pierde.",
-        "dice" => "Under/over sobre un número derivado del RNG. El jugador declara \
+                    correr; si el crash ocurre antes del cashout, la apuesta se pierde."
+        }
+        "dice" => {
+            "Under/over sobre un número derivado del RNG. El jugador declara \
                    pick {kind: under|over, target: 2..=98} (% de probabilidad); el payout \
                    es inversamente proporcional a la probabilidad elegida. Resultado \
-                   reproducible por nonce.",
-        "baccarat" => "Baccarat punto y banca con reparto fijo de cartas derivado del RNG. \
+                   reproducible por nonce."
+        }
+        "baccarat" => {
+            "Baccarat punto y banca con reparto fijo de cartas derivado del RNG. \
                        Apuestas independientes por resultado (player/banker/tie/pairs) vía \
-                       baccarat_bets[]; cada una dentro de [min_bet, max_bet].",
-        "mines" => "Buscaminas por rounds multi-step: primer play declara {mines} y revela \
+                       baccarat_bets[]; cada una dentro de [min_bet, max_bet]."
+        }
+        "mines" => {
+            "Buscaminas por rounds multi-step: primer play declara {mines} y revela \
                     casillas; re-enviar el MISMO nonce para las acciones siguientes \
-                    (reveal/cashout). Payout por casilla según riesgo, ver engine.",
-        "plinko" => "Plinko de 16 filas: la bola cae rebotando por pips hasta una ranura de \
+                    (reveal/cashout). Payout por casilla según riesgo, ver engine."
+        }
+        "plinko" => {
+            "Plinko de 16 filas: la bola cae rebotando por pips hasta una ranura de \
                      payout. Riesgo low/medium/high define la tabla de multiplicadores \
-                     (plinko::play con pick.risk).",
-        _ => "Juego determinista play-money: cada play consume un nonce monótono y es \
-              reproducible vía /verify.",
+                     (plinko::play con pick.risk)."
+        }
+        _ => {
+            "Juego determinista play-money: cada play consume un nonce monótono y es \
+              reproducible vía /verify."
+        }
     }
 }
 
@@ -1499,8 +1594,7 @@ fn build_export_package(
     });
 
     // manifest.json — GameManifest verbatim, igual que el script.
-    let manifest_json =
-        serde_json::to_string_pretty(manifest).unwrap_or_else(|_| "{}".to_string());
+    let manifest_json = serde_json::to_string_pretty(manifest).unwrap_or_else(|_| "{}".to_string());
 
     // math.json — fairness + config ejecutable (mismo shape que el script:
     // config = {slots_config, crash_config}).
@@ -1582,7 +1676,12 @@ mod export_tests {
         assert_eq!(body["format"], "byebut-casino-export-v1");
         assert_eq!(body["package_dir"], "byebut-test-game/");
         let files = body["files"].as_object().unwrap();
-        for f in ["package.json", "manifest.json", "math.json", "INTEGRATION.md"] {
+        for f in [
+            "package.json",
+            "manifest.json",
+            "math.json",
+            "INTEGRATION.md",
+        ] {
             assert!(files.contains_key(f), "missing {f}");
         }
         // Cada archivo JSON debe parsear; INTEGRATION.md es markdown.

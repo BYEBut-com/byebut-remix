@@ -86,9 +86,7 @@ pub struct LearningEngine {
     timing_predictor: Arc<TimingPredictor>,
     anomaly_detector: Arc<AnomalyDetector>,
     alerting_engine: Arc<crate::modules::alerting_engine::AlertingEngine>,
-    webhook_manager: std::sync::RwLock<
-        Option<Arc<crate::modules::webhook_system::WebhookManager>>,
-    >,
+    webhook_manager: std::sync::RwLock<Option<Arc<crate::modules::webhook_system::WebhookManager>>>,
     feedback_history: Arc<tokio::sync::Mutex<Vec<LearningFeedback>>>,
     stats: Arc<tokio::sync::Mutex<LearningStats>>,
     max_feedback_history: usize,
@@ -106,21 +104,19 @@ impl LearningEngine {
             // process_anomaly (dedup por execution_id + severity threshold).
             // Sin webhook/slack configurado los alerts se registran en
             // alert_history y se loguean — listo para exponer por API.
-            alerting_engine: Arc::new(
-                crate::modules::alerting_engine::AlertingEngine::new(
-                    crate::modules::alerting_engine::AlertConfig {
-                        webhook_url: std::env::var("BYEBUT_ALERT_WEBHOOK_URL").ok(),
-                        slack_channel: std::env::var("BYEBUT_ALERT_SLACK_CHANNEL").ok(),
-                        pagerduty_key: std::env::var("BYEBUT_ALERT_PAGERDUTY_KEY").ok(),
-                        min_severity_to_alert: std::env::var("BYEBUT_ALERT_MIN_SEVERITY")
-                            .unwrap_or_else(|_| "medium".to_string()),
-                        dedup_window_seconds: std::env::var("BYEBUT_ALERT_DEDUP_SECS")
-                            .ok()
-                            .and_then(|v| v.parse().ok())
-                            .unwrap_or(300),
-                    },
-                ),
-            ),
+            alerting_engine: Arc::new(crate::modules::alerting_engine::AlertingEngine::new(
+                crate::modules::alerting_engine::AlertConfig {
+                    webhook_url: std::env::var("BYEBUT_ALERT_WEBHOOK_URL").ok(),
+                    slack_channel: std::env::var("BYEBUT_ALERT_SLACK_CHANNEL").ok(),
+                    pagerduty_key: std::env::var("BYEBUT_ALERT_PAGERDUTY_KEY").ok(),
+                    min_severity_to_alert: std::env::var("BYEBUT_ALERT_MIN_SEVERITY")
+                        .unwrap_or_else(|_| "medium".to_string()),
+                    dedup_window_seconds: std::env::var("BYEBUT_ALERT_DEDUP_SECS")
+                        .ok()
+                        .and_then(|v| v.parse().ok())
+                        .unwrap_or(300),
+                },
+            )),
             webhook_manager: std::sync::RwLock::new(None),
             feedback_history: Arc::new(tokio::sync::Mutex::new(Vec::new())),
             stats: Arc::new(tokio::sync::Mutex::new(LearningStats {

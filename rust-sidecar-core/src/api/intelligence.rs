@@ -8,7 +8,9 @@
 //! - `POST /api/v1/core/inspect` — análisis compuesto end-to-end (NLP + DPI + Sentry + Policy + CO2)
 
 use crate::api::crypto::shared_crypto_engine;
-use crate::modules::co2_tracker::{Co2CalculationParams, Co2Tracker, DeviceType, RegionalGridIntensity};
+use crate::modules::co2_tracker::{
+    Co2CalculationParams, Co2Tracker, DeviceType, RegionalGridIntensity,
+};
 use crate::modules::drp_orchestrator::DrpOrchestrator;
 use crate::modules::intelligence_engine::{DpiPatternDatabaseEngine, IntelligenceEngine};
 use crate::modules::policy_validator::{PolicyRule, PolicyValidator};
@@ -116,7 +118,8 @@ pub async fn rules_evaluate(
 /// Reemplazo determinista real de `/api/v1/agent/chat` (antes era Echo mock).
 pub async fn agent_chat_intelligent(_req: HttpRequest, body: web::Bytes) -> HttpResponse {
     let Ok(body_str) = std::str::from_utf8(&body) else {
-        return HttpResponse::BadRequest().json(json!({ "error": "Invalid UTF-8 in request body" }));
+        return HttpResponse::BadRequest()
+            .json(json!({ "error": "Invalid UTF-8 in request body" }));
     };
     let Ok(request_json) = serde_json::from_str::<Value>(body_str) else {
         return HttpResponse::BadRequest().json(json!({ "error": "Invalid JSON in request body" }));
@@ -241,7 +244,10 @@ pub async fn core_inspect(
         }
     }
 
-    if let Some(hours) = body.screen_time_hours.filter(|h| h.is_finite() && (0.0..=24.0).contains(h)) {
+    if let Some(hours) = body
+        .screen_time_hours
+        .filter(|h| h.is_finite() && (0.0..=24.0).contains(h))
+    {
         let dev = match body.device_type.as_deref().unwrap_or("laptop") {
             "smartphone" => DeviceType::Smartphone,
             "tablet" => DeviceType::Tablet,

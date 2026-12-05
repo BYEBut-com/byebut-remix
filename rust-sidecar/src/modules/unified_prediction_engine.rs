@@ -66,7 +66,8 @@ use super::market_research_engine::{CompetitionLevel, DemandLevel, MarketOpportu
 use super::neural_learning_types::{LearningContext, LearningDomain, Modality};
 use super::prediction_tracking::{PredictionTrackingSystem, PredictorMetrics};
 use super::prediction_validation_layer::{
-    ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionDomain, PredictionValidator, ValidationStatus,
+    ConfidenceInterval, DataSource, ErrorMargin, Methodology, PredictionDomain,
+    PredictionValidator, ValidationStatus,
 };
 
 // ============================================================================
@@ -3959,7 +3960,11 @@ fn ollama_base() -> String {
                 .ok()
                 .filter(|u| !u.trim().is_empty())
         })
-        .or_else(|| std::env::var("OLLAMA_URL").ok().filter(|u| !u.trim().is_empty()))
+        .or_else(|| {
+            std::env::var("OLLAMA_URL")
+                .ok()
+                .filter(|u| !u.trim().is_empty())
+        })
         .map(|u| u.trim().trim_end_matches('/').to_string())
         .unwrap_or_else(|| "http://127.0.0.1:11434".to_string())
 }

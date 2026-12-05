@@ -20,7 +20,9 @@ use std::sync::{Arc, OnceLock};
 /// por request y el estado se perdía).
 fn nuclear_plugin() -> Arc<NuclearPlugin> {
     static PLUGIN: OnceLock<Arc<NuclearPlugin>> = OnceLock::new();
-    PLUGIN.get_or_init(|| Arc::new(NuclearPlugin::new())).clone()
+    PLUGIN
+        .get_or_init(|| Arc::new(NuclearPlugin::new()))
+        .clone()
 }
 
 fn not_implemented(endpoint: &str) -> HttpResponse {

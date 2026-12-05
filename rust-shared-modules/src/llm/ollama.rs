@@ -31,7 +31,12 @@ pub fn current_task_type() -> Option<String> {
 /// a /api/v1/route y usa siempre `config.model`. Default: ON.
 fn route_via_sidecar_enabled() -> bool {
     env_or_dotenv("BYEBUT_LLM_ROUTE_VIA_SIDECAR")
-        .map(|v| !matches!(v.trim().to_ascii_lowercase().as_str(), "off" | "0" | "false" | "no"))
+        .map(|v| {
+            !matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "off" | "0" | "false" | "no"
+            )
+        })
         .unwrap_or(true)
 }
 
@@ -42,9 +47,7 @@ fn route_cache() -> &'static std::sync::Mutex<
     std::collections::HashMap<String, (Option<String>, std::time::Instant)>,
 > {
     static CACHE: std::sync::OnceLock<
-        std::sync::Mutex<
-            std::collections::HashMap<String, (Option<String>, std::time::Instant)>,
-        >,
+        std::sync::Mutex<std::collections::HashMap<String, (Option<String>, std::time::Instant)>>,
     > = std::sync::OnceLock::new();
     CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
 }
@@ -148,7 +151,12 @@ impl OllamaClient {
     fn ollama_disabled() -> bool {
         let disabled = env_or_dotenv("BYEBUT_LLM_DISABLE")
             .or_else(|| env_or_dotenv("BYEBUT_OLLAMA_DISABLE"))
-            .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "on" | "yes"))
+            .map(|v| {
+                matches!(
+                    v.trim().to_ascii_lowercase().as_str(),
+                    "1" | "true" | "on" | "yes"
+                )
+            })
             .unwrap_or(false);
         disabled
     }
@@ -235,7 +243,9 @@ impl OllamaClient {
             ));
         }
 
-        let response = self.post_generate_flighted(None, prompt, max_tokens).await?;
+        let response = self
+            .post_generate_flighted(None, prompt, max_tokens)
+            .await?;
         if !response.done
             || response.done_reason.as_deref() == Some("length")
             || response.done_reason.as_deref() == Some("max_tokens")
@@ -444,7 +454,10 @@ impl OllamaClient {
         }
 
         // Stream response line by line
-        let body = response.text().await.map_err(|e| format!("Error reading response: {}", e))?;
+        let body = response
+            .text()
+            .await
+            .map_err(|e| format!("Error reading response: {}", e))?;
 
         // Ollama envía JSON por línea
         for line in body.lines() {
@@ -606,10 +619,10 @@ impl OllamaClient {
         .await
     }
 
-/// Prompt de síntesis grounded: el LLM recibe evidencia recuperada y
-/// reglas explícitas para usarla — no es un oráculo, es un sintetizador.
-fn rag_synthesis_prompt(few_shot: &str, query: &str) -> String {
-    format!(
+    /// Prompt de síntesis grounded: el LLM recibe evidencia recuperada y
+    /// reglas explícitas para usarla — no es un oráculo, es un sintetizador.
+    fn rag_synthesis_prompt(few_shot: &str, query: &str) -> String {
+        format!(
         "{}
 
 INSTRUCCIONES DE SÍNTESIS (obligatorias):
@@ -622,7 +635,7 @@ INSTRUCCIONES DE SÍNTESIS (obligatorias):
          Pregunta: {}",
         few_shot, query
     )
-}
+    }
 
     /// Generar con RAG híbrido: retrieval keyword + semántico (embeddings
     /// Ollama, modelo `BYEBUT_EMBED_MODEL`, default `nomic-embed-text`).
@@ -659,14 +672,10 @@ INSTRUCCIONES DE SÍNTESIS (obligatorias):
         // (spawn_semantic_rebuild en el sidecar). Aquí solo se embebe la
         // query; si el índice aún no está listo, retrieve_hybrid degrada
         // a keyword — nunca bloquea la inferencia por embeddings.
-        let qv = rag::ollama_embed(
-            &self.config.base_url,
-            &embed_model,
-            &[query.to_string()],
-        )
-        .await
-        .ok()
-        .and_then(|mut v| v.pop());
+        let qv = rag::ollama_embed(&self.config.base_url, &embed_model, &[query.to_string()])
+            .await
+            .ok()
+            .and_then(|mut v| v.pop());
 
         // Adaptive Memory ("Peso Cero"): si la battery tiene una respuesta
         // verificada semánticamente equivalente, se sirve directo sin LLM.
@@ -687,20 +696,11 @@ INSTRUCCIONES DE SÍNTESIS (obligatorias):
         let few_shot = dataset.format_few_shot_for(&examples, caller);
         let prompt = Self::rag_synthesis_prompt(&few_shot, query);
         let answer = self
-            .generate_with_system(
-                rag::BYEBUT_SYSTEM_PROMPT,
-                &prompt,
-                max_tokens,
-            )
+            .generate_with_system(rag::BYEBUT_SYSTEM_PROMPT, &prompt, max_tokens)
             .await?;
         // Auto-destilación: re-ingesta la respuesta al battery si el caller
         // está allowlisteado (BYEBUT_AM_DISTILL=on). Fire-and-forget.
-        crate::llm::adaptive_memory::maybe_distill(
-            query,
-            &answer,
-            caller,
-            &self.config.model,
-        );
+        crate::llm::adaptive_memory::maybe_distill(query, &answer, caller, &self.config.model);
         Ok(answer)
     }
 

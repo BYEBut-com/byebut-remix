@@ -65,8 +65,8 @@ impl ExternalLlmClient {
             .ok()
             .map(|k| k.trim().to_string())
             .filter(|k| !k.is_empty())?;
-        let model = std::env::var("EXTERNAL_LLM_MODEL")
-            .unwrap_or_else(|_| "external-default".to_string());
+        let model =
+            std::env::var("EXTERNAL_LLM_MODEL").unwrap_or_else(|_| "external-default".to_string());
         Some(Self {
             base_url,
             api_key,

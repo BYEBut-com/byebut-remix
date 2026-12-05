@@ -54,7 +54,11 @@ pub fn hash_payload(payload: &[u8]) -> [u8; HASH_LEN] {
 }
 
 /// Hash de una entrada: `H(DOMAIN || ENTRY_TAG || seq_le || prev_hash || payload_hash)`.
-fn hash_entry(seq: u64, prev_hash: &[u8; HASH_LEN], payload_hash: &[u8; HASH_LEN]) -> [u8; HASH_LEN] {
+fn hash_entry(
+    seq: u64,
+    prev_hash: &[u8; HASH_LEN],
+    payload_hash: &[u8; HASH_LEN],
+) -> [u8; HASH_LEN] {
     let mut hasher = blake3::Hasher::new();
     hasher.update(DOMAIN.as_bytes());
     hasher.update(&[ENTRY_TAG]);
@@ -86,7 +90,11 @@ pub struct HashChain {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ChainBreak {
     /// `seq` no es el esperado (salto o duplicado).
-    SequenceBreak { index: usize, expected: u64, found: u64 },
+    SequenceBreak {
+        index: usize,
+        expected: u64,
+        found: u64,
+    },
     /// `prev_hash` no coincide con el hash de la entrada anterior.
     PrevHashMismatch { index: usize },
     /// `payload_hash` no corresponde al payload almacenado.
@@ -100,20 +108,36 @@ pub enum ChainBreak {
 impl fmt::Display for ChainBreak {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ChainBreak::SequenceBreak { index, expected, found } => {
-                write!(f, "sequence break at index {index}: expected seq {expected}, found {found}")
+            ChainBreak::SequenceBreak {
+                index,
+                expected,
+                found,
+            } => {
+                write!(
+                    f,
+                    "sequence break at index {index}: expected seq {expected}, found {found}"
+                )
             }
             ChainBreak::PrevHashMismatch { index } => {
                 write!(f, "prev_hash mismatch at index {index}: entry was reordered, deleted or rewritten")
             }
             ChainBreak::PayloadHashMismatch { index } => {
-                write!(f, "payload_hash mismatch at index {index}: payload was altered")
+                write!(
+                    f,
+                    "payload_hash mismatch at index {index}: payload was altered"
+                )
             }
             ChainBreak::HashMismatch { index } => {
-                write!(f, "entry hash mismatch at index {index}: entry fields were altered")
+                write!(
+                    f,
+                    "entry hash mismatch at index {index}: entry fields were altered"
+                )
             }
             ChainBreak::HeadMismatch => {
-                write!(f, "chain head does not match the expected head (possible truncation)")
+                write!(
+                    f,
+                    "chain head does not match the expected head (possible truncation)"
+                )
             }
         }
     }
@@ -124,7 +148,9 @@ impl std::error::Error for ChainBreak {}
 impl HashChain {
     /// Cadena vacía (genesis implícito).
     pub fn new() -> Self {
-        Self { entries: Vec::new() }
+        Self {
+            entries: Vec::new(),
+        }
     }
 
     /// Agrega un payload y devuelve la entrada creada.
@@ -134,7 +160,13 @@ impl HashChain {
         let prev_hash = self.head();
         let payload_hash = hash_payload(&payload);
         let hash = hash_entry(seq, &prev_hash, &payload_hash);
-        let entry = HashChainEntry { seq, prev_hash, payload_hash, payload, hash };
+        let entry = HashChainEntry {
+            seq,
+            prev_hash,
+            payload_hash,
+            payload,
+            hash,
+        };
         self.entries.push(entry.clone());
         entry
     }
@@ -155,7 +187,10 @@ impl HashChain {
     /// Hash de la cabeza de la cadena: último `hash`, o el genésis si está vacía.
     /// Anclar este valor fuera de la cadena permite detectar truncado.
     pub fn head(&self) -> [u8; HASH_LEN] {
-        self.entries.last().map(|e| e.hash).unwrap_or_else(genesis_hash)
+        self.entries
+            .last()
+            .map(|e| e.hash)
+            .unwrap_or_else(genesis_hash)
     }
 
     /// Verifica la consistencia interna de toda la cadena presente.
@@ -263,7 +298,13 @@ impl HashChainEntry {
         let payload_hash = fixed_hash(&j.payload_hash).ok_or("invalid payload_hash hex")?;
         let hash = fixed_hash(&j.hash).ok_or("invalid hash hex")?;
         let payload = from_hex(&j.payload).ok_or("invalid payload hex")?;
-        Ok(HashChainEntry { seq: j.seq, prev_hash, payload_hash, payload, hash })
+        Ok(HashChainEntry {
+            seq: j.seq,
+            prev_hash,
+            payload_hash,
+            payload,
+            hash,
+        })
     }
 }
 
@@ -284,7 +325,10 @@ where
         // entrada ya viene con sus hashes; se chequea a mano.
         let expected_seq = chain.len() as u64;
         if entry.seq != expected_seq {
-            return Err(format!("sequence break: expected {expected_seq}, found {}", entry.seq));
+            return Err(format!(
+                "sequence break: expected {expected_seq}, found {}",
+                entry.seq
+            ));
         }
         let expected_prev = chain.head();
         if entry.prev_hash != expected_prev {
@@ -358,7 +402,10 @@ mod tests {
         chain.append(b"b".to_vec());
         chain.entries.remove(0);
         // seq de la entrada restante ya no es 0 → SequenceBreak.
-        assert!(matches!(chain.verify(), Err(ChainBreak::SequenceBreak { .. })));
+        assert!(matches!(
+            chain.verify(),
+            Err(ChainBreak::SequenceBreak { .. })
+        ));
     }
 
     #[test]
@@ -366,7 +413,10 @@ mod tests {
         let mut chain = HashChain::new();
         chain.append(b"a".to_vec());
         chain.entries[0].hash[0] ^= 0xFF;
-        assert!(matches!(chain.verify(), Err(ChainBreak::HashMismatch { index: 0 })));
+        assert!(matches!(
+            chain.verify(),
+            Err(ChainBreak::HashMismatch { index: 0 })
+        ));
     }
 
     #[test]
@@ -394,7 +444,11 @@ mod tests {
         let mut chain = HashChain::new();
         chain.append(b"{\"k\":1}".to_vec());
         chain.append(b"{\"k\":2}".to_vec());
-        let lines: Vec<String> = chain.entries().iter().map(|e| e.to_jsonl_line().unwrap()).collect();
+        let lines: Vec<String> = chain
+            .entries()
+            .iter()
+            .map(|e| e.to_jsonl_line().unwrap())
+            .collect();
         assert!(lines.iter().all(|l| !l.contains('\n')));
 
         let line_refs: Vec<&str> = lines.iter().map(String::as_str).collect();
@@ -408,7 +462,11 @@ mod tests {
         let mut chain = HashChain::new();
         chain.append(b"a".to_vec());
         chain.append(b"b".to_vec());
-        let lines: Vec<String> = chain.entries().iter().map(|e| e.to_jsonl_line().unwrap()).collect();
+        let lines: Vec<String> = chain
+            .entries()
+            .iter()
+            .map(|e| e.to_jsonl_line().unwrap())
+            .collect();
         // Reescribir el payload de la línea 0 manteniendo su hash viejo.
         let mut j: serde_json::Value = serde_json::from_str(&lines[0]).unwrap();
         j["payload"] = serde_json::Value::String(to_hex(b"evil"));

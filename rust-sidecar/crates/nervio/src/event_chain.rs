@@ -83,9 +83,8 @@ fn scan_chained_events(path: &Path) -> Result<Vec<(usize, Value)>, String> {
         if line.is_empty() {
             continue;
         }
-        let v: Value = serde_json::from_str(line).map_err(|e| {
-            format!("{}:{}: JSON inválido: {e}", path.display(), idx + 1)
-        })?;
+        let v: Value = serde_json::from_str(line)
+            .map_err(|e| format!("{}:{}: JSON inválido: {e}", path.display(), idx + 1))?;
         if is_chained_line(&v) {
             out.push((idx + 1, v));
         }
@@ -178,7 +177,10 @@ fn write_event_line(path: &Path, entry: &Value) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let mut f = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
+    let mut f = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)?;
     let line = serde_json::to_string(entry).unwrap_or_default();
     writeln!(f, "{line}")
 }
@@ -196,9 +198,7 @@ pub fn append_event_entry(path: &Path, entry: &Value) -> Result<(), String> {
         return write_event_line(path, entry).map_err(|e| e.to_string());
     }
     let payload = event_payload(entry);
-    let mut guard = event_chains()
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let mut guard = event_chains().lock().unwrap_or_else(|e| e.into_inner());
     let chain = guard
         .entry(path.to_path_buf())
         .or_insert_with(|| load_event_chain(path));

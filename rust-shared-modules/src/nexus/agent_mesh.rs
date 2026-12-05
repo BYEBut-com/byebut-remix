@@ -74,7 +74,12 @@ impl AgentMesh {
     }
 
     /// Update agent heartbeat and metrics
-    pub fn update_heartbeat(&mut self, agent_id: &str, load_pct: f64, latency_ms: u64) -> Result<(), String> {
+    pub fn update_heartbeat(
+        &mut self,
+        agent_id: &str,
+        load_pct: f64,
+        latency_ms: u64,
+    ) -> Result<(), String> {
         if let Some(node) = self.nodes.get_mut(agent_id) {
             node.current_load_pct = load_pct;
             node.avg_latency_ms = latency_ms;

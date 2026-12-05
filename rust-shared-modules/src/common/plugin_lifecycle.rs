@@ -129,12 +129,10 @@ impl PluginLifecycle {
     /// Dispara el evento. Error tipado si la transición no existe —
     /// el estado queda intacto (fire es atómico).
     pub fn fire(&mut self, event: PluginEvent) -> Result<PluginState, LifecycleError> {
-        self.fsm
-            .fire(event)
-            .map_err(|_| LifecycleError {
-                state: self.state(),
-                event,
-            })
+        self.fsm.fire(event).map_err(|_| LifecycleError {
+            state: self.state(),
+            event,
+        })
     }
 
     /// Atajos semánticos para callers que no quieren nombrar eventos.
@@ -187,9 +185,7 @@ pub type BootError = TopoError<String>;
 ///
 /// El resultado es el orden de [`PluginEvent::Initialize`]]; el orden de
 /// `Start` puede diferir si se quiere lazy-start (fuera de scope acá).
-pub fn boot_order(
-    plugins: &[PluginDescriptor],
-) -> Result<Vec<PluginDescriptor>, BootError> {
+pub fn boot_order(plugins: &[PluginDescriptor]) -> Result<Vec<PluginDescriptor>, BootError> {
     let mut graph = DependencyGraph::<String>::new();
     for p in plugins {
         graph.add_node(p.name.clone());
@@ -201,10 +197,8 @@ pub fn boot_order(
     // Map nombre → descriptor. Nombres duplicados: gana el último
     // declarado (HashMap::collect overwrite) — el dup es un warning
     // del caller, no del sort.
-    let by_name: std::collections::HashMap<&str, &PluginDescriptor> = plugins
-        .iter()
-        .map(|p| (p.name.as_str(), p))
-        .collect();
+    let by_name: std::collections::HashMap<&str, &PluginDescriptor> =
+        plugins.iter().map(|p| (p.name.as_str(), p)).collect();
     Ok(order
         .iter()
         .filter_map(|name| by_name.get(name.as_str()).map(|p| (*p).clone()))
@@ -293,11 +287,7 @@ mod tests {
 
     #[test]
     fn boot_order_deterministic() {
-        let plugins = vec![
-            desc("b", &[]),
-            desc("a", &[]),
-            desc("c", &["a", "b"]),
-        ];
+        let plugins = vec![desc("b", &[]), desc("a", &[]), desc("c", &["a", "b"])];
         let o1 = boot_order(&plugins).unwrap();
         let o2 = boot_order(&plugins).unwrap();
         assert_eq!(

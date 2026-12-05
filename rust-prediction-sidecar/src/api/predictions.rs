@@ -90,10 +90,7 @@ impl LearningState {
         let accuracy_opt = compute_accuracy(&record);
 
         if let Some(accuracy) = accuracy_opt {
-            let prior = self
-                .domain_metrics
-                .entry(domain.clone())
-                .or_default();
+            let prior = self.domain_metrics.entry(domain.clone()).or_default();
 
             prior.samples += 1;
             prior.avg_accuracy = if prior.samples == 1 {
@@ -1331,7 +1328,7 @@ async fn valuation_analysis_handler(
         .get("government_ai_market_size_usd")
         .and_then(|v| v.as_f64())
         .unwrap_or(39_400_000_000.0); // $39.4B validated
-    // Analizar diferenciación
+                                      // Analizar diferenciación
     let unique_technology = differentiation
         .get("unique_technology")
         .and_then(|v| v.as_bool())
@@ -2799,10 +2796,7 @@ fn append_dashboard_snapshot(snap: &DashboardSnapshot) -> Result<(), String> {
 
     // Compactar antes de append si el archivo creció demasiado.
     if let Ok(content) = std::fs::read_to_string(&path) {
-        let lines: Vec<&str> = content
-            .lines()
-            .filter(|l| !l.trim().is_empty())
-            .collect();
+        let lines: Vec<&str> = content.lines().filter(|l| !l.trim().is_empty()).collect();
         if lines.len() > DASHBOARD_STATE_MAX_LINES {
             let keep = &lines[lines.len() - DASHBOARD_STATE_KEEP_LINES..];
             let mut out = String::new();
@@ -2869,7 +2863,10 @@ async fn save_dashboard_state(
         version,
         preferences: object_or_empty(&req.preferences),
         patterns: object_or_empty(&req.patterns),
-        last_sync: req.last_sync.clone().or_else(|| Some(Utc::now().to_rfc3339())),
+        last_sync: req
+            .last_sync
+            .clone()
+            .or_else(|| Some(Utc::now().to_rfc3339())),
         saved_at: Utc::now().to_rfc3339(),
     };
     match append_dashboard_snapshot(&snap) {
@@ -2886,9 +2883,7 @@ async fn save_dashboard_state(
 }
 
 async fn load_dashboard_state(_state: web::Data<Arc<PredictionState>>) -> impl Responder {
-    HttpResponse::Ok().json(snapshot_to_state(
-        load_latest_dashboard_snapshot().as_ref(),
-    ))
+    HttpResponse::Ok().json(snapshot_to_state(load_latest_dashboard_snapshot().as_ref()))
 }
 
 async fn sync_dashboard_state(
@@ -4048,8 +4043,8 @@ pub struct AgentPerfRecord {
     /// medir impacto de la inyección de conocimiento (battery_sense).
     #[serde(default)]
     pub task_id: Option<String>,
-    /// "caller_error" cuando el fallo fue validación de contrato del
-    /// caller (params inválidos, capability, overwrite), no del agente.
+    /// Categoría observada por el orquestador: caller_error, agent_error,
+    /// infra_error o unclassified cuando no hay evidencia suficiente.
     #[serde(default)]
     pub failure_kind: Option<String>,
 }
@@ -4070,8 +4065,11 @@ const AGENT_PERF_MAX_LINES: usize = 20_000;
 const AGENT_PERF_KEEP_PER_KEY: usize = 500;
 
 fn load_agent_perf() -> HashMap<String, AgentPerfBucket> {
+    load_agent_perf_from_path(&agent_perf_path())
+}
+
+fn load_agent_perf_from_path(path: &std::path::Path) -> HashMap<String, AgentPerfBucket> {
     let mut map: HashMap<String, AgentPerfBucket> = HashMap::new();
-    let path = agent_perf_path();
     let Ok(content) = std::fs::read_to_string(&path) else {
         return map;
     };
@@ -4124,10 +4122,13 @@ fn load_agent_perf() -> HashMap<String, AgentPerfBucket> {
 }
 
 /// Append-only persist del record — las métricas sobreviven restarts.
-fn append_agent_perf(req: &AgentPerfRecord) {
-    let path = agent_perf_path();
+fn append_agent_perf(req: &AgentPerfRecord) -> std::io::Result<()> {
+    append_agent_perf_to_path(req, &agent_perf_path())
+}
+
+fn append_agent_perf_to_path(req: &AgentPerfRecord, path: &std::path::Path) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
+        std::fs::create_dir_all(parent)?;
     }
     let mut line = serde_json::json!({
         "agent_name": req.agent_name,
@@ -4135,20 +4136,19 @@ fn append_agent_perf(req: &AgentPerfRecord) {
         "success": req.success,
         "execution_time_ms": req.execution_time_ms,
         "task_id": req.task_id.clone().unwrap_or_default(),
+        "recorded_at": Utc::now().to_rfc3339(),
     });
     if let Some(kind) = &req.failure_kind {
         line["failure_kind"] = serde_json::json!(kind);
     }
-    if let Ok(s) = serde_json::to_string(&line) {
-        use std::io::Write;
-        if let Ok(mut f) = std::fs::OpenOptions::new()
-            .append(true)
-            .create(true)
-            .open(&path)
-        {
-            let _ = writeln!(f, "{s}");
-        }
-    }
+    let serialized =
+        serde_json::to_string(&line).map_err(|error| std::io::Error::other(error.to_string()))?;
+    use std::io::Write;
+    let mut file = std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(path)?;
+    writeln!(file, "{serialized}")
 }
 
 fn agent_perf_key(agent_name: &str, task_type: &str) -> String {
@@ -4441,7 +4441,14 @@ async fn agent_performance_predict(
                 }),
             )
         }
-        _ => (0.5, 0.1, "prior_uninformed", 0u64, 0u64, serde_json::Value::Null),
+        _ => (
+            0.5,
+            0.1,
+            "prior_uninformed",
+            0u64,
+            0u64,
+            serde_json::Value::Null,
+        ),
     };
 
     HttpResponse::Ok().json(serde_json::json!({
@@ -4462,6 +4469,12 @@ async fn agent_performance_record(
     req: web::Json<AgentPerfRecord>,
     state: web::Data<Arc<PredictionState>>,
 ) -> impl Responder {
+    if let Err(error) = append_agent_perf(&req) {
+        tracing::error!(error = %error, "agent performance record persistence failed");
+        return HttpResponse::InternalServerError()
+            .json(serde_json::json!({"error": "agent_performance_persist_failed"}));
+    }
+
     let key = agent_perf_key(&req.agent_name, &req.task_type);
     let mut map = state.agent_perf.write().unwrap_or_else(|e| e.into_inner());
     let bucket = map.entry(key).or_default();
@@ -4473,7 +4486,6 @@ async fn agent_performance_record(
         bucket.caller_errors += 1;
     }
     bucket.total_ms += req.execution_time_ms;
-    append_agent_perf(&req);
 
     HttpResponse::Ok().json(serde_json::json!({
         "recorded": true,
@@ -4481,6 +4493,87 @@ async fn agent_performance_record(
         "task_type": req.task_type,
         "samples": bucket.samples,
     }))
+}
+
+#[cfg(test)]
+mod agent_perf_tests {
+    use super::*;
+
+    #[test]
+    fn appends_timestamp_and_replays_legacy_records() {
+        let path = std::env::temp_dir().join(format!("byebut-agent-perf-{}.jsonl", Uuid::new_v4()));
+        let legacy = serde_json::json!({
+            "agent_name": "A1Agent",
+            "task_type": "delegate_verify",
+            "success": true,
+            "execution_time_ms": 10
+        });
+        std::fs::write(&path, format!("{legacy}\n")).expect("write legacy record");
+
+        let request = AgentPerfRecord {
+            agent_name: "A1Agent".to_string(),
+            task_type: "delegate_verify".to_string(),
+            success: false,
+            execution_time_ms: 20,
+            task_id: Some("task-1".to_string()),
+            failure_kind: Some("agent_error".to_string()),
+        };
+        append_agent_perf_to_path(&request, &path).expect("append timestamped record");
+
+        let unclassified_request = AgentPerfRecord {
+            agent_name: "A1Agent".to_string(),
+            task_type: "delegate_verify".to_string(),
+            success: false,
+            execution_time_ms: 30,
+            task_id: Some("task-2".to_string()),
+            failure_kind: Some("unclassified".to_string()),
+        };
+        append_agent_perf_to_path(&unclassified_request, &path)
+            .expect("append explicit unclassified record");
+
+        let contents = std::fs::read_to_string(&path).expect("read records");
+        let appended: Vec<serde_json::Value> = contents
+            .lines()
+            .skip(1)
+            .map(|line| serde_json::from_str(line).expect("valid appended JSON"))
+            .collect();
+        assert_eq!(appended.len(), 2);
+        for row in &appended {
+            let recorded_at = row["recorded_at"].as_str().expect("timestamp field");
+            assert!(chrono::DateTime::parse_from_rfc3339(recorded_at).is_ok());
+        }
+        assert_eq!(appended[0]["failure_kind"], "agent_error");
+        assert_eq!(appended[1]["failure_kind"], "unclassified");
+
+        let replayed = load_agent_perf_from_path(&path);
+        let bucket = replayed
+            .get(&agent_perf_key("A1Agent", "delegate_verify"))
+            .expect("replayed bucket");
+        assert_eq!(bucket.samples, 3);
+        assert_eq!(bucket.successes, 1);
+        assert_eq!(bucket.total_ms, 60);
+
+        std::fs::remove_file(path).expect("remove test records");
+    }
+
+    #[test]
+    fn persistence_failure_is_returned_to_the_caller() {
+        let parent =
+            std::env::temp_dir().join(format!("byebut-agent-perf-file-{}", Uuid::new_v4()));
+        std::fs::write(&parent, "not a directory").expect("create blocking file");
+        let path = parent.join("agent_perf.jsonl");
+        let request = AgentPerfRecord {
+            agent_name: "A1Agent".to_string(),
+            task_type: "delegate_verify".to_string(),
+            success: true,
+            execution_time_ms: 10,
+            task_id: None,
+            failure_kind: None,
+        };
+
+        assert!(append_agent_perf_to_path(&request, &path).is_err());
+        std::fs::remove_file(parent).expect("remove blocking file");
+    }
 }
 
 pub fn configure_predictions(cfg: &mut web::ServiceConfig) {
@@ -5054,7 +5147,9 @@ mod health_tests {
         let body: serde_json::Value = serde_json::from_slice(&body).expect("valid JSON response");
         let report = &body["report"];
         // engine_version = CARGO_PKG_VERSION de rust-shared-modules (guardian).
-        assert!(report["engine_version"].as_str().is_some_and(|v| !v.is_empty()));
+        assert!(report["engine_version"]
+            .as_str()
+            .is_some_and(|v| !v.is_empty()));
         assert_eq!(report["security_scan"]["total_vulnerabilities"], 1);
         assert_eq!(
             report["available_security_patches"]

@@ -1,7 +1,7 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Unit Tests for Task Routing
 
-use rust_shared_modules::nexus::{NexusEngine, AgentStatus, SubagentNode};
+use rust_shared_modules::nexus::{AgentStatus, NexusEngine, SubagentNode};
 
 #[test]
 fn test_task_routing_with_capable_agent() {

@@ -1,6 +1,6 @@
 use crate::ids;
 use crate::time::now_rfc3339;
-use crate::val::{parse_json, to_json, strings, Val};
+use crate::val::{parse_json, strings, to_json, Val};
 use crate::Result;
 use std::fs::{self, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
@@ -20,19 +20,33 @@ pub struct Commitment {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CommitState { Open, Released, Broken }
+pub enum CommitState {
+    Open,
+    Released,
+    Broken,
+}
 
 impl CommitState {
     fn as_str(&self) -> &'static str {
-        match self { Self::Open => "open", Self::Released => "released", Self::Broken => "broken" }
+        match self {
+            Self::Open => "open",
+            Self::Released => "released",
+            Self::Broken => "broken",
+        }
     }
     fn parse(s: &str) -> Self {
-        match s { "released" => Self::Released, "broken" => Self::Broken, _ => Self::Open }
+        match s {
+            "released" => Self::Released,
+            "broken" => Self::Broken,
+            _ => Self::Open,
+        }
     }
 }
 
 #[derive(Debug, Clone, Default)]
-pub struct CommitmentLedger { pub items: Vec<Commitment> }
+pub struct CommitmentLedger {
+    pub items: Vec<Commitment>,
+}
 
 impl Commitment {
     pub fn open(cell: impl Into<String>, paths: Vec<String>) -> Self {
@@ -66,7 +80,11 @@ impl Commitment {
             id: v.get("id").and_then(|x| x.as_str()).unwrap_or("").into(),
             ts: v.get("ts").and_then(|x| x.as_str()).unwrap_or("").into(),
             cell: v.get("cell").and_then(|x| x.as_str()).unwrap_or("").into(),
-            task: v.get("task").and_then(|x| x.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string()),
+            task: v
+                .get("task")
+                .and_then(|x| x.as_str())
+                .filter(|s| !s.is_empty())
+                .map(|s| s.to_string()),
             paths: v.get("paths").map(|x| x.str_vec()).unwrap_or_default(),
             units: v.get("units").map(|x| x.str_vec()).unwrap_or_default(),
             invariants: v.get("invariants").map(|x| x.str_vec()).unwrap_or_default(),
@@ -78,20 +96,26 @@ impl Commitment {
 
 impl CommitmentLedger {
     pub fn load(path: &Path) -> Result<Self> {
-        if !path.exists() { return Ok(Self::default()); }
+        if !path.exists() {
+            return Ok(Self::default());
+        }
         let f = fs::File::open(path)?;
         let reader = BufReader::new(f);
         let mut items = Vec::new();
         for line in reader.lines() {
             let line = line?;
-            if line.trim().is_empty() { continue; }
+            if line.trim().is_empty() {
+                continue;
+            }
             let v = parse_json(&line)?;
             items.push(Commitment::from_val(&v));
         }
         Ok(Self { items })
     }
     pub fn save(&self, path: &Path) -> Result<()> {
-        if let Some(parent) = path.parent() { fs::create_dir_all(parent)?; }
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
         let mut f = fs::File::create(path)?;
         for c in &self.items {
             let mut line = to_json(&c.to_val());
@@ -101,7 +125,9 @@ impl CommitmentLedger {
         Ok(())
     }
     pub fn append_file(path: &Path, c: &Commitment) -> Result<()> {
-        if let Some(parent) = path.parent() { fs::create_dir_all(parent)?; }
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
         let mut f = OpenOptions::new().create(true).append(true).open(path)?;
         let mut line = to_json(&c.to_val());
         line.push('\n');
@@ -112,7 +138,25 @@ impl CommitmentLedger {
         self.items.iter().filter(|c| c.state == CommitState::Open)
     }
     pub fn conflict(&self, cell: &str, paths: &[String]) -> Option<&Commitment> {
-        self.open_items().find(|c| c.cell != cell && paths_overlap(&c.paths, paths))
+        self.open_items()
+            .find(|c| c.cell != cell && paths_overlap(&c.paths, paths))
+    }
+
+    pub fn write_intent_conflict(
+        &self,
+        cell: &str,
+        task: Option<&str>,
+        paths: &[String],
+    ) -> Option<&Commitment> {
+        self.open_items().find(|c| {
+            if !paths_overlap(&c.paths, paths) {
+                return false;
+            }
+            if c.units.iter().any(|unit| unit == "nervio:write-intent") {
+                return c.task.as_deref() != task;
+            }
+            c.cell != cell
+        })
     }
 }
 
@@ -122,7 +166,9 @@ pub fn paths_overlap(a: &[String], b: &[String]) -> bool {
         for y in b {
             let x = normalize_rel(x);
             let y = normalize_rel(y);
-            if path_owns(&x, &y) || path_owns(&y, &x) || x == y { return true; }
+            if path_owns(&x, &y) || path_owns(&y, &x) || x == y {
+                return true;
+            }
         }
     }
     false

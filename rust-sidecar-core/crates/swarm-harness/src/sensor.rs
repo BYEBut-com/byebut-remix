@@ -3,7 +3,6 @@
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-
 use serde::{Deserialize, Serialize};
 
 use crate::adapters::SwarmAgent;

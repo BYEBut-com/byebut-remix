@@ -76,15 +76,18 @@ impl TaskExecutor {
 
         let handler = handlers.get(&task.required_capability);
         let (status, output, error) = match handler {
-            Some(handler_fn) => {
-                match handler_fn(&task) {
-                    Ok(result) => (TaskStatus::Success, Some(result), None),
-                    Err(err) => (TaskStatus::Failed, None, Some(err)),
-                }
-            }
-            None => {
-                (TaskStatus::Failed, None, Some(format!("No handler for capability: {}", task.required_capability)))
-            }
+            Some(handler_fn) => match handler_fn(&task) {
+                Ok(result) => (TaskStatus::Success, Some(result), None),
+                Err(err) => (TaskStatus::Failed, None, Some(err)),
+            },
+            None => (
+                TaskStatus::Failed,
+                None,
+                Some(format!(
+                    "No handler for capability: {}",
+                    task.required_capability
+                )),
+            ),
         };
 
         let duration_ms = start_time.elapsed().as_millis() as u64;
@@ -123,7 +126,10 @@ impl TaskExecutor {
     /// Poll for new tasks from gateway
     pub async fn poll_tasks(&self) -> Result<Vec<AssignedTask>, String> {
         let client = reqwest::Client::new();
-        let url = format!("{}/api/gateway/nexus/tasks/poll?agent_id={}", self.gateway_url, self.agent_id);
+        let url = format!(
+            "{}/api/gateway/nexus/tasks/poll?agent_id={}",
+            self.gateway_url, self.agent_id
+        );
 
         let response = client
             .get(&url)
@@ -164,11 +170,11 @@ mod tests {
             "http://localhost:4040".to_string(),
         );
 
-        let handler: TaskHandler = |_task| {
-            Ok(serde_json::json!({"result": "ok"}))
-        };
+        let handler: TaskHandler = |_task| Ok(serde_json::json!({"result": "ok"}));
 
-        executor.register_handler("test_capability".to_string(), handler).await;
+        executor
+            .register_handler("test_capability".to_string(), handler)
+            .await;
 
         let handlers = executor.handlers.lock().await;
         assert!(handlers.contains_key("test_capability"));
@@ -181,13 +187,13 @@ mod tests {
             "http://localhost:4040".to_string(),
         );
 
-        let handler: TaskHandler = |_task| {
-            Ok(serde_json::json!({"result": "success"}))
-        };
+        let handler: TaskHandler = |_task| Ok(serde_json::json!({"result": "success"}));
 
         let rt = tokio::runtime::Runtime::new().unwrap();
         rt.block_on(async {
-            executor.register_handler("test_capability".to_string(), handler).await;
+            executor
+                .register_handler("test_capability".to_string(), handler)
+                .await;
 
             let task = AssignedTask {
                 task_id: "task_001".to_string(),

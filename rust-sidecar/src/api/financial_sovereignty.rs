@@ -14,9 +14,7 @@ use actix_web::{web, HttpResponse, Responder};
 use serde::Deserialize;
 use std::sync::Arc;
 
-use crate::modules::financial_sovereignty::{
-    FinancialSovereigntyEngine, InvestmentProposal,
-};
+use crate::modules::financial_sovereignty::{FinancialSovereigntyEngine, InvestmentProposal};
 
 type EngineState = Arc<FinancialSovereigntyEngine>;
 

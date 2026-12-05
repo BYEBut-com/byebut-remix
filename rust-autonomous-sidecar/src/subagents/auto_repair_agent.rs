@@ -55,7 +55,8 @@ impl AutoRepairAgent {
 
     fn build_patch_proposals(file_label: &str, content: &str) -> Vec<serde_json::Value> {
         let mut patches = Vec::new();
-        for (idx, line) in content.lines().enumerate() {
+        let lines: Vec<&str> = content.lines().collect();
+        for (idx, line) in lines.iter().enumerate() {
             if patches.len() >= 10 {
                 break;
             }
@@ -63,27 +64,60 @@ impl AutoRepairAgent {
             if trimmed.starts_with("//") {
                 continue;
             }
-            if trimmed.contains(".unwrap()") && !file_label.contains("test") {
+            if trimmed.contains(".unwrap()") {
+                // Generar formato {search, replace} compatible con PatchAgent
+                let search = line.to_string();
+                let replace = line.replace(".unwrap()", ".ok().unwrap_or_default()");
                 patches.push(serde_json::json!({
-                    "line": idx + 1,
+                    "search": search,
+                    "replace": replace,
                     "pattern": "unwrap_in_production",
                     "severity": "medium",
                     "file_path": file_label,
-                    "suggestion": "Reemplazar `.unwrap()` por `?`, `.ok()` o manejo explícito de error",
-                    "executor": "PatchAgent",
+                    "line": idx + 1,
                 }));
             } else if trimmed.contains("TODO:") || trimmed.contains("FIXME:") {
+                // Marcar como issue pero no aplicar parche (requiere contexto)
                 patches.push(serde_json::json!({
-                    "line": idx + 1,
+                    "search": line,
+                    "replace": line,
                     "pattern": "todo_marker",
                     "severity": "low",
                     "file_path": file_label,
-                    "suggestion": "Resolver TODO/FIXME o convertirlo en issue trackeado",
-                    "executor": "PlanningAgent",
+                    "line": idx + 1,
+                    "action": "track_issue",
                 }));
             }
         }
         patches
+    }
+
+    fn apply_patches(file_path: &str, patches: &[serde_json::Value]) -> Result<usize, String> {
+        let full_path = Self::workspace_root().join(file_path);
+        let mut content = std::fs::read_to_string(&full_path)
+            .map_err(|e| format!("no se pudo leer {file_path}: {e}"))?;
+
+        let mut applied = 0;
+        for patch in patches {
+            let search = patch.get("search")
+                .and_then(|v| v.as_str())
+                .ok_or("patch sin search")?;
+            let replace = patch.get("replace")
+                .and_then(|v| v.as_str())
+                .ok_or("patch sin replace")?;
+
+            if content.contains(search) {
+                content = content.replace(search, replace);
+                applied += 1;
+            }
+        }
+
+        if applied > 0 {
+            std::fs::write(&full_path, content)
+                .map_err(|e| format!("no se pudo escribir {file_path}: {e}"))?;
+        }
+
+        Ok(applied)
     }
 }
 
@@ -121,6 +155,7 @@ impl Subagent for AutoRepairAgent {
             .get("mode")
             .and_then(|v| v.as_str())
             .unwrap_or(if has_proposal { "propose" } else { "scan" });
+        let auto_apply = matches!(mode, "apply" | "pipeline" | "full");
 
         let target_path = task
             .parameters
@@ -160,10 +195,23 @@ impl Subagent for AutoRepairAgent {
         let findings = self.spark.optimize_code(&file_label, &code_content);
         let circuit = self.spark.circuit_status();
         let (leak, oom) = self.spark.evaluate_system(1024 * 1024 * 20, 1024 * 1024 * 512);
-        let patch_proposals = if matches!(mode, "propose" | "pipeline" | "full") {
+        let patch_proposals = if matches!(mode, "propose" | "pipeline" | "full" | "apply") {
             Self::build_patch_proposals(&file_label, &code_content)
         } else {
             Vec::new()
+        };
+
+        // Aplicar parches si mode=apply y hay un archivo real en disco
+        let auto_applied_fixes = if auto_apply && content_source == "workspace_file" {
+            match Self::apply_patches(&file_label, &patch_proposals) {
+                Ok(count) => count,
+                Err(e) => {
+                    tracing::error!(error = %e, "falló auto-apply de parches");
+                    0
+                }
+            }
+        } else {
+            0
         };
 
         let result = serde_json::json!({
@@ -177,9 +225,10 @@ impl Subagent for AutoRepairAgent {
             "circuit_breaker_status": circuit,
             "leak_assessment": leak,
             "oom_prediction": oom,
-            "auto_applied_fixes": 0,
+            "auto_applied_fixes": auto_applied_fixes,
             "proposed_fixes_count": findings.len() + patch_proposals.len(),
-            "next_step": if !patch_proposals.is_empty() {
+            "auto_apply_enabled": auto_apply,
+            "next_step": if !patch_proposals.is_empty() && auto_applied_fixes == 0 {
                 serde_json::json!({"agent_name": "PatchAgent", "reason": "aplicar parches propuestos con compiler verification"})
             } else {
                 serde_json::Value::Null

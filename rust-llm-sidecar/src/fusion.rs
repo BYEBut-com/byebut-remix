@@ -209,18 +209,31 @@ async fn chat_once(
             "runner_error",
             Some(task_type),
         );
-        return Err(format!("runner {}: {}", status, &text[..text.len().min(300)]));
+        return Err(format!(
+            "runner {}: {}",
+            status,
+            &text[..text.len().min(300)]
+        ));
     }
 
-    let v: Value = resp.json().await.map_err(|e| format!("bad runner JSON: {}", e))?;
+    let v: Value = resp
+        .json()
+        .await
+        .map_err(|e| format!("bad runner JSON: {}", e))?;
     let content = v
         .pointer("/choices/0/message/content")
         .and_then(|c| c.as_str())
         .unwrap_or("")
         .to_string();
     let usage = v.get("usage").cloned().unwrap_or(json!({}));
-    let pt = usage.get("prompt_tokens").and_then(|t| t.as_i64()).unwrap_or(0);
-    let ct = usage.get("completion_tokens").and_then(|t| t.as_i64()).unwrap_or(0);
+    let pt = usage
+        .get("prompt_tokens")
+        .and_then(|t| t.as_i64())
+        .unwrap_or(0);
+    let ct = usage
+        .get("completion_tokens")
+        .and_then(|t| t.as_i64())
+        .unwrap_or(0);
     store::bump_usage(&auth.key, pt, ct);
     store::log_request_typed(
         &auth.key,
@@ -330,9 +343,11 @@ fn pick_next_model(candidates: &[String], current: &str, hint: &str) -> Option<S
         return None;
     }
     let lower = hint.to_lowercase();
-    let wants_code = ["error", "bug", "fail", "debug", "fix", "test", "compile", "refactor"]
-        .iter()
-        .any(|k| lower.contains(k));
+    let wants_code = [
+        "error", "bug", "fail", "debug", "fix", "test", "compile", "refactor",
+    ]
+    .iter()
+    .any(|k| lower.contains(k));
     if wants_code {
         if let Some(c) = candidates
             .iter()
@@ -407,13 +422,21 @@ async fn maybe_compact(
     .unwrap_or_else(|_| "[resumen no disponible — compactación forzada]".to_string());
 
     // Nuevo historial: system + resumen + últimos 2 mensajes.
-    let system = s
+    let system = s.main_messages.first().cloned().unwrap_or_else(
+        || json!({"role":"system","content": main_system_prompt(max_delegations())}),
+    );
+    let tail: Vec<Value> = s
         .main_messages
-        .first()
+        .iter()
+        .rev()
+        .take(2)
+        .rev()
         .cloned()
-        .unwrap_or_else(|| json!({"role":"system","content": main_system_prompt(max_delegations())}));
-    let tail: Vec<Value> = s.main_messages.iter().rev().take(2).rev().cloned().collect();
-    let mut new_messages = vec![system, json!({"role":"user","content": format!("[CONTEXTO COMPACTADO]\n{}", summary)})];
+        .collect();
+    let mut new_messages = vec![
+        system,
+        json!({"role":"user","content": format!("[CONTEXTO COMPACTADO]\n{}", summary)}),
+    ];
     new_messages.extend(tail);
     s.main_messages = new_messages;
     s.compactions += 1;
@@ -483,10 +506,7 @@ pub async fn create_session(
     }
 
     let models = models::discover(&state.cfg);
-    let main_name = body
-        .main_model
-        .clone()
-        .unwrap_or_else(default_main_model);
+    let main_name = body.main_model.clone().unwrap_or_else(default_main_model);
     let sidekick_name = body
         .sidekick_model
         .clone()
@@ -657,7 +677,10 @@ pub async fn session_turn(
 
         // Ejecutar delegaciones con el sidekick (contexto propio).
         let sidekick_model = s.sidekick_model.clone();
-        for task_text in tasks.iter().take(max_del.saturating_sub(delegations_log.len())) {
+        for task_text in tasks
+            .iter()
+            .take(max_del.saturating_sub(delegations_log.len()))
+        {
             s.sidekick_messages
                 .push(json!({"role": "user", "content": task_text}));
             let sk_msgs = s.sidekick_messages.clone();
@@ -715,14 +738,15 @@ pub async fn session_turn(
     if final_text.is_empty() {
         final_text = format!(
             "[fusion] no se produjo respuesta final{}",
-            last_error.as_ref().map(|e| format!(" — error: {}", e)).unwrap_or_default()
+            last_error
+                .as_ref()
+                .map(|e| format!(" — error: {}", e))
+                .unwrap_or_default()
         );
     }
 
-    let est_cost = ((s.main_pt + s.main_ct) as f64 / 1_000_000.0
-        * price_per_1m(&s.main_model))
-        + ((s.sidekick_pt + s.sidekick_ct) as f64 / 1_000_000.0
-            * price_per_1m(&s.sidekick_model));
+    let est_cost = ((s.main_pt + s.main_ct) as f64 / 1_000_000.0 * price_per_1m(&s.main_model))
+        + ((s.sidekick_pt + s.sidekick_ct) as f64 / 1_000_000.0 * price_per_1m(&s.sidekick_model));
 
     HttpResponse::Ok().json(json!({
         "session_id": id,
@@ -910,8 +934,7 @@ pub async fn get_session(
     };
     let s = session.state.lock().await;
     let est_cost = ((s.main_pt + s.main_ct) as f64 / 1_000_000.0 * price_per_1m(&s.main_model))
-        + ((s.sidekick_pt + s.sidekick_ct) as f64 / 1_000_000.0
-            * price_per_1m(&s.sidekick_model));
+        + ((s.sidekick_pt + s.sidekick_ct) as f64 / 1_000_000.0 * price_per_1m(&s.sidekick_model));
     HttpResponse::Ok().json(json!({
         "session_id": id,
         "task": s.task,
@@ -976,17 +999,9 @@ pub async fn fusion_models(state: web::Data<AppState>) -> HttpResponse {
         })
         .collect();
 
-    let suggested_main: Vec<String> = chat
-        .iter()
-        .take(3)
-        .map(|m| m.name.clone())
-        .collect();
-    let suggested_sidekick: Vec<String> = chat
-        .iter()
-        .rev()
-        .take(2)
-        .map(|m| m.name.clone())
-        .collect();
+    let suggested_main: Vec<String> = chat.iter().take(3).map(|m| m.name.clone()).collect();
+    let suggested_sidekick: Vec<String> =
+        chat.iter().rev().take(2).map(|m| m.name.clone()).collect();
 
     HttpResponse::Ok().json(json!({
         "models": list,

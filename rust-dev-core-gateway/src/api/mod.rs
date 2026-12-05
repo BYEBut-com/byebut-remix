@@ -1,10 +1,10 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Dev-Core Gateway - API Module Root
 
-pub mod health;
 pub mod dashboard;
-pub mod websocket;
+pub mod health;
 pub mod nexus;
+pub mod websocket;
 
 use actix_web::web;
 
@@ -39,10 +39,7 @@ pub fn configure_api(cfg: &mut web::ServiceConfig) {
     );
 
     // Backward compatibility endpoints: /api/gateway/* and /nexus/*
-    cfg.service(
-        web::scope("/api")
-            .service(gateway_scope()),
-    );
+    cfg.service(web::scope("/api").service(gateway_scope()));
     cfg.service(nexus_scope());
 }
 
@@ -70,22 +67,30 @@ mod tests {
         .await;
 
         // Canonical /api/v1/gateway/summary
-        let req = test::TestRequest::get().uri("/api/v1/gateway/summary").to_request();
+        let req = test::TestRequest::get()
+            .uri("/api/v1/gateway/summary")
+            .to_request();
         let resp = test::call_service(&app, req).await;
         assert_eq!(resp.status(), StatusCode::OK);
 
         // Canonical /api/v1/nexus/status
-        let req = test::TestRequest::get().uri("/api/v1/nexus/status").to_request();
+        let req = test::TestRequest::get()
+            .uri("/api/v1/nexus/status")
+            .to_request();
         let resp = test::call_service(&app, req).await;
         assert_eq!(resp.status(), StatusCode::OK);
 
         // Canonical /api/v1/subagents/nexus/status
-        let req = test::TestRequest::get().uri("/api/v1/subagents/nexus/status").to_request();
+        let req = test::TestRequest::get()
+            .uri("/api/v1/subagents/nexus/status")
+            .to_request();
         let resp = test::call_service(&app, req).await;
         assert_eq!(resp.status(), StatusCode::OK);
 
         // Compat /api/gateway/summary
-        let req = test::TestRequest::get().uri("/api/gateway/summary").to_request();
+        let req = test::TestRequest::get()
+            .uri("/api/gateway/summary")
+            .to_request();
         let resp = test::call_service(&app, req).await;
         assert_eq!(resp.status(), StatusCode::OK);
 

@@ -107,7 +107,7 @@ fn param_bool(task: &Task, name: &str, default: bool) -> bool {
 struct Pattern {
     id: &'static str,
     title: &'static str,
-    impact: f64,      // 0..100 — peso base de la mejora
+    impact: f64,          // 0..100 — peso base de la mejora
     effort: &'static str, // S | M | L
     risk: &'static str,   // low | medium | high
     executor: &'static str,
@@ -115,6 +115,15 @@ struct Pattern {
 }
 
 const PATTERNS: &[Pattern] = &[
+    Pattern {
+        id: "delegate_verify_loop",
+        title: "El código delegado falla la verificación",
+        impact: 80.0,
+        effort: "M",
+        risk: "low",
+        executor: "CodeGenerationAgent",
+        description: "Delegar una reparación basada en el error del verificador, volver a verificar y registrar el resultado.",
+    },
     Pattern {
         id: "deprecated_module_referenced",
         title: "Módulo deprecado aún referenciado",
@@ -216,7 +225,11 @@ fn pattern_by_id(id: &str) -> Option<&'static Pattern> {
 fn stats_path(workspace: &Path) -> PathBuf {
     std::env::var("IMPROVEMENT_STATS_PATH")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| workspace.join(REPORTS_DIR).join("improvement-pattern-stats.json"))
+        .unwrap_or_else(|_| {
+            workspace
+                .join(REPORTS_DIR)
+                .join("improvement-pattern-stats.json")
+        })
 }
 
 fn load_stats(workspace: &Path) -> HashMap<String, (u32, u32, u32)> {
@@ -246,9 +259,7 @@ fn load_stats(workspace: &Path) -> HashMap<String, (u32, u32, u32)> {
 fn success_multiplier(stats: &HashMap<String, (u32, u32, u32)>, pattern_id: &str) -> f64 {
     // Beta(1,1) suavizado: (implemented+1) / (total+2) → 0.5 sin historia.
     match stats.get(pattern_id) {
-        Some(&(imp, rej, fail)) => {
-            (imp as f64 + 1.0) / ((imp + rej + fail) as f64 + 2.0)
-        }
+        Some(&(imp, rej, fail)) => (imp as f64 + 1.0) / ((imp + rej + fail) as f64 + 2.0),
         None => 0.5,
     }
 }
@@ -259,7 +270,11 @@ fn record_outcome(workspace: &Path, pattern_id: &str, outcome: &str) -> Result<V
     }
     let key = match outcome {
         "implemented" | "rejected" | "failed" => outcome,
-        other => return Err(format!("outcome inválido: {other} (implemented|rejected|failed)")),
+        other => {
+            return Err(format!(
+                "outcome inválido: {other} (implemented|rejected|failed)"
+            ))
+        }
     };
     let path = stats_path(workspace);
     let mut stats = load_stats(workspace);
@@ -286,8 +301,11 @@ fn record_outcome(workspace: &Path, pattern_id: &str, outcome: &str) -> Result<V
     if let Some(dir) = path.parent() {
         let _ = fs::create_dir_all(dir);
     }
-    fs::write(&path, serde_json::to_string_pretty(&payload).unwrap_or_default())
-        .map_err(|e| format!("no se pudo escribir stats: {e}"))?;
+    fs::write(
+        &path,
+        serde_json::to_string_pretty(&payload).unwrap_or_default(),
+    )
+    .map_err(|e| format!("no se pudo escribir stats: {e}"))?;
     Ok(json!({
         "recorded": true,
         "pattern_id": pattern_id,
@@ -301,8 +319,18 @@ fn record_outcome(workspace: &Path, pattern_id: &str, outcome: &str) -> Result<V
 fn collect_source_files(root: &Path, dirs: &[String], max_files: usize) -> Vec<PathBuf> {
     let mut files = Vec::new();
     let skip_dirs: HashSet<&str> = [
-        "node_modules", "target", "dist", "build", ".git", "_attic", "__pycache__",
-        "coverage", "htmlcov", "vendor", ".next", "out",
+        "node_modules",
+        "target",
+        "dist",
+        "build",
+        ".git",
+        "_attic",
+        "__pycache__",
+        "coverage",
+        "htmlcov",
+        "vendor",
+        ".next",
+        "out",
     ]
     .into_iter()
     .collect();
@@ -347,7 +375,11 @@ fn collect_source_files(root: &Path, dirs: &[String], max_files: usize) -> Vec<P
 
 fn is_test_path(rel: &str) -> bool {
     let r = rel.to_lowercase();
-    r.contains("/tests/") || r.contains("\\tests\\") || r.contains("_test.") || r.contains(".test.") || r.contains(".spec.")
+    r.contains("/tests/")
+        || r.contains("\\tests\\")
+        || r.contains("_test.")
+        || r.contains(".test.")
+        || r.contains(".spec.")
 }
 
 struct FileSignals {
@@ -389,7 +421,10 @@ fn analyze_file(_path: &Path, rel: &str, content: &str) -> FileSignals {
         if trimmed.contains(".unwrap()") || trimmed.contains(".expect(") {
             sig.unwraps += 1;
         }
-        if trimmed.contains("unsafe ") || trimmed.contains("unsafe{") || trimmed.contains("unsafe {") {
+        if trimmed.contains("unsafe ")
+            || trimmed.contains("unsafe{")
+            || trimmed.contains("unsafe {")
+        {
             sig.unsafe_count += 1;
         }
         if trimmed.contains("todo!") || trimmed.contains("unimplemented!") {
@@ -413,7 +448,11 @@ fn analyze_file(_path: &Path, rel: &str, content: &str) -> FileSignals {
 
 // ─── Detección de env vars ─────────────────────────────────────────────
 
-fn scan_env_vars(root: &Path, dirs: &[String], max_files: usize) -> (HashSet<String>, HashSet<String>) {
+fn scan_env_vars(
+    root: &Path,
+    dirs: &[String],
+    max_files: usize,
+) -> (HashSet<String>, HashSet<String>) {
     // (usadas_en_codigo, definidas_en_env_example)
     let files = collect_source_files(root, dirs, max_files);
     // Un solo regex con alternativas; el nombre de la var cae en el grupo
@@ -425,7 +464,9 @@ fn scan_env_vars(root: &Path, dirs: &[String], max_files: usize) -> (HashSet<Str
     .unwrap();
     let mut used = HashSet::new();
     for f in &files {
-        let Ok(content) = fs::read_to_string(f) else { continue };
+        let Ok(content) = fs::read_to_string(f) else {
+            continue;
+        };
         for cap in env_var_re.captures_iter(&content) {
             for i in 1..=4 {
                 if let Some(m) = cap.get(i) {
@@ -435,7 +476,11 @@ fn scan_env_vars(root: &Path, dirs: &[String], max_files: usize) -> (HashSet<Str
         }
     }
     let mut defined = HashSet::new();
-    for example in [".env.example", "server/.env.example", "landing-next/.env.example"] {
+    for example in [
+        ".env.example",
+        "server/.env.example",
+        "landing-next/.env.example",
+    ] {
         let p = root.join(example);
         if let Ok(content) = fs::read_to_string(p) {
             for line in content.lines() {
@@ -471,7 +516,9 @@ fn read_latest_report(workspace: &Path, name: &str) -> Option<Value> {
         .collect();
     files.sort();
     files.pop().and_then(|p| {
-        fs::read_to_string(p).ok().and_then(|s| serde_json::from_str(&s).ok())
+        fs::read_to_string(p)
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
     })
 }
 
@@ -514,16 +561,46 @@ fn make_proposal(
         * evidence_factor)
         .round() as u32;
     let predicted = match pattern.id {
-        "deprecated_module_referenced" => format!("Eliminar/migrar {} referencias → -{} imports, -1 módulo duplicado", evidence_count, evidence_count),
-        "large_file_split" => format!("Dividir {} archivos >800 líneas → menor costo de review/merge", evidence_count),
-        "deep_nesting_refactor" => format!("{} archivos con nesting profundo → complejidad ciclomática menor", evidence_count),
-        "unwrap_in_production" => format!("Reemplazar ~{} unwrap/expect/unsafe → menos panic paths", evidence_count),
-        "todo_fixme_density" => format!("Triar {} archivos con TODO/FIXME → deuda explícita bajo control", evidence_count),
-        "missing_tests" => format!("Scaffold de tests para {} módulos → cobertura pub fn", evidence_count),
-        "env_var_undeclared" => format!("Documentar {} env vars → onboarding/deploy sin sorpresas", evidence_count),
-        "dead_code_action" => format!("Accionar {} veredictos → capacidades wireadas o podadas", evidence_count),
-        "orphan_module" => format!("Resolver {} módulos huérfanos → wiring u orphan count -N", evidence_count),
-        "stale_docs" => format!("Actualizar {} docs/learnings → sin drift con el repo", evidence_count),
+        "deprecated_module_referenced" => format!(
+            "Eliminar/migrar {} referencias → -{} imports, -1 módulo duplicado",
+            evidence_count, evidence_count
+        ),
+        "large_file_split" => format!(
+            "Dividir {} archivos >800 líneas → menor costo de review/merge",
+            evidence_count
+        ),
+        "deep_nesting_refactor" => format!(
+            "{} archivos con nesting profundo → complejidad ciclomática menor",
+            evidence_count
+        ),
+        "unwrap_in_production" => format!(
+            "Reemplazar ~{} unwrap/expect/unsafe → menos panic paths",
+            evidence_count
+        ),
+        "todo_fixme_density" => format!(
+            "Triar {} archivos con TODO/FIXME → deuda explícita bajo control",
+            evidence_count
+        ),
+        "missing_tests" => format!(
+            "Scaffold de tests para {} módulos → cobertura pub fn",
+            evidence_count
+        ),
+        "env_var_undeclared" => format!(
+            "Documentar {} env vars → onboarding/deploy sin sorpresas",
+            evidence_count
+        ),
+        "dead_code_action" => format!(
+            "Accionar {} veredictos → capacidades wireadas o podadas",
+            evidence_count
+        ),
+        "orphan_module" => format!(
+            "Resolver {} módulos huérfanos → wiring u orphan count -N",
+            evidence_count
+        ),
+        "stale_docs" => format!(
+            "Actualizar {} docs/learnings → sin drift con el repo",
+            evidence_count
+        ),
         _ => "Mejora verificable post-ejecución".to_string(),
     };
     json!({
@@ -658,7 +735,7 @@ impl Subagent for ImprovementDiscoveryAgent {
         let mut proposals: Vec<Value> = Vec::new();
 
         // Acumuladores por patrón
-        let mut dep_files: Vec<String> = Vec::new();      // deprecated_module_referenced
+        let mut dep_files: Vec<String> = Vec::new(); // deprecated_module_referenced
         let mut large_files: Vec<String> = Vec::new();
         let mut deep_files: Vec<String> = Vec::new();
         let mut unwrap_files: Vec<String> = Vec::new();
@@ -673,7 +750,9 @@ impl Subagent for ImprovementDiscoveryAgent {
         let mut deprecated_mods: Vec<String> = Vec::new();
         let mut file_contents: HashMap<PathBuf, String> = HashMap::new();
         for f in &files {
-            let Ok(content) = fs::read_to_string(f) else { continue };
+            let Ok(content) = fs::read_to_string(f) else {
+                continue;
+            };
             if content.len() as u64 > MAX_FILE_BYTES {
                 continue;
             }
@@ -851,7 +930,10 @@ impl Subagent for ImprovementDiscoveryAgent {
             }
             if let Some(orphan) = read_latest_report(&workspace, "orphan-analysis-") {
                 let mut orphan_files = Vec::new();
-                if let Some(tfb) = orphan.get("top_files_by_bucket").and_then(|v| v.as_object()) {
+                if let Some(tfb) = orphan
+                    .get("top_files_by_bucket")
+                    .and_then(|v| v.as_object())
+                {
                     for bucket in ["unreachable", "dead_island", "dead_undeclared_module"] {
                         if let Some(arr) = tfb.get(bucket).and_then(|v| v.as_array()) {
                             for f in arr.iter().take(20) {
@@ -904,9 +986,8 @@ impl Subagent for ImprovementDiscoveryAgent {
                 .and_then(|v| v.as_u64())
                 .cmp(&a.get("score").and_then(|v| v.as_u64()))
         });
-        proposals.retain(|p| {
-            p.get("score").and_then(|v| v.as_u64()).unwrap_or(0) >= min_score as u64
-        });
+        proposals
+            .retain(|p| p.get("score").and_then(|v| v.as_u64()).unwrap_or(0) >= min_score as u64);
         proposals.truncate(max_proposals);
 
         // 8) Reporte + resultado.
@@ -987,6 +1068,7 @@ mod tests {
         for p in PATTERNS {
             assert!(seen.insert(p.id), "patrón duplicado: {}", p.id);
         }
+        assert!(PATTERNS.iter().any(|p| p.id == "delegate_verify_loop"));
     }
 
     #[test]
@@ -1051,7 +1133,11 @@ mod tests {
 
         assert!(res.success, "scan falló: {:?}", res.error);
         let total = res.result["proposals_total"].as_u64().unwrap_or(0);
-        assert!(total >= 3, "esperaba >=3 propuestas, got {total}: {}", res.result);
+        assert!(
+            total >= 3,
+            "esperaba >=3 propuestas, got {total}: {}",
+            res.result
+        );
         let top = res.result["top_proposals"].as_array().unwrap();
         assert!(!top.is_empty());
         assert!(top[0].get("pattern_id").is_some());

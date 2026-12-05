@@ -187,12 +187,12 @@ pub fn banker_draws(bank_total: u8, player_third: Option<u8>) -> bool {
         // Player se plantó (6-7): banker saca solo con 0-5.
         None => bank_total <= 5,
         Some(v) => match bank_total {
-            0..=2 => true,          // siempre saca
-            3 => v != 8,            // no saca si player third = 8
+            0..=2 => true, // siempre saca
+            3 => v != 8,   // no saca si player third = 8
             4 => (2..=7).contains(&v),
             5 => (4..=8).contains(&v),
             6 => v == 6 || v == 7,
-            _ => false,             // 7+ se planta (8-9 no llegan acá)
+            _ => false, // 7+ se planta (8-9 no llegan acá)
         },
     }
 }
@@ -366,9 +366,18 @@ mod tests {
 
     #[test]
     fn card_serializes_as_string() {
-        assert_eq!(serde_json::to_value(c(1, 0)).unwrap(), serde_json::json!("AS"));
-        assert_eq!(serde_json::to_value(c(10, 2)).unwrap(), serde_json::json!("10D"));
-        assert_eq!(serde_json::to_value(c(13, 3)).unwrap(), serde_json::json!("KC"));
+        assert_eq!(
+            serde_json::to_value(c(1, 0)).unwrap(),
+            serde_json::json!("AS")
+        );
+        assert_eq!(
+            serde_json::to_value(c(10, 2)).unwrap(),
+            serde_json::json!("10D")
+        );
+        assert_eq!(
+            serde_json::to_value(c(13, 3)).unwrap(),
+            serde_json::json!("KC")
+        );
     }
 
     #[test]
@@ -509,11 +518,11 @@ mod tests {
         // Player 3+3=6 → NO saca (stands 6-7). Banker 2+5=7 →
         // banker_draws(7, None) → false. Manos 6 vs 7, banker gana.
         let mut shoe = rigged_shoe(&[
-            c(3, 0),  // p1
-            c(2, 0),  // b1
-            c(3, 1),  // p2 → player 6
-            c(5, 1),  // b2 → banker 7
-            c(9, 2),  // spare
+            c(3, 0), // p1
+            c(2, 0), // b1
+            c(3, 1), // p2 → player 6
+            c(5, 1), // b2 → banker 7
+            c(9, 2), // spare
         ]);
         let r = deal(&mut shoe, &[]);
         assert_eq!(r.player_cards.len(), 2);
@@ -525,11 +534,11 @@ mod tests {
 
     #[test]
     fn win_payouts_correct() {
-        assert_eq!(win_payout(BaccaratBetKind::Player, 100), 200);   // 1:1
-        assert_eq!(win_payout(BaccaratBetKind::Banker, 100), 195);  // 0.95:1
-        assert_eq!(win_payout(BaccaratBetKind::Banker, 20), 39);    // 20+19
-        assert_eq!(win_payout(BaccaratBetKind::Banker, 1), 1);      // floor
-        assert_eq!(win_payout(BaccaratBetKind::Tie, 10), 90);       // 8:1
+        assert_eq!(win_payout(BaccaratBetKind::Player, 100), 200); // 1:1
+        assert_eq!(win_payout(BaccaratBetKind::Banker, 100), 195); // 0.95:1
+        assert_eq!(win_payout(BaccaratBetKind::Banker, 20), 39); // 20+19
+        assert_eq!(win_payout(BaccaratBetKind::Banker, 1), 1); // floor
+        assert_eq!(win_payout(BaccaratBetKind::Tie, 10), 90); // 8:1
         assert_eq!(win_payout(BaccaratBetKind::PlayerPair, 10), 120); // 11:1
         assert_eq!(win_payout(BaccaratBetKind::BankerPair, 10), 120);
     }
@@ -581,10 +590,10 @@ mod tests {
     fn tie_pushes_main_bets_and_pays_tie_bet() {
         // 7-7 sin natural: P 4+3=7, B 5+2=7 → ambos plantan.
         let mut shoe = rigged_shoe(&[
-            c(4, 0),  // p1
-            c(5, 0),  // b1
-            c(3, 1),  // p2 → player 7
-            c(2, 1),  // b2 → banker 7
+            c(4, 0), // p1
+            c(5, 0), // b1
+            c(3, 1), // p2 → player 7
+            c(2, 1), // b2 → banker 7
         ]);
         let bets = [
             bet(BaccaratBetKind::Player, 100),
@@ -598,7 +607,7 @@ mod tests {
         assert!(!r.bets[0].won);
         assert_eq!(r.bets[1].payout, 100); // push
         assert!(r.bets[1].push);
-        assert_eq!(r.bets[2].payout, 90);  // 9×10
+        assert_eq!(r.bets[2].payout, 90); // 9×10
         assert!(r.bets[2].won);
         assert_eq!(r.total_bet, 210);
         assert_eq!(r.total_return, 290);
@@ -631,7 +640,10 @@ mod tests {
 
     #[test]
     fn play_is_deterministic() {
-        let bets = [bet(BaccaratBetKind::Player, 100), bet(BaccaratBetKind::Tie, 5)];
+        let bets = [
+            bet(BaccaratBetKind::Player, 100),
+            bet(BaccaratBetKind::Tie, 5),
+        ];
         let mut r1 = game_rng(b"s", "c", 7);
         let mut r2 = game_rng(b"s", "c", 7);
         let a = play(&mut r1, &bets);
@@ -647,7 +659,10 @@ mod tests {
         let bets = [bet(BaccaratBetKind::Player, 10)];
         let mut r1 = game_rng(b"s", "c", 1);
         let mut r2 = game_rng(b"s", "c", 2);
-        assert_ne!(play(&mut r1, &bets).player_cards, play(&mut r2, &bets).player_cards);
+        assert_ne!(
+            play(&mut r1, &bets).player_cards,
+            play(&mut r2, &bets).player_cards
+        );
     }
 
     #[test]

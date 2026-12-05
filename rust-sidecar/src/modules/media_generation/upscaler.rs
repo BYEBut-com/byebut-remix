@@ -63,7 +63,8 @@ impl FrameUpscaler {
 
         // 1. Extraer frames
         run_ffmpeg(&[
-            "-y", "-i",
+            "-y",
+            "-i",
             input_mp4.to_str().unwrap_or_default(),
             &format!("{}/%08d.png", in_dir.display()),
         ])?;
@@ -95,11 +96,16 @@ impl FrameUpscaler {
         // 3. Re-encode a fps original
         run_ffmpeg(&[
             "-y",
-            "-framerate", &fps.to_string(),
-            "-i", &format!("{}/%08d.png", out_dir.display()),
-            "-c:v", "libx264",
-            "-pix_fmt", "yuv420p",
-            "-crf", "20",
+            "-framerate",
+            &fps.to_string(),
+            "-i",
+            &format!("{}/%08d.png", out_dir.display()),
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-crf",
+            "20",
             output_mp4.to_str().unwrap_or_default(),
         ])?;
 
@@ -147,10 +153,14 @@ fn find_esrgan() -> Option<PathBuf> {
 fn probe_fps(mp4: &Path) -> Result<f64, UpscaleError> {
     let out = Command::new("ffprobe")
         .args([
-            "-v", "error",
-            "-select_streams", "v:0",
-            "-show_entries", "stream=r_frame_rate",
-            "-of", "csv=p=0",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=r_frame_rate",
+            "-of",
+            "csv=p=0",
         ])
         .arg(mp4)
         .output()

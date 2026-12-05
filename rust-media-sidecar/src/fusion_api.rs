@@ -1,10 +1,8 @@
 /// Fusion Engines API Routes
 /// Exposes QSP, DQG, BNF engines as HTTP endpoints
-
 use actix_web::{web, HttpResponse};
 use rust_shared_modules::fusion::{
-    QSPEngine, QSPRequest, DQGEngine, DQGRequest,
-    BNFEngine, BNFRequest,
+    BNFEngine, BNFRequest, DQGEngine, DQGRequest, QSPEngine, QSPRequest,
 };
 use serde_json::json;
 use std::sync::Arc;

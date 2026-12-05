@@ -3,7 +3,7 @@
 //! Este módulo proporciona verificación de compliance en tiempo real usando GUARDIAN
 //! para SOC2, GDPR, ESG y otros marcos regulatorios.
 
-use rust_shared_modules::guardian::{ComplianceChecker, ComplianceReport, ComplianceFramework};
+use rust_shared_modules::guardian::{ComplianceChecker, ComplianceFramework, ComplianceReport};
 use std::sync::{Arc, Mutex};
 use tracing::{info, warn};
 
@@ -20,9 +20,9 @@ impl ComplianceState {
     pub fn new() -> Self {
         Self {
             checker: ComplianceChecker::new(),
-            has_encryption: true,     // ByeBut usa crypto envelope
-            has_audit_logging: true,  // Logging activo
-            has_gdpr_controls: true,  // Manejo de datos de usuarios
+            has_encryption: true,    // ByeBut usa crypto envelope
+            has_audit_logging: true, // Logging activo
+            has_gdpr_controls: true, // Manejo de datos de usuarios
             has_esg_reporting: true, // ESG engine activo
         }
     }

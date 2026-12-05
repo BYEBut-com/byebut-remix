@@ -33,8 +33,7 @@ use actix_web::{web, HttpResponse, Responder};
 use serde::Deserialize;
 use serde_json::json;
 
-const FEEDBACK_REL: &str =
-    ".agents/training/canonical/self_generated/prediction_feedback.jsonl";
+const FEEDBACK_REL: &str = ".agents/training/canonical/self_generated/prediction_feedback.jsonl";
 
 // ============================================================================
 // REQUEST / RESPONSE
@@ -182,13 +181,16 @@ fn get_index() -> DomainIndex {
     let path = repo_root().join(FEEDBACK_REL);
     let mtime = std::fs::metadata(&path).and_then(|m| m.modified()).ok();
     let mut guard = index_store().lock().unwrap_or_else(|e| e.into_inner());
-    let stale = guard.as_ref().is_none_or(|idx| {
-        idx.feedback_mtime != mtime || idx.feedback_path != path
-    });
+    let stale = guard
+        .as_ref()
+        .is_none_or(|idx| idx.feedback_mtime != mtime || idx.feedback_path != path);
     if stale {
         *guard = Some(build_index(&path));
     }
-    guard.as_ref().cloned().unwrap_or_else(|| build_index(&path))
+    guard
+        .as_ref()
+        .cloned()
+        .unwrap_or_else(|| build_index(&path))
 }
 
 // ============================================================================
@@ -259,7 +261,10 @@ fn check_files(files: &[String]) -> (f64, Vec<serde_json::Value>) {
         }
         checked.push(json!({"path": f, "exists": exists}));
     }
-    (existing as f64 / files.iter().take(12).count().max(1) as f64, checked)
+    (
+        existing as f64 / files.iter().take(12).count().max(1) as f64,
+        checked,
+    )
 }
 
 fn score(req: &DistillScoreRequest) -> serde_json::Value {
@@ -275,11 +280,7 @@ fn score(req: &DistillScoreRequest) -> serde_json::Value {
     let conf = req.confidence.unwrap_or(0.5).clamp(0.0, 1.0);
     let quality = quality_score(&req.summary, &req.query);
 
-    let score = (0.30 * prior
-        + 0.20 * verif_score
-        + 0.15 * ground
-        + 0.15 * conf
-        + 0.20 * quality)
+    let score = (0.30 * prior + 0.20 * verif_score + 0.15 * ground + 0.15 * conf + 0.20 * quality)
         .clamp(0.0, 1.0);
 
     let decision = if score >= 0.65 {

@@ -15,7 +15,7 @@ use crate::modules::genre_playbook;
 use crate::services::ServiceBridge;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-use tracing::{info, error, warn};
+use tracing::{error, info, warn};
 
 #[derive(Error, Debug)]
 pub enum AssetGeneratorError {
@@ -255,7 +255,10 @@ impl AssetGenerator {
                 // caemos a la estimación local por CPU time.
                 let (carbon_footprint_g, carbon_source) = match media_carbon {
                     Some((g, src)) => (g, format!("media-sidecar:{}", src)),
-                    None => (estimate_carbon_g(elapsed_ms), "game-dev-estimate".to_string()),
+                    None => (
+                        estimate_carbon_g(elapsed_ms),
+                        "game-dev-estimate".to_string(),
+                    ),
                 };
                 Ok(AssetGenerationResponse {
                     success: true,
@@ -330,7 +333,11 @@ impl AssetGenerator {
         };
         let resp: PostprocessResponse = match self
             .service_bridge
-            .call_service("rust-media-sidecar", "/api/v1/media/postprocess", Some(&call))
+            .call_service(
+                "rust-media-sidecar",
+                "/api/v1/media/postprocess",
+                Some(&call),
+            )
             .await
         {
             Ok(r) => r,
@@ -340,7 +347,12 @@ impl AssetGenerator {
                     return Err(AssetGeneratorError::GenerationFailed(msg));
                 }
                 warn!("[AssetGenerator] {}", msg);
-                return Ok(passthrough_outcome(call.image_base64, width, height, Some(msg)));
+                return Ok(passthrough_outcome(
+                    call.image_base64,
+                    width,
+                    height,
+                    Some(msg),
+                ));
             }
         };
         if !resp.success {
@@ -352,7 +364,12 @@ impl AssetGenerator {
                 return Err(AssetGeneratorError::GenerationFailed(msg));
             }
             warn!("[AssetGenerator] postprocess advisory falló: {}", msg);
-            return Ok(passthrough_outcome(call.image_base64, width, height, Some(msg)));
+            return Ok(passthrough_outcome(
+                call.image_base64,
+                width,
+                height,
+                Some(msg),
+            ));
         }
 
         Ok(PostprocessOutcome {
@@ -401,9 +418,7 @@ impl AssetGenerator {
             .image_base64
             .ok_or_else(|| AssetGeneratorError::GenerationFailed("sin image_base64".into()))?;
         let raw = strip_data_url(&b64);
-        let carbon = resp
-            .carbon_footprint_g
-            .zip(resp.carbon_source);
+        let carbon = resp.carbon_footprint_g.zip(resp.carbon_source);
         Ok((resp.id, raw, width, height, carbon))
     }
 
@@ -442,9 +457,7 @@ impl AssetGenerator {
         let raw = strip_data_url(&b64);
         // Dimensiones de video no las reporta el endpoint; usar las pedidas.
         let (w, h) = image_dims(request);
-        let carbon = resp
-            .carbon_footprint_g
-            .zip(resp.carbon_source);
+        let carbon = resp.carbon_footprint_g.zip(resp.carbon_source);
         Ok((resp.id, raw, w, h, carbon))
     }
 }

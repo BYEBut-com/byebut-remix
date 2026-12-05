@@ -49,9 +49,7 @@ fn sidecar_key_header() -> Option<(&'static str, String)> {
 
 /// Endpoint: rust-media-sidecar delega orquestación a un subagente real
 /// de rust-autonomous-sidecar (:8084) vía HTTP.
-pub async fn orchestrate_media_generation(
-    req: web::Json<OrchestrationRequest>,
-) -> impl Responder {
+pub async fn orchestrate_media_generation(req: web::Json<OrchestrationRequest>) -> impl Responder {
     let agent_name = req
         .agent_name
         .clone()
@@ -121,7 +119,11 @@ pub async fn orchestrate_media_generation(
 async fn ping_health(client: &reqwest::Client, name: &str, base: &str) -> (String, bool, u16) {
     let url = format!("{}/health", base);
     match client.get(&url).send().await {
-        Ok(resp) => (name.to_string(), resp.status().is_success(), resp.status().as_u16()),
+        Ok(resp) => (
+            name.to_string(),
+            resp.status().is_success(),
+            resp.status().as_u16(),
+        ),
         Err(_) => (name.to_string(), false, 0),
     }
 }

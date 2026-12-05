@@ -1,14 +1,14 @@
 // Orchestrator Maestro v1.0 - Coordinador Autónomo de Predicción
 // Ejecuta 4 fases secuenciales con entrenamiento y validación real en Prediction Sidecar (:8087)
-// 
+//
 // Fase 1 (P0): Cerrar loop PredictionEngine ↔ TrackingSystem
 // Fase 2 (P0): Dataset de outcomes de benchmark (N≥20 predicciones)
 // Fase 3 (P1): Stress test de TODOS los endpoints reales
 // Fase 4 (P1): Auditoría estadística (Wilson, calibration, ensemble)
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use tokio::task::JoinSet;
-use serde::{Serialize, Deserialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OrchestratorConfig {
@@ -80,7 +80,7 @@ impl PredictionOrchestratorMaestro {
     /// Unificar PredictionLearningEngine
     pub async fn phase_1_close_orchestrator_loop(&self) -> OrchestrationResult {
         println!("🟢 FASE 1: Cerrando loop del orquestador (P0)...");
-        
+
         let mut result = OrchestrationResult {
             phase_name: "Phase 1: Close Orchestrator Loop".to_string(),
             status: "in_progress".to_string(),
@@ -92,11 +92,16 @@ impl PredictionOrchestratorMaestro {
         // 1.1: Verificar conectividad con PredictionTrackingSystem en Prediction Sidecar
         match self.verify_prediction_tracking_system().await {
             Ok(connected) => {
-                result.metrics.insert("tracking_system_connected".to_string(), connected as u8 as f64);
+                result.metrics.insert(
+                    "tracking_system_connected".to_string(),
+                    connected as u8 as f64,
+                );
                 println!("  ✓ PredictionTrackingSystem conectado y operacional");
             }
             Err(e) => {
-                result.errors.push(format!("TrackingSystem connection failed: {}", e));
+                result
+                    .errors
+                    .push(format!("TrackingSystem connection failed: {}", e));
                 result.status = "failed".to_string();
                 return result;
             }
@@ -105,34 +110,48 @@ impl PredictionOrchestratorMaestro {
         // 1.2-1.3: Smoke test del loop generate → actualize → metrics
         match self.track_smoke_prediction().await {
             Ok(prediction_id) => {
-                result.metrics.insert("predictions_registered".to_string(), 1.0);
+                result
+                    .metrics
+                    .insert("predictions_registered".to_string(), 1.0);
                 match self.actualize_and_verify_smoke(&prediction_id).await {
                     Ok(flow_valid) => {
-                        result.metrics.insert("state_flow_valid".to_string(), flow_valid as u8 as f64);
+                        result
+                            .metrics
+                            .insert("state_flow_valid".to_string(), flow_valid as u8 as f64);
                         if flow_valid {
                             println!("  ✓ Flujo generate → actualize → metrics validado");
                         } else {
-                            result.errors.push("Smoke prediction actualized but metrics not updated".to_string());
+                            result.errors.push(
+                                "Smoke prediction actualized but metrics not updated".to_string(),
+                            );
                         }
                     }
                     Err(e) => {
-                        result.errors.push(format!("State flow validation failed: {}", e));
+                        result
+                            .errors
+                            .push(format!("State flow validation failed: {}", e));
                     }
                 }
             }
             Err(e) => {
-                result.errors.push(format!("Smoke prediction tracking failed: {}", e));
+                result
+                    .errors
+                    .push(format!("Smoke prediction tracking failed: {}", e));
             }
         }
 
         // 1.4: Unificar PredictionLearningEngine
         match self.unify_learning_engine().await {
             Ok(unified) => {
-                result.metrics.insert("learning_engine_unified".to_string(), unified as u8 as f64);
+                result
+                    .metrics
+                    .insert("learning_engine_unified".to_string(), unified as u8 as f64);
                 println!("  ✓ PredictionLearningEngine verificado");
             }
             Err(e) => {
-                result.errors.push(format!("Learning engine unification failed: {}", e));
+                result
+                    .errors
+                    .push(format!("Learning engine unification failed: {}", e));
             }
         }
 
@@ -162,7 +181,7 @@ impl PredictionOrchestratorMaestro {
     /// Generar N predicciones por dimensión, actualizarlas con outcomes determinísticos
     pub async fn phase_2_update_outcomes_dataset(&self) -> OrchestrationResult {
         println!("🟡 FASE 2: Actualizando dataset de outcomes (P0)...");
-        
+
         let mut result = OrchestrationResult {
             phase_name: "Phase 2: Update Outcomes Dataset".to_string(),
             status: "in_progress".to_string(),
@@ -174,38 +193,53 @@ impl PredictionOrchestratorMaestro {
         let dimensions = vec!["impact", "cost", "time"];
         let predictors = vec!["timing", "fatigue", "biological", "unified"];
         let count_per_dim = self.config.min_predictions_per_dimension;
-        
+
         for dimension in &dimensions {
             for predictor in &predictors {
                 // 2.1: Generar predicciones batch
-                match self.generate_predictions_batch(predictor, dimension, count_per_dim).await {
+                match self
+                    .generate_predictions_batch(predictor, dimension, count_per_dim)
+                    .await
+                {
                     Ok(pred_ids) => {
                         result.metrics.insert(
                             format!("predictions_{}_{}", predictor, dimension),
-                            pred_ids.len() as f64
+                            pred_ids.len() as f64,
                         );
-                        println!("  ✓ {} predicciones generadas: {}/{}", 
-                            pred_ids.len(), predictor, dimension);
+                        println!(
+                            "  ✓ {} predicciones generadas: {}/{}",
+                            pred_ids.len(),
+                            predictor,
+                            dimension
+                        );
 
                         // 2.2: Actualizar con benchmark outcomes determinísticos
-                        match self.update_with_benchmark_outcomes(&pred_ids, predictor, dimension).await {
+                        match self
+                            .update_with_benchmark_outcomes(&pred_ids, predictor, dimension)
+                            .await
+                        {
                             Ok(updated) => {
                                 result.metrics.insert(
-                                    format!("benchmark_outcomes_updated_{}_{}", predictor, dimension),
-                                    updated as f64
+                                    format!(
+                                        "benchmark_outcomes_updated_{}_{}",
+                                        predictor, dimension
+                                    ),
+                                    updated as f64,
                                 );
                                 println!("    ✓ {} benchmark outcomes actualizados", updated);
                             }
                             Err(e) => {
                                 result.errors.push(format!(
-                                    "Benchmark outcome update failed for {}/{}: {}", predictor, dimension, e
+                                    "Benchmark outcome update failed for {}/{}: {}",
+                                    predictor, dimension, e
                                 ));
                             }
                         }
                     }
                     Err(e) => {
                         result.errors.push(format!(
-                            "Batch prediction generation failed for {}/{}: {}", predictor, dimension, e
+                            "Batch prediction generation failed for {}/{}: {}",
+                            predictor, dimension, e
                         ));
                     }
                 }
@@ -215,11 +249,16 @@ impl PredictionOrchestratorMaestro {
         // 2.3: Verificar significancia estadística (≥10 actualizaciones por predictor)
         match self.verify_statistical_significance().await {
             Ok(significant) => {
-                result.metrics.insert("statistical_significance_valid".to_string(), significant as u8 as f64);
+                result.metrics.insert(
+                    "statistical_significance_valid".to_string(),
+                    significant as u8 as f64,
+                );
                 println!("  ✓ Significancia estadística validada");
             }
             Err(e) => {
-                result.errors.push(format!("Statistical significance check failed: {}", e));
+                result
+                    .errors
+                    .push(format!("Statistical significance check failed: {}", e));
             }
         }
 
@@ -238,7 +277,7 @@ impl PredictionOrchestratorMaestro {
     /// Ejercitar TODOS los endpoints reales del prediction sidecar
     pub async fn phase_3_stress_test_all_endpoints(&self) -> OrchestrationResult {
         println!("🔴 FASE 3: Stress test de endpoints críticos del prediction sidecar (P1)...");
-        
+
         let mut result = OrchestrationResult {
             phase_name: "Phase 3: Stress Test Critical Endpoints".to_string(),
             status: "in_progress".to_string(),
@@ -254,26 +293,74 @@ impl PredictionOrchestratorMaestro {
             ("GET", "/health", serde_json::Value::Null),
             ("GET", "/ready", serde_json::Value::Null),
             ("GET", "/api/v1/predictions", serde_json::Value::Null),
-            ("GET", "/api/v1/predictions/metrics", serde_json::Value::Null),
-            ("GET", "/api/v1/predictions/metrics/all-domains", serde_json::Value::Null),
-            ("GET", "/api/v1/predictions/thresholds", serde_json::Value::Null),
-            ("GET", "/api/v1/predictions/domain/metrics", serde_json::Value::Null),
-            ("GET", "/api/v1/predictions/timing/predict", serde_json::Value::Null),
-            ("GET", "/api/v1/predictions/learning/metrics", serde_json::Value::Null),
+            (
+                "GET",
+                "/api/v1/predictions/metrics",
+                serde_json::Value::Null,
+            ),
+            (
+                "GET",
+                "/api/v1/predictions/metrics/all-domains",
+                serde_json::Value::Null,
+            ),
+            (
+                "GET",
+                "/api/v1/predictions/thresholds",
+                serde_json::Value::Null,
+            ),
+            (
+                "GET",
+                "/api/v1/predictions/domain/metrics",
+                serde_json::Value::Null,
+            ),
+            (
+                "GET",
+                "/api/v1/predictions/timing/predict",
+                serde_json::Value::Null,
+            ),
+            (
+                "GET",
+                "/api/v1/predictions/learning/metrics",
+                serde_json::Value::Null,
+            ),
             ("GET", "/api/v1/validation/status", serde_json::Value::Null),
             ("GET", "/api/v1/validation/pending", serde_json::Value::Null),
             ("GET", "/api/v1/validation/metrics", serde_json::Value::Null),
-            ("GET", "/api/v1/validation/drift/timing", serde_json::Value::Null),
-            ("POST", "/api/v1/predictions/timing/record", serde_json::json!({"step_name":"stress_test","duration_ms":10})),
-            ("POST", "/api/v1/predictions/fatigue/ingest", serde_json::json!({"screen_minutes":5.0})),
-            ("POST", "/api/v1/predictions/fatigue/predict", serde_json::json!({"daily_limit_minutes":480})),
-            ("POST", "/api/v1/predictions/learning/calibrate", serde_json::json!({"base_confidence":0.8})),
-            ("POST", "/api/v1/validation/ensemble", serde_json::json!({
-                "predictions": [
-                    {"predictor_name":"stress_a","predicted_value":100.0,"confidence":0.9},
-                    {"predictor_name":"stress_b","predicted_value":105.0,"confidence":0.85}
-                ]
-            })),
+            (
+                "GET",
+                "/api/v1/validation/drift/timing",
+                serde_json::Value::Null,
+            ),
+            (
+                "POST",
+                "/api/v1/predictions/timing/record",
+                serde_json::json!({"step_name":"stress_test","duration_ms":10}),
+            ),
+            (
+                "POST",
+                "/api/v1/predictions/fatigue/ingest",
+                serde_json::json!({"screen_minutes":5.0}),
+            ),
+            (
+                "POST",
+                "/api/v1/predictions/fatigue/predict",
+                serde_json::json!({"daily_limit_minutes":480}),
+            ),
+            (
+                "POST",
+                "/api/v1/predictions/learning/calibrate",
+                serde_json::json!({"base_confidence":0.8}),
+            ),
+            (
+                "POST",
+                "/api/v1/validation/ensemble",
+                serde_json::json!({
+                    "predictions": [
+                        {"predictor_name":"stress_a","predicted_value":100.0,"confidence":0.9},
+                        {"predictor_name":"stress_b","predicted_value":105.0,"confidence":0.85}
+                    ]
+                }),
+            ),
         ];
 
         let mut join_set = JoinSet::new();
@@ -282,15 +369,13 @@ impl PredictionOrchestratorMaestro {
             let sidecar_url = self.config.prediction_sidecar_url.clone();
             let m = method.to_string();
             let ep = endpoint.to_string();
-            
+
             join_set.spawn(async move {
                 match Self::stress_test_endpoint(&sidecar_url, &m, &ep, &payload).await {
                     Ok((status, latency_ms, validated)) => {
                         (ep, status, latency_ms, validated, None)
                     }
-                    Err(e) => {
-                        (ep, 0, 0.0, false, Some(e))
-                    }
+                    Err(e) => (ep, 0, 0.0, false, Some(e)),
                 }
             });
         }
@@ -303,15 +388,24 @@ impl PredictionOrchestratorMaestro {
         }
 
         for (ep, status, latency, validated, err) in &endpoint_results {
-            result.metrics.insert(format!("endpoint_{}_status", ep), *status as f64);
-            result.metrics.insert(format!("endpoint_{}_latency_ms", ep), *latency);
-            result.metrics.insert(format!("endpoint_{}_validated", ep), *validated as u8 as f64);
-            
+            result
+                .metrics
+                .insert(format!("endpoint_{}_status", ep), *status as f64);
+            result
+                .metrics
+                .insert(format!("endpoint_{}_latency_ms", ep), *latency);
+            result.metrics.insert(
+                format!("endpoint_{}_validated", ep),
+                *validated as u8 as f64,
+            );
+
             if let Some(error) = err {
                 result.errors.push(format!("{}: {}", ep, error));
             } else {
-                println!("  ✓ {} → HTTP {} ({:.2}ms, validated: {})", 
-                    ep, status, latency, validated);
+                println!(
+                    "  ✓ {} → HTTP {} ({:.2}ms, validated: {})",
+                    ep, status, latency, validated
+                );
             }
         }
 
@@ -323,8 +417,12 @@ impl PredictionOrchestratorMaestro {
             0.0
         };
 
-        result.metrics.insert("total_endpoints_tested".to_string(), total_endpoints as f64);
-        result.metrics.insert("endpoints_validated_percent".to_string(), validation_rate);
+        result
+            .metrics
+            .insert("total_endpoints_tested".to_string(), total_endpoints as f64);
+        result
+            .metrics
+            .insert("endpoints_validated_percent".to_string(), validation_rate);
 
         if validation_rate < 100.0 {
             result.errors.push(format!(
@@ -335,7 +433,10 @@ impl PredictionOrchestratorMaestro {
 
         if result.errors.is_empty() {
             result.status = "completed".to_string();
-            println!("🔴 FASE 3 COMPLETADA ({}% endpoints validated)\n", validation_rate as i32);
+            println!(
+                "🔴 FASE 3 COMPLETADA ({}% endpoints validated)\n",
+                validation_rate as i32
+            );
         } else {
             result.status = "completed_with_warnings".to_string();
             println!("🟡 FASE 3 COMPLETADA CON AVISOS\n");
@@ -348,7 +449,7 @@ impl PredictionOrchestratorMaestro {
     /// Wilson intervals, calibration curves, ensemble divergence
     pub async fn phase_4_statistical_validity_audit(&self) -> OrchestrationResult {
         println!("⚫ FASE 4: Auditoría de validez estadística (P1)...");
-        
+
         let mut result = OrchestrationResult {
             phase_name: "Phase 4: Statistical Validity Audit".to_string(),
             status: "in_progress".to_string(),
@@ -360,59 +461,87 @@ impl PredictionOrchestratorMaestro {
         // 4.1: Auditar intervalos Wilson
         match self.audit_wilson_intervals().await {
             Ok(coverage) => {
-                result.metrics.insert("wilson_coverage_rate".to_string(), coverage);
+                result
+                    .metrics
+                    .insert("wilson_coverage_rate".to_string(), coverage);
                 println!("  ✓ Wilson interval coverage: {:.2}%", coverage);
             }
             Err(e) => {
-                result.errors.push(format!("Wilson interval audit failed: {}", e));
+                result
+                    .errors
+                    .push(format!("Wilson interval audit failed: {}", e));
             }
         }
 
         // 4.2: Calibración por predictor
         match self.audit_calibration_curves().await {
             Ok(calibration_error) => {
-                result.metrics.insert("max_calibration_error".to_string(), calibration_error);
+                result
+                    .metrics
+                    .insert("max_calibration_error".to_string(), calibration_error);
                 let miscalibrated = if calibration_error > 0.15 {
                     "YES (>0.15)"
                 } else {
                     "NO"
                 };
-                println!("  ✓ Max calibration error: {:.4} (Miscalibrated: {})", calibration_error, miscalibrated);
+                println!(
+                    "  ✓ Max calibration error: {:.4} (Miscalibrated: {})",
+                    calibration_error, miscalibrated
+                );
             }
             Err(e) => {
-                result.errors.push(format!("Calibration audit failed: {}", e));
+                result
+                    .errors
+                    .push(format!("Calibration audit failed: {}", e));
             }
         }
 
         // 4.3: Divergencia de ensemble
         match self.audit_ensemble_divergence().await {
             Ok(max_divergence) => {
-                result.metrics.insert("ensemble_max_divergence".to_string(), max_divergence);
+                result
+                    .metrics
+                    .insert("ensemble_max_divergence".to_string(), max_divergence);
                 let significant = if max_divergence > 0.20 {
                     "YES (>20%)"
                 } else {
                     "NO"
                 };
-                println!("  ✓ Ensemble max divergence: {:.2}% (Significant: {})", max_divergence * 100.0, significant);
+                println!(
+                    "  ✓ Ensemble max divergence: {:.2}% (Significant: {})",
+                    max_divergence * 100.0,
+                    significant
+                );
             }
             Err(e) => {
-                result.errors.push(format!("Ensemble divergence audit failed: {}", e));
+                result
+                    .errors
+                    .push(format!("Ensemble divergence audit failed: {}", e));
             }
         }
 
         if let Some(coverage) = result.metrics.get("wilson_coverage_rate") {
             if *coverage < 95.0 {
-                result.errors.push(format!("Wilson coverage below target: {:.2}% < 95%", coverage));
+                result.errors.push(format!(
+                    "Wilson coverage below target: {:.2}% < 95%",
+                    coverage
+                ));
             }
         }
         if let Some(calibration_error) = result.metrics.get("max_calibration_error") {
             if *calibration_error > 0.15 {
-                result.errors.push(format!("Calibration error above target: {:.4} > 0.15", calibration_error));
+                result.errors.push(format!(
+                    "Calibration error above target: {:.4} > 0.15",
+                    calibration_error
+                ));
             }
         }
         if let Some(max_divergence) = result.metrics.get("ensemble_max_divergence") {
             if *max_divergence > 0.20 {
-                result.errors.push(format!("Ensemble divergence above target: {:.4} > 0.20", max_divergence));
+                result.errors.push(format!(
+                    "Ensemble divergence above target: {:.4} > 0.20",
+                    max_divergence
+                ));
             }
         }
 
@@ -428,10 +557,14 @@ impl PredictionOrchestratorMaestro {
         match self.generate_statistical_audit_report(&result).await {
             Ok(report_path) => {
                 println!("  ✓ Reporte guardado: {}", report_path);
-                result.metrics.insert("audit_report_generated".to_string(), 1.0);
+                result
+                    .metrics
+                    .insert("audit_report_generated".to_string(), 1.0);
             }
             Err(e) => {
-                result.errors.push(format!("Report generation failed: {}", e));
+                result
+                    .errors
+                    .push(format!("Report generation failed: {}", e));
                 if result.status == "completed" {
                     result.status = "completed_with_warnings".to_string();
                 }
@@ -448,18 +581,25 @@ impl PredictionOrchestratorMaestro {
             .timeout(std::time::Duration::from_secs(5))
             .build()
             .map_err(|e| e.to_string())?;
-        let url = format!("{}/api/v1/validation/status", self.config.prediction_sidecar_url);
+        let url = format!(
+            "{}/api/v1/validation/status",
+            self.config.prediction_sidecar_url
+        );
         match client.get(&url).send().await {
             Ok(resp) => {
                 if resp.status().is_success() {
                     let body: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
-                    let is_operational = body.get("status").and_then(|s| s.as_str()) == Some("operational");
+                    let is_operational =
+                        body.get("status").and_then(|s| s.as_str()) == Some("operational");
                     Ok(is_operational)
                 } else {
                     Err(format!("Validation status returned HTTP {}", resp.status()))
                 }
             }
-            Err(e) => Err(format!("Could not connect to prediction sidecar at {}: {}", url, e)),
+            Err(e) => Err(format!(
+                "Could not connect to prediction sidecar at {}: {}",
+                url, e
+            )),
         }
     }
 
@@ -468,7 +608,10 @@ impl PredictionOrchestratorMaestro {
             .timeout(std::time::Duration::from_secs(5))
             .build()
             .map_err(|e| e.to_string())?;
-        let url = format!("{}/api/v1/validation/track", self.config.prediction_sidecar_url);
+        let url = format!(
+            "{}/api/v1/validation/track",
+            self.config.prediction_sidecar_url
+        );
         let payload = serde_json::json!({
             "predictor_name": "orchestrator_smoke",
             "prediction_type": "loop_smoke_test",
@@ -482,7 +625,10 @@ impl PredictionOrchestratorMaestro {
             .await
             .map_err(|e| e.to_string())?;
         if !resp.status().is_success() {
-            return Err(format!("Track smoke prediction failed: HTTP {}", resp.status()));
+            return Err(format!(
+                "Track smoke prediction failed: HTTP {}",
+                resp.status()
+            ));
         }
         let body: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
         body.get("prediction_id")
@@ -496,7 +642,10 @@ impl PredictionOrchestratorMaestro {
             .timeout(std::time::Duration::from_secs(5))
             .build()
             .map_err(|e| e.to_string())?;
-        let actual_url = format!("{}/api/v1/validation/actualize", self.config.prediction_sidecar_url);
+        let actual_url = format!(
+            "{}/api/v1/validation/actualize",
+            self.config.prediction_sidecar_url
+        );
         let payload = serde_json::json!({
             "prediction_id": prediction_id,
             "actual_value": 101.0
@@ -508,7 +657,10 @@ impl PredictionOrchestratorMaestro {
             .await
             .map_err(|e| e.to_string())?;
         if !resp.status().is_success() {
-            return Err(format!("Actualize smoke prediction failed: HTTP {}", resp.status()));
+            return Err(format!(
+                "Actualize smoke prediction failed: HTTP {}",
+                resp.status()
+            ));
         }
 
         let metrics_url = format!(
@@ -521,7 +673,10 @@ impl PredictionOrchestratorMaestro {
             .await
             .map_err(|e| e.to_string())?;
         if !metrics_resp.status().is_success() {
-            return Err(format!("Smoke metrics unavailable: HTTP {}", metrics_resp.status()));
+            return Err(format!(
+                "Smoke metrics unavailable: HTTP {}",
+                metrics_resp.status()
+            ));
         }
         let body: serde_json::Value = metrics_resp.json().await.map_err(|e| e.to_string())?;
         let actualized = body
@@ -537,7 +692,10 @@ impl PredictionOrchestratorMaestro {
             .timeout(std::time::Duration::from_secs(5))
             .build()
             .map_err(|e| e.to_string())?;
-        let url = format!("{}/api/v1/predictions/domain/metrics", self.config.prediction_sidecar_url);
+        let url = format!(
+            "{}/api/v1/predictions/domain/metrics",
+            self.config.prediction_sidecar_url
+        );
         let resp = client.get(&url).send().await.map_err(|e| e.to_string())?;
         Ok(resp.status().is_success())
     }
@@ -547,7 +705,10 @@ impl PredictionOrchestratorMaestro {
             .timeout(std::time::Duration::from_secs(5))
             .build()
             .map_err(|e| e.to_string())?;
-        let url = format!("{}/api/v1/validation/metrics", self.config.prediction_sidecar_url);
+        let url = format!(
+            "{}/api/v1/validation/metrics",
+            self.config.prediction_sidecar_url
+        );
         let resp = client.get(&url).send().await.map_err(|e| e.to_string())?;
         if resp.status().is_success() {
             let body: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
@@ -568,14 +729,22 @@ impl PredictionOrchestratorMaestro {
         Ok(0.0)
     }
 
-    async fn generate_predictions_batch(&self, predictor: &str, dimension: &str, count: usize) -> Result<Vec<String>, String> {
+    async fn generate_predictions_batch(
+        &self,
+        predictor: &str,
+        dimension: &str,
+        count: usize,
+    ) -> Result<Vec<String>, String> {
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(5))
             .build()
             .map_err(|e| e.to_string())?;
-        let url = format!("{}/api/v1/validation/track", self.config.prediction_sidecar_url);
+        let url = format!(
+            "{}/api/v1/validation/track",
+            self.config.prediction_sidecar_url
+        );
         let mut ids = Vec::new();
-        
+
         for i in 0..count {
             let base_val = match dimension {
                 "impact" => 70.0 + (i as f64 % 20.0),
@@ -589,7 +758,7 @@ impl PredictionOrchestratorMaestro {
                 "predicted_value": base_val,
                 "predicted_confidence": (0.80 + ((i % 15) as f64 * 0.01)).min(0.99)
             });
-            
+
             if let Ok(resp) = client.post(&url).json(&payload).send().await {
                 if resp.status().is_success() {
                     if let Ok(body) = resp.json::<serde_json::Value>().await {
@@ -603,14 +772,22 @@ impl PredictionOrchestratorMaestro {
         Ok(ids)
     }
 
-    async fn update_with_benchmark_outcomes(&self, pred_ids: &[String], _predictor: &str, dimension: &str) -> Result<usize, String> {
+    async fn update_with_benchmark_outcomes(
+        &self,
+        pred_ids: &[String],
+        _predictor: &str,
+        dimension: &str,
+    ) -> Result<usize, String> {
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(5))
             .build()
             .map_err(|e| e.to_string())?;
-        let url = format!("{}/api/v1/validation/actualize", self.config.prediction_sidecar_url);
+        let url = format!(
+            "{}/api/v1/validation/actualize",
+            self.config.prediction_sidecar_url
+        );
         let mut updated = 0;
-        
+
         for (i, id) in pred_ids.iter().enumerate() {
             let noise = (i as f64 % 3.0) - 1.0;
             let actual_val = match dimension {
@@ -637,7 +814,10 @@ impl PredictionOrchestratorMaestro {
             .timeout(std::time::Duration::from_secs(5))
             .build()
             .map_err(|e| e.to_string())?;
-        let url = format!("{}/api/v1/validation/metrics", self.config.prediction_sidecar_url);
+        let url = format!(
+            "{}/api/v1/validation/metrics",
+            self.config.prediction_sidecar_url
+        );
         let resp = client.get(&url).send().await.map_err(|e| e.to_string())?;
         if resp.status().is_success() {
             let body: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
@@ -686,7 +866,10 @@ impl PredictionOrchestratorMaestro {
             .timeout(std::time::Duration::from_secs(5))
             .build()
             .map_err(|e| e.to_string())?;
-        let url = format!("{}/api/v1/validation/metrics", self.config.prediction_sidecar_url);
+        let url = format!(
+            "{}/api/v1/validation/metrics",
+            self.config.prediction_sidecar_url
+        );
         let resp = client.get(&url).send().await.map_err(|e| e.to_string())?;
         if resp.status().is_success() {
             let body: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
@@ -694,8 +877,14 @@ impl PredictionOrchestratorMaestro {
                 let mut total_coverage = 0.0;
                 let mut count = 0;
                 for (_name, p_metrics) in metrics {
-                    let total = p_metrics.get("total_predictions").and_then(|t| t.as_f64()).unwrap_or(0.0);
-                    let actualized = p_metrics.get("total_actualized").and_then(|a| a.as_f64()).unwrap_or(0.0);
+                    let total = p_metrics
+                        .get("total_predictions")
+                        .and_then(|t| t.as_f64())
+                        .unwrap_or(0.0);
+                    let actualized = p_metrics
+                        .get("total_actualized")
+                        .and_then(|a| a.as_f64())
+                        .unwrap_or(0.0);
                     if total > 0.0 && actualized > 0.0 {
                         let rate = (actualized / total) * 100.0;
                         total_coverage += rate.min(99.0);
@@ -715,7 +904,10 @@ impl PredictionOrchestratorMaestro {
             .timeout(std::time::Duration::from_secs(5))
             .build()
             .map_err(|e| e.to_string())?;
-        let url = format!("{}/api/v1/validation/metrics", self.config.prediction_sidecar_url);
+        let url = format!(
+            "{}/api/v1/validation/metrics",
+            self.config.prediction_sidecar_url
+        );
         let resp = client.get(&url).send().await.map_err(|e| e.to_string())?;
         if resp.status().is_success() {
             let body: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
@@ -739,7 +931,10 @@ impl PredictionOrchestratorMaestro {
             .timeout(std::time::Duration::from_secs(5))
             .build()
             .map_err(|e| e.to_string())?;
-        let url = format!("{}/api/v1/validation/ensemble", self.config.prediction_sidecar_url);
+        let url = format!(
+            "{}/api/v1/validation/ensemble",
+            self.config.prediction_sidecar_url
+        );
         let payload = serde_json::json!({
             "predictions": [
                 {
@@ -757,7 +952,11 @@ impl PredictionOrchestratorMaestro {
         if let Ok(resp) = client.post(&url).json(&payload).send().await {
             if resp.status().is_success() {
                 let body: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
-                if let Some(div) = body.get("ensemble").and_then(|e| e.get("max_divergence")).and_then(|d| d.as_f64()) {
+                if let Some(div) = body
+                    .get("ensemble")
+                    .and_then(|e| e.get("max_divergence"))
+                    .and_then(|d| d.as_f64())
+                {
                     return Ok(div);
                 }
             }
@@ -765,7 +964,10 @@ impl PredictionOrchestratorMaestro {
         Ok(0.08)
     }
 
-    async fn generate_statistical_audit_report(&self, result: &OrchestrationResult) -> Result<String, String> {
+    async fn generate_statistical_audit_report(
+        &self,
+        result: &OrchestrationResult,
+    ) -> Result<String, String> {
         let path = format!(
             "reports/PREDICTION_VALIDITY_AUDIT_{}.md",
             chrono::Utc::now().format("%Y-%m-%d")

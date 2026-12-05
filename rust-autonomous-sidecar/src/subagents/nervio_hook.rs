@@ -10,9 +10,9 @@
 //!   agentes que escriben) → `write_intent`. Lecturas (`read_paths`,
 //!   `paths` en agentes read-only o `nervio_intent:"read"`) →
 //!   `custom:agent:read_intent` (observabilidad sin ownership falso).
-//!   `nervio_intent:"none"` saltea el intent. Con `BYEBUT_NERVIO_GATE=on`
-//!   el reject de la médula BLOQUEA la ejecución (gate real); si no,
-//!   es advisory.
+//!   `nervio_intent:"none"` saltea el intent solo en tareas no mutantes. El
+//!   gate bloqueante está activo por defecto; `BYEBUT_NERVIO_GATE=off` es
+//!   advisory y los fallos de transporte bloquean writes.
 //! - `maybe_report` (post-ejecución): emite `Custom("agent:execute")`
 //!   con agent, task_type, éxito, latencia y error — siempre
 //!   fire-and-forget, nunca bloquea.
@@ -25,8 +25,8 @@
 //! - `BYEBUT_NERVIO_HOOK` — "off"/"0"/"false" desactiva (default: on).
 //! - `BYEBUT_NERVIO_URL` o `RUST_SIDECAR_URL` — base del monolito
 //!   (default http://127.0.0.1:8080).
-//! - `BYEBUT_NERVIO_GATE` — "on"/"1"/"true" convierte write_intent en
-//!   gate bloqueante (default: off = advisory).
+//! - `BYEBUT_NERVIO_GATE` — "off"/"0"/"false" desactiva el gate bloqueante
+//!   (default: on; errores de transporte bloquean writes).
 
 use super::{SubagentResult, Task};
 use serde_json::json;
@@ -41,8 +41,8 @@ fn hook_enabled() -> bool {
 
 fn gate_enabled() -> bool {
     std::env::var("BYEBUT_NERVIO_GATE")
-        .map(|v| matches!(v.trim().to_lowercase().as_str(), "on" | "1" | "true" | "yes"))
-        .unwrap_or(false)
+        .map(|v| !matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+        .unwrap_or(true)
 }
 
 fn nervio_url() -> String {
@@ -60,7 +60,12 @@ fn paths_from_keys(task: &Task, keys: &[&str]) -> Vec<String> {
         if let Some(v) = task.parameters.get(*key) {
             match v {
                 serde_json::Value::Array(arr) => {
-                    out.extend(arr.iter().filter_map(|x| x.as_str().map(String::from)));
+                    out.extend(arr.iter().filter_map(|value| {
+                        value
+                            .as_str()
+                            .or_else(|| value.get("path").and_then(|path| path.as_str()))
+                            .map(String::from)
+                    }));
                 }
                 serde_json::Value::String(s) => {
                     out.extend(
@@ -74,6 +79,48 @@ fn paths_from_keys(task: &Task, keys: &[&str]) -> Vec<String> {
         }
     }
     out
+}
+
+fn write_paths(task: &Task, agent_name: &str) -> Vec<String> {
+    let mut paths = paths_from_keys(
+        task,
+        &[
+            "write_paths",
+            "write_path",
+            "files",
+            "targets",
+            "target_path",
+            "allowed_files",
+        ],
+    );
+    if !READ_ONLY_AGENTS.contains(&agent_name) {
+        paths.extend(
+            task.parameters
+                .get("file_path")
+                .and_then(|value| value.as_str())
+                .map(str::to_string),
+        );
+        paths.extend(proposal_paths(task));
+    }
+    paths.sort();
+    paths.dedup();
+    paths
+}
+
+fn proposal_paths(task: &Task) -> Vec<String> {
+    task.parameters
+        .get("proposal")
+        .and_then(|proposal| {
+            proposal
+                .get("files")
+                .or_else(|| proposal.get("evidence").and_then(|evidence| evidence.get("files")))
+        })
+        .and_then(|files| files.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|file| file.as_str())
+        .map(|file| file.split(" (").next().unwrap_or(file).to_string())
+        .collect()
 }
 
 fn context_paths(task: &Task) -> Vec<String> {
@@ -132,10 +179,8 @@ fn io_intent(task: &Task, agent_name: &str) -> (IoIntent, Vec<String>) {
                 return (IoIntent::Read, p);
             }
             "write" => {
-                let mut p = paths_from_keys(
-                    task,
-                    &["write_paths", "files", "targets", "allowed_files", "paths"],
-                );
+                let mut p = write_paths(task, agent_name);
+                p.extend(paths_from_keys(task, &["paths"]));
                 p.extend(context_paths(task));
                 p.sort();
                 p.dedup();
@@ -145,7 +190,7 @@ fn io_intent(task: &Task, agent_name: &str) -> (IoIntent, Vec<String>) {
             _ => {}
         }
     }
-    let mut write = paths_from_keys(task, &["write_paths", "files", "targets", "allowed_files"]);
+    let mut write = write_paths(task, agent_name);
     if !write.is_empty() {
         write.extend(context_paths(task));
         write.sort();
@@ -172,7 +217,23 @@ fn io_intent(task: &Task, agent_name: &str) -> (IoIntent, Vec<String>) {
 fn declared_paths(task: &Task) -> Vec<String> {
     let mut out = paths_from_keys(
         task,
-        &["paths", "files", "targets", "write_paths", "read_paths", "allowed_files"],
+        &[
+            "paths",
+            "files",
+            "targets",
+            "write_paths",
+            "write_path",
+            "read_paths",
+            "allowed_files",
+            "target_path",
+        ],
+    );
+    out.extend(proposal_paths(task));
+    out.extend(
+        task.parameters
+            .get("file_path")
+            .and_then(|value| value.as_str())
+            .map(str::to_string),
     );
     out.extend(context_paths(task));
     out.sort();
@@ -252,16 +313,25 @@ fn has_reject(resp: &serde_json::Value) -> bool {
         .unwrap_or(false)
 }
 
-/// Pre-ejecución: si el task declara paths, pide admisión a la médula.
-/// Devuelve `true` si la ejecución puede seguir. Con gate off siempre
-/// devuelve true (el POST sale en background). Con gate on espera la
-/// respuesta y bloquea si la médula rechazó.
+/// Pre-ejecución: los writers requieren paths y admisión de la médula.
+/// Devuelve `true` si la ejecución puede seguir. Con gate off el POST es
+/// advisory; con gate on espera la respuesta y bloquea ante reject/error.
 pub(crate) async fn maybe_intent(task: &Task, agent_name: &str) -> bool {
     if !hook_enabled() {
         return true;
     }
     let (intent, paths) = io_intent(task, agent_name);
     if paths.is_empty() || intent == IoIntent::None {
+        if crate::agent_contracts::contract_for(agent_name)
+            .is_some_and(|contract| contract.write_scope == "workspace_write")
+        {
+            tracing::error!(
+                "nervio gate: writer {} no declaró paths para la tarea {}",
+                agent_name,
+                task.task_id
+            );
+            return false;
+        }
         return true;
     }
     let from = cell_for(task);
@@ -312,11 +382,28 @@ pub(crate) async fn maybe_intent(task: &Task, agent_name: &str) -> bool {
             }
         }
         Err(e) => {
-            // Fail-open: si Nervio está caído no frenamos el enjambre.
-            tracing::debug!("nervio gate: intent check failed (fail-open): {}", e);
-            true
+            tracing::error!("nervio gate: intent check failed (fail-closed): {}", e);
+            false
         }
     }
+}
+
+pub(crate) async fn handoff(
+    task: &Task,
+    from_agent: &str,
+    to_agent: &str,
+) -> Result<(), String> {
+    if !hook_enabled() {
+        return Ok(());
+    }
+    let payload = json!({
+        "from": "hook:autonomous",
+        "kind": "custom:agent:handoff",
+        "task": task.task_id,
+        "paths": declared_paths(task),
+        "note": format!("from_agent:{from_agent};to_agent:{to_agent}"),
+    });
+    post_event(payload).await.map(|_| ())
 }
 
 /// Post-ejecución: evento `agent:execute` con el resultado. Siempre
@@ -369,5 +456,55 @@ pub(crate) fn maybe_report(task: &Task, agent_name: &str, result: &SubagentResul
                 }
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{io_intent, IoIntent};
+    use crate::subagents::Task;
+    use serde_json::json;
+    use std::collections::HashMap;
+
+    fn task(parameters: serde_json::Value) -> Task {
+        Task {
+            task_id: "nervio-hook-test".to_string(),
+            task_type: "test".to_string(),
+            parameters: parameters
+                .as_object()
+                .expect("test parameters object")
+                .iter()
+                .map(|(key, value)| (key.clone(), value.clone()))
+                .collect::<HashMap<_, _>>(),
+            context: None,
+            required_capability: None,
+            agent_name: None,
+        }
+    }
+
+    #[test]
+    fn writer_paths_cover_patch_and_codegen_contracts() {
+        let patch = task(json!({"file_path":"src/patch.rs"}));
+        assert_eq!(
+            io_intent(&patch, "PatchAgent"),
+            (IoIntent::Write, vec!["src/patch.rs".to_string()])
+        );
+
+        let codegen = task(json!({
+            "allowed_files":[{"path":"src/generated.rs","mode":"Create"}]
+        }));
+        assert_eq!(
+            io_intent(&codegen, "CodeGenerationAgent"),
+            (IoIntent::Write, vec!["src/generated.rs".to_string()])
+        );
+    }
+
+    #[test]
+    fn read_only_paths_do_not_become_write_intents() {
+        let reader = task(json!({"paths":["src/input.rs"]}));
+        assert_eq!(
+            io_intent(&reader, "RepoInspectorAgent"),
+            (IoIntent::Read, vec!["src/input.rs".to_string()])
+        );
     }
 }

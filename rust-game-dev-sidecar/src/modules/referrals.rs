@@ -97,15 +97,13 @@ pub fn brand_slug(brand: &str) -> String {
     let slug: String = brand
         .chars()
         .map(|c| c.to_ascii_lowercase())
-        .map(|c| {
-            if c.is_ascii_alphanumeric() {
-                c
-            } else {
-                '-'
-            }
-        })
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
         .collect();
-    let collapsed = slug.split('-').filter(|s| !s.is_empty()).collect::<Vec<_>>().join("-");
+    let collapsed = slug
+        .split('-')
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join("-");
     collapsed.chars().take(16).collect()
 }
 
@@ -259,7 +257,9 @@ impl ReferralStore {
         for click in load_jsonl::<ReferralClick>(&clicks_path(&self.dir), "clicks.jsonl") {
             *inner.click_counts.entry(click.code).or_insert(0) += 1;
         }
-        for conv in load_jsonl::<ReferralConversion>(&conversions_path(&self.dir), "conversions.jsonl") {
+        for conv in
+            load_jsonl::<ReferralConversion>(&conversions_path(&self.dir), "conversions.jsonl")
+        {
             inner.seen_conversions.insert(conv.conversion_id.clone());
             *inner.conversion_counts.entry(conv.code).or_insert(0) += 1;
         }
@@ -404,11 +404,8 @@ mod tests {
     use super::*;
 
     fn temp_dir(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "referrals_test_{}_{}",
-            tag,
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("referrals_test_{}_{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir
     }
@@ -477,13 +474,7 @@ mod tests {
         let mut codes = Vec::new();
         for i in 0..50 {
             let link = store
-                .create_link(
-                    "brand",
-                    "target",
-                    &format!("https://x.com/{i}"),
-                    None,
-                    None,
-                )
+                .create_link("brand", "target", &format!("https://x.com/{i}"), None, None)
                 .unwrap();
             codes.push(link.code);
         }
@@ -520,7 +511,9 @@ mod tests {
         assert!(!store
             .record_conversion(&link.code, "conv-1", Some(1000), Some("USD".into()), None)
             .unwrap());
-        assert!(store.record_conversion("no-existe", "conv-x", None, None, None).is_err());
+        assert!(store
+            .record_conversion("no-existe", "conv-x", None, None, None)
+            .is_err());
 
         // Rebuild desde JSONL: contadores y dedupe sobreviven al restart.
         let store2 = ReferralStore::open(dir.clone());
@@ -538,7 +531,13 @@ mod tests {
         let dir = temp_dir("public");
         let store = ReferralStore::open(dir.clone());
         let link = store
-            .create_link("brand", "target", "https://t.example", Some("secret-owner".into()), None)
+            .create_link(
+                "brand",
+                "target",
+                "https://t.example",
+                Some("secret-owner".into()),
+                None,
+            )
             .unwrap();
         let info = store.public_info(&link.code).unwrap();
         assert!(info.get("owner_id").is_none());

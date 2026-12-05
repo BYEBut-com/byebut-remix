@@ -126,13 +126,20 @@ impl InferencePortVideoAdapter {
             .map_err(|e| AdapterError::Http(e.to_string()))?;
 
         let status = resp.status();
-        let text = resp.text().await.map_err(|e| AdapterError::Http(e.to_string()))?;
+        let text = resp
+            .text()
+            .await
+            .map_err(|e| AdapterError::Http(e.to_string()))?;
         if !status.is_success() {
-            return Err(AdapterError::Http(format!("create job {}: {}", status, &text[..text.len().min(300)])));
+            return Err(AdapterError::Http(format!(
+                "create job {}: {}",
+                status,
+                &text[..text.len().min(300)]
+            )));
         }
 
-        let job: serde_json::Value =
-            serde_json::from_str(&text).map_err(|e| AdapterError::Http(format!("bad json: {}", e)))?;
+        let job: serde_json::Value = serde_json::from_str(&text)
+            .map_err(|e| AdapterError::Http(format!("bad json: {}", e)))?;
 
         // El id puede venir como "id", "video_id" o dentro de "data"
         let job_id = job
@@ -172,7 +179,9 @@ impl InferencePortVideoAdapter {
             if !st_resp.status().is_success() {
                 continue;
             }
-            let Ok(body) = st_resp.text().await else { continue };
+            let Ok(body) = st_resp.text().await else {
+                continue;
+            };
             let Ok(status_json) = serde_json::from_str::<serde_json::Value>(&body) else {
                 continue;
             };
@@ -191,7 +200,8 @@ impl InferencePortVideoAdapter {
                     .to_string();
                 return Err(AdapterError::JobFailed(msg));
             }
-            if state.contains("complet") || state.contains("success") || state.contains("succeeded") {
+            if state.contains("complet") || state.contains("success") || state.contains("succeeded")
+            {
                 break;
             }
             // "pending"/"processing"/"queued" → seguir esperando
@@ -219,8 +229,7 @@ impl InferencePortVideoAdapter {
             .map_err(|e| AdapterError::Http(e.to_string()))?;
 
         // ── 4. Validar magic bytes MP4 (....ftyp) ─────────────────────
-        let is_mp4 = bytes.len() > 8
-            && &bytes[4..8] == b"ftyp"
+        let is_mp4 = bytes.len() > 8 && &bytes[4..8] == b"ftyp"
             || (bytes.len() > 12 && bytes.windows(4).any(|w| w == b"ftyp"));
         if !is_mp4 {
             return Err(AdapterError::InvalidVideo(format!(
@@ -249,11 +258,7 @@ impl InferencePortVideoAdapter {
     /// Fallback sync: POST /gen/videos/generations → b64_json o url.
     /// Menos robusto (timeout del cliente) pero más simple.
     #[allow(dead_code)]
-    pub async fn generate_sync(
-        &self,
-        prompt: &str,
-        seconds: u32,
-    ) -> Result<Vec<u8>, AdapterError> {
+    pub async fn generate_sync(&self, prompt: &str, seconds: u32) -> Result<Vec<u8>, AdapterError> {
         use base64::Engine;
         let body = json!({
             "prompt": prompt,
@@ -271,12 +276,19 @@ impl InferencePortVideoAdapter {
             .map_err(|e| AdapterError::Http(e.to_string()))?;
 
         let status = resp.status();
-        let text = resp.text().await.map_err(|e| AdapterError::Http(e.to_string()))?;
+        let text = resp
+            .text()
+            .await
+            .map_err(|e| AdapterError::Http(e.to_string()))?;
         if !status.is_success() {
-            return Err(AdapterError::Http(format!("sync {}: {}", status, &text[..text.len().min(300)])));
+            return Err(AdapterError::Http(format!(
+                "sync {}: {}",
+                status,
+                &text[..text.len().min(300)]
+            )));
         }
-        let v: serde_json::Value =
-            serde_json::from_str(&text).map_err(|e| AdapterError::Http(format!("bad json: {}", e)))?;
+        let v: serde_json::Value = serde_json::from_str(&text)
+            .map_err(|e| AdapterError::Http(format!("bad json: {}", e)))?;
         let b64 = v
             .pointer("/data/0/b64_json")
             .and_then(|x| x.as_str())

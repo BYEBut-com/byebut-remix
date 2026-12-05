@@ -122,9 +122,18 @@ mod tests {
 
         let mut deps = HashMap::new();
         // sidecars depend on rust-shared-modules
-        deps.insert("rust-sidecar-core".into(), vec!["rust-shared-modules".into()]);
-        deps.insert("rust-media-sidecar".into(), vec!["rust-shared-modules".into()]);
-        deps.insert("rust-prediction-sidecar".into(), vec!["rust-shared-modules".into()]);
+        deps.insert(
+            "rust-sidecar-core".into(),
+            vec!["rust-shared-modules".into()],
+        );
+        deps.insert(
+            "rust-media-sidecar".into(),
+            vec!["rust-shared-modules".into()],
+        );
+        deps.insert(
+            "rust-prediction-sidecar".into(),
+            vec!["rust-shared-modules".into()],
+        );
         // server depends on all sidecars
         deps.insert(
             "express-server".into(),

@@ -1,6 +1,5 @@
 /// DQG (Differentiable Query Generation) Engine
 /// Generates SQL/GraphQL queries from natural language using differentiable templates.
-
 use serde::{Deserialize, Serialize};
 use std::time::Instant;
 

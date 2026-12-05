@@ -125,13 +125,19 @@ pub async fn redirect(store: Store, path: web::Path<String>, req: HttpRequest) -
 }
 
 /// Click server-to-server (la identidad destino lo reporta).
-pub async fn record_click(store: Store, path: web::Path<String>, body: Option<web::Json<ClickRequest>>) -> impl Responder {
+pub async fn record_click(
+    store: Store,
+    path: web::Path<String>,
+    body: Option<web::Json<ClickRequest>>,
+) -> impl Responder {
     let code = path.into_inner();
     let (vh, rh) = body
         .map(|b| (b.visitor_hash.clone(), b.referer_host.clone()))
         .unwrap_or((None, None));
     match store.record_click(&code, vh, rh) {
-        Some(target) => HttpResponse::Ok().json(serde_json::json!({ "ok": true, "target_url": target })),
+        Some(target) => {
+            HttpResponse::Ok().json(serde_json::json!({ "ok": true, "target_url": target }))
+        }
         None => HttpResponse::NotFound().json(serde_json::json!({ "error": "link no encontrado" })),
     }
 }
@@ -151,7 +157,9 @@ pub async fn record_conversion(
         body.subject_hash.clone(),
     ) {
         Ok(true) => HttpResponse::Ok().json(serde_json::json!({ "ok": true, "counted": true })),
-        Ok(false) => HttpResponse::Ok().json(serde_json::json!({ "ok": true, "counted": false, "note": "conversion_id duplicada" })),
+        Ok(false) => HttpResponse::Ok().json(
+            serde_json::json!({ "ok": true, "counted": false, "note": "conversion_id duplicada" }),
+        ),
         Err(e) => HttpResponse::BadRequest().json(serde_json::json!({ "error": e })),
     }
 }

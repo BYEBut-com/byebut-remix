@@ -142,8 +142,8 @@ async fn semantic_rescue(
                 .filter(|u| !u.trim().is_empty())
         })
         .unwrap_or_else(|| "http://127.0.0.1:8092".to_string());
-    let model =
-        std::env::var("BYEBUT_EMBED_MODEL").unwrap_or_else(|_| "nomic-embed-text:latest".to_string());
+    let model = std::env::var("BYEBUT_EMBED_MODEL")
+        .unwrap_or_else(|_| "nomic-embed-text:latest".to_string());
 
     let mut texts: Vec<String> = Vec::with_capacity(1 + SEMANTIC_MAX_CANDIDATES);
     texts.push(query.to_string());

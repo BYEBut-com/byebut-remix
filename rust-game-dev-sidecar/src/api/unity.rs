@@ -1,17 +1,17 @@
 //! Unity API - Endpoints for Unity Plugin integration
 
+use crate::modules::asset_generator::{AssetGenerationRequest, AssetGenerator};
+use crate::services::ServiceBridge;
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use tracing::info;
-use crate::modules::asset_generator::{AssetGenerator, AssetGenerationRequest};
-use crate::services::ServiceBridge;
 
 #[derive(Debug, Deserialize)]
 pub struct UnityAssetRequest {
     pub prompt: String,
     pub output_type: String, // "image" or "video"
-    pub format: String, // "square", "hd", "portrait", "story"
-    pub quality: String, // "draft", "standard", "cinematic"
+    pub format: String,      // "square", "hd", "portrait", "story"
+    pub quality: String,     // "draft", "standard", "cinematic"
     pub custom_width: Option<u32>,
     pub custom_height: Option<u32>,
 }
@@ -28,9 +28,7 @@ pub struct UnityAssetResponse {
     pub error: Option<String>,
 }
 
-pub async fn generate_unity_asset(
-    req: web::Json<UnityAssetRequest>,
-) -> impl Responder {
+pub async fn generate_unity_asset(req: web::Json<UnityAssetRequest>) -> impl Responder {
     info!("Unity asset generation request: {:?}", req);
 
     // Initialize ServiceBridge and AssetGenerator
@@ -52,7 +50,10 @@ pub async fn generate_unity_asset(
     // Call media-sidecar via AssetGenerator
     match generator.generate(asset_request).await {
         Ok(response) => {
-            info!("Unity asset generated successfully: asset_id={}", response.asset_id);
+            info!(
+                "Unity asset generated successfully: asset_id={}",
+                response.asset_id
+            );
             HttpResponse::Ok().json(UnityAssetResponse {
                 success: response.success,
                 asset_id: response.asset_id,
@@ -82,8 +83,7 @@ pub async fn generate_unity_asset(
 }
 
 pub fn configure_unity_routes(cfg: &mut web::ServiceConfig) {
-    cfg
-        .route("/generate", web::post().to(generate_unity_asset))
+    cfg.route("/generate", web::post().to(generate_unity_asset))
         .route("/status", web::get().to(unity_status));
 }
 

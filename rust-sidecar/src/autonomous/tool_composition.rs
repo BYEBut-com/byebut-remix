@@ -297,12 +297,7 @@ impl ToolCompositionEngine {
         tool: &Tool,
         call: &ToolCall,
     ) -> Result<serde_json::Value> {
-        let executor = self
-            .executors
-            .read()
-            .await
-            .get(&call.tool_id)
-            .cloned();
+        let executor = self.executors.read().await.get(&call.tool_id).cloned();
 
         match executor {
             Some(exec) => exec(call.parameters.clone()).await,

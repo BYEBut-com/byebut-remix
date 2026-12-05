@@ -677,16 +677,14 @@ async fn learning_feedback_scalar(body: web::Json<ScalarFeedbackRequest>) -> imp
         .as_ref()
         .map(|m| {
             m.iter()
-                .filter(|(dim, _)| crate::prediction_modules::learning_engine::is_valid_extra_dim(dim))
-                .filter_map(|(dim, p)| {
-                    match (p.predicted, p.actual) {
-                        (Some(pred), Some(act))
-                            if pred.is_finite() && act.is_finite() =>
-                        {
-                            Some((dim.clone(), pred, act))
-                        }
-                        _ => None,
+                .filter(|(dim, _)| {
+                    crate::prediction_modules::learning_engine::is_valid_extra_dim(dim)
+                })
+                .filter_map(|(dim, p)| match (p.predicted, p.actual) {
+                    (Some(pred), Some(act)) if pred.is_finite() && act.is_finite() => {
+                        Some((dim.clone(), pred, act))
                     }
+                    _ => None,
                 })
                 .collect()
         })
@@ -1044,11 +1042,8 @@ async fn combination_search(body: web::Json<CombinationSearchRequest>) -> impl R
                 Some(dim) => vec![cs::search_domain(d, &records, &current, &cfg, dim)],
                 None => {
                     // Todas las dims presentes en los records DE ESTE dominio.
-                    let domain_records: Vec<_> = records
-                        .iter()
-                        .filter(|r| r.domain == d)
-                        .cloned()
-                        .collect();
+                    let domain_records: Vec<_> =
+                        records.iter().filter(|r| r.domain == d).cloned().collect();
                     cs::observed_dimensions(&domain_records)
                         .into_iter()
                         .map(|dim| cs::search_domain(d, &records, &current, &cfg, &dim))
@@ -2111,10 +2106,9 @@ async fn research_usage(req: HttpRequest) -> impl Responder {
     for ((id, bucket), count) in counters.iter() {
         if bucket == &day && !id.starts_with("__plan__:") {
             // Solo mostrar la key del requester si hay keys configuradas.
-            if plans.is_some()
-                && provided.as_deref() != Some(id.as_str()) {
-                    continue;
-                }
+            if plans.is_some() && provided.as_deref() != Some(id.as_str()) {
+                continue;
+            }
             usage.push(serde_json::json!({
                 "key_prefix": id.chars().take(10).collect::<String>(),
                 "requests_today": count,
@@ -2255,9 +2249,9 @@ async fn battery_export(query: web::Query<BatteryExportQuery>) -> impl Responder
                         && tx
                             .blocking_send(actix_web::web::Bytes::from(std::mem::take(&mut buf)))
                             .is_err()
-                        {
-                            return false;
-                        }
+                    {
+                        return false;
+                    }
                     true
                 }
                 Err(_) => true,
@@ -2272,7 +2266,9 @@ async fn battery_export(query: web::Query<BatteryExportQuery>) -> impl Responder
             .await
             .map(|bytes| (Ok::<_, actix_web::Error>(bytes), rx))
     });
-    HttpResponse::Ok().content_type("application/x-ndjson").streaming(stream)
+    HttpResponse::Ok()
+        .content_type("application/x-ndjson")
+        .streaming(stream)
 }
 
 #[derive(Debug, Deserialize)]
@@ -2361,9 +2357,9 @@ async fn battery_sft_export(query: web::Query<BatterySftExportQuery>) -> impl Re
                         && tx
                             .blocking_send(actix_web::web::Bytes::from(std::mem::take(&mut buf)))
                             .is_err()
-                        {
-                            return false;
-                        }
+                    {
+                        return false;
+                    }
                     true
                 }
                 Err(_) => true,
@@ -2425,9 +2421,9 @@ pub struct SenseQuery {
 async fn battery_sense(query: web::Query<SenseQuery>) -> impl Responder {
     let hours = query.hours.unwrap_or(24).clamp(1, 24 * 30);
     let fresh = query.fresh.unwrap_or(false);
-    HttpResponse::Ok().json(
-        crate::prediction_modules::battery_sense::sense_once_cached(hours, fresh),
-    )
+    HttpResponse::Ok().json(crate::prediction_modules::battery_sense::sense_once_cached(
+        hours, fresh,
+    ))
 }
 
 /// POST /api/v1/battery/act — dispara un ciclo de acción manual (Fase B):
@@ -2601,9 +2597,7 @@ fn validate_canonical_rel(file: &str) -> Result<std::path::PathBuf, &'static str
 /// Resuelve `file` a un path absoluto existente bajo `canonical_root()`.
 /// Doble check: componentes ya validados + canonicalize contra escapes por
 /// symlink. Errores: BadRequest (inválido/fuera del root), NotFound (inexistente).
-fn resolve_canonical_file(
-    file: &str,
-) -> Result<std::path::PathBuf, Result<&'static str, ()>> {
+fn resolve_canonical_file(file: &str) -> Result<std::path::PathBuf, Result<&'static str, ()>> {
     let rel = validate_canonical_rel(file).map_err(Ok)?;
     let root = rust_shared_modules::learning::canonical_root();
     let joined = root.join(&rel);
@@ -2753,12 +2747,11 @@ async fn canonical_delta(query: web::Query<CanonicalDeltaQuery>) -> impl Respond
             "eof": true,
             "size": size,
         })),
-        Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidInput => {
-            HttpResponse::BadRequest().json(serde_json::json!({
+        Ok(Err(e)) if e.kind() == std::io::ErrorKind::InvalidInput => HttpResponse::BadRequest()
+            .json(serde_json::json!({
                 "status": "error",
                 "error": e.to_string(),
-            }))
-        }
+            })),
         Ok(Err(e)) => HttpResponse::InternalServerError().json(serde_json::json!({
             "status": "error",
             "error": e.to_string(),

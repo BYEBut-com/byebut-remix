@@ -38,7 +38,10 @@ fn parse_args() -> Result<Command, String> {
             let dry_run = args.iter().any(|a| a == "--dry-run");
             Ok(Command::Apply { path, dry_run })
         }
-        _ => Err(format!("Unknown command: {}. Use 'scan' or 'apply'", command)),
+        _ => Err(format!(
+            "Unknown command: {}. Use 'scan' or 'apply'",
+            command
+        )),
     }
 }
 
@@ -57,9 +60,18 @@ fn print_report(report: &DianaReport) {
     println!("Medium: {}", report.summary.medium_count);
     println!("Low: {}", report.summary.low_count);
     println!("Total Items: {}", report.summary.total_items);
-    println!("Overall Debt Score: {:.2}", report.summary.overall_debt_score);
-    println!("Total Remediation Hours: {:.2}", report.summary.total_remediation_hours);
-    println!("Business Hours at Risk: {:.2}", report.summary.business_hours_at_risk);
+    println!(
+        "Overall Debt Score: {:.2}",
+        report.summary.overall_debt_score
+    );
+    println!(
+        "Total Remediation Hours: {:.2}",
+        report.summary.total_remediation_hours
+    );
+    println!(
+        "Business Hours at Risk: {:.2}",
+        report.summary.business_hours_at_risk
+    );
 
     if !report.top_priorities.is_empty() {
         println!("\n─ Top 10 Priorities ───────────────────────────────────────────────────────");
@@ -106,8 +118,8 @@ fn apply_patch(patch: &RemediationPatch, dry_run: bool) -> Result<(), String> {
         return Err(format!("File not found: {}", patch.file_path));
     }
 
-    let content = fs::read_to_string(file_path)
-        .map_err(|e| format!("Failed to read file: {}", e))?;
+    let content =
+        fs::read_to_string(file_path).map_err(|e| format!("Failed to read file: {}", e))?;
 
     let lines: Vec<&str> = content.lines().collect();
 
@@ -142,13 +154,16 @@ fn apply_patch(patch: &RemediationPatch, dry_run: bool) -> Result<(), String> {
 
     // Preservar el EOL original del archivo (CRLF en Windows) — antes se
     // reescribía todo el archivo con LF y el diff se volvía ilegible.
-    let eol = if content.contains("\r\n") { "\r\n" } else { "\n" };
+    let eol = if content.contains("\r\n") {
+        "\r\n"
+    } else {
+        "\n"
+    };
     let mut new_lines = lines.clone();
     new_lines[line_idx] = patch.patched_content.trim_end();
 
     let new_content = new_lines.join(eol);
-    fs::write(file_path, new_content)
-        .map_err(|e| format!("Failed to write file: {}", e))?;
+    fs::write(file_path, new_content).map_err(|e| format!("Failed to write file: {}", e))?;
 
     info!("Applied patch to {}:{}", patch.file_path, patch.line_number);
     Ok(())
@@ -176,7 +191,10 @@ fn main() {
 
             if report.available_auto_patches > 0 {
                 println!("To apply auto-applicable patches, run:");
-                println!("  cargo run --bin diana-remediate -- apply {}", path.display());
+                println!(
+                    "  cargo run --bin diana-remediate -- apply {}",
+                    path.display()
+                );
             }
         }
         Command::Apply { path, dry_run } => {
@@ -194,10 +212,7 @@ fn main() {
                 return;
             }
 
-            println!(
-                "Found {} auto-applicable patches\n",
-                auto_patches.len()
-            );
+            println!("Found {} auto-applicable patches\n", auto_patches.len());
 
             if dry_run {
                 println!("DRY RUN MODE - No files will be modified\n");

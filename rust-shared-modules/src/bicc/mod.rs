@@ -59,18 +59,22 @@ pub mod webpack_assets;
 
 pub use compression::{CompressionEngine, CompressionLevel, CompressionStats};
 pub use deduplication::{MerkleDAG, MerkleStoreStats, CHUNK_SIZE};
-pub use node_dedup::{DeduplicationSavings, DeduplicationStats, NodeDedupEngine, PackageMetadata, WorkspaceManifest};
+pub use node_dedup::{
+    DeduplicationSavings, DeduplicationStats, NodeDedupEngine, PackageMetadata, WorkspaceManifest,
+};
 pub use predictive_lru::{AccessFeatures, PredictiveLRU, TrainingReport, TrainingSample};
 pub use tiered_storage::{StorageTier, TieredStorage, TieredStorageStats};
-pub use webpack_assets::{AssetManifest, AssetMetadata, AssetStorageStats, AssetType, TimeSavings, WebpackAssetStorage};
+pub use webpack_assets::{
+    AssetManifest, AssetMetadata, AssetStorageStats, AssetType, TimeSavings, WebpackAssetStorage,
+};
 
+use ::tracing::{debug, info};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::{Mutex, RwLock};
-use ::tracing::{debug, info};
 
 const PREDICTOR_PERSIST_EVERY_ACCESSES: u64 = 64;
 const MAX_PREDICTIVE_PREFETCH_ENTRIES: usize = 128;

@@ -1241,6 +1241,7 @@ impl SubagentOrchestrator {
             .execute_for_agent(task, task.agent_name.as_deref())
             .await;
         let base_success = base.success;
+        let mut previous_agent = Some(base.agent_name.clone());
         results.push(serde_json::json!({
             "step": 0,
             "agent_name": base.agent_name,
@@ -1311,9 +1312,26 @@ impl SubagentOrchestrator {
             // wall_budget efectivo será min(contrato, restante) y si ya
             // expiró execute_for_agent fast-fallea con deadline_exceeded.
             deadline::propagate(task, &mut chained_task);
+            let next_agent = self
+                .registry
+                .resolve_agent(&chained_task)
+                .unwrap_or_else(|| task_type.to_string());
+            if let Some(from_agent) = previous_agent.as_deref() {
+                if let Err(error) =
+                    nervio_hook::handoff(task, from_agent, &next_agent).await
+                {
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        "ChainOrchestrator".to_string(),
+                        format!("NERVIO HANDOFF: no se pudo registrar {from_agent} → {next_agent}: {error}"),
+                        start.elapsed().as_millis() as u64,
+                    );
+                }
+            }
             let step_result = self
                 .execute_for_agent(&chained_task, agent_name)
                 .await;
+            previous_agent = Some(step_result.agent_name.clone());
             results.push(serde_json::json!({
                 "step": i + 1,
                 "agent_name": step_result.agent_name,
@@ -1748,10 +1766,8 @@ impl SubagentOrchestrator {
             }
         }
 
-        // 3.5 Nervio gate (advisory por default): si el task declara paths,
-        // la médula decide write_intent. Con BYEBUT_NERVIO_GATE=on un
-        // reject bloquea la ejecución; si no, queda registrado en
-        // .nervio/decisions.jsonl y sigue. Fail-open si :8080 cae.
+        // 3.5 Nervio gate: toda escritura requiere paths declarados y
+        // admisión de la médula antes de ejecutar; el default es fail-closed.
         let nervio_intent_start = std::time::Instant::now();
         let nervio_admitted = nervio_hook::maybe_intent(task, &agent_name).await;
         let nervio_intent_ms = nervio_intent_start.elapsed().as_millis() as u64;
@@ -1920,13 +1936,8 @@ impl SubagentOrchestrator {
             let task_id_fb = task.task_id.clone();
             let success_fb = result.success;
             let exec_ms_fb = result.execution_time_ms;
-            let failure_kind_fb = if result.success {
-                None
-            } else if is_caller_error(result.error.as_deref()) {
-                Some("caller_error".to_string())
-            } else {
-                None
-            };
+            let failure_kind_fb = (!result.success)
+                .then(|| classify_failure_kind(result.error.as_deref()).to_string());
             let timing_prediction_fb = timing_prediction;
             let agent_perf_prediction_fb = agent_perf_prediction.take();
             tokio::spawn(async move {
@@ -2386,6 +2397,89 @@ fn is_caller_error(err: Option<&str>) -> bool {
         "sin inputs",
         "pending_approval",
         "capability gate denied",
+        "duo_spec:",
+        "unsupported task_type",
+        "unknown task_type",
+        "http 400",
+        "http 401",
+        "http 403",
     ];
     PATTERNS.iter().any(|p| e.contains(p))
+}
+
+/// Clasifica el resultado observado por el orquestador, no una causa raíz
+/// ausente: los errores opacos se conservan explícitamente como unclassified.
+pub(crate) fn classify_failure_kind(err: Option<&str>) -> &'static str {
+    let Some(error) = err.map(str::trim).filter(|error| !error.is_empty()) else {
+        return "unclassified";
+    };
+
+    if is_caller_error(Some(error)) {
+        return "caller_error";
+    }
+
+    let normalized = error.to_ascii_lowercase();
+    const INFRASTRUCTURE_MARKERS: &[&str] = &[
+        "connection refused",
+        "connection reset",
+        "econnrefused",
+        "econnreset",
+        "broken pipe",
+        "service unavailable",
+        "upstream unavailable",
+        "transport error",
+        "http 429",
+        "http 502",
+        "http 503",
+        "http 504",
+        "rate limit exceeded",
+        "nervio handoff failed",
+    ];
+    if INFRASTRUCTURE_MARKERS
+        .iter()
+        .any(|marker| normalized.contains(marker))
+    {
+        return "infra_error";
+    }
+
+    const OPAQUE_FAILURES: &[&str] = &[
+        "execution_failed",
+        "execution failed",
+        "failed",
+        "failure",
+        "error",
+        "unknown",
+        "unknown error",
+    ];
+    if OPAQUE_FAILURES.contains(&normalized.as_str()) {
+        return "unclassified";
+    }
+
+    "agent_error"
+}
+
+#[cfg(test)]
+mod failure_kind_tests {
+    use super::classify_failure_kind;
+
+    #[test]
+    fn classifies_known_failure_kinds_and_preserves_opaque_errors() {
+        assert_eq!(
+            classify_failure_kind(Some("invalid input: missing field `task_type`")),
+            "caller_error"
+        );
+        assert_eq!(
+            classify_failure_kind(Some("HTTP 503 service unavailable")),
+            "infra_error"
+        );
+        assert_eq!(
+            classify_failure_kind(Some("panic in CodeGenerationAgent")),
+            "agent_error"
+        );
+        assert_eq!(
+            classify_failure_kind(Some("EXECUTION_FAILED")),
+            "unclassified"
+        );
+        assert_eq!(classify_failure_kind(None), "unclassified");
+    }
 }

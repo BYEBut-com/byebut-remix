@@ -132,10 +132,7 @@ impl Oracle for EnergyEiaPrice {
         pct_return(p.reference_value, price)
     }
 
-    async fn resolve_outcomes(
-        &self,
-        p: &PendingOutcome,
-    ) -> Result<HashMap<String, f64>, String> {
+    async fn resolve_outcomes(&self, p: &PendingOutcome) -> Result<HashMap<String, f64>, String> {
         let state = meta_get(p, "state").ok_or("Falta meta state en el pendiente")?;
         let (price, _period) = latest_price_usd_mwh(state).await?;
         let mut outcomes = HashMap::new();
@@ -151,6 +148,9 @@ mod tests {
     #[test]
     fn states_parse_default() {
         // Sin BYEBUT_EIA_PRICE_STATES en el entorno de test → default.
-        assert_eq!(states(), vec!["CA".to_string(), "TX".to_string(), "FL".to_string()]);
+        assert_eq!(
+            states(),
+            vec!["CA".to_string(), "TX".to_string(), "FL".to_string()]
+        );
     }
 }

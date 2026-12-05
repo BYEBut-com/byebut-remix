@@ -20,7 +20,7 @@
 //! ```
 
 use anyhow::{bail, Context, Result};
-use rust_shared_modules::bicc::{BICC, BICCConfig, NodeDedupEngine, WebpackAssetStorage};
+use rust_shared_modules::bicc::{BICCConfig, NodeDedupEngine, WebpackAssetStorage, BICC};
 use serde_json::json;
 use std::env;
 use std::path::PathBuf;
@@ -56,9 +56,7 @@ fn parse_args() -> Result<BenchmarkArgs> {
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--scenario" => {
-                scenario = args
-                    .next()
-                    .context("--scenario requires a value")?;
+                scenario = args.next().context("--scenario requires a value")?;
             }
             "--iterations" => {
                 iterations = args
@@ -204,11 +202,11 @@ fn benchmark_node_dedup(args: &BenchmarkArgs) -> Result<()> {
 
         // Simulate typical monorepo packages
         let synthetic_packages = vec![
-            ("react", "18.2.0", 3_000_000),   // 3MB
-            ("next", "14.0.0", 15_000_000),   // 15MB
-            ("typescript", "5.0.0", 8_000_000), // 8MB
+            ("react", "18.2.0", 3_000_000),      // 3MB
+            ("next", "14.0.0", 15_000_000),      // 15MB
+            ("typescript", "5.0.0", 8_000_000),  // 8MB
             ("tailwindcss", "3.4.0", 2_000_000), // 2MB
-            ("axios", "1.6.0", 500_000),      // 500KB
+            ("axios", "1.6.0", 500_000),         // 500KB
         ];
 
         let mut total_size = 0_u64;
@@ -258,13 +256,10 @@ fn benchmark_webpack_assets(args: &BenchmarkArgs) -> Result<()> {
     let cache_dir = tempdir().context("Failed to create temp cache")?;
     let storage = WebpackAssetStorage::new(cache_dir.path())?;
 
-    let next_dir = args.path.as_ref().and_then(|p| {
-        if p.exists() {
-            Some(p.clone())
-        } else {
-            None
-        }
-    });
+    let next_dir = args
+        .path
+        .as_ref()
+        .and_then(|p| if p.exists() { Some(p.clone()) } else { None });
 
     let results = if let Some(path) = next_dir {
         println!("Storing real .next build at: {}\n", path.display());
@@ -298,8 +293,8 @@ fn benchmark_webpack_assets(args: &BenchmarkArgs) -> Result<()> {
 
         // Simulate typical Next.js build assets
         let synthetic_assets = vec![
-            ("chunks", 100, 2_000_000),      // 100 chunks, 2MB total
-            ("static_images", 50, 5_000_000), // 50 images, 5MB total
+            ("chunks", 100, 2_000_000),           // 100 chunks, 2MB total
+            ("static_images", 50, 5_000_000),     // 50 images, 5MB total
             ("server_components", 20, 3_000_000), // 20 components, 3MB total
         ];
 
