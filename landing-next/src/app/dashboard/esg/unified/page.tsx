@@ -53,12 +53,24 @@ export default function ESGUnifiedPage() {
     try {
       const payload = {
         ...inputData,
-        scope1_emissions_tonnes: inputData.scope1_emissions_tonnes ? parseFloat(inputData.scope1_emissions_tonnes) : null,
-        scope2_location_based_tonnes: inputData.scope2_location_based_tonnes ? parseFloat(inputData.scope2_location_based_tonnes) : null,
-        scope2_market_based_tonnes: inputData.scope2_market_based_tonnes ? parseFloat(inputData.scope2_market_based_tonnes) : null,
-        scope3_emissions_tonnes: inputData.scope3_emissions_tonnes ? parseFloat(inputData.scope3_emissions_tonnes) : null,
-        energy_consumption_kwh: inputData.energy_consumption_kwh ? parseFloat(inputData.energy_consumption_kwh) : null,
-        renewable_energy_kwh: inputData.renewable_energy_kwh ? parseFloat(inputData.renewable_energy_kwh) : null,
+        scope1_emissions_tonnes: inputData.scope1_emissions_tonnes
+          ? parseFloat(inputData.scope1_emissions_tonnes)
+          : null,
+        scope2_location_based_tonnes: inputData.scope2_location_based_tonnes
+          ? parseFloat(inputData.scope2_location_based_tonnes)
+          : null,
+        scope2_market_based_tonnes: inputData.scope2_market_based_tonnes
+          ? parseFloat(inputData.scope2_market_based_tonnes)
+          : null,
+        scope3_emissions_tonnes: inputData.scope3_emissions_tonnes
+          ? parseFloat(inputData.scope3_emissions_tonnes)
+          : null,
+        energy_consumption_kwh: inputData.energy_consumption_kwh
+          ? parseFloat(inputData.energy_consumption_kwh)
+          : null,
+        renewable_energy_kwh: inputData.renewable_energy_kwh
+          ? parseFloat(inputData.renewable_energy_kwh)
+          : null,
       };
 
       const response = await authenticatedFetch('/api/v1/esg/unified/ingest', {
@@ -68,7 +80,7 @@ export default function ESGUnifiedPage() {
       });
 
       const result = await response.json();
-      
+
       // Mostrar output del framework seleccionado
       handleGetReport(selectedFramework);
     } catch (error) {
@@ -82,7 +94,9 @@ export default function ESGUnifiedPage() {
   const handleGetReport = async (framework: string) => {
     setLoading(true);
     try {
-      const response = await authenticatedFetch(`/api/v1/esg/unified/report/${framework}?organization_id=${inputData.organization_id}`);
+      const response = await authenticatedFetch(
+        `/api/v1/esg/unified/report/${framework}?organization_id=${inputData.organization_id}`
+      );
       const data = await response.json();
       setOutput(data);
     } catch (error) {
@@ -133,7 +147,9 @@ export default function ESGUnifiedPage() {
             <input
               type="date"
               value={inputData.reporting_period_start}
-              onChange={(e) => setInputData({ ...inputData, reporting_period_start: e.target.value })}
+              onChange={(e) =>
+                setInputData({ ...inputData, reporting_period_start: e.target.value })
+              }
               className="w-full p-2 border rounded"
             />
           </div>
@@ -151,16 +167,22 @@ export default function ESGUnifiedPage() {
             <input
               type="number"
               value={inputData.scope1_emissions_tonnes}
-              onChange={(e) => setInputData({ ...inputData, scope1_emissions_tonnes: e.target.value })}
+              onChange={(e) =>
+                setInputData({ ...inputData, scope1_emissions_tonnes: e.target.value })
+              }
               className="w-full p-2 border rounded"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Scope 2 Location-Based (tonnes)</label>
+            <label className="block text-sm font-medium mb-1">
+              Scope 2 Location-Based (tonnes)
+            </label>
             <input
               type="number"
               value={inputData.scope2_location_based_tonnes}
-              onChange={(e) => setInputData({ ...inputData, scope2_location_based_tonnes: e.target.value })}
+              onChange={(e) =>
+                setInputData({ ...inputData, scope2_location_based_tonnes: e.target.value })
+              }
               className="w-full p-2 border rounded"
             />
           </div>
@@ -169,7 +191,9 @@ export default function ESGUnifiedPage() {
             <input
               type="number"
               value={inputData.scope2_market_based_tonnes}
-              onChange={(e) => setInputData({ ...inputData, scope2_market_based_tonnes: e.target.value })}
+              onChange={(e) =>
+                setInputData({ ...inputData, scope2_market_based_tonnes: e.target.value })
+              }
               className="w-full p-2 border rounded"
             />
           </div>
@@ -178,7 +202,9 @@ export default function ESGUnifiedPage() {
             <input
               type="number"
               value={inputData.scope3_emissions_tonnes}
-              onChange={(e) => setInputData({ ...inputData, scope3_emissions_tonnes: e.target.value })}
+              onChange={(e) =>
+                setInputData({ ...inputData, scope3_emissions_tonnes: e.target.value })
+              }
               className="w-full p-2 border rounded"
             />
           </div>
@@ -187,7 +213,9 @@ export default function ESGUnifiedPage() {
             <input
               type="number"
               value={inputData.energy_consumption_kwh}
-              onChange={(e) => setInputData({ ...inputData, energy_consumption_kwh: e.target.value })}
+              onChange={(e) =>
+                setInputData({ ...inputData, energy_consumption_kwh: e.target.value })
+              }
               className="w-full p-2 border rounded"
             />
           </div>
@@ -213,12 +241,12 @@ export default function ESGUnifiedPage() {
       {/* Output */}
       {output && (
         <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-xl font-bold mb-4">
-            Reporte {selectedFramework}
-          </h2>
+          <h2 className="text-xl font-bold mb-4">Reporte {selectedFramework}</h2>
           <div className="mb-4">
             <span className="font-medium">Compliance Score:</span>{' '}
-            <span className={`font-bold ${output.compliance_score !== null && output.compliance_score >= 80 ? 'text-green-600' : 'text-red-600'}`}>
+            <span
+              className={`font-bold ${output.compliance_score !== null && output.compliance_score >= 80 ? 'text-green-600' : 'text-red-600'}`}
+            >
               {output.compliance_score !== null ? `${output.compliance_score.toFixed(1)}%` : 'N/A'}
             </span>
           </div>
@@ -227,7 +255,9 @@ export default function ESGUnifiedPage() {
               <span className="font-medium">Gaps:</span>
               <ul className="list-disc list-inside ml-4 mt-2">
                 {output.gaps.map((gap, i) => (
-                  <li key={i} className="text-red-600">{gap}</li>
+                  <li key={i} className="text-red-600">
+                    {gap}
+                  </li>
                 ))}
               </ul>
             </div>

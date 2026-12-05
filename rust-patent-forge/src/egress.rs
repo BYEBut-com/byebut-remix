@@ -51,7 +51,10 @@ pub fn init_log_dir(dir: &Path) {
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    let _ = std::fs::OpenOptions::new().create(true).append(true).open(&path);
+    let _ = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path);
     let _ = LOG_DIR.set(path);
 }
 
@@ -76,7 +79,11 @@ pub fn log(destination: impl AsRef<str>, purpose: &str, payload: &[u8]) {
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+    {
         use std::io::Write;
         let _ = writeln!(f, "{}", serde_json::to_string(&rec).unwrap_or_default());
     }
@@ -132,7 +139,9 @@ mod tests {
         assert_eq!(host_of("http://localhost:11434/api/embed"), "localhost");
         assert!(is_local("http://127.0.0.1:11434"));
         assert!(is_local("http://ollama.localhost:11434"));
-        assert!(!is_local("https://api.semanticscholar.org/graph/v1/paper/search"));
+        assert!(!is_local(
+            "https://api.semanticscholar.org/graph/v1/paper/search"
+        ));
     }
 
     #[test]

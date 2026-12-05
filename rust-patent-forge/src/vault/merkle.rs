@@ -95,9 +95,8 @@ mod tests {
 
     #[test]
     fn odd_leaf_count_works() {
-        let leaves: Vec<(String, [u8; 32])> = (0..5)
-            .map(|i| (format!("f{i}.rs"), h(i as u8)))
-            .collect();
+        let leaves: Vec<(String, [u8; 32])> =
+            (0..5).map(|i| (format!("f{i}.rs"), h(i as u8))).collect();
         let root = merkle_root(&leaves);
         assert_ne!(root, [0u8; 32]);
     }

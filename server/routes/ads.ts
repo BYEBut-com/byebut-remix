@@ -15,8 +15,8 @@ router.post('/campaigns', async (req: Request, res: Response) => {
 
     // Validar campos requeridos
     if (!org_id || !name || !budget_usd || !start_date || !end_date) {
-      return res.status(400).json({ 
-        error: 'Missing required fields: org_id, name, budget_usd, start_date, end_date' 
+      return res.status(400).json({
+        error: 'Missing required fields: org_id, name, budget_usd, start_date, end_date',
       });
       return;
     }
@@ -160,8 +160,8 @@ router.post('/campaigns/:id/creatives', async (req: Request, res: Response) => {
 
     // Validar campos requeridos
     if (!name || !type || !media_url) {
-      return res.status(400).json({ 
-        error: 'Missing required fields: name, type, media_url' 
+      return res.status(400).json({
+        error: 'Missing required fields: name, type, media_url',
       });
     }
 
@@ -355,7 +355,9 @@ router.post('/campaigns/:id/start', async (req: Request, res: Response) => {
     }
 
     if (campaign.status !== 'draft' && campaign.status !== 'paused') {
-      return res.status(400).json({ error: 'Campaign can only be started from draft or paused status' });
+      return res
+        .status(400)
+        .json({ error: 'Campaign can only be started from draft or paused status' });
     }
 
     // Actualizar status a 'live'

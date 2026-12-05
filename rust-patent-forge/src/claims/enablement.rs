@@ -40,10 +40,8 @@ pub fn check(draft: &PatentDraft, public_invariants: &[Invariant]) -> super::Ena
             .iter()
             .any(|c| c.preamble.contains("computer-readable medium"));
         match (has_method, has_system, has_crm) {
-            (true, true, true) => checks.push(
-                "Claim categories cover method, system and computer-readable medium."
-                    .into(),
-            ),
+            (true, true, true) => checks
+                .push("Claim categories cover method, system and computer-readable medium.".into()),
             _ => warnings.push(
                 "Claim categories incomplete — typical US filings recite \
                  method, system and CRM independents."
@@ -53,8 +51,8 @@ pub fn check(draft: &PatentDraft, public_invariants: &[Invariant]) -> super::Ena
 
         // Element enumeration: professional claims letter their limitations.
         for ind in &independents {
-            let elements = ind.body.matches(") ").count()
-                + ind.body.matches("(a)").count().saturating_sub(1);
+            let elements =
+                ind.body.matches(") ").count() + ind.body.matches("(a)").count().saturating_sub(1);
             if ind.body.len() > 200 {
                 checks.push("Independent claim recites a detailed limitation set.".to_string());
             } else {
@@ -79,10 +77,7 @@ pub fn check(draft: &PatentDraft, public_invariants: &[Invariant]) -> super::Ena
         ));
     }
 
-    let referenced = draft
-        .detailed_description
-        .matches("`[")
-        .count();
+    let referenced = draft.detailed_description.matches("`[").count();
     if referenced > 0 {
         checks.push(format!(
             "Detailed description anchors {referenced} extracted code units."

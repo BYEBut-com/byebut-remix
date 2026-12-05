@@ -35,7 +35,11 @@ fn der_tlv(tag: u8, content: &[u8]) -> Vec<u8> {
 fn der_integer(value: u64) -> Vec<u8> {
     let bytes = value.to_be_bytes();
     let significant = &bytes[value.leading_zeros() as usize / 8..];
-    let significant = if significant.is_empty() { &[0u8] } else { significant };
+    let significant = if significant.is_empty() {
+        &[0u8]
+    } else {
+        significant
+    };
     // DER requires a leading 0x00 if the high bit is set.
     let needs_pad = significant[0] & 0x80 != 0;
     let mut content = Vec::with_capacity(significant.len() + 1);
@@ -109,7 +113,10 @@ pub fn request_timestamp(merkle_root: &[u8; 32], tsa_url: &str) -> Result<Vec<u8
     let status = response.status();
     let body = response.bytes().context("reading TSA response")?;
     if !status.is_success() {
-        anyhow::bail!("TSA returned HTTP {status}: {}", String::from_utf8_lossy(&body[..body.len().min(512)]));
+        anyhow::bail!(
+            "TSA returned HTTP {status}: {}",
+            String::from_utf8_lossy(&body[..body.len().min(512)])
+        );
     }
     Ok(body.to_vec())
 }

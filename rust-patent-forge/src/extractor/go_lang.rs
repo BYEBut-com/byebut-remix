@@ -8,11 +8,26 @@ fn patterns() -> &'static [(Regex, ItemKind)] {
     static P: OnceLock<Vec<(Regex, ItemKind)>> = OnceLock::new();
     P.get_or_init(|| {
         vec![
-            (r"(?m)^\s*type\s+([A-Za-z_][A-Za-z0-9_]*)\s+interface\s*\{".to_string(), ItemKind::Interface),
-            (r"(?m)^\s*type\s+([A-Za-z_][A-Za-z0-9_]*)\s+struct\s*\{".to_string(), ItemKind::Struct),
-            (r"(?m)^\s*type\s+([A-Za-z_][A-Za-z0-9_]*)\s+[A-Za-z_]".to_string(), ItemKind::TypeAlias),
-            (r"(?m)^\s*func\s+\([^)]*\)\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(".to_string(), ItemKind::Method),
-            (r"(?m)^\s*func\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(".to_string(), ItemKind::Function),
+            (
+                r"(?m)^\s*type\s+([A-Za-z_][A-Za-z0-9_]*)\s+interface\s*\{".to_string(),
+                ItemKind::Interface,
+            ),
+            (
+                r"(?m)^\s*type\s+([A-Za-z_][A-Za-z0-9_]*)\s+struct\s*\{".to_string(),
+                ItemKind::Struct,
+            ),
+            (
+                r"(?m)^\s*type\s+([A-Za-z_][A-Za-z0-9_]*)\s+[A-Za-z_]".to_string(),
+                ItemKind::TypeAlias,
+            ),
+            (
+                r"(?m)^\s*func\s+\([^)]*\)\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(".to_string(),
+                ItemKind::Method,
+            ),
+            (
+                r"(?m)^\s*func\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(".to_string(),
+                ItemKind::Function,
+            ),
         ]
         .into_iter()
         .map(|(pat, kind)| (Regex::new(&pat).unwrap(), kind))

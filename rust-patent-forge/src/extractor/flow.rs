@@ -79,9 +79,9 @@ const KEYWORDS: &[(&str, FlowClass)] = &[
 ];
 
 const CRYPTO_WORDS: &[&str] = &[
-    "sha256", "sha2", "sha1", "sha512", "md5", "blake", "keccak", "aes", "hmac",
-    "ed25519", "rsa", "ecdsa", "encrypt", "decrypt", "sign", "verify", "digest",
-    "bcrypt", "argon", "pbkdf", "hkdf", "merkle", "cipher", "nonce", "hash",
+    "sha256", "sha2", "sha1", "sha512", "md5", "blake", "keccak", "aes", "hmac", "ed25519", "rsa",
+    "ecdsa", "encrypt", "decrypt", "sign", "verify", "digest", "bcrypt", "argon", "pbkdf", "hkdf",
+    "merkle", "cipher", "nonce", "hash",
 ];
 
 fn classify(word: &str, followed_by_call: bool) -> Option<FlowClass> {

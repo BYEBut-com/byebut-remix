@@ -31,7 +31,9 @@ export default function PricingIntelligencePage() {
   const [loading, setLoading] = useState(true);
   const [selectedVertical, setSelectedVertical] = useState<string | null>(null);
   const [seats, setSeats] = useState<number>(50);
-  const [targetPosition, setTargetPosition] = useState<'disruptor' | 'leader' | 'follower' | 'niche'>('disruptor');
+  const [targetPosition, setTargetPosition] = useState<
+    'disruptor' | 'leader' | 'follower' | 'niche'
+  >('disruptor');
 
   useEffect(() => {
     fetchPricing();
@@ -54,21 +56,31 @@ export default function PricingIntelligencePage() {
 
   const getPositionColor = (position: string) => {
     switch (position) {
-      case 'disruptor': return 'text-purple-600 bg-purple-50';
-      case 'leader': return 'text-green-600 bg-green-50';
-      case 'follower': return 'text-yellow-600 bg-yellow-50';
-      case 'niche': return 'text-blue-600 bg-blue-50';
-      default: return 'text-gray-600 bg-gray-50';
+      case 'disruptor':
+        return 'text-purple-600 bg-purple-50';
+      case 'leader':
+        return 'text-green-600 bg-green-50';
+      case 'follower':
+        return 'text-yellow-600 bg-yellow-50';
+      case 'niche':
+        return 'text-blue-600 bg-blue-50';
+      default:
+        return 'text-gray-600 bg-gray-50';
     }
   };
 
   const getPositionIcon = (position: string) => {
     switch (position) {
-      case 'disruptor': return <Zap className="w-4 h-4" />;
-      case 'leader': return <TrendingUp className="w-4 h-4" />;
-      case 'follower': return <BarChart3 className="w-4 h-4" />;
-      case 'niche': return <Target className="w-4 h-4" />;
-      default: return <CheckCircle className="w-4 h-4" />;
+      case 'disruptor':
+        return <Zap className="w-4 h-4" />;
+      case 'leader':
+        return <TrendingUp className="w-4 h-4" />;
+      case 'follower':
+        return <BarChart3 className="w-4 h-4" />;
+      case 'niche':
+        return <Target className="w-4 h-4" />;
+      default:
+        return <CheckCircle className="w-4 h-4" />;
     }
   };
 
@@ -88,8 +100,8 @@ export default function PricingIntelligencePage() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2">Vertical Pricing Intelligence</h1>
         <p className="text-gray-600">
-          Algoritmo de pricing dinámico cuántico — combinación de tasador, predictores,
-          análisis competitivo y disruption score
+          Algoritmo de pricing dinámico cuántico — combinación de tasador, predictores, análisis
+          competitivo y disruption score
         </p>
       </div>
 
@@ -143,7 +155,9 @@ export default function PricingIntelligencePage() {
           >
             <div className="flex justify-between items-start mb-4">
               <h3 className="text-lg font-bold capitalize">{item.vertical}</h3>
-              <span className={`px-2 py-1 rounded text-xs font-medium ${getPositionColor(item.competitivePosition)}`}>
+              <span
+                className={`px-2 py-1 rounded text-xs font-medium ${getPositionColor(item.competitivePosition)}`}
+              >
                 {item.competitivePosition}
               </span>
             </div>
@@ -171,9 +185,7 @@ export default function PricingIntelligencePage() {
               </div>
             </div>
 
-            <div className="text-xs text-gray-500">
-              Tier: {item.tier}
-            </div>
+            <div className="text-xs text-gray-500">Tier: {item.tier}</div>
           </div>
         ))}
       </div>
@@ -204,7 +216,9 @@ export default function PricingIntelligencePage() {
 
             <div>
               <h3 className="font-bold mb-2">Posición Competitiva</h3>
-              <div className={`inline-flex items-center gap-2 px-3 py-1 rounded ${getPositionColor(selectedData.competitivePosition)}`}>
+              <div
+                className={`inline-flex items-center gap-2 px-3 py-1 rounded ${getPositionColor(selectedData.competitivePosition)}`}
+              >
                 {getPositionIcon(selectedData.competitivePosition)}
                 <span className="font-medium capitalize">{selectedData.competitivePosition}</span>
               </div>

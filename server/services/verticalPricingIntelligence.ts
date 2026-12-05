@@ -71,8 +71,18 @@ const VERTICAL_MARKET_DATA: Record<string, VerticalMarketData> = {
   agro: {
     vertical: 'agro',
     competitors: [
-      { name: 'Climate FieldView', monthlyPrice: 150, annualPrice: 1500, features: ['field monitoring', 'weather data'] },
-      { name: 'John Deere Operations Center', monthlyPrice: 200, annualPrice: 2000, features: ['fleet management', 'equipment monitoring'] },
+      {
+        name: 'Climate FieldView',
+        monthlyPrice: 150,
+        annualPrice: 1500,
+        features: ['field monitoring', 'weather data'],
+      },
+      {
+        name: 'John Deere Operations Center',
+        monthlyPrice: 200,
+        annualPrice: 2000,
+        features: ['fleet management', 'equipment monitoring'],
+      },
     ],
     medianPrice: 175,
     marketSizeUSD: 15000000000, // $15B
@@ -82,8 +92,18 @@ const VERTICAL_MARKET_DATA: Record<string, VerticalMarketData> = {
   energy: {
     vertical: 'energy',
     competitors: [
-      { name: 'Enel X', monthlyPrice: 500, annualPrice: 5000, features: ['energy trading', 'renewable certificates'] },
-      { name: 'Enera', monthlyPrice: 400, annualPrice: 4000, features: ['energy analytics', 'efficiency'] },
+      {
+        name: 'Enel X',
+        monthlyPrice: 500,
+        annualPrice: 5000,
+        features: ['energy trading', 'renewable certificates'],
+      },
+      {
+        name: 'Enera',
+        monthlyPrice: 400,
+        annualPrice: 4000,
+        features: ['energy analytics', 'efficiency'],
+      },
     ],
     medianPrice: 450,
     marketSizeUSD: 50000000000, // $50B
@@ -93,19 +113,39 @@ const VERTICAL_MARKET_DATA: Record<string, VerticalMarketData> = {
   fintech: {
     vertical: 'fintech',
     competitors: [
-      { name: 'Plaid', monthlyPrice: 200, annualPrice: 2000, features: ['bank connectivity', 'transaction data'] },
-      { name: 'Stripe', monthlyPrice: 300, annualPrice: 3000, features: ['payments', 'subscription billing'] },
+      {
+        name: 'Plaid',
+        monthlyPrice: 200,
+        annualPrice: 2000,
+        features: ['bank connectivity', 'transaction data'],
+      },
+      {
+        name: 'Stripe',
+        monthlyPrice: 300,
+        annualPrice: 3000,
+        features: ['payments', 'subscription billing'],
+      },
     ],
     medianPrice: 250,
     marketSizeUSD: 100000000000, // $100B
-    growthRate: 0.20,
-    averageChurn: 0.10,
+    growthRate: 0.2,
+    averageChurn: 0.1,
   },
   hospitality: {
     vertical: 'hospitality',
     competitors: [
-      { name: 'Cloudbeds', monthlyPrice: 100, annualPrice: 1000, features: ['PMS', 'channel management'] },
-      { name: 'Oracle Hospitality', monthlyPrice: 150, annualPrice: 1500, features: ['PMS', 'POS', 'reporting'] },
+      {
+        name: 'Cloudbeds',
+        monthlyPrice: 100,
+        annualPrice: 1000,
+        features: ['PMS', 'channel management'],
+      },
+      {
+        name: 'Oracle Hospitality',
+        monthlyPrice: 150,
+        annualPrice: 1500,
+        features: ['PMS', 'POS', 'reporting'],
+      },
     ],
     medianPrice: 125,
     marketSizeUSD: 20000000000, // $20B
@@ -115,19 +155,39 @@ const VERTICAL_MARKET_DATA: Record<string, VerticalMarketData> = {
   legal: {
     vertical: 'legal',
     competitors: [
-      { name: 'Clio', monthlyPrice: 80, annualPrice: 800, features: ['case management', 'document automation'] },
-      { name: 'PracticePanther', monthlyPrice: 90, annualPrice: 900, features: ['practice management', 'time tracking'] },
+      {
+        name: 'Clio',
+        monthlyPrice: 80,
+        annualPrice: 800,
+        features: ['case management', 'document automation'],
+      },
+      {
+        name: 'PracticePanther',
+        monthlyPrice: 90,
+        annualPrice: 900,
+        features: ['practice management', 'time tracking'],
+      },
     ],
     medianPrice: 85,
     marketSizeUSD: 12000000000, // $12B
-    growthRate: 0.10,
+    growthRate: 0.1,
     averageChurn: 0.12,
   },
   logistics: {
     vertical: 'logistics',
     competitors: [
-      { name: 'Flexport', monthlyPrice: 300, annualPrice: 3000, features: ['freight forwarding', 'customs'] },
-      { name: 'Samsara', monthlyPrice: 250, annualPrice: 2500, features: ['fleet tracking', 'driver management'] },
+      {
+        name: 'Flexport',
+        monthlyPrice: 300,
+        annualPrice: 3000,
+        features: ['freight forwarding', 'customs'],
+      },
+      {
+        name: 'Samsara',
+        monthlyPrice: 250,
+        annualPrice: 2500,
+        features: ['fleet tracking', 'driver management'],
+      },
     ],
     medianPrice: 275,
     marketSizeUSD: 80000000000, // $80B
@@ -137,30 +197,60 @@ const VERTICAL_MARKET_DATA: Record<string, VerticalMarketData> = {
   manufacturing: {
     vertical: 'manufacturing',
     competitors: [
-      { name: 'SAP Manufacturing', monthlyPrice: 500, annualPrice: 5000, features: ['ERP', 'production planning'] },
-      { name: 'Rockwell Automation', monthlyPrice: 400, annualPrice: 4000, features: ['industrial automation', 'MES'] },
+      {
+        name: 'SAP Manufacturing',
+        monthlyPrice: 500,
+        annualPrice: 5000,
+        features: ['ERP', 'production planning'],
+      },
+      {
+        name: 'Rockwell Automation',
+        monthlyPrice: 400,
+        annualPrice: 4000,
+        features: ['industrial automation', 'MES'],
+      },
     ],
     medianPrice: 450,
     marketSizeUSD: 60000000000, // $60B
     growthRate: 0.08,
-    averageChurn: 0.10,
+    averageChurn: 0.1,
   },
   nonprofit: {
     vertical: 'nonprofit',
     competitors: [
-      { name: 'Salesforce Nonprofit Success Pack', monthlyPrice: 50, annualPrice: 500, features: ['CRM', 'donation management'] },
-      { name: 'EveryAction', monthlyPrice: 40, annualPrice: 400, features: ['fundraising', 'advocacy'] },
+      {
+        name: 'Salesforce Nonprofit Success Pack',
+        monthlyPrice: 50,
+        annualPrice: 500,
+        features: ['CRM', 'donation management'],
+      },
+      {
+        name: 'EveryAction',
+        monthlyPrice: 40,
+        annualPrice: 400,
+        features: ['fundraising', 'advocacy'],
+      },
     ],
     medianPrice: 45,
     marketSizeUSD: 5000000000, // $5B
     growthRate: 0.06,
-    averageChurn: 0.20,
+    averageChurn: 0.2,
   },
   'real-estate': {
     vertical: 'real-estate',
     competitors: [
-      { name: 'Buildium', monthlyPrice: 60, annualPrice: 600, features: ['property management', 'accounting'] },
-      { name: 'AppFolio', monthlyPrice: 80, annualPrice: 800, features: ['property management', 'tenant portal'] },
+      {
+        name: 'Buildium',
+        monthlyPrice: 60,
+        annualPrice: 600,
+        features: ['property management', 'accounting'],
+      },
+      {
+        name: 'AppFolio',
+        monthlyPrice: 80,
+        annualPrice: 800,
+        features: ['property management', 'tenant portal'],
+      },
     ],
     medianPrice: 70,
     marketSizeUSD: 15000000000, // $15B
@@ -170,8 +260,18 @@ const VERTICAL_MARKET_DATA: Record<string, VerticalMarketData> = {
   revenue: {
     vertical: 'revenue',
     competitors: [
-      { name: 'Chargebee', monthlyPrice: 100, annualPrice: 1000, features: ['subscription billing', 'revenue operations'] },
-      { name: 'Zuora', monthlyPrice: 150, annualPrice: 1500, features: ['subscription billing', 'revenue recognition'] },
+      {
+        name: 'Chargebee',
+        monthlyPrice: 100,
+        annualPrice: 1000,
+        features: ['subscription billing', 'revenue operations'],
+      },
+      {
+        name: 'Zuora',
+        monthlyPrice: 150,
+        annualPrice: 1500,
+        features: ['subscription billing', 'revenue recognition'],
+      },
     ],
     medianPrice: 125,
     marketSizeUSD: 10000000000, // $10B
@@ -181,23 +281,43 @@ const VERTICAL_MARKET_DATA: Record<string, VerticalMarketData> = {
   sales: {
     vertical: 'sales',
     competitors: [
-      { name: 'Salesforce', monthlyPrice: 150, annualPrice: 1500, features: ['CRM', 'sales automation'] },
-      { name: 'HubSpot', monthlyPrice: 100, annualPrice: 1000, features: ['CRM', 'marketing automation'] },
+      {
+        name: 'Salesforce',
+        monthlyPrice: 150,
+        annualPrice: 1500,
+        features: ['CRM', 'sales automation'],
+      },
+      {
+        name: 'HubSpot',
+        monthlyPrice: 100,
+        annualPrice: 1000,
+        features: ['CRM', 'marketing automation'],
+      },
     ],
     medianPrice: 125,
     marketSizeUSD: 50000000000, // $50B
     growthRate: 0.12,
-    averageChurn: 0.10,
+    averageChurn: 0.1,
   },
   service: {
     vertical: 'service',
     competitors: [
-      { name: 'ServiceTitan', monthlyPrice: 120, annualPrice: 1200, features: ['field service', 'job scheduling'] },
-      { name: 'Jobber', monthlyPrice: 80, annualPrice: 800, features: ['field service', 'invoicing'] },
+      {
+        name: 'ServiceTitan',
+        monthlyPrice: 120,
+        annualPrice: 1200,
+        features: ['field service', 'job scheduling'],
+      },
+      {
+        name: 'Jobber',
+        monthlyPrice: 80,
+        annualPrice: 800,
+        features: ['field service', 'invoicing'],
+      },
     ],
     medianPrice: 100,
     marketSizeUSD: 10000000000, // $10B
-    growthRate: 0.10,
+    growthRate: 0.1,
     averageChurn: 0.14,
   },
 };
@@ -386,8 +506,8 @@ class VerticalPricingIntelligence {
     };
 
     const disruptionScore = this.calculateDisruptionScore(finalDisruptions);
-    const competitivePosition = options?.targetPosition ||
-      this.determineCompetitivePosition(disruptionScore, marketData);
+    const competitivePosition =
+      options?.targetPosition || this.determineCompetitivePosition(disruptionScore, marketData);
     const tier = this.determineTier(options?.seats);
 
     // Base: mediana de mercado
@@ -402,7 +522,7 @@ class VerticalPricingIntelligence {
     basePrice *= tierMultipliers[tier];
 
     // Disruption bonus (1.0-2.0)
-    const disruptionBonus = 1 + (disruptionScore / 100);
+    const disruptionBonus = 1 + disruptionScore / 100;
     basePrice *= disruptionBonus;
 
     // Competitive position adjustment
@@ -455,9 +575,10 @@ class VerticalPricingIntelligence {
   /**
    * Calcula pricing para todas las verticales en paralelo
    */
-  async calculateAllVerticalsPricing(
-    options?: { seats?: number; targetPosition?: 'disruptor' | 'leader' | 'follower' | 'niche' }
-  ): Promise<PricingResult[]> {
+  async calculateAllVerticalsPricing(options?: {
+    seats?: number;
+    targetPosition?: 'disruptor' | 'leader' | 'follower' | 'niche';
+  }): Promise<PricingResult[]> {
     const verticals = Object.keys(VERTICAL_MARKET_DATA);
     const results = await Promise.all(
       verticals.map((vertical) => this.calculatePricing(vertical, options))

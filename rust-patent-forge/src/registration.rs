@@ -63,8 +63,10 @@ pub fn build_document(report: &PipelineReport, focus: &str) -> String {
     let mut md = String::new();
     md.push_str(&format!("# IP Registration — {}\n\n", draft.title));
     md.push_str(&format!("**Date**: {}\n", date));
-    md.push_str("**Status**: DRAFT — attorney review required before any filing. \
-                 Not a patent application; not legal advice.\n\n");
+    md.push_str(
+        "**Status**: DRAFT — attorney review required before any filing. \
+                 Not a patent application; not legal advice.\n\n",
+    );
     if !focus.is_empty() {
         md.push_str(&format!("**Scan focus**: `{}`\n\n", focus));
     }
@@ -73,7 +75,10 @@ pub fn build_document(report: &PipelineReport, focus: &str) -> String {
         "- **Merkle root (SHA-256)**: `{}`\n",
         report.seal.merkle_root
     ));
-    md.push_str(&format!("- **Sealed at**: {}\n", report.seal.timestamp.to_rfc3339()));
+    md.push_str(&format!(
+        "- **Sealed at**: {}\n",
+        report.seal.timestamp.to_rfc3339()
+    ));
     md.push_str(&format!(
         "- **Files covered**: {} ({} bytes)\n\n",
         report.seal.file_count, report.seal.total_bytes
@@ -92,7 +97,11 @@ pub fn build_document(report: &PipelineReport, focus: &str) -> String {
     md.push_str(&draft.summary);
     md.push_str("\n\n## Claims (draft)\n\n");
     for c in &draft.claims {
-        md.push_str(&format!("{}. {}\n\n", c.number, c.render(draft.jurisdiction)));
+        md.push_str(&format!(
+            "{}. {}\n\n",
+            c.number,
+            c.render(draft.jurisdiction)
+        ));
     }
     md.push_str("## Prior-Art Position (preliminary)\n\n");
     md.push_str(&format!(
@@ -100,10 +109,7 @@ pub fn build_document(report: &PipelineReport, focus: &str) -> String {
         report.prior_art.novelty_delta
     ));
     if let Some(sd) = report.prior_art.semantic_novelty_delta {
-        md.push_str(&format!(
-            "- Novelty delta (semantic): {:.3}\n",
-            sd
-        ));
+        md.push_str(&format!("- Novelty delta (semantic): {:.3}\n", sd));
     }
     md.push_str(&format!(
         "- FTO risk (preliminary, not legal clearance): {:?}\n",
@@ -143,11 +149,7 @@ pub fn cluster_slug(report: &PipelineReport) -> String {
 
 /// Write the registration doc into `<workspace>/docs/` next to the repo.
 /// Returns the path written.
-pub fn write_document(
-    report: &PipelineReport,
-    base_dir: &Path,
-    focus: &str,
-) -> Result<PathBuf> {
+pub fn write_document(report: &PipelineReport, base_dir: &Path, focus: &str) -> Result<PathBuf> {
     let docs_dir = workspace_docs_dir(base_dir);
     std::fs::create_dir_all(&docs_dir)
         .with_context(|| format!("creating {}", docs_dir.display()))?;
@@ -165,8 +167,7 @@ pub fn write_document(
         date
     ));
     let body = build_document(report, focus);
-    std::fs::write(&path, body)
-        .with_context(|| format!("writing {}", path.display()))?;
+    std::fs::write(&path, body).with_context(|| format!("writing {}", path.display()))?;
     Ok(path)
 }
 

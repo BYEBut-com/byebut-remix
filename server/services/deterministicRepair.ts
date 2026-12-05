@@ -18,11 +18,7 @@
 
 import { logger } from './logger.js';
 import type { VerificationResult } from './verificationPipeline.js';
-import {
-  extractImplicatedFiles,
-  type FileErrors,
-  type RepairReport,
-} from './llmRepairLoop.js';
+import { extractImplicatedFiles, type FileErrors, type RepairReport } from './llmRepairLoop.js';
 
 const MAX_FILES = Number(process.env.STUDIO_REPAIR_MAX_FILES || 5);
 
@@ -142,7 +138,9 @@ function parseErrors(errorsText: string): ParsedError[] {
     if (!line) continue;
 
     // tsc: "(12,5) error TS2304: Cannot find name 'x'" or ":(12,5): error ..."
-    let m = line.match(/\((\d+),(\d+)\)?:?\s*error\s+(TS\d+|ESLint[^:]*|[a-z@/-]+\/[a-z-]+):?\s*(.*)/i);
+    let m = line.match(
+      /\((\d+),(\d+)\)?:?\s*error\s+(TS\d+|ESLint[^:]*|[a-z@/-]+\/[a-z-]+):?\s*(.*)/i
+    );
     if (m) {
       out.push({
         line: Number(m[1]),
@@ -153,7 +151,9 @@ function parseErrors(errorsText: string): ParsedError[] {
       continue;
     }
     // eslint/jest: "12:5  error  msg" or "path:12:5 error msg"
-    m = line.match(/^(?:(\d+):(\d+))?\s*(?:error|warning)?\s*(?:([A-Za-z@][\w@/-]*))?\s*:?\s*(.*)$/);
+    m = line.match(
+      /^(?:(\d+):(\d+))?\s*(?:error|warning)?\s*(?:([A-Za-z@][\w@/-]*))?\s*:?\s*(.*)$/
+    );
     if (m && (m[1] || m[3])) {
       out.push({
         line: m[1] ? Number(m[1]) : undefined,
@@ -170,11 +170,7 @@ function parseErrors(errorsText: string): ParsedError[] {
 // Fixes — one function per error class, all conservative
 // ---------------------------------------------------------------------------
 
-function applyDeterministicFixes(
-  path: string,
-  code: string,
-  errors: ParsedError[]
-): string | null {
+function applyDeterministicFixes(path: string, code: string, errors: ParsedError[]): string | null {
   const lines = code.split('\n');
   let changed = false;
   const missingImports = new Map<string, string>(); // name → module spec
@@ -283,9 +279,7 @@ function ensureImport(code: string, name: string, module: string): string {
     if (braceMatch) {
       const specifiers = braceMatch[1];
       if (new RegExp(`\\b${escapeRe(name)}\\b`).test(specifiers)) return code;
-      const inner = specifiers.trim()
-        ? `${specifiers.trim().replace(/,$/, '')}, ${name}`
-        : name;
+      const inner = specifiers.trim() ? `${specifiers.trim().replace(/,$/, '')}, ${name}` : name;
       lines[i] = line.replace(/\{[^}]*\}/, `{ ${inner} }`);
       return lines.join('\n');
     }

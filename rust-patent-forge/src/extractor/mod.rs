@@ -14,7 +14,7 @@ pub mod rust_lang;
 pub mod ts_lang;
 
 use crate::ingest::{IngestedFile, Language};
-use invariants::{ItemKind, Invariant, SingularityVector};
+use invariants::{Invariant, ItemKind, SingularityVector};
 
 /// A raw item found in a file before metrics are attached.
 #[derive(Debug)]
@@ -27,16 +27,29 @@ pub struct RawItem {
 
 /// Crypto primitive references counted toward singularity.
 pub const CRYPTO_TERMS: &[&str] = &[
-    "sha256", "sha2", "sha1", "sha512", "md5", "blake", "keccak", "aes", "hmac",
-    "ed25519", "rsa", "ecdsa", "encrypt", "decrypt", "sign", "verify", "digest",
-    "bcrypt", "argon", "pbkdf", "hkdf", "merkle", "cipher", "nonce",
+    "sha256", "sha2", "sha1", "sha512", "md5", "blake", "keccak", "aes", "hmac", "ed25519", "rsa",
+    "ecdsa", "encrypt", "decrypt", "sign", "verify", "digest", "bcrypt", "argon", "pbkdf", "hkdf",
+    "merkle", "cipher", "nonce",
 ];
 
 /// Concurrency primitive references counted toward singularity.
 pub const CONCURRENCY_TERMS: &[&str] = &[
-    "tokio", "spawn", "mutex", "rwlock", "semaphore", "mpsc", "channel",
-    "atomic", "thread", "rayon", "async_runtime", "goroutine", "go func",
-    "synchronized", "concurrent", "parallel",
+    "tokio",
+    "spawn",
+    "mutex",
+    "rwlock",
+    "semaphore",
+    "mpsc",
+    "channel",
+    "atomic",
+    "thread",
+    "rayon",
+    "async_runtime",
+    "goroutine",
+    "go func",
+    "synchronized",
+    "concurrent",
+    "parallel",
 ];
 
 /// Combined regex matching any term in one pass — orders of magnitude faster
@@ -177,11 +190,43 @@ fn generic_extract(content: &str) -> Vec<RawItem> {
     )
     .unwrap();
     const CONTROL: &[&str] = &[
-        "if", "for", "while", "switch", "catch", "using", "lock", "return",
-        "sizeof", "typeof", "nameof", "checked", "unchecked", "fixed", "else",
-        "do", "case", "foreach", "when", "until", "loop", "with", "select",
-        "where", "from", "join", "let", "yield", "throw", "new", "delete",
-        "goto", "break", "continue", "try", "finally", "synchronized",
+        "if",
+        "for",
+        "while",
+        "switch",
+        "catch",
+        "using",
+        "lock",
+        "return",
+        "sizeof",
+        "typeof",
+        "nameof",
+        "checked",
+        "unchecked",
+        "fixed",
+        "else",
+        "do",
+        "case",
+        "foreach",
+        "when",
+        "until",
+        "loop",
+        "with",
+        "select",
+        "where",
+        "from",
+        "join",
+        "let",
+        "yield",
+        "throw",
+        "new",
+        "delete",
+        "goto",
+        "break",
+        "continue",
+        "try",
+        "finally",
+        "synchronized",
     ];
     for caps in method_re.captures_iter(content) {
         let name = caps[1].to_string();
@@ -225,24 +270,33 @@ fn count_manifest_deps(content: &str, path: &str) -> usize {
                 !t.is_empty() && !t.starts_with('#')
             })
             .count(),
-        "package.json" => {
-            serde_json::from_str::<serde_json::Value>(content)
-                .ok()
-                .map(|v| {
-                    ["dependencies", "devDependencies"]
-                        .iter()
-                        .map(|k| v.get(k).and_then(|d| d.as_object()).map_or(0, |o| o.len()))
-                        .sum::<usize>()
-                })
-                .unwrap_or(0)
-        }
+        "package.json" => serde_json::from_str::<serde_json::Value>(content)
+            .ok()
+            .map(|v| {
+                ["dependencies", "devDependencies"]
+                    .iter()
+                    .map(|k| v.get(k).and_then(|d| d.as_object()).map_or(0, |o| o.len()))
+                    .sum::<usize>()
+            })
+            .unwrap_or(0),
         "go.mod" => content
             .lines()
             .filter(|l| {
                 let t = l.trim();
-                !t.is_empty() && !t.starts_with("//") && !t.starts_with("module") && !t.starts_with("go ") && !t.starts_with("require (") && t != ")"
+                !t.is_empty()
+                    && !t.starts_with("//")
+                    && !t.starts_with("module")
+                    && !t.starts_with("go ")
+                    && !t.starts_with("require (")
+                    && t != ")"
             })
-            .filter(|l| l.contains(" v") || l.trim_start().chars().next().is_some_and(|c| c.is_alphanumeric()))
+            .filter(|l| {
+                l.contains(" v")
+                    || l.trim_start()
+                        .chars()
+                        .next()
+                        .is_some_and(|c| c.is_alphanumeric())
+            })
             .count()
             .min(200),
         _ => content
@@ -320,7 +374,9 @@ pub fn extract_repo(files: &[IngestedFile]) -> Vec<Invariant> {
         if file.language == Language::Other {
             continue;
         }
-        let Ok(content) = file.content() else { continue };
+        let Ok(content) = file.content() else {
+            continue;
+        };
         if n_metrics.is_multiple_of(200) {
             eprintln!("[extractor] ...{} {}", n_metrics, file.rel_path);
         }
@@ -330,7 +386,11 @@ pub fn extract_repo(files: &[IngestedFile]) -> Vec<Invariant> {
         let raw = extract_raw_items(file, &content);
         let te = std::time::Instant::now();
         if te.duration_since(tm) > std::time::Duration::from_millis(300) {
-            eprintln!("[extractor] SLOW {:?} {}", te.duration_since(tm), file.rel_path);
+            eprintln!(
+                "[extractor] SLOW {:?} {}",
+                te.duration_since(tm),
+                file.rel_path
+            );
         }
         metrics_total += tr.duration_since(tm);
         raw_total += te.duration_since(tr);
@@ -345,7 +405,12 @@ pub fn extract_repo(files: &[IngestedFile]) -> Vec<Invariant> {
             let layer = dual_track::classify_layer_pub(&item.name, &file.rel_path, &item.signature);
             let doc = doc_comment_before(&content, &item.signature);
             out.push(Invariant {
-                id: format!("{}:{}:{}", lang_tag(file.language), file.rel_path, item.name),
+                id: format!(
+                    "{}:{}:{}",
+                    lang_tag(file.language),
+                    file.rel_path,
+                    item.name
+                ),
                 name: item.name,
                 kind: item.kind,
                 file: file.rel_path.clone(),
@@ -437,7 +502,8 @@ const internal = 1;
 
     #[test]
     fn extracts_go_items() {
-        let src = "package main\n\ntype Server struct{}\n\nfunc (s *Server) Start() {}\nfunc main() {}\n";
+        let src =
+            "package main\n\ntype Server struct{}\n\nfunc (s *Server) Start() {}\nfunc main() {}\n";
         let items = go_lang::extract(src);
         assert!(items.iter().any(|i| i.name == "Server"));
         assert!(items.iter().any(|i| i.name == "Start"));

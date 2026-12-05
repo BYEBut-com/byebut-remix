@@ -258,8 +258,7 @@ export class AdvancedGeneratorIntegration {
                 }
               } catch (repairError) {
                 logger.warn('[AdvancedGenerator] repair loop failed', {
-                  error:
-                    repairError instanceof Error ? repairError.message : String(repairError),
+                  error: repairError instanceof Error ? repairError.message : String(repairError),
                 });
               }
             }

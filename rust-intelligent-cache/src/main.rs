@@ -112,7 +112,10 @@ async fn run_cli(args: Vec<String>) -> Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         unknown => {
-            bail!("Unknown command '{}'. Run 'bicc --help' for usage.", unknown);
+            bail!(
+                "Unknown command '{}'. Run 'bicc --help' for usage.",
+                unknown
+            );
         }
     }
 }
@@ -365,7 +368,15 @@ async fn handle_save(path: &Path, key: &str, opts: &CliOptions) -> Result<()> {
     // Optional Remote Upload (HTTP / Supabase Storage / S3)
     if let Some(remote_url) = &opts.remote_url {
         println!("[bicc] Syncing cache artifact to remote: {}", remote_url);
-        upload_to_remote(remote_url, opts.remote_token.as_deref(), key, &manifest_bytes, &bicc, &manifest).await?;
+        upload_to_remote(
+            remote_url,
+            opts.remote_token.as_deref(),
+            key,
+            &manifest_bytes,
+            &bicc,
+            &manifest,
+        )
+        .await?;
     }
 
     let duration = start_time.elapsed();
@@ -395,7 +406,10 @@ async fn handle_save(path: &Path, key: &str, opts: &CliOptions) -> Result<()> {
         );
         println!(" Duration:            {:.2?}", duration);
         println!(" Compression Ratio:   {:.2}x", stats.compression_ratio);
-        println!(" Deduplication Saved: {:.2} MB", stats.total_dedup_savings as f64 / (1024.0 * 1024.0));
+        println!(
+            " Deduplication Saved: {:.2} MB",
+            stats.total_dedup_savings as f64 / (1024.0 * 1024.0)
+        );
         println!("============================================================");
     }
 
@@ -417,7 +431,10 @@ async fn handle_restore(path: &Path, key: &str, opts: &CliOptions) -> Result<boo
     // If missing locally, try fetching from remote if configured
     if manifest_data.is_none() {
         if let Some(remote_url) = &opts.remote_url {
-            println!("[bicc] Local cache miss. Querying remote storage: {}", remote_url);
+            println!(
+                "[bicc] Local cache miss. Querying remote storage: {}",
+                remote_url
+            );
             match download_from_remote(remote_url, opts.remote_token.as_deref(), key, &bicc).await {
                 Ok(Some(data)) => {
                     manifest_data = Some(data);
@@ -582,18 +599,36 @@ async fn handle_stats(opts: &CliOptions) -> Result<()> {
     println!(" Deduplication Savings:     {:>10.2} MB", saved_mb);
     println!(" Total Storage Saved:       {:>10.2} MB", total_saved_mb);
     println!("------------------------------------------------------------");
-    println!(" Compression Ratio:         {:>10.2}x", stats.compression_ratio);
-    println!(" Deduplication Ratio:       {:>10.2}x", stats.deduplication_ratio);
+    println!(
+        " Compression Ratio:         {:>10.2}x",
+        stats.compression_ratio
+    );
+    println!(
+        " Deduplication Ratio:       {:>10.2}x",
+        stats.deduplication_ratio
+    );
     println!(" Total Cached Items:        {:>10}", stats.total_items);
     println!(" Cache Hits:                {:>10}", stats.cache_hits);
     println!(" Cache Misses:              {:>10}", stats.cache_misses);
-    println!(" Hit Rate:                  {:>10.1}%", stats.hit_rate * 100.0);
+    println!(
+        " Hit Rate:                  {:>10.1}%",
+        stats.hit_rate * 100.0
+    );
     if let Some(storage) = storage_stats {
         println!("------------------------------------------------------------");
         println!(" Storage Tiers:");
-        println!("   Hot Tier (SSD/RAM):      {:>10.2} MB", storage.hot_bytes as f64 / (1024.0 * 1024.0));
-        println!("   Warm Tier (Standard):    {:>10.2} MB", storage.warm_bytes as f64 / (1024.0 * 1024.0));
-        println!("   Cold Tier (Archival):    {:>10.2} MB", storage.cold_bytes as f64 / (1024.0 * 1024.0));
+        println!(
+            "   Hot Tier (SSD/RAM):      {:>10.2} MB",
+            storage.hot_bytes as f64 / (1024.0 * 1024.0)
+        );
+        println!(
+            "   Warm Tier (Standard):    {:>10.2} MB",
+            storage.warm_bytes as f64 / (1024.0 * 1024.0)
+        );
+        println!(
+            "   Cold Tier (Archival):    {:>10.2} MB",
+            storage.cold_bytes as f64 / (1024.0 * 1024.0)
+        );
     }
     println!("============================================================");
 
@@ -678,8 +713,8 @@ async fn download_from_remote(
     }
 
     let manifest_bytes = res.bytes().await?.to_vec();
-    let manifest: DirectoryManifest = serde_json::from_slice(&manifest_bytes)
-        .context("Invalid manifest from remote cache")?;
+    let manifest: DirectoryManifest =
+        serde_json::from_slice(&manifest_bytes).context("Invalid manifest from remote cache")?;
 
     // Download any missing chunk referenced by manifest into local BICC
     for entry in &manifest.entries {
@@ -768,7 +803,11 @@ mod tests {
         fs::create_dir_all(&source_dir).unwrap();
         fs::write(source_dir.join("file1.txt"), b"Hello BICC Standalone!").unwrap();
         fs::create_dir_all(source_dir.join("sub")).unwrap();
-        fs::write(source_dir.join("sub").join("file2.json"), b"{\"cached\": true}").unwrap();
+        fs::write(
+            source_dir.join("sub").join("file2.json"),
+            b"{\"cached\": true}",
+        )
+        .unwrap();
 
         let opts = CliOptions {
             command: "save".to_string(),
@@ -794,7 +833,9 @@ mod tests {
             json_output: false,
         };
 
-        let restored = handle_restore(&restore_dir, "test-v1", &restore_opts).await.unwrap();
+        let restored = handle_restore(&restore_dir, "test-v1", &restore_opts)
+            .await
+            .unwrap();
         assert!(restored, "Cache restore should report true on hit");
 
         let content1 = fs::read(restore_dir.join("file1.txt")).unwrap();

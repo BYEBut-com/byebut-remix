@@ -72,7 +72,13 @@ fn name_child<'a>(node: tree_sitter::Node, src: &'a str) -> Option<&'a str> {
 /// Signature = first line of the node's text.
 fn signature_of(node: tree_sitter::Node, src: &str) -> String {
     let text = node.utf8_text(src.as_bytes()).unwrap_or("");
-    text.lines().next().unwrap_or("").trim().chars().take(200).collect()
+    text.lines()
+        .next()
+        .unwrap_or("")
+        .trim()
+        .chars()
+        .take(200)
+        .collect()
 }
 
 /// True when a Rust item has a `pub` visibility modifier.
@@ -84,12 +90,7 @@ fn is_pub_rust(node: tree_sitter::Node) -> bool {
     found
 }
 
-fn collect_rust(
-    node: tree_sitter::Node,
-    src: &str,
-    out: &mut Vec<RawItem>,
-    depth: usize,
-) {
+fn collect_rust(node: tree_sitter::Node, src: &str, out: &mut Vec<RawItem>, depth: usize) {
     if depth > 64 {
         return;
     }
@@ -98,7 +99,9 @@ fn collect_rust(
         | "macro_definition" => {
             if !is_pub_rust(node) {
                 // still recurse — nested pub items may exist inside
-            } else if let Some(name) = field_text(node, "name", src).or_else(|| name_child(node, src)) {
+            } else if let Some(name) =
+                field_text(node, "name", src).or_else(|| name_child(node, src))
+            {
                 let kind = match node.kind() {
                     "struct_item" | "union_item" => ItemKind::Struct,
                     "enum_item" => ItemKind::Enum,
@@ -144,7 +147,7 @@ fn collect_rust(
                 .or_else(|| name_child(node, src));
             if let Some(name) = name {
                 out.push(RawItem {
- name: name.to_string(),
+                    name: name.to_string(),
                     kind: ItemKind::Impl,
                     signature: signature_of(node, src),
                 });
@@ -170,12 +173,7 @@ fn is_exported_ts(node: tree_sitter::Node) -> bool {
     false
 }
 
-fn collect_ts(
-    node: tree_sitter::Node,
-    src: &str,
-    out: &mut Vec<RawItem>,
-    depth: usize,
-) {
+fn collect_ts(node: tree_sitter::Node, src: &str, out: &mut Vec<RawItem>, depth: usize) {
     if depth > 64 {
         return;
     }
@@ -254,11 +252,12 @@ fn collect_go(node: tree_sitter::Node, src: &str, out: &mut Vec<RawItem>, depth:
                     // Peek at the type node kind for struct/interface.
                     let kind = {
                         let mut c2 = spec.walk();
-                        let found = spec
-                            .children(&mut c2)
-                            .find(|c| {
-                                matches!(c.kind(), "struct_type" | "interface_type" | "type_identifier")
-                            });
+                        let found = spec.children(&mut c2).find(|c| {
+                            matches!(
+                                c.kind(),
+                                "struct_type" | "interface_type" | "type_identifier"
+                            )
+                        });
                         found
                             .map(|c| match c.kind() {
                                 "struct_type" => ItemKind::Struct,
@@ -358,9 +357,14 @@ fn declarator_name(node: tree_sitter::Node, src: &str, depth: usize) -> Option<S
             let last = node.children(&mut cursor).last();
             last.and_then(|c| declarator_name(c, src, depth + 1))
         }
-        "template_function" | "function_declarator" | "parenthesized_declarator"
-        | "pointer_declarator" | "reference_declarator" | "array_declarator"
-        | "attributed_declarator" | "init_declarator" => node
+        "template_function"
+        | "function_declarator"
+        | "parenthesized_declarator"
+        | "pointer_declarator"
+        | "reference_declarator"
+        | "array_declarator"
+        | "attributed_declarator"
+        | "init_declarator" => node
             .child_by_field_name("declarator")
             .and_then(|d| declarator_name(d, src, depth + 1))
             .or_else(|| {
@@ -388,7 +392,10 @@ fn declarator_name(node: tree_sitter::Node, src: &str, depth: usize) -> Option<S
                         .ok()
                         .map(|t| t.trim_start_matches('~').to_string());
                 }
-                if matches!(n.kind(), "parameter_list" | "argument_list" | "template_argument_list") {
+                if matches!(
+                    n.kind(),
+                    "parameter_list" | "argument_list" | "template_argument_list"
+                ) {
                     return None;
                 }
                 let mut cursor = n.walk();
@@ -440,7 +447,8 @@ fn collect_cfamily(node: tree_sitter::Node, src: &str, out: &mut Vec<RawItem>, d
                 || declarator
                     .map(|d| {
                         let mut c = d.walk();
-                        d.children(&mut c).any(|ch| ch.kind() == "function_declarator")
+                        d.children(&mut c)
+                            .any(|ch| ch.kind() == "function_declarator")
                             || d.kind() == "function_declarator"
                     })
                     .unwrap_or(false);
@@ -468,10 +476,12 @@ fn collect_solidity(node: tree_sitter::Node, src: &str, out: &mut Vec<RawItem>, 
         return;
     }
     let kind = match node.kind() {
-        "contract_declaration" | "contract_definition" | "library_declaration"
-        | "library_definition" | "interface_declaration" | "interface_definition" => {
-            Some(ItemKind::Class)
-        }
+        "contract_declaration"
+        | "contract_definition"
+        | "library_declaration"
+        | "library_definition"
+        | "interface_declaration"
+        | "interface_definition" => Some(ItemKind::Class),
         "function_definition" | "function_declaration" => Some(ItemKind::Function),
         "modifier_definition" | "modifier_declaration" => Some(ItemKind::Function),
         "event_definition" | "event_declaration" => Some(ItemKind::Other),
@@ -515,9 +525,7 @@ pub fn parse_items(content: &str, lang: Language, rel_path: &str) -> Option<Vec<
         Language::Java => collect_java(root, src, &mut out, 0),
         Language::Cpp | Language::C => collect_cfamily(root, src, &mut out, 0),
         Language::Solidity => collect_solidity(root, src, &mut out, 0),
-        Language::Kotlin | Language::CSharp | Language::Php | Language::Other => {
-            return None
-        }
+        Language::Kotlin | Language::CSharp | Language::Php | Language::Other => return None,
     }
     Some(out)
 }

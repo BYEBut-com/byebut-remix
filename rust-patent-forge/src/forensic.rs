@@ -69,10 +69,7 @@ pub struct Fingerprint {
 
 /// Build a fingerprint from extracted invariants plus the union of
 /// per-file control-flow shingles (`extractor::flow::file_flow_shingles`).
-pub fn fingerprint(
-    invariants: &[Invariant],
-    flow_shingles: BTreeSet<u64>,
-) -> Fingerprint {
+pub fn fingerprint(invariants: &[Invariant], flow_shingles: BTreeSet<u64>) -> Fingerprint {
     let mut fp = Fingerprint::default();
     for inv in invariants {
         fp.item_count += 1;
@@ -93,9 +90,7 @@ pub fn fingerprint(
             fp.keyword_shingles
                 .insert(hex::encode(sha256_str(&format!("{}|{}", w[0], w[1]))));
         }
-        *fp.kind_counts
-            .entry(format!("{:?}", inv.kind))
-            .or_default() += 1;
+        *fp.kind_counts.entry(format!("{:?}", inv.kind)).or_default() += 1;
         *fp.lang_counts
             .entry(format!("{:?}", inv.language))
             .or_default() += 1;
@@ -279,8 +274,16 @@ mod tests {
 
     #[test]
     fn identical_codebases_score_high() {
-        let a = vec![inv("f", "pub fn encrypt(x: u32) -> u32 { x }", &["encrypt"])];
-        let b = vec![inv("f", "pub fn encrypt(x: u32) -> u32 { x }", &["encrypt"])];
+        let a = vec![inv(
+            "f",
+            "pub fn encrypt(x: u32) -> u32 { x }",
+            &["encrypt"],
+        )];
+        let b = vec![inv(
+            "f",
+            "pub fn encrypt(x: u32) -> u32 { x }",
+            &["encrypt"],
+        )];
         let flow = crate::extractor::flow::file_flow_shingles(
             "fn f() { if x { for i in y { call() } } return sha256(d) }",
         );
@@ -292,9 +295,20 @@ mod tests {
 
     #[test]
     fn unrelated_codebases_score_low() {
-        let a = vec![inv("f", "pub fn encrypt(x: u32) -> u32 { x }", &["encrypt", "cipher"])];
-        let b = vec![inv("g", "pub fn render_page(y: String) -> Html { y }", &["render", "html"])];
-        let (fa, fb) = (fingerprint(&a, Default::default()), fingerprint(&b, Default::default()));
+        let a = vec![inv(
+            "f",
+            "pub fn encrypt(x: u32) -> u32 { x }",
+            &["encrypt", "cipher"],
+        )];
+        let b = vec![inv(
+            "g",
+            "pub fn render_page(y: String) -> Html { y }",
+            &["render", "html"],
+        )];
+        let (fa, fb) = (
+            fingerprint(&a, Default::default()),
+            fingerprint(&b, Default::default()),
+        );
         let r = compare(&fa, &fb);
         assert!(r.confidence < 0.3);
     }

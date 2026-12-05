@@ -57,8 +57,7 @@ pub fn seal_repo(
         Some(url) => {
             let token = tsa::request_timestamp(&root, url)
                 .map_err(|e| anyhow::anyhow!("TSA request failed: {e}"))?;
-            let gen_time = tsa::parse_timestamp_resp(&token)
-                .and_then(|info| info.gen_time);
+            let gen_time = tsa::parse_timestamp_resp(&token).and_then(|info| info.gen_time);
             (Some(hex::encode(&token)), gen_time)
         }
         None => (None, None),

@@ -25,15 +25,17 @@ const PricingCalculationSchema = z.object({
   vertical: z.string(),
   seats: z.number().optional(),
   targetPosition: z.enum(['disruptor', 'leader', 'follower', 'niche']).optional(),
-  customDisruption: z.object({
-    aiNative: z.boolean().optional(),
-    blockchainVerified: z.boolean().optional(),
-    realTimeTelemetry: z.boolean().optional(),
-    multiVertical: z.boolean().optional(),
-    localFirst: z.boolean().optional(),
-    apiFirst: z.boolean().optional(),
-    openSource: z.boolean().optional(),
-  }).optional(),
+  customDisruption: z
+    .object({
+      aiNative: z.boolean().optional(),
+      blockchainVerified: z.boolean().optional(),
+      realTimeTelemetry: z.boolean().optional(),
+      multiVertical: z.boolean().optional(),
+      localFirst: z.boolean().optional(),
+      apiFirst: z.boolean().optional(),
+      openSource: z.boolean().optional(),
+    })
+    .optional(),
 });
 
 /**
@@ -43,7 +45,8 @@ const PricingCalculationSchema = z.object({
 router.get('/verticals', async (req: Request, res: Response) => {
   try {
     const seats = req.query.seats ? parseInt(req.query.seats as string) : undefined;
-    const targetPosition = req.query.targetPosition as 'disruptor' | 'leader' | 'follower' | 'niche' | undefined;
+    const targetPosition = req.query.targetPosition as
+      'disruptor' | 'leader' | 'follower' | 'niche' | undefined;
 
     const results = await verticalPricingIntelligence.calculateAllVerticalsPricing({
       seats,
@@ -72,7 +75,8 @@ router.get('/vertical/:vertical', async (req: Request, res: Response) => {
   try {
     const { vertical } = req.params;
     const seats = req.query.seats ? parseInt(req.query.seats as string) : undefined;
-    const targetPosition = req.query.targetPosition as 'disruptor' | 'leader' | 'follower' | 'niche' | undefined;
+    const targetPosition = req.query.targetPosition as
+      'disruptor' | 'leader' | 'follower' | 'niche' | undefined;
 
     const result = await verticalPricingIntelligence.calculatePricing(vertical, {
       seats,

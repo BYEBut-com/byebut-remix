@@ -54,7 +54,10 @@ interface CasinoMetrics {
 type DataSource = 'rust-sidecar' | 'express' | 'local';
 
 const RUST_SIDECAR_BASE = (process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || '').replace(/\/+$/, '');
-const GAME_DEV_SIDECAR_BASE = (process.env.NEXT_PUBLIC_GAME_DEV_SIDECAR_URL || '').replace(/\/+$/, '');
+const GAME_DEV_SIDECAR_BASE = (process.env.NEXT_PUBLIC_GAME_DEV_SIDECAR_URL || '').replace(
+  /\/+$/,
+  ''
+);
 const REFRESH_MS = 30_000;
 
 // El sidecar bindea casino_id como $1::uuid contra devices_unified.organization_id.
@@ -189,7 +192,7 @@ export default function CasinoDashboard() {
       setSrc('local');
       return;
     }
-    
+
     // Fetch catálogo de juegos del game-dev sidecar
     let gamesData = { active_games: 0, total_spins: 0, total_wagered: 0, rtp: 0 };
     try {

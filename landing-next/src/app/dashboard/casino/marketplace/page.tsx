@@ -32,13 +32,7 @@ interface GameCatalog {
 
 const RUST_SIDECAR_BASE = (process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || '').replace(/\/+$/, '');
 
-function GlassCard({
-  children,
-  accent,
-}: {
-  children: React.ReactNode;
-  accent?: string;
-}) {
+function GlassCard({ children, accent }: { children: React.ReactNode; accent?: string }) {
   return (
     <div
       className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md p-6 relative overflow-hidden"
@@ -121,7 +115,8 @@ export default function CasinoMarketplacePage() {
             Marketplace de Juegos Provably-Fair
           </h1>
           <p className="text-slate-400 text-lg">
-            Licencia B2B de juegos con RNG verificable, matemática calibrada y código fuente disponible.
+            Licencia B2B de juegos con RNG verificable, matemática calibrada y código fuente
+            disponible.
           </p>
         </div>
 
@@ -161,8 +156,13 @@ export default function CasinoMarketplacePage() {
                     Provably-Fair
                   </h4>
                   <div className="text-sm text-slate-300">
-                    <p className="mb-1"><span className="text-slate-400">Método:</span> {game.provably_fair.method}</p>
-                    <p><span className="text-slate-400">Verificación:</span> {game.provably_fair.verification}</p>
+                    <p className="mb-1">
+                      <span className="text-slate-400">Método:</span> {game.provably_fair.method}
+                    </p>
+                    <p>
+                      <span className="text-slate-400">Verificación:</span>{' '}
+                      {game.provably_fair.verification}
+                    </p>
                   </div>
                 </div>
 
@@ -172,9 +172,15 @@ export default function CasinoMarketplacePage() {
                     Pricing
                   </h4>
                   <div className="text-sm text-slate-300 space-y-1">
-                    <p><span className="text-slate-400">Licencia:</span> {game.pricing.license}</p>
-                    <p><span className="text-slate-400">Setup:</span> {game.pricing.setup}</p>
-                    <p><span className="text-slate-400">Soporte:</span> {game.pricing.support}</p>
+                    <p>
+                      <span className="text-slate-400">Licencia:</span> {game.pricing.license}
+                    </p>
+                    <p>
+                      <span className="text-slate-400">Setup:</span> {game.pricing.setup}
+                    </p>
+                    <p>
+                      <span className="text-slate-400">Soporte:</span> {game.pricing.support}
+                    </p>
                   </div>
                 </div>
               </div>

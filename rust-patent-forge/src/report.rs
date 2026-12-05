@@ -2,8 +2,8 @@
 
 use crate::claims::invention;
 use crate::claims::{Jurisdiction, PatentDraft};
-use crate::extractor::invariants::{DisclosureLayer, Invariant};
 use crate::extractor::extract_repo;
+use crate::extractor::invariants::{DisclosureLayer, Invariant};
 use crate::ingest::{ingest_repo, IngestedFile};
 use crate::prior_art::corpus;
 use crate::prior_art::novelty;
@@ -107,15 +107,18 @@ pub fn run_scan(
     let out_dir = out_dir
         .map(Path::to_path_buf)
         .unwrap_or_else(|| base_dir.join(".patent-forge"));
-    std::fs::create_dir_all(&out_dir)
-        .with_context(|| format!("creating {}", out_dir.display()))?;
+    std::fs::create_dir_all(&out_dir).with_context(|| format!("creating {}", out_dir.display()))?;
     crate::egress::init_log_dir(&out_dir);
     let offline = opts.offline || crate::egress::offline();
 
     // 1+4 groundwork: sovereign ingest + cryptographic seal of exact state.
     let t0 = std::time::Instant::now();
     let files: Vec<IngestedFile> = ingest_repo(&root)?;
-    eprintln!("[patent-forge] ingest: {:?} ({} files)", t0.elapsed(), files.len());
+    eprintln!(
+        "[patent-forge] ingest: {:?} ({} files)",
+        t0.elapsed(),
+        files.len()
+    );
     if files.is_empty() {
         anyhow::bail!("no ingestable source files found under {}", root.display());
     }
@@ -124,7 +127,11 @@ pub fn run_scan(
     // Núcleo 1: invariant extraction.
     let t1 = std::time::Instant::now();
     let invariants: Vec<Invariant> = extract_repo(&files);
-    eprintln!("[patent-forge] extract: {:?} ({} invariants)", t1.elapsed(), invariants.len());
+    eprintln!(
+        "[patent-forge] extract: {:?} ({} invariants)",
+        t1.elapsed(),
+        invariants.len()
+    );
 
     // Núcleo 2: prior-art differential.
     let mut corpus_entries: Vec<PriorArtEntry> = match corpus_override {
@@ -214,8 +221,13 @@ pub fn run_scan(
                 .map(|c| c.key.clone())
                 .unwrap_or_else(|| "the scanned invention".to_string());
             let (abs, sum) = crate::claims::llm::polish_front_matter(
-                &client, &url, &model, &theme, &kws,
-                &draft.abstract_text, &draft.summary,
+                &client,
+                &url,
+                &model,
+                &theme,
+                &kws,
+                &draft.abstract_text,
+                &draft.summary,
             );
             draft.abstract_text = abs;
             draft.summary = sum;
@@ -235,9 +247,7 @@ pub fn run_scan(
         .map(|e| format!("{}|{}", e.id, e.title))
         .collect();
     corpus_lines.sort();
-    let corpus_sha256 = hex::encode(sha2::Sha256::digest(
-        corpus_lines.join("\n").as_bytes(),
-    ));
+    let corpus_sha256 = hex::encode(sha2::Sha256::digest(corpus_lines.join("\n").as_bytes()));
     let manifest = AnalysisManifest {
         repo_merkle_root: seal.merkle_root.clone(),
         corpus_sha256,
@@ -262,8 +272,7 @@ pub fn run_scan(
 
     // Persist artifacts.
     let md = render_markdown(&report);
-    std::fs::write(out_dir.join("patent-report.md"), &md)
-        .context("writing patent-report.md")?;
+    std::fs::write(out_dir.join("patent-report.md"), &md).context("writing patent-report.md")?;
     std::fs::write(out_dir.join("patent-draft.md"), report.draft.to_markdown())
         .context("writing patent-draft.md")?;
     std::fs::write(
@@ -316,7 +325,11 @@ fn compute_cluster_reports(
             let sub_prior = novelty::analyze(&subset, corpus);
             let top_unit = subset
                 .iter()
-                .max_by(|a, b| a.novelty_score.partial_cmp(&b.novelty_score).unwrap_or(std::cmp::Ordering::Equal))
+                .max_by(|a, b| {
+                    a.novelty_score
+                        .partial_cmp(&b.novelty_score)
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
                 .map(|i| i.name.clone())
                 .unwrap_or_default();
             ClusterReport {
@@ -334,21 +347,40 @@ fn render_markdown(r: &PipelineReport) -> String {
     let mut md = String::new();
     md.push_str("# Patent Forge — Scan Report\n\n");
     md.push_str(&format!("- **Repo**: `{}`\n", r.repo_root));
-    md.push_str(&format!("- **Generated**: {}\n", r.generated_at.to_rfc3339()));
+    md.push_str(&format!(
+        "- **Generated**: {}\n",
+        r.generated_at.to_rfc3339()
+    ));
     md.push_str(&format!("- **Files ingested**: {}\n", r.files_ingested));
     md.push_str(&format!(
         "- **Invariants extracted**: {} ({} patent-public, {} trade-secret)\n",
         r.invariants_extracted, r.patent_public_units, r.trade_secret_units
     ));
     md.push_str("\n## Cryptographic Seal\n\n");
-    md.push_str(&format!("- **Merkle root (SHA-256)**: `{}`\n", r.seal.merkle_root));
-    md.push_str(&format!("- **Sealed at**: {}\n", r.seal.timestamp.to_rfc3339()));
-    md.push_str(&format!("- **Files covered**: {} ({} bytes)\n", r.seal.file_count, r.seal.total_bytes));
+    md.push_str(&format!(
+        "- **Merkle root (SHA-256)**: `{}`\n",
+        r.seal.merkle_root
+    ));
+    md.push_str(&format!(
+        "- **Sealed at**: {}\n",
+        r.seal.timestamp.to_rfc3339()
+    ));
+    md.push_str(&format!(
+        "- **Files covered**: {} ({} bytes)\n",
+        r.seal.file_count, r.seal.total_bytes
+    ));
     if let Some(token) = &r.seal.tsa_token {
-        md.push_str(&format!("- **RFC 3161 token**: `{}` ({} bytes)\n", &token[..16.min(token.len())], token.len() / 2));
+        md.push_str(&format!(
+            "- **RFC 3161 token**: `{}` ({} bytes)\n",
+            &token[..16.min(token.len())],
+            token.len() / 2
+        ));
     }
     md.push_str("\n## Prior Art Analysis\n\n");
-    md.push_str(&format!("- **Novelty delta (lexical)**: {:.3}\n", r.prior_art.novelty_delta));
+    md.push_str(&format!(
+        "- **Novelty delta (lexical)**: {:.3}\n",
+        r.prior_art.novelty_delta
+    ));
     if let Some(sd) = r.prior_art.semantic_novelty_delta {
         md.push_str(&format!(
             "- **Novelty delta (semantic, {}): {:.3}\n",
@@ -356,11 +388,23 @@ fn render_markdown(r: &PipelineReport) -> String {
             sd
         ));
     }
-    md.push_str(&format!("- **FTO risk (preliminary)**: {:?}\n", r.prior_art.fto_risk));
-    md.push_str(&format!("- **CPC codes**: {}\n", r.prior_art.cpc_codes.join(", ")));
-    md.push_str(&format!("- **Top prior-art matches**: {}\n", r.prior_art.top_matches.len()));
+    md.push_str(&format!(
+        "- **FTO risk (preliminary)**: {:?}\n",
+        r.prior_art.fto_risk
+    ));
+    md.push_str(&format!(
+        "- **CPC codes**: {}\n",
+        r.prior_art.cpc_codes.join(", ")
+    ));
+    md.push_str(&format!(
+        "- **Top prior-art matches**: {}\n",
+        r.prior_art.top_matches.len()
+    ));
     for m in r.prior_art.top_matches.iter().take(5) {
-        md.push_str(&format!("  - `{}` overlap {:.2} — {}\n", m.entry_id, m.overlap, m.entry_title));
+        md.push_str(&format!(
+            "  - `{}` overlap {:.2} — {}\n",
+            m.entry_id, m.overlap, m.entry_title
+        ));
     }
     if !r.clusters.is_empty() {
         md.push_str("\n## Module Clusters (novelty por módulo)\n\n");
@@ -378,7 +422,11 @@ fn render_markdown(r: &PipelineReport) -> String {
     md.push_str(&format!("- **Claims**: {}\n", r.draft.claims.len()));
     md.push_str(&format!(
         "- **Enablement (PHOSITA)**: {}\n",
-        if r.draft.enablement.sufficient { "SUFFICIENT" } else { "INSUFFICIENT" }
+        if r.draft.enablement.sufficient {
+            "SUFFICIENT"
+        } else {
+            "INSUFFICIENT"
+        }
     ));
     md.push_str(&format!(
         "- **Trade-secret units excluded**: {}\n",

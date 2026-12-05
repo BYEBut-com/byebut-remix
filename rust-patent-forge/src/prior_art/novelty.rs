@@ -4,8 +4,8 @@
 use super::classifier;
 use super::embeddings::Embedder;
 use super::{FtoRisk, PriorArtEntry, PriorArtMatch, PriorArtReport};
-use anyhow::Result;
 use crate::extractor::invariants::{DisclosureLayer, Invariant};
+use anyhow::Result;
 use std::collections::HashSet;
 
 /// Minimum keyword-overlap ratio at which a prior-art entry is reported
@@ -38,10 +38,7 @@ fn overlap(inv_keywords: &HashSet<String>, ek: &HashSet<String>) -> (f32, Vec<St
     if ek.is_empty() || inv_keywords.is_empty() {
         return (0.0, Vec::new());
     }
-    let shared: Vec<String> = inv_keywords
-        .intersection(ek)
-        .cloned()
-        .collect();
+    let shared: Vec<String> = inv_keywords.intersection(ek).cloned().collect();
     let union = inv_keywords.len() + ek.len() - shared.len();
     let score = if union == 0 {
         0.0
@@ -55,10 +52,7 @@ fn overlap(inv_keywords: &HashSet<String>, ek: &HashSet<String>) -> (f32, Vec<St
 ///
 /// `novelty_delta` is `1 - mean(top-overlap)` bounded to `[0,1]`:
 /// a repo whose units match nothing in prior art scores near 1.0.
-pub fn analyze(
-    invariants: &[Invariant],
-    corpus: &[PriorArtEntry],
-) -> PriorArtReport {
+pub fn analyze(invariants: &[Invariant], corpus: &[PriorArtEntry]) -> PriorArtReport {
     let cpc_codes = classifier::classify_invariants(invariants);
 
     // Precompute corpus keyword sets once — O(corpus) instead of
@@ -99,7 +93,11 @@ pub fn analyze(
         }
     }
 
-    all_matches.sort_by(|a, b| b.overlap.partial_cmp(&a.overlap).unwrap_or(std::cmp::Ordering::Equal));
+    all_matches.sort_by(|a, b| {
+        b.overlap
+            .partial_cmp(&a.overlap)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     all_matches.truncate(MAX_MATCHES);
     potentially_obvious.sort();
     potentially_obvious.dedup();
@@ -279,10 +277,7 @@ mod tests {
             keywords: vec!["encrypt".into(), "payload".into(), "cipher".into()],
             abstract_text: "encrypts payload with cipher".into(),
         }];
-        let report = analyze(
-            &[inv(&["encrypt", "payload", "cipher", "stream"])],
-            &corpus,
-        );
+        let report = analyze(&[inv(&["encrypt", "payload", "cipher", "stream"])], &corpus);
         assert!(!report.top_matches.is_empty());
     }
 }

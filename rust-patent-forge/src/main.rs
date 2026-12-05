@@ -15,7 +15,11 @@ use patent_forge::vault;
 use std::path::PathBuf;
 
 #[derive(Parser)]
-#[command(name = "patent-forge", version, about = "Autonomous IP & Patent Forge — local-first")]
+#[command(
+    name = "patent-forge",
+    version,
+    about = "Autonomous IP & Patent Forge — local-first"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
@@ -177,9 +181,7 @@ fn main() -> Result<()> {
             )?;
             println!(
                 "Patent Forge scan complete: {} files, {} invariants, novelty delta {:.3}",
-                report.files_ingested,
-                report.invariants_extracted,
-                report.prior_art.novelty_delta
+                report.files_ingested, report.invariants_extracted, report.prior_art.novelty_delta
             );
             println!("Merkle root: {}", report.seal.merkle_root);
             let artifact_dir = if path.is_file() {
@@ -194,7 +196,10 @@ fn main() -> Result<()> {
             let root = path.canonicalize()?;
             patent_forge::egress::init_log_dir(&root.join(".patent-forge"));
             let record = vault::seal_repo(&files, &root, &root, tsa_url.as_deref())?;
-            println!("Sealed {} files ({} bytes)", record.file_count, record.total_bytes);
+            println!(
+                "Sealed {} files ({} bytes)",
+                record.file_count, record.total_bytes
+            );
             println!("Merkle root: {}", record.merkle_root);
             println!("Ledger: {}", vault::ledger::ledger_path(&root).display());
         }
@@ -221,101 +226,102 @@ fn main() -> Result<()> {
                 println!("{md}");
             }
         }
-        Commands::CorpusFetch { query, out, merge, deep, provider } => {
+        Commands::CorpusFetch {
+            query,
+            out,
+            merge,
+            deep,
+            provider,
+        } => {
             // Egress ledger next to the corpus output — every provider call
             // is recorded with destination + payload hash.
-            patent_forge::egress::init_log_dir(out.parent().unwrap_or_else(|| std::path::Path::new(".")));
+            patent_forge::egress::init_log_dir(
+                out.parent().unwrap_or_else(|| std::path::Path::new(".")),
+            );
             let client = patent_forge::prior_art::fetch::client()?;
             let mut entries = Vec::new();
             let providers: Vec<&str> = provider.split(',').map(str::trim).collect();
 
             for prov in &providers {
-            if *prov == "epo" {
-                let key = std::env::var("PATENT_FORGE_EPO_KEY").map_err(|_| {
-                    anyhow::anyhow!(
-                        "EPO provider needs PATENT_FORGE_EPO_KEY and \
+                if *prov == "epo" {
+                    let key = std::env::var("PATENT_FORGE_EPO_KEY").map_err(|_| {
+                        anyhow::anyhow!(
+                            "EPO provider needs PATENT_FORGE_EPO_KEY and \
                          PATENT_FORGE_EPO_SECRET (free registration at \
                          developers.epo.org)"
-                    )
-                })?;
-                let secret = std::env::var("PATENT_FORGE_EPO_SECRET").map_err(|_| {
-                    anyhow::anyhow!("PATENT_FORGE_EPO_SECRET not set")
-                })?;
-                let token = patent_forge::prior_art::fetch::epo_access_token(
-                    &client, &key, &secret,
-                )?;
-                for q in &query {
-                    // OPS CQL: bare terms search title/abstract; users can
-                    // pass fielded queries like `ti="machine learning"`.
-                    let cql = if q.contains('=') {
-                        q.clone()
-                    } else {
-                        format!("ti=\"{}\"", q.replace('"', ""))
-                    };
-                    let found = patent_forge::prior_art::fetch::search_epo(
-                        &client, &token, &cql, "1-25",
-                    )?;
-                    println!("EPO '{cql}' → {} patents", found.len());
-                    entries.extend(found);
-                    std::thread::sleep(std::time::Duration::from_millis(1200));
-                }
-            } else if *prov == "s2" || *prov == "semantic-scholar" {
-                for q in &query {
-                    match patent_forge::prior_art::fetch::search_semantic_scholar(&client, q, 10) {
-                        Ok(found) => {
-                            println!("S2 '{q}' → {} papers", found.len());
-                            entries.extend(found);
-                        }
-                        Err(e) => eprintln!("S2 '{q}' failed: {e}"),
-                    }
-                    std::thread::sleep(std::time::Duration::from_secs(2));
-                }
-            } else if *prov == "arxiv" {
-                for q in &query {
-                    match patent_forge::prior_art::fetch::search_arxiv(&client, q, 10) {
-                        Ok(found) => {
-                            println!("arXiv '{q}' → {} papers", found.len());
-                            entries.extend(found);
-                        }
-                        Err(e) => eprintln!("arXiv '{q}' failed: {e}"),
-                    }
-                    std::thread::sleep(std::time::Duration::from_secs(3));
-                }
-            } else {
-                // Date cursors for historical slices (newest→oldest).
-                const SLICES: &[Option<&str>] = &[
-                    None,
-                    Some("20220101"),
-                    Some("20150101"),
-                    Some("20080101"),
-                ];
-                let slices: &[Option<&str>] = if deep { SLICES } else { &SLICES[..1] };
-                for q in &query {
-                    for slice in slices {
-                        let found =
-                            patent_forge::prior_art::fetch::search(&client, q, *slice)?;
-                        println!(
-                            "'{q}'{} → {} patents",
-                            slice.map(|d| format!(" <{d}")).unwrap_or_default(),
-                            found.len()
-                        );
+                        )
+                    })?;
+                    let secret = std::env::var("PATENT_FORGE_EPO_SECRET")
+                        .map_err(|_| anyhow::anyhow!("PATENT_FORGE_EPO_SECRET not set"))?;
+                    let token =
+                        patent_forge::prior_art::fetch::epo_access_token(&client, &key, &secret)?;
+                    for q in &query {
+                        // OPS CQL: bare terms search title/abstract; users can
+                        // pass fielded queries like `ti="machine learning"`.
+                        let cql = if q.contains('=') {
+                            q.clone()
+                        } else {
+                            format!("ti=\"{}\"", q.replace('"', ""))
+                        };
+                        let found = patent_forge::prior_art::fetch::search_epo(
+                            &client, &token, &cql, "1-25",
+                        )?;
+                        println!("EPO '{cql}' → {} patents", found.len());
                         entries.extend(found);
-                        // Jittered politeness delay (3–7s) — fixed intervals are
-                        // a bot signature; Google Patents 503s on bursts.
-                        let nanos = std::time::SystemTime::now()
-                            .duration_since(std::time::UNIX_EPOCH)
-                            .map(|d| d.subsec_nanos())
-                            .unwrap_or(0);
-                        let delay_ms = 3000 + (nanos % 4000) as u64;
-                        std::thread::sleep(std::time::Duration::from_millis(delay_ms));
+                        std::thread::sleep(std::time::Duration::from_millis(1200));
+                    }
+                } else if *prov == "s2" || *prov == "semantic-scholar" {
+                    for q in &query {
+                        match patent_forge::prior_art::fetch::search_semantic_scholar(
+                            &client, q, 10,
+                        ) {
+                            Ok(found) => {
+                                println!("S2 '{q}' → {} papers", found.len());
+                                entries.extend(found);
+                            }
+                            Err(e) => eprintln!("S2 '{q}' failed: {e}"),
+                        }
+                        std::thread::sleep(std::time::Duration::from_secs(2));
+                    }
+                } else if *prov == "arxiv" {
+                    for q in &query {
+                        match patent_forge::prior_art::fetch::search_arxiv(&client, q, 10) {
+                            Ok(found) => {
+                                println!("arXiv '{q}' → {} papers", found.len());
+                                entries.extend(found);
+                            }
+                            Err(e) => eprintln!("arXiv '{q}' failed: {e}"),
+                        }
+                        std::thread::sleep(std::time::Duration::from_secs(3));
+                    }
+                } else {
+                    // Date cursors for historical slices (newest→oldest).
+                    const SLICES: &[Option<&str>] =
+                        &[None, Some("20220101"), Some("20150101"), Some("20080101")];
+                    let slices: &[Option<&str>] = if deep { SLICES } else { &SLICES[..1] };
+                    for q in &query {
+                        for slice in slices {
+                            let found = patent_forge::prior_art::fetch::search(&client, q, *slice)?;
+                            println!(
+                                "'{q}'{} → {} patents",
+                                slice.map(|d| format!(" <{d}")).unwrap_or_default(),
+                                found.len()
+                            );
+                            entries.extend(found);
+                            // Jittered politeness delay (3–7s) — fixed intervals are
+                            // a bot signature; Google Patents 503s on bursts.
+                            let nanos = std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)
+                                .map(|d| d.subsec_nanos())
+                                .unwrap_or(0);
+                            let delay_ms = 3000 + (nanos % 4000) as u64;
+                            std::thread::sleep(std::time::Duration::from_millis(delay_ms));
+                        }
                     }
                 }
-            }
             } // end for prov
             if merge && out.exists() {
-                if let Ok(mut existing) =
-                    patent_forge::prior_art::corpus::load_from_path(&out)
-                {
+                if let Ok(mut existing) = patent_forge::prior_art::corpus::load_from_path(&out) {
                     entries.append(&mut existing);
                 }
             }
@@ -325,9 +331,8 @@ fn main() -> Result<()> {
             println!("Wrote {} entries to {}", entries.len(), out.display());
         }
         Commands::Serve { host, port } => {
-            actix_web::rt::System::new().block_on(async move {
-                patent_forge::serve::serve(&host, port).await
-            })?;
+            actix_web::rt::System::new()
+                .block_on(async move { patent_forge::serve::serve(&host, port).await })?;
         }
         Commands::Forensic {
             protected,
@@ -363,7 +368,10 @@ fn main() -> Result<()> {
             let dir = path.unwrap_or_else(|| PathBuf::from("."));
             let records = vault::ledger::read_all(&dir)?;
             if records.is_empty() {
-                println!("No seals found in {}", vault::ledger::ledger_path(&dir).display());
+                println!(
+                    "No seals found in {}",
+                    vault::ledger::ledger_path(&dir).display()
+                );
             }
             for r in records {
                 println!(

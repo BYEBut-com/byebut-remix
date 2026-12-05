@@ -10,11 +10,12 @@ const router = Router();
 router.post('/ingest', async (req: Request, res: Response) => {
   try {
     const input = req.body;
-    
+
     // Validar campos requeridos
     if (!input.organization_id || !input.reporting_period_start || !input.reporting_period_end) {
-      return res.status(400).json({ 
-        error: 'Missing required fields: organization_id, reporting_period_start, reporting_period_end' 
+      return res.status(400).json({
+        error:
+          'Missing required fields: organization_id, reporting_period_start, reporting_period_end',
       });
       return;
     }
@@ -43,8 +44,8 @@ router.get('/report/:framework', async (req: Request, res: Response) => {
     const validFrameworks = ['GRI', 'SASB', 'ISSB', 'CDP', 'EU_Taxonomy', 'CSRD', 'SFDR'];
     const frameworkStr = Array.isArray(framework) ? framework[0] : framework;
     if (!validFrameworks.includes(frameworkStr)) {
-      return res.status(400).json({ 
-        error: `Invalid framework. Must be one of: ${validFrameworks.join(', ')}` 
+      return res.status(400).json({
+        error: `Invalid framework. Must be one of: ${validFrameworks.join(', ')}`,
       });
     }
 
@@ -59,7 +60,9 @@ router.get('/report/:framework', async (req: Request, res: Response) => {
 
     // Llamar a rust-sidecar-core via bridge usando client directo
     const bridge = new RustSidecarBridge('http://127.0.0.1:8091');
-    const result = await (bridge as any).client.get(`/api/v1/esg/unified/report/${frameworkStr}`, { params });
+    const result = await (bridge as any).client.get(`/api/v1/esg/unified/report/${frameworkStr}`, {
+      params,
+    });
 
     return res.json(result.data);
   } catch (error) {
@@ -75,13 +78,41 @@ router.get('/report/:framework', async (req: Request, res: Response) => {
 router.get('/frameworks', async (_req: Request, res: Response) => {
   try {
     const frameworks = [
-      { id: 'GRI', name: 'Global Reporting Initiative', description: 'Standard global de reporte de sostenibilidad' },
-      { id: 'SASB', name: 'Sustainability Accounting Standards Board', description: 'Standards industry-specific para investors' },
-      { id: 'ISSB', name: 'International Sustainability Standards Board', description: 'Baseline global para disclosure ESG (IFRS S1/S2)' },
-      { id: 'CDP', name: 'Carbon Disclosure Project', description: 'Plataforma de disclosure climática' },
-      { id: 'EU_Taxonomy', name: 'EU Taxonomy Regulation', description: 'Clasificación de actividades ecológicas UE' },
-      { id: 'CSRD', name: 'Corporate Sustainability Reporting Directive', description: 'Directiva UE de reporte sostenibilidad' },
-      { id: 'SFDR', name: 'Sustainable Finance Disclosure Regulation', description: 'Divulgación financiera sostenible UE' },
+      {
+        id: 'GRI',
+        name: 'Global Reporting Initiative',
+        description: 'Standard global de reporte de sostenibilidad',
+      },
+      {
+        id: 'SASB',
+        name: 'Sustainability Accounting Standards Board',
+        description: 'Standards industry-specific para investors',
+      },
+      {
+        id: 'ISSB',
+        name: 'International Sustainability Standards Board',
+        description: 'Baseline global para disclosure ESG (IFRS S1/S2)',
+      },
+      {
+        id: 'CDP',
+        name: 'Carbon Disclosure Project',
+        description: 'Plataforma de disclosure climática',
+      },
+      {
+        id: 'EU_Taxonomy',
+        name: 'EU Taxonomy Regulation',
+        description: 'Clasificación de actividades ecológicas UE',
+      },
+      {
+        id: 'CSRD',
+        name: 'Corporate Sustainability Reporting Directive',
+        description: 'Directiva UE de reporte sostenibilidad',
+      },
+      {
+        id: 'SFDR',
+        name: 'Sustainable Finance Disclosure Regulation',
+        description: 'Divulgación financiera sostenible UE',
+      },
     ];
 
     res.json({ frameworks });

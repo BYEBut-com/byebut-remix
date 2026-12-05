@@ -52,9 +52,7 @@ fn load_dir(dir: &std::path::Path) -> Result<Vec<PriorArtEntry>> {
 fn parse_jsonl(text: &str) -> Result<Vec<PriorArtEntry>> {
     text.lines()
         .filter(|l| !l.trim().is_empty())
-        .map(|l| {
-            serde_json::from_str(l).context("parsing prior-art corpus JSONL line")
-        })
+        .map(|l| serde_json::from_str(l).context("parsing prior-art corpus JSONL line"))
         .collect()
 }
 

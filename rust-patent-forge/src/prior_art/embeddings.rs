@@ -115,7 +115,11 @@ impl Embedder {
             .unwrap_or(false);
 
         if reachable {
-            return Some(Embedder::Ollama { base_url: base, model, client });
+            return Some(Embedder::Ollama {
+                base_url: base,
+                model,
+                client,
+            });
         }
 
         Some(Embedder::hashing(HASH_DIM, corpus_docs))
@@ -154,7 +158,11 @@ impl Embedder {
     /// Embed a batch of texts. Ollama batches natively; hashing is local.
     pub fn embed_batch(&self, texts: &[String]) -> Result<Vec<Vec<f32>>> {
         match self {
-            Embedder::Ollama { base_url, model, client } => {
+            Embedder::Ollama {
+                base_url,
+                model,
+                client,
+            } => {
                 #[derive(Deserialize)]
                 struct EmbedResp {
                     embeddings: Vec<Vec<f32>>,
@@ -172,9 +180,10 @@ impl Embedder {
                     .context("Ollama /api/embed JSON")?;
                 Ok(resp.embeddings)
             }
-            Embedder::HashingTfidf { dim, idf, avg_dl } => {
-                Ok(texts.iter().map(|t| self.hash_embed(t, *dim, idf, *avg_dl)).collect())
-            }
+            Embedder::HashingTfidf { dim, idf, avg_dl } => Ok(texts
+                .iter()
+                .map(|t| self.hash_embed(t, *dim, idf, *avg_dl))
+                .collect()),
         }
     }
 
@@ -224,7 +233,10 @@ mod tests {
 
     #[test]
     fn hashing_embedder_is_deterministic_and_normalized() {
-        let docs = vec!["encrypt payload cipher".to_string(), "merkle tree hash".to_string()];
+        let docs = vec![
+            "encrypt payload cipher".to_string(),
+            "merkle tree hash".to_string(),
+        ];
         let e = Embedder::hashing(128, &docs);
         let v1 = e.embed_batch(&["encrypt payload".to_string()]).unwrap();
         let v2 = e.embed_batch(&["encrypt payload".to_string()]).unwrap();
@@ -242,6 +254,9 @@ mod tests {
 
     #[test]
     fn tokenize_filters_short() {
-        assert_eq!(tokenize("The quick brown fox"), vec!["the", "quick", "brown", "fox"]);
+        assert_eq!(
+            tokenize("The quick brown fox"),
+            vec!["the", "quick", "brown", "fox"]
+        );
     }
 }

@@ -130,7 +130,13 @@ export default function AdsPage() {
 
       const campaign = await response.json();
       setShowCreateCampaign(false);
-      setNewCampaign({ name: '', budget_usd: '', start_date: '', end_date: '', targeting_config: '{}' });
+      setNewCampaign({
+        name: '',
+        budget_usd: '',
+        start_date: '',
+        end_date: '',
+        targeting_config: '{}',
+      });
       fetchCampaigns();
     } catch (error) {
       console.error('Failed to create campaign:', error);
@@ -153,11 +159,14 @@ export default function AdsPage() {
         metadata: JSON.parse(newCreative.metadata || '{}'),
       };
 
-      const response = await authenticatedFetch(`/api/v1/ads/campaigns/${selectedCampaign.id}/creatives`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      const response = await authenticatedFetch(
+        `/api/v1/ads/campaigns/${selectedCampaign.id}/creatives`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        }
+      );
 
       const creative = await response.json();
       setShowCreateCreative(false);
@@ -244,16 +253,23 @@ export default function AdsPage() {
                 </td>
                 <td className="p-4">${campaign.budget_usd.toLocaleString()}</td>
                 <td className="p-4">
-                  <span className={`px-2 py-1 rounded text-sm ${
-                    campaign.status === 'live' ? 'bg-green-100 text-green-800' :
-                    campaign.status === 'paused' ? 'bg-yellow-100 text-yellow-800' :
-                    campaign.status === 'ended' ? 'bg-gray-100 text-gray-800' :
-                    'bg-blue-100 text-blue-800'
-                  }`}>
+                  <span
+                    className={`px-2 py-1 rounded text-sm ${
+                      campaign.status === 'live'
+                        ? 'bg-green-100 text-green-800'
+                        : campaign.status === 'paused'
+                          ? 'bg-yellow-100 text-yellow-800'
+                          : campaign.status === 'ended'
+                            ? 'bg-gray-100 text-gray-800'
+                            : 'bg-blue-100 text-blue-800'
+                    }`}
+                  >
                     {campaign.status}
                   </span>
                 </td>
-                <td className="p-4">{campaign.start_date} → {campaign.end_date}</td>
+                <td className="p-4">
+                  {campaign.start_date} → {campaign.end_date}
+                </td>
                 <td className="p-4">
                   {campaign.status === 'draft' && (
                     <button
@@ -302,7 +318,10 @@ export default function AdsPage() {
                     <p className="text-sm text-gray-600">Tipo: {creative.type}</p>
                     {creative.cta_url && (
                       <p className="text-sm text-blue-600">
-                        CTA: <a href={creative.cta_url} target="_blank" rel="noopener noreferrer">{creative.cta_url}</a>
+                        CTA:{' '}
+                        <a href={creative.cta_url} target="_blank" rel="noopener noreferrer">
+                          {creative.cta_url}
+                        </a>
                       </p>
                     )}
                   </div>
@@ -333,7 +352,7 @@ export default function AdsPage() {
                   </div>
                   <div className="bg-purple-50 p-4 rounded">
                     <div className="text-2xl font-bold">
-                      {impressions.filter(i => i.blockchain_tx_hash).length}/{totalImpressions}
+                      {impressions.filter((i) => i.blockchain_tx_hash).length}/{totalImpressions}
                     </div>
                     <div className="text-blockchain tx-verified text-sm text-gray-600">
                       Verificadas en Blockchain
@@ -363,7 +382,9 @@ export default function AdsPage() {
                         <td className="p-2 text-xs">{imp.co2_grams.toFixed(2)}</td>
                         <td className="p-2 text-xs">
                           {imp.blockchain_tx_hash ? (
-                            <span className="text-green-600">✓ {imp.blockchain_tx_hash.slice(0, 8)}...</span>
+                            <span className="text-green-600">
+                              ✓ {imp.blockchain_tx_hash.slice(0, 8)}...
+                            </span>
                           ) : (
                             <span className="text-gray-400">Pendiente</span>
                           )}

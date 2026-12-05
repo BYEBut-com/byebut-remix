@@ -4,10 +4,7 @@
       "id": "system:wiring",
       "title": "Wiring Express/Frontend/Rust",
       "improve_with": {
-        "patterns": [
-          "orphan_module",
-          "dead_code_action"
-        ],
+        "patterns": ["orphan_module", "dead_code_action"],
         "verify_agent": "WiringAuditAgent",
         "verify_params": {
           "section": "summary"
@@ -18,9 +15,7 @@
       "id": "system:env-hygiene",
       "title": "Higiene env vars",
       "improve_with": {
-        "patterns": [
-          "env_var_undeclared"
-        ],
+        "patterns": ["env_var_undeclared"],
         "verify_agent": "EnvMeshAgent",
         "verify_params": {}
       }

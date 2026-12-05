@@ -74,20 +74,29 @@ pub fn cluster_invariants(invariants: &[Invariant]) -> Vec<Cluster> {
                     *kw_count.entry(kw.clone()).or_default() += 1;
                 }
             }
-            let cohesion = kw_count
-                .values()
-                .max()
-                .copied()
-                .unwrap_or(0) as f32
-                / members.len() as f32;
+            let cohesion =
+                kw_count.values().max().copied().unwrap_or(0) as f32 / members.len() as f32;
             // Mega-clusters holding >50% of all public units are heterogeneous
             // by construction — halve their score.
-            let mega_penalty = if members.len() * 2 > total_public { 0.5 } else { 1.0 };
+            let mega_penalty = if members.len() * 2 > total_public {
+                0.5
+            } else {
+                1.0
+            };
             let score = mean * (members.len() as f32).sqrt() * (0.4 + cohesion) * mega_penalty;
-            Cluster { key, members, score, mean_novelty: mean }
+            Cluster {
+                key,
+                members,
+                score,
+                mean_novelty: mean,
+            }
         })
         .collect();
-    clusters.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
+    clusters.sort_by(|a, b| {
+        b.score
+            .partial_cmp(&a.score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     clusters
 }
 
@@ -113,21 +122,83 @@ pub fn focus_match(file: &str, focus: &str) -> bool {
 
 /// Keywords/names that carry no technical meaning for claim drafting.
 const CLAIM_STOPWORDS: &[&str] = &[
-    "agent", "default", "new", "get", "set", "impl", "struct", "enum",
-    "self", "this", "that", "with", "from", "std", "fmt", "clone", "debug",
-    "subagent", "mod", "test", "tests", "main", "lib", "core", "base",
+    "agent",
+    "default",
+    "new",
+    "get",
+    "set",
+    "impl",
+    "struct",
+    "enum",
+    "self",
+    "this",
+    "that",
+    "with",
+    "from",
+    "std",
+    "fmt",
+    "clone",
+    "debug",
+    "subagent",
+    "mod",
+    "test",
+    "tests",
+    "main",
+    "lib",
+    "core",
+    "base",
     // Generic trait-method / lifecycle boilerplate (Subagent, Agent traits).
-    "execute", "name", "capabilities", "priority", "description", "level",
-    "stats", "snapshot", "init", "run", "step", "handle", "box", "event",
-    "dedup", "key", "record", "publish", "completed", "execution",
-    "fetch", "load", "save", "write", "read",
+    "execute",
+    "name",
+    "capabilities",
+    "priority",
+    "description",
+    "level",
+    "stats",
+    "snapshot",
+    "init",
+    "run",
+    "step",
+    "handle",
+    "box",
+    "event",
+    "dedup",
+    "key",
+    "record",
+    "publish",
+    "completed",
+    "execution",
+    "fetch",
+    "load",
+    "save",
+    "write",
+    "read",
 ];
 
 /// Trait-impl names that are boilerplate, not invention substance.
 const TRAIT_IMPL_NAMES: &[&str] = &[
-    "Clone", "Debug", "Default", "PartialEq", "Eq", "Hash", "Ord", "PartialOrd",
-    "Serialize", "Deserialize", "Display", "From", "Into", "Iterator", "Future",
-    "Send", "Sync", "Drop", "AsRef", "Deref", "Error", "Subagent",
+    "Clone",
+    "Debug",
+    "Default",
+    "PartialEq",
+    "Eq",
+    "Hash",
+    "Ord",
+    "PartialOrd",
+    "Serialize",
+    "Deserialize",
+    "Display",
+    "From",
+    "Into",
+    "Iterator",
+    "Future",
+    "Send",
+    "Sync",
+    "Drop",
+    "AsRef",
+    "Deref",
+    "Error",
+    "Subagent",
 ];
 
 /// True for units too generic to anchor a claim (trait impls, std paths).
@@ -147,9 +218,10 @@ pub fn is_noise_unit(inv: &Invariant) -> bool {
         .filter(|t| !t.is_empty())
         .collect();
     !tokens.is_empty()
-        && tokens
-            .iter()
-            .all(|t| CLAIM_STOPWORDS.contains(t) || TRAIT_IMPL_NAMES.iter().any(|x| x.eq_ignore_ascii_case(t)))
+        && tokens.iter().all(|t| {
+            CLAIM_STOPWORDS.contains(t)
+                || TRAIT_IMPL_NAMES.iter().any(|x| x.eq_ignore_ascii_case(t))
+        })
 }
 
 fn top_keywords_of(members: &[&Invariant], n: usize) -> Vec<String> {
@@ -211,14 +283,11 @@ pub fn invention_claims(
     let mut funcs: Vec<&Invariant> = cluster_members
         .iter()
         .copied()
-        .filter(|i| {
-            matches!(i.kind, ItemKind::Function | ItemKind::Method) && !is_noise_unit(i)
-        })
+        .filter(|i| matches!(i.kind, ItemKind::Function | ItemKind::Method) && !is_noise_unit(i))
         .collect();
     funcs.sort_by(|a, b| {
-        let rel = |i: &Invariant| {
-            i.keywords.iter().filter(|k| theme_kws.contains(*k)).count() as f32
-        };
+        let rel =
+            |i: &Invariant| i.keywords.iter().filter(|k| theme_kws.contains(*k)).count() as f32;
         (rel(b) * 0.5 + b.novelty_score)
             .partial_cmp(&(rel(a) * 0.5 + a.novelty_score))
             .unwrap_or(std::cmp::Ordering::Equal)
@@ -268,11 +337,21 @@ pub fn invention_claims(
         .iter()
         .copied()
         .filter(|i| {
-            matches!(i.kind, ItemKind::Struct | ItemKind::Class | ItemKind::Enum | ItemKind::Interface | ItemKind::Impl)
-                && !is_noise_unit(i)
+            matches!(
+                i.kind,
+                ItemKind::Struct
+                    | ItemKind::Class
+                    | ItemKind::Enum
+                    | ItemKind::Interface
+                    | ItemKind::Impl
+            ) && !is_noise_unit(i)
         })
         .collect();
-    comps.sort_by(|a, b| b.novelty_score.partial_cmp(&a.novelty_score).unwrap_or(std::cmp::Ordering::Equal));
+    comps.sort_by(|a, b| {
+        b.novelty_score
+            .partial_cmp(&a.novelty_score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     let mut sbody = String::new();
     let mut seen = std::collections::BTreeSet::new();
     for (i, c) in comps.iter().take(6).enumerate() {
@@ -316,12 +395,19 @@ pub fn invention_claims(
         .copied()
         .filter(|i| !is_noise_unit(i))
         .collect();
-    ranked.sort_by(|a, b| b.novelty_score.partial_cmp(&a.novelty_score).unwrap_or(std::cmp::Ordering::Equal));
+    ranked.sort_by(|a, b| {
+        b.novelty_score
+            .partial_cmp(&a.novelty_score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     let mut n = 4;
     for inv in ranked.iter().take(6) {
         let kws3: Vec<&str> = inv.keywords.iter().take(3).map(String::as_str).collect();
         let feature = if let Some(doc) = &inv.doc {
-            format!("documented as \"{}\"", doc.chars().take(160).collect::<String>())
+            format!(
+                "documented as \"{}\"",
+                doc.chars().take(160).collect::<String>()
+            )
         } else if kws3.is_empty() {
             "its declared interface and internal data flow".to_string()
         } else {
@@ -417,7 +503,11 @@ pub fn invention_front_matter(
 pub fn invention_description(cluster_members: &[&Invariant], prior: &PriorArtReport) -> String {
     let mut md = String::from("## Detailed Description — Invention Cluster\n\n");
     let mut sorted: Vec<&Invariant> = cluster_members.to_vec();
-    sorted.sort_by(|a, b| b.novelty_score.partial_cmp(&a.novelty_score).unwrap_or(std::cmp::Ordering::Equal));
+    sorted.sort_by(|a, b| {
+        b.novelty_score
+            .partial_cmp(&a.novelty_score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     for inv in sorted.iter().take(15) {
         md.push_str(&format!(
             "### `{}` ({:?}, novelty {:.2})\n\n`{}`\n\nFile: `{}`\n\n",
@@ -467,18 +557,72 @@ mod tests {
     fn repair_fixture() -> Vec<Invariant> {
         // Repair Governance cluster: policy + guardian + observability + bus.
         let mut v = vec![
-            inv("classify_repair_risk", ItemKind::Function, "src/subagents/repair_policy.rs", &["repair", "policy", "risk", "approval"], 0.9),
-            inv("consume_approval", ItemKind::Function, "src/subagents/repair_policy.rs", &["approval", "consume", "fingerprint"], 0.9),
-            inv("restart_sidecar", ItemKind::Method, "src/subagents/service_guardian_agent.rs", &["restart", "sidecar", "health", "circuit"], 0.9),
-            inv("verify_post_restart", ItemKind::Method, "src/subagents/service_guardian_agent.rs", &["verify", "restart", "breaker"], 0.85),
-            inv("dispatch_observability_alert", ItemKind::Method, "src/subagents/observability_agent.rs", &["observability", "alert", "dispatch", "cooldown"], 0.85),
-            inv("publish_agent_event", ItemKind::Function, "src/events/mod.rs", &["event", "publish", "stream"], 0.8),
-            inv("check_circuit_breaker", ItemKind::Function, "src/subagents/service_guardian_agent.rs", &["circuit", "breaker", "limit"], 0.8),
-            inv("build_approval_request", ItemKind::Function, "src/subagents/repair_policy.rs", &["approval", "request", "queue"], 0.8),
+            inv(
+                "classify_repair_risk",
+                ItemKind::Function,
+                "src/subagents/repair_policy.rs",
+                &["repair", "policy", "risk", "approval"],
+                0.9,
+            ),
+            inv(
+                "consume_approval",
+                ItemKind::Function,
+                "src/subagents/repair_policy.rs",
+                &["approval", "consume", "fingerprint"],
+                0.9,
+            ),
+            inv(
+                "restart_sidecar",
+                ItemKind::Method,
+                "src/subagents/service_guardian_agent.rs",
+                &["restart", "sidecar", "health", "circuit"],
+                0.9,
+            ),
+            inv(
+                "verify_post_restart",
+                ItemKind::Method,
+                "src/subagents/service_guardian_agent.rs",
+                &["verify", "restart", "breaker"],
+                0.85,
+            ),
+            inv(
+                "dispatch_observability_alert",
+                ItemKind::Method,
+                "src/subagents/observability_agent.rs",
+                &["observability", "alert", "dispatch", "cooldown"],
+                0.85,
+            ),
+            inv(
+                "publish_agent_event",
+                ItemKind::Function,
+                "src/events/mod.rs",
+                &["event", "publish", "stream"],
+                0.8,
+            ),
+            inv(
+                "check_circuit_breaker",
+                ItemKind::Function,
+                "src/subagents/service_guardian_agent.rs",
+                &["circuit", "breaker", "limit"],
+                0.8,
+            ),
+            inv(
+                "build_approval_request",
+                ItemKind::Function,
+                "src/subagents/repair_policy.rs",
+                &["approval", "request", "queue"],
+                0.8,
+            ),
         ];
         // Noise cluster elsewhere.
         for i in 0..6 {
-            v.push(inv(&format!("render_widget_{i}"), ItemKind::Function, "src/ui/widgets.rs", &["widget", "render"], 0.4));
+            v.push(inv(
+                &format!("render_widget_{i}"),
+                ItemKind::Function,
+                "src/ui/widgets.rs",
+                &["widget", "render"],
+                0.4,
+            ));
         }
         v
     }
@@ -509,21 +653,53 @@ mod tests {
         let clusters = cluster_invariants(&invs);
         let members: Vec<&Invariant> = clusters[0].members.iter().map(|&i| &invs[i]).collect();
         let claims = invention_claims(&members, &empty_prior(), Jurisdiction::Uspto);
-        let all: String = claims.iter().map(|c| c.render(Jurisdiction::Uspto)).collect::<Vec<_>>().join(" ");
+        let all: String = claims
+            .iter()
+            .map(|c| c.render(Jurisdiction::Uspto))
+            .collect::<Vec<_>>()
+            .join(" ");
         let lower = all.to_lowercase();
-        assert!(lower.contains("repair") || lower.contains("approval") || lower.contains("restart"),
-            "claims should reference invention units, got: {all}");
-        assert!(!lower.contains("knowledgeentry") && !lower.contains("ingesting repository"),
-            "claims must not describe the Forge pipeline");
+        assert!(
+            lower.contains("repair") || lower.contains("approval") || lower.contains("restart"),
+            "claims should reference invention units, got: {all}"
+        );
+        assert!(
+            !lower.contains("knowledgeentry") && !lower.contains("ingesting repository"),
+            "claims must not describe the Forge pipeline"
+        );
     }
 
     #[test]
     fn forge_repo_detection() {
         let forge = vec![
-            inv("extract_items", ItemKind::Function, "src/extractor/mod.rs", &["extract"], 0.8),
-            inv("analyze", ItemKind::Function, "src/prior_art/novelty.rs", &["novelty"], 0.8),
-            inv("synthesize", ItemKind::Function, "src/claims/synthesis.rs", &["claim"], 0.8),
-            inv("seal", ItemKind::Function, "src/vault/mod.rs", &["seal"], 0.8),
+            inv(
+                "extract_items",
+                ItemKind::Function,
+                "src/extractor/mod.rs",
+                &["extract"],
+                0.8,
+            ),
+            inv(
+                "analyze",
+                ItemKind::Function,
+                "src/prior_art/novelty.rs",
+                &["novelty"],
+                0.8,
+            ),
+            inv(
+                "synthesize",
+                ItemKind::Function,
+                "src/claims/synthesis.rs",
+                &["claim"],
+                0.8,
+            ),
+            inv(
+                "seal",
+                ItemKind::Function,
+                "src/vault/mod.rs",
+                &["seal"],
+                0.8,
+            ),
         ];
         assert!(is_patent_forge_repo(&forge));
         assert!(!is_patent_forge_repo(&repair_fixture()));

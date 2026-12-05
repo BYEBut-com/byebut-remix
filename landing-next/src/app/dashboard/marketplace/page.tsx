@@ -2,14 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import {
-  Package,
-  Download,
-  CheckCircle,
-  AlertTriangle,
-  RefreshCw,
-  Info,
-} from 'lucide-react';
+import { Package, Download, CheckCircle, AlertTriangle, RefreshCw, Info } from 'lucide-react';
 
 interface Pack {
   id: string;
@@ -68,7 +61,7 @@ export default function MarketplacePage() {
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setPacks(packs.map(p => p.id === packId ? { ...p, installed: true } : p));
+      setPacks(packs.map((p) => (p.id === packId ? { ...p, installed: true } : p)));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al instalar pack');
     } finally {
@@ -87,7 +80,7 @@ export default function MarketplacePage() {
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setPacks(packs.map(p => p.id === packId ? { ...p, installed: false } : p));
+      setPacks(packs.map((p) => (p.id === packId ? { ...p, installed: false } : p)));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al desinstalar pack');
     } finally {

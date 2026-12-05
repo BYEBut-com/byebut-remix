@@ -104,13 +104,12 @@ pub fn synthesize(
 /// Boilerplate identifier fragments that carry no technical meaning and
 /// must not leak into titles/keywords.
 const KEYWORD_STOPWORDS: &[&str] = &[
-    "get", "set", "new", "use", "create", "update", "delete", "config",
-    "data", "value", "values", "item", "items", "list", "test", "tests",
-    "mock", "spec", "index", "main", "lib", "mod", "module", "default",
-    "type", "types", "util", "utils", "helper", "helpers", "common",
-    "core", "base", "impl", "self", "this", "that", "with", "from", "for",
-    "and", "the", "a", "an", "of", "to", "in", "on", "by", "is", "are",
-    "v2", "api", "id", "ids", "url", "uri", "json", "xml", "html", "css",
+    "get", "set", "new", "use", "create", "update", "delete", "config", "data", "value", "values",
+    "item", "items", "list", "test", "tests", "mock", "spec", "index", "main", "lib", "mod",
+    "module", "default", "type", "types", "util", "utils", "helper", "helpers", "common", "core",
+    "base", "impl", "self", "this", "that", "with", "from", "for", "and", "the", "a", "an", "of",
+    "to", "in", "on", "by", "is", "are", "v2", "api", "id", "ids", "url", "uri", "json", "xml",
+    "html", "css",
 ];
 
 fn top_keywords(invariants: &[Invariant], n: usize) -> Vec<String> {
@@ -198,7 +197,11 @@ fn build_description(invariants: &[Invariant], prior: &PriorArtReport) -> String
 
     // Top 10 most novel public units become the description anchors.
     let mut sorted: Vec<&Invariant> = invariants.iter().collect();
-    sorted.sort_by(|a, b| b.novelty_score.partial_cmp(&a.novelty_score).unwrap_or(std::cmp::Ordering::Equal));
+    sorted.sort_by(|a, b| {
+        b.novelty_score
+            .partial_cmp(&a.novelty_score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     for inv in sorted.iter().take(10) {
         md.push_str(&format!(
             "### `{}` ({:?}, novelty {:.2})\n\n`{}`\n\nFile: `{}`\n\n",
@@ -379,64 +382,97 @@ fn build_claims(prior: &PriorArtReport, public_invariants: &[Invariant]) -> Vec<
 
     // Dependent claims on the METHOD claim (claim 1).
     let method_dependents: &[(&str, &str)] = &[
-        ("method", "wherein extracting technical invariants comprises \
+        (
+            "method",
+            "wherein extracting technical invariants comprises \
                     heuristic static analysis and syntax-tree parsing of \
                     Rust, TypeScript, Go, Python, Java, C, C++ and Solidity \
                     source files, identifying public structures, traits, \
-                    interfaces, functions and modules"),
-        ("method", "wherein the non-obviousness score weights rare-feature \
+                    interfaces, functions and modules",
+        ),
+        (
+            "method",
+            "wherein the non-obviousness score weights rare-feature \
                     signals including unsafe blocks, cryptographic primitive \
                     references, concurrency primitives and trait \
                     implementations, and saturates the result to the \
-                    interval [0,1]"),
-        ("method", "wherein the prior-art differential engine maps a \
+                    interval [0,1]",
+        ),
+        (
+            "method",
+            "wherein the prior-art differential engine maps a \
                     functional graph of the repository to CPC/IPC \
                     classifications and computes embedding-similarity \
                     matches against the local corpus to derive the novelty \
-                    delta"),
-        ("method", "further comprising classifying each extracted invariant \
+                    delta",
+        ),
+        (
+            "method",
+            "further comprising classifying each extracted invariant \
                     into a first disclosure layer eligible for patent \
                     publication and a second disclosure layer reserved as a \
                     trade secret, and excluding second-layer invariants from \
-                    the synthesized claims"),
-        ("method", "wherein sealing comprises constructing a binary Merkle \
+                    the synthesized claims",
+        ),
+        (
+            "method",
+            "wherein sealing comprises constructing a binary Merkle \
                     tree whose leaves are keyed by repository-relative path \
                     and SHA-256 content hash, and appending the root hash to \
-                    an append-only ledger"),
-        ("method", "wherein the trusted timestamp is obtained by transmitting \
+                    an append-only ledger",
+        ),
+        (
+            "method",
+            "wherein the trusted timestamp is obtained by transmitting \
                     a DER-encoded RFC 3161 TimeStampReq to a time-stamp \
-                    authority and archiving the returned time-stamp token"),
-        ("method", "wherein the synthesized claims are validated such that a \
+                    authority and archiving the returned time-stamp token",
+        ),
+        (
+            "method",
+            "wherein the synthesized claims are validated such that a \
                     Person Having Ordinary Skill In The Art could implement \
                     the claimed invention without undue experimentation, and \
-                    non-conforming claims are flagged"),
+                    non-conforming claims are flagged",
+        ),
     ];
 
     // Dependent claims on the SYSTEM claim (claim 2).
     let system_dependents: &[(&str, &str)] = &[
-        ("system", "wherein the invariant extractor further comprises a \
+        (
+            "system",
+            "wherein the invariant extractor further comprises a \
                     dual-track disclosure classifier that routes units \
                     matching trade-secret markers to a private layer excluded \
-                    from claim synthesis"),
-        ("system", "wherein the cryptographic vault further comprises a \
+                    from claim synthesis",
+        ),
+        (
+            "system",
+            "wherein the cryptographic vault further comprises a \
                     Merkle-tree constructor hashing each ingested file by \
                     repository-relative path and content digest, and a \
                     JSON-lines append-only ledger persisting each seal \
-                    record"),
-        ("system", "wherein the prior-art differential engine further \
+                    record",
+        ),
+        (
+            "system",
+            "wherein the prior-art differential engine further \
                     comprises a semantic embedding provider that selects a \
                     neural embedding backend when reachable and otherwise \
-                    falls back to a deterministic hashing embedder"),
+                    falls back to a deterministic hashing embedder",
+        ),
         // Means-plus-function (§ 112(f) style) — each "means" is tied to the
         // structure that performs it, keeping the claim definite.
-        ("system", "wherein the repository ingestor comprises means for \
+        (
+            "system",
+            "wherein the repository ingestor comprises means for \
                     recursively scanning a repository and hashing each \
                     source file by content digest, the means being implemented \
                     by a filesystem walker producing path-keyed leaf nodes of \
                     a Merkle tree; and wherein the cryptographic vault \
                     comprises means for appending seal records to an \
                     append-only JSON-lines ledger, the means being \
-                    implemented by an atomic file-append routine"),
+                    implemented by an atomic file-append routine",
+        ),
     ];
 
     let mut n = claims.len() + 1;

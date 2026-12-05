@@ -21,8 +21,7 @@ pub fn ledger_path(ledger_dir: &Path) -> PathBuf {
 pub fn append(repo_root: &Path, ledger_dir: &Path, record: &SealRecord) -> Result<PathBuf> {
     let path = ledger_path(ledger_dir);
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .with_context(|| format!("creating {}", parent.display()))?;
+        fs::create_dir_all(parent).with_context(|| format!("creating {}", parent.display()))?;
     }
 
     // Record which repo root this seal belongs to (best-effort, display path).
@@ -47,8 +46,8 @@ pub fn read_all(ledger_dir: &Path) -> Result<Vec<SealRecord>> {
     if !path.exists() {
         return Ok(Vec::new());
     }
-    let contents = fs::read_to_string(&path)
-        .with_context(|| format!("reading {}", path.display()))?;
+    let contents =
+        fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
     let mut records = Vec::new();
     for (i, line) in contents.lines().enumerate() {
         let line = line.trim();
@@ -84,21 +83,29 @@ mod tests {
 
     #[test]
     fn append_and_read_roundtrip() {
-        let dir = tempfile::tempdir().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let dir = tempfile::tempdir()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         let repo = dir.path().join("repo");
-        fs::create_dir_all(&repo).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        fs::create_dir_all(&repo)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
-        append(&repo, dir.path(), &sample()).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        append(&repo, dir.path(), &sample()).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        append(&repo, dir.path(), &sample())
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        append(&repo, dir.path(), &sample())
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
-        let records = read_all(dir.path()).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let records = read_all(dir.path())
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert_eq!(records.len(), 2);
         assert_eq!(records[0].merkle_root.len(), 64);
     }
 
     #[test]
     fn read_missing_ledger_is_empty() {
-        let dir = tempfile::tempdir().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
-        assert!(read_all(dir.path()).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").is_empty());
+        let dir = tempfile::tempdir()
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        assert!(read_all(dir.path())
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production")
+            .is_empty());
     }
 }

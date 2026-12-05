@@ -47,7 +47,9 @@ struct ScanRequest {
 /// Scans are expensive (seconds of CPU) — cap at 10 requests/minute/IP.
 #[derive(Default)]
 pub struct RateLimiter {
-    hits: std::sync::Mutex<std::collections::HashMap<std::net::IpAddr, std::collections::VecDeque<std::time::Instant>>>,
+    hits: std::sync::Mutex<
+        std::collections::HashMap<std::net::IpAddr, std::collections::VecDeque<std::time::Instant>>,
+    >,
 }
 
 impl RateLimiter {
@@ -58,7 +60,11 @@ impl RateLimiter {
         let window = std::time::Duration::from_secs(60);
         let mut map = self.hits.lock().unwrap();
         let q = map.entry(ip).or_default();
-        while q.front().map(|t| now.duration_since(*t) > window).unwrap_or(false) {
+        while q
+            .front()
+            .map(|t| now.duration_since(*t) > window)
+            .unwrap_or(false)
+        {
             q.pop_front();
         }
         if q.len() >= Self::MAX_PER_MIN {
@@ -71,13 +77,12 @@ impl RateLimiter {
 
 fn authorized(req: &HttpRequest) -> bool {
     match std::env::var("PATENT_FORGE_SERVE_KEY") {
-        Ok(key) if !key.is_empty() => {
-            req.headers()
-                .get("x-forge-key")
-                .and_then(|v| v.to_str().ok())
-                .map(|v| v == key)
-                .unwrap_or(false)
-        }
+        Ok(key) if !key.is_empty() => req
+            .headers()
+            .get("x-forge-key")
+            .and_then(|v| v.to_str().ok())
+            .map(|v| v == key)
+            .unwrap_or(false),
         _ => true,
     }
 }

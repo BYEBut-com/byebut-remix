@@ -28,9 +28,7 @@ const LLM_MODEL = process.env.STUDIO_LLM_MODEL || 'qwen2.5:1.5b-instruct';
 const LLM_TIMEOUT_MS = Number(process.env.STUDIO_LLM_TIMEOUT_MS || 180_000);
 // STUDIO_NO_LLM=on|true|1 → salta el path LLM y va directo a heurística
 // (modo determinista: el blueprint lo decide el keyword-matcher, no un modelo).
-const NO_LLM = ['on', 'true', '1', 'yes'].includes(
-  (process.env.STUDIO_NO_LLM || '').toLowerCase()
-);
+const NO_LLM = ['on', 'true', '1', 'yes'].includes((process.env.STUDIO_NO_LLM || '').toLowerCase());
 
 const FIELD_TYPES = ['string', 'number', 'boolean', 'date', 'json', 'uuid'] as const;
 

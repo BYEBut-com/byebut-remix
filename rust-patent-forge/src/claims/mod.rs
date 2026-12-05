@@ -104,12 +104,20 @@ impl PatentDraft {
         md.push_str(&self.detailed_description);
         md.push_str("\n\n## Claims\n\n");
         for c in &self.claims {
-            md.push_str(&format!("{}. {}\n\n", c.number, c.render(self.jurisdiction)));
+            md.push_str(&format!(
+                "{}. {}\n\n",
+                c.number,
+                c.render(self.jurisdiction)
+            ));
         }
         md.push_str("## Enablement Analysis\n\n");
         md.push_str(&format!(
             "Sufficient for PHOSITA implementation: **{}**\n\n",
-            if self.enablement.sufficient { "YES" } else { "NO" }
+            if self.enablement.sufficient {
+                "YES"
+            } else {
+                "NO"
+            }
         ));
         for w in &self.enablement.warnings {
             md.push_str(&format!("- ⚠️ {w}\n"));

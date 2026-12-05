@@ -102,13 +102,10 @@ pub fn ingest_repo(root: &Path) -> Result<Vec<IngestedFile>> {
     let root = root.canonicalize().context("canonicalizing repo root")?;
     let mut files = Vec::new();
 
-    for entry in WalkDir::new(&root)
-        .into_iter()
-        .filter_entry(|e| {
-            !(e.file_type().is_dir()
-                && EXCLUDED_DIRS.contains(&e.file_name().to_string_lossy().as_ref()))
-        })
-    {
+    for entry in WalkDir::new(&root).into_iter().filter_entry(|e| {
+        !(e.file_type().is_dir()
+            && EXCLUDED_DIRS.contains(&e.file_name().to_string_lossy().as_ref()))
+    }) {
         let entry = entry?;
         if !entry.file_type().is_file() {
             continue;
@@ -128,8 +125,7 @@ pub fn ingest_repo(root: &Path) -> Result<Vec<IngestedFile>> {
             continue;
         }
 
-        let bytes = std::fs::read(path)
-            .with_context(|| format!("reading {}", path.display()))?;
+        let bytes = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
         // Skip binary-ish files larger than a sane cap or with NUL bytes.
         if bytes.len() > 2_000_000 || bytes.contains(&0) {
             continue;

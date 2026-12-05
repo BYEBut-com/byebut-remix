@@ -396,7 +396,9 @@ describe('GeneratorEngine — Validation', () => {
     });
 
     expect(
-      [...files.keys()].some((filePath) => filePath.startsWith('backend/src/routes/api-appointments-'))
+      [...files.keys()].some((filePath) =>
+        filePath.startsWith('backend/src/routes/api-appointments-')
+      )
     ).toBe(true);
     expect(files.has('app/dashboard/layout.tsx')).toBe(true);
     expect(files.has('app/dashboard/page.tsx')).toBe(true);

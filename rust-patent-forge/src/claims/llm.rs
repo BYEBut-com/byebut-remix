@@ -53,9 +53,8 @@ pub fn polish_front_matter(
         },
         Err(_) => return (abstract_text.to_string(), summary.to_string()),
     };
-    parse_sections(&resp.response).unwrap_or_else(|| {
-        (abstract_text.to_string(), summary.to_string())
-    })
+    parse_sections(&resp.response)
+        .unwrap_or_else(|| (abstract_text.to_string(), summary.to_string()))
 }
 
 fn parse_sections(text: &str) -> Option<(String, String)> {
@@ -83,7 +82,7 @@ pub fn client() -> Result<reqwest::blocking::Client> {
 pub fn config() -> (String, String) {
     let url = std::env::var("PATENT_FORGE_OLLAMA_URL")
         .unwrap_or_else(|_| "http://localhost:11434".to_string());
-    let model = std::env::var("PATENT_FORGE_LLM_MODEL")
-        .unwrap_or_else(|_| "qwen2.5-coder:7b".to_string());
+    let model =
+        std::env::var("PATENT_FORGE_LLM_MODEL").unwrap_or_else(|_| "qwen2.5-coder:7b".to_string());
     (url, model)
 }

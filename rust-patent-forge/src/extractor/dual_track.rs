@@ -20,10 +20,7 @@ pub fn classify_layer_pub(name: &str, file_path: &str, signature: &str) -> Discl
 }
 
 /// Partition a set of items into (patent_public, trade_secret).
-pub fn partition<T>(
-    items: &[T],
-    layer_of: impl Fn(&T) -> DisclosureLayer,
-) -> (Vec<&T>, Vec<&T>) {
+pub fn partition<T>(items: &[T], layer_of: impl Fn(&T) -> DisclosureLayer) -> (Vec<&T>, Vec<&T>) {
     let mut public = Vec::new();
     let mut secret = Vec::new();
     for item in items {
@@ -43,7 +40,11 @@ mod tests {
     fn partitions_correctly() {
         let items = [
             ("Engine", "src/engine.rs", "pub struct Engine"),
-            ("model_weights", "src/internal/weights.rs", "static W: [f32; 8]"),
+            (
+                "model_weights",
+                "src/internal/weights.rs",
+                "static W: [f32; 8]",
+            ),
         ];
         let (public, secret) = partition(&items, |(n, f, s)| classify_layer_pub(n, f, s));
         assert_eq!(public.len(), 1);

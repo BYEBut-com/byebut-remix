@@ -15,11 +15,50 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 const STOPWORDS: &[&str] = &[
-    "the", "and", "for", "with", "that", "this", "from", "are", "was", "were",
-    "has", "have", "had", "not", "but", "all", "can", "may", "one", "its",
-    "into", "over", "under", "each", "such", "than", "them", "they", "will",
-    "would", "there", "their", "what", "when", "where", "which", "while",
-    "method", "system", "apparatus", "device", "using", "based", "via",
+    "the",
+    "and",
+    "for",
+    "with",
+    "that",
+    "this",
+    "from",
+    "are",
+    "was",
+    "were",
+    "has",
+    "have",
+    "had",
+    "not",
+    "but",
+    "all",
+    "can",
+    "may",
+    "one",
+    "its",
+    "into",
+    "over",
+    "under",
+    "each",
+    "such",
+    "than",
+    "them",
+    "they",
+    "will",
+    "would",
+    "there",
+    "their",
+    "what",
+    "when",
+    "where",
+    "which",
+    "while",
+    "method",
+    "system",
+    "apparatus",
+    "device",
+    "using",
+    "based",
+    "via",
 ];
 
 #[derive(Deserialize)]
@@ -160,12 +199,11 @@ pub fn search(
     const RATE_LIMIT_BACKOFF: &[u64] = &[60, 120, 240];
     const TRANSIENT_BACKOFF: &[u64] = &[5, 15];
 
-    let ua = USER_AGENTS
-        [std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.subsec_nanos() as usize)
-            .unwrap_or(0)
-            % USER_AGENTS.len()];
+    let ua = USER_AGENTS[std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.subsec_nanos() as usize)
+        .unwrap_or(0)
+        % USER_AGENTS.len()];
 
     let mut rate_limit_retries = 0usize;
     let mut transient_retries = 0usize;
@@ -192,7 +230,9 @@ pub fn search(
             }
             let wait = RATE_LIMIT_BACKOFF[rate_limit_retries];
             rate_limit_retries += 1;
-            eprintln!("[corpus-fetch] 503/429 — backing off {wait}s (attempt {rate_limit_retries})");
+            eprintln!(
+                "[corpus-fetch] 503/429 — backing off {wait}s (attempt {rate_limit_retries})"
+            );
             std::thread::sleep(std::time::Duration::from_secs(wait));
             continue;
         }
@@ -249,9 +289,7 @@ fn url_encode(s: &str) -> String {
     let mut out = String::with_capacity(s.len() * 3);
     for b in s.bytes() {
         match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b' ' | b'+' | b'"' => {
-                out.push(b as char)
-            }
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b' ' | b'+' | b'"' => out.push(b as char),
             _ => out.push_str(&format!("%{:02X}", b)),
         }
     }
@@ -379,12 +417,7 @@ pub fn search_epo(
     cql: &str,
     range: &str,
 ) -> Result<Vec<PriorArtEntry>> {
-    let url = format!(
-        "{}?q={}&Range={}",
-        EPO_SEARCH_URL,
-        url_encode(cql),
-        range
-    );
+    let url = format!("{}?q={}&Range={}", EPO_SEARCH_URL, url_encode(cql), range);
     crate::egress::log_str(
         crate::egress::host_of(EPO_SEARCH_URL),
         "epo-ops-search",
@@ -422,8 +455,7 @@ pub fn search_epo(
 //   (free, ~1 req/s shared pool; 429 → caller should back off)
 // - arXiv: http://export.arxiv.org/api/query (Atom XML, free)
 
-const S2_SEARCH_URL: &str =
-    "https://api.semanticscholar.org/graph/v1/paper/search";
+const S2_SEARCH_URL: &str = "https://api.semanticscholar.org/graph/v1/paper/search";
 const ARXIV_SEARCH_URL: &str = "https://export.arxiv.org/api/query";
 
 #[derive(Deserialize)]
@@ -477,7 +509,14 @@ fn s2_to_entry(p: &S2Paper) -> Option<PriorArtEntry> {
         .and_then(|e| e.DOI.clone().or_else(|| e.ArXiv.clone()))
         .unwrap_or_else(|| p.paper_id.clone());
     Some(PriorArtEntry {
-        id: format!("S2-{}", if id.is_empty() { p.paper_id.clone() } else { id }),
+        id: format!(
+            "S2-{}",
+            if id.is_empty() {
+                p.paper_id.clone()
+            } else {
+                id
+            }
+        ),
         title: p.title.clone(),
         cpc_codes: Vec::new(),
         keywords: keywords_of_text(&kw_text, 14),
@@ -550,7 +589,10 @@ pub fn search_arxiv(
     );
     let xml = client
         .get(&url)
-        .header("User-Agent", "patent-forge/0.1 (mailto:research@example.com)")
+        .header(
+            "User-Agent",
+            "patent-forge/0.1 (mailto:research@example.com)",
+        )
         .send()
         .context("arXiv request")?
         .error_for_status()
@@ -587,7 +629,9 @@ mod tests {
     #[test]
     fn keywords_skip_stopwords() {
         let kw = keywords_of_text("the method and system for using encryption", 10);
-        assert!(kw.contains(&"method".to_string()) == false || kw.contains(&"encryption".to_string()));
+        assert!(
+            kw.contains(&"method".to_string()) == false || kw.contains(&"encryption".to_string())
+        );
         assert!(kw.iter().all(|k| !STOPWORDS.contains(&k.as_str())));
     }
 

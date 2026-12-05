@@ -151,9 +151,7 @@ export default function PricingPage() {
                 <h3 className="text-xl font-semibold text-white mb-2">{plan.name}</h3>
                 <p className="text-sm text-slate-400 mb-4">{plan.description}</p>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-bold text-white">
-                    ${plan.monthly}
-                  </span>
+                  <span className="text-3xl font-bold text-white">${plan.monthly}</span>
                   <span className="text-slate-400">/mes</span>
                 </div>
                 {plan.annual > 0 && (
@@ -178,9 +176,15 @@ export default function PricingPage() {
                   SLA Garantizado
                 </h4>
                 <div className="space-y-2 text-sm text-slate-300">
-                  <p><span className="text-slate-400">Uptime:</span> {plan.sla.uptime}</p>
-                  <p><span className="text-slate-400">Response:</span> {plan.sla.response_time}</p>
-                  <p><span className="text-slate-400">Soporte:</span> {plan.sla.support}</p>
+                  <p>
+                    <span className="text-slate-400">Uptime:</span> {plan.sla.uptime}
+                  </p>
+                  <p>
+                    <span className="text-slate-400">Response:</span> {plan.sla.response_time}
+                  </p>
+                  <p>
+                    <span className="text-slate-400">Soporte:</span> {plan.sla.support}
+                  </p>
                 </div>
               </div>
 
@@ -228,7 +232,8 @@ export default function PricingPage() {
               </div>
             </div>
             <p className="text-xs text-slate-400 mt-4">
-              * El dashboard se actualiza en tiempo real. Las métricas mostradas son del plan {PRICING_PLANS.find((p) => p.id === selectedPlan)?.name}.
+              * El dashboard se actualiza en tiempo real. Las métricas mostradas son del plan{' '}
+              {PRICING_PLANS.find((p) => p.id === selectedPlan)?.name}.
             </p>
           </div>
         )}

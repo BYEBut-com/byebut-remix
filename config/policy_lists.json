@@ -34,9 +34,6 @@
       "rust-autonomous-sidecar/src/**/*.rs",
       "config/**/*.json"
     ],
-    "denied": [
-      "**/.env*",
-      "**/secrets/**"
-    ]
+    "denied": ["**/.env*", "**/secrets/**"]
   }
 }

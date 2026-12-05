@@ -55,8 +55,12 @@ mod tests {
         let src = "impl Predictor for Engine {}\npub type Id = u64;\npub mod net {}";
         let items = extract(src);
         // `impl Predictor for Engine` captures the implemented Self type.
-        assert!(items.iter().any(|i| i.name == "Engine" && i.kind == ItemKind::Impl));
+        assert!(items
+            .iter()
+            .any(|i| i.name == "Engine" && i.kind == ItemKind::Impl));
         assert!(items.iter().any(|i| i.name == "Id"));
-        assert!(items.iter().any(|i| i.name == "net" && i.kind == ItemKind::Module));
+        assert!(items
+            .iter()
+            .any(|i| i.name == "net" && i.kind == ItemKind::Module));
     }
 }

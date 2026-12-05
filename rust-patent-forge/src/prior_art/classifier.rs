@@ -103,9 +103,7 @@ where
 }
 
 /// Collect all keywords from invariants' keyword lists and classify.
-pub fn classify_invariants(
-    invariants: &[crate::extractor::invariants::Invariant],
-) -> Vec<String> {
+pub fn classify_invariants(invariants: &[crate::extractor::invariants::Invariant]) -> Vec<String> {
     let all: Vec<&str> = invariants
         .iter()
         .flat_map(|i| i.keywords.iter().map(String::as_str))

@@ -192,14 +192,7 @@ class VerticalDomainLogic {
    * Obtiene métricas para todas las verticales en paralelo
    */
   async getAllVerticalMetrics(country: string): Promise<Record<string, VerticalMetric[]>> {
-    const [
-      agro,
-      energy,
-      fintech,
-      hospitality,
-      logistics,
-      realEstate,
-    ] = await Promise.all([
+    const [agro, energy, fintech, hospitality, logistics, realEstate] = await Promise.all([
       this.getAgroMetrics(country),
       this.getEnergyMetrics(country),
       this.getFintechMetrics(country),
