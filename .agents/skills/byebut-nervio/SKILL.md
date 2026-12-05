@@ -46,10 +46,22 @@ nervio events --tail N [--kind K] | handoff | pulse
 → `POST :8080/api/swarm/nervio/event`. Env:
 
 - `BYEBUT_NERVIO_HOOK=off` desactiva.
-- `BYEBUT_NERVIO_GATE=on` convierte `write_intent` en gate bloqueante
-  (default off = advisory, fail-open si :8080 cae).
-- Tasks con `parameters.paths`/`files` declaran paths; `parameters.nervio_cell`
-  elige la célula (default `hook:autonomous`).
+- El gate bloqueante está activo por defecto. `BYEBUT_NERVIO_GATE=off`
+  degrada explícitamente a advisory; no usarlo para coordinación del swarm.
+- Un fallo al contactar Nervio bloquea escrituras (fail-closed).
+- Todo contrato `workspace_write` debe declarar sus paths antes de tocar
+  disco: `file_path`, `proposal.files`, `allowed_files[].path`,
+  `write_paths`, `files` o `targets`. Sin paths, el writer se bloquea.
+- La médula reserva cada intent admitido como commitment temporal. Un intent
+  solapado se rechaza hasta `implement` o `custom:agent:execute`; luego el
+  agente puede reintentar. Ante un proceso caído, revisar reservas con
+  `node scripts/nervio/activate-nervio-writes.mjs` y liberar solo después
+  de confirmar que el writer terminó.
+- Chains y dúos emiten `custom:agent:handoff` con origen/destino antes de
+  transferir el control.
+- `parameters.nervio_cell` define la célula cuando el path no permite
+  inferir ownership; `hook:autonomous` conserva el chequeo de conflictos,
+  pero bypassa ownership.
 
 ## Anti-patrones
 
