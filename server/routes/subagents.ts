@@ -199,6 +199,43 @@ function respondNotImplemented(res: express.Response, message: string, errorCode
 router.post('/execute', async (req, res) => {
   try {
     const response = await proxySubagentRequest('post', '/api/v1/autonomous/execute', req.body);
+    const universalFactcheck = process.env.BYEBUT_FACTCHECK_UNIVERSAL !== 'off';
+    const mutatingAgent = ['CodeGenerationAgent', 'PlanningAgent', 'WorkspaceWriterAgent', 'PredictionsAgent'].includes(
+      String(req.body?.agent_name || '')
+    );
+    if (response.status === 200 && universalFactcheck && mutatingAgent) {
+      try {
+        const verification = await proxySubagentRequest('post', '/api/v1/autonomous/execute', {
+          task_id: `postgen-factcheck-${Date.now()}`,
+          agent_name: 'DocsVerifierAgent',
+          task_type: 'doc_verify',
+          parameters: {
+            claims: [JSON.stringify(response.data).slice(0, 4000)],
+            mode: 'fast',
+            max_claims: 5,
+          },
+          required_capability: 'factcheck',
+          background: false,
+        });
+        res.status(response.status).json({
+          ...(response.data as object),
+          factcheck_universal: verification.status === 200
+            ? verification.data
+            : { success: false, error_code: 'FACTCHECK_UNAVAILABLE', status: verification.status },
+        });
+        return;
+      } catch (error) {
+        res.status(response.status).json({
+          ...(response.data as object),
+          factcheck_universal: {
+            success: false,
+            error_code: 'FACTCHECK_UNAVAILABLE',
+            error: error instanceof Error ? error.message : 'Factcheck universal falló',
+          },
+        });
+        return;
+      }
+    }
     res.status(response.status).json(response.data);
   } catch (error: unknown) {
     respondSidecarUnavailable(res, 'execute', error);
@@ -364,6 +401,64 @@ router.get('/health', async (req, res) => {
   }
 });
 
+router.get('/duo/pairs', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('get', '/api/v1/subagents/duo/pairs');
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'get duo pairs', error);
+  }
+});
+
+router.post('/duo', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('post', '/api/v1/subagents/duo', req.body);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'execute duo', error);
+  }
+});
+
+router.post('/workflow', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest(
+      'post',
+      '/api/v1/subagents/workflow',
+      req.body
+    );
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'execute workflow', error);
+  }
+});
+
+router.get('/tasks/:taskId', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest(
+      'get',
+      `/api/v1/subagents/tasks/${encodeURIComponent(req.params.taskId)}`
+    );
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'poll task', error);
+  }
+});
+
+router.get('/nervio/handoff', async (req, res) => {
+  try {
+    const monolithUrl = normalizeSidecarUrl(process.env.RUST_SIDECAR_URL) || 'http://127.0.0.1:8080';
+    const response = await axios.get(`${monolithUrl}/api/swarm/nervio/handoff`, {
+      timeout: 10000,
+      headers: {
+        ...(process.env.SIDECAR_API_KEY ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY } : {}),
+      },
+    });
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'get nervio handoff', error);
+  }
+});
+
 /**
  * POST /api/v1/subagents/route
  * Legacy routing alias to the Rust agent execution endpoint.
@@ -404,15 +499,23 @@ router.get('/executor/metrics', (_req, res) => {
 
 /**
  * POST /api/v1/subagents/:taskId/cancel
- * Cancellation is unavailable because task execution is not implemented.
+ * Proxy a rust-autonomous-sidecar (:8084)
  */
-router.post('/:taskId/cancel', (req, res) => {
-  res.status(501).json({
-    success: false,
-    task_id: req.params.taskId,
-    error: 'Autonomous task cancellation is not implemented.',
-    error_code: 'AUTONOMOUS_CANCELLATION_NOT_IMPLEMENTED',
-  });
+router.post('/:taskId/cancel', async (req, res) => {
+  try {
+    const response = await fetch(`${AUTONOMOUS_SIDECAR_URL}/api/v1/subagents/tasks/${req.params.taskId}/cancel`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Sidecar-Key': SIDECAR_API_KEY || '',
+      },
+    });
+    const data = await response.json();
+    res.status(response.status).json(data);
+  } catch (error) {
+    console.error('Cancel proxy error:', error);
+    res.status(500).json({ error: 'Autonomous sidecar error' });
+  }
 });
 
 /**

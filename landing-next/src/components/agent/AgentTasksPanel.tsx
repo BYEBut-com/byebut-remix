@@ -64,6 +64,15 @@ export function AgentTasksPanel() {
   } | null>(null);
   const [smokeLoading, setSmokeLoading] = useState(false);
 
+  const cancelTask = async (taskId: string) => {
+    try {
+      await authenticatedFetch(`/api/v1/subagents/tasks/${taskId}/cancel`, { method: 'POST' });
+      reset();
+    } catch (error) {
+      console.error('Cancel failed:', error);
+    }
+  };
+
   const runSmoke = async () => {
     setSmokeLoading(true);
     try {
@@ -308,6 +317,14 @@ export function AgentTasksPanel() {
           <div className="flex items-center justify-between">
             {statusBadge(task)}
             <span className="font-mono text-[11px] text-zinc-500">{task.task_id}</span>
+            {isRunning && (
+              <button
+                onClick={() => cancelTask(task.task_id)}
+                className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1 text-xs text-red-300 hover:bg-red-500/20"
+              >
+                Cancelar
+              </button>
+            )}
           </div>
           {isRunning && (
             <div className="flex items-center gap-2 text-sm text-amber-300/90">
