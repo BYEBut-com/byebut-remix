@@ -200,10 +200,19 @@ router.post('/execute', async (req, res) => {
   try {
     const response = await proxySubagentRequest('post', '/api/v1/autonomous/execute', req.body);
     const universalFactcheck = process.env.BYEBUT_FACTCHECK_UNIVERSAL !== 'off';
-    const mutatingAgent = ['CodeGenerationAgent', 'PlanningAgent', 'WorkspaceWriterAgent', 'PredictionsAgent'].includes(
-      String(req.body?.agent_name || '')
-    );
-    if (response.status === 200 && universalFactcheck && mutatingAgent) {
+    const llmGeneratingAgent = [
+      'CodeGenerationAgent',
+      'PlanningAgent',
+      'WorkspaceWriterAgent',
+      'DocumentWriterAgent',
+      'PredictionsAgent',
+      'ImprovementDiscoveryAgent',
+      'DebtTrackerAgent',
+      'SemanticReviewAgent',
+      'AssetGeneratorAgent',
+      'PluginBuilderAgent',
+    ].includes(String(req.body?.agent_name || ''));
+    if (response.status === 200 && universalFactcheck && llmGeneratingAgent) {
       try {
         const verification = await proxySubagentRequest('post', '/api/v1/autonomous/execute', {
           task_id: `postgen-factcheck-${Date.now()}`,
@@ -219,9 +228,14 @@ router.post('/execute', async (req, res) => {
         });
         res.status(response.status).json({
           ...(response.data as object),
-          factcheck_universal: verification.status === 200
-            ? verification.data
-            : { success: false, error_code: 'FACTCHECK_UNAVAILABLE', status: verification.status },
+          factcheck_universal:
+            verification.status === 200
+              ? verification.data
+              : {
+                  success: false,
+                  error_code: 'FACTCHECK_UNAVAILABLE',
+                  status: verification.status,
+                },
         });
         return;
       } catch (error) {
@@ -421,11 +435,7 @@ router.post('/duo', async (req, res) => {
 
 router.post('/workflow', async (req, res) => {
   try {
-    const response = await proxySubagentRequest(
-      'post',
-      '/api/v1/subagents/workflow',
-      req.body
-    );
+    const response = await proxySubagentRequest('post', '/api/v1/subagents/workflow', req.body);
     res.status(response.status).json(response.data);
   } catch (error: unknown) {
     respondSidecarUnavailable(res, 'execute workflow', error);
@@ -446,7 +456,8 @@ router.get('/tasks/:taskId', async (req, res) => {
 
 router.get('/nervio/handoff', async (req, res) => {
   try {
-    const monolithUrl = normalizeSidecarUrl(process.env.RUST_SIDECAR_URL) || 'http://127.0.0.1:8080';
+    const monolithUrl =
+      normalizeSidecarUrl(process.env.RUST_SIDECAR_URL) || 'http://127.0.0.1:8080';
     const response = await axios.get(`${monolithUrl}/api/swarm/nervio/handoff`, {
       timeout: 10000,
       headers: {
@@ -503,13 +514,16 @@ router.get('/executor/metrics', (_req, res) => {
  */
 router.post('/:taskId/cancel', async (req, res) => {
   try {
-    const response = await fetch(`${AUTONOMOUS_SIDECAR_URL}/api/v1/subagents/tasks/${req.params.taskId}/cancel`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Sidecar-Key': SIDECAR_API_KEY || '',
-      },
-    });
+    const response = await fetch(
+      `${AUTONOMOUS_SIDECAR_URL}/api/v1/subagents/tasks/${req.params.taskId}/cancel`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Sidecar-Key': SIDECAR_API_KEY || '',
+        },
+      }
+    );
     const data = await response.json();
     res.status(response.status).json(data);
   } catch (error) {
