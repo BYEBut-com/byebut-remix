@@ -1,5 +1,14 @@
 # STATE — Estado actual del sistema
 
+## Calibration real — auto-tuning con límites (2026-12-07)
+
+- Auto-tuning real en scripts/strategy/prediction-calibration-loop.mjs
+- Límites: win_rate < 0.6 dispara tune, máximo 3 predictores por run, timeout 30s
+- Scheduler PM2: prediction-calibration semanal (0 6 * * 0)
+- Estado: script ampliado, pendiente validar runtime
+
+---
+
 ## Canonical delta consumer — scheduler PM2 (2026-12-07)
 
 - Scheduler PM2 agregado: `canonical-sync` ejecuta `scripts/canonical-sync/pull.mjs` cada 15 minutos
