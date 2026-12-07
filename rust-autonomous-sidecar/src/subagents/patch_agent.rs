@@ -15,6 +15,7 @@
 //! resuelve contra la allowlist del registry — nunca es un path libre.
 
 use async_trait::async_trait;
+use crate::event_hub::publish_proposal_implemented;
 use serde_json::json;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -331,6 +332,15 @@ impl Subagent for PatchAgent {
                 self.name(),
                 format!("falló escritura atómica de {file_path}: {e}"),
                 elapsed(),
+            );
+        }
+
+        // MultiAgentCapture: publicar proposal implementada
+        if let Some(proposal_id) = task.parameters.get("proposal_id").and_then(|v| v.as_str()) {
+            publish_proposal_implemented(
+                "PatchAgent",
+                proposal_id,
+                &format!("edits_applied={}", applied),
             );
         }
 

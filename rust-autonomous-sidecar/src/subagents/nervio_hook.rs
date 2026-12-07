@@ -29,6 +29,7 @@
 //!   (default: on; errores de transporte bloquean writes).
 
 use super::{SubagentResult, Task};
+use crate::event_hub::publish_handoff;
 use serde_json::json;
 
 const DEFAULT_NERVIO_URL: &str = "http://127.0.0.1:8080";
@@ -393,6 +394,9 @@ pub(crate) async fn handoff(
     from_agent: &str,
     to_agent: &str,
 ) -> Result<(), String> {
+    // MultiAgentCapture: publicar handoff al event hub
+    publish_handoff(from_agent, to_agent, &task.task_id);
+
     if !hook_enabled() {
         return Ok(());
     }
