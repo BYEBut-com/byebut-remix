@@ -17,6 +17,7 @@
 use super::workspace_registry::WorkspaceRegistry;
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
+use crate::event_hub::publish_write_intent;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fs::{self, OpenOptions};
@@ -270,6 +271,44 @@ impl DocumentWriterAgent {
         }
     }
 
+    pub(super) fn post_write_gate(target_path: &Path, content: &str) -> Result<(), String> {
+        if content.contains("###FILE ") {
+            return Err("post_write_gate: marker literal ###FILE no permitido".to_string());
+        }
+        if content
+            .split('\n')
+            .any(|line| line.ends_with(' ') || line.ends_with('\t') || line.ends_with('\r'))
+        {
+            return Err("post_write_gate: trailing whitespace".to_string());
+        }
+        match target_path
+            .extension()
+            .and_then(|extension| extension.to_str())
+            .map(|extension| extension.to_ascii_lowercase())
+        {
+            Some(extension) if extension == "json" => {
+                serde_json::from_str::<serde_json::Value>(content)
+                    .map(|_| ())
+                    .map_err(|error| format!("post_write_gate: JSON inválido: {error}"))
+            }
+            _ => Ok(()),
+        }
+    }
+
+    fn rollback_failed_post_write(
+        target_path: &Path,
+        original_bytes: Option<&[u8]>,
+    ) -> io::Result<()> {
+        match original_bytes {
+            Some(original) => fs::write(target_path, original),
+            None => match fs::remove_file(target_path) {
+                Ok(()) => Ok(()),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+                Err(error) => Err(error),
+            },
+        }
+    }
+
     /// Escribir documento con permisos restringidos
     pub async fn write_document(&self, task: DocumentWriteTask) -> DocumentWriteResult {
         if task.content.len() > MAX_WRITE_BYTES {
@@ -320,16 +359,38 @@ impl DocumentWriterAgent {
             }
         };
 
+        if let Err(error) = Self::post_write_gate(&target_path, &task.content) {
+            crate::event_hub::publish_verification_rejected(
+                "DocumentWriterAgent",
+                &error,
+                &task.task_id,
+            );
+            return DocumentWriteResult {
+                task_id: task.task_id.clone(),
+                status: WriteStatus::WriteError(error.clone()),
+                bytes_written: 0,
+                message: error,
+                rollback: None,
+            };
+        }
+
         if let Some(parent) = target_path.parent() {
             if let Err(error) = fs::create_dir_all(parent) {
                 return Self::write_error(task, error);
             }
         }
 
+        // MultiAgentCapture: publicar intent de escritura antes de escribir
+        publish_write_intent("DocumentWriterAgent", &task.file_path, &task.task_id);
+
         // Snapshot pre-write para rollback del dúo (contrato compartido
         // con PatchAgent): bytes originales si el archivo existe; None
         // si es nuevo → rollback = delete.
-        let original_bytes = fs::read(&target_path).ok();
+        let original_bytes = match fs::read(&target_path) {
+            Ok(bytes) => Some(bytes),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => None,
+            Err(error) => return Self::write_error(task, error),
+        };
 
         let result = match task.mode {
             WriteMode::Create => {
@@ -371,6 +432,53 @@ impl DocumentWriterAgent {
 
         match result {
             Ok(bytes_written) => {
+                let post_write_content = match fs::read_to_string(&target_path) {
+                    Ok(content) => content,
+                    Err(error) => {
+                        let detail = match Self::rollback_failed_post_write(
+                            &target_path,
+                            original_bytes.as_deref(),
+                        ) {
+                            Ok(()) => format!("post_write_gate: no se pudo releer el archivo: {error}"),
+                            Err(rollback_error) => format!(
+                                "post_write_gate: no se pudo releer el archivo: {error}; rollback falló: {rollback_error}"
+                            ),
+                        };
+                        return Self::write_error(task, io::Error::other(detail));
+                    }
+                };
+                let content_to_validate = if task.mode == WriteMode::Append
+                    && !target_path
+                        .extension()
+                        .and_then(|extension| extension.to_str())
+                        .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
+                {
+                    if !post_write_content.ends_with(&task.content) {
+                        let detail = match Self::rollback_failed_post_write(
+                            &target_path,
+                            original_bytes.as_deref(),
+                        ) {
+                            Ok(()) => "post_write_gate: el contenido agregado no coincide con lo escrito".to_string(),
+                            Err(error) => format!(
+                                "post_write_gate: el contenido agregado no coincide con lo escrito; rollback falló: {error}"
+                            ),
+                        };
+                        return Self::write_error(task, io::Error::other(detail));
+                    }
+                    task.content.as_str()
+                } else {
+                    &post_write_content
+                };
+                if let Err(error) = Self::post_write_gate(&target_path, content_to_validate) {
+                    let detail = match Self::rollback_failed_post_write(
+                        &target_path,
+                        original_bytes.as_deref(),
+                    ) {
+                        Ok(()) => error,
+                        Err(rollback_error) => format!("{error}; rollback falló: {rollback_error}"),
+                    };
+                    return Self::write_error(task, io::Error::other(detail));
+                }
                 info!(
                     task_id = %task.task_id,
                     file_path = %target_path.display(),
@@ -687,6 +795,33 @@ mod tests {
         assert_eq!(rejected.status, WriteStatus::FileNotAllowed);
         assert!(!outside.exists());
         fs::remove_dir_all(&root).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+    }
+
+    #[tokio::test]
+    async fn append_post_write_gate_checks_new_content_without_rejecting_legacy_whitespace() {
+        let root = create_test_root();
+        let target = root.join("docs").join("append.md");
+        fs::write(&target, "legacy trailing space \n").expect("fixture write");
+        let agent =
+            DocumentWriterAgent::new_workspace(&root).expect("workspace writer should initialize");
+
+        let result = agent
+            .write_document(DocumentWriteTask {
+                task_id: "append-post-write-gate".to_string(),
+                file_path: "docs/append.md".to_string(),
+                content: "new content\n".to_string(),
+                mode: WriteMode::Append,
+                description: "verificar el contenido agregado".to_string(),
+                target_workspace: None,
+            })
+            .await;
+
+        assert_eq!(result.status, WriteStatus::Success);
+        assert_eq!(
+            fs::read_to_string(&target).expect("written document"),
+            "legacy trailing space \nnew content\n"
+        );
+        fs::remove_dir_all(&root).expect("cleanup");
     }
 
     #[tokio::test]

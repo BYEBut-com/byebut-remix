@@ -525,6 +525,14 @@ pub fn publish_agent_outcome(
             payload,
         );
     } else {
+        // Si hay error real (no pending_approval), publicar agent.failed
+        if !success && error.is_some() {
+            publish_agent_failed(
+                agent_name,
+                error.unwrap_or("unknown error"),
+                task_id,
+            );
+        }
         publish_agent_completed(
             task_id,
             agent_name,
