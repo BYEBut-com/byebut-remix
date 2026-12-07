@@ -1224,7 +1224,138 @@ async fn agent_capacity(query: web::Query<CapacityQuery>) -> HttpResponse {
 /// tooling/agentes externos sepan qué esperar de cada agente sin leer
 /// el código Rust. Publica schemas machine-readable para agentes con
 /// contratos de parámetros y entorno completos.
+#[derive(Default)]
+struct AgentAuditStats {
+    executions: u64,
+    successes: u64,
+    failures: u64,
+    caller_errors: u64,
+    agent_errors: u64,
+    infra_errors: u64,
+    unclassified_errors: u64,
+}
+
+fn aggregate_agent_audit(contents: &str) -> HashMap<String, AgentAuditStats> {
+    let mut by_agent = HashMap::<String, AgentAuditStats>::new();
+    for (index, line) in contents.lines().enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let row: serde_json::Value = match serde_json::from_str(line) {
+            Ok(row) => row,
+            Err(error) => {
+                tracing::warn!(line = index + 1, %error, "invalid agent audit JSONL row");
+                continue;
+            }
+        };
+        if row["kind"] != "agent_execute" {
+            continue;
+        }
+        let (Some(agent), Some(success)) = (row["agent"].as_str(), row["success"].as_bool()) else {
+            tracing::warn!(line = index + 1, "agent audit row missing agent or success");
+            continue;
+        };
+        let stats = by_agent.entry(agent.to_string()).or_default();
+        stats.executions += 1;
+        if success {
+            stats.successes += 1;
+            continue;
+        }
+
+        stats.failures += 1;
+        let failure_kind = row["failure_kind"]
+            .as_str()
+            .map(str::to_string)
+            .unwrap_or_else(|| {
+                rust_autonomous_sidecar::subagents::classify_failure_kind(row["error"].as_str())
+                    .to_string()
+            });
+        match failure_kind.as_str() {
+            "caller_error" => stats.caller_errors += 1,
+            "agent_error" => stats.agent_errors += 1,
+            "infra_error" => stats.infra_errors += 1,
+            _ => stats.unclassified_errors += 1,
+        }
+    }
+    by_agent
+}
+
+fn caller_failure_share(stats: &AgentAuditStats) -> Option<f64> {
+    (stats.failures > 0).then(|| stats.caller_errors as f64 / stats.failures as f64)
+}
+
+fn agent_audit_stats() -> Result<HashMap<String, AgentAuditStats>, std::io::Error> {
+    let contents =
+        std::fs::read_to_string(rust_autonomous_sidecar::subagents::middleware::audit_path())?;
+    Ok(aggregate_agent_audit(&contents))
+}
+
+fn audit_stats_json(stats: Option<&AgentAuditStats>) -> serde_json::Value {
+    let Some(stats) = stats else {
+        return serde_json::json!({
+            "audit_available": false,
+            "audit_executions": 0,
+            "caller_error_rate": null,
+            "agent_error_rate": null,
+            "caller_health": null,
+            "failure_breakdown": {
+                "total_failures": 0,
+                "caller_errors": 0,
+                "agent_errors": 0,
+                "infra_errors": 0,
+                "unclassified_errors": 0,
+                "caller_failure_share": null,
+                "agent_failure_share": null,
+            },
+        });
+    };
+
+    let eligible_executions = stats.executions.saturating_sub(stats.caller_errors);
+    let caller_error_rate = caller_failure_share(stats);
+    let agent_error_rate = if eligible_executions > 0 {
+        Some(stats.agent_errors as f64 / eligible_executions as f64)
+    } else {
+        None
+    };
+    let caller_failure_share = caller_failure_share(stats);
+    let agent_failure_share = if stats.failures > 0 {
+        Some(stats.agent_errors as f64 / stats.failures as f64)
+    } else {
+        None
+    };
+
+    serde_json::json!({
+        "audit_available": true,
+        "audit_executions": stats.executions,
+        "caller_error_rate": caller_error_rate,
+        "agent_error_rate": agent_error_rate,
+        "caller_health": 1.0 - (stats.caller_errors as f64 / stats.executions as f64),
+        "adjusted_success_rate": if eligible_executions > 0 {
+            Some(stats.successes as f64 / eligible_executions as f64)
+        } else {
+            None
+        },
+        "failure_breakdown": {
+            "total_failures": stats.failures,
+            "caller_errors": stats.caller_errors,
+            "agent_errors": stats.agent_errors,
+            "infra_errors": stats.infra_errors,
+            "unclassified_errors": stats.unclassified_errors,
+            "caller_failure_share": caller_failure_share,
+            "agent_failure_share": agent_failure_share,
+        },
+    })
+}
+
 async fn agent_contracts() -> HttpResponse {
+    let audit_by_agent = match agent_audit_stats() {
+        Ok(stats) => stats,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => HashMap::new(),
+        Err(error) => {
+            tracing::warn!(%error, "could not read agent audit for contracts metrics");
+            HashMap::new()
+        }
+    };
     let capacity = rust_autonomous_sidecar::event_hub::capacity_snapshot();
     let stats_by_agent: std::collections::HashMap<String, serde_json::Value> = capacity["agents"]
         .as_array()
@@ -1262,15 +1393,40 @@ async fn agent_contracts() -> HttpResponse {
                 obj["depends_on"] = serde_json::json!(deps);
             }
             if let Some(stats) = stats_by_agent.get(c.agent) {
+                let audit = audit_stats_json(audit_by_agent.get(c.agent));
+                let success_rate = if audit["audit_available"].as_bool() == Some(true) {
+                    audit["adjusted_success_rate"].clone()
+                } else {
+                    stats["success_rate"].clone()
+                };
                 obj["stats"] = serde_json::json!({
                     "executions": stats["executions"],
-                    "success_rate": stats["success_rate"],
+                    "success_rate": success_rate,
                     "capacity_pct": stats["capacity_pct"],
                     "p95_ms": stats["p95_ms"],
                     "last_event_at": stats["last_event_at"],
+                    "audit_available": audit["audit_available"],
+                    "audit_executions": audit["audit_executions"],
+                    "caller_error_rate": audit["caller_error_rate"],
+                    "agent_error_rate": audit["agent_error_rate"],
+                    "caller_health": audit["caller_health"],
+                    "failure_breakdown": audit["failure_breakdown"],
                 });
             } else {
-                obj["stats"] = serde_json::Value::Null;
+                let audit = audit_stats_json(audit_by_agent.get(c.agent));
+                obj["stats"] = serde_json::json!({
+                    "executions": audit["audit_executions"],
+                    "success_rate": audit["adjusted_success_rate"],
+                    "capacity_pct": null,
+                    "p95_ms": null,
+                    "last_event_at": null,
+                    "audit_available": audit["audit_available"],
+                    "audit_executions": audit["audit_executions"],
+                    "caller_error_rate": audit["caller_error_rate"],
+                    "agent_error_rate": audit["agent_error_rate"],
+                    "caller_health": audit["caller_health"],
+                    "failure_breakdown": audit["failure_breakdown"],
+                });
             }
             obj
         })
@@ -2031,12 +2187,36 @@ fn last_maintenance_store() -> &'static std::sync::RwLock<Option<serde_json::Val
     STORE.get_or_init(|| std::sync::RwLock::new(None))
 }
 
-/// Corre las MAINTENANCE_PROBES con concurrencia acotada (timeout 300s —
-/// agentes LLM). Sin límite, 21 probes en paralelo saturan el backend LLM
-/// y todas terminan en timeout (observado 2026-11-28: 19/21 FAIL).
-/// `BYEBUT_MAINTENANCE_CONCURRENCY` controla el paralelismo (default 3).
+/// Corre un conjunto acotado de MAINTENANCE_PROBES. El scheduler selecciona
+/// una sonda por ciclo; el endpoint manual conserva el sweep completo.
 async fn run_maintenance_report() -> serde_json::Value {
     use rust_autonomous_sidecar::agent_contracts::MAINTENANCE_PROBES;
+    run_maintenance_report_for(MAINTENANCE_PROBES.iter().collect(), None).await
+}
+
+async fn run_maintenance_rotation_report() -> serde_json::Value {
+    use rust_autonomous_sidecar::agent_contracts::MAINTENANCE_PROBES;
+    static NEXT_PROBE: std::sync::atomic::AtomicUsize =
+        std::sync::atomic::AtomicUsize::new(0);
+    if MAINTENANCE_PROBES.is_empty() {
+        return serde_json::json!({
+            "total": 0,
+            "passed": 0,
+            "failed": 0,
+            "results": [],
+            "timestamp": chrono::Utc::now().to_rfc3339(),
+        });
+    }
+    let index = NEXT_PROBE.fetch_add(1, Ordering::Relaxed) % MAINTENANCE_PROBES.len();
+    let mut report = run_maintenance_report_for(vec![&MAINTENANCE_PROBES[index]], Some(index)).await;
+    report["rotation_count"] = serde_json::json!(MAINTENANCE_PROBES.len());
+    report
+}
+
+async fn run_maintenance_report_for(
+    probes: Vec<&'static rust_autonomous_sidecar::agent_contracts::SmokeProbe>,
+    rotation_index: Option<usize>,
+) -> serde_json::Value {
     const MAINTENANCE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
     let concurrency = env::var("BYEBUT_MAINTENANCE_CONCURRENCY")
         .ok()
@@ -2047,7 +2227,7 @@ async fn run_maintenance_report() -> serde_json::Value {
     let started = std::time::Instant::now();
 
     let mut set = tokio::task::JoinSet::new();
-    for probe in MAINTENANCE_PROBES {
+    for probe in probes {
         let agent = probe.agent.to_string();
         let task_type = probe.task_type.to_string();
         let params_json = probe.parameters.to_string();
@@ -2125,6 +2305,7 @@ async fn run_maintenance_report() -> serde_json::Value {
         "passed": passed,
         "failed": results.len() - passed,
         "wall_ms": started.elapsed().as_millis() as u64,
+        "rotation_index": rotation_index,
         "results": results,
         "timestamp": chrono::Utc::now().to_rfc3339(),
     })
@@ -2430,15 +2611,14 @@ fn publish_maintenance_report(report: &serde_json::Value) {
     }
 }
 
-/// Scheduler del maintenance sweep: corre `run_maintenance_report` cada
-/// `BYEBUT_MAINTENANCE_INTERVAL_SECS` (default 0 = off; sugerido 86400 =
-/// diario). Primera corrida espera 120s de warmup. Cada corrida publica
-/// `maintenance.completed` — los agentes 0-exec acumulan ejecuciones reales.
+/// Scheduler de mantenimiento: rota una sonda por ciclo, cada
+/// `BYEBUT_MAINTENANCE_INTERVAL_SECS` (default 86400 = diario; 0 = off).
+/// Primera corrida espera 120s de warmup.
 fn spawn_maintenance_scheduler() {
     let secs = env::var("BYEBUT_MAINTENANCE_INTERVAL_SECS")
         .ok()
         .and_then(|v| v.trim().parse::<u64>().ok())
-        .unwrap_or(0);
+        .unwrap_or(86_400);
     if secs == 0 {
         tracing::info!("maintenance scheduler: desactivado (BYEBUT_MAINTENANCE_INTERVAL_SECS=0)");
         return;
@@ -2448,7 +2628,7 @@ fn spawn_maintenance_scheduler() {
         let mut ticker = jittered_interval("maintenance", secs, false);
         loop {
             for _ in 0..ticker.tick().await {
-                let report = run_maintenance_report().await;
+                let report = run_maintenance_rotation_report().await;
                 publish_maintenance_report(&report);
             }
         }
@@ -3703,6 +3883,8 @@ struct WorkflowStep {
     parameters: Option<serde_json::Map<String, serde_json::Value>>,
     #[serde(default)]
     depends_on: Option<Vec<String>>,
+    #[serde(default)]
+    required_capability: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -3867,7 +4049,7 @@ fn workflow_to_pipeline_steps(
                 task: None,
                 parameters: Some(params),
                 context: None,
-                required_capability: None,
+                required_capability: ws.required_capability.clone(),
                 depends_on,
                 context_from_results: false,
             });
@@ -5210,7 +5392,7 @@ async fn main() -> std::io::Result<()> {
     // delegate completo, no solo /health).
     spawn_power_wake_probe_trigger();
     spawn_rag_eval_scheduler();
-    // BYEBUT_MAINTENANCE_INTERVAL_SECS (default 0=off) → maintenance.completed.
+    // BYEBUT_MAINTENANCE_INTERVAL_SECS (default 86400=daily, 0=off).
     spawn_maintenance_scheduler();
     // BYEBUT_SELF_AUDIT_SECS (default 6h) → proposals en evolution ledger.
     spawn_swarm_self_audit();
@@ -5227,6 +5409,10 @@ async fn main() -> std::io::Result<()> {
     // Event bus: hub local + stats + consumer XREAD sobre byebut:agent_events.
     // Los stats alimentan GET /api/v1/subagents/events y ObservabilityAgent.
     rust_autonomous_sidecar::event_hub::init();
+    // UPTIME AUTO-HEALING: suscribir observer que escucha uptime.check y
+    // despacha AutoRepairAgent cuando un sidecar cae (capacidad #3).
+    // TODO: implementar subscribe_uptime_healing en event_hub.rs
+    // rust_autonomous_sidecar::event_hub::subscribe_uptime_healing();
     // Event reactor: reacciona a spec.candidate / session.turn_verified
     // del pipeline SCRIBE (backlog de specs + detección de sesiones
     // que están fallando). Suscriptores del hub — ver event_reactor.rs.
@@ -5568,6 +5754,39 @@ mod tests {
             .expect("environment variables")
             .iter()
             .any(|name| name == "BYEBUT_CODEGEN_MODEL"));
+        assert!(codegen["stats"]["caller_error_rate"].is_number()
+            || codegen["stats"]["caller_error_rate"].is_null());
+        assert!(codegen["stats"]["agent_error_rate"].is_number()
+            || codegen["stats"]["agent_error_rate"].is_null());
+        assert!(codegen["stats"]["failure_breakdown"].is_object());
+    }
+
+    #[test]
+    fn agent_audit_breakdown_excludes_caller_failures_from_agent_rates() {
+        let rows = [
+            r#"{"kind":"agent_execute","agent":"ExampleAgent","success":true}"#,
+            r#"{"kind":"agent_execute","agent":"ExampleAgent","success":true}"#,
+            r#"{"kind":"agent_execute","agent":"ExampleAgent","success":false,"failure_kind":"caller_error"}"#,
+            r#"{"kind":"agent_execute","agent":"ExampleAgent","success":false,"failure_kind":"caller_error"}"#,
+            r#"{"kind":"agent_execute","agent":"ExampleAgent","success":false,"error":"invalid input: missing field `task_type`"}"#,
+            r#"{"kind":"agent_execute","agent":"ExampleAgent","success":false,"error":"No audit content: pass content or file_path"}"#,
+            r#"{"kind":"agent_execute","agent":"ExampleAgent","success":false,"failure_kind":"agent_error"}"#,
+            r#"{"kind":"agent_execute","agent":"ExampleAgent","success":false,"failure_kind":"infra_error"}"#,
+            r#"{"kind":"agent_execute","agent":"ExampleAgent","success":false,"failure_kind":"unclassified"}"#,
+        ]
+        .join("\n");
+        let stats = aggregate_agent_audit(&rows);
+        let metrics = audit_stats_json(stats.get("ExampleAgent").expect("audit stats"));
+
+        assert_eq!(metrics["failure_breakdown"]["caller_errors"], 4);
+        assert_eq!(metrics["failure_breakdown"]["agent_errors"], 1);
+        assert_eq!(metrics["failure_breakdown"]["infra_errors"], 1);
+        assert_eq!(metrics["failure_breakdown"]["unclassified_errors"], 1);
+        assert_eq!(metrics["caller_error_rate"], 4.0 / 7.0);
+        assert_eq!(metrics["caller_health"], 5.0 / 9.0);
+        assert_eq!(metrics["agent_error_rate"], 1.0 / 5.0);
+        assert_eq!(metrics["adjusted_success_rate"], 2.0 / 5.0);
+        assert_eq!(metrics["failure_breakdown"]["caller_failure_share"], 4.0 / 7.0);
     }
 
     #[actix_web::test]

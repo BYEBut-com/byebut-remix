@@ -569,6 +569,142 @@ pub fn publish_custom(event: AgentEvent) {
     }
 }
 
+/// Publica `agent.failed` — eventos de fallo de agente con contexto
+pub fn publish_agent_failed(agent: &str, error: &str, task_id: &str) {
+    let events = init();
+    let event = AgentEvent {
+        event: "agent.failed".to_string(),
+        source: "rust-autonomous-sidecar".to_string(),
+        task_id: Some(task_id.to_string()),
+        agent_name: Some(agent.to_string()),
+        task_type: Some("failure".to_string()),
+        success: Some(false),
+        execution_time_ms: None,
+        wall_time_ms: None,
+        repo: Some(rust_shared_modules::learning::repo_tag()),
+        payload: json!({
+            "error": error,
+        }),
+        timestamp: chrono::Utc::now().to_rfc3339(),
+    };
+    dispatch_agent_event(
+        &events,
+        event,
+        EventType::ApplicationError,
+        EventSeverity::Error,
+        format!("agent {} failed: {}", agent, error),
+    );
+}
+
+/// Publica `verification.rejected` — verificación rechazada con razón
+pub fn publish_verification_rejected(agent: &str, reason: &str, task_id: &str) {
+    let events = init();
+    let event = AgentEvent {
+        event: "verification.rejected".to_string(),
+        source: "rust-autonomous-sidecar".to_string(),
+        task_id: Some(task_id.to_string()),
+        agent_name: Some(agent.to_string()),
+        task_type: Some("verification".to_string()),
+        success: Some(false),
+        execution_time_ms: None,
+        wall_time_ms: None,
+        repo: Some(rust_shared_modules::learning::repo_tag()),
+        payload: json!({
+            "reason": reason,
+        }),
+        timestamp: chrono::Utc::now().to_rfc3339(),
+    };
+    dispatch_agent_event(
+        &events,
+        event,
+        EventType::SystemWarning,
+        EventSeverity::Warning,
+        format!("verification rejected for {}: {}", agent, reason),
+    );
+}
+
+/// Publica `proposal.implemented` — propuesta implementada con outcome
+pub fn publish_proposal_implemented(agent: &str, proposal_id: &str, outcome: &str) {
+    let events = init();
+    let event = AgentEvent {
+        event: "proposal.implemented".to_string(),
+        source: "rust-autonomous-sidecar".to_string(),
+        task_id: Some(proposal_id.to_string()),
+        agent_name: Some(agent.to_string()),
+        task_type: Some("proposal".to_string()),
+        success: Some(true),
+        execution_time_ms: None,
+        wall_time_ms: None,
+        repo: Some(rust_shared_modules::learning::repo_tag()),
+        payload: json!({
+            "outcome": outcome,
+        }),
+        timestamp: chrono::Utc::now().to_rfc3339(),
+    };
+    dispatch_agent_event(
+        &events,
+        event,
+        EventType::SystemMetric,
+        EventSeverity::Info,
+        format!("proposal {} implemented by {}: {}", proposal_id, agent, outcome),
+    );
+}
+
+/// Publica `write_intent` — intent de escritura al workspace
+pub fn publish_write_intent(agent: &str, target: &str, task_id: &str) {
+    let events = init();
+    let event = AgentEvent {
+        event: "write_intent".to_string(),
+        source: "rust-autonomous-sidecar".to_string(),
+        task_id: Some(task_id.to_string()),
+        agent_name: Some(agent.to_string()),
+        task_type: Some("write".to_string()),
+        success: None,
+        execution_time_ms: None,
+        wall_time_ms: None,
+        repo: Some(rust_shared_modules::learning::repo_tag()),
+        payload: json!({
+            "target": target,
+        }),
+        timestamp: chrono::Utc::now().to_rfc3339(),
+    };
+    dispatch_agent_event(
+        &events,
+        event,
+        EventType::SystemMetric,
+        EventSeverity::Info,
+        format!("write intent by {} to {}", agent, target),
+    );
+}
+
+/// Publica `handoff` — handoff entre agentes
+pub fn publish_handoff(from_agent: &str, to_agent: &str, task_id: &str) {
+    let events = init();
+    let event = AgentEvent {
+        event: "handoff".to_string(),
+        source: "rust-autonomous-sidecar".to_string(),
+        task_id: Some(task_id.to_string()),
+        agent_name: Some(from_agent.to_string()),
+        task_type: Some("handoff".to_string()),
+        success: None,
+        execution_time_ms: None,
+        wall_time_ms: None,
+        repo: Some(rust_shared_modules::learning::repo_tag()),
+        payload: json!({
+            "from": from_agent,
+            "to": to_agent,
+        }),
+        timestamp: chrono::Utc::now().to_rfc3339(),
+    };
+    dispatch_agent_event(
+        &events,
+        event,
+        EventType::SystemMetric,
+        EventSeverity::Info,
+        format!("handoff from {} to {}", from_agent, to_agent),
+    );
+}
+
 /// Percentiles reales sobre las muestras observadas (nearest-rank).
 /// Devuelve (p50, p95, p99) en ms; `None` si no hay muestras — nunca
 /// se inventa un número para agentes sin datos.
