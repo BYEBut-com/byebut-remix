@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useOrg } from '@/lib/OrgContext';
 import { useResolvedAccountId } from '@/hooks/useResolvedAccountId';
+import CasinoFloor from '@/components/dashboard/casino/CasinoFloor';
 import {
   Zap,
   Clock,
@@ -221,6 +222,25 @@ export default function CasinoDashboard() {
         }
       } catch {}
     }
+    // Try Express proxy to game-dev sidecar
+    try {
+      const floorUrl = '/api/v1/game-dev/floor';
+      const r = await fetch(floorUrl, { signal: AbortSignal.timeout(3000) });
+      if (r.ok) {
+        const floorData = await r.json();
+        // Map sidecar stats to frontend format
+        const gamesStats = Object.values(floorData.games || {}).reduce((acc: any, g: any) => ({
+          active_games: (acc.active_games || 0) + 1,
+          total_spins: (acc.total_spins || 0) + (g.plays || 0),
+          total_wagered: (acc.total_wagered || 0) + (g.volume || 0),
+          rtp: acc.rtp || 0,
+        }), {});
+        setData({ ...floorData, games: gamesStats });
+        setSrc('express');
+        setUpdated(new Date());
+        return;
+      }
+    } catch {}
     try {
       const r = await fetch(expressUrl, { signal: AbortSignal.timeout(3000) });
       if (r.ok) {
@@ -231,7 +251,7 @@ export default function CasinoDashboard() {
         return;
       }
     } catch {}
-    setData({ games: gamesData });
+    setData(null);
     setSrc('local');
     setErr('No se pudieron obtener los datos del casino — el servicio no está disponible');
   }, [casinoId, rustUrl, expressUrl, GAME_DEV_SIDECAR_BASE]);
@@ -338,10 +358,13 @@ export default function CasinoDashboard() {
       </header>
 
       <main className="max-w-7xl mx-auto px-6 py-8 relative">
+        <CasinoFloor />
         {!data ? (
           <GlassCard accent="#818cf8" className="text-center py-16">
             <Monitor size={40} className="mx-auto mb-4 text-white/30" />
-            <h2 className="text-lg font-semibold text-white/80 mb-2">Sin datos del casino</h2>
+            <h2 className="text-lg font-semibold text-white/80 mb-2">
+              Sin métricas de energía y compliance
+            </h2>
             <p className="text-sm text-white/40 max-w-md mx-auto mb-6">
               No hay métricas disponibles para este casino. Cuando el servicio de monitoreo
               responda, vas a ver acá energía, eco-dimming, cumplimiento y más.

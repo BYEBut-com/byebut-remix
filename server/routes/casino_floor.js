@@ -6,7 +6,7 @@ const router = Router();
 const GAME_DEV_URL = process.env.RUST_GAME_DEV_SIDECAR_URL || 'http://127.0.0.1:8090';
 const SIDECAR_KEY = process.env.SIDECAR_API_KEY || '';
 
-async function proxyToGameDev(path: string, req: Request, res: Response) {
+async function proxyToGameDev(path, req, res) {
   try {
     const url = `${GAME_DEV_URL}${path}`;
     const response = await fetch(url, {
@@ -26,9 +26,9 @@ async function proxyToGameDev(path: string, req: Request, res: Response) {
   }
 }
 
-// GET /api/v1/game-dev/floor — estado del casino floor
+// GET /api/v1/game-dev/floor — estado del casino floor (proxy a stats)
 router.get('/floor', requireAuth, async (req, res) => {
-  await proxyToGameDev('/api/v1/game-dev/floor', req, res);
+  await proxyToGameDev('/api/v1/game-dev/casino/stats', req, res);
 });
 
 export default router;
