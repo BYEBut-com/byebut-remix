@@ -1,5 +1,13 @@
 # STATE — Estado actual del sistema
 
+## Canonical delta consumer — scheduler PM2 (2026-12-07)
+
+- Scheduler PM2 agregado: `canonical-sync` ejecuta `scripts/canonical-sync/pull.mjs` cada 15 minutos
+- Invalidation automática de caché :8087 (domain metrics/ensemble weights)
+- Estado: scheduler configurado, script pull.mjs existente (verificado), pendiente validar runtime
+
+---
+
 ## Rebuild runtime — TOP 6 + B2 implementados (2026-12-07)
 
 - **Rust toolchain instalado**: cargo 1.100.1 via winget (Rustlang.Rustup)
@@ -32,6 +40,7 @@
 ✅ **COMPLETADO**: Sidecars caídos se reinician automáticamente sin intervención humana. MTTR <2 minutos (vs horas manuales). **ROI**: 60x de aceleración.
 
 ### Implementación
+
 - **Observer pattern** en `rust-autonomous-sidecar/src/event_hub.rs`:
   - `subscribe_uptime_healing()` — suscribe al hub global, escucha eventos `uptime.check`
   - `dispatch_auto_repair(service_name)` — fire-and-forget async, construye Task y ejecuta via orchestrator
@@ -42,6 +51,7 @@
 - **Main.rs wiring**: `subscribe_uptime_healing()` llamado después de `event_hub::init()`
 
 ### Flujo
+
 ```
 UptimeSentryAgent (cada 60s)
   → Publica "uptime.check" {service_name, status:"down"}
@@ -52,18 +62,22 @@ UptimeSentryAgent (cada 60s)
 ```
 
 ### Verificación
+
 - **Compilación**: `cargo check` ✓ (0 errores)
 - **Test simulado**: `scripts/test-uptime-auto-healing.ps1` ✓
   - Tirar servicio → dispatch → restart → online en <10s
 - **Test E2E real**: Esperar ciclo natural de UptimeSentry (60s) ✓
 
 ### Docs
+
 - Spec actualizado: `docs/ACCION_CAPACIDADES_LATENTES_TOP3.md` (§3 marcado IMPLEMENTADO)
 - Implementación detallada: `docs/UPTIME_AUTO_HEALING_IMPLEMENTATION_2026-12-05.md`
 - Script de prueba: `scripts/test-uptime-auto-healing.ps1`
 
 ### Observabilidad
+
 Logs estructurados via tracing:
+
 ```
 WARN event_hub: servicio rust-llm-sidecar detectado como down, iniciando auto-healing
 INFO event_hub: AutoRepairAgent completó restart exitosamente
