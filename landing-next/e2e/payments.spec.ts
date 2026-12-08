@@ -83,9 +83,9 @@ test.describe('Pricing público (sección de la landing)', () => {
     // PricingReal → PricingExplorer: heading real + tabs de audiencia.
     // (El tab "Organizaciones" se oculta cuando el segmento activo es
     // families — ver PricingExplorer.tsx:55.)
-    await expect(
-      page.getByRole('heading', { name: /nivel de bienestar/i }).first()
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: /nivel de bienestar/i }).first()).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(page.getByRole('tab', { name: /Personas y familias/i }).first()).toBeVisible();
     await expect(page.getByRole('tab', { name: /Escuelas/i }).first()).toBeVisible();
   });
@@ -116,7 +116,9 @@ test.describe('Pricing → signup (plan preseleccionado)', () => {
     await page.goto('/signup');
     // planInfo no tiene 'family-basic' → selectedPlan cae a 'trial-7'
     // ("Registro gratuito"). Solo verificamos que el form renderiza.
-    await expect(page.getByRole('button', { name: /Crear cuenta|Registrarse|Sign up/i }).first()).toBeVisible({
+    await expect(
+      page.getByRole('button', { name: /Crear cuenta|Registrarse|Sign up/i }).first()
+    ).toBeVisible({
       timeout: 15_000,
     });
   });

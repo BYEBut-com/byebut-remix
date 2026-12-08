@@ -32,9 +32,7 @@ export async function GET() {
 
     const [devicesResult, nftCountResult, verifiedNftCountResult, listingsResult] =
       await Promise.all([
-        supabase
-          .from('devices_unified')
-          .select('id', { count: 'exact', head: true }),
+        supabase.from('devices_unified').select('id', { count: 'exact', head: true }),
         supabase.from('carbon_nfts').select('id', { count: 'exact', head: true }),
         supabase
           .from('carbon_nfts')
@@ -49,10 +47,13 @@ export async function GET() {
     // Telemetría real: carbon_logs (eventos de ahorro de carbono medidos por
     // dispositivos). La tabla screen_time_sessions no tiene columnas de
     // energía/CO₂ — consultarla devolvía error y este endpoint quedaba en 503.
-    const { data: telemetryRows, count: telemetryCount, error: telemetryError } =
-      await supabase
-        .from('carbon_logs')
-        .select('duration_seconds, energy_kwh, co2_grams', { count: 'exact' });
+    const {
+      data: telemetryRows,
+      count: telemetryCount,
+      error: telemetryError,
+    } = await supabase
+      .from('carbon_logs')
+      .select('duration_seconds, energy_kwh, co2_grams', { count: 'exact' });
 
     const queryError =
       devicesResult.error ||
@@ -95,7 +96,7 @@ export async function GET() {
     const co2FromTelemetry = sessions.reduce((sum, row) => {
       const grams = Number(row.co2_grams || 0);
       if (grams > 0) return sum + grams / 1000;
-      return sum + (Number(row.energy_kwh || 0) * IEA_CO2_PER_KWH);
+      return sum + Number(row.energy_kwh || 0) * IEA_CO2_PER_KWH;
     }, 0);
     const co2AvoidedKg = Number(co2FromTelemetry.toFixed(2));
     const equivalentTrees = Math.floor(co2AvoidedKg / 21.77);

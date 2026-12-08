@@ -2,14 +2,14 @@ name: ESG Reporting Engine Tests & Coverage
 
 on:
   push:
-    branches: [ main, staging ]
+    branches: [main, staging]
     paths:
       - 'rust-sidecar/src/modules/esg_reporting_engine.rs'
       - 'rust-sidecar/tests/esg_reporting_*.rs'
       - 'tests/test_esg_reporting_*.py'
       - '.github/workflows/esg-reporting-tests.yml'
   pull_request:
-    branches: [ main, staging ]
+    branches: [main, staging]
     paths:
       - 'rust-sidecar/src/modules/esg_reporting_engine.rs'
       - 'rust-sidecar/tests/esg_reporting_*.rs'
@@ -27,7 +27,7 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -109,7 +109,7 @@ jobs:
 
     # Estos tests requieren que Express + Rust Sidecar estén corriendo
     # Por ahora, skip en CI/CD; ejecutar manualmente en development
-    if: false  # Disabled for now - requires live servers
+    if: false # Disabled for now - requires live servers
 
     steps:
       - uses: actions/checkout@v4

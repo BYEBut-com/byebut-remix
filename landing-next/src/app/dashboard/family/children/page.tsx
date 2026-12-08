@@ -308,9 +308,7 @@ function DeviceCard({
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-white">{name}</p>
             <p className="truncate text-xs text-slate-400">
-              {device.device_name && device.device_name !== name
-                ? `${device.device_name} · `
-                : ''}
+              {device.device_name && device.device_name !== name ? `${device.device_name} · ` : ''}
               {typeLabel}
               {osInfo ? ` · ${osInfo}` : ''}
             </p>
@@ -346,7 +344,9 @@ function DeviceCard({
 
       <div className="grid grid-cols-2 gap-2 text-xs">
         <div className="flex items-center gap-2 rounded-xl border border-slate-800/70 bg-slate-900/40 px-3 py-2 text-slate-300">
-          <span className="text-slate-500">{deviceTypeIcon(device.device_type, 'h-3.5 w-3.5')}</span>
+          <span className="text-slate-500">
+            {deviceTypeIcon(device.device_type, 'h-3.5 w-3.5')}
+          </span>
           <span className="truncate">{typeLabel}</span>
         </div>
         <div className="flex items-center gap-2 rounded-xl border border-slate-800/70 bg-slate-900/40 px-3 py-2 text-slate-300">
@@ -701,7 +701,9 @@ export default function ChildrenPage() {
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-3xl font-bold tracking-tight text-white">Dispositivos de Menores</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-white">
+              Dispositivos de Menores
+            </h1>
             <span className="rounded border border-cyan-800/40 bg-slate-800 px-2 py-0.5 font-mono text-[10px] uppercase text-cyan-400">
               Sector: Familia
             </span>
@@ -805,7 +807,11 @@ export default function ChildrenPage() {
           }
           icon={Clock}
           status={hasScreenTime ? 'healthy' : 'neutral'}
-          subtitle={hasScreenTime ? `${minutesToLabel(totalUsedToday)} usados hoy` : 'Sin límites reportados'}
+          subtitle={
+            hasScreenTime
+              ? `${minutesToLabel(totalUsedToday)} usados hoy`
+              : 'Sin límites reportados'
+          }
         />
         <MetricCard
           title="Controles activos"
@@ -840,7 +846,9 @@ export default function ChildrenPage() {
           ) : error && devices.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-rose-500/20 bg-rose-500/5 px-6 py-14 text-center">
               <AlertTriangle className="mb-3 h-8 w-8 text-rose-400" aria-hidden />
-              <p className="text-sm font-medium text-rose-200">No se pudieron cargar los dispositivos</p>
+              <p className="text-sm font-medium text-rose-200">
+                No se pudieron cargar los dispositivos
+              </p>
               <p className="mt-1 max-w-md text-xs text-slate-400">{error}</p>
               <button
                 type="button"
@@ -860,8 +868,8 @@ export default function ChildrenPage() {
                 No hay dispositivos vinculados. Agregá el primero →
               </h3>
               <p className="mt-1 max-w-md text-sm text-slate-400">
-                Generá el código de vinculación en la app ByeBut del dispositivo del menor y
-                cargalo acá.
+                Generá el código de vinculación en la app ByeBut del dispositivo del menor y cargalo
+                acá.
               </p>
               <button
                 type="button"
@@ -900,8 +908,7 @@ export default function ChildrenPage() {
           <DialogHeader>
             <DialogTitle className="text-white">Controles parentales</DialogTitle>
             <DialogDescription className="text-slate-400">
-              {controlsDevice ? displayName(controlsDevice) : ''} ·{' '}
-              {controlsDevice?.device_name}
+              {controlsDevice ? displayName(controlsDevice) : ''} · {controlsDevice?.device_name}
             </DialogDescription>
           </DialogHeader>
           {controlsDevice && (
@@ -919,7 +926,10 @@ export default function ChildrenPage() {
                         <p className="text-xs text-slate-500">Estado</p>
                         <p className="font-medium text-white">
                           {paused ? 'En pausa' : 'Activo'}
-                          <span className="text-slate-500"> · {online ? 'en línea' : 'offline'}</span>
+                          <span className="text-slate-500">
+                            {' '}
+                            · {online ? 'en línea' : 'offline'}
+                          </span>
                         </p>
                       </div>
                       <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
