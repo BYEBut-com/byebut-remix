@@ -16,7 +16,7 @@ else
 fi
 
 # Set E2E-specific environment variables
-export STAGING_FRONTEND_URL=${STAGING_FRONTEND_URL:-"http://localhost:3000"}
+export STAGING_FRONTEND_URL=${STAGING_FRONTEND_URL:-"http://localhost:3100"}
 export STAGING_BACKEND_URL=${STAGING_BACKEND_URL:-"http://localhost:3001"}
 export E2E_TEST_EMAIL=${E2E_TEST_EMAIL:-"e2e-staging-test@byebut.com"}
 export E2E_TEST_PASSWORD=${E2E_TEST_PASSWORD:-"StagingTest123!"}

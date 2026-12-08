@@ -17,7 +17,7 @@
 # 8. Emite eventos a Redis
 #
 # Requirements:
-# - Express backend running (http://localhost:3000)
+# - Express backend running (http://localhost:3100)
 # - Rust sidecars running (http://localhost:8084)
 # - Supabase connected
 # - Redis connected (localhost:6380)
@@ -35,7 +35,7 @@ set -e  # Exit on error
 # CONFIGURATION
 # ============================================================================
 
-EXPRESS_URL="${EXPRESS_URL:-http://localhost:3000}"
+EXPRESS_URL="${EXPRESS_URL:-http://localhost:3100}"
 RUST_SIDECAR_URL="${RUST_SIDECAR_URL:-http://localhost:8084}"
 LOG_FILE="${LOG_FILE:-./logs/auto-train-agents.log}"
 MAX_RETRIES=3

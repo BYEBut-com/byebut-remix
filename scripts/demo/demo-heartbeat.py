@@ -10,7 +10,7 @@ for 5 minutes, demonstrating:
 4. RLS isolation (User 1 ≠ User 2)
 
 Usage:
-    python demo-heartbeat.py --backend http://localhost:3002 --duration 300
+    python demo-heartbeat.py --backend http://localhost:3102 --duration 300
 
 Requirements:
     pip install requests python-dotenv
@@ -245,7 +245,7 @@ class DemoClient:
 async def main():
     """Main entry point"""
     parser = argparse.ArgumentParser(description="ByeBut Demo Heartbeat Simulator")
-    parser.add_argument("--backend", default="http://localhost:3002", help="Backend URL")
+    parser.add_argument("--backend", default="http://localhost:3102", help="Backend URL")
     parser.add_argument("--duration", type=int, default=300, help="Duration in seconds")
     parser.add_argument("--interval", type=int, default=10, help="Heartbeat interval in seconds")
     parser.add_argument("--verbose", action="store_true", help="Verbose output")

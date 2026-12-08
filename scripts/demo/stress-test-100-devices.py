@@ -9,7 +9,7 @@ Simulates 100 devices registering simultaneously to test:
 4. No duplicate devices
 
 Usage:
-    python stress-test-100-devices.py --backend http://localhost:3002 --concurrency 10
+    python stress-test-100-devices.py --backend http://localhost:3102 --concurrency 10
 
 Requirements:
     pip install requests python-dotenv
@@ -236,7 +236,7 @@ class StressTest:
 def main():
     """Main entry point"""
     parser = argparse.ArgumentParser(description="ByeBut Stress Test: 100 Devices")
-    parser.add_argument("--backend", default="http://localhost:3002", help="Backend URL")
+    parser.add_argument("--backend", default="http://localhost:3102", help="Backend URL")
     parser.add_argument("--devices", type=int, default=100, help="Number of devices")
     parser.add_argument("--concurrency", type=int, default=10, help="Concurrent requests")
     parser.add_argument("--verbose", action="store_true", help="Verbose output")

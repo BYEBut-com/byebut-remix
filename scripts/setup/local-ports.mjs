@@ -34,8 +34,8 @@ export async function findAvailablePort(preferredPort, reservedPorts = [], attem
 }
 
 export async function allocateLocalPorts() {
-  const frontend = await findAvailablePort(3000);
-  const backend = await findAvailablePort(3002, [frontend]);
+  const frontend = await findAvailablePort(3100);
+  const backend = await findAvailablePort(3102, [frontend]);
   const rust = await findAvailablePort(8080, [frontend, backend]);
 
   return { frontend, backend, rust };

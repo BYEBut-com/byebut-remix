@@ -103,7 +103,7 @@ SENDGRID_API_KEY=${config.sendgridApiKey}
 
 # Application Configuration
 NODE_ENV=production
-PORT=3002
+PORT=3102
 
 # External Services
 REDIS_URL=redis://localhost:6379

@@ -176,17 +176,17 @@ class SystemHealthCheck {
   }
 
   private async checkFrontendServer(): Promise<void> {
-    console.log('🔍 Checking frontend server (port 3000)...');
+    console.log('🔍 Checking frontend server (port 3100)...');
 
     try {
-      const response = await this.httpGet('http://localhost:3000');
+      const response = await this.httpGet('http://localhost:3100');
 
       if (response.statusCode === 200) {
         this.results.push({
           service: 'Frontend Server',
           status: 'healthy',
           message: 'Frontend server responding',
-          details: { port: 3000, statusCode: response.statusCode },
+          details: { port: 3100, statusCode: response.statusCode },
         });
         console.log('   ✅ Frontend server responding\n');
       } else {
@@ -194,7 +194,7 @@ class SystemHealthCheck {
           service: 'Frontend Server',
           status: 'degraded',
           message: `Frontend server returned status ${response.statusCode}`,
-          details: { port: 3000, statusCode: response.statusCode },
+          details: { port: 3100, statusCode: response.statusCode },
         });
         console.log(`   ⚠️  Frontend server returned status ${response.statusCode}\n`);
       }

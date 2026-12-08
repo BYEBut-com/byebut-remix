@@ -111,7 +111,7 @@ if [ -f ".env" ]; then
     fi
     
     # Check for port configuration
-    if grep -q "PORT=3002" .env; then
+    if grep -q "PORT=3102" .env; then
         print_status 0 "Puerto backend configurado a 3002"
     else
         print_warning "Puerto backend podría no estar configurado correctamente"

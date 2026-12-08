@@ -64,7 +64,7 @@ Examples:
   .\scripts\deployment\staging-deploy.ps1
 
 Environment:
-  PORT=3002 (Backend)
+  PORT=3102 (Backend)
   Redis: localhost:6379
   PostgreSQL: localhost:5432
   Rust Sidecar: localhost:8080
@@ -284,12 +284,12 @@ Services running:
   🔴 Redis:         localhost:6379
   🦀 Rust Sidecar:  localhost:8080
   🐹 Go Backend:    localhost:8081
-  📱 Backend API:   localhost:3002
+  📱 Backend API:   localhost:3102
 
 Next steps:
   1. Run tests: npm run test:all:staging
   2. Check logs: docker-compose logs -f backend
-  3. Access health: curl http://localhost:3002/api/health
+  3. Access health: curl http://localhost:3102/api/health
 
 To stop: docker-compose down
 To view logs: docker-compose logs -f

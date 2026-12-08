@@ -16,7 +16,7 @@
 import { randomUUID } from 'crypto';
 
 // ─── Configuration ─────────────────────────────────────────────────────────
-const BASE_URL = process.env.BACKEND_URL || 'http://localhost:3002';
+const BASE_URL = process.env.BACKEND_URL || 'http://localhost:3102';
 const SUPABASE_URL = process.env.SUPABASE_URL || '';
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
 

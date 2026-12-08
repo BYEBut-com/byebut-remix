@@ -92,22 +92,25 @@ function parseExpressRoutes() {
 
   // mounts: apiV1Router.use('/x', mw..., name) — capture last identifier arg
   // apiV1Router is mounted at BOTH /api/v1 and legacy /api → emit both variants
-  const mounts = []; // {prefix, file}
+  // Surface: el middleware del mount declara la superficie (admin vs user).
+  const mounts = []; // {prefix, file, admin}
   // args may contain middleware calls with parens — capture up to ');' at EOL
   for (const m of loader.matchAll(/apiV1Router\.use\(\s*'([^']+)'\s*,([\s\S]*?)\)\s*;/g)) {
     const args = m[2];
     const idMatch = args.match(/(\w+)\s*$/);
     const file = idMatch && imports.get(idMatch[1]);
     if (!file) continue;
-    mounts.push({ prefix: `/api/v1${m[1]}`, file });
-    mounts.push({ prefix: `/api${m[1]}`, file });
+    const admin = /\brequireAdmin\b/.test(args);
+    const authed = /\b(?:extractJWT|authenticateUser|requireAuth)\b/.test(args);
+    mounts.push({ prefix: `/api/v1${m[1]}`, file, admin, authed });
+    mounts.push({ prefix: `/api${m[1]}`, file, admin, authed });
   }
   // direct app mounts
   for (const m of loader.matchAll(/app\.use\(\s*'([^']+)'\s*,([\s\S]*?)\)\s*;/g)) {
     const args = m[2];
     const idMatch = args.match(/(\w+)\s*$/);
     const file = idMatch && imports.get(idMatch[1]);
-    if (file) mounts.push({ prefix: m[1], file, direct: true });
+    if (file) mounts.push({ prefix: m[1], file, direct: true, admin: /\brequireAdmin\b/.test(args), authed: /\b(?:extractJWT|authenticateUser|requireAuth)\b/.test(args) });
   }
   // app.use('/api/v1', apiV1Router) and app.use('/api', apiV1Router)
   const v1Aliases = [];
@@ -123,7 +126,16 @@ function parseExpressRoutes() {
   const ROUTER_RE = /^(?:app|adminApp|freshApp|[A-Za-z_]*[Rr]outer)$/;
   const isRouterCall = (recv) => ROUTER_RE.test(recv);
 
-  const extractRoutes = (src, prefix, file) => {
+  const extractRoutes = (src, prefix, file, mountAdmin, mountAuthed) => {
+    // Surface del router: mount admin > auth del router (requireAuthDevBypass
+    // / requireAdmin inline) > auth del mount > público. Heurística de
+    // triage, no reemplazo de la auth real.
+    const fileAdmin = /\brequireAdmin\b|role\s*!==?\s*'admin'/.test(src);
+    const fileAuth = /\brequireAuthDevBypass\b|\bextractJWT\b|\bauthenticateUser\b/.test(src);
+    const surface = mountAdmin || fileAdmin ? 'admin'
+      : mountAuthed || fileAuth ? 'user'
+      : 'public';
+    const push = (method, p) => routes.push({ method, path: join(prefix, p), file: rel(file), surface });
     // whole-src: los handlers suelen ser multilínea (router.post(\n '/path', ...))
     for (const m of src.matchAll(/([A-Za-z_$.]+)\.(get|post|put|delete|patch|all|use)\(\s*(?:\/\/[^\n]*\n\s*)*\[([^\]]+)\]/g)) {
       if (!isRouterCall(m[1])) continue;
@@ -131,7 +143,7 @@ function parseExpressRoutes() {
       const method = m[2].toUpperCase();
       for (const pm of m[3].matchAll(/['"`]([^'"`]+)['"`]/g)) {
         if (pm[1].includes('${')) continue;
-        routes.push({ method, path: join(prefix, pm[1]), file: rel(file) });
+        push(method, pm[1]);
       }
     }
     for (const m of src.matchAll(/([A-Za-z_$.]+)\.(get|post|put|delete|patch|all|use)\(\s*['"`]([^'"`]+)['"`]/g)) {
@@ -139,25 +151,25 @@ function parseExpressRoutes() {
       const method = m[2].toUpperCase();
       let p = m[3];
       if (p.includes('${')) continue; // dynamic, skip
-      routes.push({ method, path: join(prefix, p), file: rel(file) });
+      push(method, p);
     }
     // .route('/x').post(...) / .route('/x').get(...)
     for (const m of src.matchAll(/\.route\(\s*['"`]([^'"`]+)['"`]\s*\)\s*\.(get|post|put|delete|patch|all)\s*\(/g)) {
       const p = m[1];
       if (p.includes('${')) continue;
-      routes.push({ method: m[2].toUpperCase(), path: join(prefix, p), file: rel(file) });
+      push(m[2].toUpperCase(), p);
     }
   };
 
-  const queue = mounts.map((m) => ({ prefix: m.prefix, file: m.file, depth: 0 }));
+  const queue = mounts.map((m) => ({ prefix: m.prefix, file: m.file, depth: 0, admin: m.admin, authed: m.authed }));
   const seenFiles = new Set();
   while (queue.length) {
-    const { prefix, file, depth } = queue.shift();
+    const { prefix, file, depth, admin: mountAdmin, authed: mountAuthed } = queue.shift();
     if (seenFiles.has(file + '|' + prefix)) continue;
     seenFiles.add(file + '|' + prefix);
     const src = read(file);
     if (!src) continue;
-    extractRoutes(src, prefix, file);
+    extractRoutes(src, prefix, file, mountAdmin, mountAuthed);
     if (depth >= 3) continue;
     // imports relativos del archivo (./x.js → ./x.ts en el mismo dir)
     const subImports = new Map();
@@ -175,7 +187,11 @@ function parseExpressRoutes() {
       const idMatch = args.match(/(\w+)\s*$/);
       const subFile = idMatch && subImports.get(idMatch[1]);
       if (subFile && fs.existsSync(subFile)) {
-        queue.push({ prefix: join(prefix, sub), file: subFile, depth: depth + 1 });
+        queue.push({
+          prefix: join(prefix, sub), file: subFile, depth: depth + 1,
+          admin: mountAdmin || /\brequireAdmin\b/.test(args),
+          authed: mountAuthed || /\b(?:extractJWT|authenticateUser|requireAuth)\b/.test(args),
+        });
       }
     }
   }
@@ -208,24 +224,44 @@ function parseFrontendCalls() {
   // request viven en landing-next/src/lib/api.ts — sin ellos ~250 calls
   // literales /api/* quedaban invisibles y sus rutas Express se marcaban
   // "uncalled" siendo falso positivo masivo (+1130 entre 2026-11-18 y 12-01).
-  const re = /(?:fetch|axios\.(?:get|post|put|delete|patch)|apiFetch|apiClient\.(?:get|post)|authenticatedFetch|authenticatedDownload|request)\s*\(\s*[`'"]([^`'"]+)[`'"]/g;
+  const re = /(?:fetch|axios\.(?:get|post|put|delete|patch)|apiFetch|apiClient\.(?:get|post)|authenticatedFetch|authenticatedDownload|request)\s*\(\s*(?:buildApiUrl\s*\(\s*)?[`'"]([^`'"]+)[`'"]/g;
+  // request(method, path, ...) — wrapper custom de landing-next/src/lib/api.ts:
+  // el path es el SEGUNDO argumento ('GET', '/api/...'). Sin este patrón todos
+  // los calls de api.ts (swarmApi, kycApi, etc.) eran invisibles → rutas vivas
+  // marcadas "uncalled" (falso positivo masivo en el triage 2026-12-08).
+  const reMethodPath = /\brequest(?:<[^>\n]*>)?\s*\(\s*['"](?:GET|POST|PUT|DELETE|PATCH|HEAD)['"]\s*,\s*(?:buildApiUrl\s*\(\s*)?[`'"]([^`'"]+)[`'"]/g;
+  // fetch(buildApiUrl(KEYS_URL)) / authenticatedFetch(buildApiUrl(MY_PATH)) —
+  // el path llega como IDENTIFICADOR, no literal. Se resuelve contra las
+  // const/let string del MISMO archivo (`const KEYS_URL = '/api/v1/...'`).
+  // Sin esto landingContent (7), landingIntelligence (10) y tasacionKeys (6)
+  // figuraban "uncalled" siendo llamados por useLandingContent/useConcierge.
+  const reWrappedIdent = /(?:fetch|authenticatedFetch|authenticatedDownload|apiFetch)\s*\(\s*buildApiUrl\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)/g;
   for (const f of files) {
     const src = read(f);
-    for (const m of src.matchAll(re)) {
-      let p = m[1];
-      if (!p.startsWith('/api') && !p.startsWith('/graphql') && !p.startsWith('/broadcast')) continue;
-      if (p.includes('${')) {
+    // mapa de constantes de path definidas en el archivo
+    const constPaths = new Map();
+    for (const cm of src.matchAll(/(?:const|let)\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?::\s*string)?\s*=\s*[`'"](\/api\/[^`'"]+)[`'"]/g)) {
+      constPaths.set(cm[1], cm[2]);
+    }
+    const pushPath = (p) => {
+      if (!p) return;
+      if (!p.startsWith('/api') && !p.startsWith('/graphql') && !p.startsWith('/broadcast')) return;
+      let q = p;
+      if (q.includes('${')) {
         // Template dinámico: truncar al último '/' antes de ${ — el call
         // queda como prefijo del namespace (/api/v1/kyc/tier${x}-submit →
         // /api/v1/kyc/). pathMatches ya trata call más corto que route como
         // uso de base-URL, así que el segmento '/kyc/' matchea '/kyc/tier1-submit'.
-        const cut = p.indexOf('${');
-        const slash = p.lastIndexOf('/', cut);
-        p = slash > 0 ? p.slice(0, slash + 1) : p.slice(0, cut);
+        const cut = q.indexOf('${');
+        const slash = q.lastIndexOf('/', cut);
+        q = slash > 0 ? q.slice(0, slash + 1) : q.slice(0, cut);
       }
-      if (!calls.has(p)) calls.set(p, []);
-      calls.get(p).push(rel(f));
-    }
+      if (!calls.has(q)) calls.set(q, []);
+      calls.get(q).push(rel(f));
+    };
+    for (const m of src.matchAll(re)) pushPath(m[1]);
+    for (const m of src.matchAll(reMethodPath)) pushPath(m[1]);
+    for (const m of src.matchAll(reWrappedIdent)) pushPath(constPaths.get(m[1]));
   }
   return calls;
 }
@@ -620,7 +656,7 @@ function parseRustOrphans() {
 
     // collect pub items per file + identifiers por archivo (referencias reales)
     const items = []; // {name, file}
-    const fileTexts = []; // {file, idents:Set} — una pasada, lookup O(1)
+    const fileTexts = []; // {file, idents:Set, counts:Map} — una pasada, lookup O(1)
     const IDENT_RE = /\b[A-Za-z_]\w{3,}\b/g;
     for (const f of allRs) {
       const src = read(f);
@@ -629,10 +665,17 @@ function parseRustOrphans() {
         items.push({ name: m[1], file: relF });
       }
       const idents = new Set();
-      for (const m of src.matchAll(IDENT_RE)) idents.add(m[0]);
-      fileTexts.push({ file: relF, idents });
+      const counts = new Map();
+      for (const m of src.matchAll(IDENT_RE)) {
+        idents.add(m[0]);
+        counts.set(m[0], (counts.get(m[0]) || 0) + 1);
+      }
+      fileTexts.push({ file: relF, idents, counts });
     }
-    // Un item está wireado si su nombre aparece en OTRO archivo del crate.
+    // Un item está wireado si su nombre aparece en OTRO archivo del crate,
+    // o si se usa dentro de su propio archivo más allá de la definición
+    // (p.ej. handlers registrados con `.to(handler)` / `web::to(handler)` en
+    // el mismo módulo — antes contaban como huérfanos aunque estén montados).
     // Antes solo se buscaba en main.rs/lib.rs → todo pub item usado vía
     // `crate::mod::Item` por otros módulos contaba como huérfano (~7782 FP).
     const orphans = [];
@@ -641,7 +684,11 @@ function parseRustOrphans() {
     for (const it of items) {
       if (it.name.length < 4 || seen.has(it.name)) continue;
       seen.add(it.name);
-      const isWired = fileTexts.some(ft => ft.file !== it.file && ft.idents.has(it.name));
+      const isWired = fileTexts.some((ft) =>
+        ft.file !== it.file
+          ? ft.idents.has(it.name)
+          : (ft.counts.get(it.name) || 0) >= 2
+      );
       if (isWired) wired.push(it);
       else orphans.push(it);
     }
@@ -765,11 +812,32 @@ function main() {
     if (!hit) missingEndpoints.push({ call: callPath, files: [...new Set(files)].slice(0, 5) });
   }
   // express routes never called by frontend (informational)
+  // ALIAS DEDUP: apiV1Router está montado en /api/v1 Y /api → cada endpoint
+  // se emite dos veces. Una llamada a /api/v1/foo matchea la variante v1 y
+  // dejaba la gemela /api/foo como "uncalled" (inflaba ~2x el conteo con
+  // duplicados semánticos). Se agrupan por clave sin /v1: si UNA variante
+  // tiene caller, el grupo entero está llamado.
+  const semKey = (r) => r.method + '|' + r.path.replace(/^\/api\/v1\//, '/api/');
+  const routeGroups = new Map(); // semKey -> [route]
+  for (const r of expressRoutes) {
+    const k = semKey(r);
+    if (!routeGroups.has(k)) routeGroups.set(k, []);
+    routeGroups.get(k).push(r);
+  }
   const calledPrefixes = new Set();
+  const calledGroups = new Set();
   for (const r of expressRoutes) {
     for (const [callPath] of frontendCalls) {
-      if (pathMatches(callPath, r.path) || pathMatches(r.path, callPath)) { calledPrefixes.add(r.path); break; }
+      if (pathMatches(callPath, r.path) || pathMatches(r.path, callPath)) {
+        calledPrefixes.add(r.path);
+        calledGroups.add(semKey(r));
+        break;
+      }
     }
+  }
+  // propagar el estado llamado al grupo completo (gemelos /api y /api/v1)
+  for (const r of expressRoutes) {
+    if (calledGroups.has(semKey(r))) calledPrefixes.add(r.path);
   }
   const uncalled = expressRoutes.filter((r) => !calledPrefixes.has(r.path));
 
@@ -778,17 +846,45 @@ function main() {
   // "ruta realmente muerta"; la de arriba queda como "sin caller frontend".
   const infraCalls = parseInfraCalls();
   const calledAnywherePrefixes = new Set(calledPrefixes);
+  const calledAnywhereGroups = new Set(calledGroups);
   for (const [callPath] of infraCalls) {
     for (const r of expressRoutes) {
       if (pathMatches(callPath, r.path) || pathMatches(r.path, callPath)) {
         calledAnywherePrefixes.add(r.path);
+        calledAnywhereGroups.add(semKey(r));
         break;
       }
     }
   }
+  for (const r of expressRoutes) {
+    if (calledAnywhereGroups.has(semKey(r))) calledAnywherePrefixes.add(r.path);
+  }
   const uncalledAnywhere = expressRoutes.filter(
     (r) => !calledAnywherePrefixes.has(r.path)
   );
+
+  // Tercer nivel: separar "sin caller" en infra conocida (health probes,
+  // metrics, openapi — consumidos por monitores externos, no por código) y
+  // mounts wildcard (routers montados por prefijo, sus sub-rutas sí tienen
+  // callers) de candidatas a revisión real.
+  const INFRA_PATH_RE =
+    /\/(health|healthz|live|ready|readyz|metrics|salud|ping|version|openapi\.json|broadcast)$/i;
+  const isInfraUncalled = (r) =>
+    INFRA_PATH_RE.test(r.path) || r.path.includes('*');
+  const uncalledInfra = uncalledAnywhere.filter(isInfraUncalled);
+  const uncalledReview = uncalledAnywhere.filter((r) => !isInfraUncalled(r));
+
+  // Superficies: conteo por surface (admin/user/public) para que el triage
+  // separe "muerta real" de "superficie interna legítima sin caller frontend".
+  const bySurface = {};
+  for (const r of expressRoutes) {
+    bySurface[r.surface || 'unknown'] = (bySurface[r.surface || 'unknown'] || 0) + 1;
+  }
+  const uncalledBySurface = {};
+  for (const r of uncalledAnywhere) {
+    const s = r.surface || 'unknown';
+    uncalledBySurface[s] = (uncalledBySurface[s] || 0) + 1;
+  }
 
   // B) proxy analysis
   const proxyReport = {};
@@ -831,15 +927,23 @@ function main() {
       frontend_calls_missing_backend: missingEndpoints.length,
       express_routes_uncalled_by_frontend: uncalled.length,
       express_routes_uncalled_anywhere: uncalledAnywhere.length,
+      express_routes_uncalled_infra: uncalledInfra.length,
+      express_routes_uncalled_review: uncalledReview.length,
       infra_api_call_sites: infraCalls.size,
+      express_routes_by_surface: bySurface,
+      express_routes_uncalled_by_surface: uncalledBySurface,
       env_vars_missing: env.missing.length,
       env_vars_default_only: env.with_default_only.length,
       rust_orphan_items_total: Object.values(orphans).reduce((a, b) => a + b.orphan_count, 0),
     },
     express_routes: expressRoutes,
+    next_api_routes: nextApiRoutes,
+    next_rewrites: nextRewrites,
     frontend_missing_endpoints: missingEndpoints,
     express_uncalled_routes: uncalled.slice(0, 300),
     express_uncalled_routes_anywhere: uncalledAnywhere,
+    express_uncalled_infra: uncalledInfra,
+    express_uncalled_review: uncalledReview,
     rust_routes_by_sidecar: rustRoutes,
     proxy_report: proxyReport,
     rust_orphans: orphans,
@@ -872,6 +976,10 @@ function renderMarkdown(r) {
   L.push(`| **Frontend → backend FALTANTE** | **${s.frontend_calls_missing_backend}** |`);
   L.push(`| Rutas Express sin caller frontend | ${s.express_routes_uncalled_by_frontend} |`);
   L.push(`| Rutas Express sin caller en NINGÚN código | ${s.express_routes_uncalled_anywhere} |`);
+  L.push(
+    `| ↳ de esas: infra conocida (health/metrics/mounts) | ${s.express_routes_uncalled_infra} |`
+  );
+  L.push(`| ↳ candidatas a revisión (posible dead code) | ${s.express_routes_uncalled_review} |`);
   L.push(`| **Env vars referenciadas sin definir** | **${s.env_vars_missing}** |`);
   L.push(`| Env vars solo con default | ${s.env_vars_default_only} |`);
   L.push(`| Items Rust públicos huérfanos (no vistos en main/lib) | ${s.rust_orphan_items_total} |`);

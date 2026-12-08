@@ -20,7 +20,7 @@
 
 import crypto from 'crypto';
 
-const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:3002';
+const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:3102';
 const DEVICE_JWT_SECRET =
   process.env.DEVICE_JWT_SECRET ||
   'test-device-jwt-secret-64-characters-minimum-length-required!!!';

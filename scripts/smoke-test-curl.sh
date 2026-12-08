@@ -8,7 +8,7 @@
 # Phase 1 Railway Deployment - Quick validation commands
 # Can be run individually or as a complete set
 
-BASE_URL="${BASE_URL:-http://localhost:3002}"
+BASE_URL="${BASE_URL:-http://localhost:3102}"
 
 echo "ByeBut Backend - Quick Health Smoke Tests"
 echo "Base URL: $BASE_URL"

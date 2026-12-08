@@ -214,7 +214,7 @@ check_endpoint() {
 # Health checks
 check_endpoint "PostgreSQL" "127.0.0.1:5432" "200" || true
 check_endpoint "Redis" "127.0.0.1:6379" "200" || true
-check_endpoint "Express Backend" "http://localhost:3002/api/health" "200" || true
+check_endpoint "Express Backend" "http://localhost:3102/api/health" "200" || true
 check_endpoint "Rust Sidecar" "http://localhost:8080/health" "200" || true
 check_endpoint "Go Backend" "http://localhost:8081/health" "200" || true
 
@@ -271,7 +271,7 @@ log_info "======================================================================
 log_info "Checking metrics endpoints..."
 
 METRICS_ENDPOINTS=(
-  "http://localhost:3002/api/monitoring/metrics"
+  "http://localhost:3102/api/monitoring/metrics"
   "http://localhost:8080/metrics"
 )
 
@@ -297,8 +297,8 @@ log_success "Deployment completed successfully!"
 
 log_info ""
 log_info "📍 Service URLs:"
-log_info "   Frontend: http://localhost:3000"
-log_info "   Backend API: http://localhost:3002"
+log_info "   Frontend: http://localhost:3100"
+log_info "   Backend API: http://localhost:3102"
 log_info "   Rust Sidecar: http://localhost:8080"
 log_info "   Go Backend: http://localhost:8081"
 log_info "   PostgreSQL: localhost:5432"
@@ -309,7 +309,7 @@ log_info "🚀 Next steps:"
 log_info "   1. Verify services: docker-compose ps"
 log_info "   2. Check logs: docker-compose logs -f backend"
 log_info "   3. Run E2E tests: npm run test:e2e"
-log_info "   4. Monitor metrics: http://localhost:3002/api/monitoring/metrics"
+log_info "   4. Monitor metrics: http://localhost:3102/api/monitoring/metrics"
 
 log_info ""
 log_info "📚 Documentation:"

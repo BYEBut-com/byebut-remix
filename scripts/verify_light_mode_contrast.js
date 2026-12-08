@@ -18,7 +18,7 @@ async function verifyLightModeContrast() {
 
   try {
     // Navigate to local dev server
-    await page.goto('http://localhost:3000', { waitUntil: 'networkidle' });
+    await page.goto('http://localhost:3100', { waitUntil: 'networkidle' });
 
     // Inject axe-core
     await page.addScriptTag({
@@ -64,7 +64,7 @@ async function verifyLightModeContrast() {
     const routes = ['/features', '/pricing', '/about'];
 
     for (const route of routes) {
-      await page.goto(`http://localhost:3000${route}`, { waitUntil: 'networkidle' });
+      await page.goto(`http://localhost:3100${route}`, { waitUntil: 'networkidle' });
 
       const routeResults = await page.evaluate(async () => {
         return await window.axe.run();
@@ -91,7 +91,7 @@ async function verifyLightModeContrast() {
   } catch (error) {
     console.error('❌ Error during verification:', error.message);
     console.error('\nMake sure:');
-    console.error('1. Dev server is running on http://localhost:3000');
+    console.error('1. Dev server is running on http://localhost:3100');
     console.error('2. playwright is installed: npm install -D playwright');
     process.exit(1);
   } finally {

@@ -144,7 +144,7 @@ if (-not (Test-Path ".env.production")) {
     $prodEnv = @"
 # Production Environment Variables for Railway
 NODE_ENV=production
-PORT=3002
+PORT=3102
 
 # Database (Railway managed PostgreSQL)
 DATABASE_URL=`${{Postgres.INTERNAL_CONNECTION_STRING}}

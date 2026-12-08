@@ -18,8 +18,8 @@ Write-Host ""
 
 # Define expected services
 $services = @{
-    "Landing (Next.js)" = @{ port = 3000; path = "/health" }
-    "Express Backend" = @{ port = 3002; path = "/health" }
+    "Landing (Next.js)" = @{ port = 3100; path = "/health" }
+    "Express Backend" = @{ port = 3102; path = "/health" }
     "Sidecar Core" = @{ port = 8080; path = "/ready" }
     "Media Sidecar" = @{ port = 8083; path = "/health" }
     "Autonomous Sidecar" = @{ port = 8084; path = "/health" }

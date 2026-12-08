@@ -7,12 +7,12 @@ const fs = require('fs');
 const path = require('path');
 
 const PAGES = [
-  { url: 'http://localhost:3000', name: 'home' },
-  { url: 'http://localhost:3000/dashboard', name: 'dashboard' },
-  { url: 'http://localhost:3000/ide', name: 'ide' },
-  { url: 'http://localhost:3000/climate', name: 'climate' },
-  { url: 'http://localhost:3000/predictions', name: 'predictions' },
-  { url: 'http://localhost:3000/neural-media', name: 'neural-media' },
+  { url: 'http://localhost:3100', name: 'home' },
+  { url: 'http://localhost:3100/dashboard', name: 'dashboard' },
+  { url: 'http://localhost:3100/ide', name: 'ide' },
+  { url: 'http://localhost:3100/climate', name: 'climate' },
+  { url: 'http://localhost:3100/predictions', name: 'predictions' },
+  { url: 'http://localhost:3100/neural-media', name: 'neural-media' },
 ];
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];

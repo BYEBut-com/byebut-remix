@@ -8,15 +8,15 @@
  *   node --import tsx scripts/smoke-test.ts
  *
  * Environment variables required:
- *   - API_BASE_URL: Backend API URL (default: http://localhost:3002)
- *   - FRONTEND_URL: Frontend URL (default: http://localhost:3000)
+ *   - API_BASE_URL: Backend API URL (default: http://localhost:3102)
+ *   - FRONTEND_URL: Frontend URL (default: http://localhost:3100)
  *   - RUST_SIDECAR_URL: Rust sidecar URL (default: http://localhost:8080)
  */
 
 import http from 'http';
 
-const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:3002';
-const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
+const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:3102';
+const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3100';
 const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://localhost:8080';
 
 interface TestResult {

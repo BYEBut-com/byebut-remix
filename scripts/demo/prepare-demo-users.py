@@ -8,7 +8,7 @@ This script:
 3. Saves tokens to .env for use in other demo scripts
 
 Usage:
-    python prepare-demo-users.py --backend http://localhost:3002
+    python prepare-demo-users.py --backend http://localhost:3102
 """
 
 import json
@@ -65,7 +65,7 @@ def login_user(backend_url: str, email: str, password: str) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Prepare demo users and get tokens")
-    parser.add_argument("--backend", default="http://localhost:3002", help="Backend URL")
+    parser.add_argument("--backend", default="http://localhost:3102", help="Backend URL")
     args = parser.parse_args()
 
     backend_url = args.backend.rstrip('/')

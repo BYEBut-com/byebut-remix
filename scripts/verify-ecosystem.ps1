@@ -1,6 +1,6 @@
 # ==============================================================================
 # Pipeline Unificado de Verificación y Resiliencia del Ecosistema ByeBut
-# Verifica: Express API (3002), Rust Sidecar (8080), Next.js IDE y Contratos ESG
+# Verifica: Express API (3102), Rust Sidecar (8080), Next.js IDE y Contratos ESG
 # ==============================================================================
 
 $ErrorActionPreference = "Continue"
@@ -37,9 +37,9 @@ function Check-Service {
 }
 
 # 1. Express Backend
-Write-Host "--- 1. Backend Core (Express: 3002) ---" -ForegroundColor White
-Check-Service -Name "Express Core" -Url "http://localhost:3002/health" -ExpectedField "status"
-Check-Service -Name "Express ESG Demo" -Url "http://localhost:3002/api/v1/esg/report/demo" -ExpectedField "data_mode"
+Write-Host "--- 1. Backend Core (Express: 3102) ---" -ForegroundColor White
+Check-Service -Name "Express Core" -Url "http://localhost:3102/health" -ExpectedField "status"
+Check-Service -Name "Express ESG Demo" -Url "http://localhost:3102/api/v1/esg/report/demo" -ExpectedField "data_mode"
 
 # 2. Rust Sidecar
 Write-Host "`n--- 2. Rust Sidecar Superpowers (8080) ---" -ForegroundColor White
@@ -48,8 +48,8 @@ Check-Service -Name "Rust Multiverse Engine" -Url "http://localhost:8080/api/v1/
 Check-Service -Name "Rust ESG Engine" -Url "http://localhost:8080/api/v1/esg/demo" -ExpectedField "esg_rating"
 
 # 3. Next.js App Router
-Write-Host "`n--- 3. Next.js App Router (3000) ---" -ForegroundColor White
-Check-Service -Name "Next.js Health" -Url "http://localhost:3000/api/ide/multiverse?action=status" -ExpectedField "prime_timeline"
+Write-Host "`n--- 3. Next.js App Router (3100) ---" -ForegroundColor White
+Check-Service -Name "Next.js Health" -Url "http://localhost:3100/api/ide/multiverse?action=status" -ExpectedField "prime_timeline"
 
 Write-Host "`n==========================================================" -ForegroundColor Cyan
 Write-Host "Resumen de Verificación:" -ForegroundColor White

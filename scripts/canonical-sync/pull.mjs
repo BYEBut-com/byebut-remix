@@ -60,6 +60,18 @@ function loadSidecarKey() {
 }
 const KEY = loadSidecarKey();
 
+// Telemetría que NO va al mirror: prediction_feedback.jsonl es señal de
+// calibración (predicho-vs-real por dominio), no conocimiento curado — el
+// store local de :8087 ya lo conserva completo. Excluirlo baja la carga del
+// pull (es el archivo que más líneas agrega por pasada) sin perder nada.
+// Override: BYEBUT_CANONICAL_MIRROR_SKIP="a.jsonl,b.jsonl" (vacío = sin skips).
+const SKIP_FILES = new Set(
+  (process.env.BYEBUT_CANONICAL_MIRROR_SKIP ?? 'self_generated/prediction_feedback.jsonl')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+);
+
 const STATE_PATH = join(MIRROR_DIR, '.sync_state.json');
 
 // ─── HTTP ───────────────────────────────────────────────────────────────────
@@ -123,10 +135,28 @@ async function syncFile(rel, stateEntry, budget) {
   const resyncFromZero = hadLocal && !stateEntry;
   const offset = resyncFromZero ? 0 : stateOffset;
 
-  const delta = await apiGet(`/api/v1/state/canonical/delta?file=${encodeURIComponent(rel)}&since=${offset}`);
+  // Rotación del lado remoto (rotate-jsonl.mjs achica el archivo): el
+  // offset persistido queda > size → el server responde 400
+  // "since (N) > size (M)". Recover: resync desde 0 (full re-download al
+  // .tmp + rename atómico — el mirror queda consistente con el remote
+  // rotado, sin duplicar líneas).
+  let delta;
+  try {
+    delta = await apiGet(`/api/v1/state/canonical/delta?file=${encodeURIComponent(rel)}&since=${offset}`);
+  } catch (e) {
+    if (/since \(\d+\) > size/.test(e.message) && offset !== 0) {
+      const fresh = await apiGet(`/api/v1/state/canonical/delta?file=${encodeURIComponent(rel)}&since=0`);
+      return finishSync(local, stateEntry, fresh, true, 0, budget);
+    }
+    throw e;
+  }
+  return finishSync(local, stateEntry, delta, resyncFromZero, offset, budget);
+}
+
+function finishSync(local, stateEntry, delta, resyncFromZero, fallbackOffset, budget) {
   const remoteSize = delta.size ?? stateEntry?.remote_size ?? 0;
   const lines = delta.lines || [];
-  const toOffset = delta.to_offset ?? offset;
+  const toOffset = delta.to_offset ?? fallbackOffset;
   let linesAdded = 0;
 
   if (lines.length > 0 && !DRY_RUN) {
@@ -164,6 +194,10 @@ async function runOnce() {
 
   const rels = [...remoteFiles.keys()].sort();
   for (const rel of rels) {
+    if (SKIP_FILES.has(rel)) {
+      summary.unchanged += 1; // skipped by policy, no cuenta como error
+      continue;
+    }
     const meta = remoteFiles.get(rel);
     const entry = state.files[rel];
     // Skip si ya está al día por size (heurística: offset==bytes del
@@ -194,8 +228,16 @@ async function runOnce() {
     }
   }
 
-  // Archivos que estaban en el mirror pero ya no están en el manifest.
+  // Archivos que estaban en el mirror pero ya no están en el manifest,
+  // o que la policy de skip excluye (telemetría): limpiar estado+archivo.
   for (const rel of Object.keys(state.files)) {
+    if (SKIP_FILES.has(rel)) {
+      delete state.files[rel];
+      if (!DRY_RUN) {
+        try { rmSync(mirrorPath(rel), { force: true }); } catch { /* best-effort */ }
+      }
+      continue;
+    }
     if (!remoteFiles.has(rel)) {
       state.files[rel].status = 'missing_remote';
       summary.missing_remote += 1;

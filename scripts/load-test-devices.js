@@ -11,7 +11,7 @@
  *
  * Requirements:
  * - JWT token para autenticación (set DEVICE_JWT env var)
- * - Server corriendo en http://localhost:3002
+ * - Server corriendo en http://localhost:3102
  */
 
 import http from 'http';
@@ -33,7 +33,7 @@ for (let i = 0; i < args.length; i++) {
 const endpoint = flags.endpoint || 'heartbeat';
 const concurrent = parseInt(flags.concurrent) || 50;
 const duration = parseInt(flags.duration) || 30;
-const baseUrl = flags.url || 'http://localhost:3002';
+const baseUrl = flags.url || 'http://localhost:3102';
 const jwtToken = process.env.DEVICE_JWT || process.env.TEST_JWT;
 
 if (!jwtToken) {

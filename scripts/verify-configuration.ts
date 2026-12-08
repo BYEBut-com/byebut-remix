@@ -189,7 +189,7 @@ if (frontendUrl && allowedOrigins.length > 0) {
 // Verificar que BACKEND_URL y NEXT_PUBLIC_API_URL coinciden en desarrollo
 if (process.env.NODE_ENV === 'development') {
   const backendUrl = process.env.BACKEND_URL;
-  const frontendApiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+  const frontendApiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3102';
 
   if (backendUrl && frontendApiUrl) {
     const urlsMatch = backendUrl === frontendApiUrl;
@@ -206,8 +206,8 @@ if (process.env.NODE_ENV === 'development') {
 }
 
 // Verificar puertos no colisionan
-const backendPort = process.env.PORT ? parseInt(process.env.PORT, 10) : 3002;
-const frontendPort = 3000; // Next.js default
+const backendPort = process.env.PORT ? parseInt(process.env.PORT, 10) : 3102;
+const frontendPort = 3100; // Next.js default
 const rustPort = 8080; // Rust sidecar default
 const wsPort = 8082; // WebSocket default
 
@@ -254,16 +254,16 @@ console.log('📋 RECOMENDACIONES:\n');
 
 if (!process.env.NEXT_PUBLIC_API_URL) {
   console.log(
-    '  ⚠️  NEXT_PUBLIC_API_URL no está definida. El frontend usará http://localhost:3002 por defecto.'
+    '  ⚠️  NEXT_PUBLIC_API_URL no está definida. El frontend usará http://localhost:3102 por defecto.'
   );
   console.log(
-    '      Recomendación: Agrega NEXT_PUBLIC_API_URL=http://localhost:3002 a .env.local\n'
+    '      Recomendación: Agrega NEXT_PUBLIC_API_URL=http://localhost:3102 a .env.local\n'
   );
 }
 
 if (!process.env.ALLOWED_ORIGINS) {
   console.log('  ⚠️  ALLOWED_ORIGINS no está definida. El backend usará FRONTEND_URL por defecto.');
-  console.log('      Recomendación: Agrega ALLOWED_ORIGINS=http://localhost:3000 a .env\n');
+  console.log('      Recomendación: Agrega ALLOWED_ORIGINS=http://localhost:3100 a .env\n');
 }
 
 if (

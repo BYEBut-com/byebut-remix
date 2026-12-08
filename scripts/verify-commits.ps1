@@ -112,11 +112,11 @@ function Test-Pila1 {
         $Lines = @(Get-Content "server/tests/integration/p0-devices.test.ts" | Measure-Object -Line).Lines
         Write-Success "p0-devices.test.ts existe ($Lines líneas)"
         
-        if (Select-String -Path "server/tests/integration/p0-devices.test.ts" -Pattern "localhost:3002" -Quiet) {
-            Write-Warning "Alerta: Aún usa localhost:3002 (debe ser in-process)"
+        if (Select-String -Path "server/tests/integration/p0-devices.test.ts" -Pattern "localhost:3102" -Quiet) {
+            Write-Warning "Alerta: Aún usa localhost:3102 (debe ser in-process)"
             $Warnings++
         } else {
-            Write-Success "No usa localhost:3002 (in-process OK)"
+            Write-Success "No usa localhost:3102 (in-process OK)"
         }
     } else {
         Write-Error "p0-devices.test.ts NO existe"

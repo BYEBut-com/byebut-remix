@@ -24,7 +24,7 @@ import { request } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SIDECARS } from './dev.mjs';
-import { isHealthyScheduledIdle } from './pm2-health.mjs';
+import { isHealthyScheduledIdle, isFailedCronRun } from './pm2-health.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const JSON_OUT = process.argv.includes('--json');
@@ -95,8 +95,16 @@ async function checkPm2() {
     const byStatus = {};
     for (const p of list) byStatus[p.pm2_env?.status ?? 'unknown'] = (byStatus[p.pm2_env?.status ?? 'unknown'] ?? 0) + 1;
     const scheduledIdle = list.filter(isHealthyScheduledIdle).map((p) => p.name);
+    // Cron jobs con última corrida fallida: warn (self-heal en el próximo
+    // tick), NO cuentan como caídos. El resto stopped/errored sí es bad.
+    const cronFailed = list.filter(isFailedCronRun).map((p) => `${p.name}(exit:${p.pm2_env.exit_code})`);
     const bad = list
-      .filter((p) => !['online', 'launching'].includes(p.pm2_env?.status) && !isHealthyScheduledIdle(p))
+      .filter(
+        (p) =>
+          !['online', 'launching'].includes(p.pm2_env?.status) &&
+          !isHealthyScheduledIdle(p) &&
+          !isFailedCronRun(p)
+      )
       .map((p) => p.name);
     const zombies = list
       .filter((p) => p.pm2_env?.status === 'online' && !isPidAlive(p.pid))
@@ -108,7 +116,7 @@ async function checkPm2() {
     const unstable = list
       .filter((p) => (p.pm2_env?.restart_time ?? 0) >= 20)
       .map((p) => `${p.name}:${p.pm2_env.restart_time}restarts`);
-    return { available: true, total: list.length, byStatus, scheduledIdle, bad, zombies, unstable };
+    return { available: true, total: list.length, byStatus, scheduledIdle, cronFailed, bad, zombies, unstable };
   } catch {
     return { available: false, note: 'pm2 jlist devolvió JSON inválido' };
   }
@@ -129,10 +137,10 @@ async function checkSidecars() {
 }
 
 async function checkWeb() {
-  // Prod via pm2 (3100/3102), dev bare (3000/3002). Reporta el primero vivo.
+  // Canónico: Next.js :3100, Express :3102 (pm2 y dev comparten puertos).
   const candidates = [
-    { name: 'landing-next', urls: ['http://127.0.0.1:3100', 'http://127.0.0.1:3000'] },
-    { name: 'express-api', urls: ['http://127.0.0.1:3102', 'http://127.0.0.1:3002'] },
+    { name: 'landing-next', urls: ['http://127.0.0.1:3100'] },
+    { name: 'express-api', urls: ['http://127.0.0.1:3102'] },
   ];
   const out = [];
   for (const c of candidates) {
@@ -166,11 +174,12 @@ function checkWiringGate() {
   const contractPath = join(ROOT, 'reports', 'wiring-contract-latest.json');
   if (!existsSync(contractPath)) return { available: false, note: 'sin reports/wiring-contract-latest.json (correr build-contract.mjs)' };
   const ageMin = fileAgeMin(contractPath);
-  const isWin = process.platform === 'win32';
   const gate = join(ROOT, 'scripts', 'wiring-contract', 'gate.mjs');
-  const res = isWin
-    ? spawnSync('cmd.exe', ['/d', '/s', '/c', `node "${gate}"`], { encoding: 'utf8', timeout: 30000 })
-    : spawnSync('node', [gate], { encoding: 'utf8', timeout: 30000 });
+  // spawnSync('node', [gate]) directo en todas las plataformas: el wrapper
+  // cmd.exe /c "node \"...\"" en Windows metía las comillas en el path
+  // (Cannot find module '...\"gate.mjs\"') → el gate NUNCA corría y
+  // session:check reportaba "DEUDA EMPEORÓ" siempre (falso negativo 2026-12-08).
+  const res = spawnSync('node', [gate], { encoding: 'utf8', timeout: 30000 });
   if (res.error) return { available: false, note: `gate no corrió: ${res.error.message}` };
   const ok = res.status === 0;
   const out = `${res.stdout || ''}\n${res.stderr || ''}`.trim();
@@ -270,6 +279,10 @@ if (pm2.available && pm2.zombies?.length) critical.push(`pm2 zombies (online sin
 if (sidecarsDown.length) critical.push(`sidecars down: ${sidecarsDown.map((s) => s.name).join(', ')}`);
 if (!data.postgres) critical.push('Postgres local :54322 down (Docker?)');
 if (!data.redis) critical.push('Redis :6379 down');
+// Wiring gate como INVARIANTE (FRENTE 1): la deuda de conexiones solo puede
+// bajar y frontend_calls_missing_backend debe ser 0. Si el gate no puede
+// correr (sin contrato) es crítico blando — warn, no bloquea iteración.
+if (wiring.available && !wiring.ok) critical.push('wiring-gate: deuda de conexiones empeoró (gate.mjs FAIL) — correr build-contract.mjs y revisar');
 
 const report = {
   ok: critical.length === 0,
@@ -293,6 +306,7 @@ if (JSON_OUT) {
     const st = Object.entries(pm2.byStatus).map(([k, v]) => `${k}:${v}`).join(' ');
     console.log(`pm2          ${pm2.total} procesos (${st})`);
     if (pm2.scheduledIdle?.length) console.log(`  ℹ schedulers esperando cron: ${pm2.scheduledIdle.join(', ')}`);
+    if (pm2.cronFailed?.length) console.log(`  ⚠ cron última corrida fallida (self-heal próximo tick): ${pm2.cronFailed.join(', ')}`);
     if (pm2.bad?.length) console.log(`  ⚠ caídos: ${pm2.bad.join(', ')}`);
     if (pm2.zombies?.length) console.log(`  ⚠ zombies: ${pm2.zombies.join(', ')}`);
     if (pm2.unstable?.length) console.log(`  ⚠ reinicios altos: ${pm2.unstable.join(', ')}`);

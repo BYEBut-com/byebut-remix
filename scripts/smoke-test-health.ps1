@@ -5,7 +5,7 @@
 $ErrorActionPreference = "Stop"
 
 # Default base URL - can be overridden with BASE_URL env var
-$BaseUrl = if ($env:BASE_URL) { $env:BASE_URL } else { "http://localhost:3002" }
+$BaseUrl = if ($env:BASE_URL) { $env:BASE_URL } else { "http://localhost:3102" }
 
 Write-Host "==========================================" -ForegroundColor Cyan
 Write-Host "ByeBut Backend - Health Smoke Tests" -ForegroundColor Cyan

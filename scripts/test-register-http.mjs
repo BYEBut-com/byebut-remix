@@ -15,7 +15,7 @@ async function testRegister() {
   console.log('📤 Sending:', JSON.stringify(payload, null, 2));
 
   try {
-    const response = await fetch('http://localhost:3002/api/child-devices/register', {
+    const response = await fetch('http://localhost:3102/api/child-devices/register', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -56,7 +56,7 @@ test('uses ephemeral local-only credentials by default', () => {
   assert.match(environment.SUPABASE_SERVICE_ROLE_KEY, /^(eyJ|sb_secret_)/);
   assert.equal(environment.NEXT_PUBLIC_SUPABASE_ANON_KEY, environment.SUPABASE_ANON_KEY);
   assert.ok(environment.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.length > 0);
-  assert.equal(environment.NEXT_PUBLIC_API_URL, 'http://127.0.0.1:3002');
+  assert.equal(environment.NEXT_PUBLIC_API_URL, 'http://127.0.0.1:3102');
   assert.equal(environment.NEXT_PUBLIC_RUST_SIDECAR_URL, 'http://127.0.0.1:8080');
   assert.equal(environment.NEXT_PUBLIC_AGENT_URL, '');
   assert.equal(environment.NEXT_PUBLIC_CRM_ENABLED, 'false');

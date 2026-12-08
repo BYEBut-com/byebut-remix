@@ -3,7 +3,7 @@
 # Verifies all timeline-related endpoints are working
 
 param(
-    [string]$BackendUrl = "http://localhost:3002",
+    [string]$BackendUrl = "http://localhost:3102",
     [switch]$Staging = $false,
     [switch]$Verbose = $false,
     [switch]$Json = $false

@@ -17,7 +17,7 @@ YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
 # Default base URL - can be overridden with BASE_URL env var
-BASE_URL="${BASE_URL:-http://localhost:3002}"
+BASE_URL="${BASE_URL:-http://localhost:3102}"
 
 echo "=========================================="
 echo "ByeBut Backend - Health Smoke Tests"

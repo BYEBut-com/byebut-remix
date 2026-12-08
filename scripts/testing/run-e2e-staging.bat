@@ -13,7 +13,7 @@ if exist .env.staging (
 )
 
 REM Set E2E-specific environment variables
-if "%STAGING_FRONTEND_URL%"=="" set STAGING_FRONTEND_URL=http://localhost:3000
+if "%STAGING_FRONTEND_URL%"=="" set STAGING_FRONTEND_URL=http://localhost:3100
 if "%STAGING_BACKEND_URL%"=="" set STAGING_BACKEND_URL=http://localhost:3001
 if "%E2E_TEST_EMAIL%"=="" set E2E_TEST_EMAIL=e2e-staging-test@byebut.com
 if "%E2E_TEST_PASSWORD%"=="" set E2E_TEST_PASSWORD=StagingTest123!

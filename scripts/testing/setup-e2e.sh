@@ -49,7 +49,7 @@ echo "[4/5] Creating .env.e2e file..."
 if [ ! -f "$PROJECT_ROOT/e2e/.env.e2e" ]; then
   cat > "$PROJECT_ROOT/e2e/.env.e2e" << 'EOF'
 # E2E Test Environment
-E2E_FRONTEND_URL=http://localhost:3000
+E2E_FRONTEND_URL=http://localhost:3100
 E2E_BACKEND_URL=http://localhost:3001
 E2E_TEST_EMAIL=e2e-test-user@byebut-test.com
 E2E_TEST_PASSWORD=TestPassword123!

@@ -84,7 +84,7 @@ const DEFAULT_AREAS = [
 const DEFAULT_SERVICES = [
   ['rust-sidecar', 8080], ['rust-media-sidecar', 8083], ['rust-autonomous-sidecar', 8084],
   ['rust-prediction-sidecar', 8087], ['rust-sidecar-core', 8091], ['rust-game-dev-sidecar', 8090],
-  ['rust-dev-core-gateway', 4040], ['express-server', 3002],
+  ['rust-dev-core-gateway', 4040], ['express-server', 3102],
 ];
 
 const DEFAULT_WEDGES = [

@@ -22,7 +22,7 @@ function Write-Log {
 
 function Test-NextJS {
     try {
-        $response = Invoke-WebRequest -Uri "http://localhost:3000" -UseBasicParsing -TimeoutSec 5
+        $response = Invoke-WebRequest -Uri "http://localhost:3100" -UseBasicParsing -TimeoutSec 5
         return $response.StatusCode -eq 200
     } catch {
         return $false
@@ -40,7 +40,7 @@ function Test-RustSidecar {
 
 function Test-Express {
     try {
-        $response = Invoke-WebRequest -Uri "http://localhost:3002" -UseBasicParsing -TimeoutSec 5
+        $response = Invoke-WebRequest -Uri "http://localhost:3102" -UseBasicParsing -TimeoutSec 5
         return $response.StatusCode -eq 200
     } catch {
         return $false
@@ -153,9 +153,9 @@ function Display-Metrics {
     # Overall Health
     $health = Get-OverallHealth
     Write-Log "Overall Health: $($health.HealthScore)% ($($health.ServicesUp)/$($health.TotalServices) services up)" "INFO"
-    Write-Log "  NextJS (3000): $(if ($health.NextJS) { 'UP' } else { 'DOWN' })" "INFO"
+    Write-Log "  NextJS (3100): $(if ($health.NextJS) { 'UP' } else { 'DOWN' })" "INFO"
     Write-Log "  Rust (8080): $(if ($health.Rust) { 'UP' } else { 'DOWN' })" "INFO"
-    Write-Log "  Express (3002): $(if ($health.Express) { 'UP' } else { 'DOWN' })" "INFO"
+    Write-Log "  Express (3102): $(if ($health.Express) { 'UP' } else { 'DOWN' })" "INFO"
     Write-Log "  Python Tests: $(if ($health.PythonTests) { 'PASSING' } else { 'FAILING' })" "INFO"
     
     # Layer Metrics

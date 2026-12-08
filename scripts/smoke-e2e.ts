@@ -2,7 +2,6 @@
 // Copyright (c) 2026 ByeBut. All rights reserved.
 // Unauthorized use, distribution, or modification is strictly prohibited.
 
-#!/usr/bin/env npx tsx
 /**
  * smoke-e2e.ts — Ticket 2.2
  *
@@ -14,7 +13,7 @@
  *   5. Imprime tabla  step | result | PASS/FAIL
  *
  * Prerequisitos:
- *   - npm run dev:server  (o dev:all) corriendo en :3002
+ *   - npm run dev:server  (o dev:all) corriendo en :3102
  *   - BYEBUT_PARENT_USER_ID en .env  (UUID de un usuario real en Supabase)
  *   - SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY en .env
  *
@@ -38,11 +37,11 @@ dotenv.config({ path: path.join(rootDir, '.env') });
 dotenv.config({ path: path.join(rootDir, '.env.local'), override: false });
 
 // ── Config ────────────────────────────────────────────────────────────────
-const BASE_URL    = process.env['BYEBUT_BACKEND_URL']  || 'http://localhost:3002';
-const PARENT_ID   = process.env['BYEBUT_PARENT_USER_ID'] || '';
-const SUPA_URL    = process.env['SUPABASE_URL']         || '';
-const SUPA_KEY    = process.env['SUPABASE_SERVICE_ROLE_KEY'] || '';
-const HB_COUNT    = 3;
+const BASE_URL = process.env['BYEBUT_BACKEND_URL'] || 'http://localhost:3102';
+const PARENT_ID = process.env['BYEBUT_PARENT_USER_ID'] || '';
+const SUPA_URL = process.env['SUPABASE_URL'] || '';
+const SUPA_KEY = process.env['SUPABASE_SERVICE_ROLE_KEY'] || '';
+const HB_COUNT = 3;
 
 // ── Result table ──────────────────────────────────────────────────────────
 type Result = { step: string; result: string; status: 'PASS' | 'FAIL' };
@@ -121,18 +120,21 @@ async function main() {
     agent_version: '1.0.0',
   };
 
-  let deviceId   = '';
-  let userId     = '';
-  let userToken   = '';
+  let deviceId = '';
+  let userId = '';
+  let userToken = '';
   let deviceToken = '';
 
   try {
     // First, we need to get a user JWT token for the parent user
     // For now, we'll use the Supabase admin client to create a session
     const supa = createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: false } });
-    
+
     // Create a test user if needed, or use existing parent
-    const { data: { user }, error: userError } = await supa.auth.admin.createUser({
+    const {
+      data: { user },
+      error: userError,
+    } = await supa.auth.admin.createUser({
       email: `smoke-test-${Date.now()}@example.com`,
       password: 'TestPassword123!',
       email_confirm: true,
@@ -161,14 +163,14 @@ async function main() {
 
     // Register device with user JWT
     const r = await fetch(`${BASE_URL}/api/v1/devices/register`, {
-      method:  'POST',
-      headers: { 
+      method: 'POST',
+      headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${userToken}`,
+        Authorization: `Bearer ${userToken}`,
       },
       body: JSON.stringify(registerPayload),
     });
-    const body = await r.json() as Record<string, any>;
+    const body = (await r.json()) as Record<string, any>;
 
     deviceId = body['device']?.['device_id'] ?? body['device_id'] ?? '';
 
@@ -189,14 +191,14 @@ async function main() {
   // ── 3. Generate Device JWT token ────────────────────────────────────────────
   try {
     const r = await fetch(`${BASE_URL}/api/v1/auth/device-token`, {
-      method:  'POST',
-      headers: { 
+      method: 'POST',
+      headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${userToken}`,
+        Authorization: `Bearer ${userToken}`,
       },
       body: JSON.stringify({ device_id: deviceId }),
     });
-    const body = await r.json() as Record<string, any>;
+    const body = (await r.json()) as Record<string, any>;
 
     deviceToken = body['device_token'] ?? '';
 
@@ -224,15 +226,15 @@ async function main() {
 
     try {
       const h = await fetch(`${BASE_URL}/api/v1/devices/heartbeat`, {
-        method:  'POST',
+        method: 'POST',
         headers: {
-          'Content-Type':  'application/json',
-          'Authorization': `Bearer ${deviceToken}`,
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${deviceToken}`,
         },
         body: JSON.stringify(hbPayload),
       });
-      const hbody = await h.json() as Record<string, any>;
-      const ok    = h.status === 200 && hbody['message'] === 'Heartbeat received';
+      const hbody = (await h.json()) as Record<string, any>;
+      const ok = h.status === 200 && hbody['message'] === 'Heartbeat received';
       row(`4.${i}. heartbeat`, `HTTP ${h.status} cached=${hbody['cached']}`, ok);
 
       if (!ok) {
@@ -243,7 +245,7 @@ async function main() {
     }
 
     // Small delay between heartbeats
-    if (i < HB_COUNT) await new Promise(r => setTimeout(r, 200));
+    if (i < HB_COUNT) await new Promise((r) => setTimeout(r, 200));
   }
 
   // ── 5. Verify last_heartbeat in Supabase ────────────────────────────────
@@ -259,13 +261,13 @@ async function main() {
       row('5. supabase verify', `Not found: ${error?.message}`, false);
     } else {
       const hasHeartbeat = !!data['last_heartbeat'];
-      const isOnline     = data['status'] === 'online';
-      const ownerOk      = data['owner_id'] === userId;
+      const isOnline = data['status'] === 'online';
+      const ownerOk = data['owner_id'] === userId;
       const ok = hasHeartbeat && isOnline && ownerOk;
       row(
         '5. supabase verify',
         `last_heartbeat=${data['last_heartbeat']} status=${data['status']} owner_ok=${ownerOk}`,
-        ok,
+        ok
       );
     }
   } catch (e) {
@@ -281,19 +283,23 @@ async function main() {
 
 function printTable() {
   const w = [30, 65, 6];
-  const line = '+' + w.map(n => '-'.repeat(n + 2)).join('+') + '+';
+  const line = '+' + w.map((n) => '-'.repeat(n + 2)).join('+') + '+';
   const cell = (s: string, n: number) => ` ${s.slice(0, n).padEnd(n)} `;
 
   console.log('\n' + line);
-  console.log('|' + cell('step', w[0]) + '|' + cell('result', w[1]) + '|' + cell('status', w[2]) + '|');
+  console.log(
+    '|' + cell('step', w[0]) + '|' + cell('result', w[1]) + '|' + cell('status', w[2]) + '|'
+  );
   console.log(line);
   for (const r of results) {
-    console.log('|' + cell(r.step, w[0]) + '|' + cell(r.result, w[1]) + '|' + cell(r.status, w[2]) + '|');
+    console.log(
+      '|' + cell(r.step, w[0]) + '|' + cell(r.result, w[1]) + '|' + cell(r.status, w[2]) + '|'
+    );
   }
   console.log(line);
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('Unhandled error:', err);
   process.exit(1);
 });

@@ -35,7 +35,7 @@ SUPABASE_URL=https://...
 SUPABASE_SERVICE_ROLE_KEY=...
 JWT_SECRET=...  # 64+ chars, different from DEVICE_JWT_SECRET
 DEVICE_JWT_SECRET=...  # 64+ chars
-PORT=3002
+PORT=3102
 
 # Storage modes (optional)
 BYEBUT_STORAGE_MODE=cloud  # default

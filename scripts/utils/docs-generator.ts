@@ -378,7 +378,7 @@ This document lists all backend services and their methods.
 ## Data Flow
 
 \`\`\`
-Frontend (React, port 3000)
+Frontend (React, port 3100)
     ↓ HTTP/WebSocket
 Backend (Express, port 3001)
     ↓ HTTP
