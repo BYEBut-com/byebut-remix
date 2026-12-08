@@ -6,7 +6,7 @@ cmd = "node --import tsx server/index.ts"
 
 [variables]
 NODE_ENV = "production"
-PORT = "3002"
+PORT = "3102"
 NPM_CONFIG_PRODUCTION = "false"
 NPM_CONFIG_CI = "true"
 

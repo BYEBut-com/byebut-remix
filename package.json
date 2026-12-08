@@ -22,6 +22,7 @@
     "wiring:orphans": "node scripts/wiring-audit/orphan-cleanup-strategy.mjs",
     "keep:honest": "node scripts/keep-honest/keep-honest.mjs --md",
     "sync:canonical": "node scripts/canonical-sync/pull.mjs",
+    "rotate:canonical": "node scripts/canonical-sync/rotate-jsonl.mjs",
     "env:audit": "node scripts/envmesh/audit-env.mjs",
     "env:audit:json": "node scripts/envmesh/audit-env.mjs --json",
     "env:audit:strict": "node scripts/envmesh/audit-env.mjs --strict",

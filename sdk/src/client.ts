@@ -38,7 +38,7 @@ export class ByeButClient {
         return 'https://staging-api.byebut.com/api/v1';
       case 'development':
       default:
-        return 'http://localhost:3002/api/v1';
+        return 'http://localhost:3102/api/v1';
     }
   }
 

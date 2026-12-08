@@ -9,11 +9,11 @@
         "fallback": "RepoInspectorAgent para verificaciones puntuales",
         "inputs": ["section", "fresh"],
         "limits": [
-          "Depende de Express :3002 vivo",
+          "Depende de Express :3102 vivo",
           "Audit completo puede tardar — usar section/fresh para acotar"
         ],
         "outputs": ["report", "orphans", "diffs"],
-        "purpose": "Detector de wiriado real: delega en GET /api/v1/wiring-audit de Express (:3002) que corre scripts/wiring-audit.",
+        "purpose": "Detector de wiriado real: delega en GET /api/v1/wiring-audit de Express (:3102) que corre scripts/wiring-audit.",
         "references": ["docs/SUBAGENT_REGISTRY.md", "reports/WIRING_AUDIT_2026-11-20.md"],
         "task_types": [
           "wiring_audit",

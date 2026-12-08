@@ -33,6 +33,8 @@
       "rust-*/**/*.rs",
       "rust-*/src/*",
       "rust-*/tests/**",
+      "rust-*",
+      "rust-*/**",
       "docs/**/*.md",
       "config/packs/**",
       "server/**/*.ts",

@@ -10,7 +10,7 @@ import serverless from 'serverless-http';
 const allowedOrigins = (
   process.env.ALLOWED_ORIGINS ||
   process.env.FRONTEND_URL ||
-  'http://localhost:3000'
+  'http://localhost:3100'
 )
   .split(',')
   .map((o) => o.trim());

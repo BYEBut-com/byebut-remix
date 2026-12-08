@@ -54,7 +54,13 @@
   "signature": {
     "type": "AgentCredential",
     "issuer": "did:web:byebut.com",
-    "status": "unsigned"
+    "status": "signed",
+    "vc_id": "urn:uuid:92d00be3-b6ce-476d-97e7-f8abd3593c3f",
+    "agent_did": "did:web:byebut.com:agents:pack-byebut-core",
+    "allowed_scopes": ["subagents:execute", "subagents:read"],
+    "issued_at": "2026-12-08T14:13:04.084488Z",
+    "expires_at": "2027-12-08T14:13:02.000609200Z",
+    "verify": "GET http://localhost:8080/api/vc/{vc_id} (o /api/vc/verify POST con la credencial completa)"
   },
   "metadata": {
     "created": "2026-12-04",

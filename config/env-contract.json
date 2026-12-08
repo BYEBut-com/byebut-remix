@@ -17,13 +17,13 @@
   ],
   "variables": {
     "NODE_ENV": { "scope": "all", "required": true, "example": "development" },
-    "PORT": { "scope": "backend", "required": true, "example": "3002" },
-    "FRONTEND_URL": { "scope": "backend", "required": true, "example": "http://localhost:3000" },
-    "BACKEND_URL": { "scope": "backend", "required": false, "example": "http://localhost:3002" },
+    "PORT": { "scope": "backend", "required": true, "example": "3102" },
+    "FRONTEND_URL": { "scope": "backend", "required": true, "example": "http://localhost:3100" },
+    "BACKEND_URL": { "scope": "backend", "required": false, "example": "http://localhost:3102" },
     "NEXT_PUBLIC_API_URL": {
       "scope": "frontend",
       "required": true,
-      "example": "http://localhost:3002"
+      "example": "http://localhost:3102"
     },
     "SUPABASE_URL": {
       "scope": "backend",
@@ -105,7 +105,7 @@
       "secret": true,
       "example": "redis://localhost:6379"
     },
-    "ALLOWED_ORIGINS": { "scope": "backend", "required": true, "example": "http://localhost:3000" },
+    "ALLOWED_ORIGINS": { "scope": "backend", "required": true, "example": "http://localhost:3100" },
     "NEXT_PUBLIC_SUPABASE_URL": {
       "scope": "frontend",
       "required": true,

@@ -120,11 +120,11 @@ COPY --from=rust-builder /workspace-bins/ /app/sidecars/
 RUN mkdir -p /app/data /app/logs /app/var/lib/byebut/swarm
 
 # Expose ports
-EXPOSE 3000 3002 8080 8083 8084 8087 4040
+EXPOSE 3100 3102 8080 8083 8084 8087 4040
 
 # Health check (backend)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-  CMD curl -f http://localhost:3002/health || exit 1
+  CMD curl -f http://localhost:3102/health || exit 1
 
 # Default entrypoint - can be overridden
 CMD ["node", "--import", "tsx", "/app/backend/server/index.ts"]
@@ -143,10 +143,10 @@ COPY --from=frontend-builder /build/frontend/public /app/public
 COPY --from=frontend-builder /build/frontend/node_modules /app/node_modules
 COPY --from=frontend-builder /build/frontend/package*.json /app/
 
-EXPOSE 3000
+EXPOSE 3100
 
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
-  CMD curl -f http://localhost:3000/api/health || exit 1
+  CMD curl -f http://localhost:3100/api/health || exit 1
 
 CMD ["npm", "start"]
 
@@ -161,10 +161,10 @@ COPY --from=backend-builder /build/backend/server /app/server
 COPY --from=backend-builder /build/backend/node_modules /app/node_modules
 COPY --from=backend-builder /build/backend/packages /app/packages
 
-EXPOSE 3002
+EXPOSE 3102
 
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
-  CMD curl -f http://localhost:3002/health || exit 1
+  CMD curl -f http://localhost:3102/health || exit 1
 
 CMD ["node", "--import", "tsx", "server/index.ts"]
 

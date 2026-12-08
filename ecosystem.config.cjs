@@ -72,7 +72,7 @@ module.exports = {
         NEXT_PRIVATE_DISABLE_TURBOPACK: '1',
         NODE_ENV: 'development',
         // Next rewrites /api/* → Express. El API de pm2 vive en :3102
-        // (PORT en byebut-api); sin esto cae al default :3002.
+        // (PORT en byebut-api); sin esto cae al default :3102.
         BACKEND_URL: 'http://localhost:3102',
       },
       ...base,
@@ -92,8 +92,8 @@ module.exports = {
         ...cleanProxyEnv,
         PORT: '3102',
         FRONTEND_URL: 'http://localhost:3100',
-        ALLOWED_ORIGINS: 'http://localhost:3100,http://localhost:3102,http://localhost:3000,http://localhost:3002',
-        CORS_ALLOWED_ORIGINS: 'http://localhost:3100,http://localhost:3102,http://localhost:3000,http://localhost:3002',
+        ALLOWED_ORIGINS: 'http://localhost:3100,http://localhost:3102',
+        CORS_ALLOWED_ORIGINS: 'http://localhost:3100,http://localhost:3102',
         // dotenv no pisa vars ya presentes en el entorno del daemon PM2 —
         // inyectar explícito garantiza que el server use las keys de .env.
         ...(envFromFile('SUPABASE_URL') ? { SUPABASE_URL: envFromFile('SUPABASE_URL') } : {}),
@@ -128,7 +128,7 @@ module.exports = {
         HOST: '127.0.0.1',
         NODE_ENV: 'development',
         RAILWAY_ENVIRONMENT: '',
-        // Express bajo PM2 corre en :3102 (sin esto DRP usaba :3002 y flooded pm2-sidecar-l1.out.log).
+        // Express bajo PM2 corre en :3102 (sin esto DRP usaba :3102 y flooded pm2-sidecar-l1.out.log).
         EXPRESS_URL: 'http://127.0.0.1:3102',
       },
       ...base,
@@ -220,7 +220,7 @@ module.exports = {
         // Gemini-embedding free-tier quedaba en quota 1000/día → remote_error.
         BYEBUT_EMBED_MODEL: 'nomic-embed-text:latest',
         // E2ETestAgent → playwright reutiliza la landing viva (:3100) en vez
-        // de spawnear un segundo `next dev` en :3000 (webServer.reuseExistingServer).
+        // de spawnear un segundo `next dev` en :3100 (webServer.reuseExistingServer).
         PLAYWRIGHT_BASE_URL: 'http://localhost:3100',
         ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
         ...(FACTCHECK_KEY ? { BYEBUT_FACTCHECK_KEY: FACTCHECK_KEY } : {}),
@@ -450,6 +450,24 @@ module.exports = {
         ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
       },
       ...logs('canonical-sync'),
+    },
+    {
+      // Rotación de datasets canónicos append-only: archivos >96MB dejan
+      // cola de ~32MB en canonical/ y archivan el head en
+      // .agents/training/archive/<fecha>/ (frío, fuera del índice RAG).
+      // Sin esto los jsonl de self_generated crecían a ~290MB y rompían
+      // el delta pull de canonical-sync (timeout 30s). Semanal, domingo 5am.
+      name: 'canonical-rotate',
+      cwd: ROOT,
+      script: 'C:\\Program Files\\nodejs\\node.exe',
+      args: 'scripts/canonical-sync/rotate-jsonl.mjs',
+      interpreter: 'none',
+      cron_restart: '0 5 * * 0',
+      autorestart: false,
+      env: {
+        ...cleanProxyEnv,
+      },
+      ...logs('canonical-rotate'),
     },
   ],
 };

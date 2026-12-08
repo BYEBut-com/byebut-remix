@@ -43,7 +43,7 @@
       "environment_name_env": "RAILWAY_ENVIRONMENT",
       "token_env": "RAILWAY_TOKEN",
       "canonical_file": ".env.railway.production",
-      "notes": "Express server/ (dev default :3002 via PORT||3002; runtime pm2 :3102 — ver docs/STATE.md §Sidecars y puertos). railway.toml raíz."
+      "notes": "Express server/ (dev default :3102 via PORT||3102; runtime pm2 :3102 — ver docs/STATE.md §Sidecars y puertos). railway.toml raíz."
     },
     {
       "name": "railway-sidecars",
@@ -106,7 +106,7 @@
       "kind": "config",
       "targets": ["local-root", "railway-backend"],
       "consumers": ["server/jobs", "server/routes"],
-      "notes": "URL base del backend para queue-processor y onboarding (fallback de BACKEND_URL; default http://localhost:3002 = dev sin pm2, runtime pm2 :3102 — ver docs/STATE.md §Sidecars y puertos)."
+      "notes": "URL base del backend para queue-processor y onboarding (fallback de BACKEND_URL; default http://localhost:3102 = dev sin pm2, runtime pm2 :3102 — ver docs/STATE.md §Sidecars y puertos)."
     },
     {
       "key": "APP_SECRETS_ENCRYPTION_KEY",
@@ -478,7 +478,7 @@
       "kind": "config",
       "targets": ["local-root"],
       "consumers": ["device-agent", "scripts"],
-      "description": "URL del backend Express que consume el device-agent (main.py default http://localhost:3002 = dev sin pm2; runtime pm2 :3102 — ver docs/STATE.md §Sidecars y puertos) y los scripts smoke-e2e/smoke-rls. Declarada 2026-11-29."
+      "description": "URL del backend Express que consume el device-agent (main.py default http://localhost:3102 = dev sin pm2; runtime pm2 :3102 — ver docs/STATE.md §Sidecars y puertos) y los scripts smoke-e2e/smoke-rls. Declarada 2026-11-29."
     },
     {
       "key": "BYEBUT_BATTERY_URL",
