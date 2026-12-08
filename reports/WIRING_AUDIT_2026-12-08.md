@@ -20,26 +20,23 @@ _Ninguno._
 ## 2. Sidecars Rust ↔ proxies Express
 
 ### rust-sidecar (:8080)
-- Rutas Rust: 458 | Proxied paths: 12
-- **PROXY ROTO** (Express proxea path inexistente en Rust):
-  - `/api/agent/self-play/stats`
-  - `/api/agent/self-play/config`
+- Rutas Rust: 686 | Proxied paths: 12
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/__nervio/handoff`
   - `/analyze`
   - `/api`
-  - `/api/api/v1/blockchain-l1`
-  - `/api/api/v1/training`
-  - `/api/biological`
-  - `/api/biological/audit-logs`
-  - `/api/biological/immune/status`
-  - `/api/biological/metrics/export`
-  - `/api/biological/metrics/history`
-  - `/api/biological/metrics/trending`
-  - `/api/biological/mitochondrial/apoptosis`
-  - `/api/biological/mitochondrial/checkpoint`
-  - `/api/biological/octopus/distribute`
-  - `/api/biological/octopus/status`
+  - `/api/agent`
+  - `/api/agent/capabilities`
+  - `/api/agent/chat`
+  - `/api/agent/chat-build`
+  - `/api/agent/chat/history`
+  - `/api/agent/cohesion/status`
+  - `/api/agent/cohesion/test`
+  - `/api/agent/cohesion/test-full-stack`
+  - `/api/agent/command`
+  - `/api/agent/control-plane`
+  - `/api/agent/devices/register`
+  - `/api/agent/dialogue/mode`
 
 ### rust-sidecar-core (:8091)
 - Rutas Rust: 63 | Proxied paths: 0
@@ -99,7 +96,9 @@ _Ninguno._
   - `/api/v1/media/adaptive/jobs`
 
 ### rust-prediction-sidecar (:8087)
-- Rutas Rust: 186 | Proxied paths: 75
+- Rutas Rust: 182 | Proxied paths: 75
+- **PROXY ROTO** (Express proxea path inexistente en Rust):
+  - `/api/v1/business${path}`
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api/v1/battery/act`
   - `/api/v1/battery/adaptive-memory`
@@ -110,12 +109,12 @@ _Ninguno._
   - `/api/v1/battery/legitimacy`
   - `/api/v1/battery/sense`
   - `/api/v1/battery/stats`
-  - `/api/v1/business`
-  - `/api/v1/business/oracle/status`
-  - `/api/v1/business/outcomes`
-  - `/api/v1/business/predictions`
   - `/api/v1/factcheck`
   - `/api/v1/factcheck/admin/billing-events`
+  - `/api/v1/factcheck/admin/keys`
+  - `/api/v1/factcheck/admin/keys/{key}`
+  - `/api/v1/factcheck/admin/wallet/grant`
+  - `/api/v1/factcheck/batch`
 
 ### rust-game-dev-sidecar (:8090)
 - Rutas Rust: 30 | Proxied paths: 0

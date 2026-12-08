@@ -778,9 +778,63 @@ mod tests {
             .expect_err("configured policy must block destructive commands");
         assert_eq!(response.status(), actix_web::http::StatusCode::FORBIDDEN);
 
-        let path = serde_json::json!({"parameters": {"output_path": "reports/result.json"}});
-        let response = enforce_policy(&req, "subagents:execute", Some(&path))
-            .expect_err("configured file scope must block paths outside its allowlist");
+        // reports/** está en la allowlist — NO debe bloquearse.
+        let allowed_path =
+            serde_json::json!({"parameters": {"output_path": "reports/result.json"}});
+        assert!(
+            enforce_policy(&req, "subagents:execute", Some(&allowed_path)).is_ok(),
+            "reports/** está en la allowlist del file_scope"
+        );
+
+        // .env y paths fuera del allowlist — DEBEN bloquearse.
+        let env_path = serde_json::json!({"parameters": {"output_path": ".env"}});
+        let response = enforce_policy(&req, "subagents:execute", Some(&env_path))
+            .expect_err(".env debe estar bloqueado por el file_scope");
         assert_eq!(response.status(), actix_web::http::StatusCode::FORBIDDEN);
+
+        let outside = serde_json::json!({"parameters": {"output_path": "notes.txt"}});
+        let response = enforce_policy(&req, "subagents:execute", Some(&outside))
+            .expect_err("paths fuera del allowlist deben bloquearse");
+        assert_eq!(response.status(), actix_web::http::StatusCode::FORBIDDEN);
+    }
+
+    #[test]
+    fn configured_file_scope_covers_workspace_crates_and_protects_invariants() {
+        let lists = load_policy_lists().expect("policy config should load from the repo root");
+
+        // Fuentes de TODOS los crates rust-* del workspace — escribibles
+        // por el swarm (eran bloqueados ad hoc antes de la allowlist
+        // sistemática 2026-12-08).
+        for path in [
+            "rust-sidecar-core/src/modules/esg_unified_platform.rs",
+            "rust-prediction-sidecar/src/api/domain_predictors.rs",
+            "rust-shared-modules/property_tests_wave2.rs",
+            "rust-llm-sidecar/src/main.rs",
+            "rust-game-dev-sidecar/src/lib.rs",
+            "rust-prediction-sidecar/src/api", // target tipo directorio
+        ] {
+            assert_eq!(
+                evaluate_file_scope(&lists.file_scope, path),
+                PolicyDecision::Allow,
+                "debió permitir: {path}"
+            );
+        }
+
+        // Invariantes que NO se abren: .env, secrets, migraciones de
+        // schema (cambios de DB requieren aprobación humana) y el propio
+        // archivo de política (el guard no se auto-modifica).
+        for path in [
+            ".env",
+            "server/.env.local",
+            "secrets/token.json",
+            "supabase/migrations/20261204_ad_network_tables.sql",
+            "config/policy_lists.json",
+        ] {
+            assert_eq!(
+                evaluate_file_scope(&lists.file_scope, path),
+                PolicyDecision::Deny,
+                "debió bloquear: {path}"
+            );
+        }
     }
 }
