@@ -56,6 +56,21 @@ Los verifiers **no proponen fixes**: reportan issues concretos
 (`issues[]`, `changes_requested`, `passed:false` + `output`) y el
 proposer decide cómo corregir en la ronda siguiente.
 
+### RepoInspector como verifier
+
+Cuando un par usa `RepoInspectorAgent`, la verificación requiere `parameters.pattern`
+y `parameters.paths` explícitos. El wrapper `scripts/strategy/duo-loop.mjs` los
+reenvía y activa `require_match`: el resultado incluye `passed:true` si encontró
+evidencia y `passed:false` si no hubo coincidencias. Sin esos parámetros, el wrapper
+rechaza el request antes de abrir una tarea; no sustituye un par desconocido por otro.
+
+Ejemplo PowerShell:
+
+```powershell
+$parameters = '{"paths":["rust-autonomous-sidecar/src/subagents/duo"],"pattern":"DuoOrchestrator|verifier_param_overrides","regex_mode":true,"file_glob":".rs","max_results":20}'
+node scripts/strategy/duo-loop.mjs --pair=plan-verify --max-rounds=1 "--instruction=Verificar referencias del orquestador" "--parameters=$parameters"
+```
+
 ## Pares canónicos (`DUO_PAIRS`)
 
 | Par              | Proposer             | Verifiers                                        | Rondas | Notas                                                                                                           |

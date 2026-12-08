@@ -31,8 +31,28 @@ Env vars de tuning:
 | `BYEBUT_POWER_MIN_UPTIME_SECS`   | 300          | No duerme un servicio que lleva menos de esto arriba (evita flap). |
 | `BYEBUT_POWER_STANDBY_SECS`      | —            | Tiempo en standby antes de asleep.                                 |
 | `BYEBUT_POWER_WAKE_TIMEOUT_SECS` | 60           | Timeout del health poll post-`pm2 start`.                          |
+| `BYEBUT_POWER_USAGE_LOG`         | `.local-runtime/power-usage.jsonl` | Historial JSONL persistente para detección de patrones horarios. |
 | `BYEBUT_AGENT_WALL_BUDGET_MS`    | —            | Kill-switch global del energy packet (ver abajo).                  |
 | `BYEBUT_POWER_WAKE_SMOKE`        | on           | `=0` desactiva el smoke automático post-`power.wake`.              |
+
+## Pre-warm predictivo
+
+El governor registra como máximo una muestra por servicio cada 15 minutos
+cuando un `ensure` exitoso representa demanda real. El historial conserva hasta
+20.000 muestras y el análisis descarta las que tienen más de 30 días. El
+archivo se guarda en `.local-runtime/power-usage.jsonl` (o en la ruta indicada
+por `BYEBUT_POWER_USAGE_LOG`).
+
+Un servicio dormible es candidato si tuvo actividad en la misma hora local en
+al menos 3 días distintos de los últimos 14. A partir del minuto 45, el
+governor programa el siguiente cambio de hora: en `monitor` solo informa el
+candidato; en `on` despierta el proceso por PM2 y confirma `/health`. El
+servicio queda protegido del sleep automático durante la hora predicha.
+
+Este pre-warm inicia y sondea el proceso; **no** ejecuta un endpoint de negocio
+costoso. No hay un endpoint de pre-calentamiento costoso configurado y no se
+afirma una mejora de latencia medida. Para demostrar ese beneficio hace falta
+identificar un endpoint seguro y medir latencia antes/después.
 
 ## Catálogo de servicios
 
@@ -166,7 +186,7 @@ Cache en `.agents/data/verify-cache.json` (gitignored → CI siempre corre todo)
   apaga.
 - Smoke: scheduler cada `BYEBUT_SMOKE_INTERVAL_SECS` (15min) + trigger
   `power.wake` debounced.
-- Maintenance: `BYEBUT_MAINTENANCE_INTERVAL_SECS` (default 0=off).
+- Mantenimiento: `BYEBUT_MAINTENANCE_INTERVAL_SECS` (default 86400 = diario, 0 = desactivado); el scheduler rota una sonda de solo lectura por ciclo. El barrido manual sigue ejecutando el catálogo completo.
 
 ## Operación rápida
 

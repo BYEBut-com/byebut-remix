@@ -7,7 +7,7 @@
 
 ## Resumen ejecutivo
 
-ByeBut ataca 12 verticales estratégicas para disruptir e innovar con máxima excelencia. **Fase 1** prioriza ESG/Carbon Tracking + Publicidad Compliance como wedge comercial (5 semanas). La implementación full stack ya tiene código creado para ambas verticales; falta verificación, smoke tests y continuar con las 10 verticales restantes.
+**Fase 1** prioriza ESG/Carbon Tracking + Publicidad Compliance como wedge comercial (5 semanas). El avance de software de esta iteración endureció autorización y validación de las APIs, conectó ambos dashboards a la organización activa y agregó la API ESG en Rust. Los tests focalizados pasan; todavía no hay verificación end-to-end contra datos/servicios reales ni cuotas ESG/Ads configuradas.
 
 **Verticales estratégicas identificadas**:
 
@@ -26,12 +26,14 @@ ByeBut ataca 12 verticales estratégicas para disruptir e innovar con máxima ex
 
 **Estado actual Fase 1**:
 
-- ✅ Rust ESG unified platform module creado (`rust-sidecar-core/src/modules/esg_unified_platform.rs`) — compilando OK
-- ✅ SQL migration Ad Network creada (`supabase/migrations/20261204_ad_network_tables.sql`) — aplicada a remote DB
-- ✅ Express routes creadas (`server/routes/esg_unified.ts`, `server/routes/ads.ts`) — montadas en loader.ts
-- ✅ Frontend dashboards creados (`/dashboard/esg/unified`, `/dashboard/ads`)
-- ⚠️ Typecheck: errores preexistentes en repo (no del código nuevo)
-- ⚠️ Frontend build: falla por errores preexistentes en otros archivos
+- ✅ API Rust ESG registrada y cubierta por 5 tests focalizados (`rust-sidecar-core/src/api/esg_unified.rs`).
+- ✅ Express ESG/Ads montado; fuera del bypass explícito de desarrollo, las rutas exigen autenticación y membresía aceptada para la organización.
+- ✅ Dashboards conectados a la organización activa; ESG muestra el resultado de la solicitud y no simula historial persistido.
+- ✅ 11 tests focalizados de rutas Express pasan; ESLint de las rutas y del dashboard ESG pasa.
+- ⚠️ La migración de hardening de impresiones está creada en `supabase/migrations/20261205082925_secure_ad_impression_authorization.sql` y **no fue aplicada**. El estado remoto no se consultó en esta iteración.
+- ⚠️ Los typechecks siguen bloqueados por errores en archivos existentes fuera de esta superficie; el build completo y el smoke test con DB/servicios reales no se revalidaron.
+- ⚠️ Un test del módulo de dominio ESG (`test_gri_output_structure`) falla por una expectativa de gap de Scope 3. El archivo fue modificado concurrentemente y no se cambió como parte de esta iteración.
+- ⛔ No hay cuotas de reportes ESG ni impresiones Ads definidas por plan. `server/services/planCatalog.ts` no contiene esos límites y el middleware genérico `usageLimits.ts` no es un contador transaccional para ellos. No se inventan tiers ni límites comerciales.
 
 ---
 
@@ -55,7 +57,8 @@ Validar ESG Unified Platform + Ad Network Compliance como wedge comercial, con p
    - [x] Crear `supabase/migrations/20261204_ad_network_tables.sql`
    - [x] Tablas: ad_campaigns, ad_creatives, ad_impressions
    - [x] RLS y proof-of-play
-   - [x] Aplicada a remote DB
+   - [ ] Confirmar estado aplicado en remote DB (no revalidado en esta iteración)
+   - [x] Preparar hardening de proof-of-play en `supabase/migrations/20261205082925_secure_ad_impression_authorization.sql` (pendiente de aplicar)
 
 3. **Express Routes**
    - [x] Crear `server/routes/esg_unified.ts`
@@ -68,38 +71,34 @@ Validar ESG Unified Platform + Ad Network Compliance como wedge comercial, con p
 
 #### Tareas pendientes
 
-1. **Verificación de rutas ESG** ✅
-   - [x] Probar `GET /api/v1/esg/unified/frameworks` — OK
-   - [ ] Probar `POST /api/v1/esg/unified/report` — pendiente (requiere datos)
-   - [x] Verificar dashboard `/dashboard/esg/unified` renderiza — OK (redirige a auth)
-   - [ ] Verificar auth y RLS — pendiente (requiere usuario autenticado)
+1. **Verificación de rutas ESG**
+   - [x] Tests de autorización, validación, ingestión y reporte individual pasan.
+   - [x] `GET /api/v1/esg/unified/frameworks` mantiene catálogo público.
+   - [x] `POST /api/v1/esg/unified/ingest` y `POST /api/v1/esg/unified/report/:framework` requieren auth (salvo bypass explícito de desarrollo) y membresía aceptada.
+   - [x] `GET /api/v1/esg/unified/report/:framework` devuelve 405: no existe almacenamiento de historial.
+   - [ ] Smoke test con sesión real, sidecar y DB (no ejecutado).
 
-2. **Verificación de rutas Ad Network** ✅
-   - [x] Probar `GET /api/v1/ads/campaigns` — OK (responde con error esperado)
-   - [ ] Probar `POST /api/v1/ads/campaigns` — pendiente (requiere auth)
-   - [ ] Probar `POST /api/v1/ads/impressions` (proof-of-play) — pendiente
-   - [x] Verificar dashboard `/dashboard/ads` renderiza — OK (redirige a auth)
-   - [ ] Verificar auth y RLS — pendiente (requiere usuario autenticado)
+2. **Verificación de rutas Ad Network**
+   - [x] Tests focalizados cubren auth, membresía aceptada, lectura y validación de campañas.
+   - [x] El dashboard toma la organización seleccionada desde `OrgContext`.
+   - [ ] Verificar escrituras de campaña e impresiones contra DB real.
+   - [ ] Aplicar y verificar la migración de hardening; no aplicar remotamente sin ventana/autorización operativa.
 
-3. **Typecheck específico del código nuevo** ✅
-   - [x] Correr `npx tsc --noEmit` en landing-next
-   - [x] Identificar errores específicos de esg_unified.ts y ads.ts
-   - [x] Errores identificados: solo path alias @/ (config tsc, no lógica)
-   - [x] Errores preexistentes en node_modules (@types/mdx, @types/three) — NO del código nuevo
+3. **Typecheck específico**
+   - [ ] Typecheck de Express: falla por errores preexistentes en `externalData.ts` y `verticalPricing.ts`.
+   - [ ] Typecheck de frontend: falla por errores preexistentes en páginas de casino, marketplace y pricing; el dashboard ESG no aparece entre ellos.
+   - [x] ESLint focalizado de rutas Express y dashboard ESG pasa.
 
-4. **Smoke test del stack completo** ✅
-   - [x] Verificar Express API responde en :3102
-   - [x] Verificar rust-sidecar-core responde en :8091
-   - [x] Verificar Postgres connection
-   - [x] Verificar Redis connection
-   - [x] Probar end-to-end: landing → Express → Rust sidecar → DB
+4. **Smoke test del stack completo**
+   - [ ] Revalidar Express, rust-sidecar-core, Postgres y flujo landing → Express → Rust → DB. No ejecutado en esta iteración.
 
 5. **Billing y monetización**
    - [ ] Definir pricing ESG Unified Platform (tiers)
    - [ ] Definir pricing Ad Network Compliance (tiers)
    - [ ] Integrar Mercado Pago checkout
    - [ ] Webhook verification
-   - [ ] Quota enforcement por plan
+   - [ ] Definir límites de reportes ESG e impresiones Ads por plan
+   - [ ] Implementar metering y enforcement atómico de esas cuotas después de aprobar los límites
 
 ### Semana 3-4: Pilotos y Métricas
 
@@ -311,12 +310,19 @@ Para cada vertical restante:
 ## Verificación
 
 - [x] Roadmap creado
-- [ ] ESG routes verificadas
-- [ ] Ad Network routes verificadas
+- [x] Contratos de rutas ESG/Ads verificados con tests focalizados (no equivale a smoke test live)
 - [ ] Typecheck específico corregido
 - [ ] Smoke test completo pasado
 - [ ] Primer cliente pagando
 - [ ] Métricas registradas
+
+### Resultado de verificación de esta iteración
+
+- `npm --prefix server test -- server/routes/ads.authorization.test.ts server/routes/esg_unified.authorization.test.ts` — 11 tests pasan.
+- `cargo test -p rust-sidecar-core --lib api::esg_unified::tests -- --nocapture` — 5 tests pasan.
+- `cargo test -p rust-sidecar-core --lib api::esg_unified::esg_unified_platform::tests::test_gri_output_structure -- --nocapture` — falla en `assertion failed: !output.gaps.is_empty()`; no se modificó el módulo, que ya tenía cambios concurrentes.
+- `npm run keep:honest` — 14 checks OK, 0 drift, 0 errors.
+- El lint focalizado pasa. Los typechecks del repo siguen fallando en archivos ajenos enumerados arriba.
 
 ---
 

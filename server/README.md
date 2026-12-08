@@ -295,6 +295,39 @@ Response:
 }
 ```
 
+### Universal Measurement System (UMS)
+
+Las rutas UMS están montadas bajo `/api/v1/metrics` y requieren autenticación más rol administrador:
+
+```http
+POST /api/v1/metrics/emit
+Content-Type: application/json
+
+{
+  "source": "planning_agent",
+  "metric_name": "latency_ms",
+  "value": 1250,
+  "timestamp": 1701748472000,
+  "labels": { "goal_type": "standard" }
+}
+```
+
+`timestamp` es Unix en milisegundos y debe estar dentro de los últimos 30 días. `labels` es opcional; cuando se proporciona, debe ser un objeto plano de hasta 32 pares escalares.
+
+```http
+GET /api/v1/metrics/query?source=planning_agent&metric_name=latency_ms&aggregation=p95&window_seconds=3600
+```
+
+Agregaciones admitidas: `count`, `sum`, `avg`, `min`, `max` y `p95`. `window_seconds` admite de 1 a 2.592.000 segundos (por defecto: 3.600). La respuesta incluye `sample_count`; `value` es `null` cuando no hay muestras. Redis no disponible responde `503`; errores de comandos o muestras corruptas responden `500` y quedan registrados.
+
+La persistencia usa Redis sorted sets con retención de 30 días. En este corte solo se consultan muestras enviadas a `/emit`; los productores automáticos y la integración del Metrics Engine Rust siguen pendientes.
+
+### Casino Floor
+
+`GET /api/casino/floor/status` requiere autenticación y agrega el catálogo y las estadísticas actuales de `rust-game-dev-sidecar`. Reporta juegos disponibles, rondas, apuestas/retornos en créditos virtuales y pozos progresivos. La identidad y el conteo de jugadores no están instrumentados y se devuelven explícitamente como no disponibles; no se exponen balances individuales ni dinero real.
+
+Si el sidecar no responde o devuelve un contrato inválido, el endpoint responde `502` sin sustituirlo por datos simulados.
+
 ### Cloudflare R2 Storage
 
 ```bash
@@ -332,7 +365,10 @@ Response:
 | `R2_SECRET_ACCESS_KEY` | Secret Access Key (S3 API)                                     |
 | `R2_BUCKET`            | Nombre del bucket (ej: `byebut`)                               |
 | `R2_ENDPOINT`          | Endpoint S3 (ej: `https://<account>.r2.cloudflarestorage.com`) |
-| `R2_PUBLIC_BASE_URL`   | (opcional) URL pública del bucket                              |
+| `R2_PUBLIC_BASE_URL`   | URL pública del bucket para servir assets                      |
+| `R2_PUBLIC_URL`        | Alias compatible para la URL pública del bucket                |
+
+`POST /api/v1/video/image/generate` devuelve `storage_url` solo después de subir bytes a R2. Sin bytes, credenciales o URL pública configurada, responde con error explícito; no devuelve data URIs ni URLs de proveedores como sustituto del almacenamiento.
 
 ### Blind Relay
 

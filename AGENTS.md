@@ -38,6 +38,15 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 - Si una sección contradice al disco, gana el disco — corregí este archivo al detectarlo.
 - Idioma: español rioplatense, voseo, directo. Explicar siglas la primera vez.
 
+## Tracking de trabajo en sesión
+
+- **Todo trabajo activo debe marcarse al final de la sesión**: cuando se trabaje en un archivo (roadmap, análisis, plan, etc.), al terminar la sesión o cortarse, debe marcarse con:
+  - ✅ (tick verde) si está completado
+  - ❌ (cruz) si no está completado
+  - Sin marca si no se trabajó en esa sesión
+- **Aplica a todo trabajo**: roadmaps, análisis de gaps, planes de implementación, docs de diseño, etc.
+- **Formato**: agregar el emoji al inicio del título o en un comentario inline del archivo trabajado
+
 ---
 
 ## 1. PROPÓSITO

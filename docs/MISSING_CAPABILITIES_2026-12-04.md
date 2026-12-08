@@ -83,16 +83,31 @@
   de sync con timeout, (d) WarningCleanerAgent: `cargo clippy --fix` por crate
   chico solamente, skip rust-sidecar monolito o split por módulo.
 
-### A6. Capability Ledger + Loop (EN PROGRESO — esta sesión)
+### A6. Capability Ledger + Loop (PARCIAL — actualizado 2026-12-06)
 
 - **Dueño**: sistema.
 - **Estado**: `config/capabilities.seed.json` + `scripts/strategy/capability-ledger.mjs`
-  - `scripts/strategy/capability-loop.mjs` creados vía delegación swarm.
-    Ledger verificado: 58 capabilities (53 agentes + 5 sistema), scores reales,
-    ranking ascendente. Loop dry-run OK; pendiente corrida real + fixes de
-    integración que el propio swarm debe aprender a hacer (ver A1).
-- **Pendiente**: el loop fue reescrito por el orquestador (anti-patrón A1);
-  re-delegar la reparación al swarm usando el harness de A1 cuando exista.
+  - Ledger: 58 capabilities (53 agentes + 5 sistema), scores y ranking real.
+  - `proposal-params.mjs` centraliza mapeo de proposal/params/outcome; sus tests
+    pasan 5/5. Dry-run OK.
+  - Cuatro corridas reales no completaron el discovery. El gate rechazó el
+    writer porque `ImprovementDiscoveryAgent` tiene `workspace_write` pero los
+    callers no declaraban `allowed_files`; el rechazo persistió después de
+    cerrar la intención amplia de esta fase. Los callers ahora declaran paths
+    exactos y el agente fuente respeta la allowlist, preservando el modo legacy
+    cuando no se suministra. Falta rebuild/deploy del sidecar; no reintentar con
+    el binario viejo, que aún escribiría el snapshot timestamped no declarado.
+  - El último reporte, `reports/strategy/capability-loop-2026-12-06T03-08-32.json`,
+    tiene `scan.ok=false`, cero propuestas y un probe de E2ETestAgent rechazado
+    por `policy_denied`; WiringAuditAgent pasó verificación, pero el probe de
+    ImprovementDiscoveryAgent encontró el mismo gate. No se debe relajar la
+    política para forzar probes.
+  - `delegate-verify-loop.mjs` se intentó con scope Rust; no escribió cambios:
+    CodeGenerationAgent rechazó el evidence file por superar 16 KiB y el
+    `record_outcome` del harness también fue bloqueado por Nervio.
+- **Pendiente**: resolver la coordinación del commitment y completar un scan con
+  proposals ejecutadas + outcomes honestos; solo entonces evaluar A1 y declarar
+  checkpoint operativo.
 
 ---
 
@@ -164,7 +179,8 @@ probe sino task real representativo) → stats significativas.
 | `rust-ws-server`          | :8085  | websocket                            | sin gap detectado esta sesión                                                                                                                                                   |
 
 **Capacidad transversal sidecars**: `pre-warm predictivo por patrones de uso`
-(PENDIENTES — toca `power.rs`), `DirtyGraph` consumer real (diseño propuesto:
+(implementación fuente en `rust-autonomous-sidecar/src/power.rs`; pendiente
+compilación, despliegue y medición de latencia), `DirtyGraph` consumer real (diseño propuesto:
 invalidate `domain_metrics`/`ensemble_weights` en prediction-sidecar),
 `canonical snapshot/delta` consumer pull-side (:8087).
 
