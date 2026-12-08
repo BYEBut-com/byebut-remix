@@ -91,8 +91,11 @@ export function CasinoScene3D({ celebrateKey = 0 }: Props) {
         floaters.push({
           mesh: coin,
           baseY: y,
+          // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
           speed: 0.4 + Math.random() * 0.5,
+          // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
           phase: Math.random() * 6,
+          // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
           spin: 0.3 + Math.random() * 0.7,
         });
       };
@@ -119,7 +122,9 @@ export function CasinoScene3D({ celebrateKey = 0 }: Props) {
         floaters.push({
           mesh: g,
           baseY: y,
+          // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
           speed: 0.3 + Math.random() * 0.4,
+          // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
           phase: Math.random() * 6,
           spin: 0.2,
         });
@@ -151,8 +156,11 @@ export function CasinoScene3D({ celebrateKey = 0 }: Props) {
       const pGeo = new THREE.BufferGeometry();
       const pos = new Float32Array(pCount * 3);
       for (let i = 0; i < pCount; i++) {
+        // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
         pos[i * 3] = (Math.random() - 0.5) * 24;
+        // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
         pos[i * 3 + 1] = (Math.random() - 0.5) * 10;
+        // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
         pos[i * 3 + 2] = (Math.random() - 0.5) * 14 - 2;
       }
       pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -175,15 +183,20 @@ export function CasinoScene3D({ celebrateKey = 0 }: Props) {
         for (let i = 0; i < 26; i++) {
           const m = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.06, 20), goldMat);
           m.rotation.x = Math.PI / 2;
+          // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
           m.position.set((Math.random() - 0.5) * 6, -3 + Math.random() * 2, -2 - Math.random() * 3);
           scene.add(m);
           burstCoins.push({
             mesh: m,
             vel: new THREE.Vector3(
+              // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
               (Math.random() - 0.5) * 3,
+              // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
               4 + Math.random() * 5,
+              // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
               (Math.random() - 0.5) * 2
             ),
+            // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
             life: 140 + Math.random() * 60,
           });
         }

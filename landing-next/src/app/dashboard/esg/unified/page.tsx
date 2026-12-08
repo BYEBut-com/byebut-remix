@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { authenticatedFetch } from '@/lib/api';
+import { useOrg } from '@/lib/OrgContext';
 
 interface Framework {
   id: string;
@@ -11,16 +12,42 @@ interface Framework {
 
 interface FrameworkOutput {
   framework: string;
-  disclosures: Record<string, any>;
+  disclosures: Record<string, unknown>;
   compliance_score: number | null;
   gaps: string[];
+  is_auditable?: boolean;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isFramework(value: unknown): value is Framework {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.description === 'string'
+  );
+}
+
+function isFrameworkOutput(value: unknown): value is FrameworkOutput {
+  return (
+    isRecord(value) &&
+    typeof value.framework === 'string' &&
+    isRecord(value.disclosures) &&
+    Array.isArray(value.gaps) &&
+    value.gaps.every((gap) => typeof gap === 'string') &&
+    (value.compliance_score === null || typeof value.compliance_score === 'number') &&
+    (value.is_auditable === undefined || typeof value.is_auditable === 'boolean')
+  );
 }
 
 export default function ESGUnifiedPage() {
+  const { currentOrg, orgs, setCurrentOrg, loading: orgLoading, error: orgError } = useOrg();
   const [frameworks, setFrameworks] = useState<Framework[]>([]);
   const [selectedFramework, setSelectedFramework] = useState<string>('GRI');
   const [inputData, setInputData] = useState({
-    organization_id: '',
     reporting_period_start: '',
     reporting_period_end: '',
     scope1_emissions_tonnes: '',
@@ -30,47 +57,75 @@ export default function ESGUnifiedPage() {
     energy_consumption_kwh: '',
     renewable_energy_kwh: '',
   });
-  const [output, setOutput] = useState<FrameworkOutput | null>(null);
+  const [outputs, setOutputs] = useState<Record<string, FrameworkOutput>>({});
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const output = outputs[selectedFramework] ?? null;
+  const requestSequence = useRef(0);
 
   useEffect(() => {
-    // Cargar frameworks disponibles
-    fetchFrameworks();
+    void fetchFrameworks();
   }, []);
+
+  useEffect(() => {
+    requestSequence.current += 1;
+    setOutputs({});
+    setError(null);
+    setLoading(false);
+  }, [currentOrg?.id]);
 
   const fetchFrameworks = async () => {
     try {
       const response = await authenticatedFetch('/api/v1/esg/unified/frameworks');
-      const data = await response.json();
-      setFrameworks(data.frameworks);
+      const data: unknown = await response.json();
+      if (!response.ok) {
+        throw new Error(`No se pudieron cargar los frameworks (${response.status})`);
+      }
+      if (!isRecord(data) || !Array.isArray(data.frameworks)) {
+        throw new Error('Respuesta inválida al cargar los frameworks ESG');
+      }
+      const availableFrameworks = data.frameworks.filter(isFramework);
+      if (availableFrameworks.length === 0) {
+        throw new Error('La respuesta ESG no contiene frameworks válidos');
+      }
+      setFrameworks(availableFrameworks);
     } catch (error) {
-      console.error('Failed to fetch frameworks:', error);
+      setError(error instanceof Error ? error.message : 'No se pudieron cargar los frameworks');
     }
   };
 
   const handleIngest = async () => {
+    if (!currentOrg) {
+      setError('Seleccioná una organización antes de generar reportes.');
+      return;
+    }
+
     setLoading(true);
+    setError(null);
+    const requestId = ++requestSequence.current;
     try {
       const payload = {
         ...inputData,
+        organization_id: currentOrg.id,
         scope1_emissions_tonnes: inputData.scope1_emissions_tonnes
-          ? parseFloat(inputData.scope1_emissions_tonnes)
+          ? Number(inputData.scope1_emissions_tonnes)
           : null,
         scope2_location_based_tonnes: inputData.scope2_location_based_tonnes
-          ? parseFloat(inputData.scope2_location_based_tonnes)
+          ? Number(inputData.scope2_location_based_tonnes)
           : null,
         scope2_market_based_tonnes: inputData.scope2_market_based_tonnes
-          ? parseFloat(inputData.scope2_market_based_tonnes)
+          ? Number(inputData.scope2_market_based_tonnes)
           : null,
         scope3_emissions_tonnes: inputData.scope3_emissions_tonnes
-          ? parseFloat(inputData.scope3_emissions_tonnes)
+          ? Number(inputData.scope3_emissions_tonnes)
           : null,
         energy_consumption_kwh: inputData.energy_consumption_kwh
-          ? parseFloat(inputData.energy_consumption_kwh)
+          ? Number(inputData.energy_consumption_kwh)
           : null,
         renewable_energy_kwh: inputData.renewable_energy_kwh
-          ? parseFloat(inputData.renewable_energy_kwh)
+          ? Number(inputData.renewable_energy_kwh)
           : null,
+        additional_metrics: {},
       };
 
       const response = await authenticatedFetch('/api/v1/esg/unified/ingest', {
@@ -79,30 +134,34 @@ export default function ESGUnifiedPage() {
         body: JSON.stringify(payload),
       });
 
-      const result = await response.json();
-
-      // Mostrar output del framework seleccionado
-      handleGetReport(selectedFramework);
+      const result: unknown = await response.json();
+      if (!response.ok) {
+        const message = isRecord(result) && typeof result.error === 'string' ? result.error : null;
+        throw new Error(message ?? `No se pudieron generar los reportes (${response.status})`);
+      }
+      if (!isRecord(result) || !isRecord(result.outputs)) {
+        throw new Error('La respuesta ESG no contiene resultados por framework');
+      }
+      const nextOutputs: Record<string, FrameworkOutput> = {};
+      for (const [framework, value] of Object.entries(result.outputs)) {
+        if (isFrameworkOutput(value)) {
+          nextOutputs[framework] = value;
+        }
+      }
+      if (Object.keys(nextOutputs).length === 0) {
+        throw new Error('La respuesta ESG no contiene resultados válidos');
+      }
+      if (requestId === requestSequence.current) {
+        setOutputs(nextOutputs);
+      }
     } catch (error) {
-      console.error('Failed to ingest data:', error);
-      alert('Error al ingerir datos ESG');
+      if (requestId === requestSequence.current) {
+        setError(error instanceof Error ? error.message : 'Error al ingerir datos ESG');
+      }
     } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGetReport = async (framework: string) => {
-    setLoading(true);
-    try {
-      const response = await authenticatedFetch(
-        `/api/v1/esg/unified/report/${framework}?organization_id=${inputData.organization_id}`
-      );
-      const data = await response.json();
-      setOutput(data);
-    } catch (error) {
-      console.error('Failed to get report:', error);
-    } finally {
-      setLoading(false);
+      if (requestId === requestSequence.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -111,6 +170,9 @@ export default function ESGUnifiedPage() {
       <h1 className="text-3xl font-bold mb-6">ESG Unified Platform</h1>
       <p className="text-gray-600 mb-8">
         Mapeo cross-framework automático: GRI ↔ SASB ↔ ISSB ↔ CDP ↔ EU Taxonomy ↔ CSRD ↔ SFDR
+      </p>
+      <p className="text-sm text-gray-600 mb-6">
+        Los reportes se generan con los datos enviados y no se conserva historial en esta vista.
       </p>
 
       {/* Frameworks selector */}
@@ -134,13 +196,25 @@ export default function ESGUnifiedPage() {
         <h2 className="text-xl font-bold mb-4">Datos de Reporte</h2>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Organization ID</label>
-            <input
-              type="text"
-              value={inputData.organization_id}
-              onChange={(e) => setInputData({ ...inputData, organization_id: e.target.value })}
+            <label className="block text-sm font-medium mb-1">Organización</label>
+            <select
+              value={currentOrg?.id ?? ''}
+              onChange={(event) => {
+                const organization = orgs.find((org) => org.id === event.target.value);
+                if (organization) setCurrentOrg(organization);
+              }}
+              disabled={orgLoading || orgs.length === 0}
               className="w-full p-2 border rounded"
-            />
+            >
+              <option value="">
+                {orgLoading ? 'Cargando organizaciones...' : 'Seleccionar organización'}
+              </option>
+              {orgs.map((org) => (
+                <option key={org.id} value={org.id}>
+                  {org.name}
+                </option>
+              ))}
+            </select>
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">Periodo Inicio</label>
@@ -231,11 +305,19 @@ export default function ESGUnifiedPage() {
         </div>
         <button
           onClick={handleIngest}
-          disabled={loading}
+          disabled={loading || orgLoading || !currentOrg}
           className="mt-4 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
         >
           {loading ? 'Procesando...' : 'Ingestar y Generar Reportes'}
         </button>
+        {(orgError || error) && (
+          <p role="alert" className="mt-4 text-red-600">
+            {orgError ?? error}
+          </p>
+        )}
+        {!orgLoading && !orgError && orgs.length === 0 && (
+          <p className="mt-4 text-gray-600">No hay organizaciones disponibles para reportar.</p>
+        )}
       </div>
 
       {/* Output */}
@@ -245,9 +327,11 @@ export default function ESGUnifiedPage() {
           <div className="mb-4">
             <span className="font-medium">Compliance Score:</span>{' '}
             <span
-              className={`font-bold ${output.compliance_score !== null && output.compliance_score >= 80 ? 'text-green-600' : 'text-red-600'}`}
+              className={`font-bold ${output.is_auditable !== false && output.compliance_score !== null && output.compliance_score >= 80 ? 'text-green-600' : 'text-red-600'}`}
             >
-              {output.compliance_score !== null ? `${output.compliance_score.toFixed(1)}%` : 'N/A'}
+              {output.is_auditable !== false && output.compliance_score !== null
+                ? `${output.compliance_score.toFixed(1)}%`
+                : 'N/A (no auditado)'}
             </span>
           </div>
           {output.gaps.length > 0 && (

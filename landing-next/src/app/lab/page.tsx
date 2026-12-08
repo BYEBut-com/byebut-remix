@@ -29,9 +29,13 @@ export default function LandingPage() {
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
   const [swarmParticles, setSwarmParticles] = useState(
     Array.from({ length: 50 }, () => ({
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       x: Math.random() * 100,
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       y: Math.random() * 100,
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       vx: (Math.random() - 0.5) * 0.5,
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       vy: (Math.random() - 0.5) * 0.5,
     }))
   );
@@ -63,8 +67,10 @@ export default function LandingPage() {
               opacity: [0.3, 0.6, 0.3],
             }}
             transition={{
+              // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
               duration: 2 + Math.random() * 2,
               repeat: Infinity,
+              // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
               delay: Math.random() * 2,
             }}
           />

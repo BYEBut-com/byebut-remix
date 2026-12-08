@@ -109,6 +109,7 @@ export const NON_IDLE_EMOTES: Emote[] = [
 ];
 
 export function randomItem<T>(arr: readonly T[]): T {
+  // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
@@ -116,6 +117,7 @@ export function pickPhrase(emote: Emote, character?: AvatarCharacterId | null): 
   const def = EMOTES[emote];
   const own = personaPhrasesFor(character, emote);
   const pool = own.length ? [...own, ...def.phrases] : def.phrases;
+  // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
   if (!pool.length || Math.random() > def.phraseChance) return null;
   return randomItem(pool);
 }

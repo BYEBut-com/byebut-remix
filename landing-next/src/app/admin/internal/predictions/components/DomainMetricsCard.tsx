@@ -22,14 +22,14 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
     return { label: 'Bien calibrado', color: 'text-emerald-600' };
   };
 
-  const confidenceStatus = getConfidenceStatus(metrics.confidence_calibration);
+  const confidenceStatus = getConfidenceStatus(metrics.confidence_calibration ?? 0);
 
   return (
     <div className="bg-[#151B2E] rounded-2xl border border-white/[0.08] p-6 hover:border-blue-300 transition-colors">
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-semibold text-slate-100 truncate">{domain}</h3>
         <span className="text-xs text-slate-500 bg-white/[0.08] px-2 py-1 rounded-full">
-          {metrics.total_predictions_executed} predicciones
+          {metrics.total_predictions_executed ?? 0} predicciones
         </span>
       </div>
 
@@ -39,7 +39,7 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
             <Target className="w-4 h-4" />
             <span>Accuracy</span>
           </div>
-          <span className="font-semibold">{metrics.prediction_accuracy_pct.toFixed(1)}%</span>
+          <span className="font-semibold">{(metrics.prediction_accuracy_pct ?? 0).toFixed(1)}%</span>
         </div>
 
         <div className="flex items-center justify-between">
@@ -47,7 +47,7 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
             <DollarSign className="w-4 h-4" />
             <span>Costos</span>
           </div>
-          <span className="font-semibold">{metrics.cost_estimate_accuracy_pct.toFixed(1)}%</span>
+          <span className="font-semibold">{(metrics.cost_estimate_accuracy_pct ?? 0).toFixed(1)}%</span>
         </div>
 
         <div className="flex items-center justify-between">
@@ -55,7 +55,7 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
             <Clock className="w-4 h-4" />
             <span>Tiempo</span>
           </div>
-          <span className="font-semibold">{metrics.time_estimate_accuracy_pct.toFixed(1)}%</span>
+          <span className="font-semibold">{(metrics.time_estimate_accuracy_pct ?? 0).toFixed(1)}%</span>
         </div>
 
         <div className="flex items-center justify-between">
@@ -63,7 +63,7 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
             <TrendingUp className="w-4 h-4" />
             <span>Impacto</span>
           </div>
-          <span className="font-semibold">{metrics.impact_estimate_accuracy_pct.toFixed(1)}%</span>
+          <span className="font-semibold">{(metrics.impact_estimate_accuracy_pct ?? 0).toFixed(1)}%</span>
         </div>
 
         <div className="pt-3 border-t border-white/[0.08]">
@@ -77,7 +77,7 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
             <div
               className="h-full bg-blue-500 transition-all"
               style={{
-                width: `${Math.min(100, Math.max(0, (metrics.confidence_calibration + 0.2) * 250))}%`,
+                width: `${Math.min(100, Math.max(0, ((metrics.confidence_calibration ?? 0) + 0.2) * 250))}%`,
               }}
             />
           </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 import { Package, Download, CheckCircle, AlertTriangle, RefreshCw, Info } from 'lucide-react';
 
 interface Pack {
@@ -46,47 +46,7 @@ const PACKS: Pack[] = [
 
 export default function MarketplacePage() {
   const { user } = useAuth();
-  const [packs, setPacks] = useState<Pack[]>(PACKS);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleInstall = async (packId: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/v1/pack/install', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pack_id: packId }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setPacks(packs.map((p) => (p.id === packId ? { ...p, installed: true } : p)));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al instalar pack');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleUninstall = async (packId: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/v1/pack/uninstall', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pack_id: packId }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setPacks(packs.map((p) => (p.id === packId ? { ...p, installed: false } : p)));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al desinstalar pack');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [packs] = useState<Pack[]>(PACKS);
 
   if (!user) {
     return (
@@ -112,12 +72,7 @@ export default function MarketplacePage() {
           </p>
         </div>
 
-        {error && (
-          <div className="mb-6 flex items-center gap-2 rounded-lg border border-red-900/60 bg-red-950/40 px-4 py-3 text-sm text-red-300">
-            <AlertTriangle className="w-4 h-4" />
-            {error}
-          </div>
-        )}
+
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {packs.map((pack) => (
@@ -154,24 +109,19 @@ export default function MarketplacePage() {
                 </div>
               </div>
 
-              {pack.installed ? (
-                <button
-                  onClick={() => handleUninstall(pack.id)}
-                  disabled={loading}
-                  className="w-full py-3 px-4 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-xl transition-colors disabled:opacity-50"
-                >
-                  Desinstalar
-                </button>
-              ) : (
-                <button
-                  onClick={() => handleInstall(pack.id)}
-                  disabled={loading}
-                  className="w-full py-3 px-4 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-xl transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  <Download className="w-4 h-4" />
-                  Instalar
-                </button>
-              )}
+              <div className="flex items-center justify-between text-sm">
+                {pack.installed ? (
+                  <div className="flex items-center gap-2 text-emerald-400">
+                    <CheckCircle className="w-4 h-4" />
+                    <span>Instalado</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 text-slate-400">
+                    <Info className="w-4 h-4" />
+                    <span>Disponible</span>
+                  </div>
+                )}
+              </div>
             </div>
           ))}
         </div>

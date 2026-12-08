@@ -74,7 +74,7 @@ async function getDashboardStats(): Promise<DashboardStats | null> {
   // Auth: reads the Supabase session server-side and forwards the access token
   // as Bearer. The Express route requires requireAuth; without a token it returns
   // 401 and we degrade gracefully.
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3102';
 
   try {
     // Read session from cookies (server-side) to get the access token

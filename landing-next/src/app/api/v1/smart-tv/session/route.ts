@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 
-const EXPRESS_API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+const EXPRESS_API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3102';
 
 /**
  * POST /api/v1/smart-tv/session

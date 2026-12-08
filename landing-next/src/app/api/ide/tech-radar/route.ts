@@ -8,7 +8,7 @@ const BACKEND_URL =
   process.env.BACKEND_URL ||
   process.env.NEXT_PUBLIC_BACKEND_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
-  'http://localhost:3002';
+  'http://localhost:3102';
 
 export async function GET(req: NextRequest) {
   const access = await authorizeIDEAccess(

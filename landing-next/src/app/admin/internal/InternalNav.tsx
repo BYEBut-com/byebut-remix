@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/admin/internal/monitoring', label: 'Monitoreo' },
   { href: '/admin/internal/incidents', label: 'Incidentes' },
   { href: '/admin/internal/predictions', label: 'Predicciones' },
+  { href: '/admin/internal/provenance', label: 'Provenance' },
   { href: '/admin/internal/valuation', label: 'Valuation' },
   { href: '/admin/internal/marketing', label: 'Marketing' },
   { href: '/admin/internal/kyc', label: 'KYC' },

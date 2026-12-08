@@ -21,9 +21,9 @@ import { ShoppingBag } from 'lucide-react';
 import { MarketplaceBrowserWrapper } from '@/components/marketplace/MarketplaceBrowserWrapper';
 
 export const metadata: Metadata = {
-  title: 'NFT Marketplace — Eco Points | ByeBut',
+  title: 'Puntos Eco · Marketplace | ByeBut',
   description:
-    'Browse and purchase achievement badges, premium skins, power-ups, and carbon credits using your eco points. For carbon-miner NFTs priced in USD, see the Carbon NFT Marketplace.',
+    'Spend your eco points on achievement badges, premium skins, power-ups, and carbon credits. For carbon-miner NFTs priced in USD, see Verdes NFT (/dashboard/nft).',
 };
 
 export default function MarketplacePage() {
@@ -36,16 +36,16 @@ export default function MarketplacePage() {
         </div>
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
-            NFT Marketplace <span className="text-primary">· Eco Points</span>
+            Puntos Eco <span className="text-primary">· Marketplace</span>
           </h1>
           <p className="mt-1 text-muted-foreground">
             Spend your eco points on achievement badges, premium dashboard skins, power-ups, and
             verified carbon credits.
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            ¿Buscás los Carbon NFTs con precio en USD y yield diario?{' '}
+            ¿Buscás los Verdes NFT con precio en USD y yield diario?{' '}
             <a href="/dashboard/nft" className="text-primary underline underline-offset-2">
-              Ir al Carbon NFT Marketplace
+              Ir a Verdes NFT
             </a>
           </p>
         </div>

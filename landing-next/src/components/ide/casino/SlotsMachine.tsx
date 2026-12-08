@@ -119,6 +119,7 @@ function totalScatters(grid: string[][], scatter: string): number {
 function buildStrip(grid: string[][], reel: number, pool: string[], rows: number): string[] {
   const fillers: string[] = [];
   for (let i = 0; i < FILLER; i++) {
+    // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
     fillers.push(pool[Math.floor(Math.random() * pool.length)] ?? '?');
   }
   const col = grid[reel] ?? [];
@@ -416,6 +417,7 @@ export function SlotsMachine({
         const S = strip.length;
         const to = S - rowsCount;
         // Viaje: ~2 strips + jitter → blur denso sin ser infinito.
+        // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
         const travel = S * 2 + Math.floor(Math.random() * S);
         const isLast = i === reelsCount - 1;
         const drama = isLast && (lastExtra > 0 || creepMs > 0);

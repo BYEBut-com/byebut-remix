@@ -59,7 +59,7 @@ describe('family profile integration', () => {
 
     expect(effective).toBeDefined();
     expect(effective?.destination).not.toContain('8080');
-    expect(effective?.destination).toMatch(/localhost:3002|railway\.app/);
+    expect(effective?.destination).toMatch(/localhost:3102|railway\.app/);
   });
 
   it('renders profiles returned by the authenticated backend endpoint', async () => {

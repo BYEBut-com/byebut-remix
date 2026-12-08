@@ -189,10 +189,13 @@ function TelemetryStream({ frequency, mode }: { frequency: number; mode: string 
       let eventStr = '';
 
       if (mode === 'cymatics') {
+        // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
         eventStr = `NODE_RES_${Math.floor(Math.random() * 99)}: Harmonics matched at ${frequency + (Math.random() * 10 - 5).toFixed(2)}Hz`;
       } else if (mode === 'energy') {
+        // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
         eventStr = `FLUX_DELTA: ${(Math.random() * 0.05).toFixed(4)} TeV detected in canopy sector ${Math.floor(Math.random() * 10)}`;
       } else {
+        // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
         eventStr = `CHAOS_PRED: Trajectory diverging by ${Math.floor(Math.random() * 5)} degrees`;
       }
 

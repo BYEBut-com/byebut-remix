@@ -66,6 +66,7 @@ function getSegmentColors(segment: string | null | undefined): [string, string] 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
 function randomBetween(min: number, max: number): number {
+  // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
   return Math.random() * (max - min) + min;
 }
 
@@ -96,10 +97,13 @@ function createParticles(
   colors: [string, string]
 ): Particle[] {
   return Array.from({ length: count }, () => {
+    // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
     const useFirst = Math.random() < 0.6;
     const color = useFirst ? colors[0] : colors[1];
     return {
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       x: Math.random() * width,
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       y: Math.random() * height,
       vx: randomBetween(-0.15, 0.15),
       vy: randomBetween(-0.15, 0.15),
@@ -137,6 +141,7 @@ export function HeroQuantumCanvas({
     // Re-colorear partículas existentes al cambiar segmento
     const colors = colorsRef.current;
     particlesRef.current.forEach((p) => {
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       const useFirst = Math.random() < 0.6;
       p.color = useFirst ? colors[0] : colors[1];
     });

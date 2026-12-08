@@ -84,7 +84,7 @@ const ENTRIES: HubEntry[] = [
   },
   {
     href: '/dashboard/marketplace',
-    label: 'Marketplace',
+    label: 'Puntos Eco',
     description: 'Puntos y recompensas',
     icon: ShoppingBag,
     accent: 'text-amber-400',
@@ -112,8 +112,8 @@ const ENTRIES: HubEntry[] = [
   },
   {
     href: '/dashboard/nft',
-    label: 'NFT',
-    description: 'Miners y ecosistema Web3',
+    label: 'Verdes NFT',
+    description: 'Collectibles de carbono verificables',
     icon: Gem,
     accent: 'text-purple-400',
     keywords: 'nft web3 miners blockchain',

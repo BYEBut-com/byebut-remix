@@ -417,7 +417,15 @@ function VideoGeneratorTabContent() {
   );
   const [duration, setDuration] = useState<'5s' | '10s' | '15s' | '30s'>('10s');
   const [isGenerating, setIsGenerating] = useState(false);
-  const [result, setResult] = useState<{ message: string; job_id?: string } | null>(null);
+  const [result, setResult] = useState<{
+    message: string;
+    job_id?: string;
+    video_url?: string | null;
+    storage_url?: string | null;
+    video_id?: string | null;
+    file_size_bytes?: number;
+    duration_seconds?: number;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleGenerate = async () => {
@@ -430,7 +438,7 @@ function VideoGeneratorTabContent() {
     setResult(null);
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3102';
       // Obtener token fresco de Supabase (sesión del cliente ya instanciado)
       const sbModule = await import('@/lib/supabase');
       const sb = sbModule.supabase;
@@ -550,12 +558,30 @@ function VideoGeneratorTabContent() {
 
       {/* Result */}
       {result && (
-        <div className="bg-green-500/10 border border-green-500/30 text-green-300 px-4 py-4 rounded-lg">
+        <div className="bg-green-500/10 border border-green-500/30 text-green-300 px-4 py-4 rounded-lg space-y-3">
           <p className="font-medium">{result.message}</p>
           {result.job_id && (
-            <p className="text-sm text-green-400 mt-1">
+            <p className="text-sm text-green-400">
               Job ID: <code className="bg-green-500/10 px-1 rounded">{result.job_id}</code>
             </p>
+          )}
+          {(result.video_url || result.storage_url) && (
+            <div className="space-y-2">
+              <video
+                controls
+                preload="metadata"
+                src={result.video_url || result.storage_url || ''}
+                className="w-full max-h-96 rounded-lg bg-black"
+              />
+              <a
+                href={result.video_url || result.storage_url || '#'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm text-emerald-400 underline"
+              >
+                Abrir video en pestaña nueva
+              </a>
+            </div>
           )}
         </div>
       )}

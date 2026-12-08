@@ -222,9 +222,9 @@ export default function CarbonNFTDashboardPage() {
       showToast('Conectá tu wallet para comprar el NFT', 'info');
       return;
     }
-    // La compra real es POST /api/v1/nft/listings/:id/buy — hoy responde 501
-    // honesto (PAYMENT_NOT_IMPLEMENTED: no hay checkout de pago para NFTs).
-    // Necesitamos el listingId que expone GET /api/v1/nft/marketplace.
+    // POST /api/v1/nft/listings/:id/buy crea una nft_orders pending y
+    // devuelve checkout_url de Mercado Pago — el webhook cnft_ transfiere
+    // el NFT al aprobarse el pago.
     if (!item.listingId) {
       showToast('Este NFT no tiene una orden de venta activa.', 'info');
       return;
@@ -237,6 +237,13 @@ export default function CarbonNFTDashboardPage() {
         body: JSON.stringify({ buyerAddress: address }),
       });
       const data = await res.json().catch(() => null);
+
+      // Checkout Pro: redirigir al pago de Mercado Pago.
+      if (res.ok && data?.checkout_url) {
+        showToast('Redirigiendo al checkout de Mercado Pago…', 'info');
+        window.location.href = data.checkout_url;
+        return;
+      }
 
       if (res.ok) {
         // Remove from market
@@ -338,7 +345,7 @@ export default function CarbonNFTDashboardPage() {
             </div>
             <div>
               <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
-                Carbon NFT Marketplace
+                Verdes NFT · Carbon Collectibles
               </h1>
               <p className="text-sm text-slate-400">
                 {process.env.NEXT_PUBLIC_BLOCKCHAIN_ENABLED === 'true'

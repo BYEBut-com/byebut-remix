@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Missing user_id parameter' }, { status: 400 });
     }
 
-    const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+    const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3102';
 
     const response = await fetch(`${backendUrl}/api/payments/invoices?user_id=${userId}`, {
       method: 'GET',

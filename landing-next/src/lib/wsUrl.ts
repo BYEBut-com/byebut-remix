@@ -40,7 +40,7 @@ export function resolveApiWsBaseUrl(): string {
   const apiUrl = apiHttpUrl();
   if (apiUrl) return toWsBase(apiUrl);
 
-  return sameOriginWsBase() || 'ws://localhost:3002';
+  return sameOriginWsBase() || 'ws://localhost:3102';
 }
 
 /**

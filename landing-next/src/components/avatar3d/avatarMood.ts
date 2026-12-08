@@ -106,6 +106,7 @@ export function pickTimedIdlePhrase(character?: AvatarCharacterId | null): strin
     ]);
   }
   // 25% de las veces suelta una frase de la franja horaria.
+  // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
   if (Math.random() < 0.25) {
     return randomItem(TIME_PHRASES[timeSlot()]);
   }

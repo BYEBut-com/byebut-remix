@@ -394,9 +394,12 @@ export function Avatar3D({
       const clock = new THREE.Clock();
       let activeEmote: Emote = 'idle';
       let emoteStart = -10;
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       let nextAutoEmote = 14 + Math.random() * 10;
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       let nextBlink = 1.5 + Math.random() * 2;
       let blinkStart = -10;
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       let nextIdlePhrase = 18 + Math.random() * 14;
       let talkingUntil = 0;
 
@@ -843,6 +846,7 @@ export function Avatar3D({
         if (t > nextAutoEmote) {
           const tone = avatarMoodTone();
           const skip = tone === 'low' ? 0.5 : tone === 'high' ? 0 : 0.15;
+          // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
           if (Math.random() >= skip) {
             const pool =
               tone === 'high' ? (['happy', 'excited', 'surprised'] as Emote[]) : NON_IDLE_EMOTES;
@@ -851,6 +855,7 @@ export function Avatar3D({
               mutePhrase: autonomyRef.current !== 'autopilot',
             });
           }
+          // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
           nextAutoEmote = t + 22 + Math.random() * 20;
         }
         if (t > nextIdlePhrase) {
@@ -859,6 +864,7 @@ export function Avatar3D({
           if (autonomyRef.current === 'autopilot') {
             showBubble(pickTimedIdlePhrase(avatarCharacter));
           }
+          // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
           nextIdlePhrase = t + 26 + Math.random() * 20;
         }
 
@@ -866,6 +872,7 @@ export function Avatar3D({
         let lidCover = 0;
         if (t > nextBlink) {
           blinkStart = t;
+          // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
           nextBlink = t + 2.2 + Math.random() * 3.2;
         }
         const bp = (t - blinkStart) / 0.22;

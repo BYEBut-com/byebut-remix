@@ -291,8 +291,11 @@ export default function OrbitaGlobe({ latitude, longitude, onPick }: OrbitaGlobe
 
     const starPositions = new Float32Array(900 * 3);
     for (let index = 0; index < starPositions.length; index += 3) {
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       starPositions[index] = (Math.random() - 0.5) * 18;
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       starPositions[index + 1] = (Math.random() - 0.5) * 10;
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       starPositions[index + 2] = -2 - Math.random() * 8;
     }
     const starGeometry = new THREE.BufferGeometry();

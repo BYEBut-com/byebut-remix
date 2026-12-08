@@ -74,27 +74,36 @@ export function ParticleBurst({
     const particles = particlesRef.current;
 
     for (let i = 0; i < count && particles.length < MAX_PARTICLES; i++) {
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       const speed = (kind === 'sparks' ? 3.5 : 5) * (0.4 + intensity) * (0.5 + Math.random());
       particles.push({
+        // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
         x: ox + (Math.random() - 0.5) * rect.width * 0.25,
         y: oy,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
+        // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
         rot: Math.random() * Math.PI * 2,
+        // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
         vr: (Math.random() - 0.5) * 0.3,
+        // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
         size: kind === 'sparks' ? 2 + Math.random() * 3 : 6 + Math.random() * 10 * intensity,
         life: 0,
+        // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
         maxLife: kind === 'sparks' ? 50 + Math.random() * 40 : 90 + Math.random() * 50,
         color:
           kind === 'coins'
             ? '#F5C542'
             : kind === 'confetti'
               ? CONFETTI_COLORS[i % CONFETTI_COLORS.length]
+              // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
               : Math.random() > 0.5
                 ? '#F5C542'
                 : '#34D399',
         shape: kind === 'coins' ? 'coin' : kind === 'confetti' ? 'rect' : 'spark',
+        // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
         squash: Math.random() * Math.PI * 2,
       });
     }

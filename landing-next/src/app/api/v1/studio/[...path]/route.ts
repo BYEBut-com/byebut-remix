@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
  */
 
 const BACKEND_URL =
-  process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+  process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3102';
 
 async function proxy(request: NextRequest, path: string[]) {
   const target = `${BACKEND_URL}/api/v1/studio/${path.join('/')}${request.nextUrl.search}`;

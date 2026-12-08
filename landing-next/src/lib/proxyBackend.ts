@@ -7,7 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
  */
 
 const BACKEND_URL =
-  process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+  process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3102';
 
 const HOP_BY_HOP = new Set([
   'connection',

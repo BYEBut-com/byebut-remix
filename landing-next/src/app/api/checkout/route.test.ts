@@ -32,7 +32,7 @@ describe('checkout proxy contract', () => {
 
     expect(response.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://localhost:3002/api/payments/family-subscription',
+      'http://localhost:3102/api/payments/family-subscription',
       expect.objectContaining({
         method: 'POST',
         body: expect.stringContaining('"planId":"family-premium"'),

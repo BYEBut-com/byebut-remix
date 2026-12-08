@@ -14,6 +14,7 @@ import {
   Gauge,
   Activity,
   TrendingUp,
+  GitCommit,
   Calculator,
   Megaphone,
   BadgeCheck,
@@ -51,6 +52,12 @@ const CONSOLES = [
     icon: TrendingUp,
     title: 'Predicciones',
     desc: 'Métricas del motor de predicción por dominio y auto-tuning.',
+  },
+  {
+    href: '/admin/internal/provenance',
+    icon: GitCommit,
+    title: 'Provenance',
+    desc: 'Consulta admin-only de commits Git y sus metadatos de origen.',
   },
   {
     href: '/admin/internal/valuation',

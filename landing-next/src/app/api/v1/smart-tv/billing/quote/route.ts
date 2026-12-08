@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-const EXPRESS_API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+const EXPRESS_API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3102';
 
 /**
  * GET/POST /api/v1/smart-tv/billing/quote

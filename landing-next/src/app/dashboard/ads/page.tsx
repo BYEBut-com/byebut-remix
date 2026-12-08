@@ -1,7 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { authenticatedFetch } from '@/lib/api';
+import { useOrg } from '@/lib/OrgContext';
+
+async function getHttpError(response: Response) {
+  const data = await response.json().catch(() => ({}));
+  return new Error(data?.message || `Error ${response.status}`);
+}
 
 interface Campaign {
   id: string;
@@ -46,11 +52,18 @@ interface Impression {
 }
 
 export default function AdsPage() {
+  const { currentOrg, orgs, setCurrentOrg, loading: orgLoading, error: orgError } = useOrg();
+  const orgId = currentOrg?.id ?? null;
+  const activeOrgIdRef = useRef(orgId);
+  activeOrgIdRef.current = orgId;
+  const campaignRequestRef = useRef(0);
+  const detailsRequestRef = useRef(0);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
   const [creatives, setCreatives] = useState<Creative[]>([]);
   const [impressions, setImpressions] = useState<Impression[]>([]);
   const [loading, setLoading] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
   const [showCreateCampaign, setShowCreateCampaign] = useState(false);
   const [showCreateCreative, setShowCreateCreative] = useState(false);
 
@@ -70,51 +83,97 @@ export default function AdsPage() {
     metadata: '{}',
   });
 
-  // Obtener org_id del usuario (simplificado para MVP)
-  const orgId = 'demo-org-id'; // TODO: obtener de auth real
-
-  useEffect(() => {
-    fetchCampaigns();
-  }, []);
-
-  const fetchCampaigns = async () => {
+  const fetchCampaigns = useCallback(async (activeOrgId: string) => {
+    const requestId = ++campaignRequestRef.current;
     setLoading(true);
+    setRequestError(null);
     try {
-      const response = await authenticatedFetch(`/api/v1/ads/campaigns?org_id=${orgId}`);
+      const response = await authenticatedFetch(
+        `/api/v1/ads/campaigns?org_id=${encodeURIComponent(activeOrgId)}`
+      );
+      if (!response.ok) throw await getHttpError(response);
       const data = await response.json();
-      setCampaigns(data.campaigns || []);
+      if (
+        requestId !== campaignRequestRef.current ||
+        activeOrgIdRef.current !== activeOrgId
+      ) return;
+      setCampaigns(Array.isArray(data.campaigns) ? data.campaigns : []);
     } catch (error) {
       console.error('Failed to fetch campaigns:', error);
+      if (
+        requestId !== campaignRequestRef.current ||
+        activeOrgIdRef.current !== activeOrgId
+      ) return;
+      setCampaigns([]);
+      setRequestError(error instanceof Error ? error.message : 'No se pudieron cargar las campañas');
     } finally {
-      setLoading(false);
+      if (
+        requestId === campaignRequestRef.current &&
+        activeOrgIdRef.current === activeOrgId
+      ) setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    campaignRequestRef.current += 1;
+    detailsRequestRef.current += 1;
+    setLoading(false);
+    setCampaigns([]);
+    setSelectedCampaign(null);
+    setCreatives([]);
+    setImpressions([]);
+    setRequestError(null);
+    setShowCreateCampaign(false);
+    setShowCreateCreative(false);
+
+    if (!orgLoading && orgId) {
+      void fetchCampaigns(orgId);
+    }
+  }, [fetchCampaigns, orgId, orgLoading]);
 
   const fetchCampaignDetails = async (campaignId: string) => {
+    if (!orgId || loading || activeOrgIdRef.current !== orgId) return;
+    const activeOrgId = orgId;
+    const requestId = ++detailsRequestRef.current;
     setLoading(true);
+    setRequestError(null);
     try {
       const [creativesRes, impressionsRes] = await Promise.all([
         authenticatedFetch(`/api/v1/ads/campaigns/${campaignId}/creatives`),
         authenticatedFetch(`/api/v1/ads/campaigns/${campaignId}/impressions`),
       ]);
 
+      if (!creativesRes.ok) throw await getHttpError(creativesRes);
+      if (!impressionsRes.ok) throw await getHttpError(impressionsRes);
       const creativesData = await creativesRes.json();
       const impressionsData = await impressionsRes.json();
+      if (requestId !== detailsRequestRef.current || activeOrgIdRef.current !== activeOrgId) return;
 
-      setCreatives(creativesData.creatives || []);
-      setImpressions(impressionsData.impressions || []);
+      setCreatives(Array.isArray(creativesData.creatives) ? creativesData.creatives : []);
+      setImpressions(Array.isArray(impressionsData.impressions) ? impressionsData.impressions : []);
     } catch (error) {
       console.error('Failed to fetch campaign details:', error);
+      if (requestId !== detailsRequestRef.current || activeOrgIdRef.current !== activeOrgId) return;
+      setCreatives([]);
+      setImpressions([]);
+      setRequestError(
+        error instanceof Error ? error.message : 'No se pudieron cargar los detalles de campaña'
+      );
     } finally {
-      setLoading(false);
+      if (requestId === detailsRequestRef.current && activeOrgIdRef.current === activeOrgId) {
+        setLoading(false);
+      }
     }
   };
 
   const handleCreateCampaign = async () => {
+    if (!orgId || orgLoading || loading) return;
+    const activeOrgId = orgId;
     setLoading(true);
+    setRequestError(null);
     try {
       const payload = {
-        org_id: orgId,
+        org_id: activeOrgId,
         name: newCampaign.name,
         budget_usd: parseFloat(newCampaign.budget_usd),
         targeting_config: JSON.parse(newCampaign.targeting_config || '{}'),
@@ -128,7 +187,7 @@ export default function AdsPage() {
         body: JSON.stringify(payload),
       });
 
-      const campaign = await response.json();
+      if (!response.ok) throw await getHttpError(response);
       setShowCreateCampaign(false);
       setNewCampaign({
         name: '',
@@ -137,19 +196,29 @@ export default function AdsPage() {
         end_date: '',
         targeting_config: '{}',
       });
-      fetchCampaigns();
+      await fetchCampaigns(activeOrgId);
     } catch (error) {
       console.error('Failed to create campaign:', error);
-      alert('Error al crear campaña');
+      if (activeOrgIdRef.current === activeOrgId) {
+        setRequestError(error instanceof Error ? error.message : 'Error al crear campaña');
+      }
     } finally {
-      setLoading(false);
+      if (activeOrgIdRef.current === activeOrgId) setLoading(false);
     }
   };
 
   const handleCreateCreative = async () => {
-    if (!selectedCampaign) return;
+    if (
+      !selectedCampaign ||
+      selectedCampaign.org_id !== orgId ||
+      !orgId ||
+      orgLoading ||
+      loading
+    ) return;
 
+    const activeOrgId = orgId;
     setLoading(true);
+    setRequestError(null);
     try {
       const payload = {
         name: newCreative.name,
@@ -168,39 +237,59 @@ export default function AdsPage() {
         }
       );
 
-      const creative = await response.json();
+      if (!response.ok) throw await getHttpError(response);
       setShowCreateCreative(false);
       setNewCreative({ name: '', type: 'image', media_url: '', cta_url: '', metadata: '{}' });
-      fetchCampaignDetails(selectedCampaign.id);
+      await fetchCampaignDetails(selectedCampaign.id);
     } catch (error) {
       console.error('Failed to create creative:', error);
-      alert('Error al crear creativo');
+      if (activeOrgIdRef.current === activeOrgId) {
+        setRequestError(error instanceof Error ? error.message : 'Error al crear creativo');
+      }
     } finally {
-      setLoading(false);
+      if (activeOrgIdRef.current === activeOrgId) setLoading(false);
     }
   };
 
   const handleStartCampaign = async (campaignId: string) => {
+    if (!orgId || orgLoading || loading) return;
+    const activeOrgId = orgId;
+    setLoading(true);
+    setRequestError(null);
     try {
-      await authenticatedFetch(`/api/v1/ads/campaigns/${campaignId}/start`, {
+      const response = await authenticatedFetch(`/api/v1/ads/campaigns/${campaignId}/start`, {
         method: 'POST',
       });
-      fetchCampaigns();
+      if (!response.ok) throw await getHttpError(response);
+      await fetchCampaigns(activeOrgId);
     } catch (error) {
       console.error('Failed to start campaign:', error);
-      alert('Error al iniciar campaña');
+      if (activeOrgIdRef.current === activeOrgId) {
+        setRequestError(error instanceof Error ? error.message : 'Error al iniciar campaña');
+      }
+    } finally {
+      if (activeOrgIdRef.current === activeOrgId) setLoading(false);
     }
   };
 
   const handlePauseCampaign = async (campaignId: string) => {
+    if (!orgId || orgLoading || loading) return;
+    const activeOrgId = orgId;
+    setLoading(true);
+    setRequestError(null);
     try {
-      await authenticatedFetch(`/api/v1/ads/campaigns/${campaignId}/pause`, {
+      const response = await authenticatedFetch(`/api/v1/ads/campaigns/${campaignId}/pause`, {
         method: 'POST',
       });
-      fetchCampaigns();
+      if (!response.ok) throw await getHttpError(response);
+      await fetchCampaigns(activeOrgId);
     } catch (error) {
       console.error('Failed to pause campaign:', error);
-      alert('Error al pausar campaña');
+      if (activeOrgIdRef.current === activeOrgId) {
+        setRequestError(error instanceof Error ? error.message : 'Error al pausar campaña');
+      }
+    } finally {
+      if (activeOrgIdRef.current === activeOrgId) setLoading(false);
     }
   };
 
@@ -215,15 +304,60 @@ export default function AdsPage() {
         Publicidad con proof-of-play criptográfico + huella de carbono por impresión
       </p>
 
-      {/* Acciones */}
-      <div className="mb-6 flex gap-4">
-        <button
-          onClick={() => setShowCreateCampaign(true)}
-          className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-        >
-          + Nueva Campaña
-        </button>
-      </div>
+      {orgLoading ? (
+        <p role="status" className="mb-6 text-gray-600">Cargando organizaciones...</p>
+      ) : orgs.length === 0 ? (
+        <p className="mb-6 rounded-lg bg-gray-100 p-4 text-gray-700">
+          No hay organizaciones disponibles para administrar campañas.
+        </p>
+      ) : (
+        <>
+          {orgs.length > 1 && (
+            <div className="mb-6">
+              <label htmlFor="ads-org" className="mb-1 block text-sm font-medium">
+                Organización
+              </label>
+              <select
+                id="ads-org"
+                value={orgId ?? ''}
+                onChange={(event) => {
+                  const organization = orgs.find((org) => org.id === event.target.value);
+                  if (organization) setCurrentOrg(organization);
+                }}
+                className="w-full max-w-md rounded border p-2"
+              >
+                <option value="">Selecciona una organización</option>
+                {orgs.map((org) => (
+                  <option key={org.id} value={org.id}>
+                    {org.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {orgError && <p className="mb-4 text-red-600">{orgError}</p>}
+          {requestError && (
+            <p role="alert" className="mb-4 rounded bg-red-50 p-3 text-red-700">
+              {requestError}
+            </p>
+          )}
+
+          {!orgId ? (
+            <p className="mb-6 rounded-lg bg-gray-100 p-4 text-gray-700">
+              Selecciona una organización para ver y administrar sus campañas.
+            </p>
+          ) : (
+            <>
+              <div className="mb-6 flex gap-4">
+                <button
+                  onClick={() => setShowCreateCampaign(true)}
+                  disabled={loading || orgLoading || !orgId}
+                  className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                  + Nueva Campaña
+                </button>
+              </div>
 
       {/* Lista de campañas */}
       <div className="bg-white rounded-lg shadow overflow-hidden mb-8">
@@ -244,7 +378,7 @@ export default function AdsPage() {
                   <button
                     onClick={() => {
                       setSelectedCampaign(campaign);
-                      fetchCampaignDetails(campaign.id);
+                      void fetchCampaignDetails(campaign.id);
                     }}
                     className="text-blue-600 hover:underline"
                   >
@@ -274,6 +408,7 @@ export default function AdsPage() {
                   {campaign.status === 'draft' && (
                     <button
                       onClick={() => handleStartCampaign(campaign.id)}
+                      disabled={loading}
                       className="text-green-600 hover:underline mr-4"
                     >
                       Iniciar
@@ -282,6 +417,7 @@ export default function AdsPage() {
                   {campaign.status === 'live' && (
                     <button
                       onClick={() => handlePauseCampaign(campaign.id)}
+                      disabled={loading}
                       className="text-yellow-600 hover:underline"
                     >
                       Pausar
@@ -445,7 +581,7 @@ export default function AdsPage() {
             <div className="flex gap-4 mt-6">
               <button
                 onClick={handleCreateCampaign}
-                disabled={loading}
+                disabled={loading || !orgId || orgLoading}
                 className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
               >
                 {loading ? 'Creando...' : 'Crear'}
@@ -509,7 +645,7 @@ export default function AdsPage() {
             <div className="flex gap-4 mt-6">
               <button
                 onClick={handleCreateCreative}
-                disabled={loading}
+                disabled={loading || !orgId || orgLoading}
                 className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
               >
                 {loading ? 'Creando...' : 'Crear'}
@@ -523,6 +659,10 @@ export default function AdsPage() {
             </div>
           </div>
         </div>
+      )}
+            </>
+          )}
+        </>
       )}
     </div>
   );

@@ -74,6 +74,7 @@ export function DiceGame({ result, animKey, onAnimatingChange }: Props) {
         const t = Math.min(1, (now - t0) / rollMs);
         // números pseudo-aleatorios que desaceleran hacia el final
         if (t < 0.85) {
+          // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
           setDisplay(Math.floor(Math.random() * 10000));
           rafRef.current = requestAnimationFrame(tick);
         } else {
@@ -82,6 +83,7 @@ export function DiceGame({ result, animKey, onAnimatingChange }: Props) {
             Math.round(
               result.roll * ease +
                 (result.roll - result.roll * ease) * 0 +
+                // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
                 (Math.random() * 40 - 20) * (1 - ease)
             )
           );

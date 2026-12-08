@@ -268,6 +268,19 @@ const nextConfig = {
         source: '/api/v1/presentation/:path*',
         destination: `${rustSidecarUrl}/api/v1/presentation/:path*`,
       },
+      // Rust-sidecar-core features (2026-12-08): blind-relay (ZKP), co2 tracker, crypto envelope
+      {
+        source: '/api/v1/blind-relay/:path*',
+        destination: `${rustSidecarCoreUrl}/api/v1/blind-relay/:path*`,
+      },
+      {
+        source: '/api/v1/co2/:path*',
+        destination: `${rustSidecarCoreUrl}/api/v1/co2/:path*`,
+      },
+      {
+        source: '/api/v1/crypto/:path*',
+        destination: `${rustSidecarCoreUrl}/api/v1/crypto/:path*`,
+      },
       // All other /api/v1/* routes → Express backend (media, video, nft, speech, screen, etc)
       {
         source: '/api/v1/:path*',

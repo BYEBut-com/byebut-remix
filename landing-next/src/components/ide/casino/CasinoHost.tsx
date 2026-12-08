@@ -179,6 +179,7 @@ async function fetchHostLine(
 
 function pickPhrase(event: CasinoHostEvent): string {
   const list = PHRASES[event];
+  // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
   return list[Math.floor(Math.random() * list.length)];
 }
 

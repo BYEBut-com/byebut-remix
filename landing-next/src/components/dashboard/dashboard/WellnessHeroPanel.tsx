@@ -168,6 +168,7 @@ export default function WellnessHeroPanel({
   useEffect(() => {
     const interval = setInterval(() => {
       const phrases = config.inspirationalPhrases;
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       const next = phrases[Math.floor(Math.random() * phrases.length)];
       setCurrentPhrase(next);
       setPhraseKey((k) => k + 1);

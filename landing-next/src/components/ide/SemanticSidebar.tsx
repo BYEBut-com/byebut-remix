@@ -426,6 +426,8 @@ export type SidebarMode =
   | 'chat-build'
   | 'self-play'
   | 'workflows'
+  | 'duo-playground'
+  | 'nervio-monitor'
   | 'metrics'
   | 'voice-commands'
   | 'panel-order';
@@ -518,6 +520,8 @@ const ACTIVITY_GROUPS: Array<{ items: ActivityItem[] }> = [
   {
     items: [
       { panel: 'workflows', label: 'Workflows', icon: <Play size={17} /> },
+      { panel: 'duo-playground', label: 'Duo', icon: <MessageSquare size={17} /> },
+      { panel: 'nervio-monitor', label: 'Nervio', icon: <Activity size={17} /> },
       { panel: 'metrics', label: 'Métricas', icon: <Activity size={17} /> },
       { panel: 'voice-commands', label: 'Voz', icon: <Sparkles size={17} /> },
     ],
@@ -808,6 +812,20 @@ export function SemanticSidebar({
           icon={<Play size={13} />}
           label="Workflows"
           active={activePanel === 'workflows'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="duo-playground"
+          icon={<MessageSquare size={13} />}
+          label="Duo"
+          active={activePanel === 'duo-playground'}
+          onSelect={onPanelSelect}
+        />
+        <PanelBtn
+          panel="nervio-monitor"
+          icon={<Activity size={13} />}
+          label="Nervio"
+          active={activePanel === 'nervio-monitor'}
           onSelect={onPanelSelect}
         />
         <PanelBtn

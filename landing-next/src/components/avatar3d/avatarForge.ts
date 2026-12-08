@@ -143,6 +143,7 @@ export function forgeRandomSpec(character?: AvatarCharacterId): ForgeSpec {
     crypto.getRandomValues(buf);
     seed = Array.from(buf, (b) => b.toString(16).padStart(2, '0')).join('');
   } catch {
+    // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
     seed = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
   }
   return forgeFromSeed(seed, character);

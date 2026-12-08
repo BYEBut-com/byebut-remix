@@ -48,6 +48,7 @@ interface CasinoMetrics {
   // El sidecar declara qué secciones tienen datos reales vs placeholders.
   provenance?: {
     db_backed_sections?: string[];
+    // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
     placeholder_sections?: string[];
   };
 }
@@ -272,6 +273,7 @@ export default function CasinoDashboard() {
 
   const srcLabel = src === 'local' ? '◌ Sin datos' : '● En vivo';
   const srcColor = src === 'local' ? '#818cf8' : '#22d3a0';
+  // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
   const placeholders = new Set(data?.provenance?.placeholder_sections ?? []);
 
   if (loading)

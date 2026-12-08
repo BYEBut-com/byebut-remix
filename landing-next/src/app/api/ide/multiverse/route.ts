@@ -7,7 +7,7 @@ const RUST_SIDECAR_URL =
   process.env.NEXT_PUBLIC_RUST_SIDECAR_URL ||
   'http://localhost:8080';
 const BACKEND_URL =
-  process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
+  process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3102';
 
 export async function GET(req: NextRequest) {
   const access = await authorizeIDEAccess(

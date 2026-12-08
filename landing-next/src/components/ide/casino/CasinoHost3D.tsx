@@ -35,6 +35,7 @@ const EVENT_EMOTE: Record<CasinoHostEvent, Emote> = {
 
 function pickPhrase(event: CasinoHostEvent): string {
   const list = PHRASES[event];
+  // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
   return list[Math.floor(Math.random() * list.length)];
 }
 
@@ -119,6 +120,7 @@ export function CasinoHost3D({
       const clock = new THREE.Clock();
       let activeEmote: Emote = 'idle';
       let emoteStart = -10;
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       let nextBlink = 2 + Math.random() * 2;
       let blinkStart = -10;
       let talkingUntil = 0;
@@ -178,6 +180,7 @@ export function CasinoHost3D({
 
         if (t > nextBlink) {
           blinkStart = t;
+          // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
           nextBlink = t + 2.2 + Math.random() * 3.2;
         }
         const bp = (t - blinkStart) / 0.22;

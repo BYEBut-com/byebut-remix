@@ -6,7 +6,7 @@ export async function POST(request: NextRequest) {
     const accessToken = request.headers.get('authorization')?.replace('Bearer ', '');
     const body = await request.json();
 
-    const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+    const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3102';
 
     const response = await fetch(`${backendUrl}/api/payments/invoices/generate`, {
       method: 'POST',

@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Resolve backend URL server-side (avoids window reference on Node runtime)
-    const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+    const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3102';
 
     const response = await fetch(`${backendUrl}/api/payments/subscription/status`, {
       method: 'GET',

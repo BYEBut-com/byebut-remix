@@ -106,6 +106,14 @@ const TechRadarPanel = dynamic(() => import('./TechRadarPanel'), {
   loading: () => <div className="p-4 text-xs font-mono text-slate-400">Cargando Tech Radar...</div>,
   ssr: false,
 });
+const DuoPlaygroundPanel = dynamic(() => import('./DuoPlaygroundPanel'), {
+  loading: () => <div className="p-4 text-xs font-mono text-slate-400">Cargando Duo...</div>,
+  ssr: false,
+});
+const NervioMonitorPanel = dynamic(() => import('./NervioMonitorPanel'), {
+  loading: () => <div className="p-4 text-xs font-mono text-slate-400">Cargando Nervio...</div>,
+  ssr: false,
+});
 const SettingsPanel = dynamic(() => import('./SettingsPanel').then((m) => m.SettingsPanel), {
   ssr: false,
 });
@@ -183,6 +191,10 @@ const WorkflowExecutionPanel = dynamic(
     ssr: false,
   }
 );
+const WorkflowBuilderPanel = dynamic(() => import('./WorkflowBuilderPanel'), {
+  loading: () => <div className="p-4 text-xs font-mono text-slate-400">Cargando Workflow Builder...</div>,
+  ssr: false,
+});
 const MetricsDashboardPanel = dynamic(
   () => import('./MetricsDashboard').then((m) => ({ default: m.MetricsDashboard })),
   {
@@ -239,6 +251,8 @@ const SIDEBAR_TITLES: Record<SidebarMode, string> = {
   'chat-build': 'Chat & Agente Autónomo',
   'self-play': 'Self-Play AlphaGo',
   workflows: 'Workflows Autónomos',
+  'duo-playground': 'Duo Playground',
+  'nervio-monitor': 'Monitor Nervio',
   metrics: 'Métricas de Rendimiento',
   'voice-commands': 'Comandos de Voz',
   'panel-order': 'Orden de Paneles',
@@ -3680,11 +3694,26 @@ export function IDEDashboard() {
         );
       case 'workflows':
         return (
-          <div className="p-3">
+          <div className="space-y-4 p-3">
+            <Suspense fallback={<PanelLoadingFallback name="Workflow Builder" />}>
+              <WorkflowBuilderPanel />
+            </Suspense>
             <Suspense fallback={<PanelLoadingFallback name="Workflows" />}>
               <WorkflowExecutionPanel />
             </Suspense>
           </div>
+        );
+      case 'duo-playground':
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Duo Playground" />}>
+            <DuoPlaygroundPanel />
+          </Suspense>
+        );
+      case 'nervio-monitor':
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Monitor Nervio" />}>
+            <NervioMonitorPanel />
+          </Suspense>
         );
       case 'metrics':
         return (

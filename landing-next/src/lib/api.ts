@@ -16,7 +16,7 @@ import type { SwarmAutonomyLevel, SwarmDecision } from '../types/swarm';
 const API_BASE_URL =
   process.env.NODE_ENV === 'production'
     ? process.env.NEXT_PUBLIC_API_URL || '/api'
-    : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+    : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3102';
 
 export function buildApiUrl(path: string, baseUrl = API_BASE_URL): string {
   const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');

@@ -4,7 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 // Constants
-const DEFAULT_BACKEND_URL = 'http://localhost:3002';
+const DEFAULT_BACKEND_URL = 'http://localhost:3102';
 const SCREEN_TIME_ENDPOINT = '/api/screen-time';
 const AUTHORIZATION_HEADER = 'authorization';
 const BEARER_PREFIX = 'Bearer ';

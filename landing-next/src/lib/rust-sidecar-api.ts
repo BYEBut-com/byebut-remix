@@ -23,7 +23,7 @@ import type {
 const RUST_SIDECAR_URL =
   process.env.NEXT_PUBLIC_API_URL ||
   process.env.NEXT_PUBLIC_RUST_SIDECAR_URL ||
-  'http://localhost:3002';
+  'http://localhost:3102';
 const DEFAULT_TIMEOUT_MS = 30000; // 30 segundos timeout default
 const LONG_OPERATION_TIMEOUT_MS = 120000; // 2 minutos para operaciones pesadas (scan, predictions)
 

@@ -155,6 +155,7 @@ export default function SelfieCapture({ data, onUpdate }: SelfieCaptureProps) {
             {/* Instructions */}
             <div className="absolute bottom-4 left-4 right-4 bg-black/50 rounded-lg p-3">
               <p className="text-white text-sm text-center">
+                {/* mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: instrucción visual, no afecta dinero/auth/resultados */}
                 {instructions[Math.floor(Math.random() * instructions.length)]}
               </p>
             </div>

@@ -5,7 +5,7 @@ import { createHash } from 'crypto';
 // El marketplace usa Supabase como fuente de verdad
 // Ver: server/services/nftMarketplaceService.ts
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3102';
 
 export async function GET() {
   try {
