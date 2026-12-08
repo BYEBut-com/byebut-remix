@@ -214,3 +214,32 @@ export interface TvScreenBillingModelConfig {
   percentOfSavings?: number;
   description: string;
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MEDIAFORGE PRICING — generación imagen/video por API (créditos)
+// ═══════════════════════════════════════════════════════════════════════════════
+// Decisión: docs/decisions/2026-12-08-pricing-mediaforge.md (opción C híbrida).
+// Unidad: 1 crédito = 1 imagen  ó  1 segundo de video.
+
+export type MediaForgePlanId = 'starter' | 'pro' | 'studio' | 'enterprise';
+
+export interface MediaForgePlanConfig {
+  id: MediaForgePlanId;
+  label: string;
+  monthlyUSD: number;
+  /** Créditos mensuales incluidos (null = custom/negociado, p.ej. enterprise). */
+  monthlyCredits: number | null;
+  imageCreditCost: number;
+  videoCreditCostPerSecond: number;
+  /** Precios de overage una vez agotados los créditos del plan. */
+  overageImageUSD: number;
+  overageVideoPerSecondUSD: number;
+  description: string;
+}
+
+export interface MediaForgePricingConfig {
+  currency: 'USD';
+  creditUnit: 'generation_credit';
+  /** 1 crédito imagen = N imágenes; video se cobra por segundo. */
+  plans: Record<MediaForgePlanId, MediaForgePlanConfig>;
+}

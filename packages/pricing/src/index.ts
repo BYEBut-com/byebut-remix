@@ -52,6 +52,9 @@ export type {
   TvScreenBillingModel,
   TvScreenIndustryPricing,
   TvScreenBillingModelConfig,
+  MediaForgePlanId,
+  MediaForgePlanConfig,
+  MediaForgePricingConfig,
 } from './types.js';
 
 /** Keys del catálogo DATA_PRICING (analyticsDashboard, benchmarkingReport, …). */
@@ -72,6 +75,7 @@ export {
   DATA_PRICING,
   CONSULTING_PRICING,
   TV_SCREEN_PRICING,
+  MEDIAFORGE_PRICING,
   TRIAL_DAYS_CONST,
   TRIAL_PLAN_ID_CONST,
   FREE_LIMITS,

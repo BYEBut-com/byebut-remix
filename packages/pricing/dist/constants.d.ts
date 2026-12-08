@@ -8,7 +8,7 @@
  * - Type-safe: Exports tipados para prevenir errores en runtime
  * - Inmutable: const as const para evitar mutaciones accidentales
  */
-import type { CorporateTier, SchoolPlanConfig, PerformancePricingConfig, HybridPricingConfig, ESGPricingConfig, DataPricingConfig, ConsultingPricingConfig, TvScreenIndustry, TvScreenBillingModel, TvScreenIndustryPricing, TvScreenBillingModelConfig } from './types.js';
+import type { CorporateTier, SchoolPlanConfig, PerformancePricingConfig, HybridPricingConfig, ESGPricingConfig, DataPricingConfig, ConsultingPricingConfig, TvScreenIndustry, TvScreenBillingModel, TvScreenIndustryPricing, TvScreenBillingModelConfig, MediaForgePricingConfig } from './types.js';
 export declare const FAMILY_PRICING: {
     readonly free: {
         readonly id: "family-free";
@@ -67,6 +67,7 @@ export declare const TV_SCREEN_PRICING: {
 };
 export type TvScreenPricingIndustry = keyof typeof TV_SCREEN_PRICING.industries;
 export type TvScreenPricingBillingModel = keyof typeof TV_SCREEN_PRICING.billingModels;
+export declare const MEDIAFORGE_PRICING: MediaForgePricingConfig;
 export declare const TRIAL_DAYS_CONST: 7;
 export declare const TRIAL_PLAN_ID_CONST = "trial-7";
 export declare const FREE_LIMITS: {

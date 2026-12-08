@@ -354,6 +354,64 @@ export const TV_SCREEN_PRICING = {
     },
 };
 // ═══════════════════════════════════════════════════════════════════════════════
+// MEDIAFORGE PRICING — API de generación imagen/video (créditos)
+// ═══════════════════════════════════════════════════════════════════════════════
+// Consumido por server/routes/mediaForge.ts. Decisión:
+// docs/decisions/2026-12-08-pricing-mediaforge.md — video 50-70% debajo del
+// mercado (Kling/Runway/Luma cobran $0.05-0.12/s); imagen no se compite por
+// precio sino por vertical integrada. NO bajar precios hasta medir costo real
+// por generación (hoy procedural ≈ $0; con modelos pagos re-cotizar).
+export const MEDIAFORGE_PRICING = {
+    currency: 'USD',
+    creditUnit: 'generation_credit',
+    plans: {
+        starter: {
+            id: 'starter',
+            label: 'Starter',
+            monthlyUSD: 29,
+            monthlyCredits: 300,
+            imageCreditCost: 1,
+            videoCreditCostPerSecond: 1,
+            overageImageUSD: 0.05,
+            overageVideoPerSecondUSD: 0.04,
+            description: 'Para developers e indie hackers: ~300 imágenes o ~60 videos de 5s/mes.',
+        },
+        pro: {
+            id: 'pro',
+            label: 'Pro',
+            monthlyUSD: 99,
+            monthlyCredits: 1500,
+            imageCreditCost: 1,
+            videoCreditCostPerSecond: 1,
+            overageImageUSD: 0.04,
+            overageVideoPerSecondUSD: 0.03,
+            description: 'Para equipos en producción: ~1.500 créditos/mes con overage rebajado.',
+        },
+        studio: {
+            id: 'studio',
+            label: 'Studio',
+            monthlyUSD: 299,
+            monthlyCredits: 6000,
+            imageCreditCost: 1,
+            videoCreditCostPerSecond: 1,
+            overageImageUSD: 0.03,
+            overageVideoPerSecondUSD: 0.02,
+            description: 'Volumen alto de generación: ~6.000 créditos/mes, overage al mínimo.',
+        },
+        enterprise: {
+            id: 'enterprise',
+            label: 'Enterprise',
+            monthlyUSD: 0, // custom — se cotiza
+            monthlyCredits: null,
+            imageCreditCost: 1,
+            videoCreditCostPerSecond: 1,
+            overageImageUSD: 0,
+            overageVideoPerSecondUSD: 0,
+            description: 'Volumen + SLA + modelos premium. Precio negociado.',
+        },
+    },
+};
+// ═══════════════════════════════════════════════════════════════════════════════
 // TRIAL & DEFAULTS
 // ═══════════════════════════════════════════════════════════════════════════════
 export const TRIAL_DAYS_CONST = FAMILY_PRICING.premium.trialDays;

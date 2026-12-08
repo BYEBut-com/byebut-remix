@@ -139,4 +139,24 @@ export interface TvScreenBillingModelConfig {
     percentOfSavings?: number;
     description: string;
 }
+export type MediaForgePlanId = 'starter' | 'pro' | 'studio' | 'enterprise';
+export interface MediaForgePlanConfig {
+    id: MediaForgePlanId;
+    label: string;
+    monthlyUSD: number;
+    /** Créditos mensuales incluidos (null = custom/negociado, p.ej. enterprise). */
+    monthlyCredits: number | null;
+    imageCreditCost: number;
+    videoCreditCostPerSecond: number;
+    /** Precios de overage una vez agotados los créditos del plan. */
+    overageImageUSD: number;
+    overageVideoPerSecondUSD: number;
+    description: string;
+}
+export interface MediaForgePricingConfig {
+    currency: 'USD';
+    creditUnit: 'generation_credit';
+    /** 1 crédito imagen = N imágenes; video se cobra por segundo. */
+    plans: Record<MediaForgePlanId, MediaForgePlanConfig>;
+}
 //# sourceMappingURL=types.d.ts.map
