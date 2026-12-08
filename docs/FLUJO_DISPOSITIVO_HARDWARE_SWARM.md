@@ -214,7 +214,7 @@ class DailyUsage:
 
 **1. Instalación del Device Agent:**
 
-```python main.py --device-name "iPad de Juan" --platform windows --backend-url [http://localhost:3002](http://localhost:3002)
+```python main.py --device-name "iPad de Juan" --platform windows --backend-url [http://localhost:3102](http://localhost:3102)
 
 ```text
 **2. Registro:**

@@ -3,7 +3,7 @@
   "info": {
     "title": "ByeBut API",
     "version": "1.0.0",
-    "description": "## ByeBut Public API\n\nControl digital wellness across your organization with ByeBut's enterprise API.\n\n### Authentication\nAll protected endpoints require a **Bearer JWT** token in the `Authorization` header:\n```\nAuthorization: Bearer <your-token>\n```\n\nServer-to-server / device-agent calls may use an **API Key** instead:\n```\nX-API-Key: <your-api-key>\n```\n\n### Multi-Tenancy\nPass `X-Tenant-ID` on every request to scope data to your organization:\n```\nX-Tenant-ID: org_xxxxxxxxxxxx\n```\n\n### Rate Limits\n- General: 100 req/min per IP\n- Auth endpoints: 5 req/15min per IP\n- Webhooks: 200 req/min\n- Device heartbeat: 1 req/30s per device\n\n### Environments\n| Environment | Base URL |\n|---|---|\n| Production | `https://api.byebut.com` |\n| Staging | `https://api-staging.byebut.com` |\n| Local | `http://localhost:3002` |",
+    "description": "## ByeBut Public API\n\nControl digital wellness across your organization with ByeBut's enterprise API.\n\n### Authentication\nAll protected endpoints require a **Bearer JWT** token in the `Authorization` header:\n```\nAuthorization: Bearer <your-token>\n```\n\nServer-to-server / device-agent calls may use an **API Key** instead:\n```\nX-API-Key: <your-api-key>\n```\n\n### Multi-Tenancy\nPass `X-Tenant-ID` on every request to scope data to your organization:\n```\nX-Tenant-ID: org_xxxxxxxxxxxx\n```\n\n### Rate Limits\n- General: 100 req/min per IP\n- Auth endpoints: 5 req/15min per IP\n- Webhooks: 200 req/min\n- Device heartbeat: 1 req/30s per device\n\n### Environments\n| Environment | Base URL |\n|---|---|\n| Production | `https://api.byebut.com` |\n| Staging | `https://api-staging.byebut.com` |\n| Local | `http://localhost:3102` |",
     "contact": {
       "name": "ByeBut Support",
       "email": "dev@byebut.com",
@@ -27,7 +27,7 @@
       "description": "Staging"
     },
     {
-      "url": "http://localhost:3002",
+      "url": "http://localhost:3102",
       "description": "Local development"
     }
   ],

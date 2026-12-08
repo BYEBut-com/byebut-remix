@@ -54,7 +54,7 @@ Se ha completado la implementación del flujo de registro e ingreso con Google e
 
 - **Usuario**: Ingresa credenciales de Google o autoriza la aplicación
 - **Consentimiento**: Google pide permiso para compartir email y datos básicos
-- **Redirección**: Google redirige a `http://localhost:3000/auth/callback` con un código de autorización
+- **Redirección**: Google redirige a `http://localhost:3100/auth/callback` con un código de autorización
 
 ### 4. Verificación de Sesión
 
@@ -157,7 +157,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY
 
 1. Configura las credenciales de Google en Supabase
 2. Ejecuta `npm run dev`
-3. Abre http://localhost:3000
+3. Abre http://localhost:3100
 4. Hace clic en el modal de autenticación
 5. Selecciona "Continuar con Google"
 6. Completa el flujo de Google

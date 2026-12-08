@@ -54,7 +54,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ###
 
 ```bash
-curl -X POST [http://localhost:3002/api/v1/agent/learn](http://localhost:3002/api/v1/agent/learn) \
+curl -X POST [http://localhost:3102/api/v1/agent/learn](http://localhost:3102/api/v1/agent/learn) \
   -H "Content-Type: application/json" \
   -d '{
     "request_id": "req-101",
@@ -109,7 +109,7 @@ Cuando se realiza una segunda pregunta semánticamente similar, el sistema detec
 ###
 
 ```bash
-curl -X POST [http://localhost:3002/api/v1/agent/learn](http://localhost:3002/api/v1/agent/learn) \
+curl -X POST [http://localhost:3102/api/v1/agent/learn](http://localhost:3102/api/v1/agent/learn) \
   -H "Content-Type: application/json" \
   -d '{
     "request_id": "req-102",
@@ -149,7 +149,7 @@ curl -X POST [http://localhost:3002/api/v1/agent/learn](http://localhost:3002/ap
 ###
 
 ```bash
-curl -X POST [http://localhost:3002/api/v1/agent/feedback](http://localhost:3002/api/v1/agent/feedback) \
+curl -X POST [http://localhost:3102/api/v1/agent/feedback](http://localhost:3102/api/v1/agent/feedback) \
   -H "Content-Type: application/json" \
   -d '{
     "requestId": "req-101",
@@ -161,7 +161,7 @@ curl -X POST [http://localhost:3002/api/v1/agent/feedback](http://localhost:3002
 ###
 
 ```bash
-curl -X POST [http://localhost:3002/api/v1/agent/feedback](http://localhost:3002/api/v1/agent/feedback) \
+curl -X POST [http://localhost:3102/api/v1/agent/feedback](http://localhost:3102/api/v1/agent/feedback) \
   -H "Content-Type: application/json" \
   -d '{
     "requestId": "req-101",
@@ -181,7 +181,7 @@ Conectar un cliente WebSocket al puerto 3002:
 ```javascript
 import WebSocket from 'ws';
 
-const ws = new WebSocket('ws://localhost:3002/agent-learn');
+const ws = new WebSocket('ws://localhost:3102/agent-learn');
 
 ws.on('open', () => {
   ws.send(
@@ -207,7 +207,7 @@ ws.on('message', (data) => {
 ## 6. Consulta de Estadísticas del Sistema de Aprendizaje
 
 ```bash
-curl [http://localhost:3002/api/v1/agent/stats](http://localhost:3002/api/v1/agent/stats)
+curl [http://localhost:3102/api/v1/agent/stats](http://localhost:3102/api/v1/agent/stats)
 
 ```text
 ###

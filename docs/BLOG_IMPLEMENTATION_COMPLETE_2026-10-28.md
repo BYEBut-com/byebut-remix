@@ -273,11 +273,11 @@ npm run build
 ```bash
 # Test RSS feed
 
-curl [http://localhost:3000/api/blog/rss](http://localhost:3000/api/blog/rss)
+curl [http://localhost:3100/api/blog/rss](http://localhost:3100/api/blog/rss)
 
 # Test recommendations API
 
-curl -X POST [http://localhost:3000/api/blog/recommendations](http://localhost:3000/api/blog/recommendations) \
+curl -X POST [http://localhost:3100/api/blog/recommendations](http://localhost:3100/api/blog/recommendations) \
   -H "Content-Type: application/json" \
   -d '{"currentPostId":"1","currentPostCategory":"Seguridad","currentPostTags":["Local-First"],"currentPostAuthor":"Dr. Diego Morales","readTime":"6 min de lectura"}'
 

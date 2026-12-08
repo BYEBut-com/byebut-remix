@@ -59,8 +59,8 @@ identificar un endpoint seguro y medir latencia antes/después.
 Cada servicio tiene: nombre canónico, app PM2, puerto, `dormible`, `idle_secs`,
 `health_path`. **NEVER_SLEEP** (por diseño — el cerebro y el borde nunca duermen):
 
-- `express` (:3002) — entrypoint público
-- `landing-next` (:3000)
+- `express` (:3102) — entrypoint público
+- `landing-next` (:3100)
 - `rust-autonomous-sidecar` (:8084) — el propio governor
 - `ws-server` (:8085)
 

@@ -370,8 +370,8 @@ Opción B - Código Manual:
 
 ### DESPLIEGUE ACTUAL (LOCAL/DEV)
 
-```Frontend: localhost:3000 (Next.js dev server)
-Backend: localhost:3002 (Node.js/Express)
+```Frontend: localhost:3100 (Next.js dev server)
+Backend: localhost:3102 (Node.js/Express)
 Rust Sidecar: localhost:8080 (Rust server)
 WebSocket: localhost:8082 (WebSocket server)
 Database: Supabase cloud

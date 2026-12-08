@@ -42,7 +42,7 @@ El IDE (`/ide`) es una herramienta **INTERNA para desarrollo del sistema**, NO p
 **Soluciones**:
 
 - Conexión directa Next.js → Rust Sidecar (sin Express)
-- CORS configurado: `CORS_ALLOWED_ORIGINS=[http://localhost:3000,http://127.0.0.1:3000`](http://localhost:3000,http://127.0.0.1:3000`)
+- CORS configurado: `CORS_ALLOWED_ORIGINS=[http://localhost:3100,http://127.0.0.1:3100`](http://localhost:3100,http://127.0.0.1:3100`)
 - AgentAuth permite loopback sin JWT
 - Resultado: "healthy", auditoría funcional, loops activos
 
@@ -91,7 +91,7 @@ impl FromRequest for AgentAuth {
 ```env
 # CORS para Rust Sidecar (permite Next.js → :8080)
 
-CORS_ALLOWED_ORIGINS=[http://localhost:3000,http://127.0.0.1:3000](http://localhost:3000,http://127.0.0.1:3000)
+CORS_ALLOWED_ORIGINS=[http://localhost:3100,http://127.0.0.1:3100](http://localhost:3100,http://127.0.0.1:3100)
 
 ```text
 ### 2. `landing-next/src/components/ide/IDEDashboard.tsx`

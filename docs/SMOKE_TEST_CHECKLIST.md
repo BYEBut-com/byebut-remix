@@ -23,7 +23,7 @@ Before starting the smoke test, verify all services are running:
 
 - [ ] `NEXT_PUBLIC_SUPABASE_URL`
 - [ ] `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- [ ] `NEXT_PUBLIC_BACKEND_URL=[http://localhost:3002`](http://localhost:3002`)
+- [ ] `NEXT_PUBLIC_BACKEND_URL=[http://localhost:3102`](http://localhost:3102`)
 - [ ] `NEXT_PUBLIC_WS_URL=ws://localhost:8082`
 
 **Backend** (`server/.env`):
@@ -33,12 +33,12 @@ Before starting the smoke test, verify all services are running:
 - [ ] `DEVICE_JWT_SECRET`
 - [ ] `MERCADOPAGO_ACCESS_TOKEN` (sandbox)
 - [ ] `REDIS_URL` (optional)
-- [ ] `FRONTEND_URL=[http://localhost:3000`](http://localhost:3000`)
+- [ ] `FRONTEND_URL=[http://localhost:3100`](http://localhost:3100`)
 
 ### Services Running
 
-- [ ] **Frontend**: `cd landing-next && npm run dev` → [http://localhost:3000](http://localhost:3000)
-- [ ] **Backend**: `cd server && npm run dev` → [http://localhost:3002](http://localhost:3002)
+- [ ] **Frontend**: `cd landing-next && npm run dev` → [http://localhost:3100](http://localhost:3100)
+- [ ] **Backend**: `cd server && npm run dev` → [http://localhost:3102](http://localhost:3102)
 - [ ] **WebSocket**: Backend includes WS server on port 8082
 - [ ] **Database**: Supabase project accessible (migrations applied)
 - [ ] **Redis**: Optional, backend should work without it
@@ -71,8 +71,8 @@ curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https
 | **Tester**        | [Your name]                       |
 | **OS**            | Windows 10/11, macOS, Linux       |
 | **Browser**       | Chrome/Firefox/Edge version       |
-| **Frontend URL**  | [http://localhost:3000](http://localhost:3000)             |
-| **Backend URL**   | [http://localhost:3002](http://localhost:3002)             |
+| **Frontend URL**  | [http://localhost:3100](http://localhost:3100)             |
+| **Backend URL**   | [http://localhost:3102](http://localhost:3102)             |
 | **WebSocket URL** | ws://localhost:8082               |
 | **Test Email**    | test-user-[timestamp]@example.com |
 
@@ -87,7 +87,7 @@ curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https
 
 #### 1.1 Create Test User
 
-- [ ] Navigate to [http://localhost:3000/signup](http://localhost:3000/signup)
+- [ ] Navigate to [http://localhost:3100/signup](http://localhost:3100/signup)
 - [ ] Enter test email: `smoke-test-[timestamp]@example.com`
 - [ ] Enter password: `TestPassword123!`
 - [ ] Click "Crear cuenta"
@@ -183,7 +183,7 @@ curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https
 - [ ] Navigate to `/dashboard/devices`
 - [ ] Click "Agregar dispositivo" or use API directly:
   ```bash
-  curl -X POST [http://localhost:3002/api/v1/devices/register](http://localhost:3002/api/v1/devices/register) \
+  curl -X POST [http://localhost:3102/api/v1/devices/register](http://localhost:3102/api/v1/devices/register) \
     -H "Authorization: Bearer [USER_JWT]" \
     -H "Content-Type: application/json" \
     -d '{"device_type":"computer","device_name":"Test Device"}'
@@ -211,7 +211,7 @@ curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https
 
   ```bash
   # Option 1: Use backend test endpoint (if exists)
-  curl -X POST [http://localhost:3002/api/test/ws-event](http://localhost:3002/api/test/ws-event) \
+  curl -X POST [http://localhost:3102/api/test/ws-event](http://localhost:3102/api/test/ws-event) \
     -H "Content-Type: application/json" \
     -d '{
       "type": "metrics_update",
@@ -238,7 +238,7 @@ curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https
 - [ ] Send test alert event:
 
   ```bash
-  curl -X POST [http://localhost:3002/api/test/ws-event](http://localhost:3002/api/test/ws-event) \
+  curl -X POST [http://localhost:3102/api/test/ws-event](http://localhost:3102/api/test/ws-event) \
     -H "Content-Type: application/json" \
     -d '{
       "type": "burnout_alert",
@@ -382,7 +382,7 @@ curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https
 
   ```json
   {
-    "backend_url": "[http://localhost:3002",](http://localhost:3002",)
+    "backend_url": "[http://localhost:3102",](http://localhost:3102",)
     "device_name": "COMPUTERNAME",
     "heartbeat_interval": 60
   }
@@ -444,7 +444,7 @@ curl -X POST '[https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables'](https
 #### 4.1 Create Fresh User (Signup Flow)
 
 - [ ] Open incognito/private browser window
-- [ ] Navigate to [http://localhost:3000/signup](http://localhost:3000/signup)
+- [ ] Navigate to [http://localhost:3100/signup](http://localhost:3100/signup)
 - [ ] Enter email: `onboarding-test-[timestamp]@example.com`
 - [ ] Enter password: `TestPassword123!`
 - [ ] Click "Crear cuenta"
@@ -828,3 +828,16 @@ Test the smoke test in multiple browsers:
 - Run this test on staging before production deployment
 - Update this checklist as new blockers or features are added
 ````
+
+---
+
+## Auditoría de frescura — 2026-12-08 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-09-03
+> - Último commit del archivo: 2026-10-29
+> - Commits del repo en la ventana de auditoría: 441
+> - Reporte completo: `C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-08T17-55-18Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.

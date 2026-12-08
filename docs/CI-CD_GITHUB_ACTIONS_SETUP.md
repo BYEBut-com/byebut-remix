@@ -315,7 +315,7 @@ node-version: 'lts/*'
 
 - name: Health check - Frontend
   run: |
-    curl -f [http://localhost:3000/](http://localhost:3000/) || exit 1
+    curl -f [http://localhost:3100/](http://localhost:3100/) || exit 1
 
 ```text
 ---

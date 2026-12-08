@@ -236,7 +236,7 @@ npm run test:mercadopago
 ### ✅ Navegación Consistente
 
 - Header de landing tiene links: Funcionalidades, Precios, Descargar, FAQ
-- Redirección a `/auth` en localhost:3000 (dev) o `/auth` (prod)
+- Redirección a `/auth` en localhost:3100 (dev) o `/auth` (prod)
 
 ### ✅ Archivos de Descarga
 

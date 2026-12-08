@@ -175,7 +175,7 @@ If `landing-next/` has custom features not in `FamilyLanding.tsx`:
 
 ```bash
 npm run dev
-# Vite starts at [http://localhost:3000](http://localhost:3000)
+# Vite starts at [http://localhost:3100](http://localhost:3100)
 
 ```text
 ### Production

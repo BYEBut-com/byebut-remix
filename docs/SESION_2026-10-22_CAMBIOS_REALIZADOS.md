@@ -172,10 +172,10 @@ curl [http://localhost:8081/health](http://localhost:8081/health)
 
 # Express proxy funciona correctamente
 
-curl [http://localhost:3002/api/v1/media/templates](http://localhost:3002/api/v1/media/templates)
+curl [http://localhost:3102/api/v1/media/templates](http://localhost:3102/api/v1/media/templates)
 # Respuesta: {"templates":[{"id":"cinematic","name":"Cinematic",...}]}
 
-curl [http://localhost:3002/api/v1/media/cache-status](http://localhost:3002/api/v1/media/cache-status)
+curl [http://localhost:3102/api/v1/media/cache-status](http://localhost:3102/api/v1/media/cache-status)
 # Respuesta: {"cache_size_mb":0,"cached_items":0,"hit_rate":0,"status":"active"}
 
 ```text

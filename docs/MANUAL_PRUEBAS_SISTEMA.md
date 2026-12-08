@@ -24,8 +24,8 @@ Todos estos binarios fueron compilados en tu máquina y están listos para corre
 
 | Servicio                 | Comando de Terminal            | Puerto Local                                      |
 | ------------------------ | ------------------------------ | ------------------------------------------------- |
-| **Backend Express**      | `cd server; npm run dev`       | `[http://localhost:3002`](http://localhost:3002`) |
-| **Frontend Web Next.js** | `cd landing-next; npm run dev` | `[http://localhost:3000`](http://localhost:3000`) |
+| **Backend Express**      | `cd server; npm run dev`       | `[http://localhost:3102`](http://localhost:3102`) |
+| **Frontend Web Next.js** | `cd landing-next; npm run dev` | `[http://localhost:3100`](http://localhost:3100`) |
 
 ---
 
@@ -34,15 +34,15 @@ Todos estos binarios fueron compilados en tu máquina y están listos para corre
 Una vez encendidos el backend y el frontend, podés ingresar a estas URLs:
 
 1. **Cockpit del Operador & Consola del Agente**:
-   - URL: `[http://localhost:3000/dashboard/agent`](http://localhost:3000/dashboard/agent`)
+   - URL: `[http://localhost:3100/dashboard/agent`](http://localhost:3100/dashboard/agent`)
    - **Qué incluye**: Visualizador de ondas de voz, panel de inspección de código, medidor de ahorro de tokens de Rust y badge del centinela de seguridad.
 1. **Landing Page Principal**:
-   - URL: `[http://localhost:3000/`](http://localhost:3000/`)
+   - URL: `[http://localhost:3100/`](http://localhost:3100/`)
    - **Qué incluye**: Hero con visuales de alta resolución, contadores de impacto en tiempo real y calculadora de sustentabilidad.
 1. **Gestión de Dispositivos Unificados**:
-   - URL: `[http://localhost:3000/dashboard/devices`](http://localhost:3000/dashboard/devices`)
+   - URL: `[http://localhost:3100/dashboard/devices`](http://localhost:3100/dashboard/devices`)
 1. **Auditoría Enterprise & Contratos B2B**:
-   - URL: `[http://localhost:3000/dashboard/enterprise`](http://localhost:3000/dashboard/enterprise`)
+   - URL: `[http://localhost:3100/dashboard/enterprise`](http://localhost:3100/dashboard/enterprise`)
 
 ---
 

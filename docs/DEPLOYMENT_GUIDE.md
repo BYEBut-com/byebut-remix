@@ -91,7 +91,7 @@ Settings → Environment Variables:
 
 \\\
 NEXT_PUBLIC_API_URL=[https://api.byebut.com](https://api.byebut.com) (producción)
-\=[http://localhost:3002](http://localhost:3002) (dev)
+\=[http://localhost:3102](http://localhost:3102) (dev)
 NEXT_PUBLIC_SUPABASE_URL=[https://xxx.supabase.co](https://xxx.supabase.co)
 NEXT_PUBLIC_SUPABASE_ANON_KEY=xxx
 \\\
@@ -102,7 +102,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=xxx
 
 # Desarrollo
 
-npm run dev # localhost:3000
+npm run dev # localhost:3100
 
 # Staging (optional)
 
@@ -225,7 +225,7 @@ flutter build apk --release -v
 
 | Ambiente    | PWA URL            | Flutter API            | Backend         |
 | ----------- | ------------------ | ---------------------- | --------------- |
-| **DEV**     | localhost:3000     | localhost:3002         | localhost:3002  |
+| **DEV**     | localhost:3100     | localhost:3102         | localhost:3102  |
 | **STAGING** | staging.byebut.com | api-staging.byebut.com | Railway staging |
 | **PROD**    | byebut.com         | api.byebut.com         | Railway prod    |
 

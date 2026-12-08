@@ -19,7 +19,7 @@
 
 ### Frontend Functionality
 
-- [ ] Landing page loads at `http://localhost:3000`
+- [ ] Landing page loads at `http://localhost:3100`
 - [ ] Authentication flow works (login, logout, callback)
 - [ ] Dashboard accessible after login
 - [ ] Language switching works (ES/EN/PT)

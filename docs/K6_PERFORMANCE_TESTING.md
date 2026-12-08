@@ -21,7 +21,7 @@ ByeBut uses k6 for performance testing, load testing, and stress testing. This e
 npm run test:load
 # Or with custom URL
 
-BASE_URL=[http://localhost:3002](http://localhost:3002) npm run test:load
+BASE_URL=[http://localhost:3102](http://localhost:3102) npm run test:load
 
 ```text
 ### 2. Stress Test (`stress-test.js`)
@@ -73,7 +73,7 @@ npm run test:soak
 
 ### Environment Variables
 
-- `BASE_URL`: Target URL for testing (default: [http://localhost:3002](http://localhost:3002))
+- `BASE_URL`: Target URL for testing (default: [http://localhost:3102](http://localhost:3102))
 - `K6_OUT`: Output format (default: stdout)
 
 ### Customizing Tests

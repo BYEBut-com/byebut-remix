@@ -46,5 +46,5 @@ pm2 save
 
 ## 4. Prevención de log flood (`byebut-sidecar-l1` DRP)
 
-- `rust-sidecar` (`:8080`) usa `EXPRESS_URL` en su loop `drp_orchestrator`. El default del código es `http://localhost:3002`, pero bajo PM2 `byebut-api` escucha en `:3102`.
+- `rust-sidecar` (`:8080`) usa `EXPRESS_URL` en su loop `drp_orchestrator`. El default del código es `http://localhost:3102`, pero bajo PM2 `byebut-api` escucha en `:3102`.
 - Asegurar siempre `EXPRESS_URL: 'http://127.0.0.1:3102'` en `ecosystem.config.cjs` para `byebut-sidecar-l1`. Si `logs/pm2-sidecar-l1.out.log` crece >10 MB en minutos, verificar esa variable primero.

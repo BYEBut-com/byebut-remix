@@ -86,7 +86,7 @@ Agregar a `scripts/ground-truth/ground-truth.config.json`:
 {
   "id": "tasacion-api",
   "kind": "business",
-  "probe": "http://127.0.0.1:3002/api/v1/tasacion/domains",
+  "probe": "http://127.0.0.1:3102/api/v1/tasacion/domains",
   "expect": 200,
   "auth": "env:TASACION_TEST_KEY"
 }

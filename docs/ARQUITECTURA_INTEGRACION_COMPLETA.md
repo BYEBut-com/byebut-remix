@@ -49,9 +49,9 @@
 
 **Variables Actuales**:
 
-- `FRONTEND_URL=[http://localhost:3000`](http://localhost:3000`)
-- `BACKEND_URL=[http://localhost:3002`](http://localhost:3002`)
-- `VITE_API_URL=[http://localhost:3002`](http://localhost:3002`)
+- `FRONTEND_URL=[http://localhost:3100`](http://localhost:3100`)
+- `BACKEND_URL=[http://localhost:3102`](http://localhost:3102`)
+- `VITE_API_URL=[http://localhost:3102`](http://localhost:3102`)
 - `NEXT_PUBLIC_API_URL` (no definida en .env.example)
 - `ALLOWED_ORIGINS` (para CORS)
 
@@ -65,10 +65,10 @@
 
 ```bash
 #
-NEXT_PUBLIC_API_URL=[http://localhost:3002](http://localhost:3002)  # Frontend usa esta
-BACKEND_URL=[http://localhost:3002](http://localhost:3002)          # Backend usa esta
-FRONTEND_URL=[http://localhost:3000](http://localhost:3000)         # Backend usa para CORS
-ALLOWED_ORIGINS=[http://localhost:3000](http://localhost:3000)      # Backend usa para CORS
+NEXT_PUBLIC_API_URL=[http://localhost:3102](http://localhost:3102)  # Frontend usa esta
+BACKEND_URL=[http://localhost:3102](http://localhost:3102)          # Backend usa esta
+FRONTEND_URL=[http://localhost:3100](http://localhost:3100)         # Backend usa para CORS
+ALLOWED_ORIGINS=[http://localhost:3100](http://localhost:3100)      # Backend usa para CORS
 
 ```text
 ### 2. **Next.js API Routes vs Backend Express**
@@ -108,7 +108,7 @@ ALLOWED_ORIGINS=[http://localhost:3000](http://localhost:3000)      # Backend us
 const allowedOrigins = (
   process.env.ALLOWED_ORIGINS ||
   process.env.FRONTEND_URL ||
-  '[http://localhost:3000'](http://localhost:3000')
+  '[http://localhost:3100'](http://localhost:3100')
 )
   .split(',')
   .map((o) => o.trim());
@@ -126,7 +126,7 @@ if (process.env.NODE_ENV === 'production') {
 ALLOWED_ORIGINS=[https://byebut.com,https://www.byebut.com,https://landing-next.vercel.app](https://byebut.com,https://www.byebut.com,https://landing-next.vercel.app)
 
 // En .env.local:
-ALLOWED_ORIGINS=[http://localhost:3000](http://localhost:3000)
+ALLOWED_ORIGINS=[http://localhost:3100](http://localhost:3100)
 
 ```text
 ### 4. **Mapeo de Endpoints**
@@ -237,7 +237,7 @@ El frontend usa un cliente API centralizado que llama al backend Express:
 const API_BASE_URL =
   process.env.NODE_ENV === 'production'
     ? process.env.NEXT_PUBLIC_API_URL || '/api'
-    : process.env.NEXT_PUBLIC_API_URL || '[http://localhost:3002';](http://localhost:3002';)
+    : process.env.NEXT_PUBLIC_API_URL || '[http://localhost:3102';](http://localhost:3102';)
 
 ```text
 **Funciones API Principales**:
@@ -272,15 +272,15 @@ Estas rutas son server-side functions de Next.js:
 
 NEXT_PUBLIC_SUPABASE_URL=[https://your-project.supabase.co](https://your-project.supabase.co)
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key
-NEXT_PUBLIC_API_URL=[http://localhost:3002](http://localhost:3002)  # Backend API URL
+NEXT_PUBLIC_API_URL=[http://localhost:3102](http://localhost:3102)  # Backend API URL
 
 # ===== BACKEND (Express) =====
 
 PORT=3002
 NODE_ENV=development
-BACKEND_URL=[http://localhost:3002](http://localhost:3002)
-FRONTEND_URL=[http://localhost:3000](http://localhost:3000)
-ALLOWED_ORIGINS=[http://localhost:3000](http://localhost:3000)
+BACKEND_URL=[http://localhost:3102](http://localhost:3102)
+FRONTEND_URL=[http://localhost:3100](http://localhost:3100)
+ALLOWED_ORIGINS=[http://localhost:3100](http://localhost:3100)
 
 # ===== SUPABASE =====
 
@@ -317,8 +317,8 @@ FORCE_SIMULATION_MODE=true
 **En desarrollo** (.env.local):
 
 ```bash
-ALLOWED_ORIGINS=[http://localhost:3000,http://localhost:3002](http://localhost:3000,http://localhost:3002)
-FRONTEND_URL=[http://localhost:3000](http://localhost:3000)
+ALLOWED_ORIGINS=[http://localhost:3100,http://localhost:3102](http://localhost:3100,http://localhost:3102)
+FRONTEND_URL=[http://localhost:3100](http://localhost:3100)
 
 ```text
 **En producción Railway** (.env.railway.production):
@@ -434,22 +434,22 @@ async function testEndpoints() {
 **1. Verificar que el backend está corriendo**:
 
 ```bash
-curl [http://localhost:3002/health](http://localhost:3002/health)
+curl [http://localhost:3102/health](http://localhost:3102/health)
 
 ```text
 **2. Verificar CORS**:
 
 ```bash
-curl -H "Origin: [http://localhost:3000"](http://localhost:3000") \
+curl -H "Origin: [http://localhost:3100"](http://localhost:3100") \
      -H "Access-Control-Request-Method: GET" \
-     -X OPTIONS [http://localhost:3002/api/v1/organizations](http://localhost:3002/api/v1/organizations)
+     -X OPTIONS [http://localhost:3102/api/v1/organizations](http://localhost:3102/api/v1/organizations)
 
 ```text
 **3. Verificar auth**:
 
 ```bash
 curl -H "Authorization: Bearer <token>" \
-     [http://localhost:3002/api/v1/auth/me](http://localhost:3002/api/v1/auth/me)
+     [http://localhost:3102/api/v1/auth/me](http://localhost:3102/api/v1/auth/me)
 
 ```text
 ### Debugging Checklist

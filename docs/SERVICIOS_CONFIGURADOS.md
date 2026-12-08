@@ -277,7 +277,7 @@ npm run test:email
 
 cd landing-next
 npm run dev
-# Abrir [http://localhost:3000/dashboard/nft](http://localhost:3000/dashboard/nft)
+# Abrir [http://localhost:3100/dashboard/nft](http://localhost:3100/dashboard/nft)
 # Click "Connect Wallet"
 
 ```text

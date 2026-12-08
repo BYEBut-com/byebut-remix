@@ -15,7 +15,7 @@ info:
     url: https://byebut.com/legal/license
 
 servers:
-  - url: http://localhost:3002/api/v1
+  - url: http://localhost:3102/api/v1
     description: Local Development Server
   - url: https://api.byebut.com/api/v1
     description: Production Server
@@ -513,7 +513,7 @@ components:
         error_message:
           type: string
           nullable: true
-          example: Failed to process video: codec not supported
+          example: 'Failed to process video: codec not supported'
           description: Error message if status is 'failed'
         created_at:
           type: string
@@ -598,4 +598,3 @@ x-api-lifecycle:
   stability: stable
   deprecation:
     message: null
-

@@ -1,5 +1,7 @@
 # Sovereign Media Generation Technology Analysis
 
+> **Documento point-in-time** — la fecha del nombre/título es la del análisis. El estado volátil actual del sistema vive en `docs/STATE.md`; este archivo queda como registro histórico.
+
 **Fecha**: 2026-11-02
 **Contexto**: rust-media-sidecar (puerto 8083) - ByeBut Remix
 **Objetivo**: Generación de imágenes y videos sin dependencias externas (no OpenAI, no Stable Diffusion, no cloud APIs)

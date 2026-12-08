@@ -109,7 +109,7 @@ export default function LandingPage() {
 ### 1. Configuración de Rendering Estático
 
 **Problema:** `export const dynamic = 'force-static';` causaba que los cambios no se reflejaran en modo desarrollo
-**Impacto:** Usuarios no veían cambios actualizados en localhost:3000
+**Impacto:** Usuarios no veían cambios actualizados en localhost:3100
 **Solución:** Cambiar a `export const dynamic = 'auto';` para desarrollo dinámico
 **Prevención:** Usar `force-static` solo en producción, nunca en desarrollo
 

@@ -138,7 +138,7 @@ HOST=127.0.0.1
 RUST_SIDECAR_CORE_PORT=8080
 NODE_ENV=development
 WORKERS=4
-CORS_ALLOWED_ORIGINS=[http://localhost:3000,http://127.0.0.1:3000](http://localhost:3000,http://127.0.0.1:3000)
+CORS_ALLOWED_ORIGINS=[http://localhost:3100,http://127.0.0.1:3100](http://localhost:3100,http://127.0.0.1:3100)
 RUST_MEDIA_SIDECAR_URL=[http://localhost:8081](http://localhost:8081)
 
 ```text

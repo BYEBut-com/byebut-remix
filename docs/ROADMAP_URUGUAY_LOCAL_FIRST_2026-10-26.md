@@ -219,7 +219,7 @@ Detalle operativo: [MERCADOPAGO_SANDBOX_SETUP.md](./MERCADOPAGO_SANDBOX_SETUP.md
   que se comprobaron en esta pasada; Vercel sigue presente como configuración de
   hosting y Supabase como dependencia activa de auth/datos, pendientes de una
   decisión de despliegue local propio. El proxy Next.js ya no tiene un fallback
-  implícito a Railway: usa `127.0.0.1:3002` si no se configura otro backend.
+  implícito a Railway: usa `127.0.0.1:3102` si no se configura otro backend.
 
 - Docker Compose ahora limita sus puertos publicados a loopback y exige
   contraseñas locales para PostgreSQL y Redis. Compose y el supervisor usan la

@@ -48,11 +48,11 @@ npm run dev:server
 
 # Run ZAP baseline scan
 
-zap-baseline.py -t [http://localhost:3002](http://localhost:3002)
+zap-baseline.py -t [http://localhost:3102](http://localhost:3102)
 
 # Run ZAP full scan
 
-zap-full-scan.py -t [http://localhost:3002](http://localhost:3002)
+zap-full-scan.py -t [http://localhost:3102](http://localhost:3102)
 
 ```text
 ## Configuration

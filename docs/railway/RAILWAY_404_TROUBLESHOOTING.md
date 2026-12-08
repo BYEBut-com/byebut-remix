@@ -381,9 +381,9 @@ npm start
 
 # Test endpoints
 
-curl [http://localhost:3002/](http://localhost:3002/)
-curl [http://localhost:3002/health](http://localhost:3002/health)
-curl [http://localhost:3002/salud](http://localhost:3002/salud)
+curl [http://localhost:3102/](http://localhost:3102/)
+curl [http://localhost:3102/health](http://localhost:3102/health)
+curl [http://localhost:3102/salud](http://localhost:3102/salud)
 
 ```text
 ### 2. Commit y Push

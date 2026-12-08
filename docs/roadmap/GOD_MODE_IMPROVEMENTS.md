@@ -171,7 +171,7 @@ npm run local:start
 
 ```bash
 # Health check de todos los servicios
-curl http://localhost:3002/api/health  # Backend
+curl http://localhost:3102/api/health  # Backend
 curl http://localhost:8080/health      # Rust Sidecar
 curl http://localhost:8081/health      # Go Backend
 curl http://localhost:5432             # PostgreSQL

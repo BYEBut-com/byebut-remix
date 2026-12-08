@@ -1,7 +1,7 @@
 # Checklist de Testing del Agente /dashboard/agent
 
 **Fecha**: 2026-09-08
-**URL**: [http://localhost:3000/dashboard/agent](http://localhost:3000/dashboard/agent)
+**URL**: [http://localhost:3100/dashboard/agent](http://localhost:3100/dashboard/agent)
 **Prerrequisitos**:
 
 - Next.js corriendo en puerto 3000
@@ -12,7 +12,7 @@
 
 ## Instrucciones
 
-1. Abrir [http://localhost:3000/dashboard/agent](http://localhost:3000/dashboard/agent)
+1. Abrir [http://localhost:3100/dashboard/agent](http://localhost:3100/dashboard/agent)
 2. Para cada turno, escribir el texto exacto en el input
 3. Registrar la respuesta del agente en la tabla
 4. Si el agente hace dump de repo info (stack, puertos, kg inventados), el template está VIVO y debe ser eliminado

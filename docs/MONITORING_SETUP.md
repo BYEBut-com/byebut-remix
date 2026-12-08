@@ -127,7 +127,7 @@ scrape_configs:
   - job_name: 'byebut-backend'
     static_configs:
 
-      - targets: ['localhost:3002']
+      - targets: ['localhost:3102']
     metrics_path: '/api/monitoring/metrics'
     scrape_interval: 15s
     scrape_timeout: 5s
@@ -526,7 +526,7 @@ curl [http://localhost:9090/api/v1/targets](http://localhost:9090/api/v1/targets
 
 # Check service health
 
-curl [http://localhost:3002/api/health](http://localhost:3002/api/health)
+curl [http://localhost:3102/api/health](http://localhost:3102/api/health)
 curl [http://localhost:8080/health](http://localhost:8080/health)
 
 ```text

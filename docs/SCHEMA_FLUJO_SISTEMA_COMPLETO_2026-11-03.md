@@ -1,5 +1,7 @@
 # 🚀 Schema del Flujo del Sistema ByeBut - Ultra Supersónico
 
+> **Documento point-in-time** — la fecha del nombre/título es la del análisis. El estado volátil actual del sistema vive en `docs/STATE.md`; este archivo queda como registro histórico.
+
 **Fecha**: 2026-11-03  
 **Estado**: Activo - 4/8 Sidecars Corriendo  
 **Agentes**: 6 activos, 8 mesh agents offline (necesitan reactivación)

@@ -103,7 +103,7 @@ Check service health endpoints:
 ```bash
 # Backend health
 
-curl [http://localhost:3002/api/health](http://localhost:3002/api/health)
+curl [http://localhost:3102/api/health](http://localhost:3102/api/health)
 # Expected: { "status": "healthy", ... }
 
 # Rust sidecar health
@@ -221,7 +221,7 @@ See `docs/MONITORING_SETUP.md` for detailed instructions.
 
 ### 5.3 View Metrics
 
-- Backend metrics: `[http://localhost:3002/api/monitoring/metrics`](http://localhost:3002/api/monitoring/metrics`)
+- Backend metrics: `[http://localhost:3102/api/monitoring/metrics`](http://localhost:3102/api/monitoring/metrics`)
 - Rust sidecar: `[http://localhost:8080/metrics`](http://localhost:8080/metrics`)
 - Prometheus UI: `[http://localhost:9090`](http://localhost:9090`)
 

@@ -196,7 +196,7 @@ npm run dev:server
 Check health endpoint:
 
 ```bash
-curl [http://localhost:3002/api/health](http://localhost:3002/api/health)
+curl [http://localhost:3102/api/health](http://localhost:3102/api/health)
 
 ```text
 Expected response should include:

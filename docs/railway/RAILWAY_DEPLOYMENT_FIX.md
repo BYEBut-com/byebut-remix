@@ -150,9 +150,9 @@ npm run dev
 
 # En otra terminal, probar endpoints
 
-curl [http://localhost:3002/health](http://localhost:3002/health)
-curl [http://localhost:3002/salud](http://localhost:3002/salud)
-curl [http://localhost:3002/api/health](http://localhost:3002/api/health)
+curl [http://localhost:3102/health](http://localhost:3102/health)
+curl [http://localhost:3102/salud](http://localhost:3102/salud)
+curl [http://localhost:3102/api/health](http://localhost:3102/api/health)
 
 # Deberían devolver 200 OK
 

@@ -40,7 +40,7 @@ Esta guía te explica cómo configurar el inicio de sesión con Google en tu pro
 
 #### Orígenes JavaScript Autorizados (Authorized JavaScript origins)
 
-````[http://localhost:3000](http://localhost:3000)
+````[http://localhost:3100](http://localhost:3100)
 [https://tu-dominio.com](https://tu-dominio.com)
 
 ```text
@@ -78,7 +78,7 @@ Pega el **Client Secret** que obtuviste de Google Cloud Console
 
 Configura la URL de tu aplicación:
 
-```[http://localhost:3000](http://localhost:3000) (desarrollo)
+```[http://localhost:3100](http://localhost:3100) (desarrollo)
 [https://tu-dominio.com](https://tu-dominio.com) (producción)
 
 ```text

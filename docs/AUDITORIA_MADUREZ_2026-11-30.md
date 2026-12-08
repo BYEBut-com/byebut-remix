@@ -122,7 +122,7 @@ Pendiente: resultado de IntegrationTestAgent/E2ETestAgent/AccessibilityTestAgent
 ## 8. Docs y drift (maturity-01)
 
 - **DocFreshnessAgent**: docs recientes (1-2 días), `stale:false` en AGENTS.md/STATE.md — pero **broken_refs**: `AGENTS.md` referencia dir `byebut-sidecar` inexistente y puerto 8082 no declarado; `STATE.md` referencia `byebut-sidecar`, `byebut-sidecar-l1`, puertos 8081/8790 no declarados.
-- **Drift de puertos doc-vs-real**: docs siguen diciendo `localhost:3000/3002`; el stack real corre en **3100/3102** (session:check). ~80 matches en docs/AGENTS.md/README.
+- **Drift de puertos doc-vs-real**: docs siguen diciendo `localhost:3100/3002`; el stack real corre en **3100/3102** (session:check). ~80 matches en docs/AGENTS.md/README.
 - **Claims pendientes en docs**: ~80 matches de TODO/pendiente/deprecated/legacy/_attic/SIMULATED en docs — varios docs históricos (ADVANCED_FEATURES, AGENTES_*_MAPEO) declaran features "pendientes" que pueden estar muertas o ya hechas.
 - **InsightsAgent**: degradado a fast-path determinista (devolvió ejemplos RAG, no análisis) — la calidad de insights del swarm depende del LLM mesh.
 

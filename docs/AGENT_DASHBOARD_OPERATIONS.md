@@ -133,7 +133,7 @@ npm run dev
 URL esperada:
 
 ```text
-[http://localhost:3000](http://localhost:3000)
+[http://localhost:3100](http://localhost:3100)
 
 ```text
 ### Construir frontend
@@ -160,7 +160,7 @@ npm run lint
 Con el frontend levantado, abrir:
 
 ```text
-[http://localhost:3000/dashboard/agent](http://localhost:3000/dashboard/agent)
+[http://localhost:3100/dashboard/agent](http://localhost:3100/dashboard/agent)
 
 ```text
 La ruta esta protegida por middleware y puede requerir sesion y habilitacion interna.
@@ -487,7 +487,7 @@ npm run dev
 ### Navegador
 
 ```text
-[http://localhost:3000/dashboard/agent](http://localhost:3000/dashboard/agent)
+[http://localhost:3100/dashboard/agent](http://localhost:3100/dashboard/agent)
 
 ```text
 ## 11. Arranque separado para diagnostico
@@ -501,7 +501,7 @@ Invoke-WebRequest -UseBasicParsing [http://localhost:8080/api/health](http://loc
 ### Comprobar frontend
 
 ```powershell
-Invoke-WebRequest -UseBasicParsing [http://localhost:3000](http://localhost:3000)
+Invoke-WebRequest -UseBasicParsing [http://localhost:3100](http://localhost:3100)
 
 ```text
 ### Comprobar puertos

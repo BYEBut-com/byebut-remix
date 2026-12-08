@@ -127,7 +127,7 @@ CREATE TABLE bye_token_transactions (
 
 **Limitaciones**:
 
-- ⚠️ Llama a `localhost:3002/api/v1/layer2/*` (Express) pero Express NO tiene estas rutas
+- ⚠️ Llama a `localhost:3102/api/v1/layer2/*` (Express) pero Express NO tiene estas rutas
 - ⚠️ Debería llamar directamente a Rust sidecar puerto 8080 o vía proxy Express
 
 ---

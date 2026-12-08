@@ -216,7 +216,7 @@ npm run test:smoke
 
 # 7. Check health
 
-curl [http://localhost:3002/api/health](http://localhost:3002/api/health) | jq .
+curl [http://localhost:3102/api/health](http://localhost:3102/api/health) | jq .
 
 ```text
 ---

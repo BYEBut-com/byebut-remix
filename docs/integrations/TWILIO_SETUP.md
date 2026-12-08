@@ -84,7 +84,7 @@ if (result.success) {
 ### Ejemplo de Llamada API:
 
 ```bash
-curl -X POST http://localhost:3002/api/notifications/send \
+curl -X POST http://localhost:3102/api/notifications/send \
   -H "Content-Type: application/json" \
   -d '{
     "userId": "user-123",

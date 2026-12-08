@@ -158,7 +158,7 @@ SOLANA_TREASURY_ADDRESS=7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU
    - [https://byebut.com](https://byebut.com)
    - [https://www.byebut.com](https://www.byebut.com)
    - [https://*.vercel.app](https://*.vercel.app)
-   - [http://localhost:3000](http://localhost:3000)
+   - [http://localhost:3100](http://localhost:3100)
 1. Save
 
 ```text

@@ -121,7 +121,7 @@ La landing tiene botones que redirigen a `/auth`:
 const handleAuthRedirect = () => {
   const appUrl =
     typeof window !== 'undefined' && window.location.hostname === 'localhost'
-      ? '[http://localhost:3000/auth'](http://localhost:3000/auth') // Redirige al app principal en dev
+      ? '[http://localhost:3100/auth'](http://localhost:3100/auth') // Redirige al app principal en dev
       : '/auth'; // Redirige al mismo dominio en prod
   window.location.href = appUrl;
 };

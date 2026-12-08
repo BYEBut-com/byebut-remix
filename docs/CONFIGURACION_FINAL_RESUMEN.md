@@ -245,7 +245,7 @@ Para el estado actual, consultar `README.md` y `docs/SOURCE_OF_TRUTH.md`.
    - [https://byebut.com](https://byebut.com)
    - [https://www.byebut.com](https://www.byebut.com)
    - [https://*.vercel.app](https://*.vercel.app)
-   - [http://localhost:3000](http://localhost:3000)
+   - [http://localhost:3100](http://localhost:3100)
 
 ```text
 **SendGrid:**
@@ -273,7 +273,7 @@ cd landing-next
 npm run dev
 
 #
-# - [http://localhost:3000/dashboard/nft](http://localhost:3000/dashboard/nft) (connect wallet)
+# - [http://localhost:3100/dashboard/nft](http://localhost:3100/dashboard/nft) (connect wallet)
 # - Logs del backend (emails enviados)
 
 ```text

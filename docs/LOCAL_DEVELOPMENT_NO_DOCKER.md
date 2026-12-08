@@ -102,7 +102,7 @@ En otra terminal:
 npm run local:server
 
 ```text
-El servidor se ejecutará en `[http://localhost:3002`](http://localhost:3002`)
+El servidor se ejecutará en `[http://localhost:3102`](http://localhost:3102`)
 
 #### 5. Inicia Frontend Next.js
 
@@ -113,7 +113,7 @@ cd landing-next
 npm run dev
 
 ```text
-El frontend se ejecutará en `[http://localhost:3000`](http://localhost:3000`)
+El frontend se ejecutará en `[http://localhost:3100`](http://localhost:3100`)
 
 ### Opción 3: Comandos Individuales npm
 
@@ -135,10 +135,10 @@ cd landing-next && npm run dev
 
 Una vez que todos los servicios estén ejecutándose, verifica:
 
-1. **Frontend**: [http://localhost:3000](http://localhost:3000)
-2. **Backend API**: [http://localhost:3002/api/health](http://localhost:3002/api/health)
+1. **Frontend**: [http://localhost:3100](http://localhost:3100)
+2. **Backend API**: [http://localhost:3102/api/health](http://localhost:3102/api/health)
 3. **Rust Sidecar**: [http://localhost:8080/health](http://localhost:8080/health)
-4. **API Docs**: [http://localhost:3002/api/docs](http://localhost:3002/api/docs)
+4. **API Docs**: [http://localhost:3102/api/docs](http://localhost:3102/api/docs)
 
 ## Troubleshooting
 

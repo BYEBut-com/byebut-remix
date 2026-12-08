@@ -90,7 +90,7 @@ npm run local:status:win       # Muestra PID y estado de cada proceso administra
 
 ```bash
 # Test de registro de dispositivo
-curl -X POST http://localhost:3002/api/v1/devices/register \
+curl -X POST http://localhost:3102/api/v1/devices/register \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <tu-device-jwt>" \
   -d '{

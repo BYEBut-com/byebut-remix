@@ -75,7 +75,7 @@ cd landing-next
 npm run dev
 
 # 3. Abrir navegador y verificar
-# [http://localhost:3000/dashboard/nft](http://localhost:3000/dashboard/nft)
+# [http://localhost:3100/dashboard/nft](http://localhost:3100/dashboard/nft)
 
 # 4. Abrir consola del navegador
 # Buscar: "WalletConnect initialized"
@@ -131,7 +131,7 @@ import { WagmiConfig } from 'wagmi';
    - `[https://byebut.com`](https://byebut.com`)
    - `[https://www.byebut.com`](https://www.byebut.com`)
    - `[https://*.vercel.app`](https://*.vercel.app`) (para previews)
-   - `[http://localhost:3000`](http://localhost:3000`) (desarrollo)
+   - `[http://localhost:3100`](http://localhost:3100`) (desarrollo)
 
 ### Webhooks (Opcional)
 

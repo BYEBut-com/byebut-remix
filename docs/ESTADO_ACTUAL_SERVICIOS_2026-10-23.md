@@ -197,7 +197,7 @@ cd landing-next
 npm run dev
 
 ```text
-Luego abrir `[http://localhost:3000/ide`](http://localhost:3000/ide`) en el navegador.
+Luego abrir `[http://localhost:3100/ide`](http://localhost:3100/ide`) en el navegador.
 
 ### Prioridad 2: Completar Predictive UX del IDE
 

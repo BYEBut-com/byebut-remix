@@ -43,15 +43,15 @@ BACKEND_URL=[https://byebut-remix-production.up.railway.app](https://byebut-remi
 ### `landing-next/.env.example`
 
 ```bash
-NEXT_PUBLIC_API_URL=[http://localhost:3002](http://localhost:3002)
-NEXT_PUBLIC_BACKEND_URL=[http://localhost:3002](http://localhost:3002)
+NEXT_PUBLIC_API_URL=[http://localhost:3102](http://localhost:3102)
+NEXT_PUBLIC_BACKEND_URL=[http://localhost:3102](http://localhost:3102)
 
 ```text
 ### `landing-next/.env.local` (Development)
 
 ```bash
-NEXT_PUBLIC_API_URL=[http://localhost:3002](http://localhost:3002)
-NEXT_PUBLIC_BACKEND_URL=[http://localhost:3002](http://localhost:3002)
+NEXT_PUBLIC_API_URL=[http://localhost:3102](http://localhost:3102)
+NEXT_PUBLIC_BACKEND_URL=[http://localhost:3102](http://localhost:3102)
 
 ```text
 ---

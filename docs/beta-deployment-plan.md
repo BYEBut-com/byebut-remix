@@ -160,7 +160,7 @@ docker run -p 3000:3000 -p 3001:3001 \
 
 # Verificar health check
 
-curl [http://localhost:3002/api/monitoring/health](http://localhost:3002/api/monitoring/health)
+curl [http://localhost:3102/api/monitoring/health](http://localhost:3102/api/monitoring/health)
 
 ```text
 ---
@@ -200,7 +200,7 @@ curl [http://localhost:8080/health](http://localhost:8080/health)
 
 # Verificar frontend
 
-open [http://localhost:3000](http://localhost:3000)
+open [http://localhost:3100](http://localhost:3100)
 
 ```text
 ---
@@ -244,7 +244,7 @@ HEARTBEAT_INTERVAL = 30
 ```bash
 # Ejecutar tests E2E contra staging
 
-E2E_BASE_URL=[http://localhost:3000](http://localhost:3000) npm run test:e2e
+E2E_BASE_URL=[http://localhost:3100](http://localhost:3100) npm run test:e2e
 
 # Ejecutar tests unitarios
 

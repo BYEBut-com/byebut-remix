@@ -257,7 +257,7 @@ curl -X POST [http://localhost:3001/api/co2/calculate](http://localhost:3001/api
 
 npm run dev
 
-# Abrir [http://localhost:3000](http://localhost:3000)
+# Abrir [http://localhost:3100](http://localhost:3100)
 
 ```text
 Agregar el componente `<DataSovereigntyDemo />` a cualquier página para ver la demo visual.

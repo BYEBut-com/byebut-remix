@@ -1,33 +1,33 @@
 # VALUATION_CURRENT — generado por ground-truth engine
 
-> 2026-12-08T09:55:32.909Z · git `f42f0ebb` · corrida `2026-12-08_09d59ec6`
+> 2026-12-08T18:26:06.857Z · git `74a850d9` · corrida `2026-12-08_c293d977`
 > **Regla**: solo métricas `verified` entran a las fórmulas. Todo lo demás está etiquetado.
 
 ## Headline
 
 | Métrica                                    | USD                                          |
 | ------------------------------------------ | -------------------------------------------- |
-| Piso (costo de replicación, LOC wired)     | **$4,589,933** (rango $3,059,955–$6,119,910) |
+| Piso (costo de replicación, LOC wired)     | **$4,615,034** (rango $3,076,689–$6,153,378) |
 | Valor realizable hoy (DCF wedges)          | **$1,895,828** (rango $147,643–$7,339,769)   |
-| Escenario seed (piso + negocio si hay GTM) | **$6,485,761**                               |
+| Escenario seed (piso + negocio si hay GTM) | **$6,510,862**                               |
 | ARR real medido                            | **$0 — medido en cero**                      |
 
 ## Repo (verified, disco)
 
-- **1,053,311 líneas** en 3,596 archivos de código
-- LOC por área: rust-workspace=547,583 · server-express=199,516 · frontend-next=215,911 · packages=1,205 · scripts=64,153 · contracts-solidity=1,555 · specs=19,348 · generated-apps=4,040 · crates-extra=0
-- Archivos de test: 231
+- **1,059,072 líneas** en 3,602 archivos de código
+- LOC por área: rust-workspace=547,925 · server-express=201,926 · frontend-next=218,273 · packages=1,205 · scripts=64,800 · contracts-solidity=1,555 · specs=19,348 · generated-apps=4,040 · crates-extra=0
+- Archivos de test: 233
 - Wiring: `reports/wiring-audit-fresh-check.json`
 - Runtime: 11/11 servicios UP (landing-next, express-server, rust-dev-core-gateway, rust-sidecar, rust-media-sidecar, rust-autonomous-sidecar, ws-server, rust-prediction-sidecar, rust-game-dev-sidecar, rust-sidecar-core, rust-llm-sidecar)
 - Billing live: undefined (sin detalle)
 
 ## Censo de superficie (S12 — todo conteo verified)
 
-- **Frontend**: 196 páginas (56 dashboard en 40 verticales, 35 admin, 4 IDE) · 617 componentes · 38 hooks
-- **Backend**: 267 route files · ~1403 endpoints Express · 1128 route defs Rust · 231 services
-- **Datos**: 100 migraciones · ~278 CREATE TABLE · canonical battery 1070MB / 68 archivos
+- **Frontend**: 196 páginas (56 dashboard en 40 verticales, 35 admin, 4 IDE) · 619 componentes · 38 hooks
+- **Backend**: 268 route files · ~1423 endpoints Express · 1129 route defs Rust · 234 services
+- **Datos**: 101 migraciones · ~281 CREATE TABLE · canonical battery 453MB / 72 archivos
 - **Agentes**: 61 módulos subagentes · 9 skills · 11 sidecars
-- **Tests/deps/docs**: 231 test files · 1062 docs · 527 scripts · 402 markers TODO/FIXME
+- **Tests/deps/docs**: 233 test files · 1063 docs · 531 scripts · 402 markers TODO/FIXME
 
 ## Wedges (escenarios DCF — NO son forecasts)
 

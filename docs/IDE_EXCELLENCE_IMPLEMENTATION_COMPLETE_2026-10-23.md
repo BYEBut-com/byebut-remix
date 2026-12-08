@@ -405,7 +405,7 @@ El puerto 8084 está escuchando pero no responde a `/health`. Esto puede afectar
 **Acciones**:
 
 - Iniciar backend + frontend
-- Abrir IDE en `[http://localhost:3000/ide`](http://localhost:3000/ide`)
+- Abrir IDE en `[http://localhost:3100/ide`](http://localhost:3100/ide`)
 - Probar cada componente de Predictive UX
 - Probar cada loop de aprendizaje
 - Verificar que los endpoints funcionen
@@ -451,7 +451,7 @@ El puerto 8084 está escuchando pero no responde a `/health`. Esto puede afectar
    cd landing-next && npm run dev
 ````
 
-1. **Abrir IDE**: `[http://localhost:3000/ide`](http://localhost:3000/ide`)
+1. **Abrir IDE**: `[http://localhost:3100/ide`](http://localhost:3100/ide`)
 
 1. **Los hooks están corriendo en background** aunque la UI no esté completamente integrada.
 

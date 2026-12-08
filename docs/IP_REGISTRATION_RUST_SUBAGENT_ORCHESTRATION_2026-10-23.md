@@ -57,7 +57,7 @@
 
 1. **Default Listener**: The server binds to `127.0.0.1` by default in development; binding to `0.0.0.0` requires explicit production mode.
 
-1. **CORS Whitelist**: Only allows `[http://localhost:3000`,](http://localhost:3000`,) `[http://127.0.0.1:3000`,](http://127.0.0.1:3000`,) and configured production origins.
+1. **CORS Whitelist**: Only allows `[http://localhost:3100`,](http://localhost:3100`,) `[http://127.0.0.1:3100`,](http://127.0.0.1:3100`,) and configured production origins.
 
 **Novelty**: First multi-agent system with loopback-first security by default, where autonomous agent execution endpoints are never exposed to the network without explicit production override, unlike existing frameworks that assume external network access.
 

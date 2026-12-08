@@ -114,7 +114,7 @@ npm run dev
 ```text
 Then navigate to:
 
-- [http://localhost:3000/blog](http://localhost:3000/blog) (blog index)
-- [http://localhost:3000/blog/por-que-elegimos-local-first-para-byebut](http://localhost:3000/blog/por-que-elegimos-local-first-para-byebut) (sample post)
-- [http://localhost:3000/api/blog/rss](http://localhost:3000/api/blog/rss) (RSS feed)
+- [http://localhost:3100/blog](http://localhost:3100/blog) (blog index)
+- [http://localhost:3100/blog/por-que-elegimos-local-first-para-byebut](http://localhost:3100/blog/por-que-elegimos-local-first-para-byebut) (sample post)
+- [http://localhost:3100/api/blog/rss](http://localhost:3100/api/blog/rss) (RSS feed)
 ````

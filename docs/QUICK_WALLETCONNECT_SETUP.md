@@ -35,7 +35,7 @@ Value: 4a5a54881d3c5d7a5b6f54ae4a1c834c
 [https://byebut.com](https://byebut.com)
 [https://www.byebut.com](https://www.byebut.com)
 [https://*.vercel.app](https://*.vercel.app)
-[http://localhost:3000](http://localhost:3000)
+[http://localhost:3100](http://localhost:3100)
 
 # 4. Save
 

@@ -292,7 +292,7 @@ Hooks agregados después de las declaraciones de estado:
 ### Prioridad 2: Testear integración
 
 1. Iniciar backend + frontend
-2. Abrir IDE en `[http://localhost:3000/ide`](http://localhost:3000/ide`)
+2. Abrir IDE en `[http://localhost:3100/ide`](http://localhost:3100/ide`)
 3. Verificar que los hooks se inicialicen correctamente
 4. Probar cada componente de Predictive UX
 

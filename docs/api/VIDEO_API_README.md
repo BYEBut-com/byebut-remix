@@ -155,7 +155,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
 | Environment | Base URL                                |
 | ----------- | --------------------------------------- |
-| Development | `http://localhost:3002/api/v1`          |
+| Development | `http://localhost:3102/api/v1`          |
 | Staging     | `https://staging-api.byebut.com/api/v1` |
 | Production  | `https://api.byebut.com/api/v1`         |
 

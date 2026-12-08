@@ -113,19 +113,19 @@ npm run smoke:curl
 ```bash
 # Basic health
 
-curl [http://localhost:3002/health](http://localhost:3002/health)
+curl [http://localhost:3102/health](http://localhost:3102/health)
 
 # API health completo
 
-curl [http://localhost:3002/api/health](http://localhost:3002/api/health)
+curl [http://localhost:3102/api/health](http://localhost:3102/api/health)
 
 # Redis health específico
 
-curl [http://localhost:3002/api/health/redis](http://localhost:3002/api/health/redis)
+curl [http://localhost:3102/api/health/redis](http://localhost:3102/api/health/redis)
 
 # Health check administrativo (requiere token)
 
-curl -H "Authorization: Bearer YOUR_ADMIN_TOKEN" [http://localhost:3002/api/health/admin](http://localhost:3002/api/health/admin)
+curl -H "Authorization: Bearer YOUR_ADMIN_TOKEN" [http://localhost:3102/api/health/admin](http://localhost:3102/api/health/admin)
 
 ```text
 #### **Opción 3: En Railway**

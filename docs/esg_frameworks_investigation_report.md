@@ -1,5 +1,7 @@
 # Reporte de Investigación: Frameworks de Reporte ESG
 
+> **Documento point-in-time** — la fecha del nombre/título es la del análisis. El estado volátil actual del sistema vive en `docs/STATE.md`; este archivo queda como registro histórico.
+
 **Fecha**: 2026-11-02  
 **Autor**: ESG Reporting Engine + Unified Knowledge Engine (ByeBut)  
 **Versión**: 1.0

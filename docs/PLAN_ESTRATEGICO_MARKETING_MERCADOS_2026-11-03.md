@@ -1,5 +1,7 @@
 # 🚀 Plan Estratégico - Marketing, Mercados e Innovación Extraordinaria
 
+> **Documento point-in-time** — la fecha del nombre/título es la del análisis. El estado volátil actual del sistema vive en `docs/STATE.md`; este archivo queda como registro histórico.
+
 **Fecha**: 2026-11-03  
 **Objetivo**: Conectar predictor, orquestador y LLM para análisis de mercados y monetización  
 **Enfoque**: Gobiernos, Empresas, Tech Industry, Healthcare, Bienestar, Medio Ambiente

@@ -30,7 +30,7 @@ Guía completa para probar el flujo de registro e ingreso con Google.
 #### Paso 1: Abrir Modal de Autenticación
 
 ````text
-1. Abre [http://localhost:3000](http://localhost:3000)
+1. Abre [http://localhost:3100](http://localhost:3100)
 2. Haz clic en "Iniciar sesión" o "Crear cuenta"
 3. Verifica que apareça el modal de autenticación
 4. Busca el botón "Continuar con Google" (debe estar visible)
@@ -61,7 +61,7 @@ Guía completa para probar el flujo de registro e ingreso con Google.
 ```text
 1. En la pantalla de Google, elige tu cuenta de prueba
 2. Si es necesario, autoriza a ByeBut a acceder a tu perfil
-3. Google redirige de vuelta a [http://localhost:3000/auth/callback](http://localhost:3000/auth/callback)
+3. Google redirige de vuelta a [http://localhost:3100/auth/callback](http://localhost:3100/auth/callback)
 
 ```text
 **Esperado**:
@@ -152,7 +152,7 @@ Guía completa para probar el flujo de registro e ingreso con Google.
 ```text
 1. Haz clic en "Continuar con Google"
 2. En la pantalla de Google, haz clic en "Atrás" o cierra la pestaña
-3. Serás redirigido de vuelta a [http://localhost:3000/auth/callback?error=access_denied](http://localhost:3000/auth/callback?error=access_denied)
+3. Serás redirigido de vuelta a [http://localhost:3100/auth/callback?error=access_denied](http://localhost:3100/auth/callback?error=access_denied)
 
 ```text
 **Esperado**:
@@ -165,7 +165,7 @@ Guía completa para probar el flujo de registro e ingreso con Google.
 #### Caso: No Hay Sesión Válida
 
 ```text
-1. Ve directamente a [http://localhost:3000/auth/callback](http://localhost:3000/auth/callback) sin OAuth
+1. Ve directamente a [http://localhost:3100/auth/callback](http://localhost:3100/auth/callback) sin OAuth
 2. El componente no encontrará una sesión válida
 
 ```text

@@ -159,7 +159,7 @@ npm run migrate:verify
 **2.3 Health checks**
 
 ```bash
-curl [http://localhost:3002/api/health](http://localhost:3002/api/health)
+curl [http://localhost:3102/api/health](http://localhost:3102/api/health)
 curl [http://localhost:8080/health](http://localhost:8080/health)
 curl [http://localhost:8081/health](http://localhost:8081/health)
 
@@ -171,7 +171,7 @@ curl [http://localhost:8081/health](http://localhost:8081/health)
 **3.1 Device registration**
 
 ```bash
-POST [http://localhost:3002/api/devices/register](http://localhost:3002/api/devices/register)
+POST [http://localhost:3102/api/devices/register](http://localhost:3102/api/devices/register)
   {
     "device_id": "test-laptop-001",
     "device_type": "laptop",
@@ -184,7 +184,7 @@ POST [http://localhost:3002/api/devices/register](http://localhost:3002/api/devi
 **3.2 Heartbeat E2E**
 
 ```bash
-POST [http://localhost:3002/api/devices/test-laptop-001/heartbeat](http://localhost:3002/api/devices/test-laptop-001/heartbeat)
+POST [http://localhost:3102/api/devices/test-laptop-001/heartbeat](http://localhost:3102/api/devices/test-laptop-001/heartbeat)
   JWT: DEVICE_JWT with { device_id, owner_id }
   {
     "status": "online",
@@ -210,13 +210,13 @@ Response:
 ```bash
 # User A auth
 
-GET [http://localhost:3002/api/devices](http://localhost:3002/api/devices)
+GET [http://localhost:3102/api/devices](http://localhost:3102/api/devices)
   JWT: user-a-jwt
   → Should return only device A
 
 # User B auth
 
-GET [http://localhost:3002/api/devices](http://localhost:3002/api/devices)
+GET [http://localhost:3102/api/devices](http://localhost:3102/api/devices)
   JWT: user-b-jwt
   → Should return only device B (NOT device A)
 
@@ -224,7 +224,7 @@ GET [http://localhost:3002/api/devices](http://localhost:3002/api/devices)
 **3.4 Storage mode switch**
 
 ```bash
-PATCH [http://localhost:3002/api/devices/test-laptop-001/storage-mode](http://localhost:3002/api/devices/test-laptop-001/storage-mode)
+PATCH [http://localhost:3102/api/devices/test-laptop-001/storage-mode](http://localhost:3102/api/devices/test-laptop-001/storage-mode)
   {
     "storage_mode": "local"
   }
@@ -250,7 +250,7 @@ scrape_configs:
   - job_name: 'byebut-backend'
     static_configs:
 
-      - targets: ['localhost:3002']
+      - targets: ['localhost:3102']
     metrics_path: '/api/monitoring/metrics'
 
   - job_name: 'byebut-rust'
@@ -365,3 +365,16 @@ docker-compose up -d --no-build # Use previous image
 - **DEVICE_JWT_SECRET DEBE ser diferente de JWT_SECRET**
 - **RLS policies DEBEN ser verificadas en HTTP** (no asumir que funcionan)
 ````
+
+---
+
+## Auditoría de frescura — 2026-12-08 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-08-27
+> - Último commit del archivo: 2026-10-29
+> - Commits del repo en la ventana de auditoría: 441
+> - Reporte completo: `C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-08T17-55-18Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.

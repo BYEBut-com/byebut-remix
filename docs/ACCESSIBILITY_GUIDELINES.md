@@ -383,7 +383,7 @@ npm run storybook
 
 # axe-core CLI
 npm install -g @axe-core/cli
-axe http://localhost:3000
+axe http://localhost:3100
 
 # Lighthouse CI
 npm install -g @lhci/cli

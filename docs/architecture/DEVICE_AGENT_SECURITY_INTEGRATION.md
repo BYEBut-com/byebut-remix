@@ -592,12 +592,12 @@ npx playwright test e2e/device-update-security.spec.ts
 
 ```bash
 # 1. Get version info
-curl http://localhost:3000/api/device-updates/version \
+curl http://localhost:3100/api/device-updates/version \
   -H "platform: windows" \
   -H "architecture: x64"
 
 # 2. Download binary
-curl http://localhost:3000/api/device-updates/download/1.2.0 \
+curl http://localhost:3100/api/device-updates/download/1.2.0 \
   -H "platform: windows" \
   -H "architecture: x64" \
   -o agent.bin

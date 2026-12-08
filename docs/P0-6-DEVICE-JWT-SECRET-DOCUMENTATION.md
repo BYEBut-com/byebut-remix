@@ -189,7 +189,7 @@ $ [ "$DEVICE_JWT_SECRET" = "$JWT_SECRET" ] && echo "SAME!" || echo "DIFFERENT!"
 ✓ ENCRYPTION_KEY configured
 ✓ SWARM_ENCRYPTION_KEY configured
 
-🚀 ByeBut Backend running on [http://0.0.0.0:3002](http://0.0.0.0:3002)
+🚀 ByeBut Backend running on [http://0.0.0.0:3102](http://0.0.0.0:3102)
 
 ```text
 **If DEVICE_JWT_SECRET is missing:**

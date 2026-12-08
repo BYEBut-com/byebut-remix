@@ -324,14 +324,14 @@ cargo check
 3. Levantar Express backend (puerto 3002)
 4. Probar endpoint de Planning Agent:
    ```bash
-   curl -X POST [http://localhost:3002/api/v1/autonomous-rust/agents/planning/generate-plan](http://localhost:3002/api/v1/autonomous-rust/agents/planning/generate-plan) \
+   curl -X POST [http://localhost:3102/api/v1/autonomous-rust/agents/planning/generate-plan](http://localhost:3102/api/v1/autonomous-rust/agents/planning/generate-plan) \
      -H "Content-Type: application/json" \
      -d '{"goal": "implementar email + wallet con identificación única"}'
 ````
 
 1. Probar endpoint de Strategic Query:
    ```bash
-   curl -X POST [http://localhost:3002/api/v1/predictions/strategic-query](http://localhost:3002/api/v1/predictions/strategic-query) \
+   curl -X POST [http://localhost:3102/api/v1/predictions/strategic-query](http://localhost:3102/api/v1/predictions/strategic-query) \
      -H "Content-Type: application/json" \
      -d '{"query": "implementar email + wallet con identificación única"}'
    ```

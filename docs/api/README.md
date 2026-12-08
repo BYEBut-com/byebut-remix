@@ -29,14 +29,14 @@ TOKEN="your_jwt_token_here"
 ### 2. Health Check (No Auth Required)
 
 ```bash
-curl http://localhost:3002/api/v1/video/health
+curl http://localhost:3102/api/v1/video/health
 # Response: { "status": "ok", "service": "video" }
 ```
 
 ### 3. Upload Video
 
 ```bash
-curl -X POST http://localhost:3002/api/v1/video \
+curl -X POST http://localhost:3102/api/v1/video \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -52,7 +52,7 @@ curl -X POST http://localhost:3002/api/v1/video \
 ### 4. Schedule Publication
 
 ```bash
-curl -X PUT http://localhost:3002/api/v1/video/{videoId}/schedule \
+curl -X PUT http://localhost:3102/api/v1/video/{videoId}/schedule \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -63,7 +63,7 @@ curl -X PUT http://localhost:3002/api/v1/video/{videoId}/schedule \
 ### 5. List Videos
 
 ```bash
-curl "http://localhost:3002/api/v1/video?status=published&limit=20" \
+curl "http://localhost:3102/api/v1/video?status=published&limit=20" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -82,7 +82,7 @@ curl "http://localhost:3002/api/v1/video?status=published&limit=20" \
 
 | Environment | URL                                     |
 | ----------- | --------------------------------------- |
-| Development | `http://localhost:3002/api/v1`          |
+| Development | `http://localhost:3102/api/v1`          |
 | Staging     | `https://staging-api.byebut.com/api/v1` |
 | Production  | `https://api.byebut.com/api/v1`         |
 
@@ -123,7 +123,7 @@ curl "http://localhost:3002/api/v1/video?status=published&limit=20" \
 const token = 'your_jwt_token';
 
 // Upload video
-const response = await fetch('http://localhost:3002/api/v1/video', {
+const response = await fetch('http://localhost:3102/api/v1/video', {
   method: 'POST',
   headers: {
     Authorization: `Bearer ${token}`,
@@ -152,7 +152,7 @@ headers = {
 
 # Upload video
 response = requests.post(
-    'http://localhost:3002/api/v1/video',
+    'http://localhost:3102/api/v1/video',
     headers=headers,
     json={
         'title': 'My Video',
@@ -182,11 +182,11 @@ draft → scheduled → published
 
 ```bash
 # Get first 20 videos
-curl "http://localhost:3002/api/v1/video?limit=20&offset=0" \
+curl "http://localhost:3102/api/v1/video?limit=20&offset=0" \
   -H "Authorization: Bearer $TOKEN"
 
 # Get next 20 videos
-curl "http://localhost:3002/api/v1/video?limit=20&offset=20" \
+curl "http://localhost:3102/api/v1/video?limit=20&offset=20" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -254,7 +254,7 @@ swagger-codegen generate \
 
 ### Connection Refused
 
-- Verify server is running: `curl http://localhost:3002/api/v1/video/health`
+- Verify server is running: `curl http://localhost:3102/api/v1/video/health`
 - Check port 3002 is not blocked by firewall
 
 ### 401 Unauthorized

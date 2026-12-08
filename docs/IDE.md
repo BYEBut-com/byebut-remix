@@ -21,7 +21,7 @@ Para evitar cualquier inconsistencia o confusión entre las interfaces del siste
 | **Seguridad / Exposición** | **NUNCA exponer al público ni al usuario final**                                                                                                                                                                                                                                                                          | **Público y autenticado para clientes según vertical**                                                                                                                                                                                                                                                                         |
 
 > ⚠️ **Aclaración sobre la ruta `/dashboard/ide`**:
-> En versiones previas se creó la ruta `/dashboard/ide` como submódulo. Ambas rutas (`/ide` y `/dashboard/ide`) renderizan el mismo componente `IDEDashboard.tsx`. **La ruta canónica, recomendada y oficial de desarrollo interno es `[http://localhost:3000/ide`**.](http://localhost:3000/ide`**.)
+> En versiones previas se creó la ruta `/dashboard/ide` como submódulo. Ambas rutas (`/ide` y `/dashboard/ide`) renderizan el mismo componente `IDEDashboard.tsx`. **La ruta canónica, recomendada y oficial de desarrollo interno es `[http://localhost:3100/ide`**.](http://localhost:3100/ide`**.)
 
 ---
 
@@ -330,8 +330,8 @@ Para que el IDE funcione correctamente, estos servicios deben estar corriendo:
 
 **Verificación:**
 
-- ✅ Next.js: [http://localhost:3000](http://localhost:3000)
-- ✅ Express: [http://localhost:3002](http://localhost:3002)
+- ✅ Next.js: [http://localhost:3100](http://localhost:3100)
+- ✅ Express: [http://localhost:3102](http://localhost:3102)
 - ✅ Rust: [http://localhost:8080/health](http://localhost:8080/health)
 
 ---

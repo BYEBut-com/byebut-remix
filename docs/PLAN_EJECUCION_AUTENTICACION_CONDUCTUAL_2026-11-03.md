@@ -1,5 +1,7 @@
 # 🧬 Plan de Ejecución - Autenticación Conductual Ultra-Avanzada
 
+> **Documento point-in-time** — la fecha del nombre/título es la del análisis. El estado volátil actual del sistema vive en `docs/STATE.md`; este archivo queda como registro histórico.
+
 **Fecha**: 2026-11-03  
 **Estado**: Prompts creados, agentes listos para ejecutar
 
@@ -93,3 +95,16 @@ Crear un sistema de autenticación que reconoce al dueño por:
 **Generado por**: PlanningAgent + Voice Pipeline + Intelligence Engine  
 **Fecha**: 2026-11-03  
 **Versión**: 1.0 - Plan de Ejecución
+
+---
+
+## Auditoría de frescura — 2026-12-08 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-11-03
+> - Último commit del archivo: 2026-11-06
+> - Commits del repo en la ventana de auditoría: 441
+> - Reporte completo: `C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-08T17-19-36Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.

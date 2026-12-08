@@ -1,5 +1,7 @@
 # 🎉 Resumen Final - Agentes ByeBut Colaborativos Ultra Supersónicos
 
+> **Documento point-in-time** — la fecha del nombre/título es la del análisis. El estado volátil actual del sistema vive en `docs/STATE.md`; este archivo queda como registro histórico.
+
 **Fecha**: 2026-11-03  
 **Estado**: ✅ DEUDA TÉCNICA CRÍTICA ELIMINADA  
 **Enfoque**: Colaboración cruzada intensiva, resolución automática, aprendizaje continuo

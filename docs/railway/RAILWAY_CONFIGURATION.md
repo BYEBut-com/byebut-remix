@@ -50,7 +50,7 @@ SYNC_INTERVAL_MS=900000
 
 # ========== CORS ==========
 
-ALLOWED_ORIGINS=[https://byebut-staging.vercel.app,http://localhost:3000,http://localhost:3001](https://byebut-staging.vercel.app,http://localhost:3000,http://localhost:3001)
+ALLOWED_ORIGINS=[https://byebut-staging.vercel.app,http://localhost:3100,http://localhost:3001](https://byebut-staging.vercel.app,http://localhost:3100,http://localhost:3001)
 
 ```text
 ### 3. Configurar Build Settings

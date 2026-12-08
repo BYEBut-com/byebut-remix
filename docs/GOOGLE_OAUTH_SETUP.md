@@ -30,14 +30,14 @@ El flujo de Google OAuth en ByeBut funciona de la siguiente manera:
 5. Elige **Web application**
 6. Configura los **Authorized JavaScript origins**:
 
-   ```[http://localhost:3000](http://localhost:3000) (desarrollo)
+   ```[http://localhost:3100](http://localhost:3100) (desarrollo)
    [https://byebut.app](https://byebut.app) (producción)
    [https://*.vercel.app](https://*.vercel.app) (preview)
    ```
 
 7. Configura los **Authorized redirect URIs**:
 
-   ```[http://localhost:3000/auth/callback](http://localhost:3000/auth/callback)
+   ```[http://localhost:3100/auth/callback](http://localhost:3100/auth/callback)
    [https://byebut.app/auth/callback](https://byebut.app/auth/callback)
    [https://*.vercel.app/auth/callback](https://*.vercel.app/auth/callback)
    ```
@@ -73,7 +73,7 @@ En Supabase, actualiza la **Redirect URL** en **Authentication > URL Configurati
 
 ```Redirect URLs:
 
-- [http://localhost:3000/auth/callback](http://localhost:3000/auth/callback)
+- [http://localhost:3100/auth/callback](http://localhost:3100/auth/callback)
 - [https://byebut.app/auth/callback](https://byebut.app/auth/callback)
 - [https://*.vercel.app/auth/callback](https://*.vercel.app/auth/callback)
 
@@ -84,7 +84,7 @@ En Supabase, actualiza la **Redirect URL** en **Authentication > URL Configurati
 
 1. Asegúrate de que `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` están en `.env.local`
 2. Inicia el servidor: `npm run dev`
-3. Abre [http://localhost:3000](http://localhost:3000)
+3. Abre [http://localhost:3100](http://localhost:3100)
 4. Haz clic en el modal de autenticación
 5. Selecciona **Continuar con Google**
 6. Completa el flujo de Google

@@ -1,5 +1,7 @@
 # Reporte de Optimización Codebase ByeBut - 2026-11-03
 
+> **Documento point-in-time** — la fecha del nombre/título es la del análisis. El estado volátil actual del sistema vive en `docs/STATE.md`; este archivo queda como registro histórico.
+
 ## Resumen Ejecutivo
 
 Se ha ejecutado una optimización comprehensiva del ecosistema Rust ByeBut, delegando tareas a los agentes especializados (DIANA, SPARK, OMNI-TEST, NEXUS, CHRONOS, GUARDIAN) vía autonomous sidecar.
@@ -223,3 +225,16 @@ Se ha ejecutado una optimización comprehensiva del ecosistema Rust ByeBut, dele
 La optimización ha establecido las bases para un ecosistema Rust ByeBut cohesivo y learning-oriented. Los sistemas de entrenamiento están implementados en 3/5 sidecars, y SidecarMesh provee la infraestructura para comunicación cross-sidecar. Las prioridades inmediatas son testing de la malla y refactoring de archivos largos para reducir deuda técnica.
 
 **Próximos pasos**: Ejecutar tests de integración de SidecarMesh y completar Autonomous-Prediction Fusion.
+
+---
+
+## Auditoría de frescura — 2026-12-08 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-11-03
+> - Último commit del archivo: 2026-11-06
+> - Commits del repo en la ventana de auditoría: 441
+> - Reporte completo: `C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-08T17-19-36Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.

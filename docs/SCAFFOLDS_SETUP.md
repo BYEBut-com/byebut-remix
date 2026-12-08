@@ -89,7 +89,7 @@ byebut-pwa/
 import axios from 'axios';
 
 const apiClient = axios.create({
-baseURL: process.env.NEXT_PUBLIC_API_URL || '[http://localhost:3002',](http://localhost:3002',)
+baseURL: process.env.NEXT_PUBLIC_API_URL || '[http://localhost:3102',](http://localhost:3102',)
 timeout: 10000,
 headers: {
 'Content-Type': 'application/json',
@@ -205,7 +205,7 @@ return (
 ### 5. .env.example
 
 \\\
-NEXT_PUBLIC_API_URL=[http://localhost:3002](http://localhost:3002)
+NEXT_PUBLIC_API_URL=[http://localhost:3102](http://localhost:3102)
 NEXT_PUBLIC_SUPABASE_URL=[https://xxx.supabase.co](https://xxx.supabase.co)
 NEXT_PUBLIC_SUPABASE_ANON_KEY=xxx
 \\\
@@ -287,7 +287,7 @@ byebut_app/
 \\\dart
 class ApiConfig {
 static const String baseUrl = '[http://10.0.2.2:3002';](http://10.0.2.2:3002';) // Android emulator
-// static const String baseUrl = '[http://localhost:3002';](http://localhost:3002';) // iOS simulator
+// static const String baseUrl = '[http://localhost:3102';](http://localhost:3102';) // iOS simulator
 // static const String baseUrl = '[https://api.byebut.com';](https://api.byebut.com';) // Producción
 
 static const Duration timeout = Duration(seconds: 10);

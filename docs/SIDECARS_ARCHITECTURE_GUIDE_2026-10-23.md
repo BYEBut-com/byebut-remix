@@ -135,13 +135,13 @@ RUST_GAME_DEV_SIDECAR_URL=[http://localhost:8090](http://localhost:8090)     # G
 
 # Backend Express
 
-BACKEND_URL=[http://localhost:3002](http://localhost:3002)
+BACKEND_URL=[http://localhost:3102](http://localhost:3102)
 DATABASE_URL=postgresql://...
 REDIS_URL=redis://localhost:6379
 
 # Frontend Next.js
 
-NEXT_PUBLIC_API_URL=[http://localhost:3002](http://localhost:3002)
+NEXT_PUBLIC_API_URL=[http://localhost:3102](http://localhost:3102)
 NEXT_PUBLIC_RUST_SIDECAR_URL=[http://localhost:8080](http://localhost:8080)
 
 ```text
@@ -318,3 +318,16 @@ Para probar el IDE ahora mismo:
    ```
 
 1. **Para orquestar con subagentes**, usar el endpoint `/api/v1/subagents/execute` del rust-sidecar original (cuando esté activo) o rust-autonomous-sidecar.
+
+---
+
+## Auditoría de frescura — 2026-12-08 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-10-25
+> - Último commit del archivo: 2026-10-29
+> - Commits del repo en la ventana de auditoría: 441
+> - Reporte completo: `C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-08T17-55-18Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.

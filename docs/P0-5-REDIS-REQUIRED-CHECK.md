@@ -160,7 +160,7 @@ REDIS_REQUIRED=true npm run dev:server
 ```bash
 # Health check after deployment
 
-curl -s [http://localhost:3002/api/health](http://localhost:3002/api/health) | jq .services.redis
+curl -s [http://localhost:3102/api/health](http://localhost:3102/api/health) | jq .services.redis
 
 #
 {

@@ -35,7 +35,7 @@ DEVICE_JWT_SECRET=your_64_char_device_jwt_secret_here
 
 NEXT_PUBLIC_SUPABASE_URL=[https://your-project.supabase.co](https://your-project.supabase.co)
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_anon_key
-NEXT_PUBLIC_API_URL=[http://localhost:3002](http://localhost:3002)
+NEXT_PUBLIC_API_URL=[http://localhost:3102](http://localhost:3102)
 
 ```text
 ### 2. Database Migration
@@ -215,16 +215,16 @@ NEXT_PUBLIC_BLOCKCHAIN_ENABLED=false  # o 'true' si contratos desplegados
 
 ```bash
 
-curl [http://localhost:3002/health](http://localhost:3002/health)
+curl [http://localhost:3102/health](http://localhost:3102/health)
 # Expected: {"status":"ok","timestamp":"..."}
 
 
-curl [http://localhost:3000](http://localhost:3000)
+curl [http://localhost:3100](http://localhost:3100)
 # Expected: HTML response
 
 # Supabase connection
 
-curl [http://localhost:3002/api/v1/devices](http://localhost:3002/api/v1/devices)
+curl [http://localhost:3102/api/v1/devices](http://localhost:3102/api/v1/devices)
 # Expected: 401 (requiere auth, pero confirma que la ruta existe)
 
 ```text
@@ -315,7 +315,7 @@ O ignorar si solo usas modo cloud.
 
 ```bash
 python device-agent/main.py \
-  --backend-url=[http://localhost:3002](http://localhost:3002) \
+  --backend-url=[http://localhost:3102](http://localhost:3102) \
   --parent-user-id=<UUID_VÁLIDO> \
   --log-level=DEBUG
 

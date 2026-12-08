@@ -13,13 +13,13 @@
 ### Backend Services
 
 - [ ] `npm run dev:server` starts without errors
-- [ ] Backend health check: `curl http://localhost:3002/api/health`
+- [ ] Backend health check: `curl http://localhost:3102/api/health`
 - [ ] Rust sidecar: `cd rust-sidecar && cargo check` succeeds
 - [ ] Database migrations: `supabase migration list` shows all migrations
 
 ### Frontend Functionality
 
-- [ ] Landing page loads at `http://localhost:3000`
+- [ ] Landing page loads at `http://localhost:3100`
 - [ ] Authentication flow works (login, logout, callback)
 - [ ] Dashboard accessible after login
 - [ ] Language switching works (ES/EN/PT)

@@ -26,7 +26,7 @@
 - **Problema**:
   - `server/services/websocketServer.ts` levanta WebSocket Server en `:8082` (FamilyChat).
   - Varios clientes en `landing-next` (`useSwarmAIReal.ts`, `video-streaming-client.ts`, `page.tsx`) intentaban conectar a `ws://localhost:8080/ws` o `ws://localhost:8080/swarm/stream` donde el sidecar Rust no tenía WebSocket general montado.
-  - `useRealTimeUpdates.ts` apuntaba a `ws://localhost:3002`.
+  - `useRealTimeUpdates.ts` apuntaba a `ws://localhost:3102`.
 - **Archivos a tocar**:
   - `landing-next/src/hooks/useSwarmAIReal.ts`
   - `landing-next/src/lib/video-streaming-client.ts`

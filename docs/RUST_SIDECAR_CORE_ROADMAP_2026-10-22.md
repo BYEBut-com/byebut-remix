@@ -605,7 +605,7 @@ DATABASE_URL=postgres://...
 JWT_SECRET=...
 HOST=127.0.0.1  # o 0.0.0.0 para producción
 NODE_ENV=development  # o production
-CORS_ALLOWED_ORIGINS=[http://localhost:3000,http://127.0.0.1:3000](http://localhost:3000,http://127.0.0.1:3000)
+CORS_ALLOWED_ORIGINS=[http://localhost:3100,http://127.0.0.1:3100](http://localhost:3100,http://127.0.0.1:3100)
 
 # Puerto dedicado de Media; operaciones no implementadas responden 501.
 

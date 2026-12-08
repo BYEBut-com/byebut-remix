@@ -147,9 +147,9 @@ cd landing-next
 npm run dev
 
 # Acceder a los subdominios en browser
-# [http://familydigital.localhost:3000](http://familydigital.localhost:3000) → Debería redirigir a /families
-# [http://enterprise.localhost:3000](http://enterprise.localhost:3000) → Debería redirigir a /enterprise
-# [http://school.localhost:3000](http://school.localhost:3000) → Debería redirigir a /schools
+# [http://familydigital.localhost:3100](http://familydigital.localhost:3100) → Debería redirigir a /families
+# [http://enterprise.localhost:3100](http://enterprise.localhost:3100) → Debería redirigir a /enterprise
+# [http://school.localhost:3100](http://school.localhost:3100) → Debería redirigir a /schools
 
 ```text
 ### Método 2: nginx Reverse Proxy (Avanzado)
@@ -162,7 +162,7 @@ server {
     server_name *.localhost;
 
     location / {
-        proxy_pass [http://localhost:3000;](http://localhost:3000;)
+        proxy_pass [http://localhost:3100;](http://localhost:3100;)
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
     }
@@ -173,7 +173,7 @@ server {
 
 1. DevTools → More tools → Network conditions
 2. Agregar dominio: `enterprise.localhost` → `127.0.0.1`
-3. Navegar a `[http://enterprise.localhost:3000`](http://enterprise.localhost:3000`)
+3. Navegar a `[http://enterprise.localhost:3100`](http://enterprise.localhost:3100`)
 
 ## Testing Production Subdominios
 

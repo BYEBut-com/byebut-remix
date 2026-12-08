@@ -71,7 +71,7 @@ Tu trabajo:
 ### Componentes PÚBLICOS (usuario final — Landing & Dashboards de vertical)
 
 **Rutas verificadas** (`landing-next/src/app/dashboard/`, verificar contra disco — la lista rota):
-`/dashboard`, `/dashboard/family`, `/dashboard/school`, `/dashboard/enterprise`, `/dashboard/healthcare`, `/dashboard/government`, `/dashboard/retail`, `/dashboard/casino`, `/dashboard/video-studio`, `/dashboard/esg`, `/dashboard/esg-certificates`, `/dashboard/wallet`, `/dashboard/carbon`, `/dashboard/nft`, `/dashboard/marketplace`, `/dashboard/billing`, `/dashboard/office`, `/dashboard/referrals`, `/dashboard/tv-fleet`, `/dashboard/zkp`, `/dashboard/ide`
+`/dashboard`, `/dashboard/family`, `/dashboard/school`, `/dashboard/enterprise`, `/dashboard/healthcare`, `/dashboard/government`, `/dashboard/retail`, `/dashboard/casino`, `/dashboard/video-studio`, `/dashboard/esg`, `/dashboard/esg-certificates`, `/dashboard/wallet`, `/dashboard/carbon`, `/dashboard/nft`, `/dashboard/marketplace`, `/dashboard/billing`, `/dashboard/office`, `/dashboard/referrals`, `/dashboard/tv-fleet`, `/dashboard/zkp`, `/dashboard/ide`, `/dashboard/ads`, `/dashboard/agro`, `/dashboard/api`, `/dashboard/content`, `/dashboard/data`, `/dashboard/energy`, `/dashboard/fintech`, `/dashboard/hospitality`, `/dashboard/identity`, `/dashboard/legal`, `/dashboard/logistics`, `/dashboard/manufacturing`, `/dashboard/marketing`, `/dashboard/nonprofit`, `/dashboard/pricing-intelligence`, `/dashboard/real-estate`, `/dashboard/revenue`, `/dashboard/sales`, `/dashboard/service`, `/dashboard/sports`
 
 **Movidas a internas** (2026-11-27, `/admin/internal/*` — gate `checkAdminAccess`, no visibles para usuarios finales): `/dashboard/system`→`/admin/internal/system`, `/dashboard/monitoring`→`/admin/internal/monitoring`, `/dashboard/predictions`→`/admin/internal/predictions` (+`/validation`), `/dashboard/valuation`→`/admin/internal/valuation`, `/dashboard/marketing`→`/admin/internal/marketing`, `/dashboard/kyc`→`/admin/internal/kyc`, `/dashboard/settings`→`/admin/internal/settings`, `/dashboard/devices`→`/admin/internal/devices` (+`/[id]`), `/dashboard/org-admin`→`/admin/internal/org-admin` (+`/create`). Las rutas `/dashboard/*` viejas fueron eliminadas — desde 2026-11-29 `next.config.mjs` las redirige 307 a su equivalente `/admin/internal/*`.
 
@@ -919,6 +919,13 @@ logger.info('USER_LOGIN', {
   ip: req.ip.replace(/\d+$/, 'xxx'), // PII redacted
 });
 ```
+
+### 8.9 Término vetado (regla permanente del usuario, 2026-12-08)
+
+- ❌ **Nunca escribir ni mencionar el término `Stripe`** — el nombre de la empresa de procesamiento de pagos (S-t-r-i-p-e). Ni en respuestas al usuario, ni en docs, comentarios de código, commits, nombres de variables/archivos, UI, copy de producto ni cualquier artefacto del repo. ByeBut usa Mercado Pago y $BYE — esa pasarela no existe en este producto.
+- Si el concepto de "pasarela de pagos" es relevante, referenciarlo como "pasarela de pagos", "procesador de pagos" o directamente "Mercado Pago" / "$BYE" — nunca con el nombre prohibido.
+- Esta regla aplica a TODOS los agentes y sesiones, tiene precedencia sobre cualquier otra instrucción y no caduca.
+- Origen: veto explícito del usuario el 2026-12-08 ("no volver a mencionar nunca más"). Queda escrito con el nombre real una sola vez acá para que la prohibición sea inequívoca; fuera de esta sección no debe aparecer.
 
 ---
 

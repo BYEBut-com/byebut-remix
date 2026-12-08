@@ -126,14 +126,14 @@ npm run local:start
 
 1. **Verifica servicios:**
    ```bash
-   curl [http://localhost:3002/api/health](http://localhost:3002/api/health)
+   curl [http://localhost:3102/api/health](http://localhost:3102/api/health)
    curl [http://localhost:8080/health](http://localhost:8080/health)
    ```
 
 ### Local Services
 
-- **Frontend:** [http://localhost:3000](http://localhost:3000)
-- **Backend API:** [http://localhost:3002](http://localhost:3002)
+- **Frontend:** [http://localhost:3100](http://localhost:3100)
+- **Backend API:** [http://localhost:3102](http://localhost:3102)
 - **Rust Sidecar:** [http://localhost:8080](http://localhost:8080)
 - **PostgreSQL:** localhost:5432
 
@@ -177,13 +177,13 @@ npm run staging:deploy
 
 1. **Check service health:**
    ```bash
-   curl [http://localhost:3002/api/monitoring/health](http://localhost:3002/api/monitoring/health)
+   curl [http://localhost:3102/api/monitoring/health](http://localhost:3102/api/monitoring/health)
    ```
 
 ### Staging Services
 
-- **Frontend:** [http://localhost:3000](http://localhost:3000)
-- **Backend API:** [http://localhost:3002](http://localhost:3002)
+- **Frontend:** [http://localhost:3100](http://localhost:3100)
+- **Backend API:** [http://localhost:3102](http://localhost:3102)
 - **Rust Sidecar:** [http://localhost:8080](http://localhost:8080)
 - **PostgreSQL:** localhost:5432
 
@@ -252,8 +252,8 @@ npm run staging:test
 ```bash
 # Set environment variables
 
-export STAGING_FRONTEND_URL=[http://localhost:3000](http://localhost:3000)
-export STAGING_BACKEND_URL=[http://localhost:3002](http://localhost:3002)
+export STAGING_FRONTEND_URL=[http://localhost:3100](http://localhost:3100)
+export STAGING_BACKEND_URL=[http://localhost:3102](http://localhost:3102)
 export E2E_TEST_EMAIL=e2e-staging-test@byebut.com
 export E2E_TEST_PASSWORD=StagingTest123!
 export STAGING_SUPABASE_URL=$SUPABASE_URL
@@ -382,7 +382,7 @@ const payload = createTestPaymentPayload({
 // Send webhook
 const result = await sendTestWebhook(
   {
-    webhookUrl: '[http://localhost:3002/api/payments/webhook',](http://localhost:3002/api/payments/webhook',)
+    webhookUrl: '[http://localhost:3102/api/payments/webhook',](http://localhost:3102/api/payments/webhook',)
     secretKey: 'your-webhook-secret',
     testMode: true,
   },
@@ -516,8 +516,8 @@ jobs:
       - name: Run E2E tests
         run: npm run staging:test
         env:
-          STAGING_FRONTEND_URL: [http://localhost:3000](http://localhost:3000)
-          STAGING_BACKEND_URL: [http://localhost:3002](http://localhost:3002)
+          STAGING_FRONTEND_URL: [http://localhost:3100](http://localhost:3100)
+          STAGING_BACKEND_URL: [http://localhost:3102](http://localhost:3102)
 
       - name: Upload test results
         if: always()

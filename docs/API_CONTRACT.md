@@ -7,7 +7,7 @@
 
 ## Visión General
 
-Endpoint único ([https://api.byebut.com](https://api.byebut.com) o [http://localhost:3002](http://localhost:3002) en dev) para:
+Endpoint único ([https://api.byebut.com](https://api.byebut.com) o [http://localhost:3102](http://localhost:3102) en dev) para:
 
 - PWA (Next.js) — Dashboard del padre
 - Flutter — App nativa iOS/Android

@@ -147,7 +147,7 @@ let host = env::var("HOST").unwrap_or_else( | _ | {
 **Antes (local):**
 
 ```typescript
-const API_BASE_URL = process.env.NODE_ENV === 'production' ? '/api' : '[http://localhost:3002';](http://localhost:3002';)
+const API_BASE_URL = process.env.NODE_ENV === 'production' ? '/api' : '[http://localhost:3102';](http://localhost:3102';)
 
 ```text
 **Después (Railway):**
@@ -156,7 +156,7 @@ const API_BASE_URL = process.env.NODE_ENV === 'production' ? '/api' : '[http://l
 const API_BASE_URL =
   process.env.NODE_ENV === 'production'
     ? process.env.NEXT_PUBLIC_API_URL || '[https://byebut-remix-production.up.railway.app'](https://byebut-remix-production.up.railway.app')
-    : process.env.NEXT_PUBLIC_API_URL || '[http://localhost:3002';](http://localhost:3002';)
+    : process.env.NEXT_PUBLIC_API_URL || '[http://localhost:3102';](http://localhost:3102';)
 
 ```text
 **Explicación:** En producción Railway, usa URL completa del backend Railway.
