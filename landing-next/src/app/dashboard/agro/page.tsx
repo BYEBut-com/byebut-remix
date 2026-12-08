@@ -1,12 +1,5 @@
-import { VerticalItemsDashboard } from '@/components/dashboard/VerticalItemsDashboard';
+import { AgroHubDashboard } from '@/components/agro/AgroHubDashboard';
 
 export default function AgroDashboardPage() {
-  return (
-    <VerticalItemsDashboard
-      endpoint="agro"
-      title="Agro"
-      description="Administrá registros agropecuarios persistidos por organización."
-      forecastDomain="Biology"
-    />
-  );
+  return <AgroHubDashboard />;
 }
