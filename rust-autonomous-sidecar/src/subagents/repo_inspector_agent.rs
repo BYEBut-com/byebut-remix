@@ -14,6 +14,7 @@
 //!                (ej. ".ts", "server/", ".rs")
 //!   max_results  (u64, default 50)
 //!   case_sensitive (bool, default true)
+//!   require_match (bool, default false) — agrega passed según si hubo matches
 //!   context_lines (u64, default 0, clamp 30) — ±N líneas alrededor de cada
 //!                match. Devuelve `context` (array "N|texto") por match.
 //!   mode         (string, default "grep") — "read" lee rangos de archivos:
@@ -161,6 +162,11 @@ impl Subagent for RepoInspectorAgent {
             .get("max_results")
             .and_then(|v| v.as_u64())
             .unwrap_or(50) as usize;
+        let require_match = task
+            .parameters
+            .get("require_match")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
         let roots: Vec<String> = task
             .parameters
             .get("paths")
@@ -274,7 +280,7 @@ impl Subagent for RepoInspectorAgent {
             }
         }
 
-        let result = json!({
+        let mut result = json!({
             "inspection": "repo_grep",
             "pattern": pattern,
             "regex_mode": regex_mode,
@@ -285,6 +291,10 @@ impl Subagent for RepoInspectorAgent {
             "warnings": warnings,
             "matches": matches,
         });
+        if require_match {
+            let matched = result["match_count"].as_u64().unwrap_or(0) > 0;
+            result["passed"] = json!(matched);
+        }
 
         SubagentResult::success(
             task.task_id.clone(),
@@ -315,6 +325,51 @@ impl Subagent for RepoInspectorAgent {
 
     fn clone_box(&self) -> Box<dyn Subagent> {
         Box::new(RepoInspectorAgent)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    async fn execute_match_check(pattern: &str) -> SubagentResult {
+        let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("src/subagents/repo_inspector_agent.rs")
+            .to_string_lossy()
+            .to_string();
+        let task = Task {
+            task_id: "repo-inspector-match-check".to_string(),
+            task_type: "repo_inspect".to_string(),
+            parameters: HashMap::from([
+                ("pattern".to_string(), json!(pattern)),
+                ("paths".to_string(), json!([file])),
+                ("require_match".to_string(), json!(true)),
+            ]),
+            context: None,
+            required_capability: None,
+            agent_name: Some("RepoInspectorAgent".to_string()),
+        };
+        RepoInspectorAgent.execute(&task).await
+    }
+
+    #[tokio::test]
+    async fn required_match_emits_positive_verification_signal() {
+        let result = execute_match_check("require_match").await;
+
+        assert!(result.success);
+        assert_eq!(result.result["passed"], json!(true));
+        assert!(result.result["match_count"].as_u64().unwrap_or(0) > 0);
+    }
+
+    #[tokio::test]
+    async fn required_missing_match_emits_negative_verification_signal() {
+        let pattern = ["__BYEBUT_", "PATTERN_THAT_DOES_NOT_EXIST__"].concat();
+        let result = execute_match_check(&pattern).await;
+
+        assert!(result.success);
+        assert_eq!(result.result["passed"], json!(false));
+        assert_eq!(result.result["match_count"], json!(0));
     }
 }
 

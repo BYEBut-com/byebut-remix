@@ -44,6 +44,48 @@ pub fn is_valid_extra_dim(dim: &str) -> bool {
         && !dim.as_bytes()[0].is_ascii_digit()
 }
 
+/// ¿method_id sintético de smoke/test? Los emiten
+/// `scripts/smoke-ensemble.mjs` y los tests unitarios — nunca son
+/// métodos productivos del ensemble. Se excluyen de strategy search,
+/// pesos Hedge, residuos y registry para que un smoke run no
+/// contamine el aprendizaje (hubo 88 estrategias smoke/test en
+/// strategies.json y weights smoke_* en ensemble_weights.json).
+pub fn is_synthetic_method_id(method_id: &str) -> bool {
+    let m = method_id.trim().to_ascii_lowercase();
+    m.starts_with("smoke_") || m.starts_with("test_")
+}
+
+/// ¿Record de smoke/sintético? Dos señales:
+/// - `features.smoke_test == 1.0` — flag explícito que puede mandar el
+///   caller (features es el único mapa numérico que persiste el record).
+/// - Todos los `ensemble_members` con method_id sintético — la firma
+///   del smoke-ensemble (smoke_good/smoke_bad) en records viejos que
+///   no traen el flag.
+/// Un record smoke NO se ingiere: no toca métricas, pesos Hedge,
+/// residuos ni el jsonl — el smoke test sigue recibiendo 200 pero no
+/// ensucia el ground truth.
+pub fn is_smoke_record(record: &PredictionExecutionRecord) -> bool {
+    if record
+        .features
+        .get("smoke_test")
+        .copied()
+        .unwrap_or(0.0)
+        == 1.0
+    {
+        return true;
+    }
+    if let Some(method_id) = &record.method_id {
+        if is_synthetic_method_id(method_id) {
+            return true;
+        }
+    }
+    !record.ensemble_members.is_empty()
+        && record
+            .ensemble_members
+            .iter()
+            .all(|m| is_synthetic_method_id(&m.method_id))
+}
+
 /// Par predicho/real de una dimensión de outcome nombrada (ej.
 /// `"lcoe_usd_mwh"`, `"payback_years"`, `"capacity_factor"`).
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
@@ -444,6 +486,13 @@ impl PredictionLearningEngine {
     }
 
     fn ingest(&self, record: PredictionExecutionRecord, persist: bool) {
+        // Records smoke/sintéticos: se aceptan (HTTP 200) pero no se
+        // ingieren ni persisten — no son ground truth. Cubre tanto el
+        // flag features.smoke_test como los ensemble_members
+        // smoke_*/test_* de corridas viejas del smoke-ensemble.
+        if is_smoke_record(&record) {
+            return;
+        }
         let is_new_id = {
             let mut history = self.execution_history.write().expect(
                 "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
@@ -495,34 +544,46 @@ impl PredictionLearningEngine {
 
         let metrics = metrics_map.entry(domain).or_default();
         metrics.total_predictions_executed += 1;
-
-        let cost_accuracy = if record.predicted_cost > 0.0 {
-            1.0 - (record.predicted_cost - record.actual_cost).abs() / record.predicted_cost
-        } else {
-            0.0
-        };
-
-        let time_accuracy = if record.predicted_time_hours > 0.0 {
-            1.0 - (record.predicted_time_hours - record.actual_time_hours).abs()
-                / record.predicted_time_hours
-        } else {
-            0.0
-        };
-
-        let impact_accuracy = if record.predicted_impact > 0.0 {
-            1.0 - (record.predicted_impact - record.actual_impact).abs() / record.predicted_impact
-        } else {
-            0.0
-        };
+        metrics.total_predictions_made += 1;
 
         let alpha = self.calculate_dynamic_alpha(domain);
-        metrics.cost_estimate_accuracy_pct =
-            (metrics.cost_estimate_accuracy_pct * (1.0 - alpha)) + (cost_accuracy * 100.0 * alpha);
-        metrics.time_estimate_accuracy_pct =
-            (metrics.time_estimate_accuracy_pct * (1.0 - alpha)) + (time_accuracy * 100.0 * alpha);
-        metrics.impact_estimate_accuracy_pct = (metrics.impact_estimate_accuracy_pct
-            * (1.0 - alpha))
-            + (impact_accuracy * 100.0 * alpha);
+
+        // Accuracy acotada [0,1] por dimensión legada. Sentinela
+        // (predicted <= 0 && actual == 0) = sin outcome real → la dim
+        // no vota y su EMA no se toca (misma convención que
+        // outcome_actual). Clamp [0,1]: un predicted≈0 contra un actual
+        // grande ya no produce accuracies negativas sin cota (antes un
+        // solo record oracle podía arrastrar el EMA a -8M%).
+        {
+            let fields = [
+                (
+                    record.predicted_cost,
+                    record.actual_cost,
+                    &mut metrics.cost_estimate_accuracy_pct,
+                ),
+                (
+                    record.predicted_time_hours,
+                    record.actual_time_hours,
+                    &mut metrics.time_estimate_accuracy_pct,
+                ),
+                (
+                    record.predicted_impact,
+                    record.actual_impact,
+                    &mut metrics.impact_estimate_accuracy_pct,
+                ),
+            ];
+            for (predicted, actual, estimate) in fields {
+                if predicted <= 0.0 && actual == 0.0 {
+                    continue;
+                }
+                let accuracy = if predicted > 0.0 {
+                    (1.0 - (predicted - actual).abs() / predicted).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                *estimate = (*estimate * (1.0 - alpha)) + (accuracy * 100.0 * alpha);
+            }
+        }
 
         // Accuracy por dimensión nombrada (todas las dims votadas del
         // record). Las canónicas usan la MISMA fórmula que los campos
@@ -542,7 +603,10 @@ impl PredictionLearningEngine {
                 continue;
             }
             let acc_pct = if is_core_dim(dim) {
-                (1.0 - (predicted - actual).abs() / predicted) * 100.0
+                // Misma cota [0,1] que los campos legacy y que
+                // ensemble_forecaster::dim_accuracy — un error relativo
+                // >100% puntúa 0, no un negativo sin fondo.
+                (1.0 - (predicted - actual).abs() / predicted).clamp(0.0, 1.0) * 100.0
             } else if predicted == 0.0 {
                 if actual == 0.0 {
                     100.0
@@ -1237,5 +1301,79 @@ mod tests {
             "debería detectar overflow en dim extra: {:?}",
             unknowns.iter().map(|u| &u.error_type).collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn sentinel_records_do_not_drag_legacy_emas() {
+        let engine = PredictionLearningEngine::new();
+        // Primero un record con outcome real en cost para levantar el EMA.
+        let mut good = sample_record();
+        good.predicted_cost = 100.0;
+        good.actual_cost = 100.0;
+        engine.record_execution(good);
+        let after_good = engine
+            .get_domain_metrics(DomainType::Technology)
+            .cost_estimate_accuracy_pct;
+        assert!(after_good > 0.0);
+        // Sentinelas (pred=0, actual=0) no deben mover el EMA hacia 0.
+        for _ in 0..10 {
+            let mut sentinel = sample_record();
+            sentinel.prediction_id = Uuid::new_v4();
+            sentinel.predicted_cost = 0.0;
+            sentinel.actual_cost = 0.0;
+            sentinel.predicted_time_hours = 0.0;
+            sentinel.actual_time_hours = 0.0;
+            sentinel.predicted_impact = 0.0;
+            sentinel.actual_impact = 0.0;
+            engine.record_execution(sentinel);
+        }
+        let after_sentinels = engine
+            .get_domain_metrics(DomainType::Technology)
+            .cost_estimate_accuracy_pct;
+        assert!(
+            (after_sentinels - after_good).abs() < 1e-9,
+            "sentinela movió el EMA: {after_good} → {after_sentinels}"
+        );
+    }
+
+    #[test]
+    fn poisoned_oracle_record_clamps_accuracy_to_bounded_range() {
+        let engine = PredictionLearningEngine::new();
+        // Réplica del record real que producía -8M%: predicted≈0 vs
+        // actual=-0.62 (retorno % de oracle Binance).
+        let mut record = sample_record();
+        record.predicted_impact = 2.2e-6;
+        record.actual_impact = -0.62;
+        record.predicted_cost = 0.0;
+        record.actual_cost = 0.0;
+        record.predicted_time_hours = 0.0;
+        record.actual_time_hours = 0.0;
+        engine.record_execution(record);
+        let metrics = engine.get_domain_metrics(DomainType::Technology);
+        for pct in [
+            metrics.prediction_accuracy_pct,
+            metrics.cost_estimate_accuracy_pct,
+            metrics.time_estimate_accuracy_pct,
+            metrics.impact_estimate_accuracy_pct,
+        ] {
+            assert!(
+                (0.0..=100.0).contains(&pct),
+                "accuracy fuera de [0,100]: {pct}"
+            );
+        }
+        assert!(metrics
+            .dimension_accuracies
+            .values()
+            .all(|v| (0.0..=100.0).contains(v)));
+    }
+
+    #[test]
+    fn total_predictions_made_tracks_executed() {
+        let engine = PredictionLearningEngine::new();
+        engine.record_execution(sample_record());
+        engine.record_execution(sample_record());
+        let metrics = engine.get_domain_metrics(DomainType::Technology);
+        assert_eq!(metrics.total_predictions_made, 2);
+        assert_eq!(metrics.total_predictions_executed, 2);
     }
 }

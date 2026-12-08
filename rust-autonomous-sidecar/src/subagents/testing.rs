@@ -207,6 +207,133 @@ pub(crate) fn run_test_command(dir: &Path, prog: &str, args: &[String], timeout:
     })
 }
 
+async fn run_test_command_async(
+    dir: PathBuf,
+    prog: String,
+    args: Vec<String>,
+    timeout: Duration,
+) -> Result<TestRunOutput, String> {
+    tokio::task::spawn_blocking(move || run_test_command(&dir, &prog, &args, timeout))
+        .await
+        .map_err(|error| format!("La tarea de tests terminó inesperadamente: {error}"))?
+}
+
+#[derive(Debug)]
+pub(crate) struct RustSidecarScope {
+    pub(crate) crate_root: PathBuf,
+    pub(crate) package: String,
+    pub(crate) module: Option<String>,
+    pub(crate) source_lines: u64,
+}
+
+fn task_filter(task: &Task) -> Option<String> {
+    task.parameters
+        .get("test_filter")
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_string)
+}
+
+pub(crate) fn is_rust_sidecar_path(path: &Path) -> bool {
+    path.components().any(|component| {
+        component
+            .as_os_str()
+            .to_string_lossy()
+            .eq_ignore_ascii_case("rust-sidecar")
+    })
+}
+
+pub(crate) fn find_cargo_root(path: &Path) -> Option<PathBuf> {
+    let mut current = if path.is_file() { path.parent()? } else { path };
+    loop {
+        if current.join("Cargo.toml").is_file() {
+            return Some(current.to_path_buf());
+        }
+        current = current.parent()?;
+    }
+}
+
+pub(crate) fn rust_source_line_count(crate_root: &Path) -> u64 {
+    let source_root = crate_root.join("src");
+    if !source_root.is_dir() {
+        return 0;
+    }
+    WalkDir::new(source_root)
+        .into_iter()
+        .filter_entry(|entry| {
+            !entry.file_type().is_dir()
+                || !matches!(entry.file_name().to_str(), Some("target" | ".git"))
+        })
+        .filter_map(Result::ok)
+        .filter(|entry| entry.file_type().is_file() && entry.path().extension().is_some_and(|ext| ext == "rs"))
+        .filter_map(|entry| std::fs::read_to_string(entry.path()).ok())
+        .map(|source| source.lines().count() as u64)
+        .sum()
+}
+
+pub(crate) fn rust_sidecar_scope(target: &Path) -> Option<RustSidecarScope> {
+    if !is_rust_sidecar_path(target) {
+        return None;
+    }
+    let crate_root = find_cargo_root(target)?;
+    let manifest = std::fs::read_to_string(crate_root.join("Cargo.toml")).ok()?;
+    let manifest: toml::Value = toml::from_str(&manifest).ok()?;
+    let package = manifest
+        .get("package")?
+        .get("name")?
+        .as_str()?
+        .to_string();
+    let source_root = crate_root.join("src");
+    let module = target
+        .strip_prefix(&source_root)
+        .ok()
+        .and_then(|relative| {
+            let mut components = relative
+                .components()
+                .map(|component| component.as_os_str().to_string_lossy().to_string())
+                .collect::<Vec<_>>();
+            if components.last().is_some_and(|name| name.ends_with(".rs")) {
+                let last = components.pop()?;
+                let stem = last.strip_suffix(".rs")?;
+                if stem != "mod" && stem != "lib" && stem != "main" {
+                    components.push(stem.to_string());
+                }
+            }
+            if components.is_empty() {
+                None
+            } else {
+                Some(components.join("::"))
+            }
+        });
+    Some(RustSidecarScope {
+        source_lines: rust_source_line_count(&crate_root),
+        crate_root,
+        package,
+        module,
+    })
+}
+
+pub(crate) fn adaptive_unit_test_timeout_secs(source_lines: u64) -> u64 {
+    (60 + source_lines.saturating_div(1_000).saturating_mul(2)).clamp(60, MAX_TIMEOUT_SECS)
+}
+
+pub(crate) fn unit_test_task_wall_budget_ms(task: &Task) -> Option<u64> {
+    let target_path = task.parameters.get("target_path")?.as_str()?;
+    let target = PathBuf::from(target_path);
+    let target = if target.is_absolute() {
+        target
+    } else {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(target)
+    };
+    let scope = rust_sidecar_scope(&target)?;
+    let timeout_secs = task
+        .parameters
+        .get("timeout_secs")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or_else(|| adaptive_unit_test_timeout_secs(scope.source_lines))
+        .clamp(60, MAX_TIMEOUT_SECS);
+    Some(timeout_secs.saturating_mul(1_000).saturating_add(10_000))
+}
+
 /// Extrae métricas básicas del output de test (cargo test / jest / pytest).
 pub(crate) fn parse_test_summary(output: &str) -> serde_json::Value {
     // cargo: "test result: ok. 12 passed; 0 failed; ..."
@@ -359,16 +486,61 @@ impl Subagent for UnitTestAgent {
             .parameters
             .get("test_filter")
             .and_then(|v| v.as_str());
-        let timeout_secs = task
+        let requested_timeout_secs = task
             .parameters
             .get("timeout_secs")
             .and_then(|v| v.as_u64())
-            .unwrap_or(DEFAULT_TIMEOUT_SECS)
-            .clamp(10, MAX_TIMEOUT_SECS);
+            .map(|secs| secs.clamp(10, MAX_TIMEOUT_SECS));
 
-        let dir = PathBuf::from(target_path);
-        let dir = if dir.is_absolute() { dir } else { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(&dir) };
-        let dir = dir.canonicalize().unwrap_or(dir);
+        let target = PathBuf::from(target_path);
+        let target = if target.is_absolute() { target } else { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(&target) };
+        let target = target.canonicalize().unwrap_or(target);
+        let mut dir = target.clone();
+        let mut test_filter_storage = task_filter(task);
+        let mut ecosystem_storage = task
+            .parameters
+            .get("ecosystem")
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_ascii_lowercase());
+        let mut cargo_package_storage = task
+            .parameters
+            .get("cargo_package")
+            .and_then(|v| v.as_str())
+            .map(str::to_string);
+        let mut lib_only = task
+            .parameters
+            .get("test_scope")
+            .and_then(|v| v.as_str())
+            .is_some_and(|s| s.eq_ignore_ascii_case("lib"));
+        let mut auto_scope = None;
+        if let Some(scope) = rust_sidecar_scope(&target) {
+            let explicit_module = task.parameters.get("module").and_then(|v| v.as_str());
+            if let Some(module) = explicit_module.filter(|module| !module.trim().is_empty()) {
+                test_filter_storage = Some(format!("{}::", module.trim().trim_end_matches("::")));
+            } else if test_filter_storage.is_none() {
+                test_filter_storage = scope.module.as_ref().map(|module| format!("{module}::"));
+            }
+            dir = scope.crate_root.clone();
+            ecosystem_storage = Some("cargo".to_string());
+            cargo_package_storage.get_or_insert_with(|| scope.package.clone());
+            lib_only = true;
+            auto_scope = Some(scope);
+        }
+        let timeout_secs = requested_timeout_secs.unwrap_or_else(|| {
+            auto_scope
+                .as_ref()
+                .map(|scope| adaptive_unit_test_timeout_secs(scope.source_lines))
+                .unwrap_or(DEFAULT_TIMEOUT_SECS)
+        });
+        if let Some(scope) = &auto_scope {
+            tracing::info!(
+                "scoping to module {} for crate {} ({} lines, budget {}s)",
+                test_filter_storage.as_deref().unwrap_or("lib").trim_end_matches("::"),
+                scope.package,
+                scope.source_lines,
+                timeout_secs
+            );
+        }
 
         // test_target: corre solo ese target de integración
         // (`cargo test --test <name>`) en vez de compilar TODA la suite —
@@ -394,24 +566,15 @@ impl Subagent for UnitTestAgent {
         // evitando el timeout de 300s del workspace completo.
         // Params: ecosystem = "vitest"|"npm"|"cargo"|"pytest"|"go",
         //         cargo_package = nombre del crate para `cargo test -p`.
-        let ecosystem = task
-            .parameters
-            .get("ecosystem")
-            .and_then(|v| v.as_str())
-            .map(|s| s.to_ascii_lowercase());
-        let cargo_package = task
-            .parameters
-            .get("cargo_package")
-            .and_then(|v| v.as_str());
-        // test_scope="lib" → solo unit tests de la lib (ver build_scoped_command).
-        let lib_only = task
-            .parameters
-            .get("test_scope")
-            .and_then(|v| v.as_str())
-            .map(|s| s.eq_ignore_ascii_case("lib"))
-            .unwrap_or(false);
-        if let Some(eco) = ecosystem.as_deref() {
-            detected = build_scoped_command(&dir, eco, test_filter, test_target, cargo_package, lib_only);
+        if let Some(eco) = ecosystem_storage.as_deref() {
+            detected = build_scoped_command(
+                &dir,
+                eco,
+                test_filter_storage.as_deref(),
+                test_target,
+                cargo_package_storage.as_deref(),
+                lib_only,
+            );
         }
         let Some((prog, args)) = detected else {
             // Verifier de dúo: "sin ecosistema" → skipped (inconclusive
@@ -437,8 +600,13 @@ impl Subagent for UnitTestAgent {
         };
 
         let command_display = format!("{} {}", prog, args.join(" "));
-        let mut run_result =
-            run_test_command(&dir, &prog, &args, Duration::from_secs(timeout_secs));
+        let mut run_result = run_test_command_async(
+            dir.clone(),
+            prog.clone(),
+            args.clone(),
+            Duration::from_secs(timeout_secs),
+        )
+        .await;
         // Auto-fallback Windows: `cargo test` sin target selection
         // recompila los bins del crate; si este mismo sidecar está
         // corriendo, su .exe está lockeado y el build falla con
@@ -456,8 +624,13 @@ impl Subagent for UnitTestAgent {
                 if let Some(pos) = args.iter().position(|a| a == "--") {
                     retry_args.extend(args[pos..].iter().cloned());
                 }
-                run_result =
-                    run_test_command(&dir, &prog, &retry_args, Duration::from_secs(timeout_secs));
+                run_result = run_test_command_async(
+                    dir.clone(),
+                    prog.clone(),
+                    retry_args,
+                    Duration::from_secs(timeout_secs),
+                )
+                .await;
                 retried_lib = true;
             }
         }
@@ -1607,6 +1780,79 @@ mod tests {
                 "subagents::tests",
             ]
         );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rust_sidecar_target_derives_crate_module_scope_and_adaptive_budget() {
+        let dir = std::env::temp_dir()
+            .join(format!("byebut_rust_sidecar_scope_{}", std::process::id()));
+        let target = dir.join("rust-sidecar").join("src").join("crates").join("nervio");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&target).unwrap();
+        fs::write(
+            dir.join("rust-sidecar").join("Cargo.toml"),
+            "[package]\nname = \"fixture-monolith\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+        )
+        .unwrap();
+        fs::write(target.join("mod.rs"), "pub fn example() {}\n").unwrap();
+
+        let scope = rust_sidecar_scope(&target).expect("debe detectar rust-sidecar");
+        assert_eq!(scope.package, "fixture-monolith");
+        assert_eq!(scope.module.as_deref(), Some("crates::nervio"));
+        assert!(scope.source_lines > 0);
+        assert!(adaptive_unit_test_timeout_secs(scope.source_lines) >= 60);
+        assert_eq!(
+            build_scoped_command(
+                &scope.crate_root,
+                "cargo",
+                Some("crates::nervio::"),
+                None,
+                Some(&scope.package),
+                true,
+            )
+            .unwrap()
+            .1,
+            [
+                "test",
+                "-p",
+                "fixture-monolith",
+                "--lib",
+                "--",
+                "crates::nervio::",
+            ]
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rust_sidecar_unit_test_budget_respects_explicit_timeout_with_headroom() {
+        let dir = std::env::temp_dir()
+            .join(format!("byebut_rust_sidecar_budget_{}", std::process::id()));
+        let target = dir.join("rust-sidecar");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(target.join("src")).unwrap();
+        fs::write(
+            target.join("Cargo.toml"),
+            "[package]\nname = \"fixture-monolith\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+        )
+        .unwrap();
+        fs::write(target.join("src").join("lib.rs"), "#[cfg(test)]\nmod tests {}\n").unwrap();
+        let task = Task {
+            task_id: "budget-test".to_string(),
+            task_type: "unit_test".to_string(),
+            parameters: [
+                ("target_path".to_string(), serde_json::json!(target)),
+                ("timeout_secs".to_string(), serde_json::json!(90)),
+            ]
+            .into_iter()
+            .collect(),
+            context: None,
+            required_capability: None,
+            agent_name: Some("UnitTestAgent".to_string()),
+        };
+
+        assert_eq!(unit_test_task_wall_budget_ms(&task), Some(100_000));
         let _ = fs::remove_dir_all(&dir);
     }
 }

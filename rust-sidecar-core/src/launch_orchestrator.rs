@@ -110,6 +110,7 @@ impl LaunchOrchestrator {
 
         // P0.3 — Borrar placeholders tóxicos.
         self.state.phase = LaunchPhase::PlaceholderRemovalRunning;
+        // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
         self.execute_placeholder_removal().await?;
 
         // Validación — cargo check + tsc.
@@ -274,6 +275,7 @@ const mountOrder = [
 
     // ============= P0.3: PLACEHOLDER REMOVAL =============
 
+    // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
     async fn execute_placeholder_removal(&mut self) -> Result<()> {
         eprintln!("🗑️  PHASE P0.3: Remove tóxicos placeholders");
 

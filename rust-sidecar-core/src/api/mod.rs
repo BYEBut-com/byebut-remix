@@ -6,6 +6,7 @@ pub mod blind_relay;
 pub mod co2;
 pub mod crypto;
 pub mod esg_drp;
+pub mod esg_unified;
 pub mod imperial_intelligence;
 pub mod intelligence;
 pub mod sentry;

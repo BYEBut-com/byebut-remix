@@ -371,6 +371,7 @@ impl AdaptiveComponentGenerator {
         component_name: &str,
     ) -> String {
         let data_url = asset.get_data_url();
+        // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
         let placeholder = self.generate_placeholder_code("hero", request);
 
         let lazy_wrapper = if self.enable_lazy_loading {
@@ -440,6 +441,7 @@ function HeroPlaceholder() {{
         component_name: &str,
     ) -> String {
         let data_url = asset.get_data_url();
+        // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
         let placeholder = self.generate_placeholder_code("hero", request);
 
         format!(
@@ -746,6 +748,7 @@ export const PlaceholderAnimation = styled.div`
         component_name: &str,
     ) -> String {
         let data_url = asset.get_data_url();
+        // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
         let placeholder = self.generate_placeholder_code("logo", request);
 
         let lazy_wrapper = if self.enable_lazy_loading {
@@ -796,6 +799,7 @@ function LogoPlaceholder() {{
         component_name: &str,
     ) -> String {
         let data_url = asset.get_data_url();
+        // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
         let placeholder = self.generate_placeholder_code("logo", request);
 
         format!(
@@ -999,6 +1003,7 @@ export const PlaceholderText = styled.span`
         component_name: &str,
     ) -> String {
         let data_url = asset.get_data_url();
+        // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
         let placeholder = self.generate_placeholder_code("video", request);
 
         format!(
@@ -1062,6 +1067,7 @@ export const PlaceholderText = styled.span`
         component_name: &str,
     ) -> String {
         let data_url = asset.get_data_url();
+        // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
         let placeholder = self.generate_placeholder_code("video", request);
 
         format!(
@@ -1836,7 +1842,9 @@ export const PlayButton = styled.button`
     ) -> String {
         let logo_data_url = logo_asset.get_data_url();
         let hero_data_url = hero_asset.get_data_url();
+        // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
         let logo_placeholder = self.generate_placeholder_code("logo", request);
+        // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
         let hero_placeholder = self.generate_placeholder_code("hero", request);
 
         let lazy_logo = if self.enable_lazy_loading {
@@ -1927,7 +1935,9 @@ function HeroPlaceholder() {{
     ) -> String {
         let logo_data_url = logo_asset.get_data_url();
         let hero_data_url = hero_asset.get_data_url();
+        // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
         let logo_placeholder = self.generate_placeholder_code("logo", request);
+        // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
         let hero_placeholder = self.generate_placeholder_code("hero", request);
 
         format!(
@@ -2221,6 +2231,7 @@ export const BrandCta = styled.button`
     // HELPER FUNCTIONS
     // ------------------------------------------------------------------------
 
+    // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
     fn generate_placeholder_code(&self, asset_type: &str, request: &ComponentRequest) -> String {
         // Generate a programmatic placeholder as data URL
         match asset_type {

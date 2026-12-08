@@ -196,12 +196,23 @@ pub struct DomainSearchReport {
 ///   (triple: `predicted > 0`; extras: presencia de clave).
 /// - Sin members: el record mismo vota con su `method_id` (o "ensemble").
 fn to_observation(r: &PredictionExecutionRecord, dim: &str) -> Option<RecordObservation> {
+    // Records smoke/sintéticos no participan del search — sus métodos
+    // (smoke_*/test_*) no son candidatos de estrategia productiva.
+    if crate::prediction_modules::learning_engine::is_smoke_record(r) {
+        return None;
+    }
     let actual = r.outcome_actual(dim).filter(|v| v.is_finite())?;
     let record_pred = record_dim_prediction(r, dim);
     let mut votes: Vec<(String, Option<f64>)> = Vec::new();
 
     if !r.ensemble_members.is_empty() {
         for m in &r.ensemble_members {
+            // Votos de métodos sintéticos (smoke_*/test_*) se descartan
+            // aunque el record no esté flaggeado — defensa extra para
+            // records mixtos históricos.
+            if crate::prediction_modules::learning_engine::is_synthetic_method_id(&m.method_id) {
+                continue;
+            }
             votes.push((
                 m.method_id.clone(),
                 m.prediction_for(dim).filter(|v| v.is_finite()),
@@ -212,6 +223,9 @@ fn to_observation(r: &PredictionExecutionRecord, dim: &str) -> Option<RecordObse
             .method_id
             .clone()
             .unwrap_or_else(|| "ensemble".to_string());
+        if crate::prediction_modules::learning_engine::is_synthetic_method_id(&method) {
+            return None;
+        }
         votes.push((method, record_pred));
     }
 

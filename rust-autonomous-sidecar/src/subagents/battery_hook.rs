@@ -81,6 +81,7 @@ fn is_test_harness_query(query: &str) -> bool {
     q.starts_with("test:")
         || q.contains("test-routing-")
         || q.contains("fallback contract")
+        // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
         || q.contains("lorem ipsum")
         || q.contains("dummy task")
 }

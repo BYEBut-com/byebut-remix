@@ -73,6 +73,20 @@ pub struct CodeGenerationRequest {
     /// `target_workspace`.
     #[serde(default)]
     pub target_workspace: Option<String>,
+    /// Chunks de spec pre-procesados por /api/v1/llm/digest-spec.
+    /// Cuando está presente, se usa en lugar de `instruction` para generación secuencial.
+    #[serde(default)]
+    pub spec_chunks: Option<Vec<SpecChunk>>,
+}
+
+/// Chunk de spec procesado por digest-spec endpoint
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct SpecChunk {
+    pub index: usize,
+    pub section: String,
+    pub content: String,
+    pub instruction: String,
+    pub bytes: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -309,7 +323,17 @@ impl CodeGenerationAgent {
         )
         .map_err(|e| format!("Verificación post-escritura falló: {e}"))?;
 
-        Ok((serde_json::json!({ "files": written }), written_contents))
+        let files_written = written_contents
+            .iter()
+            .map(|(file, _)| serde_json::json!(file))
+            .collect::<Vec<_>>();
+        Ok((
+            serde_json::json!({
+                "files": written,
+                "files_written": files_written,
+            }),
+            written_contents,
+        ))
     }
 
     /// Genera un archivo por llamada al modelo. Un único JSON con N archivos
@@ -364,6 +388,7 @@ impl CodeGenerationAgent {
                 language: request.language.clone(),
                 natural_language: request.natural_language.clone(),
                 target_workspace: request.target_workspace.clone(),
+                spec_chunks: request.spec_chunks.clone(),
             };
             let (value, contents) = self
                 .generate_and_write(
@@ -384,7 +409,15 @@ impl CodeGenerationAgent {
                 all_files.extend(files.iter().cloned());
             }
         }
-        Ok(serde_json::json!({ "files": all_files }))
+        let files_written = all_files
+            .iter()
+            .filter_map(|file| file.get("path").and_then(|path| path.as_str()))
+            .map(|path| serde_json::Value::String(path.to_string()))
+            .collect::<Vec<_>>();
+        Ok(serde_json::json!({
+            "files": all_files,
+            "files_written": files_written,
+        }))
     }
 }
 
@@ -1374,6 +1407,7 @@ mod tests {
             language: Some("typescript".to_string()),
             natural_language: Some("es".to_string()),
             target_workspace: None,
+            spec_chunks: None,
         };
         let evidence = vec![(
             "types.md".to_string(),

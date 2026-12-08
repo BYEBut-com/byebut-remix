@@ -1388,20 +1388,13 @@ fn route_table() -> Vec<(&'static str, &'static str)> {
     ]
 }
 
-/// POST /api/v1/route {task_type|domain|agent, hint?} → modelo sugerido.
-/// Registra la decisión para learning (qué modelo rindió por tipo).
-pub async fn route_model(
-    state: web::Data<AppState>,
-    req: HttpRequest,
-    body: web::Json<Value>,
-) -> HttpResponse {
-    let auth = auth_ctx(&req, &state.cfg);
-    let key = body
-        .get("task_type")
-        .or_else(|| body.get("domain"))
-        .or_else(|| body.get("agent"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("general");
+/// Lógica de routing reutilizable — usada por el endpoint /api/v1/route
+/// y por los handlers de inferencia para routing transparente.
+pub fn route_model_internal(
+    cfg: &crate::config::Config,
+    key: &str,
+    explicit_model: Option<&str>,
+) -> (Option<String>, &'static str, Option<serde_json::Value>) {
     let key_lower = key.to_lowercase();
 
     // 1) Env override explícito: BYEBUT_LLM_ROUTE_<TASK_TYPE>
@@ -1410,10 +1403,7 @@ pub async fn route_model(
 
     // 2) Request explícito
     if model_name.is_none() {
-        model_name = body
-            .get("model")
-            .and_then(|v| v.as_str())
-            .map(str::to_string);
+        model_name = explicit_model.map(str::to_string);
     }
 
     // 3) Routing aprendido UCB1: stats de llm_requests por task_type
@@ -1442,7 +1432,7 @@ pub async fn route_model(
         if total_n >= min_samples {
             // Brazos candidatos: solo modelos remotos chat CON API key
             // configurada (los que realmente pueden recibir tráfico).
-            let models = models::discover(&state.cfg);
+            let models = models::discover(cfg);
             let mut arms: Vec<String> = models
                 .iter()
                 .filter(|m| {
@@ -1537,7 +1527,29 @@ pub async fn route_model(
         }
     }
 
-    // 4) Default: env override → gemini-3.6-flash (free, bueno) → primer
+    (model_name, reason, ucb_debug)
+}
+
+/// POST /api/v1/route {task_type|domain|agent, hint?} → modelo sugerido.
+/// Registra la decisión para learning (qué modelo rindió por tipo).
+pub async fn route_model(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+    body: web::Json<Value>,
+) -> HttpResponse {
+    let auth = auth_ctx(&req, &state.cfg);
+    let key = body
+        .get("task_type")
+        .or_else(|| body.get("domain"))
+        .or_else(|| body.get("agent"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("general");
+    let env_key = format!("BYEBUT_LLM_ROUTE_{}", key.to_uppercase().replace('-', "_"));
+    let explicit_model = body.get("model").and_then(|v| v.as_str());
+
+    let (model_name, reason, ucb_debug) = route_model_internal(&state.cfg, key, explicit_model);
+
+    // Default: env override → gemini-3.6-flash (free, bueno) → primer
     // chat remoto → primer chat que exista. Nunca un modelo local muerto.
     let models = models::discover(&state.cfg);
     let default_chat = std::env::var("BYEBUT_LLM_DEFAULT_MODEL")
@@ -1581,6 +1593,45 @@ pub async fn route_model(
         resp["ucb"] = d;
     }
     HttpResponse::Ok().json(resp)
+}
+
+/// Helper para routing transparente en handlers de inferencia.
+/// Extrae task_type/domain/agent del request y retorna el modelo a usar.
+/// Si el request ya especifica `model`, retorna None (respetar elección).
+///
+/// Uso en handlers:
+/// ```rust
+/// let body = json!({"model": "gpt-4", ...});
+/// if let Some(routed_model) = resolve_model_from_request(&state.cfg, &body, req.headers()) {
+///     body["model"] = json!(routed_model);
+/// }
+/// ```
+pub fn resolve_model_from_request(
+    cfg: &crate::config::Config,
+    body: &Value,
+    headers: &actix_web::http::header::HeaderMap,
+) -> Option<String> {
+    // Si el cliente ya especificó modelo, respetar
+    if body.get("model").is_some() {
+        return None;
+    }
+
+    // Extraer task_type de headers o body
+    let key = headers
+        .get("x-task-type")
+        .or_else(|| headers.get("x-domain"))
+        .or_else(|| headers.get("x-agent"))
+        .and_then(|v| v.to_str().ok())
+        .or_else(|| {
+            body.get("task_type")
+                .or_else(|| body.get("domain"))
+                .or_else(|| body.get("agent"))
+                .and_then(|v| v.as_str())
+        })
+        .unwrap_or("general");
+
+    let (model_name, _reason, _ucb_debug) = route_model_internal(cfg, key, None);
+    model_name
 }
 
 /// Stream SSE del runner → OpenAI SSE chunks + `data: [DONE]`.
@@ -2177,4 +2228,27 @@ fn stream_sse(
     actix_web::HttpResponse::Ok()
         .content_type("application/x-ndjson")
         .streaming(s)
+}
+
+// --- Spec Digestion -----------------------------------------------------------
+
+/// POST /api/v1/llm/digest-spec — chunking inteligente de specs grandes.
+pub async fn digest_spec(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+    body: web::Json<crate::digest::DigestRequest>,
+) -> HttpResponse {
+    let auth = auth_ctx(&req, &state.cfg);
+    if auth.plan == "none" {
+        return HttpResponse::Unauthorized().json(json!({"error": "invalid API key"}));
+    }
+    
+    let result = crate::digest::digest_spec(&body.spec, body.max_chunk_bytes);
+    
+    HttpResponse::Ok().json(json!({
+        "status": "success",
+        "chunks": result.chunks,
+        "total_chunks": result.total_chunks,
+        "total_bytes": result.total_bytes,
+    }))
 }

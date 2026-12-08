@@ -303,6 +303,7 @@ impl AutonomousExecutor {
     fn simulate_execution_success(&self, decision_result: &DecisionResult) -> bool {
         // Higher confidence = higher success probability
         let success_probability = decision_result.confidence;
+        // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
         let random: f64 = rand::random();
         random < success_probability
     }

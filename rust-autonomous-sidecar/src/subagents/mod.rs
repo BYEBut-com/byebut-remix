@@ -38,6 +38,7 @@ pub mod document_writer_agent;
 pub mod env_mesh_agent;
 pub mod evolution;
 pub mod fusion_delegate_agent;
+pub mod game_dev_delegate_agent;
 pub mod goal_pipeline;
 pub mod ground_truth_agent;
 pub mod guardian_briefing_agent;
@@ -50,6 +51,9 @@ pub mod observability_agent;
 pub mod output_transformer_agent;
 pub mod patch_agent;
 pub mod planning_agent;
+
+#[cfg(test)]
+mod planning_agent_tests;
 pub mod prediction_validation_agent;
 pub mod service_guardian_agent;
 pub mod supervisor;
@@ -331,6 +335,14 @@ impl AgentRegistry {
             "FusionDelegateAgent".to_string(),
             vec!["fusion".to_string(), "fusion_delegate".to_string(), "sidekick".to_string(), "multi_model".to_string(), "model_delegate".to_string()],
         );
+        agents.insert(
+            "AssetGeneratorAgent".to_string(),
+            vec!["asset_generation".to_string(), "generate_asset".to_string(), "sprite".to_string(), "tileset".to_string(), "particle".to_string()],
+        );
+        agents.insert(
+            "PluginBuilderAgent".to_string(),
+            vec!["plugin_builder".to_string(), "godot_plugin".to_string(), "unity_plugin".to_string(), "game_plugin".to_string()],
+        );
         // UptimeSentryAgent: Proof-of-Uptime — sweep de /health de los
         // servicios, firma Ed25519 + hash-chain por checkpoint, POST a
         // Express para el status page público. Scheduler propio
@@ -529,6 +541,17 @@ impl AgentRegistry {
             || normalized.contains("multi_model") || normalized.contains("model_delegate")
         {
             return Some("FusionDelegateAgent".to_string());
+        }
+
+        if normalized.contains("unity_plugin") || normalized.contains("godot_plugin")
+            || normalized.contains("plugin_builder") || normalized.contains("game_plugin")
+        {
+            return Some("PluginBuilderAgent".to_string());
+        }
+        if normalized.contains("asset_generation") || normalized.contains("generate_asset")
+            || normalized == "sprite" || normalized == "tileset" || normalized == "particle"
+        {
+            return Some("AssetGeneratorAgent".to_string());
         }
 
         // GuardianBriefingAgent — antes de los branches genéricos:
@@ -1077,6 +1100,14 @@ impl SubagentOrchestrator {
         agents.insert(
             "FusionDelegateAgent".to_string(),
             Box::new(fusion_delegate_agent::FusionDelegateAgent),
+        );
+        agents.insert(
+            "AssetGeneratorAgent".to_string(),
+            Box::new(game_dev_delegate_agent::AssetGeneratorAgent),
+        );
+        agents.insert(
+            "PluginBuilderAgent".to_string(),
+            Box::new(game_dev_delegate_agent::PluginBuilderAgent),
         );
         // CasinoGameAgent: juegos de casino play-money/B2B — delega en
         // rust-game-dev-sidecar:8090 /api/v1/game-dev/casino/* (motor Rust
@@ -1849,7 +1880,15 @@ impl SubagentOrchestrator {
         let result = if let Some(agent) = self.agents.get(&agent_name) {
             let agent_template = agent.clone_box();
             let task_owned = agent_task.clone();
-            let wall_budget_ms = crate::agent_contracts::wall_budget_ms(&agent_name);
+            let wall_budget_ms = match agent_name.as_str() {
+                "UnitTestAgent" => testing::unit_test_task_wall_budget_ms(agent_task),
+                "WarningCleanerAgent" => {
+                    warning_cleaner_agent::task_wall_budget_ms(agent_task)
+                }
+                _ => None,
+            };
+            let wall_budget_ms = wall_budget_ms
+                .or_else(|| crate::agent_contracts::wall_budget_ms(&agent_name));
             // Middleware stack (alloys cluster #19 / I1.4 CPS): timing →
             // audit hash-chain → retry transitorio → core supervisado.
             // Cubre TODA ejecución por este choke point (directa, chain
@@ -2389,6 +2428,7 @@ fn is_caller_error(err: Option<&str>) -> bool {
         "missing field",
         "unknown field",
         "invalid type",
+        "no audit content",
         "debe solicitar explícitamente la capacidad",
         "la tarea debe",
         "la instrucción debe",
@@ -2409,7 +2449,7 @@ fn is_caller_error(err: Option<&str>) -> bool {
 
 /// Clasifica el resultado observado por el orquestador, no una causa raíz
 /// ausente: los errores opacos se conservan explícitamente como unclassified.
-pub(crate) fn classify_failure_kind(err: Option<&str>) -> &'static str {
+pub fn classify_failure_kind(err: Option<&str>) -> &'static str {
     let Some(error) = err.map(str::trim).filter(|error| !error.is_empty()) else {
         return "unclassified";
     };
@@ -2432,8 +2472,18 @@ pub(crate) fn classify_failure_kind(err: Option<&str>) -> &'static str {
         "http 502",
         "http 503",
         "http 504",
+        "bad gateway",
+        "gateway timeout",
         "rate limit exceeded",
         "nervio handoff failed",
+        // Errores reqwest/connect observados en agent_perf.jsonl —
+        // dependencia caída, no falla del agente.
+        "error sending request",
+        "error trying to connect",
+        "connection closed",
+        "dns error",
+        "tls handshake",
+        "certificate",
     ];
     if INFRASTRUCTURE_MARKERS
         .iter()
@@ -2469,6 +2519,10 @@ mod failure_kind_tests {
             "caller_error"
         );
         assert_eq!(
+            classify_failure_kind(Some("No audit content: pass content or file_path")),
+            "caller_error"
+        );
+        assert_eq!(
             classify_failure_kind(Some("HTTP 503 service unavailable")),
             "infra_error"
         );
@@ -2479,6 +2533,19 @@ mod failure_kind_tests {
         assert_eq!(
             classify_failure_kind(Some("EXECUTION_FAILED")),
             "unclassified"
+        );
+        // Errores reqwest/connect — dependencia caída, no falla del agente.
+        assert_eq!(
+            classify_failure_kind(Some("error sending request for url (http://127.0.0.1:8087/)")),
+            "infra_error"
+        );
+        assert_eq!(
+            classify_failure_kind(Some("error trying to connect: tcp connect error")),
+            "infra_error"
+        );
+        assert_eq!(
+            classify_failure_kind(Some("dns error: failed to lookup address")),
+            "infra_error"
         );
         assert_eq!(classify_failure_kind(None), "unclassified");
     }

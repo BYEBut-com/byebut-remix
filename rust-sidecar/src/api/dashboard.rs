@@ -118,6 +118,7 @@ pub struct MetricsProvenance {
     /// Secciones con datos reales de base de datos.
     pub db_backed_sections: Vec<String>,
     /// Secciones que son placeholders (sin fuente de datos real todavía).
+    // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
     pub placeholder_sections: Vec<String>,
 }
 
@@ -125,6 +126,7 @@ impl MetricsProvenance {
     fn new(db: &[&str], placeholders: &[&str]) -> Self {
         Self {
             db_backed_sections: db.iter().map(|s| s.to_string()).collect(),
+            // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
             placeholder_sections: placeholders.iter().map(|s| s.to_string()).collect(),
         }
     }

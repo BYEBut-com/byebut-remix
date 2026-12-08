@@ -12,6 +12,7 @@
 mod api;
 mod billing;
 mod config;
+mod digest;
 mod fusion;
 mod models;
 mod remote;
@@ -169,6 +170,8 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/admin/keys/{key}",
                 web::delete().to(api::admin_delete_key),
             )
+            // Spec Digestion
+            .route("/api/v1/llm/digest-spec", web::post().to(api::digest_spec))
     })
     .bind(&bind)?
     .run()

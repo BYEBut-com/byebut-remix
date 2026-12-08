@@ -4,10 +4,16 @@
 //! usando rustfmt, clippy --fix, y otras herramientas.
 
 use super::{Subagent, SubagentResult, Task};
-use crate::hidden_command::hidden_command;
+use crate::hidden_command::hidden_tokio_command;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use tracing::info;
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::time::Duration;
+
+const MAX_CLIPPY_TIMEOUT_SECS: u64 = 300;
+const MAX_CLIPPY_SOURCE_LINES: u64 = 20_000;
 
 fn default_true() -> bool {
     true
@@ -24,6 +30,8 @@ pub struct WarningCleanRequest {
     /// Scope de crate para clippy (-p <package>). None = workspace entero.
     #[serde(default)]
     pub package: Option<String>,
+    #[serde(default)]
+    pub timeout_secs: Option<u64>,
     #[serde(default = "default_true")]
     pub run_rustfmt: bool,
     #[serde(default = "default_true")]
@@ -53,43 +61,164 @@ impl WarningCleanerAgent {
         Self { workspace_path }
     }
 
-    fn run_rustfmt(&self, file_path: &str) -> Result<String, String> {
-        let output = hidden_command("rustfmt")
-            .arg(file_path)
-            .current_dir(&self.workspace_path)
-            .output()
-            .map_err(|e| format!("Error ejecutando rustfmt: {}", e))?;
-
-        Ok(String::from_utf8_lossy(&output.stdout).to_string())
+    async fn run_rustfmt(&self, file_path: &str) -> Result<String, String> {
+        let output = run_command(
+            "rustfmt",
+            &[file_path.to_string()],
+            Path::new(&self.workspace_path),
+            Duration::from_secs(60),
+        )
+        .await?;
+        command_output_text(output, "rustfmt")
     }
 
-    fn run_clippy_fix(&self, cwd: &str, package: Option<&str>) -> Result<String, String> {
-        let mut cmd = hidden_command("cargo");
-        cmd.args(clippy_fix_args(package));
-        let output = cmd
-            .current_dir(cwd)
-            .output()
-            .map_err(|e| format!("Error ejecutando clippy --fix: {}", e))?;
-
-        Ok(String::from_utf8_lossy(&output.stdout).to_string())
+    async fn run_clippy_fix(
+        &self,
+        cwd: &Path,
+        package: &str,
+        timeout: Duration,
+    ) -> Result<String, String> {
+        let output = run_command(
+            "cargo",
+            &clippy_fix_args(Some(package)),
+            cwd,
+            timeout,
+        )
+        .await?;
+        command_output_text(output, "cargo clippy --fix")
     }
 
-    /// Cuenta warnings de `cargo clippy` en el workspace (stdout+stderr).
-    /// Devuelve None si clippy no está disponible o falla al ejecutarse.
-    fn count_clippy_warnings(&self, cwd: &str, package: Option<&str>) -> Option<usize> {
-        let mut cmd = hidden_command("cargo");
-        cmd.args(clippy_count_args(package));
-        let output = cmd.current_dir(cwd).output().ok()?;
+    async fn count_clippy_warnings(
+        &self,
+        cwd: &Path,
+        package: &str,
+        timeout: Duration,
+    ) -> Result<Option<usize>, String> {
+        let output = run_command(
+            "cargo",
+            &clippy_count_args(Some(package)),
+            cwd,
+            timeout,
+        )
+        .await?;
         if !output.status.success() && output.stdout.is_empty() {
-            return None;
+            return Ok(None);
         }
         let text = format!(
             "{}{}",
             String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr)
         );
-        Some(text.matches("warning:").count())
+        Ok(Some(text.matches("warning:").count()))
     }
+}
+
+async fn run_command(
+    program: &str,
+    args: &[String],
+    cwd: &Path,
+    timeout: Duration,
+) -> Result<std::process::Output, String> {
+    let output = hidden_tokio_command(program)
+        .args(args)
+        .current_dir(cwd)
+        .stdin(Stdio::null())
+        .kill_on_drop(true)
+        .output();
+    match tokio::time::timeout(timeout, output).await {
+        Ok(Ok(output)) => Ok(output),
+        Ok(Err(error)) => Err(format!("Error ejecutando {program}: {error}")),
+        Err(_) => Err(format!(
+            "{program} excedió el timeout de {}s",
+            timeout.as_secs()
+        )),
+    }
+}
+
+fn command_output_text(output: std::process::Output, label: &str) -> Result<String, String> {
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    if output.status.success() {
+        Ok(text)
+    } else {
+        Err(format!(
+            "{label} terminó con {:?}: {}",
+            output.status.code(),
+            text.chars().rev().take(1_200).collect::<String>().chars().rev().collect::<String>()
+        ))
+    }
+}
+
+fn resolve_workspace_path(path: &str) -> PathBuf {
+    let path = PathBuf::from(path);
+    if path.is_absolute() {
+        path
+    } else {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join(path)
+    }
+}
+
+fn package_name(crate_root: &Path) -> Option<String> {
+    let manifest = std::fs::read_to_string(crate_root.join("Cargo.toml")).ok()?;
+    let manifest: toml::Value = toml::from_str(&manifest).ok()?;
+    manifest.get("package")?.get("name")?.as_str().map(str::to_string)
+}
+
+fn adaptive_clippy_timeout_secs(source_lines: u64) -> u64 {
+    (60 + source_lines.saturating_div(1_000).saturating_mul(2))
+        .clamp(60, MAX_CLIPPY_TIMEOUT_SECS)
+}
+
+pub(crate) fn task_wall_budget_ms(task: &Task) -> Option<u64> {
+    let request = serde_json::from_value::<WarningCleanRequest>(serde_json::Value::Object(
+        task.parameters.clone().into_iter().collect(),
+    ))
+    .ok()?;
+    let workspace_path = if request.workspace_path.trim().is_empty() {
+        resolve_workspace_path(".")
+    } else {
+        resolve_workspace_path(request.workspace_path.trim())
+    };
+    let file_path = if request.file_path.trim().is_empty() {
+        workspace_path.clone()
+    } else {
+        resolve_workspace_path(request.file_path.trim())
+    };
+    if !request.run_clippy_fix {
+        return Some(if request.run_rustfmt { 70_000 } else { 10_000 });
+    }
+    if super::testing::is_rust_sidecar_path(&workspace_path)
+        || super::testing::is_rust_sidecar_path(&file_path)
+    {
+        return Some(if request.run_rustfmt { 70_000 } else { 10_000 });
+    }
+    let crate_root = super::testing::find_cargo_root(&workspace_path)
+        .or_else(|| super::testing::find_cargo_root(&file_path));
+    let source_lines = crate_root
+        .as_deref()
+        .map(super::testing::rust_source_line_count)
+        .unwrap_or(0);
+    let has_package = request.package.as_deref().is_some_and(|p| !p.trim().is_empty())
+        || crate_root.as_deref().and_then(package_name).is_some();
+    let can_run_clippy = has_package && source_lines <= MAX_CLIPPY_SOURCE_LINES;
+    if !can_run_clippy {
+        return Some(if request.run_rustfmt { 70_000 } else { 10_000 });
+    }
+    let timeout_secs = request
+        .timeout_secs
+        .unwrap_or_else(|| adaptive_clippy_timeout_secs(source_lines))
+        .clamp(10, MAX_CLIPPY_TIMEOUT_SECS);
+    Some(
+        timeout_secs
+            .saturating_mul(3)
+            .saturating_add(if request.run_rustfmt { 70 } else { 10 })
+            .saturating_mul(1_000),
+    )
 }
 
 fn clippy_fix_args(package: Option<&str>) -> Vec<String> {
@@ -119,7 +248,9 @@ fn clippy_count_args(package: Option<&str>) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{clippy_count_args, clippy_fix_args};
+    use super::{adaptive_clippy_timeout_secs, clippy_count_args, clippy_fix_args, task_wall_budget_ms};
+    use crate::subagents::Task;
+    use std::collections::HashMap;
 
     #[test]
     fn clippy_commands_are_scoped_to_the_requested_package() {
@@ -144,6 +275,27 @@ mod tests {
                 "rust-sidecar"
             ]
         );
+    }
+
+    #[test]
+    fn monolith_target_gets_only_the_rustfmt_budget() {
+        let task = Task {
+            task_id: "warning-cleaner-monolith".to_string(),
+            task_type: "warning_cleaner".to_string(),
+            parameters: [
+                ("workspace_path".to_string(), serde_json::json!("rust-sidecar")),
+                ("run_rustfmt".to_string(), serde_json::json!(true)),
+                ("run_clippy_fix".to_string(), serde_json::json!(true)),
+            ]
+            .into_iter()
+            .collect::<HashMap<_, _>>(),
+            context: None,
+            required_capability: None,
+            agent_name: Some("WarningCleanerAgent".to_string()),
+        };
+
+        assert_eq!(task_wall_budget_ms(&task), Some(70_000));
+        assert_eq!(adaptive_clippy_timeout_secs(10_000), 80);
     }
 }
 #[async_trait]
@@ -188,19 +340,66 @@ impl Subagent for WarningCleanerAgent {
         // clippy corre sobre TODO el workspace (puede tardar >20min en
         // rust-sidecar — usar package para crates grandes).
         let cwd = if request.workspace_path.trim().is_empty() {
-            self.workspace_path.clone()
+            resolve_workspace_path(&self.workspace_path)
         } else {
-            request.workspace_path.clone()
+            resolve_workspace_path(request.workspace_path.trim())
         };
-        let package = request
+        let requested_package = request
             .package
             .as_deref()
             .map(str::trim)
             .filter(|s| !s.is_empty());
+        let file_path_on_disk = resolve_workspace_path(&file_path);
+        let monolith_target = super::testing::is_rust_sidecar_path(&cwd)
+            || super::testing::is_rust_sidecar_path(&file_path_on_disk);
+        let crate_root = if monolith_target {
+            None
+        } else {
+            super::testing::find_cargo_root(&cwd)
+                .or_else(|| super::testing::find_cargo_root(&file_path_on_disk))
+        };
+        let discovered_package = crate_root.as_deref().and_then(package_name);
+        let package = requested_package.or(discovered_package.as_deref());
+        let source_lines = crate_root
+            .as_deref()
+            .map(super::testing::rust_source_line_count);
+        let clippy_skip_reason = if !request.run_clippy_fix {
+            None
+        } else if monolith_target {
+            Some("clippy --fix omitido: rust-sidecar es un monolito; limitar a un crate pequeño".to_string())
+        } else if package.is_none() {
+            Some("clippy --fix omitido: falta un crate Cargo con package identificable".to_string())
+        } else if source_lines.is_some_and(|lines| lines > MAX_CLIPPY_SOURCE_LINES) {
+            Some(format!(
+                "clippy --fix omitido: crate demasiado grande ({} líneas; máximo {})",
+                source_lines.unwrap_or_default(),
+                MAX_CLIPPY_SOURCE_LINES
+            ))
+        } else {
+            None
+        };
+        let command_cwd = crate_root.as_deref().unwrap_or(&cwd);
+        let timeout_secs = request
+            .timeout_secs
+            .unwrap_or_else(|| adaptive_clippy_timeout_secs(source_lines.unwrap_or(0)))
+            .clamp(10, MAX_CLIPPY_TIMEOUT_SECS);
+        let timeout = Duration::from_secs(timeout_secs);
 
-        // Conteo REAL de warnings clippy antes/después del fix.
-        let warnings_before = if request.run_clippy_fix {
-            self.count_clippy_warnings(&cwd, package)
+        let warnings_before = if request.run_clippy_fix && clippy_skip_reason.is_none() {
+            match self
+                .count_clippy_warnings(command_cwd, package.unwrap(), timeout)
+                .await
+            {
+                Ok(count) => count,
+                Err(error) => {
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        self.name(),
+                        error,
+                        start.elapsed().as_millis() as u64,
+                    )
+                }
+            }
         } else {
             None
         };
@@ -211,27 +410,56 @@ impl Subagent for WarningCleanerAgent {
         let mut clippy_ran = false;
 
         if request.run_rustfmt {
-            match self.run_rustfmt(&file_path) {
+            match self.run_rustfmt(&file_path).await {
                 Ok(output) => {
                     rustfmt_output = Some(output);
                     rustfmt_ran = true;
                 }
-                Err(e) => tracing::warn!("rustfmt falló: {}", e),
+                Err(error) => {
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        self.name(),
+                        error,
+                        start.elapsed().as_millis() as u64,
+                    )
+                }
             }
         }
 
-        if request.run_clippy_fix {
-            match self.run_clippy_fix(&cwd, package) {
+        if request.run_clippy_fix && clippy_skip_reason.is_none() {
+            match self
+                .run_clippy_fix(command_cwd, package.unwrap(), timeout)
+                .await
+            {
                 Ok(output) => {
                     clippy_output = Some(output);
                     clippy_ran = true;
                 }
-                Err(e) => tracing::warn!("clippy --fix falló: {}", e),
+                Err(error) => {
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        self.name(),
+                        error,
+                        start.elapsed().as_millis() as u64,
+                    )
+                }
             }
+        } else if let Some(reason) = clippy_skip_reason {
+            clippy_output = Some(reason);
         }
 
         let warnings_after = if clippy_ran {
-            self.count_clippy_warnings(&cwd, package)
+            match self.count_clippy_warnings(command_cwd, package.unwrap(), timeout).await {
+                Ok(count) => count,
+                Err(error) => {
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        self.name(),
+                        error,
+                        start.elapsed().as_millis() as u64,
+                    )
+                }
+            }
         } else {
             None
         };

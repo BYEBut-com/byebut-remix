@@ -117,6 +117,7 @@ impl RegionalGridIntensity {
 }
 
 /// Screen time reduction telemetry event for batch processing
+#[doc(hidden)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BatchScreenTimeEvent {
     pub event_id: String,
@@ -128,6 +129,7 @@ pub struct BatchScreenTimeEvent {
 }
 
 /// Tamper-proof, cryptographic audit certificate for corporate ESG reporting
+#[doc(hidden)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EsgAuditCertificate {
     pub certificate_id: String,
@@ -143,6 +145,7 @@ pub struct EsgAuditCertificate {
 }
 
 /// Batch processing result with Merkle verification
+#[doc(hidden)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BatchEsgResult {
     pub batch_id: String,
@@ -156,18 +159,21 @@ pub struct BatchEsgResult {
 
 /// Co2PolicyEngine (Loop 5)
 /// Motor de políticas que define acciones para el Swarm basado en el presupuesto de CO2.
+#[doc(hidden)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Co2PolicyEngine {
     pub daily_co2_budget_kg: f64,
 }
 
 impl Co2PolicyEngine {
+    #[doc(hidden)]
     pub fn new(daily_co2_budget_kg: f64) -> Self {
         Self {
             daily_co2_budget_kg,
         }
     }
 
+    #[doc(hidden)]
     pub fn evaluate_policy(&self, current_co2_kg: f64) -> Co2PolicyDecision {
         if current_co2_kg >= self.daily_co2_budget_kg {
             Co2PolicyDecision::EnforceCurfew
@@ -179,6 +185,7 @@ impl Co2PolicyEngine {
     }
 }
 
+#[doc(hidden)]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Co2PolicyDecision {
     Allow,

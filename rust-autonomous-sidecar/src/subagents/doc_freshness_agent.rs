@@ -34,11 +34,12 @@
 //!   `max_docs`, `stale_days`, `dormant_days`, `include_git` (bool,
 //!   default true — si false usa solo mtime del filesystem).
 
+use crate::hidden_command::hidden_command;
+use super::document_writer_agent::DocumentWriterAgent;
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-use crate::hidden_command::hidden_command;
 use std::time::Instant;
 
 const REPORTS_DIR: &str = "reports";
@@ -673,9 +674,8 @@ async fn record_battery_freshness(report_summary: Value) {
 // ─── Snapshot/rollback (append_freshness_addendum) ─────────────────────
 //
 // Antes de tocar un doc se copia a `.agents/data/doc_snapshots/` (cap 5
-// por doc). Después del append se re-lee y se verifica el marcador; si
-// la escritura quedó truncada/inconsistente, se restaura el contenido
-// original desde memoria y se reporta `rolled_back`.
+// por doc). Después del append se verifica el bloque persistido con el
+// gate compartido; si falla, se restaura el contenido original.
 
 fn doc_snapshot_dir(workspace: &Path) -> PathBuf {
     workspace.join(".agents/data/doc_snapshots")
@@ -753,26 +753,40 @@ fn append_freshness_addendum(
         .and_then(|mut f| f.write_all(block.as_bytes()));
     if write_result.is_err() {
         // Escritura fallida → restaurar el contenido original.
-        let _ = std::fs::write(&path, &existing);
+        let rollback_error = std::fs::write(&path, &existing)
+            .err()
+            .map(|error| error.to_string());
         return Some(json!({
             "doc": d.path,
             "addendum_date": today.to_string(),
-            "rolled_back": true,
+            "rolled_back": rollback_error.is_none(),
             "reason": "write_failed",
+            "rollback_error": rollback_error,
             "snapshot": snapshot.map(|p| p.to_string_lossy().to_string()),
         }));
     }
-    // Verificación post-escritura: re-leer y confirmar el marcador.
-    let verified = std::fs::read_to_string(&path)
-        .map(|s| s.contains(&marker))
-        .unwrap_or(false);
-    if !verified {
-        let _ = std::fs::write(&path, &existing);
+    let verification = std::fs::read_to_string(&path)
+        .map_err(|error| error.to_string())
+        .and_then(|written| {
+            let suffix = written
+                .strip_prefix(&existing)
+                .ok_or_else(|| "el contenido previo cambió durante el append".to_string())?;
+            if suffix != block {
+                return Err("el contenido agregado no coincide con el bloque generado".to_string());
+            }
+            DocumentWriterAgent::post_write_gate(&path, suffix)
+        });
+    if let Err(reason) = verification {
+        let rollback_error = std::fs::write(&path, &existing)
+            .err()
+            .map(|error| error.to_string());
         return Some(json!({
             "doc": d.path,
             "addendum_date": today.to_string(),
-            "rolled_back": true,
+            "rolled_back": rollback_error.is_none(),
             "reason": "post_write_verification_failed",
+            "verification_error": reason,
+            "rollback_error": rollback_error,
             "snapshot": snapshot.map(|p| p.to_string_lossy().to_string()),
         }));
     }
@@ -1000,6 +1014,7 @@ impl Subagent for DocFreshnessAgent {
             .unwrap_or_else(|| env_flag_on("DOC_FRESHNESS_APPLY"));
         let mut addendums_applied: Vec<Value> = Vec::new();
         let mut breaker_skipped: Vec<Value> = Vec::new();
+        let mut addendum_failures: Vec<Value> = Vec::new();
         if apply_addendums {
             let max_apply = env_usize("DOC_FRESHNESS_MAX_APPLY", 3);
             let mut state = load_apply_state(&workspace);
@@ -1038,9 +1053,16 @@ impl Subagent for DocFreshnessAgent {
                     }));
                     continue;
                 }
-                if let Some(mut entry) =
-                    append_freshness_addendum(&workspace, d, report_path.as_deref(), repo_commits_window)
-                {
+                if let Some(mut entry) = append_freshness_addendum(
+                    &workspace,
+                    d,
+                    report_path.as_deref(),
+                    repo_commits_window,
+                ) {
+                    if entry["verified"] != true {
+                        addendum_failures.push(entry);
+                        continue;
+                    }
                     let last = state
                         .get(&d.path)
                         .and_then(|e| e.get("last_applied"))
@@ -1065,11 +1087,15 @@ impl Subagent for DocFreshnessAgent {
                 );
                 save_apply_state(&workspace, &state);
             }
-            if !addendums_applied.is_empty() || !breaker_skipped.is_empty() {
+            if !addendums_applied.is_empty()
+                || !breaker_skipped.is_empty()
+                || !addendum_failures.is_empty()
+            {
                 tracing::info!(
-                    "[DocFreshness] {} addendums aplicados, {} frenados por circuit breaker",
+                    "[DocFreshness] {} addendums aplicados, {} frenados por circuit breaker, {} fallidos",
                     addendums_applied.len(),
-                    breaker_skipped.len()
+                    breaker_skipped.len(),
+                    addendum_failures.len()
                 );
             }
         }
@@ -1090,6 +1116,9 @@ impl Subagent for DocFreshnessAgent {
             result["addendums_applied"] = json!(addendums_applied);
             if !breaker_skipped.is_empty() {
                 result["circuit_breaker_skipped"] = json!(breaker_skipped);
+            }
+            if !addendum_failures.is_empty() {
+                result["addendum_failures"] = json!(addendum_failures);
             }
         }
         SubagentResult::success(
@@ -1183,7 +1212,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("docfresh-add-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let doc = dir.join("DOC.md");
-        std::fs::write(&doc, "# Doc\n\nContenido original.\n").unwrap();
+        std::fs::write(&doc, "# Doc \n\nContenido original.\n").unwrap();
         let audit = DocAudit {
             path: "DOC.md".to_string(),
             declared_date: Some(chrono::NaiveDate::from_ymd_opt(2026, 1, 1).unwrap()),
@@ -1198,7 +1227,9 @@ mod tests {
         };
         let first = append_freshness_addendum(&dir, &audit, Some("reports/x.json"), Some(42));
         assert!(first.is_some());
+        assert_eq!(first.as_ref().unwrap()["verified"], true);
         let after_first = std::fs::read_to_string(&doc).unwrap();
+        assert!(after_first.starts_with("# Doc \n"));
         assert!(after_first.contains("Contenido original."));
         assert!(after_first.contains("Auditoría de frescura"));
         // Dedup: segunda llamada el mismo día no agrega nada.

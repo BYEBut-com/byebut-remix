@@ -45,6 +45,7 @@ impl FromRequest for AgentAuth {
 }
 
 /// Agent chat request
+#[doc(hidden)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentChatRequest {
     pub message: String,
@@ -57,6 +58,7 @@ pub struct AgentChatRequest {
 }
 
 /// Agent chat response with updated contract
+#[doc(hidden)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentChatResponse {
     pub text: String,                       // Response text
@@ -68,18 +70,21 @@ pub struct AgentChatResponse {
 }
 
 /// Set conversation mode request
+#[doc(hidden)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SetModeRequest {
     pub mode: String, // "chat", "operator", "code", "silence_data"
 }
 
 /// Update conversation state request
+#[doc(hidden)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UpdateStateRequest {
     pub state: ConversationState,
 }
 
 /// Agent command request
+#[doc(hidden)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentCommandRequest {
     pub command_type: String,
@@ -90,6 +95,7 @@ pub struct AgentCommandRequest {
 }
 
 /// Agent command response
+#[doc(hidden)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentCommandResponse {
     pub success: bool,

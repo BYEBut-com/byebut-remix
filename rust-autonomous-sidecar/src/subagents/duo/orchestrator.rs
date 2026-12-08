@@ -132,15 +132,36 @@ fn verifier_param_overrides(
     let crate_info = crate_for_file(&file);
     match verifier {
         "DiffReviewAgent" => {
-            let files: Vec<String> = task
+            let explicit_files: Vec<String> = task
                 .parameters
-                .get("allowed_files")
+                .get("files")
                 .and_then(|v| v.as_array())
                 .into_iter()
                 .flatten()
-                .filter_map(|entry| entry.get("path").and_then(Value::as_str))
+                .filter_map(Value::as_str)
                 .map(str::to_string)
                 .collect();
+            let files = if explicit_files.is_empty() {
+                task
+                    .parameters
+                    .get("allowed_files")
+                    .and_then(|v| v.as_array())
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|entry| entry.get("path").and_then(Value::as_str))
+                    .map(str::to_string)
+                    .collect()
+            } else {
+                explicit_files
+            };
+            let has_diff = task
+                .parameters
+                .get("diff")
+                .and_then(Value::as_str)
+                .is_some_and(|diff| !diff.trim().is_empty());
+            if files.is_empty() && !has_diff {
+                return out;
+            }
             if !files.is_empty() {
                 out.insert("files".to_string(), json!(files));
             }
@@ -1137,6 +1158,34 @@ mod tests {
     /// BYEBUT_DUO y sin lock podría correr en paralelo con los demás.
     static DUO_TEST_LOCK: Mutex<()> = Mutex::new(());
 
+    // Los agentes mock no deben depender del sidecar Nervio local.
+    struct DuoTestGuard {
+        _lock: std::sync::MutexGuard<'static, ()>,
+        previous_nervio_hook: Option<std::ffi::OsString>,
+    }
+
+    impl DuoTestGuard {
+        fn new() -> Self {
+            let lock = DUO_TEST_LOCK.lock().unwrap();
+            let previous_nervio_hook = std::env::var_os("BYEBUT_NERVIO_HOOK");
+            std::env::set_var("BYEBUT_NERVIO_HOOK", "off");
+            Self {
+                _lock: lock,
+                previous_nervio_hook,
+            }
+        }
+    }
+
+    impl Drop for DuoTestGuard {
+        fn drop(&mut self) {
+            if let Some(value) = self.previous_nervio_hook.take() {
+                std::env::set_var("BYEBUT_NERVIO_HOOK", value);
+            } else {
+                std::env::remove_var("BYEBUT_NERVIO_HOOK");
+            }
+        }
+    }
+
     /// Agente fake: devuelve un resultado fijo y graba los context que vio
     /// (para afirmar que duo_feedback/duo_proposal llegaron por context).
     struct MockAgent {
@@ -1237,7 +1286,7 @@ mod tests {
 
     #[tokio::test]
     async fn duo_converges_on_first_round_when_verifier_passes() {
-        let _g = DUO_TEST_LOCK.lock().unwrap();
+        let _g = DuoTestGuard::new();
         let (orch, _p, _v) = orch_with_mocks(
             json!({"proposal": "do the thing"}),
             json!({"passed": true, "output": "all green"}),
@@ -1262,7 +1311,7 @@ mod tests {
 
     #[tokio::test]
     async fn duo_revises_with_feedback_until_approve() {
-        let _g = DUO_TEST_LOCK.lock().unwrap();
+        let _g = DuoTestGuard::new();
         // Verifier que falla la ronda 1 y aprueba la 2 — el proposer debe
         // ver duo_feedback en su context de la ronda 2.
         struct FlakyVerifier {
@@ -1322,7 +1371,7 @@ mod tests {
 
     #[tokio::test]
     async fn duo_exhausts_rounds_and_reports_not_converged() {
-        let _g = DUO_TEST_LOCK.lock().unwrap();
+        let _g = DuoTestGuard::new();
         let (orch, _p, _v) = orch_with_mocks(
             json!({"proposal": "x"}),
             json!({"passed": false, "output": "always fails"}),
@@ -1342,7 +1391,7 @@ mod tests {
 
     #[tokio::test]
     async fn duo_rejects_when_all_verifiers_down() {
-        let _g = DUO_TEST_LOCK.lock().unwrap();
+        let _g = DuoTestGuard::new();
         struct DownVerifier;
         #[async_trait]
         impl Subagent for DownVerifier {
@@ -1372,7 +1421,7 @@ mod tests {
 
     #[tokio::test]
     async fn duo_rejects_mutating_verifier_spec() {
-        let _g = DUO_TEST_LOCK.lock().unwrap();
+        let _g = DuoTestGuard::new();
         // PatchAgent es workspace_write — no puede ser verifier.
         let (orch, _p, _v) = orch_with_mocks(json!({}), json!({}));
         let task = duo_task(json!({
@@ -1386,7 +1435,7 @@ mod tests {
 
     #[tokio::test]
     async fn duo_rejects_unknown_pair() {
-        let _g = DUO_TEST_LOCK.lock().unwrap();
+        let _g = DuoTestGuard::new();
         let (orch, _p, _v) = orch_with_mocks(json!({}), json!({}));
         let task = duo_task(json!({"pair": "no-existe"}));
         let res = orch.execute_duo(&task).await;
@@ -1396,7 +1445,7 @@ mod tests {
 
     #[tokio::test]
     async fn duo_disabled_killswitch() {
-        let _g = DUO_TEST_LOCK.lock().unwrap();
+        let _g = DuoTestGuard::new();
         // BYEBUT_DUO=off → fallo honesto sin ejecutar nada.
         std::env::set_var("BYEBUT_DUO", "off");
         let (orch, _p, _v) = orch_with_mocks(json!({}), json!({}));
@@ -1412,7 +1461,7 @@ mod tests {
 
     #[tokio::test]
     async fn duo_non_converged_restores_proposer_file() {
-        let _g = DUO_TEST_LOCK.lock().unwrap();
+        let _g = DuoTestGuard::new();
         // Archivo real dentro del workspace (.agents/data está gitignored).
         let ws = duo_workspace_root();
         let rel_file = format!(".agents/data/duo_rollback_{}.txt", uuid::Uuid::new_v4());
@@ -1571,8 +1620,15 @@ mod tests {
         let ut2 = verifier_param_overrides("UnitTestAgent", &t2);
         assert!(!ut2.contains_key("target_path"), "no pisar target_path explícito");
 
-        // Agente desconocido o task sin archivo → sin overrides.
+        // DiffReview sin input revisable → no inyectar una instrucción vacía.
         assert!(verifier_param_overrides("DiffReviewAgent", &t).is_empty());
+        let review_task = task_with_params(&[
+            ("file_path", json!("rust-prediction-sidecar/src/x.rs")),
+            ("files", json!(["rust-prediction-sidecar/src/x.rs"])),
+        ]);
+        let review = verifier_param_overrides("DiffReviewAgent", &review_task);
+        assert_eq!(review.get("files"), Some(&json!(["rust-prediction-sidecar/src/x.rs"])));
+        assert!(review.contains_key("instruction"));
         let t3 = task_with_params(&[]);
         assert!(verifier_param_overrides("UnitTestAgent", &t3).is_empty());
     }

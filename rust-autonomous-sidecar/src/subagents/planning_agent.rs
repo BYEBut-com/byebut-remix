@@ -72,6 +72,20 @@ pub struct GeneratedPlan {
     pub recommendations: Vec<String>,
 }
 
+/// Nivel de precisión de planificación (GPU-inspired precision scaling)
+/// FP16 (FullLLM): 100% accuracy, 1x speed, 10% de requests
+/// FP8 (Template): 90% accuracy, 10x speed, 80% de requests
+/// FP4 (Heuristic): 70% accuracy, 100x speed, 10% de requests
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlanningPrecision {
+    /// Goals críticos: security, deployment, production - usa LLM completo
+    FullLLM,
+    /// Goals estándar: refactor, features - usa template determinista
+    Template,
+    /// Goals triviales: docs, formatting - usa heuristics simples
+    Heuristic,
+}
+
 /// Planning Agent
 pub struct PlanningAgent {
     agent_registry: Vec<String>,
@@ -80,6 +94,89 @@ pub struct PlanningAgent {
 }
 
 impl PlanningAgent {
+    /// Clasifica la criticalidad de un goal para determinar precision level
+    /// Goals críticos (security, deploy, auth) → FullLLM (FP16)
+    /// Goals estándar (refactor, features) → Template (FP8)
+    /// Goals triviales (docs, formatting) → Heuristic (FP4)
+    pub(crate) fn classify_criticality(&self, goal: &str) -> PlanningPrecision {
+        let t = goal.to_ascii_lowercase();
+
+        // Keywords críticos - requieren LLM completo
+        const CRITICAL_KEYWORDS: &[&str] = &[
+            "security", "deploy", "production", "auth", "authentication",
+            "vulnerability", "penetration", "audit", "compliance",
+            "payment", "billing", "wallet", "identity", "key",
+            "migrate", "database", "schema", "migration",
+        ];
+
+        // Keywords triviales - heuristics suficientes
+        const TRIVIAL_KEYWORDS: &[&str] = &[
+            "doc", "readme", "documentation", "comment",
+            "format", "lint", "style", "naming",
+            "rename", "move", "organize", "cleanup",
+        ];
+
+        if CRITICAL_KEYWORDS.iter().any(|k| t.contains(k)) {
+            PlanningPrecision::FullLLM
+        } else if TRIVIAL_KEYWORDS.iter().any(|k| t.contains(k)) {
+            PlanningPrecision::Heuristic
+        } else {
+            PlanningPrecision::Template
+        }
+    }
+
+    /// Descomposición heurística para FP4 (goals triviales)
+    /// Reglas simples, sin LLM, sin template complejo
+    pub(crate) fn decompose_goal_heuristic(&self, goal: &str, _domain: &str) -> Vec<PlannedStep> {
+        let t = goal.to_ascii_lowercase();
+        let short: String = t.chars().take(80).collect();
+
+        // Heuristics simples basadas en el primer keyword detectado
+        if t.contains("doc") || t.contains("readme") {
+            return vec![PlannedStep {
+                step_id: "heuristic_doc_1".to_string(),
+                step_number: 1,
+                title: format!("Crear documentación: {}", short),
+                description: format!("Documentar el objetivo '{}'.", goal),
+                assigned_agent: "WorkspaceWriterAgent".to_string(),
+                estimated_duration_hours: 0.5,
+                estimated_cost_usd: 0.0,
+                dependencies: Vec::new(),
+                priority: "low".to_string(),
+                acceptance_criteria: vec!["Documentación creada".to_string()],
+            }];
+        }
+
+        if t.contains("format") || t.contains("lint") || t.contains("style") {
+            return vec![PlannedStep {
+                step_id: "heuristic_format_1".to_string(),
+                step_number: 1,
+                title: format!("Formatear código: {}", short),
+                description: format!("Aplicar formatting estándar a '{}'.", goal),
+                assigned_agent: "WarningCleanerAgent".to_string(),
+                estimated_duration_hours: 0.25,
+                estimated_cost_usd: 0.0,
+                dependencies: Vec::new(),
+                priority: "low".to_string(),
+                acceptance_criteria: vec!["Código formateado".to_string()],
+            }];
+        }
+
+        // Fallback para triviales no clasificados
+        vec![PlannedStep {
+            step_id: "heuristic_fallback_1".to_string(),
+            step_number: 1,
+            title: format!("Procesar: {}", short),
+            description: format!("Procesar solicitud trivial '{}'.", goal),
+            assigned_agent: "AutoDiscoveryAgent".to_string(),
+            estimated_duration_hours: 0.5,
+            estimated_cost_usd: 0.0,
+            dependencies: Vec::new(),
+            priority: "low".to_string(),
+            acceptance_criteria: vec!["Solicitud procesada".to_string()],
+        }]
+    }
+
     pub fn new() -> Self {
         Self {
             // Registry REAL del SubagentOrchestrator — 41 agentes
@@ -441,6 +538,15 @@ Goal: {goal}"
                 acceptance_criteria: Vec::new(),
             })
             .collect()
+    }
+
+    /// Fallback para cuando LLM falla o no está disponible
+    pub(crate) fn fallback_decompose(&self, goal: &str, domain: &str) -> Vec<PlannedStep> {
+        if Self::classify_goal_type(goal) == "noncode" {
+            self.decompose_goal_nocode(goal, domain)
+        } else {
+            self.decompose_goal_fast(goal, domain)
+        }
     }
 
     /// Clasificación determinista del tipo de goal. Los goals de
@@ -1168,12 +1274,13 @@ Goal: {goal}"
     /// Generar plan completo
     pub async fn generate_plan(&self, request: &PlanningRequest) -> GeneratedPlan {
         let domain = request.domain.clone().unwrap_or_else(|| self.analyze_domain(&request.goal));
-        // Fast path por defecto (~0ms): descomposición determinista
-        // goal-aware por keywords — mismo principio que el predictor
-        // (rápido porque no genera tokens). BYEBUT_PLANNING_MODE=llm
-        // habilita el modo generativo (~90-130s en CPU) con fallback.
-        let mode = std::env::var("BYEBUT_PLANNING_MODE")
-            .unwrap_or_else(|_| "fast".to_string());
+
+        // Precision Scaling: clasificar criticality del goal
+        let precision = self.classify_criticality(&request.goal);
+
+        // Override manual si el caller especifica BYEBUT_PLANNING_MODE
+        let manual_mode = std::env::var("BYEBUT_PLANNING_MODE").ok();
+
         // Evidencia primero: si el caller pasó reportes/archivos, el plan
         // se descompone desde el CONTENIDO (verdicts, métricas) — no desde
         // keywords del título. Fallback al modo fast/llm de siempre.
@@ -1182,35 +1289,60 @@ Goal: {goal}"
             .as_ref()
             .and_then(|c| c.get("evidence"))
             .and_then(|ev| self.decompose_from_evidence(ev, &domain));
+
         let mut steps = match evidence_steps {
             Some(s) => s,
-            None => match mode.as_str() {
-                "llm" => {
-                    let few_shot = request
-                        .context
-                        .as_ref()
-                        .and_then(|c| c.get("battery_context"))
-                        .and_then(|b| b.get("few_shot"))
-                        .and_then(|v| v.as_str());
-                    match self.llm_decompose(&request.goal, &domain, few_shot).await {
-                        Some(steps) if !steps.is_empty() => steps,
-                        _ => {
-                            if Self::classify_goal_type(&request.goal) == "noncode" {
-                                self.decompose_goal_nocode(&request.goal, &domain)
-                            } else {
-                                self.decompose_goal_fast(&request.goal, &domain)
-                            }
+            None => {
+                // Precision Scaling Decision Tree
+                // Log precision level para monitoreo
+                tracing::info!(
+                    "[PlanningAgent] Precision Scaling: goal='{}', precision={:?}, manual_mode={:?}",
+                    request.goal,
+                    precision,
+                    manual_mode
+                );
+
+                match (manual_mode.as_deref(), precision) {
+                    // Manual override: llm mode forzado
+                    (Some("llm"), _) => {
+                        let few_shot = request
+                            .context
+                            .as_ref()
+                            .and_then(|c| c.get("battery_context"))
+                            .and_then(|b| b.get("few_shot"))
+                            .and_then(|v| v.as_str());
+                        match self.llm_decompose(&request.goal, &domain, few_shot).await {
+                            Some(steps) if !steps.is_empty() => steps,
+                            _ => self.fallback_decompose(&request.goal, &domain),
                         }
                     }
-                }
-                _ => {
-                    if Self::classify_goal_type(&request.goal) == "noncode" {
-                        self.decompose_goal_nocode(&request.goal, &domain)
-                    } else {
-                        self.decompose_goal_fast(&request.goal, &domain)
+                    // Critical goals (FP16): usa LLM
+                    (_, PlanningPrecision::FullLLM) => {
+                        let few_shot = request
+                            .context
+                            .as_ref()
+                            .and_then(|c| c.get("battery_context"))
+                            .and_then(|b| b.get("few_shot"))
+                            .and_then(|v| v.as_str());
+                        match self.llm_decompose(&request.goal, &domain, few_shot).await {
+                            Some(steps) if !steps.is_empty() => steps,
+                            _ => self.fallback_decompose(&request.goal, &domain),
+                        }
+                    }
+                    // Standard goals (FP8): usa template determinista
+                    (_, PlanningPrecision::Template) => {
+                        if Self::classify_goal_type(&request.goal) == "noncode" {
+                            self.decompose_goal_nocode(&request.goal, &domain)
+                        } else {
+                            self.decompose_goal_fast(&request.goal, &domain)
+                        }
+                    }
+                    // Trivial goals (FP4): usa heuristics
+                    (_, PlanningPrecision::Heuristic) => {
+                        self.decompose_goal_heuristic(&request.goal, &domain)
                     }
                 }
-            },
+            }
         };
         // Alinear assigned_agent con el registry real del orchestrator
         for step in steps.iter_mut() {

@@ -361,17 +361,48 @@ impl LandingAssetCoordinator {
     }
 
     /// Generate click sound (procedural audio synthesis)
+    ///
+    /// Síntesis WAV real: ráfaga de seno ~2.2kHz con decaimiento exponencial
+    /// y ruido determinista (LFSR) para evitar un chirrido puro.
+    /// 8kHz, mono, PCM 16-bit, ~90ms — suficiente para un click de UI.
     async fn generate_click_sound(&self) -> Result<GeneratedAsset, String> {
-        // For now, generate a simple base64 placeholder sound
-        // In production, this would call BSRE's audio synthesis
-        let dummy_audio =
-            "data:audio/wav;base64,UklGRjIAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAAABAAEAQBA"; // Placeholder
+        let sample_rate: u32 = 8000;
+        let n_samples = (sample_rate as f64 * 0.09) as usize;
+        let freq = 2200.0f64;
 
+        let mut pcm = Vec::with_capacity(n_samples * 2);
+        for i in 0..n_samples {
+            let t = i as f64 / sample_rate as f64;
+            let env = (-t / 0.018).exp();
+            let noise =
+                (((i.wrapping_mul(1103515245).wrapping_add(12345) as usize) >> 16) & 0x7fff) as f64
+                    / 32768.0
+                    - 0.5;
+            let s = (2.0 * std::f64::consts::PI * freq * t).sin() * env * 0.7 + noise * env * 0.15;
+            let v = (s.clamp(-1.0, 1.0) * 32767.0) as i16;
+            pcm.extend_from_slice(&v.to_le_bytes());
+        }
+
+        let data_len = pcm.len() as u32;
+        let mut wav = Vec::with_capacity(44 + pcm.len());
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&(36 + data_len).to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt ");
+        wav.extend_from_slice(&16u32.to_le_bytes());
+        wav.extend_from_slice(&1u16.to_le_bytes()); // PCM
+        wav.extend_from_slice(&1u16.to_le_bytes()); // mono
+        wav.extend_from_slice(&sample_rate.to_le_bytes());
+        wav.extend_from_slice(&(sample_rate * 2).to_le_bytes()); // byte rate
+        wav.extend_from_slice(&2u16.to_le_bytes()); // block align
+        wav.extend_from_slice(&16u16.to_le_bytes()); // bits per sample
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&data_len.to_le_bytes());
+        wav.extend_from_slice(&pcm);
+
+        use base64::{engine::general_purpose::STANDARD, Engine as _};
         Ok(GeneratedAsset {
             asset_type: AssetType::ClickSound,
-            base64: dummy_audio
-                .trim_start_matches("data:audio/wav;base64,")
-                .to_string(),
+            base64: STANDARD.encode(&wav),
             mime_type: "audio/wav".to_string(),
             generation_time_ms: 10,
             width: None,

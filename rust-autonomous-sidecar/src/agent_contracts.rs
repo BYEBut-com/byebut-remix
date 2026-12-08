@@ -123,6 +123,28 @@ pub const CONTRACTS: &[AgentContract] = &[
         references: &[REGISTRY_DOC, "docs/CASINO_GAMES.md", "docs/CASINO_B2B_PLAYBOOK.md"],
     },
     AgentContract {
+        agent: "AssetGeneratorAgent",
+        purpose: "Generación de assets de juego mediante rust-game-dev-sidecar:8090 y media-sidecar:8083.",
+        task_types: &["asset_generation", "generate_asset", "sprite", "tileset", "particle"],
+        inputs: &["prompt", "engine", "format", "quality", "output_type", "genre", "timeout_secs"],
+        outputs: &["asset_id", "asset_data", "metadata"],
+        limits: &["Depende de :8090/:8083 vivos", "No escribe archivos directamente", "No admite resultados simulados"],
+        write_scope: "delegates_http",
+        fallback: Some("rust-game-dev-sidecar caído → fail explícito"),
+        references: &[REGISTRY_DOC, "docs/GAME_DEV_SIDECAR.md"],
+    },
+    AgentContract {
+        agent: "PluginBuilderAgent",
+        purpose: "Construye manifiestos de integración Unity/Godot delegando generación base a rust-game-dev-sidecar:8090.",
+        task_types: &["plugin_builder", "godot_plugin", "unity_plugin", "game_plugin"],
+        inputs: &["engine (unity|godot)", "prompt", "plugin_name", "timeout_secs"],
+        outputs: &["engine", "asset", "manifest"],
+        limits: &["Solo Unity/Godot", "No genera paquetes binarios fuera del sidecar", "Depende de :8090 vivo"],
+        write_scope: "delegates_http",
+        fallback: Some("engine no soportado → caller_error explícito"),
+        references: &[REGISTRY_DOC, "docs/GAME_DEV_SIDECAR.md"],
+    },
+    AgentContract {
         agent: "ChronosAgent",
         purpose: "Orquestación de builds: resolución de dependencias, predicción de conflictos, DAG y manifiesto BICC (default auto_workspace si no se pasan inputs manuales).",
         task_types: &["chronos", "build", "dag", "dependency_resolution", "orchestrate_build"],
@@ -541,8 +563,8 @@ pub const CONTRACTS: &[AgentContract] = &[
         agent: "RepoInspectorAgent",
         purpose: "Grep determinista del workspace: verificación real de endpoints, env vars y patrones para wiring audit.",
         task_types: &["repo_inspect", "grep", "code_verification", "inspect"],
-        inputs: &["pattern", "regex_mode", "case_sensitive", "file_glob", "max_results", "paths"],
-        outputs: &["matches", "files", "count"],
+        inputs: &["pattern", "regex_mode", "case_sensitive", "file_glob", "max_results", "paths", "require_match"],
+        outputs: &["matches", "files", "count", "passed (cuando require_match=true)"],
         limits: &["Solo lectura", "Resultados acotados por max_results"],
         write_scope: "read_only",
         fallback: None,
@@ -842,14 +864,19 @@ pub const SMOKE_PROBES: &[SmokeProbe] = &[
         parameters: r#"{"url":"https://example.com","action":"navigate","timeout_ms":15000}"#,
     },
     SmokeProbe {
-        agent: "AssetDiscoveryAgent",
-        task_type: "asset_discovery",
-        parameters: r#"{"scan_dirs":["scripts/strategy"],"max_files":50}"#,
-    },
-    SmokeProbe {
         agent: "CasinoGameAgent",
         task_type: "casino",
         parameters: r#"{"action":"list"}"#,
+    },
+    SmokeProbe {
+        agent: "AssetGeneratorAgent",
+        task_type: "asset_generation",
+        parameters: r#"{"prompt":"smoke probe pixel icon","engine":"standard","format":"square","quality":"draft","output_type":"image"}"#,
+    },
+    SmokeProbe {
+        agent: "PluginBuilderAgent",
+        task_type: "unity_plugin",
+        parameters: r#"{"engine":"unity","prompt":"smoke probe integration","plugin_name":"byebut-smoke-plugin"}"#,
     },
     SmokeProbe {
         agent: "ContextBrokerAgent",
@@ -892,11 +919,6 @@ pub const SMOKE_PROBES: &[SmokeProbe] = &[
         agent: "WiringAuditAgent",
         task_type: "wiring_audit",
         parameters: r#"{"section":"summary"}"#,
-    },
-    SmokeProbe {
-        agent: "RevenueValidatorAgent",
-        task_type: "revenue_validation",
-        parameters: r#"{"asset_id":"smoke-probe","auto_repo":false,"billing_endpoints":[],"pricing_config":"smoke-probe","checkout_implemented":false,"webhook_implemented":false}"#,
     },
 ];
 
@@ -1125,6 +1147,16 @@ pub const MAINTENANCE_PROBES: &[SmokeProbe] = &[
         task_type: "code_review",
         parameters: r#"{"files":["scripts/strategy/capability-ledger.mjs"],"instruction":"smoke probe: revisar sintaxis y obvios"}"#,
     },
+    SmokeProbe {
+        agent: "AssetDiscoveryAgent",
+        task_type: "asset_discovery",
+        parameters: r#"{"scan_dirs":["scripts/strategy"],"max_files":50}"#,
+    },
+    SmokeProbe {
+        agent: "RevenueValidatorAgent",
+        task_type: "revenue_validation",
+        parameters: r#"{"asset_id":"maintenance-smoke","auto_repo":false,"billing_endpoints":[],"pricing_config":"maintenance-smoke","checkout_implemented":false,"webhook_implemented":false}"#,
+    },
 ];
 
 /// Sonda de mantenimiento de un agente, si existe.
@@ -1231,6 +1263,38 @@ pub const DUO_PAIRS: &[DuoPair] = &[
         verifiers: &["SecurityTestAgent", "WiringAuditAgent"],
         max_rounds: 2,
         notes: "Hallazgos de seguridad contrastados con tests de seguridad reales y el wiring audit del repo — un finding sin evidencia de código no pasa.",
+    },
+    DuoPair {
+        name: "improvement-verify",
+        task_types: &["duo_improvement", "debate_improvement"],
+        proposer: "ImprovementDiscoveryAgent",
+        verifiers: &["SemanticReviewAgent", "RepoInspectorAgent"],
+        max_rounds: 2,
+        notes: "Propuestas de mejora contrastadas con revisión semántica y evidencia real del workspace.",
+    },
+    DuoPair {
+        name: "workspace-wiring",
+        task_types: &["duo_workspace", "debate_workspace"],
+        proposer: "WorkspaceWriterAgent",
+        verifiers: &["WiringAuditAgent", "DocumentationAgent"],
+        max_rounds: 2,
+        notes: "Escrituras de workspace verificadas por wiring y documentación reales.",
+    },
+    DuoPair {
+        name: "env-codegen",
+        task_types: &["duo_env", "debate_env"],
+        proposer: "CodeGenerationAgent",
+        verifiers: &["EnvMeshAgent", "DiffReviewAgent"],
+        max_rounds: 2,
+        notes: "Codegen verifica variables de entorno y diff antes de aprobar.",
+    },
+    DuoPair {
+        name: "gap-test",
+        task_types: &["duo_gap", "debate_gap"],
+        proposer: "GapAnalyzerAgent",
+        verifiers: &["UnitTestAgent", "WiringAuditAgent"],
+        max_rounds: 2,
+        notes: "Gaps detectados se verifican contra tests y wiring reales.",
     },
 ];
 
@@ -1458,11 +1522,26 @@ mod tests {
             .any(|limit| limit.contains("large_spec_handling")));
     }
 
+    #[test]
+    fn asset_and_revenue_maintenance_probes_match_read_only_contracts() {
+        for (agent, task_type) in [
+            ("AssetDiscoveryAgent", "asset_discovery"),
+            ("RevenueValidatorAgent", "revenue_validation"),
+        ] {
+            let probe = maintenance_probe_for(agent).expect("maintenance probe");
+            let contract = contract_for(agent).expect("registered contract");
+            assert_eq!(probe.task_type, task_type);
+            assert!(contract.task_types.contains(&task_type));
+            assert_eq!(contract.write_scope, "read_only");
+            assert!(serde_json::from_str::<serde_json::Value>(probe.parameters).is_ok());
+        }
+    }
+
     #[tokio::test]
-    async fn asset_discovery_and_revenue_smoke_probes_execute() {
+    async fn asset_discovery_and_revenue_maintenance_probes_execute() {
         let orchestrator = SubagentOrchestrator::new();
         for agent in ["AssetDiscoveryAgent", "RevenueValidatorAgent"] {
-            let probe = smoke_probe_for(agent).expect("execution probe");
+            let probe = maintenance_probe_for(agent).expect("maintenance execution probe");
             let parameters: std::collections::HashMap<String, serde_json::Value> =
                 serde_json::from_str(probe.parameters).expect("valid probe parameters");
             let task = crate::subagents::Task {

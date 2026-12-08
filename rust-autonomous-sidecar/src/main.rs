@@ -4762,17 +4762,30 @@ fn load_async_tasks() -> AsyncTaskStore {
 }
 
 fn persist_async_tasks(store: &AsyncTaskStore) {
-    let mut records: Vec<&AsyncTaskRecord> = store
+    // Las Running también se persisten: si el proceso muere a mitad de
+    // ejecución, load_async_tasks las marca INTERRUPTED_BY_RESTART en vez
+    // de perderlas (404). Sin esto, un restart borraba todo goal en curso.
+    let mut running: Vec<&AsyncTaskRecord> = store
+        .iter()
+        .map(|(_, r)| r)
+        .filter(|t| matches!(t.status, AsyncTaskStatus::Running))
+        .collect();
+    let mut finished: Vec<&AsyncTaskRecord> = store
         .iter()
         .map(|(_, r)| r)
         .filter(|t| !matches!(t.status, AsyncTaskStatus::Running))
         .collect();
-    records.sort_by(|a, b| {
+    finished.sort_by(|a, b| {
         b.completed_at
             .cmp(&a.completed_at)
             .then(b.created_at.cmp(&a.created_at))
     });
-    records.truncate(MAX_PERSISTED_TASKS);
+    // Las Running nunca se truncan: son pocas y son las que el cliente
+    // está polleando ahora mismo.
+    let finished_cap = MAX_PERSISTED_TASKS.saturating_sub(running.len());
+    finished.truncate(finished_cap);
+    running.extend(finished);
+    let records = running;
 
     let path = async_tasks_file();
     if let Some(parent) = path.parent() {
@@ -4863,6 +4876,10 @@ fn register_async_task(task_id: &str, agent_name: Option<String>) -> Generationa
         completed_at: None,
     });
     prune_async_tasks(&mut store);
+    // Persistir el estado Running apenas nace la task: si el proceso
+    // muere antes de complete_async_task, el registro ya está en disco
+    // y el próximo boot la reporta como INTERRUPTED_BY_RESTART.
+    persist_async_tasks(&store);
     handle
 }
 
@@ -4973,6 +4990,39 @@ fn agent_fsm_finish(
     }
 }
 
+/// Wall-clock máximo por task async. Sin esto una task podía quedar
+/// `running` horas (goal trabado en un agente lento) y el cliente
+/// polleaba indefinidamente. Configurable: BYEBUT_ASYNC_TASK_TIMEOUT_SECS
+/// (default 7200s = 2h; 0 = sin límite).
+fn async_task_wall_timeout() -> std::time::Duration {
+    static TIMEOUT: OnceLock<std::time::Duration> = OnceLock::new();
+    *TIMEOUT.get_or_init(|| {
+        std::env::var("BYEBUT_ASYNC_TASK_TIMEOUT_SECS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .map(std::time::Duration::from_secs)
+            .unwrap_or_else(|| std::time::Duration::from_secs(7200))
+    })
+}
+
+/// Response de fallo por timeout de wall-clock (task supera el budget).
+fn wall_timeout_response(task_id: &str, agent_name: &str) -> AgentExecutionResponse {
+    let secs = async_task_wall_timeout().as_secs();
+    AgentExecutionResponse {
+        success: false,
+        task_id: task_id.to_string(),
+        agent_name: agent_name.to_string(),
+        result: serde_json::Value::Null,
+        execution_time_ms: 0,
+        wall_time_ms: 0,
+        overhead_ms: 0,
+        error: Some(format!(
+            "Task excedió el wall-clock budget ({secs}s) — BYEBUT_ASYNC_TASK_TIMEOUT_SECS"
+        )),
+        error_code: Some("WALL_TIMEOUT".to_string()),
+    }
+}
+
 /// Versión genérica de submit_async_task para futures que ya producen un
 /// AgentExecutionResponse (pipeline, goal). Misma semántica: 202 + poll.
 fn submit_tracked_task(
@@ -4983,10 +5033,19 @@ fn submit_tracked_task(
     let handle = register_async_task(&task_id, agent_name.clone());
     let fsm = agent_fsm_start(&task_id);
     let trace_agent = agent_name.clone();
+    let wall = async_task_wall_timeout();
     let join = tokio::spawn({
         let task_id = task_id.clone();
         async move {
-            let response = fut.await;
+            let fut = async move { fut.await };
+            let response = if wall.is_zero() {
+                fut.await
+            } else {
+                match tokio::time::timeout(wall, fut).await {
+                    Ok(resp) => resp,
+                    Err(_) => wall_timeout_response(&task_id, trace_agent.as_deref().unwrap_or("")),
+                }
+            };
             let success = response.success;
             complete_async_task(handle, response);
             agent_fsm_finish(fsm, &task_id, trace_agent.as_deref(), success);
@@ -5007,11 +5066,20 @@ fn submit_async_task(mut payload: AgentExecutionRequest) -> (String, Option<Stri
     let handle = register_async_task(&task_id, agent_name.clone());
     let fsm = agent_fsm_start(&task_id);
     let trace_agent = agent_name.clone();
+    let wall = async_task_wall_timeout();
 
     let join = tokio::spawn({
         let task_id = task_id.clone();
         async move {
-            let response = execute_agent_request(payload).await;
+            let req_fut = execute_agent_request(payload);
+            let response = if wall.is_zero() {
+                req_fut.await
+            } else {
+                match tokio::time::timeout(wall, req_fut).await {
+                    Ok(resp) => resp,
+                    Err(_) => wall_timeout_response(&task_id, trace_agent.as_deref().unwrap_or("")),
+                }
+            };
             let success = response.success;
             complete_async_task(handle, response);
             agent_fsm_finish(fsm, &task_id, trace_agent.as_deref(), success);

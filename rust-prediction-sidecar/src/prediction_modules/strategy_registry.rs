@@ -107,6 +107,17 @@ fn store_path() -> PathBuf {
             return PathBuf::from(p);
         }
     }
+    // En tests unitarios NUNCA escribir el store de producción —
+    // `cargo test` llegó a contaminar strategies.json con ~65 entries
+    // `test_*` (23 quedaron promoted e inyectaban overrides falsos).
+    #[cfg(test)]
+    {
+        return std::env::temp_dir().join(format!(
+            "byebut_strategies_test_{}.json",
+            std::process::id()
+        ));
+    }
+    #[cfg(not(test))]
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join(".agents")
@@ -159,6 +170,16 @@ pub fn upsert_candidate(
     evidence: serde_json::Value,
     evidence_class: &str,
 ) {
+    // Candidatos con métodos o ids sintéticos (smoke_*/test_*) nunca
+    // entran al registry — un smoke run del ensemble o un test no es
+    // una estrategia productiva.
+    if crate::prediction_modules::learning_engine::is_synthetic_method_id(strategy_id)
+        || methods
+            .iter()
+            .any(|m| crate::prediction_modules::learning_engine::is_synthetic_method_id(m))
+    {
+        return;
+    }
     let mut reg = match registry().lock() {
         Ok(r) => r,
         Err(_) => return,
@@ -428,7 +449,7 @@ mod tests {
 
     #[test]
     fn lifecycle_candidate_to_promoted_to_retired() {
-        let sid = format!("test_{}", uuid::Uuid::new_v4());
+        let sid = format!("reg_{}", uuid::Uuid::new_v4());
         upsert_candidate(
             &sid,
             "TestDomain",
@@ -461,7 +482,7 @@ mod tests {
 
     #[test]
     fn promotion_gates_reject_without_robustness() {
-        let sid = format!("test_{}", uuid::Uuid::new_v4());
+        let sid = format!("reg_{}", uuid::Uuid::new_v4());
         let ev = serde_json::json!({ "eligible_for_promotion": true });
         upsert_candidate(
             &sid,
@@ -478,7 +499,7 @@ mod tests {
 
     #[test]
     fn upsert_never_downgrades_state() {
-        let sid = format!("test_{}", uuid::Uuid::new_v4());
+        let sid = format!("reg_{}", uuid::Uuid::new_v4());
         upsert_candidate(
             &sid,
             "TestDomain",
@@ -502,5 +523,34 @@ mod tests {
         let e = get(&sid).unwrap();
         assert_eq!(e.state, StrategyState::Promoted);
         assert_eq!(e.evidence, serde_json::json!({})); // evidence sí se refresca
+    }
+
+    #[test]
+    fn synthetic_methods_never_enter_registry() {
+        // Regresión: smoke_ensemble/test runs contaminaron strategies.json
+        // con 88 entries (23 promoted con overrides falsos).
+        let sid = format!("reg_{}", uuid::Uuid::new_v4());
+        upsert_candidate(
+            &sid,
+            "Technology",
+            Some("impact"),
+            vec!["ensemble".into(), "smoke_good".into()],
+            Default::default(),
+            evidence_ok(),
+            "history_replay",
+        );
+        assert!(get(&sid).is_none());
+
+        let sid2 = format!("test_{}", uuid::Uuid::new_v4());
+        upsert_candidate(
+            &sid2,
+            "TestDomain",
+            Some("impact"),
+            vec!["m1".into()],
+            Default::default(),
+            evidence_ok(),
+            "history_replay",
+        );
+        assert!(get(&sid2).is_none());
     }
 }

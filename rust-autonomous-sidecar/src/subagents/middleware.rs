@@ -445,7 +445,7 @@ fn audit_entry(ctx: &ExecCtx, result: &SubagentResult, wall_ms: u64) -> Value {
         .error
         .as_deref()
         .map(|e| e.chars().take(300).collect::<String>());
-    json!({
+    let mut entry = json!({
         "kind": "agent_execute",
         "ts": chrono::Utc::now().to_rfc3339(),
         "agent": ctx.agent_name,
@@ -457,7 +457,11 @@ fn audit_entry(ctx: &ExecCtx, result: &SubagentResult, wall_ms: u64) -> Value {
         "attempts": ctx.attempts.load(Ordering::Relaxed),
         "retries": ctx.retries.load(Ordering::Relaxed),
         "error": err,
-    })
+    });
+    if !result.success {
+        entry["failure_kind"] = json!(super::classify_failure_kind(result.error.as_deref()));
+    }
+    entry
 }
 
 /// Capa audit: una traza encadenada por ejecución lógica. Sync file
@@ -1196,6 +1200,21 @@ mod tests {
 
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_dir(&dir);
+    }
+
+    #[test]
+    fn audit_entry_records_failure_kind_for_failure_rows() {
+        let context = ctx();
+        let failure = SubagentResult::failure(
+            "task".into(),
+            "agent".into(),
+            "invalid input: missing field `task_type`".into(),
+            1,
+        );
+        assert_eq!(
+            audit_entry(&context, &failure, 1)["failure_kind"],
+            "caller_error"
+        );
     }
 
     // ── retry layer ───────────────────────────────────────────────

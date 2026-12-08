@@ -145,6 +145,7 @@ impl StateTracker {
     /// Contar funciones implementadas (no placeholders)
     fn count_implemented_functions(&self, content: &str) -> usize {
         let re = Regex::new(r"pub fn|pub async fn").unwrap();
+        // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
         let placeholder_re = Regex::new(r"todo!|unimplemented!|placeholder").unwrap();
 
         let mut count = 0;
@@ -156,6 +157,7 @@ impl StateTracker {
                 in_function = true;
                 has_placeholder = false;
             } else if in_function {
+                // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
                 if placeholder_re.is_match(line) {
                     has_placeholder = true;
                 }

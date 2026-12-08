@@ -487,6 +487,7 @@ async fn main() -> std::io::Result<()> {
             .configure(rust_sidecar_core::api::intelligence::configure)
             .configure(rust_sidecar_core::api::swarm_gate::configure)
             .configure(rust_sidecar_core::api::esg_drp::configure)
+            .configure(rust_sidecar_core::api::esg_unified::configure)
             .configure(rust_sidecar_core::api::imperial_intelligence::configure)
             .configure(rust_sidecar_core::api::wellness::configure)
             .configure(rust_sidecar_core::api::blind_relay::configure)

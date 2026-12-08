@@ -39,8 +39,13 @@
 //! - `BYEBUT_POWER_WAKE_TIMEOUT_SECS` espera /health post pm2 start (30)
 //! - `BYEBUT_POWER_STANDBY_SECS`    umbral para pasar active→standby (300)
 
+use chrono::{DateTime, Local, Timelike};
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::fs::{self, OpenOptions};
+use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -214,6 +219,12 @@ struct ServiceRuntime {
     /// base de `idle_seconds_saved` (estimación de CPU liberada, no
     /// kWh: el TDP no se mide acá).
     idle_secs_at_sleep_sum: u64,
+    /// Hora predicha para la que un pre-warm terminó con health confirmado.
+    prewarmed_target_hour: Option<i64>,
+    /// Hora predicha para la que ya se intentó pre-warm.
+    attempted_prewarm_target_hour: Option<i64>,
+    /// Hora predicha cuya oportunidad ya se informó en modo monitor.
+    reported_prewarm_target_hour: Option<i64>,
 }
 
 #[derive(Default)]
@@ -235,6 +246,9 @@ fn governor() -> &'static Mutex<PowerGovernor> {
                     wake_count: 0,
                     sleep_count: 0,
                     idle_secs_at_sleep_sum: 0,
+                    prewarmed_target_hour: None,
+                    attempted_prewarm_target_hour: None,
+                    reported_prewarm_target_hour: None,
                 },
             );
         }
@@ -315,6 +329,180 @@ static WAKE_COUNT: AtomicU64 = AtomicU64::new(0);
 static SLEEP_COUNT: AtomicU64 = AtomicU64::new(0);
 static IDLE_SECONDS_SAVED: AtomicU64 = AtomicU64::new(0);
 
+const USAGE_SAMPLE_RETENTION_DAYS: i64 = 30;
+const MAX_USAGE_SAMPLES: usize = 20_000;
+const PREWARM_LEAD_MINUTES: i64 = 15;
+const PREWARM_MIN_ACTIVE_DAYS: usize = 3;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct UsageSample {
+    service: String,
+    recorded_at: String,
+    local_date: String,
+    local_hour: u32,
+}
+
+#[derive(Default)]
+struct UsageHistory {
+    samples: Vec<UsageSample>,
+    last_recorded_slot: HashMap<String, i64>,
+}
+
+impl UsageHistory {
+    fn load() -> Self {
+        let path = usage_log_path();
+        let contents = match fs::read_to_string(&path) {
+            Ok(contents) => contents,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Self::default(),
+            Err(error) => {
+                tracing::warn!(path = %path.display(), error = %error, "[power] no se pudo leer historial de uso");
+                return Self::default();
+            }
+        };
+        let cutoff = Local::now() - chrono::Duration::days(USAGE_SAMPLE_RETENTION_DAYS);
+        let mut history = Self::default();
+        let mut malformed = 0usize;
+        for line in contents.lines() {
+            let Ok(sample) = serde_json::from_str::<UsageSample>(line) else {
+                malformed += 1;
+                continue;
+            };
+            let Ok(recorded_at) = DateTime::parse_from_rfc3339(&sample.recorded_at) else {
+                malformed += 1;
+                continue;
+            };
+            if recorded_at < cutoff {
+                continue;
+            }
+            let slot = recorded_at.timestamp().div_euclid(900);
+            history.last_recorded_slot
+                .entry(sample.service.clone())
+                .and_modify(|last| *last = (*last).max(slot))
+                .or_insert(slot);
+            history.samples.push(sample);
+        }
+        if malformed > 0 {
+            tracing::warn!(path = %path.display(), malformed, "[power] muestras de uso inválidas ignoradas");
+        }
+        if history.samples.len() > MAX_USAGE_SAMPLES {
+            let excess = history.samples.len() - MAX_USAGE_SAMPLES;
+            history.samples.drain(..excess);
+        }
+        history
+    }
+
+    fn record(&mut self, service: &str, now: DateTime<Local>) -> Result<(), String> {
+        let slot = now.timestamp().div_euclid(900);
+        if self.last_recorded_slot.get(service) == Some(&slot) {
+            return Ok(());
+        }
+        let sample = UsageSample {
+            service: service.to_string(),
+            recorded_at: now.to_rfc3339(),
+            local_date: now.format("%Y-%m-%d").to_string(),
+            local_hour: now.hour(),
+        };
+        self.samples.push(sample.clone());
+        if self.samples.len() > MAX_USAGE_SAMPLES {
+            let excess = self.samples.len() - MAX_USAGE_SAMPLES;
+            self.samples.drain(..excess);
+        }
+
+        let path = usage_log_path();
+        let parent = path
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        let line = serde_json::to_string(&sample).map_err(|error| error.to_string())? + "\n";
+        let result = if self.samples.len() == MAX_USAGE_SAMPLES {
+            let serialized = self.samples.iter()
+                .map(serde_json::to_string)
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|error| error.to_string())?
+                .join("\n");
+            fs::write(&path, format!("{serialized}\n")).map_err(|error| error.to_string())
+        } else {
+            OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(&path)
+                .and_then(|mut file| file.write_all(line.as_bytes()))
+                .map_err(|error| error.to_string())
+        };
+        if result.is_ok() {
+            self.last_recorded_slot.insert(service.to_string(), slot);
+        }
+        result
+    }
+}
+
+fn usage_log_path() -> PathBuf {
+    std::env::var_os("BYEBUT_POWER_USAGE_LOG")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(".local-runtime").join("power-usage.jsonl"))
+}
+
+fn usage_history() -> &'static Mutex<UsageHistory> {
+    static HISTORY: OnceLock<Mutex<UsageHistory>> = OnceLock::new();
+    HISTORY.get_or_init(|| Mutex::new(UsageHistory::load()))
+}
+
+fn record_usage(spec: &'static ServiceSpec) {
+    let result = usage_history()
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .record(spec.canonical, Local::now());
+    if let Err(error) = result {
+        tracing::warn!(service = spec.canonical, error = %error, "[power] no se pudo persistir muestra de uso");
+    }
+}
+
+fn recurring_usage_days(
+    samples: &[UsageSample],
+    service: &str,
+    target_hour: u32,
+    now: DateTime<Local>,
+) -> usize {
+    let cutoff = now.date_naive() - chrono::Duration::days(14);
+    let today = now.date_naive();
+    let mut active_days = HashSet::new();
+    for sample in samples.iter().filter(|sample| {
+        sample.service == service && sample.local_hour == target_hour
+    }) {
+        let Ok(date) = chrono::NaiveDate::parse_from_str(&sample.local_date, "%Y-%m-%d") else {
+            continue;
+        };
+        if date >= cutoff && date <= today {
+            active_days.insert(date.format("%Y-%m-%d").to_string());
+        }
+    }
+    active_days.len()
+}
+
+fn predicted_prewarm_target(now: DateTime<Local>) -> Option<(u32, i64)> {
+    if now.minute() < 60 - PREWARM_LEAD_MINUTES as u32 {
+        return None;
+    }
+    let target = now + chrono::Duration::minutes(PREWARM_LEAD_MINUTES);
+    Some((target.hour(), target.timestamp().div_euclid(3600)))
+}
+
+fn predicted_prewarm_services(now: DateTime<Local>) -> Vec<(&'static ServiceSpec, i64, usize)> {
+    let Some((target_hour, target_epoch_hour)) = predicted_prewarm_target(now) else {
+        return Vec::new();
+    };
+    let history = usage_history().lock().unwrap_or_else(|error| error.into_inner());
+    SERVICES.iter()
+        .filter(|spec| spec.dormible)
+        .filter_map(|spec| {
+            let active_days =
+                recurring_usage_days(&history.samples, spec.canonical, target_hour, now);
+            (active_days >= PREWARM_MIN_ACTIVE_DAYS)
+                .then_some((spec, target_epoch_hour, active_days))
+        })
+        .collect()
+}
 // ─── API pública ───────────────────────────────────────────────────────
 
 /// Registra actividad sobre un servicio (proxy Express, delegación de
@@ -503,6 +691,7 @@ pub async fn ensure(name: &str) -> Value {
     match state {
         PowerState::Active | PowerState::Standby => {
             touch(spec.canonical);
+            record_usage(spec);
             json!({ "ok": true, "service": spec.canonical, "state": "active", "woke": false })
         }
         PowerState::Waking => {
@@ -512,17 +701,27 @@ pub async fn ensure(name: &str) -> Value {
                 tokio::time::sleep(Duration::from_millis(200)).await;
                 let s = state_of(spec.canonical).unwrap_or(PowerState::Active);
                 if s != PowerState::Waking || Instant::now() > deadline {
-                    return json!({
+                    let result = json!({
                         "ok": s != PowerState::Asleep,
                         "service": spec.canonical,
                         "state": s.as_str(),
                         "woke": true,
                     });
+                    if result["ok"].as_bool() == Some(true) {
+                        record_usage(spec);
+                    }
+                    return result;
                 }
             }
         }
         PowerState::Asleep => match m {
-            PowerMode::On => wake(spec).await,
+            PowerMode::On => {
+                let result = wake(spec).await;
+                if result["ok"].as_bool() == Some(true) {
+                    record_usage(spec);
+                }
+                result
+            }
             PowerMode::Monitor => {
                 publish_power_event("power.ensure_blocked", spec, json!({
                     "reason": "mode=monitor — ensure no despierta en monitor",
@@ -618,7 +817,9 @@ async fn eval_once() {
     if m == PowerMode::Off {
         return;
     }
+    prewarm_predicted(m).await;
     let now = Instant::now();
+    let current_epoch_hour = Local::now().timestamp().div_euclid(3600);
     // Snapshot de candidatos (specs dormibles con idle excedido) y de
     // transiciones a standby — una sola pasada de lectura, sin mutar
     // bajo el lock (después se aplica en segunda pasada).
@@ -638,7 +839,10 @@ async fn eval_once() {
             }
             let idle = now.duration_since(rt.last_used).as_secs();
             let ttl = idle_secs_for(spec);
-            if idle >= ttl {
+            let prewarm_window = rt
+                .prewarmed_target_hour
+                .is_some_and(|target_hour| target_hour >= current_epoch_hour);
+            if idle >= ttl && !prewarm_window {
                 sleep_candidates.push((spec, idle));
             } else if m == PowerMode::Monitor
                 && idle >= standby_secs()
@@ -709,6 +913,104 @@ async fn eval_once() {
                 }
             }
             PowerMode::Off => {}
+        }
+    }
+}
+
+async fn prewarm_predicted(m: PowerMode) {
+    let now = Local::now();
+    let target_hour = predicted_prewarm_target(now).map(|(hour, _)| hour);
+    for (spec, target_epoch_hour, active_days) in predicted_prewarm_services(now) {
+        let should_attempt = {
+            let mut g = governor().lock().unwrap_or_else(|e| e.into_inner());
+            let Some(rt) = g.services.get_mut(spec.canonical) else {
+                continue;
+            };
+            if rt.state == PowerState::Waking {
+                false
+            } else if m == PowerMode::Monitor {
+                if rt.reported_prewarm_target_hour == Some(target_epoch_hour) {
+                    false
+                } else {
+                    rt.reported_prewarm_target_hour = Some(target_epoch_hour);
+                    true
+                }
+            } else if rt.attempted_prewarm_target_hour == Some(target_epoch_hour) {
+                false
+            } else {
+                rt.attempted_prewarm_target_hour = Some(target_epoch_hour);
+                true
+            }
+        };
+        if !should_attempt {
+            continue;
+        }
+
+        if m == PowerMode::Monitor {
+            tracing::info!(
+                service = spec.canonical,
+                target_hour = target_hour.unwrap_or(now.hour()),
+                active_days,
+                "[power] monitor: candidato a pre-warm por uso recurrente"
+            );
+            publish_power_event(
+                "power.prewarm_candidate",
+                spec,
+                json!({
+                    "target_epoch_hour": target_epoch_hour,
+                    "target_hour": target_hour,
+                    "lead_minutes": PREWARM_LEAD_MINUTES,
+                    "active_days": active_days,
+                    "minimum_active_days": PREWARM_MIN_ACTIVE_DAYS,
+                }),
+            );
+            continue;
+        }
+
+        let started = Instant::now();
+        let result = if state_of(spec.canonical) == Some(PowerState::Asleep) {
+            wake(spec).await
+        } else {
+            json!({ "ok": true, "service": spec.canonical, "state": "already_running" })
+        };
+        let healthy = result["ok"].as_bool() == Some(true)
+            && probe_health(spec.port, spec.health_path).await;
+        let duration_ms = started.elapsed().as_millis() as u64;
+        if healthy {
+            if let Some(rt) = governor()
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .services
+                .get_mut(spec.canonical)
+            {
+                rt.prewarmed_target_hour = Some(target_epoch_hour);
+            }
+        }
+        publish_power_event(
+            "power.prewarm",
+            spec,
+            json!({
+                "ok": healthy,
+                "target_epoch_hour": target_epoch_hour,
+                "target_hour": target_hour,
+                "lead_minutes": PREWARM_LEAD_MINUTES,
+                "active_days": active_days,
+                "duration_ms": duration_ms,
+                "method": "wake_and_health_probe",
+            }),
+        );
+        if healthy {
+            tracing::info!(
+                service = spec.canonical,
+                duration_ms,
+                "[power] pre-warm completado"
+            );
+        } else {
+            tracing::warn!(
+                service = spec.canonical,
+                result = %result,
+                "[power] pre-warm falló o no confirmó health"
+            );
         }
     }
 }
@@ -1007,6 +1309,7 @@ fn publish_power_event(event_name: &str, spec: &'static ServiceSpec, extra: Valu
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::TimeZone;
 
     #[test]
     fn never_sleep_services_are_not_dormible() {
@@ -1044,5 +1347,46 @@ mod tests {
         // verificamos la spec directamente.
         let spec = spec_for("express").unwrap();
         assert!(!spec.dormible);
+    }
+
+    #[test]
+    fn prewarm_target_starts_fifteen_minutes_before_next_hour() {
+        let before_window = Local.with_ymd_and_hms(2026, 1, 15, 8, 44, 0).single().unwrap();
+        let start_window = Local.with_ymd_and_hms(2026, 1, 15, 8, 45, 0).single().unwrap();
+        assert_eq!(predicted_prewarm_target(before_window), None);
+        assert_eq!(predicted_prewarm_target(start_window).unwrap().0, 9);
+    }
+
+    #[test]
+    fn prewarm_target_wraps_at_midnight() {
+        let now = Local.with_ymd_and_hms(2026, 1, 15, 23, 45, 0).single().unwrap();
+        let (target_hour, target_epoch_hour) = predicted_prewarm_target(now).unwrap();
+        assert_eq!(target_hour, 0);
+        assert!(target_epoch_hour > now.timestamp().div_euclid(3600));
+    }
+
+    #[test]
+    fn recurring_usage_counts_distinct_local_days_only() {
+        let now = Local.with_ymd_and_hms(2026, 1, 15, 10, 0, 0).single().unwrap();
+        let sample = |day, hour| {
+            let recorded_at = Local.with_ymd_and_hms(2026, 1, day, hour, 0, 0).single().unwrap();
+            UsageSample {
+                service: "rust-media-sidecar".to_string(),
+                recorded_at: recorded_at.to_rfc3339(),
+                local_date: recorded_at.format("%Y-%m-%d").to_string(),
+                local_hour: hour,
+            }
+        };
+        let samples = vec![
+            sample(2, 9),
+            sample(2, 9),
+            sample(3, 9),
+            sample(4, 9),
+            sample(5, 8),
+        ];
+        assert_eq!(
+            recurring_usage_days(&samples, "rust-media-sidecar", 9, now),
+            3
+        );
     }
 }

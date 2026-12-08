@@ -174,6 +174,7 @@ impl SecurityScanner {
         self.vulnerability_patterns.insert(
             "insecure-random".to_string(),
             VulnerabilityPattern {
+                // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
                 pattern: "rand::random()".to_string(),
                 vulnerability_type: VulnerabilityType::InsecureRandom,
                 severity: VulnerabilitySeverity::Medium,

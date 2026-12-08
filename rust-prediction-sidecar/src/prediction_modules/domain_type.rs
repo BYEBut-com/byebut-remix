@@ -81,8 +81,48 @@ pub enum DomainType {
     CrossDisciplinaryInnovation,
     CryptoHealth, // Pilar 3: Salud y Resiliencia Criptográfica (Anti-Burns)
 
+    // Dominios de proceso / QA
+    /// QA visual — testing automatizado de UI/UX, screenshots, accessibility
+    QaVisual,
+    /// Valuation —, análisis de valor (business, technical debt, oportunidades)
+    Valuation,
+    /// Strategy — estrategia, roadmap, trade-offs, decision frameworks
+    Strategy,
+    /// Improvement — optimización continua, refactoring, debt reduction
+    Improvement,
+    /// Docs — documentación técnica, specs, guides, manuales de usuario
+    Docs,
+
     // Dominios de negocio / monetización (ground-truth de ingresos)
     /// Métricas de monetización: MRR, ARR, usuarios pagos, conversión.
     /// Se alimenta vía api::business_oracle (outcomes auto-reportados).
     Monetization,
+}
+
+impl DomainType {
+    /// Mapeo de dominio a agentes del swarm que consumen sus métricas.
+    /// Reemplaza el proxy genérico HashMap<String, DomainMetrics> con
+    /// conexiones explícitas type-safe.
+    pub fn primary_agents(&self) -> &'static [&'static str] {
+        match self {
+            DomainType::QaVisual => &["BrowserAgent"],
+            DomainType::Docs => &["DocsVerifierAgent"],
+            DomainType::Improvement => &["ImprovementDiscoveryAgent"],
+            DomainType::Strategy => &["PlanningAgent"],
+            DomainType::Valuation => &["GroundTruthAgent"],
+            _ => &[],
+        }
+    }
+
+    /// Task types que activan los agentes para este dominio.
+    pub fn routing_task_types(&self) -> &'static [&'static str] {
+        match self {
+            DomainType::QaVisual => &["qa_visual", "screenshot", "page_check"],
+            DomainType::Docs => &["docs_verify", "factcheck_docs", "claim_check"],
+            DomainType::Improvement => &["improvement", "improvements", "innovation_scan"],
+            DomainType::Strategy => &["strategy", "planning", "roadmap"],
+            DomainType::Valuation => &["ground_truth", "valuation"],
+            _ => &[],
+        }
+    }
 }

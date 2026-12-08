@@ -43,7 +43,7 @@ use regex::Regex;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 const REPORTS_DIR: &str = "reports";
 const DEFAULT_MAX_FILES: usize = 1500;
@@ -232,6 +232,70 @@ fn stats_path(workspace: &Path) -> PathBuf {
         })
 }
 
+fn task_allowed_files(task: &Task) -> Option<Vec<String>> {
+    task.parameters.get("allowed_files").map(|value| {
+        value
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|file| {
+                file.as_str()
+                    .or_else(|| file.get("path").and_then(Value::as_str))
+                    .map(str::to_string)
+            })
+            .collect()
+    })
+}
+
+fn normalized_relative_path(path: &Path) -> Option<String> {
+    let mut parts = Vec::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::Normal(part) => parts.push(part.to_string_lossy().to_string()),
+            Component::ParentDir | Component::RootDir | Component::Prefix(_) => return None,
+        }
+    }
+    (!parts.is_empty()).then(|| parts.join("/"))
+}
+
+fn write_path_allowed(workspace: &Path, path: &Path, allowed_files: Option<&[String]>) -> bool {
+    let Some(allowed_files) = allowed_files else {
+        return true;
+    };
+    let relative_path = if path.is_absolute() {
+        let Ok(relative) = path.strip_prefix(workspace) else {
+            return false;
+        };
+        relative
+    } else {
+        path
+    };
+    let Some(actual) = normalized_relative_path(relative_path) else {
+        return false;
+    };
+    allowed_files
+        .iter()
+        .filter_map(|allowed| normalized_relative_path(Path::new(allowed)))
+        .any(|allowed| allowed == actual)
+}
+
+fn scan_report_paths(
+    workspace: &Path,
+    stamp: &str,
+    allowed_files: Option<&[String]>,
+) -> Result<Vec<PathBuf>, String> {
+    let reports_dir = workspace.join(REPORTS_DIR);
+    let latest = reports_dir.join("improvements-latest.json");
+    if !write_path_allowed(workspace, &latest, allowed_files) {
+        return Err("reports/improvements-latest.json no está permitido por allowed_files".into());
+    }
+    if allowed_files.is_some() {
+        return Ok(vec![latest]);
+    }
+    Ok(vec![latest, reports_dir.join(format!("improvements-{stamp}.json"))])
+}
+
 fn load_stats(workspace: &Path) -> HashMap<String, (u32, u32, u32)> {
     // pattern_id -> (implemented, rejected, failed)
     let path = stats_path(workspace);
@@ -264,7 +328,12 @@ fn success_multiplier(stats: &HashMap<String, (u32, u32, u32)>, pattern_id: &str
     }
 }
 
-fn record_outcome(workspace: &Path, pattern_id: &str, outcome: &str) -> Result<Value, String> {
+fn record_outcome(
+    workspace: &Path,
+    pattern_id: &str,
+    outcome: &str,
+    allowed_files: Option<&[String]>,
+) -> Result<Value, String> {
     if pattern_by_id(pattern_id).is_none() {
         return Err(format!("pattern_id desconocido: {pattern_id}"));
     }
@@ -277,6 +346,12 @@ fn record_outcome(workspace: &Path, pattern_id: &str, outcome: &str) -> Result<V
         }
     };
     let path = stats_path(workspace);
+    if !write_path_allowed(workspace, &path, allowed_files) {
+        return Err(format!(
+            "stats_path no está permitido por allowed_files: {}",
+            path.display()
+        ));
+    }
     let mut stats = load_stats(workspace);
     let entry = stats.entry(pattern_id.to_string()).or_insert((0, 0, 0));
     match key {
@@ -686,7 +761,13 @@ impl Subagent for ImprovementDiscoveryAgent {
                 .get("outcome")
                 .and_then(|v| v.as_str())
                 .unwrap_or("");
-            return match record_outcome(&workspace, pattern_id, outcome) {
+            let allowed_files = task_allowed_files(task);
+            return match record_outcome(
+                &workspace,
+                pattern_id,
+                outcome,
+                allowed_files.as_deref(),
+            ) {
                 Ok(v) => SubagentResult::success(
                     task.task_id.clone(),
                     self.name(),
@@ -1007,17 +1088,49 @@ impl Subagent for ImprovementDiscoveryAgent {
             "predictor_hint": "Cada proposal.top lleva predicted_effect + verify_with: ejecutar el verify_with y luego record_outcome para cerrar el loop predict→execute→learn.",
         });
 
-        let reports_dir = workspace.join(REPORTS_DIR);
-        let _ = fs::create_dir_all(&reports_dir);
         let stamp = ts.replace([':', '.'], "-");
-        let _ = fs::write(
-            reports_dir.join("improvements-latest.json"),
-            serde_json::to_string_pretty(&out).unwrap_or_default(),
-        );
-        let _ = fs::write(
-            reports_dir.join(format!("improvements-{}.json", stamp)),
-            serde_json::to_string_pretty(&out).unwrap_or_default(),
-        );
+        let allowed_files = task_allowed_files(task);
+        let report_paths = match scan_report_paths(&workspace, &stamp, allowed_files.as_deref()) {
+            Ok(paths) => paths,
+            Err(error) => {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    self.name(),
+                    error,
+                    start.elapsed().as_millis() as u64,
+                );
+            }
+        };
+        let reports_dir = workspace.join(REPORTS_DIR);
+        if let Err(error) = fs::create_dir_all(&reports_dir) {
+            return SubagentResult::failure(
+                task.task_id.clone(),
+                self.name(),
+                format!("No se pudo crear reports/: {error}"),
+                start.elapsed().as_millis() as u64,
+            );
+        }
+        let serialized = match serde_json::to_string_pretty(&out) {
+            Ok(serialized) => serialized,
+            Err(error) => {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    self.name(),
+                    format!("No se pudo serializar el reporte: {error}"),
+                    start.elapsed().as_millis() as u64,
+                );
+            }
+        };
+        for report_path in report_paths {
+            if let Err(error) = fs::write(&report_path, &serialized) {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    self.name(),
+                    format!("No se pudo escribir {}: {error}", report_path.display()),
+                    start.elapsed().as_millis() as u64,
+                );
+            }
+        }
 
         SubagentResult::success(
             task.task_id.clone(),
@@ -1084,12 +1197,50 @@ mod tests {
     }
 
     #[test]
-    fn record_outcome_rejects_unknown_pattern() {
+    fn scan_respects_explicit_report_scope_and_preserves_legacy_outputs() {
+        let workspace = std::env::temp_dir().join("improvement-scan-scope");
+        let allowed = vec!["reports/improvements-latest.json".to_string()];
+        let scoped = scan_report_paths(&workspace, "stamp", Some(&allowed)).unwrap();
+        assert_eq!(
+            scoped,
+            vec![workspace.join("reports").join("improvements-latest.json")]
+        );
+        assert!(scan_report_paths(&workspace, "stamp", Some(&[])).is_err());
+
+        let legacy = scan_report_paths(&workspace, "stamp", None).unwrap();
+        assert_eq!(legacy.len(), 2);
+        assert!(legacy[1].ends_with("improvements-stamp.json"));
+    }
+
+    #[test]
+    fn record_outcome_validates_pattern_and_write_scope() {
         let tmp = std::env::temp_dir().join(format!("imp-test-{}", std::process::id()));
         let _ = fs::create_dir_all(&tmp);
-        std::env::set_var("IMPROVEMENT_STATS_PATH", tmp.join("stats.json"));
-        assert!(record_outcome(&tmp, "no_existe", "implemented").is_err());
+        let stats_file = tmp.join("stats.json");
+        std::env::set_var("IMPROVEMENT_STATS_PATH", &stats_file);
+        assert!(record_outcome(&tmp, "no_existe", "implemented", None).is_err());
+
+        let wrong_scope = vec!["reports/other.json".to_string()];
+        assert!(record_outcome(
+            &tmp,
+            "unwrap_in_production",
+            "implemented",
+            Some(&wrong_scope)
+        )
+        .is_err());
+        assert!(!stats_file.exists());
+
+        let allowed = vec!["stats.json".to_string()];
+        assert!(record_outcome(
+            &tmp,
+            "unwrap_in_production",
+            "implemented",
+            Some(&allowed)
+        )
+        .is_ok());
+        assert!(stats_file.exists());
         std::env::remove_var("IMPROVEMENT_STATS_PATH");
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     #[tokio::test]

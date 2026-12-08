@@ -666,6 +666,12 @@ impl EnsembleForecaster {
             return;
         }
         for member in &record.ensemble_members {
+            // Miembros smoke/sintéticos no aprenden peso ni dejan
+            // residuos — no son métodos productivos.
+            if crate::prediction_modules::learning_engine::is_synthetic_method_id(&member.method_id)
+            {
+                continue;
+            }
             let accuracy = self.member_accuracy(member, record);
             let key = self.key(record.domain, &member.method_id);
             // Accuracies por dim votada (triple + extras) — cada dim
@@ -705,6 +711,9 @@ impl EnsembleForecaster {
         // Residuos por miembro votante (todas las dims que votó y para
         // las que el record tiene actual).
         for m in &record.ensemble_members {
+            if crate::prediction_modules::learning_engine::is_synthetic_method_id(&m.method_id) {
+                continue;
+            }
             for (dim, predicted) in m.voted_predictions() {
                 if let Some(actual) = record.outcome_actual(dim) {
                     // voted_predictions ya aplicó la regla de voto —

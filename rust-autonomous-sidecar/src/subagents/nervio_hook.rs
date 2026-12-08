@@ -36,13 +36,23 @@ const DEFAULT_NERVIO_URL: &str = "http://127.0.0.1:8080";
 
 fn hook_enabled() -> bool {
     std::env::var("BYEBUT_NERVIO_HOOK")
-        .map(|v| !matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+        .map(|v| {
+            !matches!(
+                v.trim().to_lowercase().as_str(),
+                "off" | "0" | "false" | "no"
+            )
+        })
         .unwrap_or(true)
 }
 
 fn gate_enabled() -> bool {
     std::env::var("BYEBUT_NERVIO_GATE")
-        .map(|v| !matches!(v.trim().to_lowercase().as_str(), "off" | "0" | "false" | "no"))
+        .map(|v| {
+            !matches!(
+                v.trim().to_lowercase().as_str(),
+                "off" | "0" | "false" | "no"
+            )
+        })
         .unwrap_or(true)
 }
 
@@ -112,9 +122,11 @@ fn proposal_paths(task: &Task) -> Vec<String> {
     task.parameters
         .get("proposal")
         .and_then(|proposal| {
-            proposal
-                .get("files")
-                .or_else(|| proposal.get("evidence").and_then(|evidence| evidence.get("files")))
+            proposal.get("files").or_else(|| {
+                proposal
+                    .get("evidence")
+                    .and_then(|evidence| evidence.get("files"))
+            })
         })
         .and_then(|files| files.as_array())
         .into_iter()
@@ -129,7 +141,11 @@ fn context_paths(task: &Task) -> Vec<String> {
         .as_ref()
         .and_then(|ctx| ctx.get("paths"))
         .and_then(|v| v.as_array())
-        .map(|arr| arr.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -170,7 +186,11 @@ enum IoIntent {
 /// - `paths` a secas → read si el agente es read-only, si no write
 ///   (conservador: pedir permiso de más antes que de menos).
 fn io_intent(task: &Task, agent_name: &str) -> (IoIntent, Vec<String>) {
-    if let Some(v) = task.parameters.get("nervio_intent").and_then(|v| v.as_str()) {
+    if let Some(v) = task
+        .parameters
+        .get("nervio_intent")
+        .and_then(|v| v.as_str())
+    {
         match v.trim().to_lowercase().as_str() {
             "read" | "readonly" => {
                 let mut p = paths_from_keys(task, &["read_paths", "read_files", "paths"]);
@@ -247,23 +267,26 @@ fn declared_paths(task: &Task) -> Vec<String> {
 /// (misma convención que `.nervio/nervio.toml`); si no matchea,
 /// `hook:autonomous` (bypassea ownership, mantiene conflictos).
 fn cell_for(task: &Task) -> String {
-    if let Some(c) = task
-        .parameters
-        .get("nervio_cell")
-        .and_then(|v| v.as_str())
-    {
+    if let Some(c) = task.parameters.get("nervio_cell").and_then(|v| v.as_str()) {
         return c.to_string();
     }
     for p in declared_paths(task) {
-        let seg = p.trim_start_matches(['/', '\\']).split(['/', '\\']).next().unwrap_or("");
+        let seg = p
+            .trim_start_matches(['/', '\\'])
+            .split(['/', '\\'])
+            .next()
+            .unwrap_or("");
         let cell = match seg {
             "rust-sidecar" => Some("rust-sidecar"),
             "rust-autonomous-sidecar" => Some("rust-autonomous"),
             "rust-prediction-sidecar" => Some("rust-prediction"),
             "rust-media-sidecar" => Some("rust-media"),
             "rust-game-dev-sidecar" => Some("rust-game-dev"),
-            "rust-shared-modules" | "rust-sidecar-core" | "rust-dev-core-gateway"
-            | "Cargo.toml" | "Cargo.lock" => Some("rust-shared"),
+            "rust-shared-modules"
+            | "rust-sidecar-core"
+            | "rust-dev-core-gateway"
+            | "Cargo.toml"
+            | "Cargo.lock" => Some("rust-shared"),
             "landing-next" | "server" | "client" => Some("web"),
             "docs" | "AGENTS.md" | "README.md" => Some("docs"),
             ".agents" | ".devin" => Some("skills"),
@@ -375,7 +398,8 @@ pub(crate) async fn maybe_intent(task: &Task, agent_name: &str) -> bool {
             if has_reject(&resp) {
                 tracing::warn!(
                     "nervio gate: write_intent rechazado para {} ({})",
-                    task.task_id, agent_name
+                    task.task_id,
+                    agent_name
                 );
                 false
             } else {
@@ -389,11 +413,7 @@ pub(crate) async fn maybe_intent(task: &Task, agent_name: &str) -> bool {
     }
 }
 
-pub(crate) async fn handoff(
-    task: &Task,
-    from_agent: &str,
-    to_agent: &str,
-) -> Result<(), String> {
+pub(crate) async fn handoff(task: &Task, from_agent: &str, to_agent: &str) -> Result<(), String> {
     // MultiAgentCapture: publicar handoff al event hub
     publish_handoff(from_agent, to_agent, &task.task_id);
 
@@ -441,31 +461,34 @@ pub(crate) fn maybe_report(task: &Task, agent_name: &str, result: &SubagentResul
         }
     });
 
-    // Señal de trabajo real para la médula: una ejecución exitosa con
-    // intención de ESCRITURA es un `implement` — alimenta el grafo/handoff
-    // con progreso verificable. Las lecturas no implementan nada.
-    if result.success {
-        let (intent, paths) = io_intent(task, agent_name);
-        if intent == IoIntent::Write && !paths.is_empty() {
-            let impl_payload = json!({
-                "from": "hook:autonomous",
-                "kind": "implement",
-                "task": task.task_id,
-                "paths": paths,
-                "note": format!("agent:{agent_name} task_type:{} exec_ms:{}", task.task_type, result.execution_time_ms),
-            });
-            tokio::spawn(async move {
-                if let Err(e) = post_event(impl_payload).await {
-                    tracing::debug!("nervio hook: implement event failed (non-blocking): {}", e);
-                }
-            });
-        }
+    // Toda ejecución con intención de ESCRITURA cierra su commitment, aunque
+    // la tarea termine con error. Sin este cierre, un fallo deja el path
+    // reservado y bloquea el siguiente round de reparación.
+    let (intent, paths) = io_intent(task, agent_name);
+    if intent == IoIntent::Write && !paths.is_empty() {
+        let impl_payload = json!({
+            "from": "hook:autonomous",
+            "kind": "implement",
+            "task": task.task_id,
+            "paths": paths,
+            "note": format!(
+                "agent:{agent_name} task_type:{} success:{} exec_ms:{}",
+                task.task_type,
+                result.success,
+                result.execution_time_ms
+            ),
+        });
+        tokio::spawn(async move {
+            if let Err(e) = post_event(impl_payload).await {
+                tracing::debug!("nervio hook: implement event failed (non-blocking): {}", e);
+            }
+        });
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{io_intent, IoIntent};
+    use super::{IoIntent, io_intent};
     use crate::subagents::Task;
     use serde_json::json;
     use std::collections::HashMap;

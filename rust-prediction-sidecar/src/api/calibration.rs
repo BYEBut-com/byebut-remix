@@ -465,7 +465,10 @@ pub(crate) async fn calibration_latest_handler() -> impl Responder {
 
     let base =
         std::env::var("BYEBUT_CHAIN_URL").unwrap_or_else(|_| "http://127.0.0.1:8080".to_string());
-    rust_shared_modules::power::ensure_url(&base).await;
+    // Sin ensure_url: un GET de lectura no debe despertar la L1 (el wake
+    // puede tardar >10s y volar el timeout del caller). El client ya
+    // tiene timeout 6s y reporta verified_on_chain:false honesto si la
+    // chain no responde. El ensure_url queda solo en /calibration/anchor.
 
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(6))

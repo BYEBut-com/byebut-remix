@@ -34,6 +34,7 @@ pub mod knowledge;
 pub mod llm_integration;
 pub mod mirror; // Code Mirror — passive self-reflection snapshots/diff/options (2026-11-12)
 pub mod ml; // ML Module - Topic modeling, summarization, relation extraction, TTS
+pub mod metrics_engine; // Metrics Engine - Sistema de Medición Universal
 pub mod modules;
 pub mod nervio_bridge;
 pub mod nervio_metrics;

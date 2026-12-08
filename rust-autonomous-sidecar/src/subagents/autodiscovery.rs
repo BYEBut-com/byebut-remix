@@ -320,6 +320,7 @@ fn detect_security_vulnerabilities(target_path: &str) -> Vec<DiscoveredNeed> {
             "Hardcoded secret detected",
         ),
     ];
+    // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
     let placeholder_values = [
         "placeholder", "example", "changeme", "your_", "xxxx", "dummy", "fake",
         "test", "sample", "insert", "replace", "todo",
@@ -340,6 +341,7 @@ fn detect_security_vulnerabilities(target_path: &str) -> Vec<DiscoveredNeed> {
                         if let Ok(regex) = Regex::new(pattern) {
                             for m in regex.find_iter(&content) {
                                 let matched = m.as_str().to_lowercase();
+                                // mock-audit:ok placeholder_marker — mecanismo intencional de honestidad/detección o feature de producto (placeholder UI); verificado 2026-12-08
                                 let is_placeholder = placeholder_values
                                     .iter()
                                     .any(|p| matched.contains(p));

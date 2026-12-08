@@ -132,6 +132,85 @@ impl Subagent for AutoRepairAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start = std::time::Instant::now();
 
+        let mode = task
+            .parameters
+            .get("mode")
+            .and_then(|v| v.as_str())
+            .unwrap_or("scan");
+
+        // ─── MODE: RESTART_SERVICE (uptime auto-healing) ───────────────────
+        if mode == "restart_service" {
+            let service_name = task
+                .parameters
+                .get("service_name")
+                .and_then(|v| v.as_str())
+                .unwrap_or("unknown");
+
+            tracing::info!(
+                service = service_name,
+                "AutoRepairAgent: ejecutando restart de servicio caído"
+            );
+
+            // Ejecutar pm2 restart (Windows: powershell -Command)
+            let output = tokio::process::Command::new("powershell")
+                .args(&["-Command", &format!("pm2 restart {}", service_name)])
+                .output()
+                .await;
+
+            match output {
+                Ok(out) => {
+                    let success = out.status.success();
+                    let stdout = String::from_utf8_lossy(&out.stdout).to_string();
+                    let stderr = String::from_utf8_lossy(&out.stderr).to_string();
+
+                    tracing::info!(
+                        service = service_name,
+                        success = success,
+                        "AutoRepairAgent: restart completado"
+                    );
+
+                    let result = serde_json::json!({
+                        "repair_type": "service_restart",
+                        "mode": mode,
+                        "service_name": service_name,
+                        "success": success,
+                        "stdout": stdout,
+                        "stderr": stderr,
+                        "execution_time_ms": start.elapsed().as_millis() as u64,
+                        "timestamp": chrono::Utc::now().to_rfc3339()
+                    });
+
+                    if success {
+                        return SubagentResult::success(
+                            task.task_id.clone(),
+                            self.name(),
+                            result,
+                            start.elapsed().as_millis() as u64,
+                        );
+                    } else {
+                        return SubagentResult::failure(
+                            task.task_id.clone(),
+                            self.name(),
+                            format!("pm2 restart falló: {}", stderr),
+                            start.elapsed().as_millis() as u64,
+                        );
+                    }
+                }
+                Err(e) => {
+                    let error = format!("No se pudo ejecutar pm2 restart: {}", e);
+                    tracing::error!(service = service_name, error = %e, "AutoRepairAgent: fallo crítico");
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        self.name(),
+                        error,
+                        start.elapsed().as_millis() as u64,
+                    );
+                }
+            }
+        }
+
+        // ─── MODE: SCAN/PROPOSE/APPLY (código SPARK existente) ─────────────
+
         // parameters.proposal (ImprovementDiscoveryAgent): {pattern_id,
         // evidence:{files:[...]}} → propone patches sobre evidence.files[0]
         // cuando no hay file_path explícito (loop scan→propose→patch→verify).
@@ -148,13 +227,7 @@ impl Subagent for AutoRepairAgent {
             // files[] de proposals viene anotado ("path (N unwrap/expect)")
             // → quedarse con el path limpio antes de read_safe_file.
             .map(|s| s.split(" (").next().unwrap_or(s).to_string());
-        let has_proposal = task.parameters.get("proposal").is_some();
 
-        let mode = task
-            .parameters
-            .get("mode")
-            .and_then(|v| v.as_str())
-            .unwrap_or(if has_proposal { "propose" } else { "scan" });
         let auto_apply = matches!(mode, "apply" | "pipeline" | "full");
 
         let target_path = task

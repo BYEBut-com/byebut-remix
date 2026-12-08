@@ -3,6 +3,7 @@
 //! POST /api/v1/factcheck — recibe texto libre (o claims explícitos) y
 //! devuelve un reporte con veredicto por claim + evidencia + salida
 //! schema.org ClaimReview lista para embeber en HTML (distribución SEO).
+//! POST /api/v1/factcheck/batch — batch API para 100+ claims con paralelización.
 //! GET  /api/v1/factcheck/health — estado del servicio.
 //! GET  /api/v1/factcheck/usage  — consumo por API key (billing-ready).
 //!
@@ -25,7 +26,7 @@
 //! conservadores: sin evidencia suficiente → `insufficient_evidence`.
 
 use actix_web::{web, HttpRequest, HttpResponse, Responder};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
@@ -39,7 +40,8 @@ pub struct FactCheckRequest {
     /// Claims explícitos — si se proveen, se usan en vez de extraer del texto.
     #[serde(default)]
     pub claims: Vec<String>,
-    /// Máximo de claims a verificar (default 5, máx 20).
+    /// Máximo de claims a verificar (default 5, máx 20 para single request).
+    /// Para batch API usar /batch endpoint (máx 200).
     #[serde(default)]
     pub max_claims: usize,
     /// País ISO-3166 alpha-2 para fuentes de actualidad RSS y estadísticas
@@ -54,6 +56,31 @@ pub struct FactCheckRequest {
     /// (fire-and-forget) al finalizar la verificación.
     #[serde(default)]
     pub webhook_url: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BatchFactCheckRequest {
+    /// Lista de claims a verificar en batch (hasta 200).
+    pub claims: Vec<String>,
+    /// País ISO-3166 alpha-2 (default global).
+    #[serde(default)]
+    pub country: Option<String>,
+    /// "fast" (default) o "llm".
+    #[serde(default)]
+    pub mode: Option<String>,
+    /// URL de webhook opcional.
+    #[serde(default)]
+    pub webhook_url: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct BatchFactCheckResponse {
+    pub status: String,
+    pub total_claims: usize,
+    pub claims_checked: usize,
+    pub batch_discount_pct: u8,
+    pub claims: Vec<serde_json::Value>,
+    pub checked_at: String,
 }
 
 // ---------------------------------------------------------------------------
@@ -641,6 +668,110 @@ async fn factcheck_handler(req: HttpRequest, body: web::Json<FactCheckRequest>) 
     HttpResponse::Ok().json(report)
 }
 
+/// POST /api/v1/factcheck/batch — batch API para 100+ claims con paralelización.
+/// Descuento: 10% off para 50+ claims, 20% off para 100+ claims.
+async fn factcheck_batch_handler(req: HttpRequest, body: web::Json<BatchFactCheckRequest>) -> impl Responder {
+    let provided = request_key(&req);
+
+    if let Some(valid) = api_key_plans() {
+        match provided.as_deref() {
+            Some(k) if valid.contains_key(k) => {}
+            _ => {
+                return HttpResponse::Unauthorized().json(serde_json::json!({
+                    "status": "error",
+                    "error": "unauthorized"
+                }));
+            }
+        }
+    }
+
+    // Rate limit minuto (mismo para batch y single).
+    if rate_limited_with(&req, provided.as_deref(), rate_per_min()) {
+        return HttpResponse::TooManyRequests().json(serde_json::json!({
+            "status": "error",
+            "error": "rate_limit_exceeded"
+        }));
+    }
+
+    let claims = body.claims.clone();
+    let total_claims = claims.len();
+
+    if total_claims == 0 {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "status": "error",
+            "error": "no_claims_provided"
+        }));
+    }
+
+    if total_claims > 200 {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "status": "error",
+            "error": "batch_too_large",
+            "max_claims": 200
+        }));
+    }
+
+    // Descuento por volumen
+    let batch_discount_pct = if total_claims >= 100 {
+        20
+    } else if total_claims >= 50 {
+        10
+    } else {
+        0
+    };
+
+    let country = body.country.clone();
+    let llm_mode = body.mode.as_deref() == Some("llm");
+
+    // Verificación paralela con tokio spawn
+    let verify_start = std::time::Instant::now();
+    let mut tasks = Vec::new();
+
+    for claim in claims {
+        let country_clone = country.clone();
+        let task = tokio::spawn(async move {
+            crate::prediction_modules::factcheck::verify_claims(
+                &[claim],
+                country_clone.as_deref(),
+                llm_mode,
+            )
+            .await
+        });
+        tasks.push(task);
+    }
+
+    let mut all_checked = Vec::new();
+    for task in tasks {
+        if let Ok(checked) = task.await {
+            all_checked.extend(checked);
+        }
+    }
+
+    let _latency_ms = verify_start.elapsed().as_millis() as u64;
+
+    // Response
+    let response = BatchFactCheckResponse {
+        status: "ok".to_string(),
+        total_claims,
+        claims_checked: all_checked.len(),
+        batch_discount_pct,
+        claims: all_checked
+            .into_iter()
+            .map(|c| {
+                serde_json::json!({
+                    "claim": c.claim,
+                    "verdict": verdict_name(&c.verdict),
+                    "confidence": c.confidence,
+                    "evidence": c.evidence,
+                })
+            })
+            .collect(),
+        checked_at: chrono::Utc::now().to_rfc3339(),
+    };
+
+    HttpResponse::Ok().json(response)
+}
+
 async fn factcheck_health() -> impl Responder {
     HttpResponse::Ok().json(serde_json::json!({
         "status": "healthy",
@@ -1162,6 +1293,7 @@ GET /api/v1/factcheck/metrics — métricas de producto: latencia p50/p95/p99, a
 pub fn configure_factcheck(cfg: &mut web::ServiceConfig) {
     cfg.route("/api/v1/factcheck", web::post().to(factcheck_handler))
         .route("/api/v1/factcheck", web::get().to(factcheck_info))
+        .route("/api/v1/factcheck/batch", web::post().to(factcheck_batch_handler))
         .route("/api/v1/factcheck/health", web::get().to(factcheck_health))
         .route("/api/v1/factcheck/usage", web::get().to(factcheck_usage))
         .route(
