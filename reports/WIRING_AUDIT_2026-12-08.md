@@ -4,14 +4,16 @@
 
 | Métrica | Valor |
 |---|---|
-| Rutas Express relevadas | 3039 |
-| Llamadas API desde frontend | 297 |
+| Rutas Express relevadas | 3091 |
+| Llamadas API desde frontend | 383 |
 | **Frontend → backend FALTANTE** | **0** |
-| Rutas Express sin caller frontend | 1463 |
-| Rutas Express sin caller en NINGÚN código | 1376 |
+| Rutas Express sin caller frontend | 19 |
+| Rutas Express sin caller en NINGÚN código | 14 |
+| ↳ de esas: infra conocida (health/metrics/mounts) | 11 |
+| ↳ candidatas a revisión (posible dead code) | 3 |
 | **Env vars referenciadas sin definir** | **0** |
-| Env vars solo con default | 148 |
-| Items Rust públicos huérfanos (no vistos en main/lib) | 4317 |
+| Env vars solo con default | 145 |
+| Items Rust públicos huérfanos (no vistos en main/lib) | 732 |
 
 ## 1. Frontend llama endpoints que NO existen en Express
 
@@ -20,7 +22,7 @@ _Ninguno._
 ## 2. Sidecars Rust ↔ proxies Express
 
 ### rust-sidecar (:8080)
-- Rutas Rust: 686 | Proxied paths: 12
+- Rutas Rust: 687 | Proxied paths: 12
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/__nervio/handoff`
   - `/analyze`
@@ -145,33 +147,32 @@ _Ninguno._
 
 ## 3. Módulos/ítems Rust huérfanos (compilan pero no se wirean)
 
-### rust-sidecar: 2746/8004 items no referenciados en main.rs/lib.rs
-`CommandType` (rust-sidecar/src/agent_interface/agent_commands.rs), `begin_execution` (rust-sidecar/src/agent_interface/agent_plan.rs), `mark_verified` (rust-sidecar/src/agent_interface/agent_plan.rs), `learn_stream` (rust-sidecar/src/agent_interface/agent_websocket.rs), `MessageMetadata` (rust-sidecar/src/agent_interface/chat_interface.rs), `TokenMetering` (rust-sidecar/src/agent_interface/chat_interface.rs), `MonetizationLedger` (rust-sidecar/src/agent_interface/chat_interface.rs), `IntentAnalysis` (rust-sidecar/src/agent_interface/chat_interface.rs), `SessionHistory` (rust-sidecar/src/agent_interface/chat_interface.rs), `add_message` (rust-sidecar/src/agent_interface/chat_interface.rs), `with_agent` (rust-sidecar/src/agent_interface/chat_interface.rs), `process_message_with_tier` (rust-sidecar/src/agent_interface/chat_interface.rs), `get_current_session_history` (rust-sidecar/src/agent_interface/chat_interface.rs), `clear_session_history` (rust-sidecar/src/agent_interface/chat_interface.rs), `set_context` (rust-sidecar/src/agent_interface/chat_interface.rs)
+### rust-sidecar: 498/7981 items no referenciados en main.rs/lib.rs
+`learn_stream` (rust-sidecar/src/agent_interface/agent_websocket.rs), `with_agent` (rust-sidecar/src/agent_interface/chat_interface.rs), `get_current_session_history` (rust-sidecar/src/agent_interface/chat_interface.rs), `clear_session_history` (rust-sidecar/src/agent_interface/chat_interface.rs), `set_context` (rust-sidecar/src/agent_interface/chat_interface.rs), `get_context` (rust-sidecar/src/agent_interface/chat_interface.rs), `ApproveExecutionRequest` (rust-sidecar/src/api/biological_healing.rs), `log_request` (rust-sidecar/src/api/common/middleware.rs), `validate_enum` (rust-sidecar/src/api/common/validation.rs), `DrpStatusResponse` (rust-sidecar/src/api/esg_drp.rs), `GenerateActivationReportResponse` (rust-sidecar/src/api/imperial_intelligence.rs), `configure_` (rust-sidecar/src/api/integrity_audit.rs), `AudioGenerationResponse` (rust-sidecar/src/api/neural_media.rs), `configure_predictions` (rust-sidecar/src/api/predictions.rs), `AutonomyLevelResponse` (rust-sidecar/src/api/swarm.rs)
 
-### rust-sidecar-core: 476/719 items no referenciados en main.rs/lib.rs
-`get_blind_relay_status` (rust-sidecar-core/src/api/blind_relay.rs), `CalculateSavingsRequest` (rust-sidecar-core/src/api/co2.rs), `ValidateCreditRequest` (rust-sidecar-core/src/api/co2.rs), `BatchProcessRequest` (rust-sidecar-core/src/api/co2.rs), `batch_process` (rust-sidecar-core/src/api/co2.rs), `get_esg_metrics` (rust-sidecar-core/src/api/co2.rs), `TrackCo2Request` (rust-sidecar-core/src/api/co2.rs), `track_co2` (rust-sidecar-core/src/api/co2.rs), `PublicKeyRingEntry` (rust-sidecar-core/src/api/crypto.rs), `VerifyEnvelopeRequest` (rust-sidecar-core/src/api/crypto.rs), `GenerateSigningKeyRequest` (rust-sidecar-core/src/api/crypto.rs), `ImportVerifyingKeyRequest` (rust-sidecar-core/src/api/crypto.rs), `crypto_status` (rust-sidecar-core/src/api/crypto.rs), `keyring_list` (rust-sidecar-core/src/api/crypto.rs), `EsgReportRequest` (rust-sidecar-core/src/api/esg_drp.rs)
+### rust-sidecar-core: 84/719 items no referenciados en main.rs/lib.rs
+`is_retryable` (rust-sidecar-core/src/error.rs), `habit_tracker` (rust-sidecar-core/src/error.rs), `rate_limit` (rust-sidecar-core/src/error.rs), `initiate_password_reset` (rust-sidecar-core/src/modules/auth.rs), `confirm_password_reset` (rust-sidecar-core/src/modules/auth.rs), `setup_mfa` (rust-sidecar-core/src/modules/auth.rs), `verify_mfa_setup` (rust-sidecar-core/src/modules/auth.rs), `sso_authenticate` (rust-sidecar-core/src/modules/auth.rs), `logout` (rust-sidecar-core/src/modules/auth.rs), `validate_password_strength_detailed` (rust-sidecar-core/src/modules/auth.rs), `validate_email_format` (rust-sidecar-core/src/modules/auth.rs), `validate_token` (rust-sidecar-core/src/modules/auth.rs), `set_swarm_orchestrator` (rust-sidecar-core/src/modules/blind_relay.rs), `ws_connect` (rust-sidecar-core/src/modules/blind_relay.rs), `Co2BatchResult` (rust-sidecar-core/src/modules/co2_tracker.rs)
 
-### rust-autonomous-sidecar: 489/1226 items no referenciados en main.rs/lib.rs
-`AdaptivePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanStep` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceAllocation` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceRequirement` (rust-autonomous-sidecar/src/adaptive_planning.rs), `ResourceType` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AlternativePlan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdaptivePlanner` (rust-autonomous-sidecar/src/adaptive_planning.rs), `create_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `adapt_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `PlanFeedback` (rust-autonomous-sidecar/src/adaptive_planning.rs), `AdvancedCodePattern` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PerformanceImpact` (rust-autonomous-sidecar/src/advanced_patterns.rs), `SecurityLevel` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PatternExample` (rust-autonomous-sidecar/src/advanced_patterns.rs), `PatternVariation` (rust-autonomous-sidecar/src/advanced_patterns.rs)
+### rust-autonomous-sidecar: 78/1227 items no referenciados en main.rs/lib.rs
+`adapt_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `create_router` (rust-autonomous-sidecar/src/advanced_patterns.rs), `create_pool` (rust-autonomous-sidecar/src/advanced_patterns.rs), `invalidate` (rust-autonomous-sidecar/src/advanced_patterns.rs), `generate_token` (rust-autonomous-sidecar/src/advanced_patterns.rs), `authorize` (rust-autonomous-sidecar/src/advanced_patterns.rs), `get_techniques_by_language` (rust-autonomous-sidecar/src/advanced_techniques.rs), `record_reasoning` (rust-autonomous-sidecar/src/agentic_reasoning.rs), `get_capabilities_by_category` (rust-autonomous-sidecar/src/agent_capabilities.rs), `get_capabilities_by_framework` (rust-autonomous-sidecar/src/agent_capabilities.rs), `contract_json` (rust-autonomous-sidecar/src/agent_contracts.rs), `evaluate_policy` (rust-autonomous-sidecar/src/agent_vc.rs), `get_algorithms_by_category` (rust-autonomous-sidecar/src/algorithms.rs), `get_designs_by_category` (rust-autonomous-sidecar/src/api_design.rs), `evaluate_decision` (rust-autonomous-sidecar/src/autonomous_decision.rs)
 
-### rust-media-sidecar: 56/109 items no referenciados en main.rs/lib.rs
-`FusionEngineService` (rust-media-sidecar/src/fusion_api.rs), `DPGRequest` (rust-media-sidecar/src/main.rs), `DPGResponse` (rust-media-sidecar/src/main.rs), `RDFRequest` (rust-media-sidecar/src/main.rs), `RDFResponse` (rust-media-sidecar/src/main.rs), `EPSRequest` (rust-media-sidecar/src/main.rs), `EPSResponse` (rust-media-sidecar/src/main.rs), `QuantumRequest` (rust-media-sidecar/src/main.rs), `QuantumResponse` (rust-media-sidecar/src/main.rs), `CAGRequest` (rust-media-sidecar/src/main.rs), `CAGResponse` (rust-media-sidecar/src/main.rs), `DPGBSRERequest` (rust-media-sidecar/src/main.rs), `DPGBSREResponse` (rust-media-sidecar/src/main.rs), `ImageGenerationRequest` (rust-media-sidecar/src/main.rs), `ImageGenerationResponse` (rust-media-sidecar/src/main.rs)
+### rust-media-sidecar: 4/109 items no referenciados en main.rs/lib.rs
+`get_optimization_history` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `save_as_png` (rust-media-sidecar/src/modules/fusion/bsre_integration.rs), `initialize` (rust-media-sidecar/src/modules/fusion/quantum_simulator.rs), `get_state` (rust-media-sidecar/src/modules/fusion/quantum_simulator.rs)
 
-### rust-prediction-sidecar: 391/819 items no referenciados en main.rs/lib.rs
-`autopilot_enabled` (rust-prediction-sidecar/src/api/autopilot.rs), `promote_enabled` (rust-prediction-sidecar/src/api/autopilot.rs), `retire_enabled` (rust-prediction-sidecar/src/api/autopilot.rs), `PendingBusiness` (rust-prediction-sidecar/src/api/business_oracle.rs), `BusinessOutcome` (rust-prediction-sidecar/src/api/business_oracle.rs), `register_prediction` (rust-prediction-sidecar/src/api/business_oracle.rs), `report_outcome` (rust-prediction-sidecar/src/api/business_oracle.rs), `list_outcomes` (rust-prediction-sidecar/src/api/business_oracle.rs), `list_predictions` (rust-prediction-sidecar/src/api/business_oracle.rs), `CalibrationConfig` (rust-prediction-sidecar/src/api/calibration.rs), `with_config` (rust-prediction-sidecar/src/api/calibration.rs), `domain_summaries` (rust-prediction-sidecar/src/api/calibration.rs), `CalibrationQuery` (rust-prediction-sidecar/src/api/calibration.rs), `CryptoHealthStatusResponse` (rust-prediction-sidecar/src/api/crypto_health.rs), `get_crypto_health_score` (rust-prediction-sidecar/src/api/crypto_health.rs)
+### rust-prediction-sidecar: 65/819 items no referenciados en main.rs/lib.rs
+`key_plan` (rust-prediction-sidecar/src/api/factcheck_store.rs), `subscriptions_for_key` (rust-prediction-sidecar/src/api/factcheck_store.rs), `recent_requests` (rust-prediction-sidecar/src/api/factcheck_store.rs), `legacy_delay_secs` (rust-prediction-sidecar/src/api/oracles/binance.rs), `primary_agents` (rust-prediction-sidecar/src/prediction_modules/domain_type.rs), `routing_task_types` (rust-prediction-sidecar/src/prediction_modules/domain_type.rs), `with_eta` (rust-prediction-sidecar/src/prediction_modules/ensemble_forecaster.rs), `weights_snapshot` (rust-prediction-sidecar/src/prediction_modules/ensemble_forecaster.rs), `FactCheckReport` (rust-prediction-sidecar/src/prediction_modules/factcheck.rs), `calculate_acceleration_rate` (rust-prediction-sidecar/src/prediction_modules/fatigue.rs), `current_usage_rate` (rust-prediction-sidecar/src/prediction_modules/fatigue.rs), `get_unprocessed_opportunities` (rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs), `mark_opportunity_processed` (rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs), `generate_frontend_opportunities` (rust-prediction-sidecar/src/prediction_modules/imperial_intelligence_engine.rs), `validate_calibration` (rust-prediction-sidecar/src/prediction_modules/learning_engine.rs)
 
-### rust-game-dev-sidecar: 128/307 items no referenciados en main.rs/lib.rs
-`AssetMetadata` (rust-game-dev-sidecar/src/api/assets.rs), `StoredAsset` (rust-game-dev-sidecar/src/api/assets.rs), `AssetManifestEntry` (rust-game-dev-sidecar/src/api/assets.rs), `generate_asset` (rust-game-dev-sidecar/src/api/assets.rs), `get_asset` (rust-game-dev-sidecar/src/api/assets.rs), `get_manifest` (rust-game-dev-sidecar/src/api/assets.rs), `get_asset_manifest` (rust-game-dev-sidecar/src/api/assets.rs), `stored_pot` (rust-game-dev-sidecar/src/api/casino.rs), `pots_snapshot` (rust-game-dev-sidecar/src/api/casino.rs), `display_pot` (rust-game-dev-sidecar/src/api/casino.rs), `commit_of` (rust-game-dev-sidecar/src/api/casino.rs), `with_package` (rust-game-dev-sidecar/src/api/casino.rs), `GenerateRequest` (rust-game-dev-sidecar/src/api/casino.rs), `PlayRequest` (rust-game-dev-sidecar/src/api/casino.rs), `SlotsPickReq` (rust-game-dev-sidecar/src/api/casino.rs)
+### rust-game-dev-sidecar: 0/307 items no referenciados en main.rs/lib.rs
 
-### rust-dev-core-gateway: 31/90 items no referenciados en main.rs/lib.rs
-`GatewayHealthResponse` (rust-dev-core-gateway/src/api/health.rs), `RouteTaskRequest` (rust-dev-core-gateway/src/api/nexus.rs), `RouteTaskResponse` (rust-dev-core-gateway/src/api/nexus.rs), `MeshStatusResponse` (rust-dev-core-gateway/src/api/nexus.rs), `AgentInfo` (rust-dev-core-gateway/src/api/nexus.rs), `AuditMeshRequest` (rust-dev-core-gateway/src/api/nexus.rs), `AuditMeshResponse` (rust-dev-core-gateway/src/api/nexus.rs), `RegisterAgentRequest` (rust-dev-core-gateway/src/api/nexus.rs), `HeartbeatRequest` (rust-dev-core-gateway/src/api/nexus.rs), `TaskResultRequest` (rust-dev-core-gateway/src/api/nexus.rs), `SecurityAuditor` (rust-dev-core-gateway/src/auditor/mod.rs), `guardian` (rust-dev-core-gateway/src/auditor/mod.rs), `inspect_transit` (rust-dev-core-gateway/src/auditor/mod.rs), `CachedResponse` (rust-dev-core-gateway/src/cache/mod.rs), `ResponseCache` (rust-dev-core-gateway/src/cache/mod.rs)
+### rust-dev-core-gateway: 3/90 items no referenciados en main.rs/lib.rs
+`inspect_transit` (rust-dev-core-gateway/src/auditor/mod.rs), `check_upstream_health` (rust-dev-core-gateway/src/health_monitor.rs), `record` (rust-dev-core-gateway/src/proxy/route_map.rs)
 
 ## 4. Variables de entorno
 
 ### Referenciadas SIN definir y SIN default (0)
 
 
-### Con default (informativo, 148)
+### Con default (informativo, 145)
 
 - `RUST_WS_URL` — server/config/sidecar.ts, server/routes/broadcast.test.ts
 - `RECONCILIATION_SCHEDULE` — server/cron/paymentReconciliation.ts
@@ -182,12 +183,6 @@ _Ninguno._
 - `SENDGRID_FROM_EMAIL` — server/routes/consent.ts, server/services/notifications.ts
 - `CONTEXT_LLM_MODEL` — server/routes/context.ts
 - `CONTEXT_LLM_TIMEOUT_MS` — server/routes/context.ts
-- `BYEBUT_AGENT_DOWNLOAD_URL` — server/routes/dashboard/onboarding.ts, server/routes/deviceAgent.ts
-- `BYEBUT_AGENT_RELEASE_DATE` — server/routes/deviceAgent.ts
-- `BYEBUT_AGENT_CHECKSUM_SHA256` — server/routes/deviceAgent.ts
-- `BYEBUT_AGENT_SIZE_BYTES` — server/routes/deviceAgent.ts
-- `BYEBUT_AGENT_CHANGELOG` — server/routes/deviceAgent.ts
-- `BYEBUT_AGENT_SIGNATURE` — server/routes/deviceAgent.ts
 - `DOWNLOAD_WIN_EXE_SHA256` — server/routes/downloads.ts
 - `DOWNLOAD_WIN_MSI_SHA256` — server/routes/downloads.ts
 - `DOWNLOAD_MAC_SHA256` — server/routes/downloads.ts
@@ -201,7 +196,7 @@ _Ninguno._
 - `CLOUDFLARE_ZONE_ID` — server/routes/geoRouting.ts
 - `CLOUDFLARE_API_KEY` — server/routes/geoRouting.ts
 - `READINESS_SIDECARS` — server/routes/health.ts
-- `GENERATED_MEDIA_DIR` — server/routes/image-generation.ts, server/routes/video.ts
+- `GENERATED_MEDIA_DIR` — server/routes/image-generation.ts, server/routes/mediaForge.test.ts
 - `PUBLIC_API_URL` — server/routes/image-generation.ts
 - `COOKIE_DOMAIN` — server/routes/mfa.ts
 - `X_WEBHOOK_SECRET` — server/routes/platform-webhooks.ts
@@ -213,3 +208,9 @@ _Ninguno._
 - `SOLANA_TREASURY_CURRENT_BALANCE` — server/routes/tokens.ts, server/services/stakingDistributionService.ts
 - `UPTIME_PUBLIC_KEY` — server/routes/uptime.ts
 - `BACKUP_DIR` — server/scripts/backupCronJob.ts, server/scripts/databaseBackup.ts
+- `BACKUP_RETENTION_DAYS` — server/scripts/backupCronJob.ts, server/scripts/databaseBackup.ts
+- `BACKUP_SCHEDULE` — server/scripts/backupCronJob.ts
+- `DB_HOST` — server/scripts/completeHealthCheck.ts, server/scripts/executeMigrationsDirectly.ts
+- `DB_PORT` — server/scripts/completeHealthCheck.ts, server/scripts/executeMigrationsDirectly.ts
+- `DB_NAME` — server/scripts/completeHealthCheck.ts, server/scripts/executeMigrationsDirectly.ts
+- `DB_USER` — server/scripts/completeHealthCheck.ts, server/scripts/executeMigrationsDirectly.ts
