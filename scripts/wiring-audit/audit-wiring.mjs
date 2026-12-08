@@ -364,6 +364,23 @@ function parseRustRoutes() {
       }
     }
 
+    // Resolver .service(api::mod::xxx_routes()) — mounts de Scope bajo un
+    // scope acumulado (ej. scope("/api") → agent_routes() scope("/agent")
+    // produce /api/agent/*). Sin esto las rutas de agent_routes eran
+    // invisibles y el proxy Express salía "PROXY ROTO" siendo FP.
+    for (const [, info] of fileInfo) {
+      for (const call of info.serviceCalls) {
+        const target = resolveConfigureFile(sc, call.modPath, fileInfo, path.join(ROOT, sc, 'src'));
+        if (!target) continue;
+        const tInfo = fileInfo.get(target);
+        if (!tInfo) continue;
+        for (const p of tInfo.abs) {
+          if (p.startsWith('/api')) addRoute(p);
+          else addRoute(join(call.prefix || '/', p));
+        }
+      }
+    }
+
     // Axum/otros frameworks: atributos y resources (sin scope tracking).
     for (const f of files) {
       const src = read(f);
@@ -391,6 +408,7 @@ function scanActixFile(src) {
   const abs = new Set();
   const rel = new Set();
   const configureCalls = [];
+  const serviceCalls = []; // .service(api::mod::xxx_routes()) — mounts de Scope
   const scopes = []; // {prefix, depth}
   let depth = 0;
   let i = 0;
@@ -401,6 +419,7 @@ function scanActixFile(src) {
   const scopeRe = /^web::scope\s*\(\s*"([^"]+)"\s*\)/;
   const routeRe = /^\.route\s*\(\s*"([^"]*)"/;
   const configureRe = /^\.configure\s*\(\s*([a-zA-Z_][\w:]*)/;
+  const serviceRe = /^\.service\s*\(\s*([a-zA-Z_][\w:]*)/;
 
   while (i < n) {
     const c = src[i];
@@ -452,6 +471,17 @@ function scanActixFile(src) {
       i += m[0].length;
       continue;
     }
+    if ((m = serviceRe.exec(rest))) {
+      // .service(web::scope(...)) es scope inline — no es un mount por path;
+      // solo paths tipo api::mod::xxx_routes() cuentan como serviceCall.
+      if (!/^web::/.test(m[1]) && m[1].includes('::')) {
+        serviceCalls.push({ prefix: scopes.map((s) => s.prefix).join(''), modPath: m[1] });
+        depth++; // '(' de .service( salteado por el match
+        i += m[0].length;
+        continue;
+      }
+      // sino: seguir scaneando normal (i++ abajo)
+    }
     if ((m = routeRe.exec(rest))) {
       // receiver: palabra antes del '.'
       const before = src.slice(Math.max(0, i - 20), i);
@@ -469,7 +499,7 @@ function scanActixFile(src) {
     }
     i++;
   }
-  return { abs, rel, configureCalls };
+  return { abs, rel, configureCalls, serviceCalls };
 }
 
 /**

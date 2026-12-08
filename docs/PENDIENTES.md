@@ -138,7 +138,7 @@ Contexto: se revirtió el feature `http_status`/logging estructurado de `web_res
 - [ ] `canonical snapshot/delta` (:8087) sin consumidor pull-side.
 - [~] Pre-warm predictivo de sidecars por patrones de uso — implementación en
   `rust-autonomous-sidecar/src/power.rs` (2026-12-06); pendiente `cargo
-    check/test`, despliegue y medición de latencia contra un endpoint costoso
+  check/test`, despliegue y medición de latencia contra un endpoint costoso
   real. No afirmar mejora de latencia hasta tener medición.
 - [ ] OAuth endpoints muertos en `server/routes/auth.ts` (`/api/auth/oauth/:provider` sin consumidor).
 - [ ] `byebut_session` cookie sin refresh automático (access token ~1h).

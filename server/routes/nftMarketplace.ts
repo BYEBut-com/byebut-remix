@@ -377,12 +377,10 @@ router.post(
       return res.status(400).json({ error: 'CANNOT_BUY_OWN_LISTING' });
     }
     if (listing.listing_type === 'auction') {
-      return res
-        .status(400)
-        .json({
-          error: 'AUCTION_NOT_SUPPORTED',
-          message: 'Las subastas aún no tienen compra directa.',
-        });
+      return res.status(400).json({
+        error: 'AUCTION_NOT_SUPPORTED',
+        message: 'Las subastas aún no tienen compra directa.',
+      });
     }
 
     const priceUsd = Number(listing.price_usd);
