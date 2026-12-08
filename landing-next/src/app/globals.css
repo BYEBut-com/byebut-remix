@@ -2,6 +2,7 @@
 @import "../styles/micro-interactions.css";
 @import "../styles/identity.css";
 @import "tailwindcss";
+@import "tw-animate-css";
 
 /**
  * Global CSS - ByeBut Landing

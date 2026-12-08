@@ -387,18 +387,18 @@ Apply micro-interaction classes from `micro-interactions.css`.
 Use with Intersection Observer or `ScrollAnimatedSection`.
 
 ```html
-<div class="fade-in-up is-visible">Fades in and slides up</div>
+<div class="scroll-fade-in-up is-visible">Fades in and slides up</div>
 
-<div class="scale-in is-visible">Scales in</div>
+<div class="scroll-scale-in is-visible">Scales in</div>
 ```
 
-**Available Classes**:
+**Available Classes** (prefijo `scroll-` para no colisionar con tailwindcss-animate):
 
-- `.fade-in` + `.is-visible`
-- `.fade-in-up` + `.is-visible`
-- `.slide-in-left` + `.is-visible`
-- `.slide-in-right` + `.is-visible`
-- `.scale-in` + `.is-visible`
+- `.scroll-fade-in` + `.is-visible`
+- `.scroll-fade-in-up` + `.is-visible`
+- `.scroll-slide-in-left` + `.is-visible`
+- `.scroll-slide-in-right` + `.is-visible`
+- `.scroll-scale-in` + `.is-visible`
 
 ---
 

@@ -33,14 +33,24 @@ export const ScrollAnimatedSection: React.FC<ScrollAnimatedSectionProps> = ({
   className = '',
   delay = 0,
 }) => {
+  // Las clases reales viven en micro-interactions.css con prefijo `scroll-`
+  // para no colisionar con las utilities de tailwindcss-animate.
+  const scrollAnimationClass: Record<NonNullable<ScrollAnimatedSectionProps['animation']>, string> = {
+    'fade-in': 'scroll-fade-in',
+    'fade-in-up': 'scroll-fade-in-up',
+    'slide-in-left': 'scroll-slide-in-left',
+    'slide-in-right': 'scroll-slide-in-right',
+    'scale-in': 'scroll-scale-in',
+  };
+
   const { ref, isVisible } = useScrollAnimation({ threshold, triggerOnce: true });
 
   return (
     <div
       ref={ref}
       className={`
-        ${animation} 
-        ${isVisible ? 'is-visible' : ''} 
+        ${scrollAnimationClass[animation]}
+        ${isVisible ? 'is-visible' : ''}
         ${className}
       `}
       style={{
@@ -66,7 +76,7 @@ export const StaggeredList: React.FC<{
     <div ref={ref} className={className}>
       {React.Children.map(children, (child, index) => (
         <div
-          className={`fade-in-up ${isVisible ? 'is-visible' : ''}`}
+          className={`scroll-fade-in-up ${isVisible ? 'is-visible' : ''}`}
           style={{
             transitionDelay: isVisible ? `${index * staggerDelay}ms` : '0ms',
           }}
