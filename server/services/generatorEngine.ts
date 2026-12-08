@@ -2096,7 +2096,8 @@ export class GeneratorEngine {
 
     // Entity-specific routes (if not handled by crud_api capability)
     for (const endpoint of bp.endpoints) {
-      const routeFile = `backend/src/routes/${endpoint.path.replace(/^\//, '').replace(/\//g, '-')}.ts`;
+      if (entityCrudRouteAlias(endpoint, bp)) continue;
+      const routeFile = endpointRouteFileName(endpoint.path);
       if (!files.has(routeFile)) {
         files.set(routeFile, generateEndpointRoute(endpoint, bp));
       }
@@ -2214,6 +2215,7 @@ export class GeneratorEngine {
           let safeSegment = [...segment]
             .map((character) => {
               const code = character.charCodeAt(0);
+              if (character === ':') return '-';
               return code < 32 || /[<>:"|?*,]/.test(character) ? '_' : character;
             })
             .join('')
@@ -2224,7 +2226,10 @@ export class GeneratorEngine {
           }
 
           const windowsDeviceName = safeSegment.split('.')[0];
-          if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(windowsDeviceName)) {
+          if (
+            windowsDeviceName &&
+            /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(windowsDeviceName)
+          ) {
             safeSegment = `_${safeSegment}`;
           }
 
@@ -2706,13 +2711,96 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 `;
 }
 
+function endpointRouteFileName(endpointPath: string): string {
+  const pathSegments = endpointPath.replace(/\\/g, '/').split('/').filter(Boolean);
+  if (pathSegments.some((segment) => segment === '..')) {
+    throw new TypeError(`Invalid generated file path: ${endpointPath}`);
+  }
+
+  const routeName = pathSegments
+    .map((segment) =>
+      [...segment]
+        .map((character) =>
+          character === ':' ? '-' : /[<>:"|?*,\u0000-\u001f]/.test(character) ? '_' : character
+        )
+        .join('')
+        .replace(/[-. ]+$/g, '')
+    )
+    .filter(Boolean)
+    .join('-')
+    .replace(/-+/g, '-');
+
+  if (!routeName) {
+    throw new TypeError(`Invalid generated file path: ${endpointPath}`);
+  }
+
+  const windowsDeviceName = routeName.split('.')[0] ?? '';
+  const safeRouteName = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(windowsDeviceName)
+    ? `_${routeName}`
+    : routeName;
+
+  return `backend/src/routes/${safeRouteName}.ts`;
+}
+
+function endpointMountPath(endpointPath: string): string {
+  const rawSegments = endpointPath.replace(/\\/g, '/').split('/').filter(Boolean);
+  if (rawSegments.some((segment) => segment === '..')) {
+    throw new TypeError(`Invalid endpoint path: ${endpointPath}`);
+  }
+  const normalizedPath = `/${rawSegments
+    .map((segment) => {
+      if (/^:[A-Za-z_][A-Za-z0-9_]*$/.test(segment)) return segment;
+      return segment
+        .replace(/[<>:"|?*,\u0000-\u001f]/g, '-')
+        .replace(/[^A-Za-z0-9._~-]/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^[.-]+|[.-]+$/g, '');
+    })
+    .filter(Boolean)
+    .join('/')}`;
+  if (/^\/api\/v1(?:\/|$)/i.test(normalizedPath) || /^\/api(?:\/|$)/i.test(normalizedPath)) {
+    return normalizedPath;
+  }
+  return `/api/v1${normalizedPath === '/' ? '' : normalizedPath}`;
+}
+
+function entityCrudRouteAlias(
+  endpoint: EndpointSpec,
+  blueprint: AppBlueprint
+): { file: string; path: string } | null {
+  if (
+    !blueprint.capabilities.some((capability) => capability.id === 'crud_api') ||
+    !endpoint.entity ||
+    !['GET', 'PATCH', 'DELETE'].includes(endpoint.method.toUpperCase())
+  ) {
+    return null;
+  }
+
+  const entity = blueprint.entities.find((candidate) => candidate.name === endpoint.entity);
+  const segments = endpoint.path.replace(/\\/g, '/').split('/').filter(Boolean);
+  if (!entity || !/^:id$/i.test(segments.at(-1) ?? '')) return null;
+
+  const collection = (segments.at(-2) ?? '').toLowerCase();
+  const singular = entity.name.toLowerCase();
+  if (collection !== singular && collection !== `${singular}s`) return null;
+
+  const collectionPath = endpointMountPath(endpoint.path).replace(/\/:id\/?$/i, '');
+  return {
+    file: `backend/src/routes/${singular}.ts`,
+    path: collectionPath,
+  };
+}
+
 // --- Backend Index ---
 function generateBackendIndex(bp: AppBlueprint): string {
   const routeSpecs = [
-    ...bp.endpoints.map((endpoint) => {
-      const file = endpoint.path.replace(/^\//, '').replace(/\//g, '-');
-      return { file, path: `/api/v1${endpoint.path}` };
-    }),
+    ...bp.endpoints.map(
+      (endpoint) =>
+        entityCrudRouteAlias(endpoint, bp) ?? {
+          file: endpointRouteFileName(endpoint.path).slice('backend/src/routes/'.length, -3),
+          path: endpointMountPath(endpoint.path),
+        }
+    ),
     ...(bp.capabilities.some((capability) => capability.id === 'crud_api')
       ? bp.entities.map((entity) => ({
           file: entity.name.toLowerCase(),
@@ -2720,12 +2808,20 @@ function generateBackendIndex(bp: AppBlueprint): string {
         }))
       : []),
   ];
-  const uniqueRoutes = [...new Map(routeSpecs.map((route) => [route.file, route])).values()];
+  const routesByFile = new Map<string, Set<string>>();
+  for (const route of routeSpecs) {
+    const paths = routesByFile.get(route.file) ?? new Set<string>();
+    paths.add(route.path);
+    routesByFile.set(route.file, paths);
+  }
+  const uniqueRoutes = [...routesByFile].map(([file, paths]) => ({ file, paths: [...paths] }));
   const routeImports = uniqueRoutes
     .map(({ file }, index) => `import route${index}Router from './routes/${file}.js';`)
     .join('\n');
   const routeMounts = uniqueRoutes
-    .map(({ path }, index) => `app.use('${path}', route${index}Router);`)
+    .flatMap(({ paths }, index) =>
+      paths.map((routePath) => `app.use('${routePath}', route${index}Router);`)
+    )
     .join('\n');
 
   return `import express from 'express';

@@ -1,8 +1,61 @@
 import { Router, Request, Response } from 'express';
+import { z } from 'zod';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { requireAuthDevBypass, type AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = Router();
+
+const uuidSchema = z.string().uuid();
+const dateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((value) => {
+    const parsedDate = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === value;
+  }, 'Expected a valid ISO date');
+
+const campaignSchema = z
+  .object({
+    org_id: uuidSchema,
+    name: z.string().trim().min(1).max(200),
+    budget_usd: z.coerce.number().positive().finite(),
+    targeting_config: z
+      .record(z.string(), z.unknown())
+      .nullish()
+      .transform((value) => value ?? {}),
+    start_date: dateSchema,
+    end_date: dateSchema,
+  })
+  .refine((campaign) => campaign.end_date >= campaign.start_date, {
+    path: ['end_date'],
+    message: 'end_date must be on or after start_date',
+  });
+
+const creativeSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  type: z.enum(['image', 'video']),
+  media_url: z.string().trim().min(1),
+  cta_url: z.string().nullable().optional(),
+  metadata: z
+    .record(z.string(), z.unknown())
+    .nullish()
+    .transform((value) => value ?? {}),
+});
+
+router.use(requireAuthDevBypass);
+
+async function findActiveOrganizationMember(userId: string, orgId: string) {
+  const { data, error } = await supabaseAdmin
+    .from('organization_members')
+    .select('role')
+    .eq('user_id', userId)
+    .eq('org_id', orgId)
+    .not('accepted_at', 'is', null)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+}
 
 /**
  * POST /api/v1/ads/campaigns
@@ -10,29 +63,18 @@ const router = Router();
  */
 router.post('/campaigns', async (req: Request, res: Response) => {
   try {
-    const { org_id, name, budget_usd, targeting_config, start_date, end_date } = req.body;
-    const user = (req as any).user;
-
-    // Validar campos requeridos
-    if (!org_id || !name || !budget_usd || !start_date || !end_date) {
-      return res.status(400).json({
-        error: 'Missing required fields: org_id, name, budget_usd, start_date, end_date',
-      });
-      return;
+    const input = campaignSchema.safeParse(req.body);
+    if (!input.success) {
+      return res.status(400).json({ error: 'Invalid campaign data', details: input.error.issues });
     }
+    const { org_id, name, budget_usd, targeting_config, start_date, end_date } = input.data;
+    const userId = (req as AuthenticatedRequest).user!.id;
 
     // Verificar que el usuario es owner/admin de la org
-    const { data: member, error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('org_id', org_id)
-      .eq('accepted_at', null)
-      .single();
+    const member = await findActiveOrganizationMember(userId, org_id);
 
-    if (memberError || !member || (member.role !== 'owner' && member.role !== 'admin')) {
+    if (!member || (member.role !== 'owner' && member.role !== 'admin')) {
       return res.status(403).json({ error: 'Only owners and admins can create campaigns' });
-      return;
     }
 
     // Crear campaña
@@ -59,7 +101,7 @@ router.post('/campaigns', async (req: Request, res: Response) => {
     return res.json(campaign);
   } catch (error) {
     console.error('Ad campaign create error:', error);
-    res.status(500).json({ error: 'Failed to create campaign' });
+    return res.status(500).json({ error: 'Failed to create campaign' });
   }
 });
 
@@ -69,23 +111,18 @@ router.post('/campaigns', async (req: Request, res: Response) => {
  */
 router.get('/campaigns', async (req: Request, res: Response) => {
   try {
-    const { org_id } = req.query;
-    const user = (req as any).user;
+    const orgIdResult = uuidSchema.safeParse(req.query.org_id);
 
-    if (!org_id) {
-      return res.status(400).json({ error: 'Missing org_id parameter' });
+    if (!orgIdResult.success) {
+      return res.status(400).json({ error: 'A valid org_id parameter is required' });
     }
+    const org_id = orgIdResult.data;
+    const userId = (req as AuthenticatedRequest).user!.id;
 
     // Verificar que el usuario es miembro de la org
-    const { data: member, error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('org_id', org_id)
-      .eq('accepted_at', null)
-      .single();
+    const member = await findActiveOrganizationMember(userId, org_id);
 
-    if (memberError || !member) {
+    if (!member) {
       return res.status(403).json({ error: 'Not a member of this organization' });
     }
 
@@ -101,10 +138,10 @@ router.get('/campaigns', async (req: Request, res: Response) => {
       return res.status(500).json({ error: 'Failed to list campaigns' });
     }
 
-    res.json({ campaigns });
+    return res.json({ campaigns });
   } catch (error) {
     console.error('Ad campaigns list error:', error);
-    res.status(500).json({ error: 'Failed to list campaigns' });
+    return res.status(500).json({ error: 'Failed to list campaigns' });
   }
 });
 
@@ -114,8 +151,12 @@ router.get('/campaigns', async (req: Request, res: Response) => {
  */
 router.get('/campaigns/:id', async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    const user = (req as any).user;
+    const idResult = uuidSchema.safeParse(req.params.id);
+    if (!idResult.success) {
+      return res.status(400).json({ error: 'A valid campaign id is required' });
+    }
+    const id = idResult.data;
+    const userId = (req as AuthenticatedRequest).user!.id;
 
     // Obtener campaña
     const { data: campaign, error: campaignError } = await supabaseAdmin
@@ -129,22 +170,16 @@ router.get('/campaigns/:id', async (req: Request, res: Response) => {
     }
 
     // Verificar acceso
-    const { data: member, error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('org_id', campaign.org_id)
-      .eq('accepted_at', null)
-      .single();
+    const member = await findActiveOrganizationMember(userId, campaign.org_id);
 
-    if (memberError || !member) {
+    if (!member) {
       return res.status(403).json({ error: 'Not a member of this organization' });
     }
 
     return res.json(campaign);
   } catch (error) {
     console.error('Ad campaign get error:', error);
-    res.status(500).json({ error: 'Failed to get campaign' });
+    return res.status(500).json({ error: 'Failed to get campaign' });
   }
 });
 
@@ -154,21 +189,17 @@ router.get('/campaigns/:id', async (req: Request, res: Response) => {
  */
 router.post('/campaigns/:id/creatives', async (req: Request, res: Response) => {
   try {
-    const { id: campaign_id } = req.params;
-    const { name, type, media_url, cta_url, metadata } = req.body;
-    const user = (req as any).user;
-
-    // Validar campos requeridos
-    if (!name || !type || !media_url) {
-      return res.status(400).json({
-        error: 'Missing required fields: name, type, media_url',
-      });
+    const campaignIdResult = uuidSchema.safeParse(req.params.id);
+    const input = creativeSchema.safeParse(req.body);
+    if (!campaignIdResult.success) {
+      return res.status(400).json({ error: 'A valid campaign id is required' });
     }
-
-    // Validar tipo
-    if (!['image', 'video'].includes(type)) {
-      return res.status(400).json({ error: 'Type must be "image" or "video"' });
+    if (!input.success) {
+      return res.status(400).json({ error: 'Invalid creative data', details: input.error.issues });
     }
+    const campaign_id = campaignIdResult.data;
+    const { name, type, media_url, cta_url, metadata } = input.data;
+    const userId = (req as AuthenticatedRequest).user!.id;
 
     // Verificar acceso a la campaña
     const { data: campaign, error: campaignError } = await supabaseAdmin
@@ -181,15 +212,9 @@ router.post('/campaigns/:id/creatives', async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Campaign not found' });
     }
 
-    const { data: member, error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('org_id', campaign.org_id)
-      .eq('accepted_at', null)
-      .single();
+    const member = await findActiveOrganizationMember(userId, campaign.org_id);
 
-    if (memberError || !member || (member.role !== 'owner' && member.role !== 'admin')) {
+    if (!member || (member.role !== 'owner' && member.role !== 'admin')) {
       return res.status(403).json({ error: 'Only owners and admins can create creatives' });
     }
 
@@ -215,7 +240,7 @@ router.post('/campaigns/:id/creatives', async (req: Request, res: Response) => {
     return res.json(creative);
   } catch (error) {
     console.error('Ad creative create error:', error);
-    res.status(500).json({ error: 'Failed to create creative' });
+    return res.status(500).json({ error: 'Failed to create creative' });
   }
 });
 
@@ -225,8 +250,12 @@ router.post('/campaigns/:id/creatives', async (req: Request, res: Response) => {
  */
 router.get('/campaigns/:id/creatives', async (req: Request, res: Response) => {
   try {
-    const { id: campaign_id } = req.params;
-    const user = (req as any).user;
+    const campaignIdResult = uuidSchema.safeParse(req.params.id);
+    if (!campaignIdResult.success) {
+      return res.status(400).json({ error: 'A valid campaign id is required' });
+    }
+    const campaign_id = campaignIdResult.data;
+    const userId = (req as AuthenticatedRequest).user!.id;
 
     // Verificar acceso a la campaña
     const { data: campaign, error: campaignError } = await supabaseAdmin
@@ -239,15 +268,9 @@ router.get('/campaigns/:id/creatives', async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Campaign not found' });
     }
 
-    const { data: member, error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('org_id', campaign.org_id)
-      .eq('accepted_at', null)
-      .single();
+    const member = await findActiveOrganizationMember(userId, campaign.org_id);
 
-    if (memberError || !member) {
+    if (!member) {
       return res.status(403).json({ error: 'Not a member of this organization' });
     }
 
@@ -266,7 +289,7 @@ router.get('/campaigns/:id/creatives', async (req: Request, res: Response) => {
     return res.json({ creatives });
   } catch (error) {
     console.error('Ad creatives list error:', error);
-    res.status(500).json({ error: 'Failed to list creatives' });
+    return res.status(500).json({ error: 'Failed to list creatives' });
   }
 });
 
@@ -276,8 +299,12 @@ router.get('/campaigns/:id/creatives', async (req: Request, res: Response) => {
  */
 router.get('/campaigns/:id/impressions', async (req: Request, res: Response) => {
   try {
-    const { id: campaign_id } = req.params;
-    const user = (req as any).user;
+    const campaignIdResult = uuidSchema.safeParse(req.params.id);
+    if (!campaignIdResult.success) {
+      return res.status(400).json({ error: 'A valid campaign id is required' });
+    }
+    const campaign_id = campaignIdResult.data;
+    const userId = (req as AuthenticatedRequest).user!.id;
 
     // Verificar acceso a la campaña
     const { data: campaign, error: campaignError } = await supabaseAdmin
@@ -290,15 +317,9 @@ router.get('/campaigns/:id/impressions', async (req: Request, res: Response) => 
       return res.status(404).json({ error: 'Campaign not found' });
     }
 
-    const { data: member, error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('org_id', campaign.org_id)
-      .eq('accepted_at', null)
-      .single();
+    const member = await findActiveOrganizationMember(userId, campaign.org_id);
 
-    if (memberError || !member) {
+    if (!member) {
       return res.status(403).json({ error: 'Not a member of this organization' });
     }
 
@@ -318,7 +339,7 @@ router.get('/campaigns/:id/impressions', async (req: Request, res: Response) => 
     return res.json({ impressions });
   } catch (error) {
     console.error('Ad impressions list error:', error);
-    res.status(500).json({ error: 'Failed to list impressions' });
+    return res.status(500).json({ error: 'Failed to list impressions' });
   }
 });
 
@@ -328,8 +349,12 @@ router.get('/campaigns/:id/impressions', async (req: Request, res: Response) => 
  */
 router.post('/campaigns/:id/start', async (req: Request, res: Response) => {
   try {
-    const { id: campaign_id } = req.params;
-    const user = (req as any).user;
+    const campaignIdResult = uuidSchema.safeParse(req.params.id);
+    if (!campaignIdResult.success) {
+      return res.status(400).json({ error: 'A valid campaign id is required' });
+    }
+    const campaign_id = campaignIdResult.data;
+    const userId = (req as AuthenticatedRequest).user!.id;
 
     // Verificar acceso y permisos
     const { data: campaign, error: campaignError } = await supabaseAdmin
@@ -342,15 +367,9 @@ router.post('/campaigns/:id/start', async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Campaign not found' });
     }
 
-    const { data: member, error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('org_id', campaign.org_id)
-      .eq('accepted_at', null)
-      .single();
+    const member = await findActiveOrganizationMember(userId, campaign.org_id);
 
-    if (memberError || !member || (member.role !== 'owner' && member.role !== 'admin')) {
+    if (!member || (member.role !== 'owner' && member.role !== 'admin')) {
       return res.status(403).json({ error: 'Only owners and admins can start campaigns' });
     }
 
@@ -376,7 +395,7 @@ router.post('/campaigns/:id/start', async (req: Request, res: Response) => {
     return res.json(updated);
   } catch (error) {
     console.error('Ad campaign start error:', error);
-    res.status(500).json({ error: 'Failed to start campaign' });
+    return res.status(500).json({ error: 'Failed to start campaign' });
   }
 });
 
@@ -386,8 +405,12 @@ router.post('/campaigns/:id/start', async (req: Request, res: Response) => {
  */
 router.post('/campaigns/:id/pause', async (req: Request, res: Response) => {
   try {
-    const { id: campaign_id } = req.params;
-    const user = (req as any).user;
+    const campaignIdResult = uuidSchema.safeParse(req.params.id);
+    if (!campaignIdResult.success) {
+      return res.status(400).json({ error: 'A valid campaign id is required' });
+    }
+    const campaign_id = campaignIdResult.data;
+    const userId = (req as AuthenticatedRequest).user!.id;
 
     // Verificar acceso y permisos
     const { data: campaign, error: campaignError } = await supabaseAdmin
@@ -400,15 +423,9 @@ router.post('/campaigns/:id/pause', async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Campaign not found' });
     }
 
-    const { data: member, error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('org_id', campaign.org_id)
-      .eq('accepted_at', null)
-      .single();
+    const member = await findActiveOrganizationMember(userId, campaign.org_id);
 
-    if (memberError || !member || (member.role !== 'owner' && member.role !== 'admin')) {
+    if (!member || (member.role !== 'owner' && member.role !== 'admin')) {
       return res.status(403).json({ error: 'only owners and admins can pause campaigns' });
     }
 
@@ -432,7 +449,7 @@ router.post('/campaigns/:id/pause', async (req: Request, res: Response) => {
     return res.json(updated);
   } catch (error) {
     console.error('Ad campaign pause error:', error);
-    res.status(500).json({ error: 'Failed to pause campaign' });
+    return res.status(500).json({ error: 'Failed to pause campaign' });
   }
 });
 

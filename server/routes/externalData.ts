@@ -45,15 +45,25 @@ router.get('/sources', (req: Request, res: Response) => {
  */
 router.get('/sources/:id/endpoint', async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    const endpoint = req.query.endpoint as string;
-    const params = req.query;
+    const sourceId = z.string().min(1).safeParse(req.params.id);
+    const endpoint = z.string().min(1).safeParse(req.query.endpoint);
+    if (!sourceId.success || !endpoint.success) {
+      return res.status(400).json({ error: 'id y endpoint deben ser valores únicos no vacíos' });
+    }
 
-    const result = await externalDataConnectors.fetchFromSource(id, endpoint, params);
-    res.json(result);
+    const params = Object.fromEntries(
+      Object.entries(req.query).filter(([key]) => key !== 'endpoint')
+    );
+
+    const result = await externalDataConnectors.fetchFromSource(
+      sourceId.data,
+      endpoint.data,
+      params
+    );
+    return res.json(result);
   } catch (error) {
     console.error('External source fetch error:', error);
-    res.status(500).json({ error: 'Failed to fetch from external source' });
+    return res.status(500).json({ error: 'Failed to fetch from external source' });
   }
 });
 
@@ -63,19 +73,32 @@ router.get('/sources/:id/endpoint', async (req: Request, res: Response) => {
  */
 router.get('/search', async (req: Request, res: Response) => {
   try {
-    const country = req.query.country as string;
-    const vertical = req.query.vertical as string;
-    const keywords = req.query.keywords as string[] | undefined;
+    const searchQuery = z
+      .object({
+        country: z.string().trim().min(1),
+        vertical: z.string().trim().min(1),
+        keywords: z.union([z.string(), z.array(z.string())]).optional(),
+      })
+      .safeParse(req.query);
+    if (!searchQuery.success) {
+      return res.status(400).json({ error: 'country y vertical son requeridos' });
+    }
+
+    const { country, vertical } = searchQuery.data;
+    const keywords =
+      typeof searchQuery.data.keywords === 'string'
+        ? [searchQuery.data.keywords]
+        : searchQuery.data.keywords;
 
     const results = await externalDataConnectors.searchDatasets(country, vertical, keywords);
-    res.json({
+    return res.json({
       success: true,
       data: results,
       count: results.length,
     });
   } catch (error) {
     console.error('External search error:', error);
-    res.status(500).json({ error: 'Failed to search external datasets' });
+    return res.status(500).json({ error: 'Failed to search external datasets' });
   }
 });
 
@@ -85,12 +108,16 @@ router.get('/search', async (req: Request, res: Response) => {
  */
 router.get('/indicators/:country', async (req: Request, res: Response) => {
   try {
-    const { country } = req.params;
-    const result = await externalDataConnectors.getEconomicIndicators(country);
-    res.json(result);
+    const country = z.string().trim().min(1).safeParse(req.params.country);
+    if (!country.success) {
+      return res.status(400).json({ error: 'country debe ser un valor único no vacío' });
+    }
+
+    const result = await externalDataConnectors.getEconomicIndicators(country.data);
+    return res.json(result);
   } catch (error) {
     console.error('External indicators error:', error);
-    res.status(500).json({ error: 'Failed to fetch economic indicators' });
+    return res.status(500).json({ error: 'Failed to fetch economic indicators' });
   }
 });
 

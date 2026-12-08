@@ -31,7 +31,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { z } from 'zod';
-import { validateApiKey } from '../services/apiKeys.js';
+import { validateApiKey, consumeMediaforgeCredits } from '../services/apiKeys.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { trackAPIUsage } from '../services/dataAnalyticsService.js';
 import { organizationRateLimiter } from '../middleware/rateLimiter.js';
@@ -42,7 +42,7 @@ import {
   SidecarTimeoutError,
   SidecarUnavailableError,
 } from '../services/rustBridge.js';
-import { DATA_PRICING } from '../config/pricing.js';
+import { DATA_PRICING, MEDIAFORGE_PRICING } from '../config/pricing.js';
 import logger from '../services/logger.js';
 
 const router = Router();
@@ -230,6 +230,19 @@ function billingReferencePayload() {
   };
 }
 
+/**
+ * Créditos MediaForge por request (decisión
+ * docs/decisions/2026-12-08-pricing-mediaforge.md): 1 crédito = 1 imagen
+ * ó 1 segundo de video. Los costos por plan son uniformes hoy (todos = 1);
+ * se lee del plan 'starter' como default canónico.
+ */
+function mediaforgeCreditCost(type: 'image' | 'video', durationSeconds: number): number {
+  const plan = MEDIAFORGE_PRICING.plans.starter;
+  return type === 'image'
+    ? plan.imageCreditCost
+    : Math.max(1, durationSeconds) * plan.videoCreditCostPerSecond;
+}
+
 function usagePayload(validation: {
   requestsThisMonth?: number;
   monthlyRequestLimit?: number | null;
@@ -297,9 +310,11 @@ router.get('/', (_req: Request, res: Response): void => {
     rate_limiting: 'per-organization (1000/min) + per-key on /generate (30/min)',
     quota: 'monthly_request_limit per API key → 429 QUOTA_EXCEEDED',
     billing_reference: {
-      // Valores reales de packages/pricing DATA_PRICING.apiAccess — no inventados.
+      // Valores reales de packages/pricing — no inventados.
       ...billingReferencePayload(),
-      note: 'La quota efectiva la define monthly_request_limit de cada API key (configurable por org admin).',
+      mediaforge_pricing: MEDIAFORGE_PRICING,
+      credits: '1 crédito = 1 imagen ó 1 segundo de video; /generate consume créditos y devuelve 402 CREDITS_EXHAUSTED al agotar el tope mensual de la key.',
+      note: 'La quota efectiva la define monthly_request_limit / monthly_credit_limit de cada API key (configurable por org admin).',
     },
     endpoints: [
       { method: 'GET', path: '/', auth: 'public', description: 'Este catálogo' },
@@ -349,6 +364,25 @@ router.post('/generate', generateRateLimiter, async (req: Request, res: Response
   try {
     const body = GenerateSchema.parse(req.body);
 
+    // ─── Billing por créditos (MEDIAFORGE_PRICING) ──────────────────────────
+    // 1 crédito = 1 imagen ó 1 segundo de video. Se consume ANTES de llamar
+    // al sidecar: si la key no tiene saldo → 402 y no se gasta compute.
+    const durationSeconds = body.duration_seconds ?? 3;
+    const creditsCost = mediaforgeCreditCost(body.type, durationSeconds);
+    const creditResult = await consumeMediaforgeCredits(req.apiKey as string, creditsCost);
+    if (!creditResult.ok) {
+      res.status(402).json({
+        error: 'CREDITS_EXHAUSTED',
+        message: 'Sin créditos MediaForge disponibles este ciclo. Upgrade de plan o esperá el reset mensual.',
+        credits_cost: creditsCost,
+        credits_used_this_month: creditResult.creditsUsed ?? null,
+        monthly_credit_limit: creditResult.creditLimit ?? null,
+        usage_resets_at: creditResult.usageResetsAt ?? null,
+        pricing: MEDIAFORGE_PRICING.plans,
+      });
+      return;
+    }
+
     let upstream: Record<string, unknown>;
     let endpoint: string;
     let timeoutMs: number;
@@ -367,7 +401,7 @@ router.post('/generate', generateRateLimiter, async (req: Request, res: Response
       timeoutMs = 120_000;
       upstream = {
         prompt: body.prompt,
-        duration_seconds: body.duration_seconds ?? 3,
+        duration_seconds: durationSeconds,
         fps: body.fps ?? 15,
         resolution: body.resolution ?? '720p',
         ...(body.creative_mode !== undefined ? { creative_mode: body.creative_mode } : {}),
@@ -396,6 +430,9 @@ router.post('/generate', generateRateLimiter, async (req: Request, res: Response
     res.json({
       success: true,
       generation: {
+        credits_cost: creditsCost,
+        credits_used_this_month: creditResult.creditsUsed ?? null,
+        monthly_credit_limit: creditResult.creditLimit ?? null,
         id: data?.id ?? null,
         type: body.type,
         status: data?.status ?? 'completed',
@@ -432,7 +469,9 @@ router.get('/usage', async (req: Request, res: Response) => {
     if (apiKeyId) {
       const { data } = await supabaseAdmin
         .from('api_keys')
-        .select('requests_this_month, monthly_request_limit, usage_reset_at, request_count')
+        .select(
+          'requests_this_month, monthly_request_limit, usage_reset_at, request_count, monthly_credit_limit, credits_used_this_month'
+        )
         .eq('id', apiKeyId)
         .maybeSingle();
       row = data;
@@ -447,6 +486,13 @@ router.get('/usage', async (req: Request, res: Response) => {
         total_requests_lifetime: row?.request_count ?? null,
         usage_resets_at: row?.usage_reset_at ?? nextMonthStartISO(),
         cycle_anchor: 'utc_month_start',
+      },
+      credits: {
+        credits_used_this_month: row?.credits_used_this_month ?? null,
+        monthly_credit_limit: row?.monthly_credit_limit ?? null,
+        credit_unit: MEDIAFORGE_PRICING.creditUnit,
+        cost: '1 crédito = 1 imagen ó 1 segundo de video',
+        usage_resets_at: row?.usage_reset_at ?? nextMonthStartISO(),
       },
       billing_reference: billingReferencePayload(),
     });

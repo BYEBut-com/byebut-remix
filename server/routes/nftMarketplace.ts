@@ -12,6 +12,7 @@ import { asyncHandler } from '../middleware/errorHandler.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { logger } from '../services/logger.js';
 import { nftMarketplaceService } from '../services/nftMarketplaceService.js';
+import { createCheckoutPreference } from '../services/mercadoPago.js';
 
 const SIDECAR_URL = (process.env.RUST_SIDECAR_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
 
@@ -344,22 +345,125 @@ router.post(
 
 /**
  * POST /api/v1/nft/listings/:id/buy
- * Compra de listing — NO IMPLEMENTADO: no hay checkout de pago para NFTs
- * (carbon_nft_listings tiene precio pero no existe orden/escrow/payout).
- * Transferir el NFT sin cobrar sería regalarlo — 501 honesto.
+ * Compra de listing de Verdes NFT — flujo real con Mercado Pago Checkout Pro:
+ *   1. Valida listing activo + no es propio.
+ *   2. Crea nft_orders (status 'pending') — tabla de la migración
+ *      20261208000002; índice único parcial garantiza 1 orden pending/listing.
+ *   3. Crea preference MP con external_reference `cnft_<orderId>`.
+ *   4. El webhook de MP (mercadoPago.ts, prefijo cnft_) marca la orden
+ *      completed/failed y ejecuta buyListing() → transfiere el NFT.
+ * Devuelve { checkout_url } — el cliente redirige al checkout de MP.
  */
 router.post(
   '/listings/:id/buy',
   asyncHandler(async (req: Request, res: Response) => {
-    logger.warn(
-      `[NFTMarketplace] buy attempt on listing ${req.params.id} — payment not implemented`
-    );
-    return res.status(501).json({
-      success: false,
-      error: 'PAYMENT_NOT_IMPLEMENTED',
-      message:
-        'La compra de Carbon NFTs aún no tiene checkout de pago integrado. No se movió ningún NFT ni fondo.',
-    });
+    const userId = req.user!.id;
+    const buyerEmail = (req.user as any)?.email as string | undefined;
+    const listingId = String(req.params.id);
+
+    const { data: listing, error: listingError } = await supabaseAdmin
+      .from('carbon_nft_listings')
+      .select('id, token_id, seller_id, price_usd, is_active, listing_type')
+      .eq('id', listingId)
+      .maybeSingle();
+
+    if (listingError || !listing) {
+      return res.status(404).json({ error: 'LISTING_NOT_FOUND' });
+    }
+    if (!listing.is_active) {
+      return res.status(400).json({ error: 'LISTING_NOT_ACTIVE' });
+    }
+    if (listing.seller_id === userId) {
+      return res.status(400).json({ error: 'CANNOT_BUY_OWN_LISTING' });
+    }
+    if (listing.listing_type === 'auction') {
+      return res
+        .status(400)
+        .json({ error: 'AUCTION_NOT_SUPPORTED', message: 'Las subastas aún no tienen compra directa.' });
+    }
+
+    const priceUsd = Number(listing.price_usd);
+    if (!Number.isFinite(priceUsd) || priceUsd <= 0) {
+      return res.status(400).json({ error: 'INVALID_PRICE' });
+    }
+
+    // Orden pending — el índice único parcial nft_orders_pending_listing_idx
+    // rechaza una segunda orden pending sobre el mismo listing (23505).
+    const { data: order, error: orderError } = await supabaseAdmin
+      .from('nft_orders')
+      .insert({
+        listing_id: listing.id,
+        token_id: listing.token_id,
+        buyer_id: userId,
+        seller_id: listing.seller_id,
+        price_usd: priceUsd,
+        mp_external_reference: null, // se setea tras crear la preference
+      })
+      .select('id')
+      .single();
+
+    if (orderError || !order) {
+      if (orderError?.code === '23505') {
+        return res.status(409).json({
+          error: 'ORDER_ALREADY_PENDING',
+          message: 'Ya existe una orden de compra pendiente para este NFT.',
+        });
+      }
+      logger.error('[NFTMarketplace] nft_orders insert failed', orderError);
+      return res.status(500).json({ error: 'Failed to create purchase order' });
+    }
+
+    const externalReference = `cnft_${order.id}`;
+    const publicUrl = process.env.BYEBUT_PUBLIC_URL || 'https://byebut.com';
+
+    try {
+      const mpOrder = await createCheckoutPreference({
+        items: [
+          {
+            title: `Verdes NFT #${listing.token_id} — ByeBut`,
+            quantity: 1,
+            unitPrice: priceUsd,
+            currencyId: 'USD',
+          },
+        ],
+        payerEmail: buyerEmail || 'buyer@byebut.local',
+        externalReference,
+        backUrls: {
+          success: `${publicUrl}/dashboard/nft?payment_status=approved`,
+          failure: `${publicUrl}/dashboard/nft?payment_status=rejected`,
+          pending: `${publicUrl}/dashboard/nft?payment_status=pending`,
+        },
+        autoReturn: 'all',
+      });
+
+      await supabaseAdmin
+        .from('nft_orders')
+        .update({ mp_external_reference: externalReference })
+        .eq('id', order.id);
+
+      return res.status(201).json({
+        success: true,
+        order_id: order.id,
+        external_reference: externalReference,
+        token_id: listing.token_id,
+        price_usd: priceUsd,
+        checkout_url: mpOrder.initPoint,
+        status: 'pending_payment',
+      });
+    } catch (mpError) {
+      // MP falló → la orden pending queda huérfana; la marcamos failed para
+      // no bloquear el listing con el índice único de órdenes pending.
+      await supabaseAdmin
+        .from('nft_orders')
+        .update({ status: 'failed' })
+        .eq('id', order.id)
+        .eq('status', 'pending');
+      logger.error('[NFTMarketplace] MP checkout failed', mpError);
+      return res.status(502).json({
+        error: 'CHECKOUT_FAILED',
+        message: 'No se pudo crear el checkout de pago. Reintentá.',
+      });
+    }
   })
 );
 

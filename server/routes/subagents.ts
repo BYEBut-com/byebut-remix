@@ -509,26 +509,18 @@ router.get('/executor/metrics', (_req, res) => {
 });
 
 /**
- * POST /api/v1/subagents/:taskId/cancel
+ * POST /api/v1/subagents/tasks/:taskId/cancel
  * Proxy a rust-autonomous-sidecar (:8084)
  */
-router.post('/:taskId/cancel', async (req, res) => {
+router.post('/tasks/:taskId/cancel', async (req, res) => {
   try {
-    const response = await fetch(
-      `${AUTONOMOUS_SIDECAR_URL}/api/v1/subagents/tasks/${req.params.taskId}/cancel`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Sidecar-Key': SIDECAR_API_KEY || '',
-        },
-      }
+    const response = await proxySubagentRequest(
+      'post',
+      `/api/v1/subagents/tasks/${encodeURIComponent(req.params.taskId)}/cancel`
     );
-    const data = await response.json();
-    res.status(response.status).json(data);
+    res.status(response.status).json(response.data);
   } catch (error) {
-    console.error('Cancel proxy error:', error);
-    res.status(500).json({ error: 'Autonomous sidecar error' });
+    respondSidecarUnavailable(res, 'cancel task', error);
   }
 });
 

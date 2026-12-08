@@ -19,6 +19,7 @@ export {
   HYBRID_PRICING,
   ESG_PRICING,
   DATA_PRICING,
+  MEDIAFORGE_PRICING,
   CONSULTING_PRICING,
   TV_SCREEN_PRICING,
   TRIAL_DAYS_CONST,
@@ -75,6 +76,9 @@ export type {
   TvScreenBillingModelConfig,
   TvScreenPricingIndustry,
   TvScreenPricingBillingModel,
+  MediaForgePlanId,
+  MediaForgePlanConfig,
+  MediaForgePricingConfig,
 } from '@byebut/pricing';
 
 /**

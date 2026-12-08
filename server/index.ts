@@ -719,6 +719,21 @@ async function startServer() {
       );
     }
 
+    // UMS metrics producer: emite métricas reales del proceso a Redis cada
+    // UMS_PRODUCER_INTERVAL_MS (default 60s). Observabilidad, no background
+    // job de negocio — corre siempre; fail-safe si Redis no está disponible.
+    try {
+      const { startMetricsProducer } = await import('./services/metricsProducer.js');
+      startMetricsProducer();
+    } catch (metricsProducerError) {
+      logger.warn('⚠️  metricsProducer initialization failed', {
+        error:
+          metricsProducerError instanceof Error
+            ? metricsProducerError.message
+            : String(metricsProducerError),
+      });
+    }
+
     const backgroundJobsEnabled =
       isProductionRuntime || process.env.ENABLE_BACKGROUND_JOBS === 'true';
     if (backgroundJobsEnabled) {

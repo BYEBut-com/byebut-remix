@@ -23,7 +23,7 @@ vi.mock('../middleware/auth.js', () => ({
 
 async function createApp() {
   vi.resetModules();
-  const { gameDevRoutes } = await import('./game_dev.js');
+  const { gameDevRoutes } = await import('./game_dev.ts');
   const app = express();
   app.use(express.json());
   app.use('/api/v1/game-dev', gameDevRoutes);
@@ -81,6 +81,27 @@ describe('Game Dev casino export proxy contract', () => {
 
     const call = mocks.request.mock.calls[0][0];
     expect(call.url).toBe('/api/v1/game-dev/casino/export/byebut-crash?reveal=true');
+  });
+
+  it('maps asset and engine generation routes to their game-dev sidecar endpoints', async () => {
+    mocks.request
+      .mockResolvedValueOnce({ status: 200, data: { asset_id: 'asset-1' } })
+      .mockResolvedValueOnce({ status: 200, data: { asset_id: 'plugin-asset-1' } });
+    const app = await createApp();
+
+    const asset = await request(app)
+      .post('/api/v1/game-dev/assets/generate')
+      .send({ prompt: 'sprite' });
+    const pluginAsset = await request(app)
+      .post('/api/v1/game-dev/godot/generate')
+      .send({ prompt: 'Godot plugin asset' });
+
+    expect(asset.status).toBe(200);
+    expect(pluginAsset.status).toBe(200);
+    expect(mocks.request.mock.calls.map(([config]) => config.url)).toEqual([
+      '/api/v1/assets/generate',
+      '/api/v1/godot/generate',
+    ]);
   });
 
   it('surfaces upstream HTTP errors as 502 (bridge wraps axios errors, mismo contrato que el wildcard)', async () => {

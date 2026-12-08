@@ -1,83 +1,158 @@
 import { Router, Request, Response } from 'express';
+import { z } from 'zod';
+import { requireAuthDevBypass, type AuthenticatedRequest } from '../middleware/auth.js';
+import { supabaseAdmin } from '../services/supabaseClient.js';
 import { RustSidecarBridge } from '../services/rustBridge.js';
 
 const router = Router();
+
+const organizationIdSchema = z.string().uuid();
+const dateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((value) => {
+    const parsedDate = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === value;
+  }, 'Expected a valid ISO date');
+
+const frameworkSchema = z.enum([
+  'GRI',
+  'SASB',
+  'ISSB',
+  'CDP',
+  'EU_Taxonomy',
+  'CSRD',
+  'SFDR',
+]);
+
+const esgInputSchema = z
+  .object({
+    organization_id: organizationIdSchema,
+    reporting_period_start: dateSchema,
+    reporting_period_end: dateSchema,
+    scope1_emissions_tonnes: z.number().finite().nonnegative().nullable().optional(),
+    scope2_location_based_tonnes: z.number().finite().nonnegative().nullable().optional(),
+    scope2_market_based_tonnes: z.number().finite().nonnegative().nullable().optional(),
+    scope3_emissions_tonnes: z.number().finite().nonnegative().nullable().optional(),
+    energy_consumption_kwh: z.number().finite().nonnegative().nullable().optional(),
+    renewable_energy_kwh: z.number().finite().nonnegative().nullable().optional(),
+    additional_metrics: z.record(z.string(), z.unknown()).default({}),
+  })
+  .refine((input) => input.reporting_period_end >= input.reporting_period_start, {
+    path: ['reporting_period_end'],
+    message: 'reporting_period_end must be on or after reporting_period_start',
+  });
+
+async function hasActiveOrganizationMembership(userId: string, organizationId: string) {
+  const { data, error } = await supabaseAdmin
+    .from('organization_members')
+    .select('org_id')
+    .eq('user_id', userId)
+    .eq('org_id', organizationId)
+    .not('accepted_at', 'is', null)
+    .maybeSingle();
+
+  if (error) throw error;
+  return Boolean(data);
+}
 
 /**
  * POST /api/v1/esg/unified/ingest
  * Ingresa data unificada y genera outputs para todos los frameworks simultáneamente
  */
-router.post('/ingest', async (req: Request, res: Response) => {
+router.post('/ingest', requireAuthDevBypass, async (req: Request, res: Response) => {
+  const inputResult = esgInputSchema.safeParse(req.body);
+  if (!inputResult.success) {
+    return res.status(400).json({ error: 'Invalid ESG input', details: inputResult.error.issues });
+  }
+  const input = inputResult.data;
+  const userId = (req as AuthenticatedRequest).user!.id;
+  let isActiveMember: boolean;
+
   try {
-    const input = req.body;
+    isActiveMember = await hasActiveOrganizationMembership(userId, input.organization_id);
+  } catch (error) {
+    console.error('ESG organization membership lookup error:', error);
+    return res.status(500).json({ error: 'Failed to verify organization membership' });
+  }
 
-    // Validar campos requeridos
-    if (!input.organization_id || !input.reporting_period_start || !input.reporting_period_end) {
-      return res.status(400).json({
-        error:
-          'Missing required fields: organization_id, reporting_period_start, reporting_period_end',
-      });
-      return;
-    }
+  if (!isActiveMember) {
+    return res.status(403).json({ error: 'Not an active member of this organization' });
+  }
 
-    // Llamar a rust-sidecar-core via bridge usando client directo
+  try {
+    // Rust sidecar core (:8091)
     const bridge = new RustSidecarBridge('http://127.0.0.1:8091');
-    const result = await (bridge as any).client.post('/api/v1/esg/unified/ingest', input);
+    const result = await bridge.proxyRequest('POST', '/api/v1/esg/unified/ingest', input);
 
-    return res.json(result.data);
+    return res.json(result);
   } catch (error) {
     console.error('ESG unified ingest error:', error);
-    res.status(500).json({ error: 'Failed to ingest ESG data' });
+    return res.status(503).json({ error: 'ESG reporting service unavailable' });
   }
 });
 
 /**
- * GET /api/v1/esg/unified/report/:framework
- * Obtiene el reporte para un framework específico
+ * POST /api/v1/esg/unified/report/:framework
+ * Genera un reporte de framework con datos proporcionados en esta solicitud.
  */
-router.get('/report/:framework', async (req: Request, res: Response) => {
-  try {
-    const { framework } = req.params;
-    const input = req.query;
-
-    // Validar framework (caste seguro)
-    const validFrameworks = ['GRI', 'SASB', 'ISSB', 'CDP', 'EU_Taxonomy', 'CSRD', 'SFDR'];
-    const frameworkStr = Array.isArray(framework) ? framework[0] : framework;
-    if (!validFrameworks.includes(frameworkStr)) {
-      return res.status(400).json({
-        error: `Invalid framework. Must be one of: ${validFrameworks.join(', ')}`,
-      });
-    }
-
-    // Convertir query params a strings simples para axios
-    const params: Record<string, string> = {};
-    for (const [key, value] of Object.entries(input)) {
-      if (value !== undefined) {
-        const strValue = Array.isArray(value) ? value[0] : value;
-        params[key] = typeof strValue === 'string' ? strValue : String(strValue);
-      }
-    }
-
-    // Llamar a rust-sidecar-core via bridge usando client directo
-    const bridge = new RustSidecarBridge('http://127.0.0.1:8091');
-    const result = await (bridge as any).client.get(`/api/v1/esg/unified/report/${frameworkStr}`, {
-      params,
+router.post('/report/:framework', requireAuthDevBypass, async (req: Request, res: Response) => {
+  const frameworkResult = frameworkSchema.safeParse(req.params.framework);
+  const inputResult = esgInputSchema.safeParse(req.body);
+  if (!frameworkResult.success) {
+    return res.status(400).json({
+      error: 'Invalid framework',
+      supported_frameworks: frameworkSchema.options,
     });
+  }
+  if (!inputResult.success) {
+    return res.status(400).json({ error: 'Invalid ESG input', details: inputResult.error.issues });
+  }
+  const frameworkStr = frameworkResult.data;
+  const input = inputResult.data;
+  const organizationId = input.organization_id;
+  const userId = (req as AuthenticatedRequest).user!.id;
+  let isActiveMember: boolean;
 
-    return res.json(result.data);
+  try {
+    isActiveMember = await hasActiveOrganizationMembership(userId, organizationId);
+  } catch (error) {
+    console.error('ESG organization membership lookup error:', error);
+    return res.status(500).json({ error: 'Failed to verify organization membership' });
+  }
+
+  if (!isActiveMember) {
+    return res.status(403).json({ error: 'Not an active member of this organization' });
+  }
+
+  try {
+    const bridge = new RustSidecarBridge('http://127.0.0.1:8091');
+    const result = await bridge.proxyRequest(
+      'POST',
+      `/api/v1/esg/unified/report/${frameworkStr}`,
+      input
+    );
+
+    return res.json(result);
   } catch (error) {
     console.error('ESG unified report error:', error);
-    res.status(500).json({ error: 'Failed to generate ESG report' });
+    return res.status(503).json({ error: 'ESG reporting service unavailable' });
   }
 });
+
+router.get('/report/:framework', requireAuthDevBypass, (_req: Request, res: Response) =>
+  res.set('Allow', 'POST').status(405).json({
+    error: 'REPORT_REQUIRES_INPUT',
+    message: 'Submit source data with POST /report/:framework; report history is not persisted.',
+  })
+);
 
 /**
  * GET /api/v1/esg/unified/frameworks
  * Lista los frameworks soportados
  */
 router.get('/frameworks', async (_req: Request, res: Response) => {
-  try {
-    const frameworks = [
+  const frameworks = [
       {
         id: 'GRI',
         name: 'Global Reporting Initiative',
@@ -113,13 +188,9 @@ router.get('/frameworks', async (_req: Request, res: Response) => {
         name: 'Sustainable Finance Disclosure Regulation',
         description: 'Divulgación financiera sostenible UE',
       },
-    ];
+  ];
 
-    res.json({ frameworks });
-  } catch (error) {
-    console.error('ESG frameworks list error:', error);
-    res.status(500).json({ error: 'Failed to list frameworks' });
-  }
+  res.json({ frameworks });
 });
 
 export default router;

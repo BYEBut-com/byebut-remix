@@ -38,22 +38,32 @@ const PricingCalculationSchema = z.object({
     .optional(),
 });
 
+const PricingQuerySchema = z.object({
+  seats: z
+    .string()
+    .regex(/^\d+$/)
+    .transform(Number)
+    .optional(),
+  targetPosition: z.enum(['disruptor', 'leader', 'follower', 'niche']).optional(),
+});
+
 /**
  * GET /api/v1/pricing/verticals
  * Pricing calculado para todas las verticales
  */
 router.get('/verticals', async (req: Request, res: Response) => {
   try {
-    const seats = req.query.seats ? parseInt(req.query.seats as string) : undefined;
-    const targetPosition = req.query.targetPosition as
-      'disruptor' | 'leader' | 'follower' | 'niche' | undefined;
+    const query = PricingQuerySchema.safeParse(req.query);
+    if (!query.success) {
+      return res.status(400).json({ error: 'Parámetros de pricing inválidos', details: query.error.issues });
+    }
 
     const results = await verticalPricingIntelligence.calculateAllVerticalsPricing({
-      seats,
-      targetPosition,
+      seats: query.data.seats,
+      targetPosition: query.data.targetPosition,
     });
 
-    res.json({
+    return res.json({
       success: true,
       data: results,
       metadata: {
@@ -63,7 +73,7 @@ router.get('/verticals', async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error('Pricing verticals error:', error);
-    res.status(500).json({ error: 'Failed to calculate pricing for verticals' });
+    return res.status(500).json({ error: 'Failed to calculate pricing for verticals' });
   }
 });
 
@@ -73,23 +83,24 @@ router.get('/verticals', async (req: Request, res: Response) => {
  */
 router.get('/vertical/:vertical', async (req: Request, res: Response) => {
   try {
-    const { vertical } = req.params;
-    const seats = req.query.seats ? parseInt(req.query.seats as string) : undefined;
-    const targetPosition = req.query.targetPosition as
-      'disruptor' | 'leader' | 'follower' | 'niche' | undefined;
+    const vertical = z.string().trim().min(1).safeParse(req.params.vertical);
+    const query = PricingQuerySchema.safeParse(req.query);
+    if (!vertical.success || !query.success) {
+      return res.status(400).json({ error: 'Parámetros de pricing inválidos' });
+    }
 
-    const result = await verticalPricingIntelligence.calculatePricing(vertical, {
-      seats,
-      targetPosition,
+    const result = await verticalPricingIntelligence.calculatePricing(vertical.data, {
+      seats: query.data.seats,
+      targetPosition: query.data.targetPosition,
     });
 
-    res.json({
+    return res.json({
       success: true,
       data: result,
     });
   } catch (error) {
     console.error('Pricing vertical error:', error);
-    res.status(500).json({ error: 'Failed to calculate pricing for vertical' });
+    return res.status(500).json({ error: 'Failed to calculate pricing for vertical' });
   }
 });
 
@@ -107,16 +118,16 @@ router.post('/calculate', async (req: Request, res: Response) => {
       customDisruption: body.customDisruption,
     });
 
-    res.json({
+    return res.json({
       success: true,
       data: result,
     });
   } catch (error) {
     console.error('Pricing calculate error:', error);
     if (error instanceof z.ZodError) {
-      res.status(400).json({ error: 'Invalid request body', details: error.errors });
+      return res.status(400).json({ error: 'Invalid request body', details: error.issues });
     } else {
-      res.status(500).json({ error: 'Failed to calculate pricing' });
+      return res.status(500).json({ error: 'Failed to calculate pricing' });
     }
   }
 });

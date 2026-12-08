@@ -263,6 +263,7 @@ Copy (sin explicaciones, solo el texto):`;
     // Step 5: Suggest schedule time (avoid peak spam hours)
     const scheduledTime = new Date();
     scheduledTime.setHours(14); // 2 PM UTC (stagger from midnight)
+    // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
     scheduledTime.setMinutes(Math.floor(Math.random() * 60)); // Random minute to avoid patterns
 
     const assetPackage: AssetPackage = {

@@ -7,7 +7,7 @@ const GAME_DEV_URL = process.env.RUST_GAME_DEV_SIDECAR_URL || 'http://127.0.0.1:
 const SIDECAR_KEY = process.env.SIDECAR_API_KEY || '';
 
 // Proxy autenticado a rust-game-dev-sidecar
-async function proxyToGameDev(path: string, req: Request, res: Response) {
+async function proxyToGameDev(path, req, res) {
   try {
     const url = `${GAME_DEV_URL}${path}`;
     const response = await fetch(url, {

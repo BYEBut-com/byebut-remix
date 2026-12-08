@@ -48,6 +48,19 @@ export function createApiKey(
 
 export function validateApiKey(apiKey: string): Promise<ApiKeyValidation>;
 
+export interface MediaforgeCreditResult {
+  ok: boolean;
+  reason?: 'credits_exceeded' | 'invalid_credits';
+  creditsUsed?: number | null;
+  creditLimit?: number | null;
+  usageResetsAt?: string | null;
+}
+
+export function consumeMediaforgeCredits(
+  apiKey: string,
+  credits: number
+): Promise<MediaforgeCreditResult>;
+
 export function rotateApiKey(oldApiKey: string): Promise<CreatedApiKey>;
 
 export function revokeApiKey(apiKey: string): Promise<unknown>;

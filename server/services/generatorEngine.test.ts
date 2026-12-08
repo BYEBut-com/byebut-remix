@@ -431,6 +431,38 @@ describe('GeneratorEngine — Validation', () => {
     ).rejects.toThrow('Invalid generated file path');
   });
 
+  it('reuses the entity CRUD route for its collection item endpoint', async () => {
+    const files = await GeneratorEngine.generateFromBlueprint({
+      name: 'Appointment API',
+      description: 'Appointment CRUD',
+      domain: 'scheduling',
+      region: 'US',
+      capabilities: [{ id: 'crud_api', label: 'CRUD API' }],
+      entities: [{ name: 'Appointment', fields: [{ name: 'starts_at', type: 'date' }] }],
+      endpoints: [
+        {
+          method: 'GET',
+          path: '/api/appointments/:id',
+          entity: 'Appointment',
+          description: 'Get an appointment',
+        },
+      ],
+      pages: [],
+    });
+
+    const routeFiles = [...files.keys()].filter((filePath) =>
+      filePath.startsWith('backend/src/routes/')
+    );
+    const backendIndex = files.get('backend/src/index.ts')!;
+
+    expect(routeFiles).toContain('backend/src/routes/appointment.ts');
+    expect(routeFiles).not.toContain('backend/src/routes/api-appointments-id.ts');
+    expect(backendIndex.match(/import route\d+Router from '\.\/routes\/appointment\.js';/g)).toHaveLength(
+      1
+    );
+    expect(backendIndex).toContain("app.use('/api/appointments', route0Router);");
+  });
+
   it('should detect endpoint referencing unknown entity', async () => {
     // The engine should log a warning but still generate files
     const files = await GeneratorEngine.generateFromBlueprint({

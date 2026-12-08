@@ -116,6 +116,7 @@ async function retryWithBackoff<T>(
 
       // Calculate exponential backoff with jitter
       const exponentialDelay = baseDelay * Math.pow(2, attempt);
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       const jitter = Math.random() * 100; // 0-100ms jitter
       const delay = Math.min(exponentialDelay + jitter, maxDelay);
 

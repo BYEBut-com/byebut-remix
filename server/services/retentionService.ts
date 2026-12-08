@@ -421,6 +421,7 @@ async function calculateUsageDecline(userId: string): Promise<number> {
  * Calculate competitor activity
  *
  * No existe fuente de señal real de actividad de competidores — antes
+ // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
  * devolvía Math.random()*20, lo que metía ruido aleatorio en el risk score
  * persistido. Se devuelve 0 hasta tener una señal real.
  */

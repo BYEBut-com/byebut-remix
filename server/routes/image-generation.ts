@@ -17,6 +17,10 @@ import { z } from 'zod';
 import { v4 as uuidv4 } from 'uuid';
 import { RUST_SIDECAR_URL, SIDECAR_API_PATHS } from '../config/sidecar.js';
 import { r2Config, uploadFile } from '../services/storageR2.js';
+import { optionalAuth } from '../middleware/auth.js';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { createReadStream, existsSync } from 'node:fs';
+import path from 'node:path';
 
 const router = Router();
 const rustBridge = new RustSidecarBridge();
@@ -50,13 +54,20 @@ function bufferFromMediaData(mediaData: unknown): Buffer | null {
   return null;
 }
 
-/** URL pública estable para un objeto subido a R2 (mismo patrón que storageR2.uploadBinary). */
+/** Construye una URL pública HTTPS para el objeto almacenado en R2. */
 function r2PublicUrl(key: string): string {
-  return (
-    process.env.R2_PUBLIC_BASE_URL ||
-    process.env.R2_PUBLIC_URL ||
-    `${r2Config.endpoint}/${r2Config.bucket}/${key}`
-  );
+  const baseUrl = process.env.R2_PUBLIC_BASE_URL || process.env.R2_PUBLIC_URL;
+  if (!baseUrl) {
+    throw new Error('R2_PUBLIC_BASE_URL or R2_PUBLIC_URL must be configured for public assets');
+  }
+
+  const parsedUrl = new URL(baseUrl);
+  if (parsedUrl.protocol !== 'https:') {
+    throw new Error('The public R2 asset URL must use HTTPS');
+  }
+
+  const encodedKey = key.split('/').map(encodeURIComponent).join('/');
+  return `${baseUrl.replace(/\/+$/, '')}/${encodedKey}`;
 }
 
 /**
@@ -112,26 +123,38 @@ const ImageResponseSchema = z.object({
   updated_at: z.string(),
 });
 
-/**
- * Middleware: Verify user authentication
- */
-const verifyAuth = (req: Request, res: Response, next: NextFunction) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader) {
-    return res.status(401).json({ error: 'Missing authorization header' });
-  }
+// Antes este verifyAuth solo chequeaba que existiera el header Authorization
+// y NUNCA seteaba req.user → getUserId() devolvía null → POST /generate era
+// 401 permanente (las imágenes "no se creaban"). Ahora optionalAuth valida el
+// Bearer real y setea req.user; sin token en dev cae al usuario sintético.
+const verifyAuth = optionalAuth;
 
-  // In production, decode JWT and extract user_id
-  // For now, we'll rely on Supabase middleware upstream
-  return next();
-};
+// Usuario sintético de desarrollo (mismo criterio que authWithDevBypass / video.ts).
+const DEV_USER_ID = '00000000-0000-4000-8000-000000000001';
+
+// Directorio local de imágenes generadas cuando R2 no está disponible.
+const GENERATED_IMAGE_DIR = path.resolve(
+  process.env.GENERATED_MEDIA_DIR || path.join(process.cwd(), '.local-runtime', 'generated-images')
+);
 
 /**
- * Extract user_id from JWT (assumes middleware set it)
+ * Extract user_id from JWT; en desarrollo sin sesión usa el usuario sintético.
  */
 const getUserId = (req: Request): string | null => {
-  return (req as any).user?.id || null;
+  return (
+    (req as any).user?.id ??
+    (process.env.NODE_ENV === 'development' ? DEV_USER_ID : null)
+  );
 };
+
+/** URL absoluta pública para assets servidos por este mismo Express. */
+function localAssetUrl(req: Request, fileName: string): string {
+  const base =
+    process.env.PUBLIC_API_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    `${req.protocol}://${req.get('host')}`;
+  return `${base.replace(/\/+$/, '')}/api/v1/video/image/file/${fileName}`;
+}
 
 /**
  * GET /api/v1/video/image/health
@@ -188,7 +211,22 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
     // Validate input
     const validatedData = ImageGenerationRequestSchema.parse(req.body);
 
-    // Call Rust sidecar for image generation (with graceful fallback in dev)
+    // R2 es preferido pero NO bloqueante: si no está configurado o falla la
+    // subida, la imagen se sirve desde disco local (/file/:name) — antes un
+    // 503/502 acá dejaba la generación sin resultado aunque el sidecar
+    // hubiera producido bytes válidos.
+    const r2Available =
+      r2Config.isConfigured &&
+      (() => {
+        try {
+          r2PublicUrl('generated-images/storage-preflight');
+          return true;
+        } catch {
+          return false;
+        }
+      })();
+
+    // Call Rust sidecar for image generation.
     // Real contract (verificado en rust-sidecar/src/api/neural_media.rs):
     // POST /api/v1/media/generate-image
     // Body: { prompt, provider, size, style?, context? }
@@ -276,56 +314,95 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
             generation_time_ms: inner?.generation_time_ms,
             cost_usd: inner?.cost_usd,
           },
-          storage_url: inner?.storage_url,
         };
       }
     } catch (rustError) {
-      // Sidecar caído / timeout / provider remoto sin cuota → NO devolver 500:
-      // degradar al fallback pollinations.ai (imagen real servida al browser).
-      logger.warn('[ImageGen] Rust sidecar image generation failed, using fallback:', {
+      logger.warn('[ImageGen] Rust sidecar image generation failed:', {
         error: rustError,
       });
       result = {};
     }
 
-    // Persistir los bytes reales: R2 si está configurado; si no, data URL
-    // (preview honesto — el sidecar nunca devuelve storage_url).
-    if (imageBuffer && imageBuffer.length > 0) {
-      const fmt = imageFormat.toLowerCase();
-      const ext = fmt === 'jpg' || fmt === 'jpeg' ? 'jpg' : fmt === 'webp' ? 'webp' : 'png';
-      const mime = ext === 'jpg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/png';
-      const imageId = uuidv4();
-
-      if (r2Config.isConfigured) {
-        try {
-          const key = `generated-images/${userId}/${imageId}.${ext}`;
-          await uploadFile(key, imageBuffer, mime, {
-            metadata: {
-              user_id: userId,
-              provider: String(result?.provider ?? 'unknown'),
-              format: ext,
-            },
-          });
-          result.storage_url = r2PublicUrl(key);
-          logger.info(`[ImageGen] Stored generated image in R2: ${key}`);
-        } catch (r2Error) {
-          logger.warn('[ImageGen] R2 upload failed, falling back to data URL', {
-            error: r2Error,
-          });
+    // Fallback: motor soberano local (:8083) — PNG procedural real, sin API
+    // externa. Necesario porque Pollinations/FLUX empezó a devolver 402
+    // (payment required) y dejaba la generación sin bytes.
+    if (!imageBuffer || imageBuffer.length === 0) {
+      try {
+        const mediaUrl =
+          process.env.RUST_MEDIA_SIDECAR_URL || 'http://localhost:8083';
+        const mediaRes = await fetch(`${mediaUrl}/api/v1/media/generate-image`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
+          },
+          body: JSON.stringify({
+            prompt: validatedData.prompt,
+            size: FORMAT_TO_SIZE[validatedData.format] ?? '1024x1024',
+            style: validatedData.style_preset ?? undefined,
+          }),
+          signal: AbortSignal.timeout(60000),
+        });
+        if (mediaRes.ok) {
+          const payload: any = await mediaRes.json();
+          const b64 = typeof payload?.image_base64 === 'string' ? payload.image_base64 : null;
+          if (b64) {
+            const comma = b64.indexOf(',');
+            imageBuffer = Buffer.from(comma >= 0 ? b64.slice(comma + 1) : b64, 'base64');
+            imageFormat = 'png';
+            result = {
+              provider: 'sovereign-local',
+              model: 'sovereign-render',
+              engine: 'rust-media-sidecar',
+              metadata: { fallback: 'media-sidecar-sovereign' },
+              storage_url: undefined,
+            };
+            logger.info('[ImageGen] Generada con fallback soberano :8083');
+          }
         }
-      }
-
-      if (!result.storage_url) {
-        result.storage_url = `data:${mime};base64,${imageBuffer.toString('base64')}`;
+      } catch (fallbackError) {
+        logger.warn('[ImageGen] Fallback soberano también falló', { error: fallbackError });
       }
     }
 
-    // Fallback final: el sidecar no devolvió bytes utilizables (ej. provider
-    // "sovereign" que solo retorna metadata) → imagen real vía pollinations.ai
-    // para visualización inmediata en el navegador.
-    if (!result?.storage_url) {
-      result.storage_url = `https://image.pollinations.ai/prompt/${encodeURIComponent(validatedData.prompt)}?width=1024&height=1024&nologo=true&model=flux`;
-      result.provider = result?.provider ?? 'Flux-AI';
+    if (!imageBuffer || imageBuffer.length === 0) {
+      return res.status(502).json({
+        error: 'image_bytes_unavailable',
+        message: 'El servicio de generación no devolvió bytes de imagen utilizables.',
+      });
+    }
+
+    const fmt = imageFormat.toLowerCase();
+    const ext = fmt === 'jpg' || fmt === 'jpeg' ? 'jpg' : fmt === 'webp' ? 'webp' : 'png';
+    const mime = ext === 'jpg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/png';
+    const imageId = uuidv4();
+    const fileName = `${imageId}.${ext}`;
+    let storageUrl: string | null = null;
+
+    if (r2Available) {
+      const key = `generated-images/${userId}/${fileName}`;
+      try {
+        await uploadFile(key, imageBuffer, mime, {
+          metadata: {
+            user_id: userId,
+            provider: String(result?.provider ?? 'unknown'),
+            format: ext,
+          },
+        });
+        storageUrl = r2PublicUrl(key);
+        result.storage_url = storageUrl;
+        logger.info(`[ImageGen] Stored generated image in R2: ${key}`);
+      } catch (storageError) {
+        logger.warn('[ImageGen] R2 upload failed, fallback a disco local', { error: storageError });
+      }
+    }
+
+    if (!storageUrl) {
+      await mkdir(GENERATED_IMAGE_DIR, { recursive: true });
+      await writeFile(path.join(GENERATED_IMAGE_DIR, fileName), imageBuffer);
+      storageUrl = localAssetUrl(req, fileName);
+      result.storage_url = storageUrl;
+      logger.info(`[ImageGen] Stored generated image locally: ${fileName}`);
     }
 
     // Store in database (skip if database unavailable)
@@ -390,6 +467,28 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
     res.status(500).json({ error: 'Internal server error' });
   }
 
+  return;
+});
+
+/**
+ * GET /api/v1/video/image/file/:name
+ * Sirve imágenes generadas guardadas en disco local (fallback cuando R2 no está).
+ * Solo nombres uuid.ext generados por /generate — sin path traversal.
+ */
+router.get('/file/:name', verifyAuth, async (req: Request, res: Response) => {
+  const name = String(req.params.name || '');
+  if (!/^[0-9a-f-]{36}\.(png|jpe?g|webp)$/i.test(name)) {
+    return res.status(400).json({ error: 'Invalid file name' });
+  }
+  const filePath = path.join(GENERATED_IMAGE_DIR, name);
+  if (!existsSync(filePath)) {
+    return res.status(404).json({ error: 'Image not found' });
+  }
+  const ext = name.split('.').pop()?.toLowerCase();
+  const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/png';
+  res.setHeader('Content-Type', mime);
+  res.setHeader('Cache-Control', 'private, max-age=3600');
+  createReadStream(filePath).pipe(res);
   return;
 });
 

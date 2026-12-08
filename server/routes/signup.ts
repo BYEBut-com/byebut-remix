@@ -375,6 +375,7 @@ router.post(
         // init_point y MP cobra solo al vencer el ciclo (auto_recurring) —
         // no necesitamos persistir cardToken propio (PCI).
         mercadoPagoResult = await createFamilySubscription({
+          userId,
           payerEmail: email,
           billingCycle: 'monthly',
           currency: 'USD',

@@ -28,6 +28,7 @@ import {
   getPublicKey,
   isConfigured,
   isProductionMode,
+  isSandboxMode,
   isSimulationMode,
   getPaymentById,
   searchPayments,
@@ -160,6 +161,7 @@ router.get('/config', (_req: Request, res: Response) => {
     primaryProvider: 'mercadopago',
     configured: isConfigured(),
     productionMode: isProductionMode(),
+    sandboxMode: isSandboxMode(),
     simulationMode: isSimulationMode(),
     publicKey: getPublicKey(),
     // Tiers corporativos desde fuente única de verdad
@@ -340,6 +342,7 @@ router.post('/family-subscription', requireAuth, async (req: Request, res: Respo
     );
 
     const plan = await createFamilySubscription({
+      userId: req.user!.id,
       payerEmail,
       billingCycle,
       currency,
@@ -441,6 +444,7 @@ router.get('/subscription/status', optionalAuth, async (req: Request, res: Respo
         maxDevices: data.max_devices,
         amount: data.amount,
         currency: data.currency,
+        billingCycle: data.billing_cycle,
       },
     });
   } catch (error) {

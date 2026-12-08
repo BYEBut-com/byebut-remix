@@ -80,6 +80,7 @@ router.post('/queue/enqueue', requireAuth, async (req: Request, res: Response) =
 
       // Calcular scheduled_at con jitter
       const baseDelay = i * rateLimit.min_interval_ms; // Stagger por plataforma
+      // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
       const jitter = Math.random() * 5_000; // ±5 segundos de jitter
       const scheduledAt = new Date(now.getTime() + baseDelay + jitter);
 

@@ -285,6 +285,70 @@ export async function validateApiKey(apiKey) {
 }
 
 /**
+ * Consume créditos MediaForge de una API key (imagen=1, video=1/s).
+ * Atómico vía RPC consume_api_key_credits (migración 20261208000001).
+ * Devuelve { ok, creditsUsed, creditLimit, usageResetsAt } o { ok:false, reason }.
+ * Fallback sin RPC: si la función no está deployada, permite el request
+ * (fail-open) y loguea — el metering de requests sigue cubriendo la quota.
+ *
+ * @param {string} apiKey - API key en crudo (se hashea internamente)
+ * @param {number} credits - créditos a consumir (>0)
+ */
+export async function consumeMediaforgeCredits(apiKey, credits) {
+  const n = Number(credits);
+  if (!Number.isInteger(n) || n <= 0) {
+    return { ok: false, reason: 'invalid_credits' };
+  }
+
+  const keyHash = hashApiKey(apiKey);
+  const monthStart = currentMonthStartISO();
+
+  const { data, error } = await supabaseAdmin.rpc('consume_api_key_credits', {
+    p_key_hash: keyHash,
+    p_month_start: monthStart,
+    p_credits: n,
+  });
+
+  if (error) {
+    const missingFn =
+      error.code === 'PGRST202' ||
+      error.code === '42883' ||
+      /could not find|does not exist|not find the function/i.test(error.message || '');
+    if (missingFn) {
+      console.warn(
+        '[apiKeys] consume_api_key_credits no deployada — fail-open (metering por requests sigue activo)'
+      );
+      return { ok: true, creditsUsed: null, creditLimit: null, usageResetsAt: null };
+    }
+    console.warn('[apiKeys] consume_api_key_credits failed:', error.message);
+    return { ok: true, creditsUsed: null, creditLimit: null, usageResetsAt: null };
+  }
+
+  const status = data?.status;
+  if (status === 'ok') {
+    const key = data?.key || {};
+    return {
+      ok: true,
+      creditsUsed: Number(key.credits_used_this_month ?? 0),
+      creditLimit: key.monthly_credit_limit ?? null,
+      usageResetsAt: nextMonthStartISO(),
+    };
+  }
+  if (status === 'credits_exceeded') {
+    return {
+      ok: false,
+      reason: 'credits_exceeded',
+      creditsUsed: Number(data?.credits_used_this_month ?? 0),
+      creditLimit: data?.monthly_credit_limit ?? null,
+      usageResetsAt: data?.usage_resets_at ?? nextMonthStartISO(),
+    };
+  }
+  // invalid / expired / invalid_credits → la key ya pasó validateApiKey;
+  // si llegó acá es un estado raro: fail-open para no romper el request.
+  return { ok: true, creditsUsed: null, creditLimit: null, usageResetsAt: null };
+}
+
+/**
  * Rotate an API key (invalidate old, create new)
  */
 export async function rotateApiKey(oldApiKey) {

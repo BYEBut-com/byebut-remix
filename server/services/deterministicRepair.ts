@@ -177,19 +177,23 @@ function applyDeterministicFixes(path: string, code: string, errors: ParsedError
 
   for (const err of errors) {
     const lineIdx = err.line && err.line >= 1 ? err.line - 1 : -1;
-    const lineText = lineIdx >= 0 ? (lines[lineIdx] ?? '') : '';
+    const currentLine = lineIdx >= 0 ? lines[lineIdx] : undefined;
 
     // --- TS2304 / TS2552: Cannot find name 'X' --------------------------
     const nameMatch = err.message.match(/Cannot find name ['"]([A-Za-z_$][\w$]*)['"]/);
-    if (nameMatch && IDENTIFIER_IMPORTS[nameMatch[1]]) {
-      missingImports.set(nameMatch[1], IDENTIFIER_IMPORTS[nameMatch[1]].module);
+    const missingName = nameMatch?.[1];
+    const missingImport = missingName ? IDENTIFIER_IMPORTS[missingName] : undefined;
+    if (missingName && missingImport) {
+      missingImports.set(missingName, missingImport.module);
       continue;
     }
 
     // --- TS2304 variants: "Cannot find name" without quote style -------
     const nameMatch2 = err.message.match(/Cannot find name\s+([A-Za-z_$][\w$]*)/);
-    if (nameMatch2 && IDENTIFIER_IMPORTS[nameMatch2[1]]) {
-      missingImports.set(nameMatch2[1], IDENTIFIER_IMPORTS[nameMatch2[1]].module);
+    const missingName2 = nameMatch2?.[1];
+    const missingImport2 = missingName2 ? IDENTIFIER_IMPORTS[missingName2] : undefined;
+    if (missingName2 && missingImport2) {
+      missingImports.set(missingName2, missingImport2.module);
       continue;
     }
 
@@ -197,13 +201,14 @@ function applyDeterministicFixes(path: string, code: string, errors: ParsedError
     const unusedMatch = err.message.match(
       /'?([A-Za-z_$][\w$]*)'?\s+is declared but its value is never read/
     );
+    const unusedName = unusedMatch?.[1];
     if (
       (err.code === 'TS6133' || /no-unused-vars|unused/i.test(err.code || '')) &&
-      unusedMatch &&
-      lineIdx >= 0
+      unusedName &&
+      currentLine !== undefined
     ) {
-      const fixed = renameUnusedOnLine(lines[lineIdx], unusedMatch[1]);
-      if (fixed !== lines[lineIdx]) {
+      const fixed = renameUnusedOnLine(currentLine, unusedName);
+      if (fixed !== currentLine) {
         lines[lineIdx] = fixed;
         changed = true;
       }
@@ -212,9 +217,10 @@ function applyDeterministicFixes(path: string, code: string, errors: ParsedError
 
     // --- TS7006: Parameter 'x' implicitly has an 'any' type ------------
     const paramMatch = err.message.match(/Parameter\s+['"]?([A-Za-z_$][\w$]*)['"]?\s+implicitly/);
-    if (err.code === 'TS7006' && paramMatch && lineIdx >= 0) {
-      const fixed = annotateParamOnLine(lines[lineIdx], paramMatch[1]);
-      if (fixed !== lines[lineIdx]) {
+    const paramName = paramMatch?.[1];
+    if (err.code === 'TS7006' && paramName && currentLine !== undefined) {
+      const fixed = annotateParamOnLine(currentLine, paramName);
+      if (fixed !== currentLine) {
         lines[lineIdx] = fixed;
         changed = true;
       }
@@ -225,9 +231,12 @@ function applyDeterministicFixes(path: string, code: string, errors: ParsedError
     const implicitFn = err.message.match(
       /'([A-Za-z_$][\w$]*)' implicitly has return type 'any'|Variable '[^']+' implicitly has type 'any'/
     );
-    if ((err.code === 'TS7023' || err.code === 'TS7019' || err.code === 'TS7005') && lineIdx >= 0) {
-      const fixed = annotateImplicitAnyOnLine(lines[lineIdx], implicitFn?.[1]);
-      if (fixed !== lines[lineIdx]) {
+    if (
+      (err.code === 'TS7023' || err.code === 'TS7019' || err.code === 'TS7005') &&
+      currentLine !== undefined
+    ) {
+      const fixed = annotateImplicitAnyOnLine(currentLine, implicitFn?.[1]);
+      if (fixed !== currentLine) {
         lines[lineIdx] = fixed;
         changed = true;
       }
@@ -259,6 +268,7 @@ function ensureImport(code: string, name: string, module: string): string {
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+    if (line === undefined) continue;
     const fromMatch = line.match(/from\s+['"]([^'"]+)['"]/);
     if (!fromMatch || fromMatch[1] !== module) continue;
 
@@ -277,7 +287,7 @@ function ensureImport(code: string, name: string, module: string): string {
     // named import: check braces
     const braceMatch = line.match(/import\s*(?:type\s*)?\{([^}]*)\}\s*from/);
     if (braceMatch) {
-      const specifiers = braceMatch[1];
+      const specifiers = braceMatch[1] ?? '';
       if (new RegExp(`\\b${escapeRe(name)}\\b`).test(specifiers)) return code;
       const inner = specifiers.trim() ? `${specifiers.trim().replace(/,$/, '')}, ${name}` : name;
       lines[i] = line.replace(/\{[^}]*\}/, `{ ${inner} }`);
@@ -302,23 +312,29 @@ function insertImportLine(code: string, importLine: string): string {
   const lines = code.split('\n');
   let lastImport = -1;
   for (let i = 0; i < lines.length; i++) {
-    if (/^\s*import\s/.test(lines[i])) lastImport = i;
-    else if (lastImport >= 0 && lines[i].trim() !== '' && !lines[i].trim().startsWith('//')) break;
+    const line = lines[i];
+    if (line === undefined) continue;
+    if (/^\s*import\s/.test(line)) lastImport = i;
+    else if (lastImport >= 0 && line.trim() !== '' && !line.trim().startsWith('//')) break;
   }
   if (lastImport >= 0) {
     lines.splice(lastImport + 1, 0, importLine);
     return lines.join('\n');
   }
   let insertAt = 0;
-  while (
-    insertAt < lines.length &&
-    (lines[insertAt].trim() === '' ||
-      lines[insertAt].trim().startsWith('//') ||
-      lines[insertAt].trim().startsWith('/*') ||
-      lines[insertAt].trim().startsWith('*') ||
-      lines[insertAt].trim().startsWith('*/') ||
-      lines[insertAt].trim().startsWith("'use "))
-  ) {
+  while (insertAt < lines.length) {
+    const line = lines[insertAt];
+    if (line === undefined) break;
+    if (
+      line.trim() !== '' &&
+      !line.trim().startsWith('//') &&
+      !line.trim().startsWith('/*') &&
+      !line.trim().startsWith('*') &&
+      !line.trim().startsWith('*/') &&
+      !line.trim().startsWith("'use ")
+    ) {
+      break;
+    }
     insertAt++;
   }
   lines.splice(insertAt, 0, importLine);

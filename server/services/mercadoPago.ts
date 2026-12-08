@@ -33,6 +33,7 @@ import {
 } from '../config/pricing.js';
 import { initializeDunningState, updateDunningAfterRetry } from './dunningService.js';
 import { recordBillingLedgerEntry } from './revenueService.js';
+import { recordRevenueConversionEvent } from './revenueConversionService.js';
 import {
   CCA_EXTERNAL_REF_PREFIX,
   fulfillPurchase as fulfillCcaPurchase,
@@ -49,6 +50,7 @@ import {
   revokeFactCheckKeysForPlan,
 } from './factcheckKeyService.js';
 import { deliverCarbonOrder } from './carbonOrderDelivery.js';
+import { nftMarketplaceService } from './nftMarketplaceService.js';
 import { activateDataAnalyticsSubscription } from './dataAnalyticsService.js';
 
 // Constants
@@ -764,6 +766,10 @@ export function isProductionMode(): boolean {
   return !!mpAccessToken && !FORCE_SIMULATION;
 }
 
+export function isSandboxMode(): boolean {
+  return mpAccessToken.startsWith('TEST-') && !FORCE_SIMULATION;
+}
+
 export function isSimulationMode(): boolean {
   return FORCE_SIMULATION;
 }
@@ -961,6 +967,7 @@ export async function createSubscriptionPlan(
  * Precio y trial se leen de server/config/pricing.ts (fuente única de verdad).
  */
 export async function createFamilySubscription(params: {
+  userId: string;
   payerEmail: string;
   billingCycle: 'monthly' | 'annual';
   currency?: string;
@@ -1008,6 +1015,15 @@ export async function createFamilySubscription(params: {
   }
 
   try {
+    await linkFamilySubscriptionToUser({
+      userId: params.userId,
+      payerEmail: params.payerEmail,
+      externalReference: params.externalReference,
+      billingCycle: params.billingCycle,
+      amount: totalAmount,
+      currency: selectedCurrency,
+    });
+
     // NOTA external_reference: este body crea un preapproval_PLAN, no un
     // preapproval. El SDK de MP (PreApprovalPlanRequest) NO documenta
     // external_reference para planes — MP puede ignorarlo. Los campos
@@ -1048,6 +1064,17 @@ export async function createFamilySubscription(params: {
     };
 
     const result = await preapprovalPlan.create({ body });
+    const { error: planLinkError } = await supabaseAdmin
+      .from('subscriptions')
+      .update({
+        mercado_pago_id: result.id || null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('external_reference', params.externalReference);
+
+    if (planLinkError) {
+      throw new Error(`Could not persist Mercado Pago plan link: ${planLinkError.message}`);
+    }
 
     console.log(
       `[MercadoPago] ✅ Family subscription created: ${result.id} for ${params.payerEmail}`
@@ -1067,6 +1094,60 @@ export async function createFamilySubscription(params: {
     throw new Error(
       error instanceof Error ? error.message : 'Failed to create family subscription'
     );
+  }
+}
+
+export async function linkFamilySubscriptionToUser(params: {
+  userId: string;
+  payerEmail: string;
+  externalReference: string;
+  billingCycle: 'monthly' | 'annual';
+  amount: number;
+  currency: string;
+}): Promise<void> {
+  const { data: existing, error: lookupError } = await supabaseAdmin
+    .from('subscriptions')
+    .select('id')
+    .eq('user_id', params.userId)
+    .maybeSingle();
+
+  if (lookupError) {
+    throw new Error(`Could not load user subscription before checkout: ${lookupError.message}`);
+  }
+
+  const checkoutFields = {
+    external_reference: params.externalReference,
+    billing_cycle: params.billingCycle,
+    payment_provider: 'mercadopago',
+    payment_method: 'mercado-pago',
+    amount: params.amount,
+    currency: params.currency,
+    payer_email: params.payerEmail,
+    auto_renew: true,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (existing) {
+    const { error: updateError } = await supabaseAdmin
+      .from('subscriptions')
+      .update(checkoutFields)
+      .eq('id', existing.id);
+
+    if (updateError) {
+      throw new Error(`Could not link checkout to user subscription: ${updateError.message}`);
+    }
+    return;
+  }
+
+  const { error: insertError } = await supabaseAdmin.from('subscriptions').insert({
+    ...checkoutFields,
+    user_id: params.userId,
+    plan_type: 'family',
+    status: 'pending',
+  });
+
+  if (insertError) {
+    throw new Error(`Could not create user subscription for checkout: ${insertError.message}`);
   }
 }
 
@@ -2480,6 +2561,73 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
       return { handled: true, action: 'cbc_payment_processed', payment: record };
     }
 
+    // Verdes NFT purchases ("cnft_<orderId>") — settlement:
+    // approved → nft_orders.completed + buyListing() transfiere el NFT
+    // (owner_id → buyer, listing is_active=false, sold_at). Idempotente:
+    // solo transiciona desde 'pending' y buyListing es seguro de reintentar
+    // porque el listing ya no está activo en la segunda pasada.
+    const cnftRef = /^cnft_([0-9a-f-]{36})$/i.exec(record.externalReference || '');
+    const nftOrderId = cnftRef?.[1];
+    if (cnftRef && nftOrderId) {
+      const orderId = nftOrderId;
+      try {
+        let status: 'completed' | 'failed' | 'cancelled' | null = null;
+        if (record.status === 'approved') status = 'completed';
+        else if (record.status === 'refunded' || record.status === 'cancelled')
+          status = 'cancelled';
+        else if (record.status === 'rejected') status = 'failed';
+
+        if (status) {
+          const { data: updated, error: updErr } = await supabaseAdmin
+            .from('nft_orders')
+            .update({
+              status,
+              mp_payment_id: record.id != null ? String(record.id) : null,
+              paid_at: status === 'completed' ? new Date().toISOString() : null,
+            })
+            .eq('id', orderId)
+            .eq('status', 'pending')
+            .select('id, listing_id, buyer_id, token_id, status');
+
+          if (updErr) {
+            console.error('[MercadoPago] nft_orders update error:', updErr.message);
+          } else if (!updated || updated.length === 0) {
+            console.log(
+              `[MercadoPago] nft order ${orderId} already processed — idempotent skip`
+            );
+          } else {
+            const orderRow = updated[0];
+            console.log(
+              `[MercadoPago] ✅ nft order ${orderId} → ${status} (${orderRow?.token_id})`
+            );
+
+            if (status === 'completed' && orderRow?.listing_id && orderRow?.buyer_id) {
+              try {
+                const result = await nftMarketplaceService.buyListing(
+                  String(orderRow.listing_id),
+                  String(orderRow.buyer_id)
+                );
+                console.log(
+                  `[MercadoPago] nft ${orderRow.token_id} transferred → ${orderRow.buyer_id}` +
+                    (result?.success ? '' : ' (buyListing reported failure)')
+                );
+              } catch (fulfillErr) {
+                // La orden ya quedó completed; el NFT no se movió. Log para
+                // reconciliación manual — no reintentar desde el webhook.
+                console.error(
+                  `[MercadoPago] nft fulfillment FAILED order=${orderId} listing=${orderRow.listing_id}:`,
+                  fulfillErr
+                );
+              }
+            }
+          }
+        }
+      } catch (cnftError) {
+        console.error('[MercadoPago] nft order processing error:', cnftError);
+      }
+      return { handled: true, action: 'cnft_payment_processed', payment: record };
+    }
+
     // Handle different payment statuses
     switch (record.status) {
       case 'approved':
@@ -2793,13 +2941,18 @@ async function handleApprovedPayment(record: PaymentRecord): Promise<void> {
   }
 
   // Check if subscription already exists
-  const { data: existingSub } = await supabaseAdmin
+  const { data: existingSub, error: existingSubError } = await supabaseAdmin
     .from('subscriptions')
     .select('*')
     .eq('external_reference', record.externalReference)
-    .single();
+    .maybeSingle();
+
+  if (existingSubError) {
+    throw new Error(`Could not load subscription before activation: ${existingSubError.message}`);
+  }
 
   if (existingSub && existingSub.status === 'active') {
+    await recordFirstFamilyConversion(record, existingSub.billing_cycle);
     console.log(`[MercadoPago] Subscription already active for ref: ${record.externalReference}`);
     return;
   }
@@ -2839,6 +2992,28 @@ async function handleApprovedPayment(record: PaymentRecord): Promise<void> {
       `[MercadoPago] ✅ Subscription activated for ref: ${record.externalReference}, plan: ${planType}`
     );
   }
+
+  await recordFirstFamilyConversion(record, existingSub?.billing_cycle);
+}
+
+async function recordFirstFamilyConversion(
+  record: PaymentRecord,
+  billingCycle: string | null | undefined
+): Promise<void> {
+  if (!record.externalReference.startsWith('BB-FAM-')) return;
+
+  await recordRevenueConversionEvent({
+    provider: 'mercadopago',
+    provider_payment_id: record.id,
+    external_reference: record.externalReference,
+    event_type: 'first_paid_conversion',
+    plan_id: FAMILY_PRICING.premium.id,
+    billing_cycle:
+      billingCycle === 'monthly' || billingCycle === 'annual' ? billingCycle : null,
+    amount: record.transactionAmount,
+    currency: record.currency.toUpperCase(),
+    occurred_at: record.processedAt,
+  });
 }
 
 /**

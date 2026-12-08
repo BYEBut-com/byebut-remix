@@ -498,11 +498,18 @@ class VerticalPricingIntelligence {
       throw new Error(`Vertical '${vertical}' no tiene datos de mercado`);
     }
 
-    const disruptions = BYEBUT_DISRUPTIONS[vertical] || {};
-    const customDisruption = options?.customDisruption || {};
+    const disruptions = BYEBUT_DISRUPTIONS[vertical] ?? {
+      aiNative: false,
+      blockchainVerified: false,
+      realTimeTelemetry: false,
+      multiVertical: false,
+      localFirst: false,
+      apiFirst: false,
+      openSource: false,
+    };
     const finalDisruptions: DisruptionFactors = {
       ...disruptions,
-      ...customDisruption,
+      ...options?.customDisruption,
     };
 
     const disruptionScore = this.calculateDisruptionScore(finalDisruptions);
@@ -514,7 +521,7 @@ class VerticalPricingIntelligence {
     let basePrice = marketData.medianPrice;
 
     // Tier multiplier
-    const tierMultipliers: Record<string, number> = {
+    const tierMultipliers: Record<PricingResult['tier'], number> = {
       entry: 0.8,
       growth: 1.0,
       scale: 1.2,
@@ -526,7 +533,7 @@ class VerticalPricingIntelligence {
     basePrice *= disruptionBonus;
 
     // Competitive position adjustment
-    const positionAdjustments: Record<string, number> = {
+    const positionAdjustments: Record<PricingResult['competitivePosition'], number> = {
       disruptor: 1.3, // Premium por ser disruptor
       leader: 1.1,
       follower: 0.9,

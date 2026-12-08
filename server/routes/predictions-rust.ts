@@ -202,6 +202,10 @@ router.get('/metrics', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/predictions/metrics', req, res);
 });
 
+router.get('/metrics/all-domains', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/metrics/all-domains', req, res);
+});
+
 /**
  * GET /api/v1/predictions/metrics/domain/:domain
  * Get metrics for a specific domain
@@ -224,6 +228,22 @@ router.post('/tune', async (req: Request, res: Response) => {
  */
 router.get('/thresholds', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/predictions/thresholds', req, res);
+});
+
+router.get('/battery', async (req, res) => {
+  await proxyToSidecar('/api/v1/battery/quality', req, res);
+});
+
+router.get('/domain/:domain', async (req, res) => {
+  await proxyToSidecar(
+    `/api/v1/predictions/domain/${encodeURIComponent(req.params.domain)}`,
+    req,
+    res
+  );
+});
+
+router.post('/calibrate', async (req, res) => {
+  await proxyToSidecar('/api/v1/predictions/calibration/anchor', req, res, 'POST');
 });
 
 // ============ INNOVATION ENGINES ============

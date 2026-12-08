@@ -23,8 +23,48 @@ import {
 } from '../schemas/video.js';
 import { z } from 'zod';
 import { RUST_SIDECAR_URL, SIDECAR_API_PATHS } from '../config/sidecar.js';
+import { r2Config, uploadFile } from '../services/storageR2.js';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { createReadStream, existsSync } from 'node:fs';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 
 const router = Router();
+
+// El sidecar (:8080) exige X-Sidecar-Key en /api/v1/* cuando SIDECAR_API_KEY está seteada.
+const SIDECAR_API_KEY = process.env.SIDECAR_API_KEY?.trim() || undefined;
+
+// Directorio local de videos generados cuando R2 no está disponible.
+// cwd del proceso byebut-api es la raíz del repo (ecosystem.config.cjs).
+const GENERATED_VIDEO_DIR = path.resolve(
+  process.env.GENERATED_MEDIA_DIR || path.join(process.cwd(), '.local-runtime', 'generated-videos')
+);
+
+/** URL pública HTTPS para objetos en R2 (mismo criterio que image-generation). */
+function r2PublicUrl(key: string): string {
+  const baseUrl = process.env.R2_PUBLIC_BASE_URL || process.env.R2_PUBLIC_URL;
+  if (!baseUrl) {
+    throw new Error('R2_PUBLIC_BASE_URL or R2_PUBLIC_URL must be configured for public assets');
+  }
+  const parsedUrl = new URL(baseUrl);
+  if (parsedUrl.protocol !== 'https:') {
+    throw new Error('The public R2 asset URL must use HTTPS');
+  }
+  const encodedKey = key.split('/').map(encodeURIComponent).join('/');
+  return `${baseUrl.replace(/\/+$/, '')}/${encodedKey}`;
+}
+
+/** Parsea `duration` del cliente: '10s' | 10 | '10' → segundos (1..30). */
+function parseDurationSeconds(raw: unknown): number {
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return Math.min(30, Math.max(1, Math.round(raw)));
+  }
+  if (typeof raw === 'string') {
+    const m = raw.trim().match(/^(\d+(?:\.\d+)?)\s*s?$/i);
+    if (m) return Math.min(30, Math.max(1, Math.round(parseFloat(m[1]))));
+  }
+  return 5;
+}
 
 /**
  * Middleware: Verify user authentication.
@@ -48,39 +88,180 @@ const getUserId = (req: Request): string | null => {
  */
 router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
   try {
-    const { prompt, style = 'cinematic', duration = '10s' } = req.body;
+    const userId = getUserId(req);
+    // Dev sin sesión: usuario sintético fijo (mismo criterio que authWithDevBypass).
+    const effectiveUserId =
+      userId ??
+      (process.env.NODE_ENV === 'development'
+        ? '00000000-0000-4000-8000-000000000001'
+        : null);
+    if (!effectiveUserId) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    const {
+      prompt,
+      style = 'cinematic',
+      duration = '5s',
+      width,
+      height,
+      fps,
+      segment,
+      creative_mode,
+    } = req.body ?? {};
 
     if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
       return res.status(400).json({ error: 'prompt is required' });
     }
 
-    // Call Rust Sidecar for video generation (with graceful fallback in dev)
-    let result: any;
-    try {
-      const rustResponse = await fetch(
-        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.MEDIA}/video/generate`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt, style, duration }),
-          signal: AbortSignal.timeout(15000),
-        }
-      );
+    const durationSeconds = parseDurationSeconds(duration);
 
-      if (!rustResponse.ok) throw new Error(`Rust sidecar: ${rustResponse.status}`);
-      result = await rustResponse.json();
-    } catch (rustError) {
-      logger.error('[VideoGen] Rust sidecar failed:', rustError);
-      return res.status(500).json({ error: 'Video generation service unavailable' });
+    // Contrato real del sidecar (rust-sidecar/src/api/media.rs):
+    // POST /api/v1/media/video/generate → bytes MP4 (video/mp4) + headers X-*.
+    // Antes se esperaba JSON {job_id} → rustResponse.json() explotaba y el
+    // usuario recibía 500 aunque el MP4 se hubiera generado.
+    const rustResponse = await fetch(
+      `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.MEDIA}/video/generate`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
+        },
+        body: JSON.stringify({
+          prompt: prompt.trim(),
+          duration_seconds: durationSeconds,
+          fps: typeof fps === 'number' ? fps : 15,
+          width: typeof width === 'number' ? width : 854,
+          height: typeof height === 'number' ? height : 480,
+          creative_mode: creative_mode === true,
+          segment: typeof segment === 'string' ? segment : undefined,
+        }),
+        signal: AbortSignal.timeout(180000),
+      }
+    );
+
+    if (!rustResponse.ok) {
+      const errText = await rustResponse.text().catch(() => '');
+      logger.error('[VideoGen] Rust sidecar falló', {
+        status: rustResponse.status,
+        body: errText.slice(0, 300),
+      });
+      const unavailable = rustResponse.status === 503;
+      return res.status(unavailable ? 503 : 502).json({
+        error: unavailable ? 'video_engine_unavailable' : 'video_generation_failed',
+        message: unavailable
+          ? 'El motor de video no está disponible (¿falta ffmpeg en el sidecar?).'
+          : `El motor de video respondió ${rustResponse.status}.`,
+      });
     }
 
-    logger.info(`[VideoGen] Job queued: ${result.job_id} — style=${style} duration=${duration}`);
-    res.status(202).json(result);
+    const mp4 = Buffer.from(await rustResponse.arrayBuffer());
+    if (mp4.length === 0) {
+      return res.status(502).json({ error: 'video_generation_failed', message: 'El motor devolvió un video vacío.' });
+    }
+
+    const meta = {
+      generation_time_ms: Number(rustResponse.headers.get('x-generation-time-ms')) || null,
+      frame_count: Number(rustResponse.headers.get('x-frame-count')) || null,
+      codec: rustResponse.headers.get('x-codec') || null,
+      resolution: rustResponse.headers.get('x-resolution') || null,
+      style,
+    };
+
+    // Storage: R2 si está configurado; si no, disco local servido por /file/:name.
+    const fileName = `${randomUUID()}.mp4`;
+    let storageUrl: string | null = null;
+    let storageKind: 'r2' | 'local' = 'local';
+    let r2Key: string | null = null;
+
+    if (r2Config.isConfigured) {
+      try {
+        r2Key = `generated-videos/${effectiveUserId}/${fileName}`;
+        await uploadFile(r2Key, mp4, 'video/mp4');
+        storageUrl = r2PublicUrl(r2Key);
+        storageKind = 'r2';
+      } catch (r2Error) {
+        logger.warn('[VideoGen] R2 upload falló, fallback a disco local', { error: r2Error });
+        r2Key = null;
+      }
+    }
+
+    if (!storageUrl) {
+      await mkdir(GENERATED_VIDEO_DIR, { recursive: true });
+      await writeFile(path.join(GENERATED_VIDEO_DIR, fileName), mp4);
+      storageUrl = `/api/v1/video/file/${fileName}`;
+      storageKind = 'local';
+    }
+
+    // Persistir en `videos` (best-effort: el video ya está generado y servido;
+    // si la DB falla se reporta persisted=false en vez de perder el resultado).
+    let videoId: string | null = null;
+    let persisted = false;
+    try {
+      const client = await pool.connect();
+      try {
+        const title = prompt.trim().slice(0, 120);
+        const ins = await client.query(
+          `INSERT INTO videos (user_id, title, description, storage_url, duration_seconds, resolution, file_size_bytes, status)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,'draft') RETURNING id`,
+          [
+            effectiveUserId,
+            title,
+            `Generado por ByeBut Engine — style=${style} prompt="${prompt.trim().slice(0, 500)}"`,
+            storageUrl,
+            durationSeconds,
+            meta.resolution,
+            mp4.length,
+          ]
+        );
+        videoId = ins.rows[0]?.id ?? null;
+        persisted = videoId !== null;
+      } finally {
+        client.release();
+      }
+    } catch (dbError) {
+      logger.warn('[VideoGen] No se pudo persistir el video en DB', { error: dbError });
+    }
+
+    logger.info(`[VideoGen] Video generado: ${mp4.length}B en ${meta.generation_time_ms}ms — ${storageKind}`);
+    res.status(201).json({
+      success: true,
+      message: 'Video generado correctamente',
+      video_id: videoId,
+      video_url: storageUrl,
+      storage_url: storageUrl,
+      storage_kind: storageKind,
+      persisted,
+      file_size_bytes: mp4.length,
+      duration_seconds: durationSeconds,
+      ...meta,
+    });
   } catch (error) {
     logger.error('[VideoGen] Unexpected error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 
+  return;
+});
+
+/**
+ * GET /api/v1/video/file/:name
+ * Sirve videos generados guardados en disco local (fallback cuando R2 no está).
+ * Solo nombres generados por /generate (uuid.mp4) — sin path traversal.
+ */
+router.get('/file/:name', verifyAuth, async (req: Request, res: Response) => {
+  const name = String(req.params.name || '');
+  if (!/^[0-9a-f-]{36}\.mp4$/i.test(name)) {
+    return res.status(400).json({ error: 'Invalid file name' });
+  }
+  const filePath = path.join(GENERATED_VIDEO_DIR, name);
+  if (!existsSync(filePath)) {
+    return res.status(404).json({ error: 'Video not found' });
+  }
+  res.setHeader('Content-Type', 'video/mp4');
+  res.setHeader('Cache-Control', 'private, max-age=3600');
+  createReadStream(filePath).pipe(res);
   return;
 });
 

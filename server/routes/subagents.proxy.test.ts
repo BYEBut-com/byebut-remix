@@ -39,9 +39,10 @@ describe('Subagents proxy contract', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
-  it('forwards successful agent execution and does not claim that a task was cancelled', async () => {
+  it('forwards successful agent execution and task cancellation', async () => {
     const executionResult = {
       success: true,
       task_id: 'task-123',
@@ -51,9 +52,13 @@ describe('Subagents proxy contract', () => {
       error: null,
       error_code: null,
     };
+    const cancellationResult = { cancelled: true, task_id: 'task-123', status: 'cancelled' };
     mocks.request.mockResolvedValueOnce({
       status: 200,
       data: executionResult,
+    }).mockResolvedValueOnce({
+      status: 200,
+      data: cancellationResult,
     });
     const app = await createApp();
 
@@ -61,15 +66,148 @@ describe('Subagents proxy contract', () => {
       task_id: 'task-123',
       task_type: 'security audit',
     });
-    const cancellation = await request(app).post('/api/v1/subagents/task-123/cancel').send({});
+    const cancellation = await request(app)
+      .post('/api/v1/subagents/tasks/task-123/cancel')
+      .send({});
 
     expect(execution.status).toBe(200);
     expect(execution.body).toEqual(executionResult);
-    expect(cancellation.status).toBe(501);
-    expect(cancellation.body.error_code).toBe('AUTONOMOUS_CANCELLATION_NOT_IMPLEMENTED');
-    expect(cancellation.body.task_id).toBe('task-123');
-    expect(cancellation.body.cancelled).toBeUndefined();
+    expect(cancellation.status).toBe(200);
+    expect(cancellation.body).toEqual(cancellationResult);
+    expect(mocks.request).toHaveBeenCalledTimes(2);
+    const cancellationRequest = mocks.request.mock.calls[1][0];
+    expect(cancellationRequest).toMatchObject({ method: 'post' });
+    expect(new URL(cancellationRequest.url).pathname).toBe(
+      '/api/v1/subagents/tasks/task-123/cancel'
+    );
+  });
+
+  it('reports cancellation transport failures as 502', async () => {
+    mocks.request.mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    const app = await createApp();
+
+    const response = await request(app).post('/api/v1/subagents/tasks/task-123/cancel').send({});
+
+    expect(response.status).toBe(502);
+    expect(response.body.error_code).toBe('SUBAGENT_SIDECAR_UNAVAILABLE');
+  });
+
+  it('forwards workflows to the real subagents workflow endpoint', async () => {
+    const workflow = {
+      name: 'Review',
+      phases: [{ name: 'Inspect', steps: [{ agent_name: 'DiffReviewAgent', task_type: 'review' }] }],
+      background: true,
+    };
+    const accepted = { accepted: true, task_id: 'workflow-1', status: 'running' };
+    mocks.request.mockResolvedValueOnce({ status: 202, data: accepted });
+    const app = await createApp();
+
+    const response = await request(app).post('/api/v1/subagents/workflow').send(workflow);
+
+    expect(response.status).toBe(202);
+    expect(response.body).toEqual(accepted);
     expect(mocks.request).toHaveBeenCalledOnce();
+    expect(mocks.request.mock.calls[0][0]).toMatchObject({
+      method: 'post',
+      data: workflow,
+    });
+    expect(mocks.request.mock.calls[0][0].url).toMatch(/\/api\/v1\/subagents\/workflow$/);
+  });
+
+  it('attaches DocsVerifier results to successful mutating-agent executions', async () => {
+    const executionResult = {
+      success: true,
+      agent_name: 'WorkspaceWriterAgent',
+      result: { content: 'Generated documentation' },
+    };
+    const verificationResult = { success: true, verdict_summary: { verified: 1 } };
+    mocks.request
+      .mockResolvedValueOnce({ status: 200, data: executionResult })
+      .mockResolvedValueOnce({ status: 200, data: verificationResult });
+    const app = await createApp();
+
+    const response = await request(app).post('/api/v1/subagents/execute').send({
+      agent_name: 'WorkspaceWriterAgent',
+      task_type: 'document_write',
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      ...executionResult,
+      factcheck_universal: verificationResult,
+    });
+    expect(mocks.request).toHaveBeenCalledTimes(2);
+    expect(mocks.request.mock.calls[1][0].data).toMatchObject({
+      agent_name: 'DocsVerifierAgent',
+      task_type: 'doc_verify',
+      parameters: {
+        claims: [JSON.stringify(executionResult)],
+        mode: 'fast',
+        max_claims: 5,
+      },
+      required_capability: 'factcheck',
+      background: false,
+    });
+  });
+
+  it('does not run universal factcheck for non-mutating agents', async () => {
+    const executionResult = { success: true, agent_name: 'SecurityAgent' };
+    mocks.request.mockResolvedValueOnce({ status: 200, data: executionResult });
+    const app = await createApp();
+
+    const response = await request(app).post('/api/v1/subagents/execute').send({
+      agent_name: 'SecurityAgent',
+      task_type: 'security_audit',
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(executionResult);
+    expect(mocks.request).toHaveBeenCalledOnce();
+  });
+
+  it('respects the universal factcheck off switch', async () => {
+    vi.stubEnv('BYEBUT_FACTCHECK_UNIVERSAL', 'off');
+    const executionResult = { success: true, agent_name: 'PlanningAgent' };
+    mocks.request.mockResolvedValueOnce({ status: 200, data: executionResult });
+    const app = await createApp();
+
+    const response = await request(app).post('/api/v1/subagents/execute').send({
+      agent_name: 'PlanningAgent',
+      task_type: 'plan',
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(executionResult);
+    expect(mocks.request).toHaveBeenCalledOnce();
+  });
+
+  it('preserves the agent result and exposes a fail-soft factcheck error', async () => {
+    const executionResult = { success: true, agent_name: 'CodeGenerationAgent' };
+    mocks.request
+      .mockResolvedValueOnce({ status: 200, data: executionResult })
+      .mockRejectedValueOnce({
+        response: {
+          status: 503,
+          data: { success: false, error_code: 'FACTCHECK_DOWN' },
+        },
+      });
+    const app = await createApp();
+
+    const response = await request(app).post('/api/v1/subagents/execute').send({
+      agent_name: 'CodeGenerationAgent',
+      task_type: 'code_generation',
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      ...executionResult,
+      factcheck_universal: {
+        success: false,
+        error_code: 'FACTCHECK_UNAVAILABLE',
+        status: 503,
+      },
+    });
+    expect(mocks.request).toHaveBeenCalledTimes(2);
   });
 
   it('returns registry and health responses without relabeling them as metrics or task state', async () => {

@@ -5,7 +5,10 @@ const mocks = vi.hoisted(() => ({
   paymentGet: vi.fn(),
   preapprovalGet: vi.fn(),
   recordBillingLedgerEntry: vi.fn(),
+  recordRevenueConversionEvent: vi.fn(),
   supabaseFrom: vi.fn(),
+  insert: vi.fn(),
+  update: vi.fn(),
   processWithIdempotency: vi.fn(
     async (_id: string, _topic: string, _resource: string, processor: () => Promise<unknown>) =>
       processor()
@@ -34,6 +37,10 @@ vi.mock('./revenueService.js', () => ({
   recordBillingLedgerEntry: mocks.recordBillingLedgerEntry,
 }));
 
+vi.mock('./revenueConversionService.js', () => ({
+  recordRevenueConversionEvent: mocks.recordRevenueConversionEvent,
+}));
+
 vi.mock('./webhookIdempotency.js', () => ({
   webhookIdempotency: { processWithIdempotency: mocks.processWithIdempotency },
 }));
@@ -47,6 +54,7 @@ describe('Mercado Pago live webhook billing ledger', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.recordBillingLedgerEntry.mockResolvedValue(undefined);
+    mocks.recordRevenueConversionEvent.mockResolvedValue(undefined);
     mocks.paymentGet.mockResolvedValue({
       id: 'mp-payment-99',
       status: 'approved',
@@ -61,15 +69,17 @@ describe('Mercado Pago live webhook billing ledger', () => {
     });
     mocks.supabaseFrom.mockImplementation(() => {
       const query = {
-        insert: vi.fn().mockResolvedValue({ error: null }),
+        insert: mocks.insert.mockResolvedValue({ error: null }),
         select: vi.fn(),
         eq: vi.fn(),
         single: vi.fn().mockResolvedValue({ data: null, error: null }),
         maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        update: mocks.update.mockReturnValue(undefined),
         upsert: vi.fn().mockResolvedValue({ error: null }),
       };
       query.select.mockReturnValue(query);
       query.eq.mockReturnValue(query);
+      query.update.mockReturnValue(query);
       return query;
     });
   });
@@ -108,6 +118,41 @@ describe('Mercado Pago live webhook billing ledger', () => {
         billing_cycle: 'annual',
         is_recurring: true,
         status: 'approved',
+      })
+    );
+    expect(mocks.recordRevenueConversionEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        external_reference: 'BB-FAM-renewal',
+        event_type: 'first_paid_conversion',
+        plan_id: 'family-premium',
+        amount: 99.99,
+        currency: 'USD',
+      })
+    );
+  });
+
+  it('creates a pending subscription linked to the authenticated user before checkout', async () => {
+    const { linkFamilySubscriptionToUser } =
+      await vi.importActual<typeof import('./mercadoPago.js')>('./mercadoPago.js');
+
+    await linkFamilySubscriptionToUser({
+      userId: 'user-123',
+      payerEmail: 'payer@example.test',
+      externalReference: 'BB-FAM-user-123',
+      billingCycle: 'annual',
+      amount: 99.99,
+      currency: 'USD',
+    });
+
+    expect(mocks.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        user_id: 'user-123',
+        plan_type: 'family',
+        status: 'pending',
+        external_reference: 'BB-FAM-user-123',
+        billing_cycle: 'annual',
+        amount: 99.99,
+        currency: 'USD',
       })
     );
   });

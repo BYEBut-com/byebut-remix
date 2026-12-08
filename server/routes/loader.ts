@@ -191,6 +191,7 @@ import metricsRoutes from './metrics.js';
 import blockchainRoutes from './blockchain.js';
 import { blockchainL1Routes, blockchainEsgRoutes } from './blockchain_l1.js';
 import { gameDevRoutes } from './game_dev.js';
+import { casinoFloorRoutes } from './casino_floor.js';
 import speechRoutes from './speech.js';
 import analyzeRoutes from './analyze.js';
 import avatarCodeRoutes from './avatarCode.js';
@@ -208,6 +209,8 @@ import assetTrackerRoutes from './assetTracker.js';
 import referralsRoutes from './referrals.js';
 import verticalPricingRoutes from './verticalPricing.js';
 import externalDataRoutes from './externalData.js';
+import agentMarketplaceRoutes from './agent-marketplace.js';
+import provenanceRoutes from './provenance.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -252,6 +255,8 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/pricing', extractJWT(), authenticateUser(), verticalPricingRoutes);
   // External Data Connectors — integración con APIs públicas globales
   apiV1Router.use('/external', extractJWT(), authenticateUser(), externalDataRoutes);
+  // Agent Marketplace - capability marketplace con leaderboard
+  apiV1Router.use('/agent-marketplace', agentMarketplaceRoutes);
 
   // 2. Devices & Agent
   apiV1Router.use('/devices/enrollment', deviceEnrollmentRoutes);
@@ -308,6 +313,7 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/esg-certifications', esgCertificationRoutes);
   // ESG on-chain surface → rust-sidecar /api/v1/esg-onchain/* (2026-11-11)
   apiV1Router.use('/esg-onchain', esgOnchainRoutes);
+  apiV1Router.use('/provenance', provenanceRoutes);
   apiV1Router.use('/data-analytics', dataAnalyticsRoutes);
   apiV1Router.use('/consulting', consultingRoutes);
 
@@ -649,6 +655,7 @@ export function loadRoutes(app: Express) {
   // Used by device-agent/main.py (Python agent)
   // MUST be mounted BEFORE /api/v1 to avoid conflict with /api/v1/child-devices
   app.use('/api/child-devices', childDevicesRoutes);
+  app.use('/api/casino/floor', casinoFloorRoutes);
 
   // Direct mount for agent API (chat, audio, monetization)
   // NOTA multi-mount: este mount legacy monta SOLO agentRoutes. Las rutas
