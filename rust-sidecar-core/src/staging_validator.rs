@@ -140,27 +140,27 @@ impl StagingValidator {
         self.report.phase = StagingPhase::SmokeTests;
 
         let endpoints = vec![
-            ("GET http://localhost:3002/health", "Express Health"),
+            ("GET http://localhost:3102/health", "Express Health"),
             ("GET http://localhost:8080/ready", "Rust Core Readiness"),
             (
-                "GET http://localhost:3000/api/v1/dashboard/stats",
+                "GET http://localhost:3100/api/v1/dashboard/stats",
                 "Dashboard Stats",
             ),
             (
-                "POST http://localhost:3000/api/v1/co2/calculate",
+                "POST http://localhost:3100/api/v1/co2/calculate",
                 "CO2 Calculator",
             ),
-            ("POST http://localhost:3000/api/v1/auth/login", "Auth Login"),
+            ("POST http://localhost:3100/api/v1/auth/login", "Auth Login"),
             (
-                "POST http://localhost:3000/api/v1/media/generate",
+                "POST http://localhost:3100/api/v1/media/generate",
                 "Media Generation",
             ),
             (
-                "GET http://localhost:3000/api/v1/screen/activity",
+                "GET http://localhost:3100/api/v1/screen/activity",
                 "Screen Activity",
             ),
             (
-                "POST http://localhost:3000/api/v1/blind-relay/sync",
+                "POST http://localhost:3100/api/v1/blind-relay/sync",
                 "Blind Relay Sync",
             ),
         ];

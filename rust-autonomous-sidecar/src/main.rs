@@ -1463,7 +1463,7 @@ static SMOKE_LAST_RUN_TS: AtomicI64 = AtomicI64::new(0);
 /// ({total, passed, failed, results[], wall_ms}).
 /// Puertos gobernados que cada agente `delegates_http` necesita vivo
 /// para su sonda. Agentes sin mapeo (ObservabilityAgent → Alertmanager
-/// :9093, WiringAuditAgent → Express :3002) no se skipean: esos
+/// :9093, WiringAuditAgent → Express :3102) no se skipean: esos
 /// servicios no son dormibles por diseño.
 fn delegate_probe_ports(agent: &str) -> &'static [u16] {
     match agent {
@@ -4214,13 +4214,19 @@ async fn execute_workflow_endpoint(payload: web::Json<WorkflowRequest>) -> HttpR
     HttpResponse::Ok().json(response)
 }
 
-// ─── ACP (Agent Client Protocol) MVP ──────────────────────────────────
+// ─── ACP (Agent Client Protocol) ──────────────────────────────────────
 //
-// POST /api/v1/acp — JSON-RPC 2.0 mínimo para embeber el swarm en
+// POST /api/v1/acp — JSON-RPC 2.0 para embeber el swarm en
 // editores/clientes externos (Zed, JetBrains, scripts propios).
-// Métodos: initialize, session/new, session/prompt, session/cancel,
-// session/list. session/prompt delega al orquestador existente —
+// Métodos: initialize, session/new, session/load, session/list,
+// session/cancel, session/prompt, session/update (notification),
+// fs/read_text_file, fs/write_text_file.
+// session/prompt delega al orquestador existente —
 // no es un segundo motor de ejecución.
+//
+// Las sesiones son en memoria (Map estático): session/load devuelve el
+// registro + `history` (updates recibidos) porque el transporte HTTP no
+// puede pushear replay — el cliente los aplica en orden.
 
 #[derive(Debug, Deserialize)]
 struct AcpRequest {
@@ -4262,9 +4268,10 @@ async fn acp_endpoint(payload: web::Json<AcpRequest>) -> HttpResponse {
             serde_json::json!({
                 "protocolVersion": 1,
                 "agentCapabilities": {
-                    "loadSession": false,
+                    "loadSession": true,
                     "promptCapabilities": { "image": false, "audio": false, "embeddedContext": true },
                     "mcpCapabilities": { "http": true, "sse": false },
+                    "fs": { "readTextFile": true, "writeTextFile": true },
                 },
                 "agentInfo": { "name": "byebut-swarm", "version": "0.1.0" },
                 "byeButEndpoints": {
@@ -4297,6 +4304,7 @@ async fn acp_endpoint(payload: web::Json<AcpRequest>) -> HttpResponse {
                         "cwd": cwd,
                         "mcpServers": mcp_servers,
                         "created_at": chrono::Utc::now().to_rfc3339(),
+                        "history": [],
                     }),
                 );
             }
@@ -4392,11 +4400,211 @@ async fn acp_endpoint(payload: web::Json<AcpRequest>) -> HttpResponse {
                 }),
             )
         }
+        "session/load" => {
+            // Reload de una sesión existente: devuelve su registro + el
+            // historial de session/update para que el cliente haga replay
+            // (HTTP no pushea; la spec asume transporte bidireccional).
+            let sid = req
+                .params
+                .as_ref()
+                .and_then(|p| p.get("sessionId"))
+                .and_then(|v| v.as_str())
+                .unwrap_or_default();
+            if sid.is_empty() {
+                return acp_err(&req.id, -32602, "sessionId required");
+            }
+            let record = acp_sessions()
+                .lock()
+                .ok()
+                .and_then(|s| s.get(sid).cloned());
+            match record {
+                Some(v) => acp_ok(
+                    &req.id,
+                    serde_json::json!({
+                        "sessionId": sid,
+                        "cwd": v.get("cwd"),
+                        "mcpServers": v.get("mcpServers"),
+                        "created_at": v.get("created_at"),
+                        // Replay manual: updates en orden de llegada.
+                        "replay": v.get("history").cloned().unwrap_or(serde_json::json!([])),
+                    }),
+                ),
+                None => acp_err(&req.id, -32602, "session not found"),
+            }
+        }
+        "session/update" => {
+            // Notification del spec ACP (sin id → 202 sin body JSON-RPC).
+            // Guardamos el update en el historial de la sesión para replay
+            // vía session/load.
+            if let Some(params) = req.params.clone() {
+                let sid = params
+                    .get("sessionId")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or_default()
+                    .to_string();
+                let update = params.get("update").cloned().unwrap_or(serde_json::Value::Null);
+                if !sid.is_empty() {
+                    if let Ok(mut s) = acp_sessions().lock() {
+                        if let Some(rec) = s.get_mut(&sid) {
+                            if let Some(hist) = rec.get_mut("history").and_then(|h| h.as_array_mut())
+                            {
+                                hist.push(serde_json::json!({
+                                    "sessionUpdate": update,
+                                    "at": chrono::Utc::now().to_rfc3339(),
+                                }));
+                                // Cap: últimos 500 updates por sesión.
+                                if hist.len() > 500 {
+                                    let drain = hist.len() - 500;
+                                    hist.drain(0..drain);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return HttpResponse::Accepted().finish();
+        }
+        "fs/read_text_file" | "fs/write_text_file" => {
+            let params = match req.params.clone() {
+                Some(p) => p,
+                None => return acp_err(&req.id, -32602, "params required"),
+            };
+            let sid = params
+                .get("sessionId")
+                .and_then(|v| v.as_str())
+                .unwrap_or_default();
+            let path_str = params
+                .get("path")
+                .and_then(|v| v.as_str())
+                .unwrap_or_default();
+            if sid.is_empty() || path_str.is_empty() {
+                return acp_err(&req.id, -32602, "sessionId and path required");
+            }
+            // cwd de la sesión (o repo root si la sesión no existe aún).
+            let cwd = acp_sessions()
+                .lock()
+                .ok()
+                .and_then(|s| {
+                    s.get(sid)
+                        .and_then(|v| v.get("cwd"))
+                        .and_then(|c| c.as_str())
+                        .map(str::to_string)
+                })
+                .unwrap_or_else(|| ".".to_string());
+            return acp_fs_file(&req.id, &req.method, path_str, &cwd, &params);
+        }
         _ => acp_err(
             &req.id,
             -32601,
             &format!("method not found: {}", req.method),
         ),
+    }
+}
+
+/// Normaliza un path para comparación: strip del prefijo verbatim `\\?\`
+/// de canonicalize() en Windows + minúsculas + separadores `\`.
+fn acp_strip_verbatim(p: &std::path::Path) -> String {
+    let s = p.to_string_lossy().replace('/', "\\");
+    s.strip_prefix(r"\\?\").unwrap_or(&s).to_lowercase()
+}
+
+/// Path dentro del workspace del repo (mismo criterio que file_scope del
+/// policy engine: nada fuera del root, sin .. escapes).
+fn acp_workspace_path(path_str: &str, cwd: &str) -> Result<std::path::PathBuf, String> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .map(|p| p.to_path_buf())
+        .unwrap_or_else(|| std::path::PathBuf::from("."));
+    let requested = std::path::Path::new(path_str);
+    // cwd relativo se resuelve contra el repo root (no el cwd del proceso,
+    // que es el dir del crate).
+    let base = if requested.is_absolute() {
+        requested.to_path_buf()
+    } else {
+        root.join(cwd).join(requested)
+    };
+    // Normalizar sin resolver symlinks (canonicalize exige que exista).
+    let mut normalized = std::path::PathBuf::new();
+    for comp in base.components() {
+        match comp {
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                normalized.pop();
+            }
+            other => normalized.push(other.as_os_str()),
+        }
+    }
+    let abs = normalized.canonicalize().unwrap_or(normalized);
+    // canonicalize() en Windows devuelve prefijo verbatim \\?\ — se strippea
+    // para comparar; y la comparación es case-insensitive (NTFS lo es).
+    // El root también se canonicaliza: Desktop puede ser junction/OneDrive
+    // y canonicalize lo resuelve a la ruta real, que no matchea el literal.
+    let root_real = root.canonicalize().unwrap_or_else(|_| root.clone());
+    let abs_norm = acp_strip_verbatim(&abs);
+    let root_norm = acp_strip_verbatim(&root_real);
+    if !abs_norm.starts_with(&root_norm) {
+        return Err("path fuera del workspace".to_string());
+    }
+    Ok(abs)
+}
+
+fn acp_fs_file(
+    id: &Option<serde_json::Value>,
+    method: &str,
+    path_str: &str,
+    cwd: &str,
+    params: &serde_json::Value,
+) -> HttpResponse {
+    let resolved = match acp_workspace_path(path_str, cwd) {
+        Ok(p) => p,
+        Err(e) => return acp_err(id, -32602, &e),
+    };
+
+    if method == "fs/read_text_file" {
+        let meta = match std::fs::metadata(&resolved) {
+            Ok(m) if m.is_file() => m,
+            _ => return acp_err(id, -32602, "file not found"),
+        };
+        if meta.len() > 2 * 1024 * 1024 {
+            return acp_err(id, -32602, "file too large (>2MB)");
+        }
+        let content = match std::fs::read_to_string(&resolved) {
+            Ok(c) => c,
+            Err(e) => return acp_err(id, -32603, &format!("read failed: {e}")),
+        };
+        // line/limit opcionales del spec (1-based, inclusive).
+        let line = params.get("line").and_then(|v| v.as_u64());
+        let limit = params.get("limit").and_then(|v| v.as_u64());
+        let out = if line.is_some() || limit.is_some() {
+            let lines: Vec<&str> = content.lines().collect();
+            let start = line.map(|l| (l.max(1) - 1) as usize).unwrap_or(0);
+            let end = limit
+                .map(|n| (start + n as usize).min(lines.len()))
+                .unwrap_or(lines.len());
+            if start >= lines.len() {
+                String::new()
+            } else {
+                lines[start..end.min(lines.len())].join("\n")
+            }
+        } else {
+            content
+        };
+        return acp_ok(id, serde_json::json!({ "content": out }));
+    }
+
+    // fs/write_text_file
+    let content = match params.get("content").and_then(|v| v.as_str()) {
+        Some(c) => c.to_string(),
+        None => return acp_err(id, -32602, "content required"),
+    };
+    if let Some(parent) = resolved.parent() {
+        if let Err(e) = std::fs::create_dir_all(parent) {
+            return acp_err(id, -32603, &format!("mkdir failed: {e}"));
+        }
+    }
+    match std::fs::write(&resolved, content) {
+        Ok(()) => acp_ok(id, serde_json::json!({})),
+        Err(e) => acp_err(id, -32603, &format!("write failed: {e}")),
     }
 }
 
@@ -4722,10 +4930,12 @@ fn load_async_tasks() -> AsyncTaskStore {
         tracing::warn!("async_tasks.json corrupto; arrancando sin historial");
         return store;
     };
+    let mut interrupted_ids = Vec::new();
     for mut record in records {
         // Una task "running" en disco significa que el proceso murió a
         // mitad de ejecución: se marca failed de forma honesta.
         if matches!(record.status, AsyncTaskStatus::Running) {
+            interrupted_ids.push(record.task_id.clone());
             record.status = AsyncTaskStatus::Failed;
             if let Some(response) = record.response.as_mut() {
                 response.success = false;
@@ -4747,6 +4957,7 @@ fn load_async_tasks() -> AsyncTaskStore {
         }
         store.insert(record);
     }
+    let _ = INTERRUPTED_ON_BOOT.set(interrupted_ids);
     // Recorte por si el archivo creció más que el cap en disco.
     if store.len() > MAX_ASYNC_TASKS {
         let mut ordered: Vec<AsyncTaskRecord> = store.iter().map(|(_, r)| r.clone()).collect();
@@ -4806,6 +5017,15 @@ fn persist_async_tasks(store: &AsyncTaskStore) {
 fn async_tasks() -> &'static RwLock<AsyncTaskStore> {
     static TASKS: OnceLock<RwLock<AsyncTaskStore>> = OnceLock::new();
     TASKS.get_or_init(|| RwLock::new(load_async_tasks()))
+}
+
+/// task_ids marcadas INTERRUPTED_BY_RESTART en el load del boot — main()
+/// las usa para cerrar sus write-intents en Nervio (si no, los leases
+/// quedan open hasta el TTL y bloquean writes sobre los mismos paths).
+static INTERRUPTED_ON_BOOT: OnceLock<Vec<String>> = OnceLock::new();
+
+fn interrupted_task_ids() -> Vec<String> {
+    INTERRUPTED_ON_BOOT.get().cloned().unwrap_or_default()
 }
 
 /// JoinHandles de las tasks async vivas, indexados por task_id. Permite
@@ -5416,6 +5636,32 @@ async fn main() -> std::io::Result<()> {
     }
     let _ = SIDECAR_API_KEY.set(sidecar_api_key);
 
+    // Cierre de write-intents Nervio para tasks interrumpidas por el
+    // restart anterior: sin el release, sus leases quedan open y el gate
+    // rechaza writes posteriores sobre los mismos paths (o hasta el TTL
+    // de expiración, que ahora también existe en el crate nervio).
+    let _ = async_tasks(); // fuerza load_async_tasks → llena INTERRUPTED_ON_BOOT
+    let interrupted = interrupted_task_ids();
+    if !interrupted.is_empty() {
+        tracing::info!(
+            "liberando {} write-intent(s) nervio de tasks interrumpidas",
+            interrupted.len()
+        );
+        tokio::spawn(async move {
+            let released = rust_autonomous_sidecar::subagents::nervio_hook::release_interrupted_write_intents(
+                &interrupted,
+                5,
+                2,
+            )
+            .await;
+            tracing::info!(
+                "nervio write-intent release: {}/{} emitidos",
+                released,
+                interrupted.len()
+            );
+        });
+    }
+
     // Fase 2: Scalability - Optimizar Tokio runtime
     let threads = env::var("TOKIO_WORKER_THREADS")
         .ok()
@@ -5829,8 +6075,8 @@ mod tests {
         assert!(codegen["stats"]["failure_breakdown"].is_object());
     }
 
-    #[test]
-    fn agent_audit_breakdown_excludes_caller_failures_from_agent_rates() {
+    #[actix_web::test]
+    async fn agent_audit_breakdown_excludes_caller_failures_from_agent_rates() {
         let rows = [
             r#"{"kind":"agent_execute","agent":"ExampleAgent","success":true}"#,
             r#"{"kind":"agent_execute","agent":"ExampleAgent","success":true}"#,
@@ -5844,7 +6090,7 @@ mod tests {
         ]
         .join("\n");
         let stats = aggregate_agent_audit(&rows);
-        let metrics = audit_stats_json(stats.get("ExampleAgent").expect("audit stats"));
+        let metrics = audit_stats_json(stats.get("ExampleAgent"));
 
         assert_eq!(metrics["failure_breakdown"]["caller_errors"], 4);
         assert_eq!(metrics["failure_breakdown"]["agent_errors"], 1);

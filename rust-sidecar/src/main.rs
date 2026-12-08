@@ -475,7 +475,7 @@ async fn main() -> std::io::Result<()> {
         railway_marker_present,
         "Runtime mode selected"
     );
-    let local_frontend_origins = ["http://localhost:3000", "http://127.0.0.1:3000"];
+    let local_frontend_origins = ["http://localhost:3100", "http://127.0.0.1:3100"];
     let is_loopback_origin = |origin: &str| {
         origin
             .strip_prefix("http://")

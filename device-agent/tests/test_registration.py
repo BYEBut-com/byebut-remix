@@ -48,7 +48,7 @@ def device_agent(
             platform="windows",
             parent_user_id=sample_parent_user_id,
             parent_user_token=sample_parent_user_token,
-            backend_url="http://localhost:3002"
+            backend_url="http://localhost:3102"
         )
         
         # Override state_file path
@@ -84,14 +84,14 @@ class TestDeviceRegistration:
         calls = mock_backend_register_success.calls
         assert len(calls) == 2
         registration_call, token_call = calls
-        assert registration_call.request.url == 'http://localhost:3002/api/v1/devices/register'
+        assert registration_call.request.url == 'http://localhost:3102/api/v1/devices/register'
         assert registration_call.request.headers['Authorization'].startswith('Bearer ')
         request_body = json.loads(registration_call.request.body)
         assert request_body['device_name'] == 'test-device'
         assert request_body['device_type'] == 'laptop'
         assert request_body['device_id'] == sample_device_id
         assert len(request_body['metadata']['public_key']) == 64
-        assert token_call.request.url == 'http://localhost:3002/api/auth/device-token'
+        assert token_call.request.url == 'http://localhost:3102/api/auth/device-token'
         assert json.loads(token_call.request.body) == {'device_id': sample_device_id}
     
     def test_register_device_generates_keypair(self, device_agent, mock_backend_register_success):
@@ -129,7 +129,7 @@ class TestDeviceRegistration:
         with responses.RequestsMock() as rsps:
             rsps.add(
                 responses.POST,
-                'http://localhost:3002/api/v1/devices/register',
+                'http://localhost:3102/api/v1/devices/register',
                 json={'error': 'Internal server error'},
                 status=500
             )
@@ -187,7 +187,7 @@ class TestDeviceRegistration:
                 platform="windows",
                 parent_user_id=sample_parent_user_id,
                 parent_user_token=None,
-                backend_url="http://localhost:3002"
+                backend_url="http://localhost:3102"
             )
             agent.state_file = str(state_file)
             agent.load_state()  # Reload state (empty, so parent_user_id stays None)
@@ -275,13 +275,13 @@ class TestDeviceRegistration:
         with responses.RequestsMock() as rsps:
             rsps.add(
                 responses.POST,
-                'http://localhost:3002/api/v1/devices/register',
+                'http://localhost:3102/api/v1/devices/register',
                 json={'device': {'device_id': 'incomplete-device-123'}},
                 status=200
             )
             rsps.add(
                 responses.POST,
-                'http://localhost:3002/api/auth/device-token',
+                'http://localhost:3102/api/auth/device-token',
                 json={},
                 status=200
             )

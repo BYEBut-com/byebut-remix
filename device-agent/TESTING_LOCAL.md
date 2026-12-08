@@ -6,7 +6,7 @@ Guía rápida para probar el Device Agent Python contra el backend Express local
 
 ## Prerequisites
 
-1. **Backend Express corriendo** en `http://localhost:3002`
+1. **Backend Express corriendo** en `http://localhost:3102`
 2. **Redis corriendo** (Docker o local)
 3. **Supabase configurado** (variables en `server/.env`)
 4. **Python 3.8+** instalado
@@ -51,7 +51,7 @@ Edita `.env` con los valores correctos:
 
 ```env
 # Backend local
-BYEBUT_BACKEND_URL=http://localhost:3002
+BYEBUT_BACKEND_URL=http://localhost:3102
 
 # Device name (puede ser cualquier string)
 BYEBUT_DEVICE_NAME=Test-Device-P1
@@ -74,10 +74,10 @@ cd server
 npm run dev
 ```
 
-**Verificar** que está corriendo en `http://localhost:3002`:
+**Verificar** que está corriendo en `http://localhost:3102`:
 
 ```bash
-curl http://localhost:3002/api/health
+curl http://localhost:3102/api/health
 ```
 
 ### Terminal 2: Redis (Docker)
@@ -107,7 +107,7 @@ python register_and_heartbeat.py
 **Expected Output**:
 
 ```
-Backend : http://localhost:3002
+Backend : http://localhost:3102
 Device  : Test-Device-P1 (windows)
 Parent  : 12345678-1234-1234-1234-123456789abc
 
@@ -247,7 +247,7 @@ LIMIT 5;
 
 ---
 
-### Error: "No se pudo conectar a http://localhost:3002"
+### Error: "No se pudo conectar a http://localhost:3102"
 
 **Causa**: Backend no está corriendo.
 
@@ -267,7 +267,7 @@ npm run dev
 **Fix**: Verificar que backend está en puerto 3002:
 
 ```bash
-curl http://localhost:3002/api/health
+curl http://localhost:3102/api/health
 ```
 
 ---

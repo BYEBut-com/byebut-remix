@@ -249,6 +249,27 @@ const EXTRA_KNOWN_DIRS: &[&str] = &[
     "rust-patent-forge",
 ];
 
+/// Nombres de proceso PM2 / binarios cargo — NO son directorios del
+/// workspace pero aparecen en docs legítimamente (RUNBOOK, STATE, POWER).
+/// `byebut-sidecar` es el bin del monolito rust-sidecar, `byebut-sidecar-l1`
+/// el nombre pm2, etc. Verificado 2026-12-08: sin esta lista el checker
+/// reportaba ~20 `dir_inexistente` falsos.
+const KNOWN_SERVICE_NAMES: &[&str] = &[
+    "byebut-sidecar",
+    "byebut-sidecar-l1",
+    "byebut-autonomous-sidecar",
+    "byebut-prediction-sidecar",
+    "byebut-game-dev-sidecar",
+    "byebut-llm-sidecar",
+    "byebut-media-sidecar",
+    "byebut-sidecar-core",
+    "byebut-ws-server",
+    "byebut-dev-gateway",
+    "byebut-api",
+    "byebut-landing",
+    "byebut-scribe",
+];
+
 /// Un token es referencia-a-directorio solo si parece un dir del
 /// workspace: kebab-case minúscula, sin underscores (los `*_sidecar` son
 /// módulos Rust, no dirs), conteniendo "sidecar" o siendo un dir conocido
@@ -277,6 +298,9 @@ fn verify_doc_references(workspace: &Path, text: &str) -> Vec<String> {
     let mut seen_dirs = std::collections::BTreeSet::new();
     for token in text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_')) {
         if !looks_like_workspace_dir(token) || !seen_dirs.insert(token.to_string()) {
+            continue;
+        }
+        if KNOWN_SERVICE_NAMES.contains(&token) {
             continue;
         }
         let is_known = EXTRA_KNOWN_DIRS.contains(&token)
@@ -315,6 +339,35 @@ fn verify_doc_references(workspace: &Path, text: &str) -> Vec<String> {
                     && rest[4..].chars().next().is_none_or(|c| !c.is_ascii_digit())
                 {
                     declared_ports.insert(digits);
+                }
+            }
+        }
+    }
+    // ecosystem.config.cjs declara los puertos pm2 como env ('PORT': '3102',
+    // '--port 3100', WS_PORT/GATEWAY_PORT...). Solo líneas con "port" para
+    // no tragarnos números de config ajenos.
+    if let Ok(ecosystem) = std::fs::read_to_string(workspace.join("ecosystem.config.cjs")) {
+        for line in ecosystem.lines() {
+            if !line.to_lowercase().contains("port") {
+                continue;
+            }
+            let mut num_start: Option<usize> = None;
+            for (i, c) in line.char_indices() {
+                if c.is_ascii_digit() {
+                    if num_start.is_none() {
+                        num_start = Some(i);
+                    }
+                } else if let Some(s) = num_start.take() {
+                    let digits = &line[s..i];
+                    if digits.len() == 4 {
+                        declared_ports.insert(digits.to_string());
+                    }
+                }
+            }
+            if let Some(s) = num_start {
+                let digits = &line[s..];
+                if digits.len() == 4 {
+                    declared_ports.insert(digits.to_string());
                 }
             }
         }

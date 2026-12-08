@@ -710,11 +710,11 @@ pub const CONTRACTS: &[AgentContract] = &[
     },
     AgentContract {
         agent: "WiringAuditAgent",
-        purpose: "Detector de wiriado real: delega en GET /api/v1/wiring-audit de Express (:3002) que corre scripts/wiring-audit.",
+        purpose: "Detector de wiriado real: delega en GET /api/v1/wiring-audit de Express (:3102) que corre scripts/wiring-audit.",
         task_types: &["wiring_audit", "wiring", "orphan_detection", "proxy_integrity", "env_var_audit", "frontend_backend_diff"],
         inputs: &["section", "fresh"],
         outputs: &["report", "orphans", "diffs"],
-        limits: &["Depende de Express :3002 vivo", "Audit completo puede tardar — usar section/fresh para acotar"],
+        limits: &["Depende de Express :3102 vivo", "Audit completo puede tardar — usar section/fresh para acotar"],
         write_scope: "delegates_http",
         fallback: Some("RepoInspectorAgent para verificaciones puntuales"),
         references: &[REGISTRY_DOC, "reports/WIRING_AUDIT_2026-11-20.md"],

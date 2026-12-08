@@ -104,7 +104,7 @@ fn write_paths(task: &Task, agent_name: &str) -> Vec<String> {
             "allowed_files",
         ],
     );
-    if !READ_ONLY_AGENTS.contains(&agent_name) {
+    if !is_read_only(agent_name) {
         paths.extend(
             task.parameters
                 .get("file_path")
@@ -172,6 +172,16 @@ const READ_ONLY_AGENTS: &[&str] = &[
     "WorkflowAgent",
 ];
 
+/// Read-only efectivo: lista explícita O contrato `write_scope: "read_only"`
+/// en agent_contracts (fuente de verdad — antes la lista estaba hardcodeada
+/// y 21 agentes read_only del contrato quedaban fuera → sus `paths` de
+/// inspección se convertían en write_intent → rejects falsos de la médula).
+fn is_read_only(agent_name: &str) -> bool {
+    READ_ONLY_AGENTS.contains(&agent_name)
+        || crate::agent_contracts::contract_for(agent_name)
+            .is_some_and(|c| c.write_scope == "read_only")
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum IoIntent {
     Read,
@@ -186,6 +196,10 @@ enum IoIntent {
 /// - `paths` a secas → read si el agente es read-only, si no write
 ///   (conservador: pedir permiso de más antes que de menos).
 fn io_intent(task: &Task, agent_name: &str) -> (IoIntent, Vec<String>) {
+    // Agentes read-only: TODAS las keys de paths declaradas son targets de
+    // inspección, nunca writes — `files`/`targets`/`allowed_files` no deben
+    // convertirse en write_intent (generaban rejects falsos del gate).
+    let read_only = is_read_only(agent_name);
     if let Some(v) = task
         .parameters
         .get("nervio_intent")
@@ -211,6 +225,33 @@ fn io_intent(task: &Task, agent_name: &str) -> (IoIntent, Vec<String>) {
             _ => {}
         }
     }
+    if read_only {
+        let mut p = paths_from_keys(
+            task,
+            &[
+                "read_paths",
+                "read_files",
+                "paths",
+                "files",
+                "targets",
+                "allowed_files",
+                "write_paths",
+                "write_path",
+                "target_path",
+            ],
+        );
+        p.extend(
+            task.parameters
+                .get("file_path")
+                .and_then(|v| v.as_str())
+                .map(str::to_string),
+        );
+        p.extend(proposal_paths(task));
+        p.extend(context_paths(task));
+        p.sort();
+        p.dedup();
+        return (IoIntent::Read, p);
+    }
     let mut write = write_paths(task, agent_name);
     if !write.is_empty() {
         write.extend(context_paths(task));
@@ -225,7 +266,7 @@ fn io_intent(task: &Task, agent_name: &str) -> (IoIntent, Vec<String>) {
     if read.is_empty() {
         return (IoIntent::None, Vec::new());
     }
-    let intent = if READ_ONLY_AGENTS.contains(&agent_name) {
+    let intent = if is_read_only(agent_name) {
         IoIntent::Read
     } else {
         IoIntent::Write
@@ -346,8 +387,14 @@ pub(crate) async fn maybe_intent(task: &Task, agent_name: &str) -> bool {
     }
     let (intent, paths) = io_intent(task, agent_name);
     if paths.is_empty() || intent == IoIntent::None {
-        if crate::agent_contracts::contract_for(agent_name)
-            .is_some_and(|contract| contract.write_scope == "workspace_write")
+        // Fail-closed solo cuando el task declara intención de ESCRITURA
+        // sin paths (o ninguna IO en un agente con write_scope de writer).
+        // Un intent Read sin paths no escribe nada — no hay nada que gatear
+        // (DocFreshnessAgent/ImprovementDiscoveryAgent son workspace_write
+        // por capacidad pero esta task solo lee → antes reject falso).
+        if intent != IoIntent::Read
+            && crate::agent_contracts::contract_for(agent_name)
+                .is_some_and(|contract| contract.write_scope == "workspace_write")
         {
             tracing::error!(
                 "nervio gate: writer {} no declaró paths para la tarea {}",
@@ -411,6 +458,46 @@ pub(crate) async fn maybe_intent(task: &Task, agent_name: &str) -> bool {
             false
         }
     }
+}
+
+/// Libera los write-intents Nervio de tasks interrumpidas por restart:
+/// emite un `implement` por task_id — la médula cierra los leases
+/// `nervio:write-intent` con ese task. Reintenta hasta `attempts` veces
+/// esperando `base_delay_secs + intento*step` entre rondas (el :8080
+/// puede tardar en aceptar tras un restart). Best-effort: devuelve
+/// cuántos releases se emitieron OK en la última ronda.
+pub async fn release_interrupted_write_intents(
+    task_ids: &[String],
+    attempts: u32,
+    base_delay_secs: u64,
+) -> usize {
+    if task_ids.is_empty() {
+        return 0;
+    }
+    let mut released = 0usize;
+    'outer: for attempt in 0..attempts.max(1) {
+        tokio::time::sleep(std::time::Duration::from_secs(
+            base_delay_secs + u64::from(attempt) * 3,
+        ))
+        .await;
+        released = 0;
+        for task_id in task_ids {
+            let payload = json!({
+                "from": "hook:autonomous",
+                "kind": "implement",
+                "task": task_id,
+                "paths": [],
+                "note": "release write_intent de task interrumpida por restart",
+            });
+            if post_event(payload).await.is_ok() {
+                released += 1;
+            }
+        }
+        if released == task_ids.len() {
+            break 'outer;
+        }
+    }
+    released
 }
 
 pub(crate) async fn handoff(task: &Task, from_agent: &str, to_agent: &str) -> Result<(), String> {

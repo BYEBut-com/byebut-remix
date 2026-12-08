@@ -442,7 +442,7 @@ mod tests {
         assert!(validate_new_link("brand", "target", "ftp://x.com").is_err());
         assert!(validate_new_link("brand", "target", "notaurl").is_err());
         assert!(validate_new_link("brand", "target", "https://x.com").is_ok());
-        assert!(validate_new_link("brand", "target", "http://localhost:3000").is_ok());
+        assert!(validate_new_link("brand", "target", "http://localhost:3100").is_ok());
     }
 
     #[test]

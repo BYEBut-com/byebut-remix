@@ -99,7 +99,7 @@ pip install -r requirements.txt
 3. Run the agent:
 
 ```bash
-python main.py --device-name "iPad de Juan" --platform windows --backend-url http://localhost:3002
+python main.py --device-name "iPad de Juan" --platform windows --backend-url http://localhost:3102
 ```
 
 ## 🚀 Usage
@@ -135,7 +135,7 @@ ByeButAgent.exe [OPTIONS]
 
 - `--device-name`: Device name (default: hostname)
 - `--platform`: Platform (windows, mac, android, ios, default: windows)
-- `--backend-url`: Backend API URL (default: http://localhost:3002)
+- `--backend-url`: Backend API URL (default: http://localhost:3102)
 - `--polling-interval`: Enforcement polling interval in seconds (default: 30)
 - `--heartbeat-interval`: Heartbeat interval in seconds (default: 15)
 - `--enable-tray`: Enable system tray icon (default: true)
@@ -173,7 +173,7 @@ python main.py --device-name "Dev Device" --polling-interval 10 --heartbeat-inte
 **Quick test (register + one heartbeat):**
 
 ```bash
-python register_and_heartbeat.py --device-name "Test Device" --backend-url http://localhost:3002
+python register_and_heartbeat.py --device-name "Test Device" --backend-url http://localhost:3102
 ```
 
 ### `make main-late` — Run agent against local backend
@@ -204,7 +204,7 @@ python main.py --platform windows --polling-interval 30 --heartbeat-interval 15
 
 **Required env vars:**
 
-- `BYEBUT_BACKEND_URL` — Express server URL (e.g. `http://localhost:3002`)
+- `BYEBUT_BACKEND_URL` — Express server URL (e.g. `http://localhost:3102`)
 - `BYEBUT_DEVICE_NAME` — Human-readable device name
 - `BYEBUT_PARENT_USER_ID` — UUID del usuario parent (para registro automático)
 
@@ -478,7 +478,7 @@ python main.py --log-level DEBUG
 **Test Backend Connection:**
 
 ```bash
-curl http://localhost:3002/api/health
+curl http://localhost:3102/api/health
 ```
 
 ## 📦 Deployment

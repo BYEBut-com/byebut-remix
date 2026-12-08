@@ -54,7 +54,7 @@ class AntiTampering:
         self.should_run = True
         
         # Backend reporting configuration
-        self.backend_url = backend_url or "http://localhost:3002"
+        self.backend_url = backend_url or "http://localhost:3102"
         self.device_id = device_id
         self.device_token = device_token
         self.report_timeout = 5  # Timeout for HTTP requests to backend

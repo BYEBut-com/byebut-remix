@@ -182,7 +182,7 @@ curl -X GET http://localhost:8080/api/v1/esg/demo
 ```bash
 # Run Next.js dev server
 cd landing-next && npm run dev
-# Navigate to: http://localhost:3000/dashboard/esg
+# Navigate to: http://localhost:3100/dashboard/esg
 # Expected: Dashboard renders without errors
 ```
 
@@ -190,7 +190,7 @@ cd landing-next && npm run dev
 
 ```bash
 # Test authenticated endpoint (requires valid JWT)
-curl -X POST http://localhost:3002/api/v1/esg/report/consolidated \
+curl -X POST http://localhost:3102/api/v1/esg/report/consolidated \
   -H "Authorization: Bearer <JWT_TOKEN>" \
   -H "Content-Type: application/json" \
   -d '{

@@ -60,7 +60,7 @@ def device_agent(tmp_path, sample_parent_user_id, sample_parent_user_token, monk
             platform="windows",
             parent_user_id=sample_parent_user_id,
             parent_user_token=sample_parent_user_token,
-            backend_url="http://localhost:3002"
+            backend_url="http://localhost:3102"
         )
         
         # Override state_file path
@@ -325,7 +325,7 @@ class TestRecoveryPathInvariants:
         with responses.RequestsMock() as rsps:
             rsps.add(
                 responses.POST,
-                'http://localhost:3002/api/v1/devices/register',
+                'http://localhost:3102/api/v1/devices/register',
                 json={
                     'device': {'device_id': sample_device_id},
                 },
@@ -333,7 +333,7 @@ class TestRecoveryPathInvariants:
             )
             rsps.add(
                 responses.POST,
-                'http://localhost:3002/api/auth/device-token',
+                'http://localhost:3102/api/auth/device-token',
                 json={'device_token': 'new-token-789'},
                 status=200
             )
@@ -410,7 +410,7 @@ class TestRecoveryPathInvariants:
             with responses.RequestsMock() as rsps:
                 rsps.add(
                     responses.POST,
-                    'http://localhost:3002/api/v1/devices/register',
+                    'http://localhost:3102/api/v1/devices/register',
                     json={
                         'device': {'device_id': 'new-device-456'},
                     },
@@ -418,7 +418,7 @@ class TestRecoveryPathInvariants:
                 )
                 rsps.add(
                     responses.POST,
-                    'http://localhost:3002/api/auth/device-token',
+                    'http://localhost:3102/api/auth/device-token',
                     json={'device_token': 'new-token-789'},
                     status=200
                 )

@@ -14,7 +14,7 @@ Tests:
   5. Nonce replay → 401 NONCE_REPLAY ❌
 
 Uso:
-    python test_ed25519_validation.py --backend-url http://localhost:3002
+    python test_ed25519_validation.py --backend-url http://localhost:3102
 """
 
 import argparse
@@ -248,7 +248,7 @@ def test_nonce_replay(base_url: str):
 
 def main():
     parser = argparse.ArgumentParser(description='Ed25519 signature validation tests')
-    parser.add_argument('--backend-url', default='http://localhost:3002')
+    parser.add_argument('--backend-url', default='http://localhost:3102')
     args = parser.parse_args()
 
     base_url = args.backend_url.rstrip('/')

@@ -43,6 +43,20 @@ impl CommitState {
     }
 }
 
+/// TTL de los write-intent leases (ms). Default 3h — por encima del
+/// timeout async default del sidecar (2h) para no cortar intents de
+/// tasks largas válidas. Override: `BYEBUT_NERVIO_INTENT_TTL_SECS`.
+fn intent_ttl_ms() -> i64 {
+    static TTL: std::sync::OnceLock<i64> = std::sync::OnceLock::new();
+    *TTL.get_or_init(|| {
+        std::env::var("BYEBUT_NERVIO_INTENT_TTL_SECS")
+            .ok()
+            .and_then(|v| v.parse::<i64>().ok())
+            .map(|s| s.max(60) * 1000)
+            .unwrap_or(3 * 3600 * 1000)
+    })
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct CommitmentLedger {
     pub items: Vec<Commitment>,
@@ -60,6 +74,28 @@ impl Commitment {
             invariants: vec![],
             done_when: vec![],
             state: CommitState::Open,
+        }
+    }
+
+    /// Lease de write-intent creada por el gate (`nervio:write-intent`).
+    /// Solo estas expiran por TTL: el resto de commitments abiertos pueden
+    /// ser trabajo declarado de larga duración (graph/commit flows).
+    pub fn is_write_intent_lease(&self) -> bool {
+        self.units.iter().any(|u| u == "nervio:write-intent")
+    }
+
+    /// Un lease más viejo que el TTL no puede pertenecer a una task viva
+    /// (el timeout async default del sidecar es 2h) — se trata como
+    /// expirado para que un intent huérfano (restart, crash, cliente que
+    /// nunca reportó) no bloquee writes sobre los mismos paths para
+    /// siempre. ts no parseable → no expira (conservador).
+    pub fn is_expired(&self, now_ms: i64) -> bool {
+        if self.state != CommitState::Open || !self.is_write_intent_lease() {
+            return false;
+        }
+        match chrono::DateTime::parse_from_rfc3339(&self.ts) {
+            Ok(ts) => now_ms.saturating_sub(ts.timestamp_millis()) > intent_ttl_ms(),
+            Err(_) => false,
         }
     }
     fn to_val(&self) -> Val {
@@ -137,6 +173,21 @@ impl CommitmentLedger {
     pub fn open_items(&self) -> impl Iterator<Item = &Commitment> {
         self.items.iter().filter(|c| c.state == CommitState::Open)
     }
+
+    /// Marca Released los leases write-intent expirados. Devuelve cuántos.
+    /// Se llama al abrir el System (arranque del sidecar) para sanear
+    /// intents huérfanos persistidos en commitments.jsonl.
+    pub fn release_expired(&mut self, now_ms: i64) -> usize {
+        let mut n = 0;
+        for c in &mut self.items {
+            if c.is_expired(now_ms) {
+                c.state = CommitState::Released;
+                n += 1;
+            }
+        }
+        n
+    }
+
     pub fn conflict(&self, cell: &str, paths: &[String]) -> Option<&Commitment> {
         self.open_items()
             .find(|c| c.cell != cell && paths_overlap(&c.paths, paths))
@@ -148,8 +199,9 @@ impl CommitmentLedger {
         task: Option<&str>,
         paths: &[String],
     ) -> Option<&Commitment> {
+        let now_ms = crate::time::unix_ms();
         self.open_items().find(|c| {
-            if !paths_overlap(&c.paths, paths) {
+            if c.is_expired(now_ms) || !paths_overlap(&c.paths, paths) {
                 return false;
             }
             if c.units.iter().any(|unit| unit == "nervio:write-intent") {
@@ -172,4 +224,55 @@ pub fn paths_overlap(a: &[String], b: &[String]) -> bool {
         }
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lease(task: &str, ts: &str) -> Commitment {
+        let mut c = Commitment::open("hook:autonomous", vec!["src/x.rs".into()]);
+        c.task = Some(task.into());
+        c.units.push("nervio:write-intent".into());
+        c.ts = ts.into();
+        c
+    }
+
+    #[test]
+    fn expired_write_intent_lease_does_not_conflict() {
+        let mut ledger = CommitmentLedger::default();
+        // Lease de hace 2 días: no puede pertenecer a una task viva.
+        ledger.items.push(lease("dead-task", "2020-01-01T00:00:00Z"));
+        // Misma celda, paths solapados, task distinta → sin expiración
+        // sería conflicto; con TTL no.
+        assert!(ledger
+            .write_intent_conflict("hook:autonomous", Some("new-task"), &["src/x.rs".into()])
+            .is_none());
+        // release_expired lo marca Released.
+        assert_eq!(ledger.release_expired(crate::time::unix_ms()), 1);
+        assert_eq!(ledger.items[0].state, CommitState::Released);
+    }
+
+    #[test]
+    fn fresh_write_intent_lease_still_conflicts() {
+        let mut ledger = CommitmentLedger::default();
+        ledger
+            .items
+            .push(lease("live-task", &crate::time::now_rfc3339()));
+        assert!(ledger
+            .write_intent_conflict("hook:autonomous", Some("other-task"), &["src/x.rs".into()])
+            .is_some());
+        // La misma task no conflictúa consigo misma (retry idempotente).
+        assert!(ledger
+            .write_intent_conflict("hook:autonomous", Some("live-task"), &["src/x.rs".into()])
+            .is_none());
+        assert_eq!(ledger.release_expired(crate::time::unix_ms()), 0);
+    }
+
+    #[test]
+    fn non_lease_commitments_never_expire() {
+        let mut c = Commitment::open("web", vec!["server/index.ts".into()]);
+        c.ts = "2020-01-01T00:00:00Z".into();
+        assert!(!c.is_expired(crate::time::unix_ms()));
+    }
 }

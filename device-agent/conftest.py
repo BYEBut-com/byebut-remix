@@ -128,7 +128,7 @@ def mock_backend():
     Usage:
         def test_register(mock_backend):
             mock_backend.post(
-                'http://localhost:3002/api/v1/devices/register',
+                'http://localhost:3102/api/v1/devices/register',
                 json={'device': {'device_id': 'test-123'}},
                 status=200
             )
@@ -143,7 +143,7 @@ def mock_backend_register_success(mock_backend, sample_device_id, sample_device_
     Pre-configured mocks for canonical registration followed by device-token issuance.
     """
     mock_backend.post(
-        'http://localhost:3002/api/v1/devices/register',
+        'http://localhost:3102/api/v1/devices/register',
         json={
             'message': 'Device registered successfully',
             'device': {'device_id': sample_device_id},
@@ -151,7 +151,7 @@ def mock_backend_register_success(mock_backend, sample_device_id, sample_device_
         status=200
     )
     mock_backend.post(
-        'http://localhost:3002/api/auth/device-token',
+        'http://localhost:3102/api/auth/device-token',
         json={'device_token': sample_device_token},
         status=200
     )
@@ -164,7 +164,7 @@ def mock_backend_heartbeat_success(mock_backend, sample_device_id):
     Pre-configured mock for successful heartbeat.
     """
     mock_backend.post(
-        f'http://localhost:3002/api/child-devices/{sample_device_id}/heartbeat',
+        f'http://localhost:3102/api/child-devices/{sample_device_id}/heartbeat',
         json={
             'status': 'ok',
             'unlock_token': None,
@@ -269,7 +269,7 @@ def mock_env_vars(monkeypatch, sample_parent_user_id):
     Set up common environment variables for testing.
     """
     monkeypatch.setenv('BYEBUT_PARENT_USER_ID', sample_parent_user_id)
-    monkeypatch.setenv('BYEBUT_BACKEND_URL', 'http://localhost:3002')
+    monkeypatch.setenv('BYEBUT_BACKEND_URL', 'http://localhost:3102')
     monkeypatch.setenv('BYEBUT_ENV', 'test')
     
     yield monkeypatch

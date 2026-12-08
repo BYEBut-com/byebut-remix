@@ -202,7 +202,7 @@ impl LaunchOrchestrator {
         eprintln!("🔗 PHASE P0.2: Fix split-brain endpoints (dev ≠ prod)");
 
         // El problema: next.config.mjs rewrite /api/v1/* → :8080,
-        // pero Express en :3002 implementa 956 rutas.
+        // pero Express en :3102 implementa 956 rutas.
         // Solución: apuntar a :4040 (gateway que resuelve upstreams) o enumerar prefijos Express.
 
         let fixes = vec![
@@ -268,7 +268,7 @@ const mountOrder = [
             }
         }
 
-        eprintln!("   ℹ MANUAL STEP: Review guidance above, test with `curl localhost:3000/api/v1/dashboard/stats`");
+        eprintln!("   ℹ MANUAL STEP: Review guidance above, test with `curl localhost:3100/api/v1/dashboard/stats`");
         eprintln!();
         Ok(())
     }

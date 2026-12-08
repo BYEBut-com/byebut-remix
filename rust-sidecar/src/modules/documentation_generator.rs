@@ -201,7 +201,7 @@ info:
     name: {}
 
 servers:
-  - url: http://localhost:3000
+  - url: http://localhost:3100
     description: Development server
   - url: https://api.example.com
     description: Production server
@@ -318,7 +318,7 @@ fn generate_api_doc(config: &DocumentationConfig, _files: &HashMap<String, Strin
 
 ## Base URL
 
-- Development: `http://localhost:3000`
+- Development: `http://localhost:3100`
 - Production: `https://api.example.com`
 
 ## Authentication

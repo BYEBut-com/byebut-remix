@@ -160,7 +160,7 @@ namespace ByeButDeviceAgent
             {
                 try
                 {
-                    Process.Start(new ProcessStartInfo("http://localhost:3000") { UseShellExecute = true });
+                    Process.Start(new ProcessStartInfo("http://localhost:3100") { UseShellExecute = true });
                 }
                 catch { }
             };

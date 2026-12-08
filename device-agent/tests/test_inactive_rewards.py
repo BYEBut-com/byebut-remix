@@ -49,7 +49,7 @@ def sample_device_id():
 @pytest.fixture
 def backend_url():
     """Backend URL for testing"""
-    return "http://localhost:3002"
+    return "http://localhost:3102"
 
 
 @pytest.fixture

@@ -308,7 +308,7 @@ RUST_SIDECAR_URL=http://localhost:8080
 
 # Backend
 API_URL=http://localhost:3001
-FRONTEND_URL=http://localhost:3000
+FRONTEND_URL=http://localhost:3100
 ```
 
 ### Endpoints para Integración

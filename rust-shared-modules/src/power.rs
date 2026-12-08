@@ -140,7 +140,7 @@ mod tests {
             governed_service_for_url("http://127.0.0.1:8087/x").as_deref(),
             Some("8087")
         );
-        assert_eq!(governed_service_for_url("http://127.0.0.1:3002/x"), None);
+        assert_eq!(governed_service_for_url("http://127.0.0.1:3102/x"), None);
         assert_eq!(governed_service_for_url("http://127.0.0.1:11434/x"), None);
         assert_eq!(governed_service_for_url("http://127.0.0.1:8084/x"), None); // governor mismo
     }

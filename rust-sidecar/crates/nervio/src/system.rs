@@ -40,7 +40,18 @@ impl System {
     pub fn open(dir: NervioDir) -> Result<Self> {
         let config = NervioConfig::load(&dir.config_path())?;
         let graph = Graph::load(&dir.graph_path())?;
-        let commitments = CommitmentLedger::load(&dir.commitments_path())?;
+        let mut commitments = CommitmentLedger::load(&dir.commitments_path())?;
+        // Saneo de leases huérfanos: intents de tasks que murieron sin
+        // reportar (restart/crash) quedan open para siempre y bloquean
+        // writes posteriores sobre los mismos paths. El TTL los libera.
+        let expired = commitments.release_expired(crate::time::unix_ms());
+        if expired > 0 {
+            commitments.save(&dir.commitments_path())?;
+            tracing::info!(
+                "nervio: {} write-intent lease(s) expirados liberados al abrir",
+                expired
+            );
+        }
         let kill_switch = KillSwitch::load(&dir.kill_path())?;
         let events = load_events(&dir.events_path())?;
         let mut body = Body::load(&dir.body_path())?;

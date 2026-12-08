@@ -203,7 +203,7 @@ El Express backend verifica el estado de los sidecars cada 30 segundos. Un sidec
 Ver el estado del load balancer:
 
 ```bash
-curl http://localhost:3002/api/v1/subagents/load-balancer/status
+curl http://localhost:3102/api/v1/subagents/load-balancer/status
 ```
 
 Respuesta:
@@ -241,7 +241,7 @@ Para probar el rendimiento con carga concurrente:
 
 ```bash
 # Instalar Apache Bench
-ab -n 1000 -c 50 http://localhost:3002/api/v1/subagents/execute
+ab -n 1000 -c 50 http://localhost:3102/api/v1/subagents/execute
 ```
 
 Resultados esperados (3 instancias):
@@ -281,7 +281,7 @@ echo $REDIS_URL
 
 ```bash
 # Verificar estado del load balancer
-curl http://localhost:3002/api/v1/subagents/load-balancer/status
+curl http://localhost:3102/api/v1/subagents/load-balancer/status
 
 # Verificar todas las instancias están healthy
 # Todas deben tener "healthy": true

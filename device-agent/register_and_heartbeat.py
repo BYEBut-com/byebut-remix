@@ -15,7 +15,7 @@ El parent_user_id se resuelve en este orden:
   2. BYEBUT_PARENT_USER_ID env var
   3. Error explícito (no se silencia con null)
 
-Puerto default: 3002  (cambiable con --backend-url)
+Puerto default: 3102  (cambiable con --backend-url)
 """
 
 import argparse
@@ -71,7 +71,7 @@ def main():
     parser.add_argument('--device-name', default='smoke-test-device')
     parser.add_argument('--platform', default='windows',
                         choices=['windows', 'mac', 'android', 'ios'])
-    parser.add_argument('--backend-url', default='http://localhost:3002')
+    parser.add_argument('--backend-url', default='http://localhost:3102')
     parser.add_argument('--parent-user-id', default=None,
                         help='UUID del parent (o env BYEBUT_PARENT_USER_ID)')
     args = parser.parse_args()

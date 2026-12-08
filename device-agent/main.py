@@ -15,7 +15,7 @@ Features:
 - Fail-closed auto-blocking on heartbeat failure
 
 Usage:
-    python main.py --device-name "iPad de Juan" --platform windows --backend-url http://localhost:3002
+    python main.py --device-name "iPad de Juan" --platform windows --backend-url http://localhost:3102
 """
 
 import argparse
@@ -143,7 +143,7 @@ def _default_backend_url() -> str:
     registry_url = _registry_backend_url()
     if registry_url:
         return registry_url
-    # :3102 es el puerto real del API en pm2 (:3002 quedó viejo).
+    # :3102 es el puerto real del API en pm2 (:3102 quedó viejo).
     return 'http://localhost:3102'
 
 
@@ -1875,7 +1875,7 @@ def main():
         '--backend-url',
         type=str,
         default=_default_backend_url(),
-        help='Backend API URL (default: BYEBUT_BACKEND_URL env, registry value written by the installer, or http://localhost:3002)'
+        help='Backend API URL (default: BYEBUT_BACKEND_URL env, registry value written by the installer, or http://localhost:3102)'
     )
     parser.add_argument(
         '--parent-user-id',

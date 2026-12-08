@@ -812,6 +812,8 @@ mod tests {
             "rust-llm-sidecar/src/main.rs",
             "rust-game-dev-sidecar/src/lib.rs",
             "rust-prediction-sidecar/src/api", // target tipo directorio
+            "rust-sidecar",                  // raíz del crate (target tipo dir)
+            "rust-sidecar/src/modules",       // subdirectorio anidado
         ] {
             assert_eq!(
                 evaluate_file_scope(&lists.file_scope, path),

@@ -22,7 +22,7 @@ pub struct AgentWebSocketConfig {
 impl Default for AgentWebSocketConfig {
     fn default() -> Self {
         Self {
-            ws_url: "ws://localhost:3002/agent-learn".to_string(),
+            ws_url: "ws://localhost:3102/agent-learn".to_string(),
             timeout_seconds: 60,
             max_retries: 3,
         }
@@ -255,12 +255,12 @@ mod tests {
     fn test_websocket_creation() {
         let config = AgentWebSocketConfig::default();
         let client = AgentWebSocket::new(config);
-        assert_eq!(client.config.ws_url, "ws://localhost:3002/agent-learn");
+        assert_eq!(client.config.ws_url, "ws://localhost:3102/agent-learn");
     }
 
     #[test]
     fn test_default_client() {
         let client = AgentWebSocket::default_client();
-        assert_eq!(client.config.ws_url, "ws://localhost:3002/agent-learn");
+        assert_eq!(client.config.ws_url, "ws://localhost:3102/agent-learn");
     }
 }

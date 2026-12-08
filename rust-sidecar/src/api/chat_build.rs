@@ -415,7 +415,7 @@ pub async fn chat_build_handler(
 
     // ── 7. Build preview URL ──────────────────────────────────────────────────
     let preview_url = if build_started {
-        Some(format!("http://localhost:3000/ide/preview/{}", session_id))
+        Some(format!("http://localhost:3100/ide/preview/{}", session_id))
     } else {
         None
     };

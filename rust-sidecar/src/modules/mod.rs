@@ -246,8 +246,9 @@ pub mod autonomous_mode; // 100% local autonomous operation, zero egress
                          // hybrid_rag_promlines eliminado 2026-11-13 (residual sin consumidores; HybridRAG vive en unified_knowledge_engine)
 pub mod orchestrator; // User Flow Orchestrator (landing→signup→onboarding→dashboard)
                       // physics_simulation + smart_cache eliminados 2026-11-13 (sin consumidores; BICC canónico en shared-modules)
-pub mod rule_engine; // DEPRECATED → prefer intelligence_engine (AST rule evaluator + DPI)
                      // smart_cache eliminado 2026-11-13 (duplicado; BICC canónico en shared-modules)
+                     // rule_engine eliminado 2026-12-05 (DEPRECATED, cero imports — RuleEngine vivo vive en
+                     // intelligence_engine; endpoints /api/v1/rules usan intelligence_engine::*)
 pub mod webhook_system; // Centralized webhook dispatcher
 
 // Legacy modules removed - use consolidated versions:

@@ -119,4 +119,4 @@ def test_mock_env_vars_fixture(mock_env_vars):
     """Test that mock_env_vars fixture sets environment"""
     assert 'BYEBUT_PARENT_USER_ID' in os.environ
     assert 'BYEBUT_BACKEND_URL' in os.environ
-    assert os.environ['BYEBUT_BACKEND_URL'] == 'http://localhost:3002'
+    assert os.environ['BYEBUT_BACKEND_URL'] == 'http://localhost:3102'

@@ -21,7 +21,7 @@ pub struct AgentHttpClientConfig {
 impl Default for AgentHttpClientConfig {
     fn default() -> Self {
         Self {
-            endpoint: "http://localhost:3002/api/v1/agent/learn".to_string(),
+            endpoint: "http://localhost:3102/api/v1/agent/learn".to_string(),
             timeout_seconds: 30,
             api_key: std::env::var("AGENT_API_KEY").ok(),
             max_retries: 3,
@@ -187,7 +187,7 @@ mod tests {
         let client = AgentHttpClient::new(config);
         assert_eq!(
             client.config().endpoint,
-            "http://localhost:3002/api/v1/agent/learn"
+            "http://localhost:3102/api/v1/agent/learn"
         );
     }
 

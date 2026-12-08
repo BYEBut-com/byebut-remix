@@ -53,7 +53,7 @@ def registered_device_agent(tmp_path, sample_parent_user_id, sample_device_id,
             device_name="test-device",
             platform="windows",
             parent_user_id=sample_parent_user_id,
-            backend_url="http://localhost:3002"
+            backend_url="http://localhost:3102"
         )
         
         # Override state_file path
@@ -95,7 +95,7 @@ class TestHeartbeat:
         with responses.RequestsMock() as rsps:
             rsps.add(
                 responses.POST,
-                f'http://localhost:3002/api/child-devices/{device_id}/heartbeat',
+                f'http://localhost:3102/api/child-devices/{device_id}/heartbeat',
                 json={
                     'ok': True,
                     'status': 'allowed',
@@ -216,7 +216,7 @@ class TestHeartbeat:
         with responses.RequestsMock() as rsps:
             rsps.add(
                 responses.POST,
-                f'http://localhost:3002/api/child-devices/{device_id}/heartbeat',
+                f'http://localhost:3102/api/child-devices/{device_id}/heartbeat',
                 json={
                     'status': 'allowed',
                     'token': 'new-unlock-token-def',
@@ -258,7 +258,7 @@ class TestHeartbeat:
         with responses.RequestsMock() as rsps:
             rsps.add(
                 responses.POST,
-                f'http://localhost:3002/api/child-devices/{device_id}/heartbeat',
+                f'http://localhost:3102/api/child-devices/{device_id}/heartbeat',
                 json={
                     'status': 'allowed',
                     'token': 'test-token',
@@ -320,7 +320,7 @@ class TestHeartbeat:
         with responses.RequestsMock() as rsps:
             rsps.add(
                 responses.POST,
-                f'http://localhost:3002/api/child-devices/{device_id}/heartbeat',
+                f'http://localhost:3102/api/child-devices/{device_id}/heartbeat',
                 json={
                     'status': 'locked',
                     'reason': lock_reason
@@ -376,7 +376,7 @@ class TestHeartbeatEdgeCases:
                 device_name="test-device",
                 platform="windows",
                 parent_user_id=sample_parent_user_id,
-                backend_url="http://localhost:3002"
+                backend_url="http://localhost:3102"
             )
             agent.state_file = str(state_file)
             
@@ -431,7 +431,7 @@ class TestHeartbeatEdgeCases:
         with responses.RequestsMock() as rsps:
             rsps.add(
                 responses.POST,
-                f'http://localhost:3002/api/child-devices/{device_id}/heartbeat',
+                f'http://localhost:3102/api/child-devices/{device_id}/heartbeat',
                 json={
                     'status': 'allowed',
                     'token': 'unblock-token',
@@ -465,7 +465,7 @@ class TestHeartbeatEdgeCases:
         with responses.RequestsMock() as rsps:
             rsps.add(
                 responses.POST,
-                f'http://localhost:3002/api/child-devices/{device_id}/heartbeat',
+                f'http://localhost:3102/api/child-devices/{device_id}/heartbeat',
                 json={
                     'ok': True,
                     'status': 'allowed',

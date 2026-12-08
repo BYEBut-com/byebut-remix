@@ -255,7 +255,7 @@ pub async fn get_control_plane(_auth: AgentAuth) -> impl Responder {
         .collect(),
         connectors: vec![
             item("rust-sidecar", "runtime", "localhost:8080", "online"),
-            item("express-gateway", "gateway", "localhost:3002", "online"),
+            item("express-gateway", "gateway", "localhost:3102", "online"),
             item("supabase", "data", "configured-by-environment", "gated"),
             item("git", "source", "workspace", "ready"),
         ],
@@ -1083,43 +1083,50 @@ pub struct ShellCommandResponse {
     pub error: Option<String>,
 }
 
-/// Execute shell command safely
-pub async fn shell_command_handler(
-    _auth: AgentAuth,
-    req: web::Json<ShellCommandRequest>,
-) -> impl Responder {
-    const ALLOWED_COMMANDS: [&str; 11] = [
-        "cargo", "git", "node", "npm", "pnpm", "python", "python3", "rustc", "tsc", "dir", "ls",
-    ];
-    const MAX_TIMEOUT_MS: u64 = 300_000;
+const SHELL_ALLOWED_COMMANDS: [&str; 11] = [
+    "cargo", "git", "node", "npm", "pnpm", "python", "python3", "rustc", "tsc", "dir", "ls",
+];
+const SHELL_MAX_TIMEOUT_MS: u64 = 300_000;
 
+struct ShellInvocation {
+    program: String,
+    args: Vec<String>,
+    working_dir: std::path::PathBuf,
+    timeout: std::time::Duration,
+}
+
+fn shell_error_response(
+    make: fn() -> actix_web::HttpResponseBuilder,
+    message: &str,
+    elapsed_ms: u64,
+) -> HttpResponse {
+    make().json(ShellCommandResponse {
+        success: false,
+        exit_code: None,
+        stdout: String::new(),
+        stderr: String::new(),
+        execution_time_ms: elapsed_ms,
+        error: Some(message.to_string()),
+    })
+}
+
+/// Validación compartida de /shell/execute y /shell/stream: allowlist de
+/// binarios, sin operadores de shell, working dir relativo dentro del repo.
+fn validate_shell_request(req: &ShellCommandRequest) -> Result<ShellInvocation, HttpResponse> {
     let command_line = req.command.trim();
     if command_line.is_empty() {
-        return HttpResponse::BadRequest().json(ShellCommandResponse {
-            success: false,
-            exit_code: None,
-            stdout: String::new(),
-            stderr: String::new(),
-            execution_time_ms: 0,
-            error: Some("Command cannot be empty".to_string()),
-        });
+        return Err(shell_error_response(HttpResponse::BadRequest, "Command cannot be empty", 0));
     }
 
     if command_line
         .chars()
         .any(|character| "&|><;`\n\r".contains(character))
     {
-        return HttpResponse::Forbidden().json(ShellCommandResponse {
-            success: false,
-            exit_code: None,
-            stdout: String::new(),
-            stderr: String::new(),
-            execution_time_ms: 0,
-            error: Some(
-                "Shell operators are not allowed; provide a single command and arguments"
-                    .to_string(),
-            ),
-        });
+        return Err(shell_error_response(
+            HttpResponse::Forbidden,
+            "Shell operators are not allowed; provide a single command and arguments",
+            0,
+        ));
     }
 
     let mut parts = command_line.split_whitespace();
@@ -1128,25 +1135,15 @@ pub async fn shell_command_handler(
         .file_name()
         .and_then(|name| name.to_str())
     else {
-        return HttpResponse::BadRequest().json(ShellCommandResponse {
-            success: false,
-            exit_code: None,
-            stdout: String::new(),
-            stderr: String::new(),
-            execution_time_ms: 0,
-            error: Some("Invalid command".to_string()),
-        });
+        return Err(shell_error_response(HttpResponse::BadRequest, "Invalid command", 0));
     };
 
-    if !ALLOWED_COMMANDS.contains(&program_name.to_ascii_lowercase().as_str()) {
-        return HttpResponse::Forbidden().json(ShellCommandResponse {
-            success: false,
-            exit_code: None,
-            stdout: String::new(),
-            stderr: String::new(),
-            execution_time_ms: 0,
-            error: Some(format!("Command '{}' is not allowed", program_name)),
-        });
+    if !SHELL_ALLOWED_COMMANDS.contains(&program_name.to_ascii_lowercase().as_str()) {
+        return Err(shell_error_response(
+            HttpResponse::Forbidden,
+            &format!("Command '{}' is not allowed", program_name),
+            0,
+        ));
     }
 
     let repo_root = std::env::current_dir()
@@ -1155,59 +1152,64 @@ pub async fn shell_command_handler(
         .unwrap_or_else(|| std::path::PathBuf::from("."));
     let requested_dir = req.working_directory.as_deref().unwrap_or(".");
     let working_dir = if std::path::Path::new(requested_dir).is_absolute() {
-        return HttpResponse::Forbidden().json(ShellCommandResponse {
-            success: false,
-            exit_code: None,
-            stdout: String::new(),
-            stderr: String::new(),
-            execution_time_ms: 0,
-            error: Some(
-                "Working directory must be relative to the repository workspace".to_string(),
-            ),
-        });
+        return Err(shell_error_response(
+            HttpResponse::Forbidden,
+            "Working directory must be relative to the repository workspace",
+            0,
+        ));
     } else {
         repo_root.join(requested_dir)
     };
     let Ok(canonical_dir) = std::fs::canonicalize(&working_dir) else {
-        return HttpResponse::NotFound().json(ShellCommandResponse {
-            success: false,
-            exit_code: None,
-            stdout: String::new(),
-            stderr: String::new(),
-            execution_time_ms: 0,
-            error: Some("Working directory does not exist".to_string()),
-        });
+        return Err(shell_error_response(
+            HttpResponse::NotFound,
+            "Working directory does not exist",
+            0,
+        ));
     };
     let Ok(canonical_root) = std::fs::canonicalize(&repo_root) else {
-        return HttpResponse::InternalServerError().json(ShellCommandResponse {
-            success: false,
-            exit_code: None,
-            stdout: String::new(),
-            stderr: String::new(),
-            execution_time_ms: 0,
-            error: Some("Repository workspace is unavailable".to_string()),
-        });
+        return Err(shell_error_response(
+            HttpResponse::InternalServerError,
+            "Repository workspace is unavailable",
+            0,
+        ));
     };
     if !canonical_dir.starts_with(&canonical_root) {
-        return HttpResponse::Forbidden().json(ShellCommandResponse {
-            success: false,
-            exit_code: None,
-            stdout: String::new(),
-            stderr: String::new(),
-            execution_time_ms: 0,
-            error: Some("Working directory is outside the repository workspace".to_string()),
-        });
+        return Err(shell_error_response(
+            HttpResponse::Forbidden,
+            "Working directory is outside the repository workspace",
+            0,
+        ));
     }
 
-    let timeout =
-        std::time::Duration::from_millis(req.timeout_ms.unwrap_or(30_000).min(MAX_TIMEOUT_MS));
+    let timeout = std::time::Duration::from_millis(
+        req.timeout_ms.unwrap_or(30_000).min(SHELL_MAX_TIMEOUT_MS),
+    );
+
+    Ok(ShellInvocation {
+        program: program_name.to_string(),
+        args: parts.map(str::to_string).collect(),
+        working_dir: canonical_dir,
+        timeout,
+    })
+}
+
+/// Execute shell command safely
+pub async fn shell_command_handler(
+    _auth: AgentAuth,
+    req: web::Json<ShellCommandRequest>,
+) -> impl Responder {
+    let invocation = match validate_shell_request(&req) {
+        Ok(invocation) => invocation,
+        Err(response) => return response,
+    };
 
     let start_time = std::time::Instant::now();
 
-    let mut cmd = tokio::process::Command::new(program_name);
-    cmd.args(parts).current_dir(&canonical_dir);
+    let mut cmd = tokio::process::Command::new(&invocation.program);
+    cmd.args(&invocation.args).current_dir(&invocation.working_dir);
 
-    match tokio::time::timeout(timeout, cmd.output()).await {
+    match tokio::time::timeout(invocation.timeout, cmd.output()).await {
         Ok(Ok(output)) => {
             let execution_time = start_time.elapsed().as_millis() as u64;
             let stdout = String::from_utf8_lossy(&output.stdout).to_string();
@@ -1235,10 +1237,132 @@ pub async fn shell_command_handler(
             exit_code: None,
             stdout: String::new(),
             stderr: String::new(),
-            execution_time_ms: timeout.as_millis() as u64,
+            execution_time_ms: invocation.timeout.as_millis() as u64,
             error: Some("Command execution timed out".to_string()),
         }),
     }
+}
+
+/// POST /api/agent/shell/stream — misma validación que /shell/execute pero
+/// responde `text/event-stream`: emite `event: output` con chunks de
+/// stdout/stderr apenas salen del proceso y un `event: done` final con
+/// exit_code/execution_time_ms (o timeout). Lo consume la terminal del IDE.
+pub async fn shell_stream_handler(
+    _auth: AgentAuth,
+    req: web::Json<ShellCommandRequest>,
+) -> impl Responder {
+    use tokio::io::{AsyncBufReadExt, BufReader};
+
+    let invocation = match validate_shell_request(&req) {
+        Ok(invocation) => invocation,
+        Err(response) => return response,
+    };
+
+    let mut cmd = tokio::process::Command::new(&invocation.program);
+    cmd.args(&invocation.args)
+        .current_dir(&invocation.working_dir)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+
+    let mut child = match cmd.spawn() {
+        Ok(child) => child,
+        Err(e) => {
+            return shell_error_response(
+                HttpResponse::InternalServerError,
+                &format!("Command execution failed: {}", e),
+                0,
+            );
+        }
+    };
+
+    let (tx, mut rx) = tokio::sync::mpsc::channel::<actix_web::web::Bytes>(128);
+
+    async fn pump_output<R>(
+        reader: R,
+        stream_name: &'static str,
+        tx: tokio::sync::mpsc::Sender<actix_web::web::Bytes>,
+    ) where
+        R: tokio::io::AsyncRead + Unpin,
+    {
+        let mut lines = BufReader::new(reader).lines();
+        while let Ok(Some(line)) = lines.next_line().await {
+            let payload = serde_json::json!({ "stream": stream_name, "chunk": line });
+            let frame = format!(
+                "event: output\ndata: {}\n\n",
+                serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string())
+            );
+            if tx
+                .send(actix_web::web::Bytes::from(frame))
+                .await
+                .is_err()
+            {
+                return;
+            }
+        }
+    }
+
+    if let Some(stdout) = child.stdout.take() {
+        let tx = tx.clone();
+        tokio::spawn(pump_output(stdout, "stdout", tx));
+    }
+    if let Some(stderr) = child.stderr.take() {
+        let tx = tx.clone();
+        tokio::spawn(pump_output(stderr, "stderr", tx));
+    }
+
+    let timeout = invocation.timeout;
+    let start_time = std::time::Instant::now();
+    tokio::spawn(async move {
+        let mut child = child;
+        let wait_result = tokio::time::timeout(timeout, child.wait()).await;
+        let (success, exit_code, timed_out, error) = match wait_result {
+            Ok(Ok(status)) => (
+                status.success(),
+                status.code(),
+                false,
+                Option::<String>::None,
+            ),
+            Ok(Err(e)) => (
+                false,
+                None,
+                false,
+                Some(format!("Command execution failed: {}", e)),
+            ),
+            Err(_) => {
+                let _ = child.kill().await;
+                (false, None, true, Some("Command execution timed out".to_string()))
+            }
+        };
+        let payload = serde_json::json!({
+            "success": success,
+            "exit_code": exit_code,
+            "timed_out": timed_out,
+            "execution_time_ms": start_time.elapsed().as_millis() as u64,
+            "error": error,
+        });
+        let frame = format!(
+            "event: done\ndata: {}\n\n",
+            serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string())
+        );
+        let _ = tx.send(actix_web::web::Bytes::from(frame)).await;
+        // tx se dropea acá → rx.recv() devuelve None → stream termina.
+    });
+
+    let stream = futures_util::stream::unfold(rx, |mut rx| async move {
+        rx.recv().await.map(|bytes| {
+            (
+                Ok::<actix_web::web::Bytes, actix_web::Error>(bytes),
+                rx,
+            )
+        })
+    });
+
+    HttpResponse::Ok()
+        .insert_header(("Content-Type", "text/event-stream"))
+        .insert_header(("Cache-Control", "no-cache"))
+        .insert_header(("Connection", "keep-alive"))
+        .insert_header(("X-Accel-Buffering", "no"))
+        .streaming(stream)
 }
 
 /// File read request
@@ -2167,6 +2291,7 @@ pub fn agent_routes() -> actix_web::Scope {
             web::post().to(local_ai_analyze_handler),
         )
         .route("/shell/execute", web::post().to(shell_command_handler))
+        .route("/shell/stream", web::post().to(shell_stream_handler))
         .route("/file/read", web::post().to(file_read_handler))
         .route("/file/write", web::post().to(file_write_handler))
         .route("/web/search", web::post().to(web_search_handler))

@@ -130,7 +130,7 @@ pub struct DrpTestResult {
 
 pub struct HealthSensor {
     http_client: reqwest::Client,
-    express_url: String,   // http://localhost:3002/health
+    express_url: String,   // http://localhost:3102/health
     rust_self_url: String, // http://localhost:8080/health
 }
 
@@ -148,7 +148,7 @@ impl HealthSensor {
                 .build()
                 .expect("Failed to build health sensor HTTP client"),
             express_url: std::env::var("EXPRESS_URL")
-                .unwrap_or_else(|_| "http://localhost:3002".to_string()),
+                .unwrap_or_else(|_| "http://localhost:3102".to_string()),
             rust_self_url: "http://localhost:8080".to_string(),
         }
     }

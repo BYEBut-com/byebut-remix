@@ -311,8 +311,8 @@ pub struct CalibrationQuery {
 // realmente ocurrió; si la chain está caída se reporta honestamente.
 //
 // Verificación pública posterior:
-//   GET :3002/api/v1/blockchain-l1/anchor/calibration_report/{ref_id}
-//   GET :3002/api/v1/blockchain-l1/anchor/verify/{hash}
+//   GET :3102/api/v1/blockchain-l1/anchor/calibration_report/{ref_id}
+//   GET :3102/api/v1/blockchain-l1/anchor/verify/{hash}
 //   /verify/calibration_report/{ref_id} (página landing)
 
 /// POST /api/v1/predictions/calibration/anchor

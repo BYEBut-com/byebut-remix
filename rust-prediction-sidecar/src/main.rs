@@ -506,7 +506,7 @@ async fn main() -> std::io::Result<()> {
             .configure(rust_prediction_sidecar::api::configure_factcheck)
             .configure(rust_prediction_sidecar::api::configure_business_oracle)
             // Billing legacy DESMONTADO: la fuente de verdad del dinero es
-            // Express (:3002) — preapproval MP + webhook firmado →
+            // Express (:3102) — preapproval MP + webhook firmado →
             // provisionFactCheckKey → admin/keys + billing-events aquí.
             // El módulo factcheck_billing.rs queda en el repo como referencia
             // pero no expone rutas (evita dos flujos contradictorios).

@@ -263,7 +263,7 @@ Metrics are collected using {}.
 
 **View Metrics:**
 ```bash
-curl http://localhost:3000/metrics
+curl http://localhost:3100/metrics
 ```
 
 ### Error Tracking

@@ -141,6 +141,21 @@ impl Subagent for PatchAgent {
         // parameters.proposal (ImprovementDiscoveryAgent u otros):
         // files[0] (anotado "path (N ...)") → file_path implicito.
         let proposal = task.parameters.get("proposal");
+        // `proposal` a veces llega serializada como string JSON (dispatchers
+        // que no anidan objetos). Se parsea una vez y se usa como objeto.
+        let proposal_owned;
+        let proposal = match proposal {
+            Some(serde_json::Value::String(s)) => {
+                proposal_owned = serde_json::from_str::<serde_json::Value>(s)
+                    .unwrap_or(serde_json::Value::Null);
+                if proposal_owned.is_object() {
+                    Some(&proposal_owned)
+                } else {
+                    None
+                }
+            }
+            other => other,
+        };
         let proposal_file = proposal
             .and_then(|p| {
                 p.get("files")
@@ -180,28 +195,32 @@ impl Subagent for PatchAgent {
         };
 
         // Normaliza edits desde parameters.edits o proposal.edits/proposal.patches.
-        // Acepta {search,replace} y {original_content,patched_content}.
+        // Acepta {search,replace} y aliases frecuentes de planners/LLMs:
+        // {find,replace_with}, {old,new}, {old_string,new_string},
+        // {before,after}, {original,patched}, {original_content,patched_content}.
+        // Un objeto suelto también se acepta como edits de un solo elemento.
         let edits_raw = task
             .parameters
             .get("edits")
             .or_else(|| proposal.and_then(|p| p.get("edits").or_else(|| p.get("patches"))));
-        let normalized_edits: Vec<serde_json::Value> = edits_raw
-            .and_then(|v| v.as_array())
-            .map(|arr| {
-                arr.iter()
-                    .map(|e| {
-                        if e.get("search").is_some() && e.get("replace").is_some() {
-                            e.clone()
-                        } else {
-                            serde_json::json!({
-                                "search": e.get("original_content").or_else(|| e.get("search")),
-                                "replace": e.get("patched_content").or_else(|| e.get("replace")),
-                            })
-                        }
-                    })
-                    .collect()
+        let edits_items: Vec<serde_json::Value> = match edits_raw {
+            Some(serde_json::Value::Array(arr)) => arr.clone(),
+            Some(v @ serde_json::Value::Object(_)) => vec![v.clone()],
+            _ => Vec::new(),
+        };
+        let pick = |e: &serde_json::Value, keys: &[&str]| {
+            keys.iter()
+                .find_map(|k| e.get(*k).and_then(|v| v.as_str()))
+                .map(str::to_string)
+        };
+        let normalized_edits: Vec<serde_json::Value> = edits_items
+            .iter()
+            .map(|e| {
+                let search = pick(e, &["search", "find", "old", "old_string", "original", "before", "original_content"]);
+                let replace = pick(e, &["replace", "replace_with", "new", "new_string", "patched", "after", "patched_content", "replacement"]);
+                serde_json::json!({ "search": search, "replace": replace })
             })
-            .unwrap_or_default();
+            .collect();
         let edits = &normalized_edits;
         if edits.is_empty() || edits.len() > MAX_EDITS {
             return SubagentResult::failure(
