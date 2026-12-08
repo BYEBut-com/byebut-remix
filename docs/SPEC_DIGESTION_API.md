@@ -91,6 +91,7 @@ fn split_by_paragraphs(section_name: &str, content: &str, max_bytes: usize) -> V
 ### 4. Generación de Metadata
 
 Cada chunk incluye:
+
 - **section**: Nombre descriptivo de la sección
 - **instruction**: Instrucción contextual para el agente ("Implement the 'X' section")
 - **bytes**: Tamaño para validación
@@ -100,6 +101,7 @@ Cada chunk incluye:
 ### Example 1: Small Spec (Fit in One Chunk)
 
 **Request**:
+
 ```bash
 curl -X POST http://127.0.0.1:8092/api/v1/llm/digest-spec \
   -H "Content-Type: application/json" \
@@ -107,6 +109,7 @@ curl -X POST http://127.0.0.1:8092/api/v1/llm/digest-spec \
 ```
 
 **Response**:
+
 ```json
 {
   "status": "success",
@@ -146,7 +149,7 @@ Verificado con `test-digest-simple.ps1` - ver resultado en test output.
 // CodeGenerationAgent recibía spec completo de 11KB
 const result = await generateCode({
   instruction: entireSpec, // ❌ 11KB → truncated/hallucinated
-  model: "byebut-mistral"
+  model: 'byebut-mistral',
 });
 ```
 
@@ -159,8 +162,8 @@ const digestResponse = await fetch('http://127.0.0.1:8092/api/v1/llm/digest-spec
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
     spec: largeSpec,
-    max_chunk_bytes: 2048
-  })
+    max_chunk_bytes: 2048,
+  }),
 });
 
 const { chunks } = await digestResponse.json();
@@ -172,7 +175,7 @@ for (const chunk of chunks) {
     instruction: chunk.instruction,
     spec_content: chunk.content, // ✅ ~1500 bytes → no truncation
     context: results.slice(-2), // Include previous 2 chunks for continuity
-    model: "byebut-mistral"
+    model: 'byebut-mistral',
   });
   results.push(result);
 }
@@ -191,6 +194,7 @@ cargo test digest
 ```
 
 Tests incluidos:
+
 - `test_header_detection`: Verifica detección de headers markdown
 - `test_extract_header_text`: Extrae texto sin símbolos #
 - `test_small_spec`: Spec pequeño → pocos chunks
@@ -203,6 +207,7 @@ Tests incluidos:
 ```
 
 Verifica:
+
 - ✅ Spec 2.6KB → 6 chunks (límite 1500 bytes)
 - ✅ Spec 11KB → 26 chunks (límite 2048 bytes)
 - ✅ Subdivisión por párrafos cuando sección excede límite

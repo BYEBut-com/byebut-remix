@@ -46,7 +46,13 @@ function metricKey(source: string, metricName: string): string {
   return `ums:metric:${encodeURIComponent(source)}:${encodeURIComponent(metricName)}`;
 }
 
-async function emit(redis: NonNullable<ReturnType<typeof getRedisClient>>, source: string, metricName: string, value: number, labels: Record<string, string> = {}): Promise<void> {
+async function emit(
+  redis: NonNullable<ReturnType<typeof getRedisClient>>,
+  source: string,
+  metricName: string,
+  value: number,
+  labels: Record<string, string> = {}
+): Promise<void> {
   const now = Date.now();
   const sample = {
     source,
@@ -74,7 +80,10 @@ async function tick(): Promise<void> {
   if (!redis || !isRedisAvailable()) return;
 
   const now = Date.now();
-  const intervalSec = state.lastTickAt > 0 ? Math.max(1, (now - state.lastTickAt) / 1000) : DEFAULT_INTERVAL_MS / 1000;
+  const intervalSec =
+    state.lastTickAt > 0
+      ? Math.max(1, (now - state.lastTickAt) / 1000)
+      : DEFAULT_INTERVAL_MS / 1000;
   state.lastTickAt = now;
 
   const mem = process.memoryUsage();

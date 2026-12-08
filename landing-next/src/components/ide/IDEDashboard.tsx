@@ -192,7 +192,9 @@ const WorkflowExecutionPanel = dynamic(
   }
 );
 const WorkflowBuilderPanel = dynamic(() => import('./WorkflowBuilderPanel'), {
-  loading: () => <div className="p-4 text-xs font-mono text-slate-400">Cargando Workflow Builder...</div>,
+  loading: () => (
+    <div className="p-4 text-xs font-mono text-slate-400">Cargando Workflow Builder...</div>
+  ),
   ssr: false,
 });
 const MetricsDashboardPanel = dynamic(

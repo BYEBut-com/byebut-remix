@@ -86,7 +86,10 @@ describe('GET /api/casino/floor/status', () => {
       games_available: 2,
       players: { active: null, instrumented: false },
       totals: { plays: 12, wins: 4, volume: 1200, returned: 950, house_net: 250 },
-      games: [{ game_id: 'slots-1', pot: 500 }, { game_id: 'roulette-1', pot: null }],
+      games: [
+        { game_id: 'slots-1', pot: 500 },
+        { game_id: 'roulette-1', pot: null },
+      ],
     });
     expect(mocks.request.mock.calls.map(([config]) => config.url)).toEqual([
       '/api/v1/game-dev/casino/games',

@@ -26,7 +26,7 @@ router.use((req, res, next) => {
 
 /**
  * GET /api/v1/agent-marketplace/ledger
- * 
+ *
  * Retorna el capability ledger completo con leaderboard de agentes.
  */
 router.get('/ledger', async (req: Request, res: Response) => {
@@ -43,7 +43,7 @@ router.get('/ledger', async (req: Request, res: Response) => {
 
 /**
  * GET /api/v1/agent-marketplace/leaderboard
- * 
+ *
  * Retorna solo el leaderboard de agentes (top N).
  */
 router.get('/leaderboard', async (req: Request, res: Response) => {
@@ -62,18 +62,18 @@ router.get('/leaderboard', async (req: Request, res: Response) => {
 
 /**
  * POST /api/v1/agent-marketplace/compose
- * 
+ *
  * Ejecuta una composición de agentes (DSL básico).
  * Body: { agents: string[], parameters: object }
  */
 router.post('/compose', async (req: Request, res: Response) => {
   try {
     const { agents, parameters } = req.body;
-    
+
     if (!Array.isArray(agents) || agents.length === 0) {
       return res.status(400).json({ error: 'agents debe ser un array no vacío' });
     }
-    
+
     // Por ahora, esto es un placeholder que valida la composición
     // En el futuro, esto se conectará con GoalPipeline del autonomous sidecar
     const composition = {
@@ -81,9 +81,9 @@ router.post('/compose', async (req: Request, res: Response) => {
       agents,
       parameters: parameters || {},
       status: 'validated',
-      message: 'Composición validada (implementación pendiente de GoalPipeline)'
+      message: 'Composición validada (implementación pendiente de GoalPipeline)',
     };
-    
+
     return res.json(composition);
   } catch (error) {
     logger.error('Error en composición de agentes', { error });
@@ -93,18 +93,18 @@ router.post('/compose', async (req: Request, res: Response) => {
 
 /**
  * POST /api/v1/agent-marketplace/evict
- * 
+ *
  * Marca un agente para evicción (bajo uso o fallido).
  * Body: { agent: string, reason: string }
  */
 router.post('/evict', async (req: Request, res: Response) => {
   try {
     const { agent, reason } = req.body;
-    
+
     if (!agent || !reason) {
       return res.status(400).json({ error: 'agent y reason son requeridos' });
     }
-    
+
     // Por ahora, esto es un placeholder que registra la intención de evicción
     // En el futuro, esto se conectará con un policy engine real
     const eviction = {
@@ -112,9 +112,9 @@ router.post('/evict', async (req: Request, res: Response) => {
       agent,
       reason,
       status: 'pending_review',
-      message: 'Evicción registrada para review manual (implementación pendiente de policy engine)'
+      message: 'Evicción registrada para review manual (implementación pendiente de policy engine)',
     };
-    
+
     return res.json(eviction);
   } catch (error) {
     logger.error('Error en evicción de agente', { error });

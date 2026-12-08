@@ -137,9 +137,9 @@ Contexto: se revirtió el feature `http_status`/logging estructurado de `web_res
 - [x] ~~`common/lifecycle.rs` agent task lifecycle en execute path~~ — **YA ESTABA WIRED**: `SpecMachine::canonical("agent")` en :8084 `main.rs` (agent_fsm_start/finish en submit_tracked_task/submit_async_task).
 - [ ] `canonical snapshot/delta` (:8087) sin consumidor pull-side.
 - [~] Pre-warm predictivo de sidecars por patrones de uso — implementación en
-      `rust-autonomous-sidecar/src/power.rs` (2026-12-06); pendiente `cargo
-      check/test`, despliegue y medición de latencia contra un endpoint costoso
-      real. No afirmar mejora de latencia hasta tener medición.
+  `rust-autonomous-sidecar/src/power.rs` (2026-12-06); pendiente `cargo
+    check/test`, despliegue y medición de latencia contra un endpoint costoso
+  real. No afirmar mejora de latencia hasta tener medición.
 - [ ] OAuth endpoints muertos en `server/routes/auth.ts` (`/api/auth/oauth/:provider` sin consumidor).
 - [ ] `byebut_session` cookie sin refresh automático (access token ~1h).
 - [x] ~~`marketplace-client.ts` NFT~~ — **VERIFICADO 2026-12-03**: shape `nfts` correcto (`fetchMarketplaceListings` mapea `data.nfts`, no `listings`); `/api/v1/marketplace/equip` existe en backend y lo usa `CollectionGrid.tsx` (acepta PK `id` o token `nft_id`); sin fallback demo en components/pages del marketplace NFT. Split-brain carbon↔NFT queda como decisión de producto (ver 🧭 abajo).

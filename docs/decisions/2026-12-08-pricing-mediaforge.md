@@ -11,15 +11,15 @@ MediaForge ya existe: API key `bb_*` por organización, quota mensual, rate limi
 
 ## Benchmark de mercado (verificado 2026-12)
 
-| Competidor | Imagen | Video |
-|---|---|---|
-| fal.ai FLUX.1 schnell | $0.003/img | — |
-| fal.ai/Replicate FLUX.1 dev | $0.025/img | — |
-| Stability SD3.5 Large | $0.065/img | — |
-| Kling 2.1 (720p) | — | $0.25-0.90 por clip 5-10s (~$0.05-0.09/s) |
-| Runway Gen-4 Turbo | — | $0.05/s |
-| Luma Ray 2 | — | $0.50-1.62 por clip (~$0.10/s) |
-| Runway Gen-4.5 | — | $0.12/s |
+| Competidor                  | Imagen     | Video                                     |
+| --------------------------- | ---------- | ----------------------------------------- |
+| fal.ai FLUX.1 schnell       | $0.003/img | —                                         |
+| fal.ai/Replicate FLUX.1 dev | $0.025/img | —                                         |
+| Stability SD3.5 Large       | $0.065/img | —                                         |
+| Kling 2.1 (720p)            | —          | $0.25-0.90 por clip 5-10s (~$0.05-0.09/s) |
+| Runway Gen-4 Turbo          | —          | $0.05/s                                   |
+| Luma Ray 2                  | —          | $0.50-1.62 por clip (~$0.10/s)            |
+| Runway Gen-4.5              | —          | $0.12/s                                   |
 
 Rango mercado: imagen $0.003-0.10 · video $0.04-0.55/seg.
 
@@ -35,14 +35,15 @@ Rango mercado: imagen $0.003-0.10 · video $0.04-0.55/seg.
 
 Unidad: **1 crédito imagen** o **1 crédito video-segundo** (un video de 5s = 5 créditos).
 
-| Plan | Precio/mes | Créditos incluidos | Overage |
-|---|---|---|---|
-| **Starter** | $29 | 300 (ej: 300 imgs ó 60 videos de 5s) | img $0.05 · video $0.04/s |
-| **Pro** | $99 | 1.500 | img $0.04 · video $0.03/s |
-| **Studio** | $299 | 6.000 | img $0.03 · video $0.02/s |
-| **Enterprise** | custom | volumen + SLA | negociado |
+| Plan           | Precio/mes | Créditos incluidos                   | Overage                   |
+| -------------- | ---------- | ------------------------------------ | ------------------------- |
+| **Starter**    | $29        | 300 (ej: 300 imgs ó 60 videos de 5s) | img $0.05 · video $0.04/s |
+| **Pro**        | $99        | 1.500                                | img $0.04 · video $0.03/s |
+| **Studio**     | $299       | 6.000                                | img $0.03 · video $0.02/s |
+| **Enterprise** | custom     | volumen + SLA                        | negociado                 |
 
 **Justificación**:
+
 - Video a $0.02-0.04/s queda **50-70% debajo del mercado** ($0.05-0.12/s en Kling/Runway/Luma) — ventaja real porque nuestro costo es ~0 hoy; cuando enchufemos modelos pagos, el margen sigue siendo positivo a estos precios.
 - Imagen a $0.03-0.05 vs mercado $0.003-0.10: no competimos por precio en imagen (es commodity), competimos por **vertical integrada** (la imagen/video ya vive en tu dashboard, tu NFT, tu ESG).
 - Starter $29 captura developers/indie hackers que hoy pagarían $200 flat o se van a fal.ai.

@@ -1,0 +1,9 @@
+{
+  "status": "degraded",
+  "source": "power_governor+prediction_sidecar",
+  "confidence": 0,
+  "candidates": 0,
+  "actions": [],
+  "execute": false,
+  "reason": "power_governor_unreachable_or_unauthorized"
+}

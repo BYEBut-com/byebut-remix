@@ -15,15 +15,7 @@ const dateSchema = z
     return !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === value;
   }, 'Expected a valid ISO date');
 
-const frameworkSchema = z.enum([
-  'GRI',
-  'SASB',
-  'ISSB',
-  'CDP',
-  'EU_Taxonomy',
-  'CSRD',
-  'SFDR',
-]);
+const frameworkSchema = z.enum(['GRI', 'SASB', 'ISSB', 'CDP', 'EU_Taxonomy', 'CSRD', 'SFDR']);
 
 const esgInputSchema = z
   .object({
@@ -153,41 +145,41 @@ router.get('/report/:framework', requireAuthDevBypass, (_req: Request, res: Resp
  */
 router.get('/frameworks', async (_req: Request, res: Response) => {
   const frameworks = [
-      {
-        id: 'GRI',
-        name: 'Global Reporting Initiative',
-        description: 'Standard global de reporte de sostenibilidad',
-      },
-      {
-        id: 'SASB',
-        name: 'Sustainability Accounting Standards Board',
-        description: 'Standards industry-specific para investors',
-      },
-      {
-        id: 'ISSB',
-        name: 'International Sustainability Standards Board',
-        description: 'Baseline global para disclosure ESG (IFRS S1/S2)',
-      },
-      {
-        id: 'CDP',
-        name: 'Carbon Disclosure Project',
-        description: 'Plataforma de disclosure climática',
-      },
-      {
-        id: 'EU_Taxonomy',
-        name: 'EU Taxonomy Regulation',
-        description: 'Clasificación de actividades ecológicas UE',
-      },
-      {
-        id: 'CSRD',
-        name: 'Corporate Sustainability Reporting Directive',
-        description: 'Directiva UE de reporte sostenibilidad',
-      },
-      {
-        id: 'SFDR',
-        name: 'Sustainable Finance Disclosure Regulation',
-        description: 'Divulgación financiera sostenible UE',
-      },
+    {
+      id: 'GRI',
+      name: 'Global Reporting Initiative',
+      description: 'Standard global de reporte de sostenibilidad',
+    },
+    {
+      id: 'SASB',
+      name: 'Sustainability Accounting Standards Board',
+      description: 'Standards industry-specific para investors',
+    },
+    {
+      id: 'ISSB',
+      name: 'International Sustainability Standards Board',
+      description: 'Baseline global para disclosure ESG (IFRS S1/S2)',
+    },
+    {
+      id: 'CDP',
+      name: 'Carbon Disclosure Project',
+      description: 'Plataforma de disclosure climática',
+    },
+    {
+      id: 'EU_Taxonomy',
+      name: 'EU Taxonomy Regulation',
+      description: 'Clasificación de actividades ecológicas UE',
+    },
+    {
+      id: 'CSRD',
+      name: 'Corporate Sustainability Reporting Directive',
+      description: 'Directiva UE de reporte sostenibilidad',
+    },
+    {
+      id: 'SFDR',
+      name: 'Sustainable Finance Disclosure Regulation',
+      description: 'Divulgación financiera sostenible UE',
+    },
   ];
 
   res.json({ frameworks });

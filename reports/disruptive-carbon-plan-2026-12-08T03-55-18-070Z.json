@@ -1,0 +1,9 @@
+{
+  "source": "power_governor+co2_tracker_model",
+  "regional_intensity_kg_per_kwh": 0.28,
+  "dormant_services": 0,
+  "avoided_kwh": 0,
+  "avoided_co2_kg": 0,
+  "execute": false,
+  "methodology": "estimated_from_existing_server_default_350W"
+}

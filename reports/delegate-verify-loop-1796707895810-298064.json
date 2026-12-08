@@ -1,0 +1,42 @@
+{
+  "config": {
+    "instructionFile": "reports\\_instr-delegate-verify-test.txt",
+    "allowedFiles": [
+      "landing-next/src/components/test-delegate.tsx"
+    ],
+    "evidenceFiles": [
+      "reports\\_instr-delegate-verify-test.txt"
+    ],
+    "roundsLimit": 2
+  },
+  "rounds": [
+    {
+      "task_id": "delegate-verify-e2e-test-round-1",
+      "verify_ok": false,
+      "files_written": [],
+      "verification_methods": [],
+      "errors": [
+        "Verificación fallida para landing-next\\src\\components\\test-delegate.tsx: '}' expected."
+      ]
+    },
+    {
+      "task_id": "delegate-verify-e2e-test-round-2",
+      "verify_ok": false,
+      "files_written": [],
+      "verification_methods": [],
+      "errors": [
+        "CodeGenerationAgent informó fallo: No se pudo escribir landing-next/src/components/test-delegate.tsx: Archivo landing-next/src/components/test-delegate.tsx ya existe",
+        "La tarea terminó con status=failed",
+        "La tarea no informó files_written para verificar"
+      ]
+    }
+  ],
+  "error": null,
+  "record_outcome": {
+    "ok": false,
+    "status": 500,
+    "error": "NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)"
+  },
+  "final_status": "failed",
+  "timestamp": "2026-12-08T05:32:13.117Z"
+}

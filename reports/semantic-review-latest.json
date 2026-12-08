@@ -17,6 +17,7 @@
         "rust-autonomous-sidecar/src/cache.rs",
         "rust-shared-modules/src/nexus/agent_coordinator.rs",
         "rust-sidecar-core/src/modules/crypto_envelope.rs",
+        "rust-sidecar/src/agent_interface/chat_interface.rs",
         "rust-sidecar/src/autonomous/frontend_executor.rs",
         "rust-sidecar/src/modules/unified_knowledge_engine.rs",
         "rust-sidecar/src/swarm/orchestrator.rs"
@@ -29,12 +30,6 @@
         "rust-sidecar/src/modules/blockchain/validator_onboarding.rs"
       ],
       "verdict": "prune_blocked"
-    },
-    {
-      "files": [
-        "rust-sidecar/src/agent_interface/chat_interface.rs"
-      ],
-      "verdict": "prune_deprecated"
     },
     {
       "files": [
@@ -83,15 +78,14 @@
     }
   ],
   "files_reviewed": 30,
-  "generated_at": "2026-12-04T15:10:04.669743800+00:00",
+  "generated_at": "2026-12-08T10:18:03.091779700+00:00",
   "method": "header heuristics sobre orphan-analysis dead buckets — determinista, sin LLM",
   "schema": "semantic-review/v1",
   "source_analysis": "orphan-analysis-latest.json",
   "verdict_counts": {
     "keep_test": 3,
-    "needs_review": 9,
+    "needs_review": 10,
     "prune_blocked": 2,
-    "prune_deprecated": 1,
     "verify_wasm": 1,
     "wire_devtools": 3,
     "wire_impact": 1,
@@ -208,9 +202,9 @@
       "bucket": "unreachable",
       "file": "rust-sidecar/src/agent_interface/chat_interface.rs",
       "header_preview": "//! chat interface - messaging interface for agent interaction | #![allow(deprecated)] | //! | //! this system implements: | //! - chat-like interface for agent communication | //! - natural language command processing with reasoning engines",
-      "reason": "header declara DEPRECATED/superado",
-      "suggested_action": "borrar archivo — reemplazado por otro módulo",
-      "verdict": "prune_deprecated"
+      "reason": "sin señales semánticas claras",
+      "suggested_action": "revisión humana o agente LLM",
+      "verdict": "needs_review"
     },
     {
       "bucket": "unreachable",

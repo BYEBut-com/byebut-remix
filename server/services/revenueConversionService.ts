@@ -16,16 +16,12 @@ const RevenueConversionEventSchema = z.object({
 
 export type RevenueConversionEvent = z.infer<typeof RevenueConversionEventSchema>;
 
-export async function recordRevenueConversionEvent(
-  event: RevenueConversionEvent
-): Promise<void> {
+export async function recordRevenueConversionEvent(event: RevenueConversionEvent): Promise<void> {
   const validatedEvent = RevenueConversionEventSchema.parse(event);
-  const { error } = await supabaseAdmin
-    .from('revenue_conversion_events')
-    .upsert(validatedEvent, {
-      onConflict: 'external_reference,event_type',
-      ignoreDuplicates: true,
-    });
+  const { error } = await supabaseAdmin.from('revenue_conversion_events').upsert(validatedEvent, {
+    onConflict: 'external_reference,event_type',
+    ignoreDuplicates: true,
+  });
 
   if (error) {
     logger.error('[RevenueConversion] Failed to record paid conversion', {

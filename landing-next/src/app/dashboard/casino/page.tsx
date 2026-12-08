@@ -230,12 +230,15 @@ export default function CasinoDashboard() {
       if (r.ok) {
         const floorData = await r.json();
         // Map sidecar stats to frontend format
-        const gamesStats = Object.values(floorData.games || {}).reduce((acc: any, g: any) => ({
-          active_games: (acc.active_games || 0) + 1,
-          total_spins: (acc.total_spins || 0) + (g.plays || 0),
-          total_wagered: (acc.total_wagered || 0) + (g.volume || 0),
-          rtp: acc.rtp || 0,
-        }), {});
+        const gamesStats = Object.values(floorData.games || {}).reduce(
+          (acc: any, g: any) => ({
+            active_games: (acc.active_games || 0) + 1,
+            total_spins: (acc.total_spins || 0) + (g.plays || 0),
+            total_wagered: (acc.total_wagered || 0) + (g.volume || 0),
+            rtp: acc.rtp || 0,
+          }),
+          {}
+        );
         setData({ ...floorData, games: gamesStats });
         setSrc('express');
         setUpdated(new Date());

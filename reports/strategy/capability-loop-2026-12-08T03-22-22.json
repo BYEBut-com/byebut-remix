@@ -1,0 +1,53 @@
+{
+  "timestamp": "2026-12-08T03:23:09.674Z",
+  "duration_ms": 47259,
+  "scan": {
+    "ok": true,
+    "total_proposals": 6
+  },
+  "score_deltas": [
+    {
+      "id": "system:wiring",
+      "score_delta": {
+        "before": 53.03,
+        "after": 53.03,
+        "delta": 0
+      }
+    }
+  ],
+  "reports": [
+    {
+      "id": "system:wiring",
+      "kind": "system",
+      "proposals": [
+        {
+          "proposal": "dead_code_action-16",
+          "pattern_id": "dead_code_action",
+          "executor": "SemanticReviewAgent",
+          "ok": true,
+          "outcome": "rejected",
+          "record_ok": true,
+          "result": {
+            "files_written": [],
+            "suggested_patches": 0
+          }
+        }
+      ],
+      "timestamp": "2026-12-08T03:22:32.534Z",
+      "discovery": {
+        "matched": 1,
+        "total": 6
+      },
+      "verification": {
+        "agent": "WiringAuditAgent",
+        "task_type": "wiring_audit",
+        "ok": true
+      },
+      "score_delta": {
+        "before": 53.03,
+        "after": 53.03,
+        "delta": 0
+      }
+    }
+  ]
+}

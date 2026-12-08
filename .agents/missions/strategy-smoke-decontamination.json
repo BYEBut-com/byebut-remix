@@ -22,7 +22,11 @@
       "task_type": "patch",
       "parameters": {
         "instruction": "Cambios en rust-prediction-sidecar (3 archivos + 1 data file). (1) src/prediction_modules/combination_search.rs: agregar helper `fn is_synthetic_method(method_id: &str) -> bool` que devuelva true para prefijos smoke_, test_, mock_, dummy_, fake_ (case-insensitive). En search_domain, al construir method_set desde o.votes (~línea 862-873), saltear métodos sintéticos — NO eliminar los records ni los votes del observation, solo excluirlos del universo de métodos combinables. Agregar test: records con members smoke_good/smoke_bad + ml_v1/recent_ema → report.candidates no contiene strategy_id con 'smoke'. (2) src/prediction_modules/strategy_registry.rs: en promoted_overrides() (buscar la función), filtrar estrategias promoted/validated cuyos `methods` incluyan algún método sintético (reusar la misma regla — si is_synthetic_method es pub(crate) en combination_search, importarla; si no, duplicar el helper local privado). Además, en la misma función o en una nueva `pub fn retire_synthetic_strategies() -> usize`, marcar como Retired toda estrategia en estado Candidate|Validated|Promoted que contenga métodos sintéticos — persistir vía el mecanismo de persistencia existente del registry (buscar cómo se guarda strategies.json). Llamar retire_synthetic_strategies() una vez al boot desde donde se cargue el registry (main.rs o donde se inicialice strategy_registry). (3) NO tocar ensemble_weights.json ni prediction_execution_records.jsonl (historia intacta). (4) Verificar que .agents/state/strategies.json quede con las ~34 estrategias smoke en estado retired tras el boot o tras llamar la función — si el registry se carga lazy, documentar en el synthesis cómo forzar la limpieza.",
-        "files": ["rust-prediction-sidecar/src/prediction_modules/combination_search.rs", "rust-prediction-sidecar/src/prediction_modules/strategy_registry.rs", "rust-prediction-sidecar/src/main.rs"],
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/combination_search.rs",
+          "rust-prediction-sidecar/src/prediction_modules/strategy_registry.rs",
+          "rust-prediction-sidecar/src/main.rs"
+        ],
         "verify": "cargo test -p rust-prediction-sidecar --lib combination_search strategy_registry"
       }
     },

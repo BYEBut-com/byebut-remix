@@ -457,9 +457,9 @@ describe('GeneratorEngine — Validation', () => {
 
     expect(routeFiles).toContain('backend/src/routes/appointment.ts');
     expect(routeFiles).not.toContain('backend/src/routes/api-appointments-id.ts');
-    expect(backendIndex.match(/import route\d+Router from '\.\/routes\/appointment\.js';/g)).toHaveLength(
-      1
-    );
+    expect(
+      backendIndex.match(/import route\d+Router from '\.\/routes\/appointment\.js';/g)
+    ).toHaveLength(1);
     expect(backendIndex).toContain("app.use('/api/appointments', route0Router);");
   });
 

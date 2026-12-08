@@ -92,9 +92,7 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
     // Dev sin sesión: usuario sintético fijo (mismo criterio que authWithDevBypass).
     const effectiveUserId =
       userId ??
-      (process.env.NODE_ENV === 'development'
-        ? '00000000-0000-4000-8000-000000000001'
-        : null);
+      (process.env.NODE_ENV === 'development' ? '00000000-0000-4000-8000-000000000001' : null);
     if (!effectiveUserId) {
       return res.status(401).json({ error: 'User not authenticated' });
     }
@@ -158,7 +156,9 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
 
     const mp4 = Buffer.from(await rustResponse.arrayBuffer());
     if (mp4.length === 0) {
-      return res.status(502).json({ error: 'video_generation_failed', message: 'El motor devolvió un video vacío.' });
+      return res
+        .status(502)
+        .json({ error: 'video_generation_failed', message: 'El motor devolvió un video vacío.' });
     }
 
     const meta = {
@@ -224,7 +224,9 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
       logger.warn('[VideoGen] No se pudo persistir el video en DB', { error: dbError });
     }
 
-    logger.info(`[VideoGen] Video generado: ${mp4.length}B en ${meta.generation_time_ms}ms — ${storageKind}`);
+    logger.info(
+      `[VideoGen] Video generado: ${mp4.length}B en ${meta.generation_time_ms}ms — ${storageKind}`
+    );
     res.status(201).json({
       success: true,
       message: 'Video generado correctamente',

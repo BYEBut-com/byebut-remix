@@ -8,12 +8,15 @@
 ## 1. DELEGATE-VERIFY-LOOP (8-16h, Aceleración 10x)
 
 ### Qué Hace
+
 Cierra el loop de verificación automática: agente propone → verifier revisa → re-proponer con feedback hasta 3 rondas.
 
 ### Archivos a Crear
+
 - `scripts/strategy/delegate-verify-loop.mjs` (wrapper)
 
 ### Pasos
+
 1. **Wrapper function** `delegateWithVerify(proposerAgent, proposerParams, verifierAgent)`
    - Ejecuta proposer via `POST /api/v1/subagents/execute`
    - Poll task hasta `completed`
@@ -25,6 +28,7 @@ Cierra el loop de verificación automática: agente propone → verifier revisa 
 2. **Verifier universal**: `DiffReviewAgent` (read_only, ya funcional)
 
 3. **Test E2E**:
+
 ```bash
 node scripts/strategy/delegate-verify-loop.mjs \
   --proposer=CodeGenerationAgent \
@@ -33,6 +37,7 @@ node scripts/strategy/delegate-verify-loop.mjs \
 ```
 
 ### Criterio de Éxito
+
 - CodeGeneration con error → DiffReview detecta → re-CodeGeneration corrige
 - Resultado final: `verifier.verdict = "approve"`
 
@@ -41,13 +46,16 @@ node scripts/strategy/delegate-verify-loop.mjs \
 ## 2. SPEC DIGESTION >2048B (4-8h, Aceleración 5x)
 
 ### Qué Hace
+
 Permite CodeGenerationAgent consumir specs grandes sin alucinar.
 
 ### Archivos a Modificar
+
 - `rust-llm-sidecar/src/main.rs` (endpoint nuevo)
 - `rust-llm-sidecar/src/api/digest.rs` (módulo nuevo)
 
 ### Pasos
+
 1. **Endpoint** `POST /api/v1/llm/digest-spec`
    - Input: `{spec: string, max_chunk_bytes: 2048}`
    - Output: `{chunks: [{section, content, instruction}]}`
@@ -64,6 +72,7 @@ Permite CodeGenerationAgent consumir specs grandes sin alucinar.
    - Merge results
 
 4. **Test**:
+
 ```bash
 curl -X POST http://127.0.0.1:8092/api/v1/llm/digest-spec \
   -H "Content-Type: application/json" \
@@ -71,6 +80,7 @@ curl -X POST http://127.0.0.1:8092/api/v1/llm/digest-spec \
 ```
 
 ### Criterio de Éxito
+
 - Spec 11KB → 6 chunks de ~1800B
 - CodeGeneration con chunks NO alucina field names
 
@@ -79,18 +89,23 @@ curl -X POST http://127.0.0.1:8092/api/v1/llm/digest-spec \
 ## 3. UPTIME AUTO-HEALING (4-6h, Aceleración 8x)
 
 ### Qué Hace
+
 Sidecars caídos se reinician automáticamente sin intervención humana.
 
 ### Estado
+
 ✅ **IMPLEMENTADO** (2026-12-05)
 
 ### Archivos Modificados
+
 - `rust-autonomous-sidecar/src/event_hub.rs` (observer pattern + dispatch)
 - `rust-autonomous-sidecar/src/subagents/auto_repair_agent.rs` (modo restart_service)
 - `rust-autonomous-sidecar/src/main.rs` (suscripción del observer)
 
 ### Pasos
+
 1. **Observer pattern** en `event_hub.rs`: ✅
+
 ```rust
 // Implementado: subscribe_uptime_healing()
 // Escucha eventos "uptime.check" con status=degraded/down
@@ -109,6 +124,7 @@ Sidecars caídos se reinician automáticamente sin intervención humana.
    - Retorna SubagentResult con stdout/stderr
 
 4. **Test simulado**:
+
 ```bash
 # 1. Verificar que el sidecar esté levantado
 pm2 status rust-llm-sidecar
@@ -139,12 +155,14 @@ pm2 logs rust-autonomous-sidecar --lines 50 | grep "auto-healing"
 ```
 
 ### Criterio de Éxito
+
 - ✅ Sidecar caído → evento uptime.check → dispatch automático → restart → UP
 - ✅ MTTR de manual (horas) → automático (<2 min)
 - ✅ Log estructurado visible (tracing warn/info/error)
 - ✅ No bloquea el caller (fire-and-forget async)
 
 ### Integración con UptimeSentry
+
 El UptimeSentryAgent ya corre cada 60s (BYEBUT_UPTIME_INTERVAL_SECS) y publica eventos `uptime.check` al bus. Con esta implementación, el observer escucha esos eventos y dispara auto-healing cuando detecta status=degraded/down.
 
 **Sin modificaciones adicionales necesarias**: el loop está cerrado.
@@ -154,24 +172,20 @@ El UptimeSentryAgent ya corre cada 60s (BYEBUT_UPTIME_INTERVAL_SECS) y publica e
 ## Verificación Post-Implementación
 
 ### Top 3 Implementado ✅
+
 - [ ] delegate-verify-loop ejecuta E2E sin errores
 - [ ] spec-digestion chunka specs >2KB sin truncar
 - [ ] uptime auto-healing reinicia sidecar caído en <2min
 
 ### Métricas de Aceleración
+
 - Delegate-verify: 10 iteraciones manuales → 1 automática (10x)
 - Spec digestion: 5 edits post-codegen → 0 (5x)
 - Auto-healing: MTTR 2h → 2min (60x)
 
 ### Próximos 7 (Desbloqueados por Top 3)
-Una vez que Top 3 está operativo, implementar en orden:
-4. Improvement auto-apply (scheduler daily)
-5. Test scoping adaptativo (UnitTestAgent)
-6. Asset + Plugin agents (game-dev)
-7. Capability Loop (scheduler)
-8. Duo Playground (UI)
-9. Predictions datos reales (proxy :8087)
-10. Factcheck universal (middleware)
+
+Una vez que Top 3 está operativo, implementar en orden: 4. Improvement auto-apply (scheduler daily) 5. Test scoping adaptativo (UnitTestAgent) 6. Asset + Plugin agents (game-dev) 7. Capability Loop (scheduler) 8. Duo Playground (UI) 9. Predictions datos reales (proxy :8087) 10. Factcheck universal (middleware)
 
 ---
 

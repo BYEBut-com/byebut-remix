@@ -1,0 +1,393 @@
+{
+  "timestamp": "2026-12-06T06:35:30.437Z",
+  "duration_ms": 19204,
+  "scan": {
+    "ok": true,
+    "total_proposals": 6
+  },
+  "score_deltas": [
+    {
+      "id": "agent-E2ETestAgent",
+      "score_delta": {
+        "before": 20.8,
+        "after": 20.8,
+        "delta": 0
+      }
+    },
+    {
+      "id": "system:improvement-engine",
+      "score_delta": {
+        "before": 52.53,
+        "after": 51.05,
+        "delta": -1.48
+      }
+    },
+    {
+      "id": "system:wiring",
+      "score_delta": {
+        "before": 53.03,
+        "after": 53.03,
+        "delta": 0
+      }
+    },
+    {
+      "id": "agent-IntegrationTestAgent",
+      "score_delta": {
+        "before": 61.25,
+        "after": 61.25,
+        "delta": 0
+      }
+    },
+    {
+      "id": "agent-CodeGenerationAgent",
+      "score_delta": {
+        "before": 62.12,
+        "after": 62.12,
+        "delta": 0
+      }
+    },
+    {
+      "id": "agent-DiffReviewAgent",
+      "score_delta": {
+        "before": 74.46,
+        "after": 75.39,
+        "delta": 0.93
+      }
+    },
+    {
+      "id": "agent-PatchAgent",
+      "score_delta": {
+        "before": 74.68,
+        "after": 74.68,
+        "delta": 0
+      }
+    },
+    {
+      "id": "agent-CompilerFixAgent",
+      "score_delta": {
+        "before": 78.08,
+        "after": 78.91,
+        "delta": 0.83
+      }
+    },
+    {
+      "id": "agent-WarningCleanerAgent",
+      "score_delta": {
+        "before": 78.2,
+        "after": 78.2,
+        "delta": 0
+      }
+    },
+    {
+      "id": "system:env-hygiene",
+      "score_delta": {
+        "before": 78.25,
+        "after": 78.25,
+        "delta": 0
+      }
+    }
+  ],
+  "reports": [
+    {
+      "id": "agent-E2ETestAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "E2ETestAgent",
+          "probe_ok": false,
+          "error": "policy_denied",
+          "repair_patches": 0,
+          "repair_ok": true
+        }
+      ],
+      "timestamp": "2026-12-06T06:35:15.261Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "agent_health": {
+        "agent": "E2ETestAgent",
+        "probe_task": "e2e",
+        "source_file": "rust-autonomous-sidecar/src/subagents/testing.rs",
+        "outcome": "rejected"
+      },
+      "score_delta": {
+        "before": 20.8,
+        "after": 20.8,
+        "delta": 0
+      }
+    },
+    {
+      "id": "system:improvement-engine",
+      "kind": "system",
+      "proposals": [
+        {
+          "proposal": "unwrap_in_production-21",
+          "pattern_id": "unwrap_in_production",
+          "executor": "AutoRepairAgent",
+          "ok": false,
+          "outcome": "failed",
+          "record_ok": true,
+          "error": "contract_check: task_type 'auto_repair' no soportado por AutoRepairAgent",
+          "result": {
+            "files_written": [],
+            "suggested_patches": 0
+          }
+        },
+        {
+          "proposal": "deprecated_module_referenced-3",
+          "pattern_id": "deprecated_module_referenced",
+          "executor": "WarningCleanerAgent",
+          "skipped": "circuit_open"
+        },
+        {
+          "proposal": "missing_tests-59",
+          "pattern_id": "missing_tests",
+          "executor": "UnitTestAgent",
+          "skipped": "circuit_open"
+        },
+        {
+          "proposal": "large_file_split-17",
+          "pattern_id": "large_file_split",
+          "executor": "CodeAnalysisAgent",
+          "ok": false,
+          "outcome": "failed",
+          "record_ok": true,
+          "error": "contract_check: task_type 'code_analysis' no soportado por CodeAnalysisAgent",
+          "result": {
+            "files_written": [],
+            "suggested_patches": 0
+          }
+        }
+      ],
+      "timestamp": "2026-12-06T06:35:16.356Z",
+      "discovery": {
+        "matched": 4,
+        "total": 6
+      },
+      "verification": {
+        "agent": "ImprovementDiscoveryAgent",
+        "task_type": "improvement",
+        "ok": false,
+        "error": "NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)"
+      },
+      "score_delta": {
+        "before": 52.53,
+        "after": 51.05,
+        "delta": -1.48
+      }
+    },
+    {
+      "id": "system:wiring",
+      "kind": "system",
+      "proposals": [
+        {
+          "proposal": "dead_code_action-16",
+          "pattern_id": "dead_code_action",
+          "executor": "SemanticReviewAgent",
+          "ok": true,
+          "outcome": "rejected",
+          "record_ok": true,
+          "result": {
+            "files_written": [],
+            "suggested_patches": 0
+          }
+        },
+        {
+          "proposal": "orphan_module-25",
+          "pattern_id": "orphan_module",
+          "executor": "SemanticReviewAgent",
+          "ok": true,
+          "outcome": "rejected",
+          "record_ok": true,
+          "result": {
+            "files_written": [],
+            "suggested_patches": 0
+          }
+        }
+      ],
+      "timestamp": "2026-12-06T06:35:19.848Z",
+      "discovery": {
+        "matched": 2,
+        "total": 6
+      },
+      "verification": {
+        "agent": "WiringAuditAgent",
+        "task_type": "wiring_audit",
+        "ok": true
+      },
+      "score_delta": {
+        "before": 53.03,
+        "after": 53.03,
+        "delta": 0
+      }
+    },
+    {
+      "id": "agent-IntegrationTestAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "IntegrationTestAgent",
+          "skipped": "no_probe"
+        }
+      ],
+      "timestamp": "2026-12-06T06:35:25.023Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "score_delta": {
+        "before": 61.25,
+        "after": 61.25,
+        "delta": 0
+      }
+    },
+    {
+      "id": "agent-CodeGenerationAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "CodeGenerationAgent",
+          "skipped": "no_probe"
+        }
+      ],
+      "timestamp": "2026-12-06T06:35:25.036Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "score_delta": {
+        "before": 62.12,
+        "after": 62.12,
+        "delta": 0
+      }
+    },
+    {
+      "id": "agent-DiffReviewAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "DiffReviewAgent",
+          "probe_ok": true,
+          "outcome": "healthy"
+        }
+      ],
+      "timestamp": "2026-12-06T06:35:25.052Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "score_delta": {
+        "before": 74.46,
+        "after": 75.39,
+        "delta": 0.93
+      }
+    },
+    {
+      "id": "agent-PatchAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "proposal": "deprecated_module_referenced-3",
+          "pattern_id": "deprecated_module_referenced",
+          "executor": "WarningCleanerAgent",
+          "skipped": "circuit_open"
+        },
+        {
+          "proposal": "large_file_split-17",
+          "pattern_id": "large_file_split",
+          "executor": "CodeAnalysisAgent",
+          "skipped": "already_processed"
+        },
+        {
+          "pattern_id": "agent_health",
+          "agent": "PatchAgent",
+          "skipped": "no_probe"
+        }
+      ],
+      "timestamp": "2026-12-06T06:35:27.147Z",
+      "discovery": {
+        "matched": 2,
+        "total": 6
+      },
+      "score_delta": {
+        "before": 74.68,
+        "after": 74.68,
+        "delta": 0
+      }
+    },
+    {
+      "id": "agent-CompilerFixAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "proposal": "unwrap_in_production-21",
+          "pattern_id": "unwrap_in_production",
+          "executor": "AutoRepairAgent",
+          "skipped": "already_processed"
+        },
+        {
+          "pattern_id": "agent_health",
+          "agent": "CompilerFixAgent",
+          "probe_ok": true,
+          "outcome": "healthy"
+        }
+      ],
+      "timestamp": "2026-12-06T06:35:27.149Z",
+      "discovery": {
+        "matched": 1,
+        "total": 6
+      },
+      "score_delta": {
+        "before": 78.08,
+        "after": 78.91,
+        "delta": 0.83
+      }
+    },
+    {
+      "id": "agent-WarningCleanerAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "WarningCleanerAgent",
+          "skipped": "no_probe"
+        }
+      ],
+      "timestamp": "2026-12-06T06:35:28.210Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "score_delta": {
+        "before": 78.2,
+        "after": 78.2,
+        "delta": 0
+      }
+    },
+    {
+      "id": "system:env-hygiene",
+      "kind": "system",
+      "proposals": [],
+      "timestamp": "2026-12-06T06:35:28.224Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "verification": {
+        "agent": "EnvMeshAgent",
+        "task_type": "env_mesh",
+        "ok": true
+      },
+      "score_delta": {
+        "before": 78.25,
+        "after": 78.25,
+        "delta": 0
+      }
+    }
+  ]
+}

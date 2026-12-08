@@ -11,7 +11,9 @@ router.use(requireAdmin);
 router.get('/:hash', (req: Request, res: Response) => {
   const hash = String(req.params.hash || '');
   if (!/^[0-9a-f]{7,64}$/i.test(hash)) {
-    return res.status(400).json({ error: 'invalid_hash', message: 'Se requiere un hash Git hexadecimal.' });
+    return res
+      .status(400)
+      .json({ error: 'invalid_hash', message: 'Se requiere un hash Git hexadecimal.' });
   }
   try {
     const format = '%H%n%h%n%an%n%ae%n%aI%n%s';

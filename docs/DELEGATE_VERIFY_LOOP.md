@@ -29,15 +29,15 @@ node scripts/strategy/delegate-verify-loop.mjs `
 
 Opciones:
 
-| Opción | Uso |
-| --- | --- |
-| `--instruction-file` | Archivo de instrucción no vacío, dentro del workspace |
-| `--allowed` / `--allowed-files` | Paths autorizados separados por coma |
-| `--rounds` / `--max-rounds` | De 1 a 3 rondas |
-| `--timeout` | Timeout por tarea, en segundos (default: 600) |
-| `--task-prefix` | Prefijo para identificar las tareas |
-| `--mode` | `Create` o `Overwrite` (default: `Create`) |
-| `--help` | Muestra la sintaxis |
+| Opción                          | Uso                                                   |
+| ------------------------------- | ----------------------------------------------------- |
+| `--instruction-file`            | Archivo de instrucción no vacío, dentro del workspace |
+| `--allowed` / `--allowed-files` | Paths autorizados separados por coma                  |
+| `--rounds` / `--max-rounds`     | De 1 a 3 rondas                                       |
+| `--timeout`                     | Timeout por tarea, en segundos (default: 600)         |
+| `--task-prefix`                 | Prefijo para identificar las tareas                   |
+| `--mode`                        | `Create` o `Overwrite` (default: `Create`)            |
+| `--help`                        | Muestra la sintaxis                                   |
 
 ## Flujo y verificación
 

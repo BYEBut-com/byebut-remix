@@ -41,11 +41,12 @@ UptimeSentryAgent (cada 60s)
 ### 1. `rust-autonomous-sidecar/src/event_hub.rs`
 
 **Cambios**:
+
 - Agregada función `dispatch_auto_repair(service_name: String)`
   - Construye Task con `mode: "restart_service"`
   - Ejecuta via `SubagentOrchestrator::execute`
   - Fire-and-forget (tokio::spawn, nunca bloquea)
-  
+
 - Agregada función `subscribe_uptime_healing()`
   - Observer pattern: suscribe al hub global
   - Escucha eventos "uptime.check"
@@ -57,6 +58,7 @@ UptimeSentryAgent (cada 60s)
 ### 2. `rust-autonomous-sidecar/src/subagents/auto_repair_agent.rs`
 
 **Cambios**:
+
 - Nuevo branch `mode=restart_service` al inicio de `execute()`
 - Ejecuta `powershell -Command "pm2 restart <service>"`
 - Log estructurado (tracing::info/warn/error)
@@ -68,6 +70,7 @@ UptimeSentryAgent (cada 60s)
 ### 3. `rust-autonomous-sidecar/src/main.rs`
 
 **Cambios**:
+
 - Agregada llamada a `subscribe_uptime_healing()` después de `event_hub::init()`
 - Comentario documentando la capacidad #3
 
@@ -78,11 +81,13 @@ UptimeSentryAgent (cada 60s)
 ## Flujo de Ejecución
 
 ### Escenario Normal (Sidecar UP)
+
 1. UptimeSentry publica `uptime.check` cada 60s con status=online
 2. Observer ignora eventos con status != degraded/down
 3. No hay acción
 
 ### Escenario de Fallo (Sidecar DOWN)
+
 1. UptimeSentry detecta sidecar caído (health check falla)
 2. Publica `uptime.check` con status=down
 3. Observer detecta status=down
@@ -98,6 +103,7 @@ UptimeSentryAgent (cada 60s)
 ## Verificación
 
 ### Compilación
+
 ```bash
 cd rust-autonomous-sidecar
 cargo check
@@ -105,6 +111,7 @@ cargo check
 ```
 
 ### Test Manual Simulado
+
 ```powershell
 # Script de prueba automatizado
 .\scripts\test-uptime-auto-healing.ps1 -ServiceName rust-llm-sidecar
@@ -120,6 +127,7 @@ cargo check
 ```
 
 ### Test End-to-End Real
+
 ```bash
 # 1. Verificar que autonomous sidecar esté levantado
 pm2 status rust-autonomous-sidecar  # Debe estar online
@@ -145,15 +153,18 @@ pm2 logs rust-autonomous-sidecar --lines 50 | grep "auto-healing"
 ## Integración con Sistema Existente
 
 ### UptimeSentryAgent (Ya existente)
+
 - Corre cada 60s (BYEBUT_UPTIME_INTERVAL_SECS)
 - Publica eventos `uptime.check` al bus Redis
 - **No requiere modificaciones**
 
 ### Event Bus (Ya existente)
+
 - Hub local + consumer XREAD sobre Redis
 - **No requiere modificaciones** (solo agregado de observer)
 
 ### AutoRepairAgent (Existente + Extendido)
+
 - Ya existía para reparaciones de código SPARK
 - **Extendido** con modo `restart_service` para uptime healing
 - Ambos modos coexisten sin conflicto
@@ -162,12 +173,12 @@ pm2 logs rust-autonomous-sidecar --lines 50 | grep "auto-healing"
 
 ## Métricas de Éxito
 
-| Métrica | Antes | Después | Mejora |
-|---------|-------|---------|--------|
-| **MTTR (Mean Time To Repair)** | 2-4 horas (manual) | <2 minutos (auto) | **60-120x** |
-| **Intervención humana** | Requerida siempre | No requerida | **100%** reducción |
-| **Detección → Acción** | Manual (alerta → humano) | Automático (evento → restart) | **Instantáneo** |
-| **Cobertura** | Servicios monitoreados manualmente | Todos los sidecars en pm2 | **100%** |
+| Métrica                        | Antes                              | Después                       | Mejora             |
+| ------------------------------ | ---------------------------------- | ----------------------------- | ------------------ |
+| **MTTR (Mean Time To Repair)** | 2-4 horas (manual)                 | <2 minutos (auto)             | **60-120x**        |
+| **Intervención humana**        | Requerida siempre                  | No requerida                  | **100%** reducción |
+| **Detección → Acción**         | Manual (alerta → humano)           | Automático (evento → restart) | **Instantáneo**    |
+| **Cobertura**                  | Servicios monitoreados manualmente | Todos los sidecars en pm2     | **100%**           |
 
 ---
 
@@ -187,7 +198,9 @@ BYEBUT_AUTO_HEALING_ENABLED=true
 ```
 
 ### Sin configuración adicional
+
 El sistema funciona out-of-the-box si:
+
 - `rust-autonomous-sidecar` está levantado
 - `UptimeSentry` está activo (spawn automático en main.rs)
 - Event bus está inicializado (init automático en main.rs)
@@ -199,24 +212,28 @@ El sistema funciona out-of-the-box si:
 ### Logs Estructurados (tracing)
 
 **Observer detecta servicio caído**:
+
 ```
 WARN event_hub: servicio rust-llm-sidecar detectado como down, iniciando auto-healing
      service=rust-llm-sidecar status=down
 ```
 
 **AutoRepairAgent ejecuta restart**:
+
 ```
 INFO AutoRepairAgent: ejecutando restart de servicio caído
      service=rust-llm-sidecar
 ```
 
 **Restart exitoso**:
+
 ```
 INFO event_hub: AutoRepairAgent completó restart exitosamente
      service=rust-llm-sidecar task_id=auto-repair-rust-llm-sidecar-<uuid>
 ```
 
 **Restart fallido**:
+
 ```
 ERROR event_hub: AutoRepairAgent falló al reiniciar servicio
       service=rust-llm-sidecar task_id=... error="pm2 restart falló: ..."
@@ -225,11 +242,13 @@ ERROR event_hub: AutoRepairAgent falló al reiniciar servicio
 ### Eventos del Bus
 
 Todos los eventos quedan registrados en:
+
 - Stream Redis: `byebut:agent_events`
 - Endpoint HTTP: `GET /api/v1/subagents/events`
 - Stats agregadas: `GET /api/v1/subagents/capacity`
 
 Filtrar por agente:
+
 ```bash
 curl http://127.0.0.1:8084/api/v1/subagents/events | jq '.recent_events[] | select(.agent_name == "AutoRepairAgent")'
 ```
@@ -239,6 +258,7 @@ curl http://127.0.0.1:8084/api/v1/subagents/events | jq '.recent_events[] | sele
 ## Extensiones Futuras (Fuera de Scope)
 
 ### Deshabilitadas en esta iteración
+
 - ❌ Health check post-restart (asume que pm2 lo maneja)
 - ❌ Reintentos con backoff exponencial
 - ❌ Notificaciones (email/Slack) de restarts
@@ -246,13 +266,14 @@ curl http://127.0.0.1:8084/api/v1/subagents/events | jq '.recent_events[] | sele
 - ❌ Dashboard UI para visualizar auto-healing
 
 ### Próximos pasos sugeridos
+
 1. **Dashboard de observabilidad**: panel en `/dashboard/admin/internal/uptime` que muestre:
    - Historial de restarts por servicio
    - MTTR promedio/p95/p99
    - Tasa de éxito de auto-healing
-   
+
 2. **Alertas inteligentes**: solo notificar si auto-healing falla 3 veces seguidas
-   
+
 3. **Análisis de root cause**: si un servicio cae repetidamente, disparar análisis de logs/métricas
 
 ---
@@ -260,6 +281,7 @@ curl http://127.0.0.1:8084/api/v1/subagents/events | jq '.recent_events[] | sele
 ## Deuda Técnica
 
 ### None identificada
+
 - Código limpio y compilado sin errores
 - Logs estructurados (tracing)
 - Fire-and-forget correcto (tokio::spawn)
@@ -267,6 +289,7 @@ curl http://127.0.0.1:8084/api/v1/subagents/events | jq '.recent_events[] | sele
 - Sin TODOs ni FIXMEs
 
 ### Warnings de compilación
+
 - 151 warnings de naming conventions en otros módulos (pre-existentes, fuera de scope)
 - 2 campos `dead_code` sin usar (pre-existentes, fuera de scope)
 
@@ -291,12 +314,14 @@ La implementación cierra el loop de detección → acción automática para sid
 ## Apéndice: Comandos Útiles
 
 ### Verificar estado de servicios
+
 ```bash
 pm2 status
 pm2 jlist | jq '.[] | {name: .name, status: .pm2_env.status, uptime: .pm2_env.pm_uptime}'
 ```
 
 ### Forzar evento uptime.check manualmente
+
 ```bash
 curl -X POST http://127.0.0.1:8084/api/v1/subagents/execute \
   -H "Content-Type: application/json" \
@@ -311,6 +336,7 @@ curl -X POST http://127.0.0.1:8084/api/v1/subagents/execute \
 ```
 
 ### Ver stats del event bus
+
 ```bash
 curl http://127.0.0.1:8084/api/v1/subagents/events | jq '{
   total_events: .total_events,
@@ -320,6 +346,7 @@ curl http://127.0.0.1:8084/api/v1/subagents/events | jq '{
 ```
 
 ### Capacidad de agentes (con auto-healing)
+
 ```bash
 curl http://127.0.0.1:8084/api/v1/subagents/capacity | jq '.agents[] | select(.agent == "AutoRepairAgent")'
 ```

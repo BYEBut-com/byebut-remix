@@ -379,7 +379,10 @@ router.post(
     if (listing.listing_type === 'auction') {
       return res
         .status(400)
-        .json({ error: 'AUCTION_NOT_SUPPORTED', message: 'Las subastas aún no tienen compra directa.' });
+        .json({
+          error: 'AUCTION_NOT_SUPPORTED',
+          message: 'Las subastas aún no tienen compra directa.',
+        });
     }
 
     const priceUsd = Number(listing.price_usd);

@@ -313,7 +313,8 @@ router.get('/', (_req: Request, res: Response): void => {
       // Valores reales de packages/pricing — no inventados.
       ...billingReferencePayload(),
       mediaforge_pricing: MEDIAFORGE_PRICING,
-      credits: '1 crédito = 1 imagen ó 1 segundo de video; /generate consume créditos y devuelve 402 CREDITS_EXHAUSTED al agotar el tope mensual de la key.',
+      credits:
+        '1 crédito = 1 imagen ó 1 segundo de video; /generate consume créditos y devuelve 402 CREDITS_EXHAUSTED al agotar el tope mensual de la key.',
       note: 'La quota efectiva la define monthly_request_limit / monthly_credit_limit de cada API key (configurable por org admin).',
     },
     endpoints: [
@@ -373,7 +374,8 @@ router.post('/generate', generateRateLimiter, async (req: Request, res: Response
     if (!creditResult.ok) {
       res.status(402).json({
         error: 'CREDITS_EXHAUSTED',
-        message: 'Sin créditos MediaForge disponibles este ciclo. Upgrade de plan o esperá el reset mensual.',
+        message:
+          'Sin créditos MediaForge disponibles este ciclo. Upgrade de plan o esperá el reset mensual.',
         credits_cost: creditsCost,
         credits_used_this_month: creditResult.creditsUsed ?? null,
         monthly_credit_limit: creditResult.creditLimit ?? null,

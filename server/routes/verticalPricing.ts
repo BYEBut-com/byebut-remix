@@ -39,11 +39,7 @@ const PricingCalculationSchema = z.object({
 });
 
 const PricingQuerySchema = z.object({
-  seats: z
-    .string()
-    .regex(/^\d+$/)
-    .transform(Number)
-    .optional(),
+  seats: z.string().regex(/^\d+$/).transform(Number).optional(),
   targetPosition: z.enum(['disruptor', 'leader', 'follower', 'niche']).optional(),
 });
 
@@ -55,7 +51,9 @@ router.get('/verticals', async (req: Request, res: Response) => {
   try {
     const query = PricingQuerySchema.safeParse(req.query);
     if (!query.success) {
-      return res.status(400).json({ error: 'Parámetros de pricing inválidos', details: query.error.issues });
+      return res
+        .status(400)
+        .json({ error: 'Parámetros de pricing inválidos', details: query.error.issues });
     }
 
     const results = await verticalPricingIntelligence.calculateAllVerticalsPricing({

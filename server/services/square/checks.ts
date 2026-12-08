@@ -428,9 +428,12 @@ function checkEnvmesh(): SquareCheck {
     );
   }
 
+  // missing_declared son SIEMPRE vars opcionales (las required van a
+  // missing_required) — que falten es esperable, no drift. Penalidad
+  // reducida con tope bajo; el finding warning se mantiene para visibilidad.
   const score = Math.max(
     0,
-    100 - missingRequired * 30 - Math.min(30, missingDeclared * 0.2) - undeclared * 0.5
+    100 - missingRequired * 30 - Math.min(10, missingDeclared * 0.05) - undeclared * 0.5
   );
   const stale = stalePenalty(report.age_hours);
   const status: CheckStatus =

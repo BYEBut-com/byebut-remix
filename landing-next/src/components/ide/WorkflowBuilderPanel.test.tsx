@@ -31,7 +31,8 @@ describe('WorkflowBuilderPanel', () => {
     });
     fireEvent.change(screen.getByRole('textbox', { name: /Fases \(JSON/ }), {
       target: {
-        value: '[{"name":"Inspect","steps":[{"agent_name":"DiffReviewAgent","task_type":"review"}]}]',
+        value:
+          '[{"name":"Inspect","steps":[{"agent_name":"DiffReviewAgent","task_type":"review"}]}]',
       },
     });
     const submit = screen.getByRole('button', { name: 'Ejecutar workflow' });
@@ -47,7 +48,9 @@ describe('WorkflowBuilderPanel', () => {
     expect(url).toContain('/api/v1/subagents/workflow');
     expect(JSON.parse(String(options?.body))).toEqual({
       name: 'Review',
-      phases: [{ name: 'Inspect', steps: [{ agent_name: 'DiffReviewAgent', task_type: 'review' }] }],
+      phases: [
+        { name: 'Inspect', steps: [{ agent_name: 'DiffReviewAgent', task_type: 'review' }] },
+      ],
       background: true,
     });
     expect(fetchMock.mock.calls[1][0]).toContain('/api/v1/subagents/tasks/workflow-1');

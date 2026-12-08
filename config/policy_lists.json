@@ -30,18 +30,20 @@
       "src/**/*.tsx",
       "src/**/*.js",
       "src/**/*.rs",
+      "rust-*/**/*.rs",
+      "rust-*/src/*",
+      "rust-*/tests/**",
       "docs/**/*.md",
-      "rust-autonomous-sidecar/src/**/*.rs",
-      "rust-sidecar/src/metrics_engine.rs",
-      "config/**/*.json",
+      "config/packs/**",
       "server/**/*.ts",
       "landing-next/src/**/*.ts",
       "landing-next/src/**/*.tsx",
-      "scripts/**/*.mjs",
+      "scripts/**",
       "reports/**/*",
-      "reports/*.json"
+      "reports/*.json",
+      "packages/**/*.ts",
+      "supabase/functions/**/*.ts"
     ],
     "denied": ["**/.env*", "**/secrets/**"]
   }
 }
-

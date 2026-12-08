@@ -8,7 +8,9 @@
 ## 📚 Documentos Generados
 
 ### 1. 📊 [Reporte Principal](./CAPACIDADES_LATENTES_2026-12-05.md)
+
 **Contenido**: Análisis exhaustivo en 10 secciones:
+
 1. Descubrimiento por Agente (53 agentes)
 2. Descubrimiento por Sidecar (9 servicios)
 3. Descubrimiento por Learning Loops (5 loops)
@@ -25,7 +27,9 @@
 ---
 
 ### 2. 🎯 [Plan de Acción Top 3](./ACCION_CAPACIDADES_LATENTES_TOP3.md)
+
 **Contenido**: Implementación inmediata de 3 capacidades críticas:
+
 1. Delegate-Verify-Loop (8-16h, 10x aceleración)
 2. Spec Digestion >2048B (4-8h, 5x aceleración)
 3. Uptime Auto-Healing (4-6h, 8x aceleración)
@@ -35,7 +39,9 @@
 ---
 
 ### 3. 🔗 [Matriz de Wiring](./MATRIZ_WIRING_CAPACIDADES.md)
+
 **Contenido**: Referencia rápida:
+
 - Outputs desconectados (Producer → ❌ Consumer)
 - Inputs latentes (Consumer ← ❌ Producer)
 - Loops sin cerrar
@@ -50,7 +56,9 @@
 ---
 
 ### 4. 💻 [Ejemplos de Código](./EJEMPLOS_CODIGO_TOP3.md)
+
 **Contenido**: Implementaciones completas listas para copy-paste:
+
 - \delegate-verify-loop.mjs\ (JavaScript)
 - \digest.rs\ endpoint (Rust)
 - Auto-healing observer (Rust)
@@ -63,17 +71,20 @@
 ## 🚀 Próximos Pasos
 
 ### Fase 1: Implementar Top 3 (16-30h)
+
 1. delegate-verify-loop
 2. spec digestion
 3. uptime auto-healing
 
 ### Fase 2: Cerrar Outputs Desconectados (30-50h)
+
 4. ImprovementDiscovery auto-apply
 5. DocFreshness dormant resurface
 6. SemanticReview wire dispatcher
 7. DebtTracker auto-apply
 
 ### Fase 3: Expandir Learning Loops (20-40h)
+
 8. MultiAgentCapture eventos nuevos
 9. CrossAgentLearning insights
 10. KnowledgeGraph patterns
@@ -81,6 +92,7 @@
 12. FeedbackLoop señales implícitas
 
 ### Fase 4: Wirear Frontend (10-20h)
+
 13. Predictions datos reales
 14. CarbonTracking endpoint real
 15. Casino dashboard funcional
@@ -91,6 +103,7 @@
 ## 📊 Métricas de Éxito
 
 ### Pre-Implementación (Estado Actual)
+
 - 53 agentes registrados, ~40 con stats
 - 7 pares Duo, uso esporádico
 - Learning loops parcialmente cerrados
@@ -98,12 +111,14 @@
 - Event bus infrautilizado
 
 ### Post-Implementación Top 3 (Esperado)
+
 - Delegate-verify: 10 iteraciones manuales → 1 automática
 - Spec digestion: specs grandes sin alucinar
 - Auto-healing: MTTR 2h → 2min
 - **80% capacidades latentes desbloqueadas**
 
 ### Post-Fase 2-4 (Objetivo Final)
+
 - 100% outputs conectados
 - 5 learning loops cerrados
 - Frontend 100% datos reales
@@ -115,6 +130,7 @@
 ## 🔍 Hallazgos Clave
 
 **Capacidades LISTAS pero desconectadas**:
+
 - Event bus completo (pub/sub Redis) ✅
 - Duo Engine (7 pares) ✅
 - Capability Ledger ✅
@@ -123,12 +139,13 @@
 - Nervio (coordinación writes) ✅
 
 **Oportunidades de Aceleración Inmediata**:
+
 - Auto-aplicación de mejoras (ImprovementDiscovery)
 - Auto-healing de sidecars (UptimeSentry)
 - Verificación automática (Duo systematic)
 - Aprendizaje activo (Battery consumption)
 
-**Gap Crítico Identificado**: 
+**Gap Crítico Identificado**:
 Loop cerrado de verificación (A1) — bloquea TODA delegación futura. **Prioridad máxima**.
 
 ---
@@ -136,15 +153,18 @@ Loop cerrado de verificación (A1) — bloquea TODA delegación futura. **Priori
 ## 📝 Notas de Implementación
 
 ### Dependencias
+
 - Node.js 24+ (para scripts)
 - Rust toolchain (para sidecars)
 - PM2 (para scheduler)
 - Redis (para event bus)
 
 ### Verificación
+
 Cada capacidad incluye test E2E y criterio de éxito medible.
 
 ### Reversibilidad
+
 Todas las capacidades tienen kill-switch vía env vars.
 
 ---

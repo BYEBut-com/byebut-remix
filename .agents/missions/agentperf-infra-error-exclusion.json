@@ -22,7 +22,10 @@
       "task_type": "patch",
       "parameters": {
         "instruction": "DOS crates, cambios coordinados pero pequeños. (1) rust-autonomous-sidecar/src/subagents/mod.rs, función classify_failure_kind, array INFRASTRUCTURE_MARKERS (~línea 2462): agregar estos markers en minúsculas que corresponden a errores reqwest/connect ya observados en .agents/data/agent_perf.jsonl: \"error sending request\", \"error trying to connect\", \"connection closed\", \"dns error\", \"tls handshake\", \"certificate\". NO agregar 'timeout'/'timed out' genéricos (ambiguo: puede ser culpa del agente). Actualizar el test failure_kind_tests con un caso: classify_failure_kind(Some(\"error sending request for url (http://127.0.0.1:3102/...)\")) == \"infra_error\". (2) rust-prediction-sidecar/src/api/predictions.rs: el struct del bucket de agent_perf (buscar `caller_errors` ~línea 262) agregar campo `infra_errors: u64` con serde default si aplica. En load_agent_perf (~línea 4116) contar `failure_kind == \"infra_error\"` aparte. En agent_performance_record (~línea 4485) contar infra_error live igual que caller_error. En agent_performance_predict (~líneas 4384-4458): extender la tupla a 5 elementos sumando infra_errors (también en el branch agregado por prefijo), effective = samples - caller_errors - infra_errors (saturating, max 1), y agregar \"infra_errors\" al JSON de respuesta. NO cambiar el shape de AgentPerfRecord ni el endpoint. NO tocar compute_accuracy ni domain_metrics.",
-        "files": ["rust-autonomous-sidecar/src/subagents/mod.rs", "rust-prediction-sidecar/src/api/predictions.rs"],
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/mod.rs",
+          "rust-prediction-sidecar/src/api/predictions.rs"
+        ],
         "verify": "cargo test -p rust-autonomous-sidecar --lib classify_failure_kind; cargo test -p rust-prediction-sidecar --lib agent_perf"
       }
     },

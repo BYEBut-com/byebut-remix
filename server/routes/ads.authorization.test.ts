@@ -85,10 +85,7 @@ describe('Ads organization authorization', () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ campaigns: [] });
-    expect(campaignQuery.eq).toHaveBeenCalledWith(
-      'org_id',
-      '550e8400-e29b-41d4-a716-446655440001'
-    );
+    expect(campaignQuery.eq).toHaveBeenCalledWith('org_id', '550e8400-e29b-41d4-a716-446655440001');
   });
 
   it('rejects malformed campaign data before querying the database', async () => {

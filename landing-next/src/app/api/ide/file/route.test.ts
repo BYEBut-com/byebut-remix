@@ -33,7 +33,9 @@ describe('/api/ide/file route', () => {
     mocks.cookies.mockResolvedValue({ get: () => undefined });
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response(JSON.stringify({ status: 'ok', decisions: [{ kind: 'admit' }] })))
+      vi.fn(
+        async () => new Response(JSON.stringify({ status: 'ok', decisions: [{ kind: 'admit' }] }))
+      )
     );
     process.env.RUST_SIDECAR_URL = 'http://127.0.0.1:8080';
     process.env.SIDECAR_API_KEY = 'test-key';
@@ -77,7 +79,9 @@ describe('/api/ide/file route', () => {
   it('does not save when Nervio rejects the write intent', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response(JSON.stringify({ status: 'ok', decisions: [{ kind: 'reject' }] })))
+      vi.fn(
+        async () => new Response(JSON.stringify({ status: 'ok', decisions: [{ kind: 'reject' }] }))
+      )
     );
 
     const response = await POST(

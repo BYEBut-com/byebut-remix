@@ -231,12 +231,15 @@ export default function WorkflowBuilderPanel() {
   };
 
   return (
-    <section className="space-y-3 rounded-lg border border-slate-700/60 bg-slate-900/40 p-3" aria-label="Workflow builder">
+    <section
+      className="space-y-3 rounded-lg border border-slate-700/60 bg-slate-900/40 p-3"
+      aria-label="Workflow builder"
+    >
       <header>
         <h2 className="text-sm font-semibold text-slate-100">Workflow Builder · ejecución real</h2>
         <p className="mt-1 text-[10px] leading-relaxed text-amber-200/80">
-          Envía las fases al swarm. Los agentes pueden modificar archivos según las tareas configuradas.
-          No incluyas secretos ni datos sensibles en el JSON.
+          Envía las fases al swarm. Los agentes pueden modificar archivos según las tareas
+          configuradas. No incluyas secretos ni datos sensibles en el JSON.
         </p>
       </header>
 
@@ -256,7 +259,9 @@ export default function WorkflowBuilderPanel() {
           <textarea
             value={phasesJson}
             onChange={(event) => setPhasesJson(event.target.value)}
-            placeholder={'[{"name":"Revisión","steps":[{"agent_name":"...","task_type":"...","parameters":{}}]}]'}
+            placeholder={
+              '[{"name":"Revisión","steps":[{"agent_name":"...","task_type":"...","parameters":{}}]}]'
+            }
             maxLength={12000}
             rows={8}
             required
@@ -285,9 +290,16 @@ export default function WorkflowBuilderPanel() {
         </button>
       </form>
 
-      {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
+      {error && (
+        <p role="alert" className="text-xs text-red-300">
+          {error}
+        </p>
+      )}
       {result !== null && (
-        <pre aria-live="polite" className="max-h-80 overflow-auto rounded border border-slate-800 bg-slate-950 p-3 text-[10px] text-slate-300">
+        <pre
+          aria-live="polite"
+          className="max-h-80 overflow-auto rounded border border-slate-800 bg-slate-950 p-3 text-[10px] text-slate-300"
+        >
           {JSON.stringify(result, null, 2)}
         </pre>
       )}

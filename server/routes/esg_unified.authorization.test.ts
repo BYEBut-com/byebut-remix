@@ -129,13 +129,11 @@ describe('ESG unified organization authorization', () => {
     mocks.from.mockReturnValue(membershipQuery);
     mocks.proxyRequest.mockResolvedValue(result);
 
-    const response = await request(app)
-      .post('/api/v1/esg/unified/report/GRI')
-      .send({
-        organization_id: '550e8400-e29b-41d4-a716-446655440001',
-        reporting_period_start: '2026-01-01',
-        reporting_period_end: '2026-12-31',
-      });
+    const response = await request(app).post('/api/v1/esg/unified/report/GRI').send({
+      organization_id: '550e8400-e29b-41d4-a716-446655440001',
+      reporting_period_start: '2026-01-01',
+      reporting_period_end: '2026-12-31',
+    });
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual(result);

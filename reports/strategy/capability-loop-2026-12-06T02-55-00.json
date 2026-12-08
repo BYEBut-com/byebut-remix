@@ -1,0 +1,88 @@
+{
+  "timestamp": "2026-12-06T02:56:05.165Z",
+  "duration_ms": 64515,
+  "scan": {
+    "ok": false,
+    "total_proposals": 0
+  },
+  "score_deltas": [
+    {
+      "id": "system:agent-fleet",
+      "score_delta": {
+        "before": 46.67,
+        "after": 100,
+        "delta": 53.33
+      }
+    },
+    {
+      "id": "system:wiring",
+      "score_delta": {
+        "before": 53.03,
+        "after": 53.03,
+        "delta": 0
+      }
+    },
+    {
+      "id": "system:improvement-engine",
+      "score_delta": {
+        "before": 54.37,
+        "after": 54.37,
+        "delta": 0
+      }
+    }
+  ],
+  "reports": [
+    {
+      "id": "system:agent-fleet",
+      "kind": "system",
+      "proposals": [],
+      "timestamp": "2026-12-06T02:55:42.317Z",
+      "discovery_error": "NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)",
+      "verification": {
+        "agent": "UptimeSentryAgent",
+        "task_type": "uptime",
+        "ok": true
+      },
+      "score_delta": {
+        "before": 46.67,
+        "after": 100,
+        "delta": 53.33
+      }
+    },
+    {
+      "id": "system:wiring",
+      "kind": "system",
+      "proposals": [],
+      "timestamp": "2026-12-06T02:55:59.890Z",
+      "discovery_error": "NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)",
+      "verification": {
+        "agent": "WiringAuditAgent",
+        "task_type": "wiring_audit",
+        "ok": true
+      },
+      "score_delta": {
+        "before": 53.03,
+        "after": 53.03,
+        "delta": 0
+      }
+    },
+    {
+      "id": "system:improvement-engine",
+      "kind": "system",
+      "proposals": [],
+      "timestamp": "2026-12-06T02:56:02.204Z",
+      "discovery_error": "NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)",
+      "verification": {
+        "agent": "ImprovementDiscoveryAgent",
+        "task_type": "improvement",
+        "ok": false,
+        "error": "NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)"
+      },
+      "score_delta": {
+        "before": 54.37,
+        "after": 54.37,
+        "delta": 0
+      }
+    }
+  ]
+}

@@ -24,16 +24,16 @@ de servicios, registra `last_used`, y actúa (o solo observa) según el modo.
 
 Env vars de tuning:
 
-| Var                              | Default      | Qué controla                                                       |
-| -------------------------------- | ------------ | ------------------------------------------------------------------ |
-| `BYEBUT_POWER_IDLE_SECS`         | por servicio | Segundos sin uso antes de dormir (standby→asleep).                 |
-| `BYEBUT_POWER_EVAL_SECS`         | 30           | Cada cuánto evalúa transiciones el scheduler.                      |
-| `BYEBUT_POWER_MIN_UPTIME_SECS`   | 300          | No duerme un servicio que lleva menos de esto arriba (evita flap). |
-| `BYEBUT_POWER_STANDBY_SECS`      | —            | Tiempo en standby antes de asleep.                                 |
-| `BYEBUT_POWER_WAKE_TIMEOUT_SECS` | 60           | Timeout del health poll post-`pm2 start`.                          |
-| `BYEBUT_POWER_USAGE_LOG`         | `.local-runtime/power-usage.jsonl` | Historial JSONL persistente para detección de patrones horarios. |
-| `BYEBUT_AGENT_WALL_BUDGET_MS`    | —            | Kill-switch global del energy packet (ver abajo).                  |
-| `BYEBUT_POWER_WAKE_SMOKE`        | on           | `=0` desactiva el smoke automático post-`power.wake`.              |
+| Var                              | Default                            | Qué controla                                                       |
+| -------------------------------- | ---------------------------------- | ------------------------------------------------------------------ |
+| `BYEBUT_POWER_IDLE_SECS`         | por servicio                       | Segundos sin uso antes de dormir (standby→asleep).                 |
+| `BYEBUT_POWER_EVAL_SECS`         | 30                                 | Cada cuánto evalúa transiciones el scheduler.                      |
+| `BYEBUT_POWER_MIN_UPTIME_SECS`   | 300                                | No duerme un servicio que lleva menos de esto arriba (evita flap). |
+| `BYEBUT_POWER_STANDBY_SECS`      | —                                  | Tiempo en standby antes de asleep.                                 |
+| `BYEBUT_POWER_WAKE_TIMEOUT_SECS` | 60                                 | Timeout del health poll post-`pm2 start`.                          |
+| `BYEBUT_POWER_USAGE_LOG`         | `.local-runtime/power-usage.jsonl` | Historial JSONL persistente para detección de patrones horarios.   |
+| `BYEBUT_AGENT_WALL_BUDGET_MS`    | —                                  | Kill-switch global del energy packet (ver abajo).                  |
+| `BYEBUT_POWER_WAKE_SMOKE`        | on                                 | `=0` desactiva el smoke automático post-`power.wake`.              |
 
 ## Pre-warm predictivo
 

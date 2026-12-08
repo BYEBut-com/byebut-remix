@@ -25,9 +25,7 @@ test('signup → paywall → Mercado Pago sandbox → active subscription + conv
   expect(paymentConfig.simulationMode).toBe(false);
 
   const checkoutResponsePromise = page.waitForResponse(
-    (response) =>
-      response.url().endsWith('/api/checkout') &&
-      response.request().method() === 'POST'
+    (response) => response.url().endsWith('/api/checkout') && response.request().method() === 'POST'
   );
   const email = `e2e-revenue-${Date.now()}@byebut-test.com`;
 

@@ -1,0 +1,29 @@
+{
+  "config": {
+    "instructionFile": "reports\\delegate_test_instruction.txt",
+    "allowedFiles": [
+      "reports/test_output.txt"
+    ],
+    "roundsLimit": 1
+  },
+  "rounds": [
+    {
+      "task_id": "delegate-verify-1796514070485-round-1",
+      "verify_ok": false,
+      "files_written": [],
+      "verification_methods": [],
+      "errors": [
+        "CodeGenerationAgent informó fallo: No se pudo escribir reports/test_output.txt: Archivo reports/test_output.txt ya existe",
+        "La tarea terminó con status=failed",
+        "La tarea no informó files_written para verificar"
+      ]
+    }
+  ],
+  "record_outcome": {
+    "ok": false,
+    "status": 500,
+    "error": "NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)"
+  },
+  "final_status": "failed",
+  "timestamp": "2026-12-05T23:41:29.601Z"
+}

@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-12-05T05:47:10.474Z",
+  "generated_at": "2026-12-05T23:57:48.219Z",
   "summary": {
-    "express_routes": 3511,
+    "express_routes": 3523,
     "next_api_routes": 79,
     "frontend_api_calls": 292,
     "frontend_calls_missing_backend": 2,
-    "express_routes_uncalled_by_frontend": 1702,
-    "express_routes_uncalled_anywhere": 1614,
-    "infra_api_call_sites": 844,
+    "express_routes_uncalled_by_frontend": 1706,
+    "express_routes_uncalled_anywhere": 1618,
+    "infra_api_call_sites": 862,
     "env_vars_missing": 9,
     "env_vars_default_only": 145,
-    "rust_orphan_items_total": 4314
+    "rust_orphan_items_total": 4317
   },
   "express_routes": [
     {
@@ -1442,6 +1442,46 @@
       "method": "GET",
       "path": "/api/external/geocode",
       "file": "server/routes/externalData.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agent-marketplace/ledger",
+      "file": "server/routes/agent-marketplace.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agent-marketplace/leaderboard",
+      "file": "server/routes/agent-marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agent-marketplace/compose",
+      "file": "server/routes/agent-marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agent-marketplace/evict",
+      "file": "server/routes/agent-marketplace.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-marketplace/ledger",
+      "file": "server/routes/agent-marketplace.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-marketplace/leaderboard",
+      "file": "server/routes/agent-marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent-marketplace/compose",
+      "file": "server/routes/agent-marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent-marketplace/evict",
+      "file": "server/routes/agent-marketplace.ts"
     },
     {
       "method": "POST",
@@ -5034,6 +5074,16 @@
       "file": "server/routes/metrics.ts"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/metrics/emit",
+      "file": "server/routes/metrics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/metrics/query",
+      "file": "server/routes/metrics.ts"
+    },
+    {
       "method": "DELETE",
       "path": "/api/v1/metrics",
       "file": "server/routes/metrics.ts"
@@ -5046,6 +5096,16 @@
     {
       "method": "GET",
       "path": "/api/metrics/race-conditions",
+      "file": "server/routes/metrics.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics/emit",
+      "file": "server/routes/metrics.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics/query",
       "file": "server/routes/metrics.ts"
     },
     {
@@ -5390,7 +5450,7 @@
     },
     {
       "method": "POST",
-      "path": "/api/v1/esg/unified/api/v1/esg/unified/ingest",
+      "path": "/api/v1/esg/unified/report/:framework",
       "file": "server/routes/esg_unified.ts"
     },
     {
@@ -5410,7 +5470,7 @@
     },
     {
       "method": "POST",
-      "path": "/api/esg/unified/api/v1/esg/unified/ingest",
+      "path": "/api/esg/unified/report/:framework",
       "file": "server/routes/esg_unified.ts"
     },
     {
@@ -18305,6 +18365,26 @@
       "file": "server/routes/externalData.ts"
     },
     {
+      "method": "GET",
+      "path": "/api/agent-marketplace/ledger",
+      "file": "server/routes/agent-marketplace.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-marketplace/leaderboard",
+      "file": "server/routes/agent-marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent-marketplace/compose",
+      "file": "server/routes/agent-marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent-marketplace/evict",
+      "file": "server/routes/agent-marketplace.ts"
+    },
+    {
       "method": "POST",
       "path": "/api/devices/enrollment/claim",
       "file": "server/routes/deviceEnrollment.ts"
@@ -19063,26 +19143,6 @@
       "method": "POST",
       "path": "/api/performance-billing/measurements",
       "file": "server/routes/performanceBilling.ts"
-    },
-    {
-      "method": "POST",
-      "path": "/api/performance-billing/calculate-bill",
-      "file": "server/routes/performanceBilling.ts"
-    },
-    {
-      "method": "POST",
-      "path": "/api/esg-certifications",
-      "file": "server/routes/esgCertification.ts"
-    },
-    {
-      "method": "GET",
-      "path": "/api/esg-certifications/:id",
-      "file": "server/routes/esgCertification.ts"
-    },
-    {
-      "method": "POST",
-      "path": "/api/esg-certifications/:id/issue",
-      "file": "server/routes/esgCertification.ts"
     }
   ],
   "express_uncalled_routes_anywhere": [
@@ -19720,6 +19780,26 @@
       "method": "GET",
       "path": "/api/external/geocode",
       "file": "server/routes/externalData.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-marketplace/ledger",
+      "file": "server/routes/agent-marketplace.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-marketplace/leaderboard",
+      "file": "server/routes/agent-marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent-marketplace/compose",
+      "file": "server/routes/agent-marketplace.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent-marketplace/evict",
+      "file": "server/routes/agent-marketplace.ts"
     },
     {
       "method": "POST",
@@ -21293,7 +21373,7 @@
     },
     {
       "method": "POST",
-      "path": "/api/esg/unified/api/v1/esg/unified/ingest",
+      "path": "/api/esg/unified/report/:framework",
       "file": "server/routes/esg_unified.ts"
     },
     {
@@ -27654,6 +27734,9 @@
       "/api/v1/esg/demo",
       "/api/v1/esg/report",
       "/api/v1/esg/report/sasb",
+      "/api/v1/esg/unified",
+      "/api/v1/esg/unified/ingest",
+      "/api/v1/esg/unified/report/{framework}",
       "/api/v1/nlp/analyze",
       "/api/v1/rules/evaluate",
       "/api/v1/sentry",
@@ -27827,6 +27910,7 @@
       "/api/v1/factcheck/admin/keys",
       "/api/v1/factcheck/admin/keys/{key}",
       "/api/v1/factcheck/admin/wallet/grant",
+      "/api/v1/factcheck/batch",
       "/api/v1/factcheck/billing/checkout",
       "/api/v1/factcheck/billing/plans",
       "/api/v1/factcheck/billing/webhook",
@@ -28153,7 +28237,7 @@
     },
     "rust-sidecar-core": {
       "port": 8091,
-      "rust_routes": 60,
+      "rust_routes": 63,
       "proxied_paths": 0,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
@@ -28192,6 +28276,9 @@
         "/api/v1/esg/demo",
         "/api/v1/esg/report",
         "/api/v1/esg/report/sasb",
+        "/api/v1/esg/unified",
+        "/api/v1/esg/unified/ingest",
+        "/api/v1/esg/unified/report/{framework}",
         "/api/v1/nlp/analyze",
         "/api/v1/rules/evaluate",
         "/api/v1/sentry",
@@ -28346,7 +28433,7 @@
     },
     "rust-prediction-sidecar": {
       "port": 8087,
-      "rust_routes": 185,
+      "rust_routes": 186,
       "proxied_paths": 71,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
@@ -28369,6 +28456,7 @@
         "/api/v1/factcheck/admin/keys",
         "/api/v1/factcheck/admin/keys/{key}",
         "/api/v1/factcheck/admin/wallet/grant",
+        "/api/v1/factcheck/batch",
         "/api/v1/factcheck/billing/checkout",
         "/api/v1/factcheck/billing/plans",
         "/api/v1/factcheck/billing/webhook",
@@ -28448,8 +28536,7 @@
         "/api/v1/predictions/strategies/promote",
         "/api/v1/predictions/strategies/retire",
         "/api/v1/predictions/strategies/validate",
-        "/api/v1/predictions/suggest-modules",
-        "/api/v1/predictions/technology/analyze"
+        "/api/v1/predictions/suggest-modules"
       ],
       "proxy_files": [
         "server/routes/content-generation.ts",
@@ -28514,8 +28601,8 @@
   },
   "rust_orphans": {
     "rust-sidecar": {
-      "total_public_items": 7992,
-      "wired_in_main_or_lib": 3383,
+      "total_public_items": 8004,
+      "wired_in_main_or_lib": 3386,
       "orphans": [
         {
           "name": "CommandType",
@@ -29318,11 +29405,11 @@
           "file": "rust-sidecar/src/api/biological_healing.rs"
         }
       ],
-      "orphan_count": 2739
+      "orphan_count": 2746
     },
     "rust-sidecar-core": {
-      "total_public_items": 718,
-      "wired_in_main_or_lib": 155,
+      "total_public_items": 719,
+      "wired_in_main_or_lib": 161,
       "orphans": [
         {
           "name": "get_blind_relay_status",
@@ -30125,11 +30212,11 @@
           "file": "rust-sidecar-core/src/modules/crypto_envelope.rs"
         }
       ],
-      "orphan_count": 482
+      "orphan_count": 476
     },
     "rust-autonomous-sidecar": {
-      "total_public_items": 1215,
-      "wired_in_main_or_lib": 422,
+      "total_public_items": 1219,
+      "wired_in_main_or_lib": 426,
       "orphans": [
         {
           "name": "AdaptivePlan",
@@ -31166,7 +31253,7 @@
       "orphan_count": 56
     },
     "rust-prediction-sidecar": {
-      "total_public_items": 813,
+      "total_public_items": 815,
       "wired_in_main_or_lib": 323,
       "orphans": [
         {
@@ -31347,6 +31434,14 @@
         },
         {
           "name": "FactCheckRequest",
+          "file": "rust-prediction-sidecar/src/api/factcheck.rs"
+        },
+        {
+          "name": "BatchFactCheckRequest",
+          "file": "rust-prediction-sidecar/src/api/factcheck.rs"
+        },
+        {
+          "name": "BatchFactCheckResponse",
           "file": "rust-prediction-sidecar/src/api/factcheck.rs"
         },
         {
@@ -31960,17 +32055,9 @@
         {
           "name": "fetch_headlines",
           "file": "rust-prediction-sidecar/src/prediction_modules/factcheck.rs"
-        },
-        {
-          "name": "FatiguePrediction",
-          "file": "rust-prediction-sidecar/src/prediction_modules/fatigue.rs"
-        },
-        {
-          "name": "InterventionType",
-          "file": "rust-prediction-sidecar/src/prediction_modules/fatigue.rs"
         }
       ],
-      "orphan_count": 387
+      "orphan_count": 389
     },
     "rust-game-dev-sidecar": {
       "total_public_items": 307,
@@ -34284,8 +34371,8 @@
           "server/middleware/errorHandler.ts",
           "server/middleware/internalToken.ts",
           "server/middleware/webhookSecurity.ts",
-          "server/routes/agent.command.test.ts",
-          "server/routes/agent.ts"
+          "server/routes/ads.authorization.test.ts",
+          "server/routes/agent.command.test.ts"
         ],
         "kinds": [
           "node",

@@ -93,24 +93,20 @@ export default function AdsPage() {
       );
       if (!response.ok) throw await getHttpError(response);
       const data = await response.json();
-      if (
-        requestId !== campaignRequestRef.current ||
-        activeOrgIdRef.current !== activeOrgId
-      ) return;
+      if (requestId !== campaignRequestRef.current || activeOrgIdRef.current !== activeOrgId)
+        return;
       setCampaigns(Array.isArray(data.campaigns) ? data.campaigns : []);
     } catch (error) {
       console.error('Failed to fetch campaigns:', error);
-      if (
-        requestId !== campaignRequestRef.current ||
-        activeOrgIdRef.current !== activeOrgId
-      ) return;
+      if (requestId !== campaignRequestRef.current || activeOrgIdRef.current !== activeOrgId)
+        return;
       setCampaigns([]);
-      setRequestError(error instanceof Error ? error.message : 'No se pudieron cargar las campañas');
+      setRequestError(
+        error instanceof Error ? error.message : 'No se pudieron cargar las campañas'
+      );
     } finally {
-      if (
-        requestId === campaignRequestRef.current &&
-        activeOrgIdRef.current === activeOrgId
-      ) setLoading(false);
+      if (requestId === campaignRequestRef.current && activeOrgIdRef.current === activeOrgId)
+        setLoading(false);
     }
   }, []);
 
@@ -208,13 +204,8 @@ export default function AdsPage() {
   };
 
   const handleCreateCreative = async () => {
-    if (
-      !selectedCampaign ||
-      selectedCampaign.org_id !== orgId ||
-      !orgId ||
-      orgLoading ||
-      loading
-    ) return;
+    if (!selectedCampaign || selectedCampaign.org_id !== orgId || !orgId || orgLoading || loading)
+      return;
 
     const activeOrgId = orgId;
     setLoading(true);
@@ -305,7 +296,9 @@ export default function AdsPage() {
       </p>
 
       {orgLoading ? (
-        <p role="status" className="mb-6 text-gray-600">Cargando organizaciones...</p>
+        <p role="status" className="mb-6 text-gray-600">
+          Cargando organizaciones...
+        </p>
       ) : orgs.length === 0 ? (
         <p className="mb-6 rounded-lg bg-gray-100 p-4 text-gray-700">
           No hay organizaciones disponibles para administrar campañas.
@@ -359,307 +352,330 @@ export default function AdsPage() {
                 </button>
               </div>
 
-      {/* Lista de campañas */}
-      <div className="bg-white rounded-lg shadow overflow-hidden mb-8">
-        <table className="w-full">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="p-4 text-left">Nombre</th>
-              <th className="p-4 text-left">Presupuesto</th>
-              <th className="p-4 text-left">Estado</th>
-              <th className="p-4 text-left">Fechas</th>
-              <th className="p-4 text-left">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {campaigns.map((campaign) => (
-              <tr key={campaign.id} className="border-t">
-                <td className="p-4">
-                  <button
-                    onClick={() => {
-                      setSelectedCampaign(campaign);
-                      void fetchCampaignDetails(campaign.id);
-                    }}
-                    className="text-blue-600 hover:underline"
-                  >
-                    {campaign.name}
-                  </button>
-                </td>
-                <td className="p-4">${campaign.budget_usd.toLocaleString()}</td>
-                <td className="p-4">
-                  <span
-                    className={`px-2 py-1 rounded text-sm ${
-                      campaign.status === 'live'
-                        ? 'bg-green-100 text-green-800'
-                        : campaign.status === 'paused'
-                          ? 'bg-yellow-100 text-yellow-800'
-                          : campaign.status === 'ended'
-                            ? 'bg-gray-100 text-gray-800'
-                            : 'bg-blue-100 text-blue-800'
-                    }`}
-                  >
-                    {campaign.status}
-                  </span>
-                </td>
-                <td className="p-4">
-                  {campaign.start_date} → {campaign.end_date}
-                </td>
-                <td className="p-4">
-                  {campaign.status === 'draft' && (
-                    <button
-                      onClick={() => handleStartCampaign(campaign.id)}
-                      disabled={loading}
-                      className="text-green-600 hover:underline mr-4"
-                    >
-                      Iniciar
-                    </button>
-                  )}
-                  {campaign.status === 'live' && (
-                    <button
-                      onClick={() => handlePauseCampaign(campaign.id)}
-                      disabled={loading}
-                      className="text-yellow-600 hover:underline"
-                    >
-                      Pausar
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Detalles de campaña seleccionada */}
-      {selectedCampaign && (
-        <div className="space-y-6">
-          {/* Creativos */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold">Creativos</h2>
-              <button
-                onClick={() => setShowCreateCreative(true)}
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-              >
-                + Nuevo Creativo
-              </button>
-            </div>
-            {creatives.length === 0 ? (
-              <p className="text-gray-500">No hay creativos aún</p>
-            ) : (
-              <div className="grid grid-cols-3 gap-4">
-                {creatives.map((creative) => (
-                  <div key={creative.id} className="border rounded p-4">
-                    <h3 className="font-bold mb-2">{creative.name}</h3>
-                    <p className="text-sm text-gray-600">Tipo: {creative.type}</p>
-                    {creative.cta_url && (
-                      <p className="text-sm text-blue-600">
-                        CTA:{' '}
-                        <a href={creative.cta_url} target="_blank" rel="noopener noreferrer">
-                          {creative.cta_url}
-                        </a>
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Impresiones (Proof-of-Play) */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-bold mb-4">Impresiones Verificadas (Proof-of-Play)</h2>
-            {impressions.length === 0 ? (
-              <p className="text-gray-500">No hay impresiones aún</p>
-            ) : (
-              <>
-                <div className="grid grid-cols-4 gap-4 mb-4">
-                  <div className="bg-blue-50 p-4 rounded">
-                    <div className="text-2xl font-bold">{totalImpressions}</div>
-                    <div className="text-sm text-gray-600">Total Impresiones</div>
-                  </div>
-                  <div className="bg-green-50 p-4 rounded">
-                    <div className="text-2xl font-bold">{(totalWatchTime / 60).toFixed(1)} min</div>
-                    <div className="text-sm text-gray-600">Watch Time</div>
-                  </div>
-                  <div className="bg-yellow-50 p-4 rounded">
-                    <div className="text-2xl font-bold">{totalCO2.toFixed(2)} g</div>
-                    <div className="text-sm text-gray-600">CO₂ Evitado</div>
-                  </div>
-                  <div className="bg-purple-50 p-4 rounded">
-                    <div className="text-2xl font-bold">
-                      {impressions.filter((i) => i.blockchain_tx_hash).length}/{totalImpressions}
-                    </div>
-                    <div className="text-blockchain tx-verified text-sm text-gray-600">
-                      Verificadas en Blockchain
-                    </div>
-                  </div>
-                </div>
+              {/* Lista de campañas */}
+              <div className="bg-white rounded-lg shadow overflow-hidden mb-8">
                 <table className="w-full">
                   <thead className="bg-gray-50">
                     <tr>
-                      <th className="p-2 text-left">ID</th>
-                      <th className="p-2 text-left">Dispositivo</th>
-                      <th className="p-2 text-left">Inicio</th>
-                      <th className="p2 text-left">Fin</th>
-                      <th className="p-2 text-left">Watch Time</th>
-                      <th className="p-2 text-left">CO₂ (g)</th>
-                      <th className="p-2 text-left">Blockchain</th>
+                      <th className="p-4 text-left">Nombre</th>
+                      <th className="p-4 text-left">Presupuesto</th>
+                      <th className="p-4 text-left">Estado</th>
+                      <th className="p-4 text-left">Fechas</th>
+                      <th className="p-4 text-left">Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {impressions.slice(0, 10).map((imp) => (
-                      <tr key={imp.id} className="border-t">
-                        <td className="p-2 text-xs">{imp.id.slice(0, 8)}...</td>
-                        <td className="p-2 text-xs">{imp.device_id.slice(0, 8)}...</td>
-                        <td className="p-2 text-xs">{new Date(imp.started_at).toLocaleString()}</td>
-                        <td className="p-2 text-xs">{new Date(imp.ended_at).toLocaleString()}</td>
-                        <td className="p-2 text-xs">{imp.watch_time_seconds}s</td>
-                        <td className="p-2 text-xs">{imp.co2_grams.toFixed(2)}</td>
-                        <td className="p-2 text-xs">
-                          {imp.blockchain_tx_hash ? (
-                            <span className="text-green-600">
-                              ✓ {imp.blockchain_tx_hash.slice(0, 8)}...
-                            </span>
-                          ) : (
-                            <span className="text-gray-400">Pendiente</span>
+                    {campaigns.map((campaign) => (
+                      <tr key={campaign.id} className="border-t">
+                        <td className="p-4">
+                          <button
+                            onClick={() => {
+                              setSelectedCampaign(campaign);
+                              void fetchCampaignDetails(campaign.id);
+                            }}
+                            className="text-blue-600 hover:underline"
+                          >
+                            {campaign.name}
+                          </button>
+                        </td>
+                        <td className="p-4">${campaign.budget_usd.toLocaleString()}</td>
+                        <td className="p-4">
+                          <span
+                            className={`px-2 py-1 rounded text-sm ${
+                              campaign.status === 'live'
+                                ? 'bg-green-100 text-green-800'
+                                : campaign.status === 'paused'
+                                  ? 'bg-yellow-100 text-yellow-800'
+                                  : campaign.status === 'ended'
+                                    ? 'bg-gray-100 text-gray-800'
+                                    : 'bg-blue-100 text-blue-800'
+                            }`}
+                          >
+                            {campaign.status}
+                          </span>
+                        </td>
+                        <td className="p-4">
+                          {campaign.start_date} → {campaign.end_date}
+                        </td>
+                        <td className="p-4">
+                          {campaign.status === 'draft' && (
+                            <button
+                              onClick={() => handleStartCampaign(campaign.id)}
+                              disabled={loading}
+                              className="text-green-600 hover:underline mr-4"
+                            >
+                              Iniciar
+                            </button>
+                          )}
+                          {campaign.status === 'live' && (
+                            <button
+                              onClick={() => handlePauseCampaign(campaign.id)}
+                              disabled={loading}
+                              className="text-yellow-600 hover:underline"
+                            >
+                              Pausar
+                            </button>
                           )}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </>
-            )}
-          </div>
-        </div>
-      )}
+              </div>
 
-      {/* Modal Crear Campaña */}
-      {showCreateCampaign && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h2 className="text-xl font-bold mb-4">Nueva Campaña</h2>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">Nombre</label>
-                <input
-                  type="text"
-                  value={newCampaign.name}
-                  onChange={(e) => setNewCampaign({ ...newCampaign, name: e.target.value })}
-                  className="w-full p-2 border rounded"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Presupuesto (USD)</label>
-                <input
-                  type="number"
-                  value={newCampaign.budget_usd}
-                  onChange={(e) => setNewCampaign({ ...newCampaign, budget_usd: e.target.value })}
-                  className="w-full p-2 border rounded"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Fecha Inicio</label>
-                <input
-                  type="date"
-                  value={newCampaign.start_date}
-                  onChange={(e) => setNewCampaign({ ...newCampaign, start_date: e.target.value })}
-                  className="w-full p-2 border rounded"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Fecha Fin</label>
-                <input
-                  type="date"
-                  value={newCampaign.end_date}
-                  onChange={(e) => setNewCampaign({ ...newCampaign, end_date: e.target.value })}
-                  className="w-full p-2 border rounded"
-                />
-              </div>
-            </div>
-            <div className="flex gap-4 mt-6">
-              <button
-                onClick={handleCreateCampaign}
-                disabled={loading || !orgId || orgLoading}
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-              >
-                {loading ? 'Creando...' : 'Crear'}
-              </button>
-              <button
-                onClick={() => setShowCreateCampaign(false)}
-                className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              {/* Detalles de campaña seleccionada */}
+              {selectedCampaign && (
+                <div className="space-y-6">
+                  {/* Creativos */}
+                  <div className="bg-white rounded-lg shadow p-6">
+                    <div className="flex justify-between items-center mb-4">
+                      <h2 className="text-xl font-bold">Creativos</h2>
+                      <button
+                        onClick={() => setShowCreateCreative(true)}
+                        className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                      >
+                        + Nuevo Creativo
+                      </button>
+                    </div>
+                    {creatives.length === 0 ? (
+                      <p className="text-gray-500">No hay creativos aún</p>
+                    ) : (
+                      <div className="grid grid-cols-3 gap-4">
+                        {creatives.map((creative) => (
+                          <div key={creative.id} className="border rounded p-4">
+                            <h3 className="font-bold mb-2">{creative.name}</h3>
+                            <p className="text-sm text-gray-600">Tipo: {creative.type}</p>
+                            {creative.cta_url && (
+                              <p className="text-sm text-blue-600">
+                                CTA:{' '}
+                                <a
+                                  href={creative.cta_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  {creative.cta_url}
+                                </a>
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
 
-      {/* Modal Crear Creativo */}
-      {showCreateCreative && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h2 className="text-xl font-bold mb-4">Nuevo Creativo</h2>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">Nombre</label>
-                <input
-                  type="text"
-                  value={newCreative.name}
-                  onChange={(e) => setNewCreative({ ...newCreative, name: e.target.value })}
-                  className="w-full p-2 border rounded"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Tipo</label>
-                <select
-                  value={newCreative.type}
-                  onChange={(e) => setNewCreative({ ...newCreative, type: e.target.value })}
-                  className="w-full p-2 border rounded"
-                >
-                  <option value="image">Imagen</option>
-                  <option value="video">Video</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Media URL</label>
-                <input
-                  type="text"
-                  value={newCreative.media_url}
-                  onChange={(e) => setNewCreative({ ...newCreative, media_url: e.target.value })}
-                  className="w-full p-2 border rounded"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">CTA URL (opcional)</label>
-                <input
-                  type="text"
-                  value={newCreative.cta_url}
-                  onChange={(e) => setNewCreative({ ...newCreative, cta_url: e.target.value })}
-                  className="w-full p-2 border rounded"
-                />
-              </div>
-            </div>
-            <div className="flex gap-4 mt-6">
-              <button
-                onClick={handleCreateCreative}
-                disabled={loading || !orgId || orgLoading}
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-              >
-                {loading ? 'Creando...' : 'Crear'}
-              </button>
-              <button
-                onClick={() => setShowCreateCreative(false)}
-                className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+                  {/* Impresiones (Proof-of-Play) */}
+                  <div className="bg-white rounded-lg shadow p-6">
+                    <h2 className="text-xl font-bold mb-4">
+                      Impresiones Verificadas (Proof-of-Play)
+                    </h2>
+                    {impressions.length === 0 ? (
+                      <p className="text-gray-500">No hay impresiones aún</p>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-4 gap-4 mb-4">
+                          <div className="bg-blue-50 p-4 rounded">
+                            <div className="text-2xl font-bold">{totalImpressions}</div>
+                            <div className="text-sm text-gray-600">Total Impresiones</div>
+                          </div>
+                          <div className="bg-green-50 p-4 rounded">
+                            <div className="text-2xl font-bold">
+                              {(totalWatchTime / 60).toFixed(1)} min
+                            </div>
+                            <div className="text-sm text-gray-600">Watch Time</div>
+                          </div>
+                          <div className="bg-yellow-50 p-4 rounded">
+                            <div className="text-2xl font-bold">{totalCO2.toFixed(2)} g</div>
+                            <div className="text-sm text-gray-600">CO₂ Evitado</div>
+                          </div>
+                          <div className="bg-purple-50 p-4 rounded">
+                            <div className="text-2xl font-bold">
+                              {impressions.filter((i) => i.blockchain_tx_hash).length}/
+                              {totalImpressions}
+                            </div>
+                            <div className="text-blockchain tx-verified text-sm text-gray-600">
+                              Verificadas en Blockchain
+                            </div>
+                          </div>
+                        </div>
+                        <table className="w-full">
+                          <thead className="bg-gray-50">
+                            <tr>
+                              <th className="p-2 text-left">ID</th>
+                              <th className="p-2 text-left">Dispositivo</th>
+                              <th className="p-2 text-left">Inicio</th>
+                              <th className="p2 text-left">Fin</th>
+                              <th className="p-2 text-left">Watch Time</th>
+                              <th className="p-2 text-left">CO₂ (g)</th>
+                              <th className="p-2 text-left">Blockchain</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {impressions.slice(0, 10).map((imp) => (
+                              <tr key={imp.id} className="border-t">
+                                <td className="p-2 text-xs">{imp.id.slice(0, 8)}...</td>
+                                <td className="p-2 text-xs">{imp.device_id.slice(0, 8)}...</td>
+                                <td className="p-2 text-xs">
+                                  {new Date(imp.started_at).toLocaleString()}
+                                </td>
+                                <td className="p-2 text-xs">
+                                  {new Date(imp.ended_at).toLocaleString()}
+                                </td>
+                                <td className="p-2 text-xs">{imp.watch_time_seconds}s</td>
+                                <td className="p-2 text-xs">{imp.co2_grams.toFixed(2)}</td>
+                                <td className="p-2 text-xs">
+                                  {imp.blockchain_tx_hash ? (
+                                    <span className="text-green-600">
+                                      ✓ {imp.blockchain_tx_hash.slice(0, 8)}...
+                                    </span>
+                                  ) : (
+                                    <span className="text-gray-400">Pendiente</span>
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Modal Crear Campaña */}
+              {showCreateCampaign && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+                  <div className="bg-white rounded-lg p-6 w-full max-w-md">
+                    <h2 className="text-xl font-bold mb-4">Nueva Campaña</h2>
+                    <div className="space-y-4">
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Nombre</label>
+                        <input
+                          type="text"
+                          value={newCampaign.name}
+                          onChange={(e) => setNewCampaign({ ...newCampaign, name: e.target.value })}
+                          className="w-full p-2 border rounded"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Presupuesto (USD)</label>
+                        <input
+                          type="number"
+                          value={newCampaign.budget_usd}
+                          onChange={(e) =>
+                            setNewCampaign({ ...newCampaign, budget_usd: e.target.value })
+                          }
+                          className="w-full p-2 border rounded"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Fecha Inicio</label>
+                        <input
+                          type="date"
+                          value={newCampaign.start_date}
+                          onChange={(e) =>
+                            setNewCampaign({ ...newCampaign, start_date: e.target.value })
+                          }
+                          className="w-full p-2 border rounded"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Fecha Fin</label>
+                        <input
+                          type="date"
+                          value={newCampaign.end_date}
+                          onChange={(e) =>
+                            setNewCampaign({ ...newCampaign, end_date: e.target.value })
+                          }
+                          className="w-full p-2 border rounded"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex gap-4 mt-6">
+                      <button
+                        onClick={handleCreateCampaign}
+                        disabled={loading || !orgId || orgLoading}
+                        className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+                      >
+                        {loading ? 'Creando...' : 'Crear'}
+                      </button>
+                      <button
+                        onClick={() => setShowCreateCampaign(false)}
+                        className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Modal Crear Creativo */}
+              {showCreateCreative && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+                  <div className="bg-white rounded-lg p-6 w-full max-w-md">
+                    <h2 className="text-xl font-bold mb-4">Nuevo Creativo</h2>
+                    <div className="space-y-4">
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Nombre</label>
+                        <input
+                          type="text"
+                          value={newCreative.name}
+                          onChange={(e) => setNewCreative({ ...newCreative, name: e.target.value })}
+                          className="w-full p-2 border rounded"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Tipo</label>
+                        <select
+                          value={newCreative.type}
+                          onChange={(e) => setNewCreative({ ...newCreative, type: e.target.value })}
+                          className="w-full p-2 border rounded"
+                        >
+                          <option value="image">Imagen</option>
+                          <option value="video">Video</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Media URL</label>
+                        <input
+                          type="text"
+                          value={newCreative.media_url}
+                          onChange={(e) =>
+                            setNewCreative({ ...newCreative, media_url: e.target.value })
+                          }
+                          className="w-full p-2 border rounded"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-1">CTA URL (opcional)</label>
+                        <input
+                          type="text"
+                          value={newCreative.cta_url}
+                          onChange={(e) =>
+                            setNewCreative({ ...newCreative, cta_url: e.target.value })
+                          }
+                          className="w-full p-2 border rounded"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex gap-4 mt-6">
+                      <button
+                        onClick={handleCreateCreative}
+                        disabled={loading || !orgId || orgLoading}
+                        className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+                      >
+                        {loading ? 'Creando...' : 'Crear'}
+                      </button>
+                      <button
+                        onClick={() => setShowCreateCreative(false)}
+                        className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </>

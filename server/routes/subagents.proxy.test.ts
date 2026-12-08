@@ -53,13 +53,15 @@ describe('Subagents proxy contract', () => {
       error_code: null,
     };
     const cancellationResult = { cancelled: true, task_id: 'task-123', status: 'cancelled' };
-    mocks.request.mockResolvedValueOnce({
-      status: 200,
-      data: executionResult,
-    }).mockResolvedValueOnce({
-      status: 200,
-      data: cancellationResult,
-    });
+    mocks.request
+      .mockResolvedValueOnce({
+        status: 200,
+        data: executionResult,
+      })
+      .mockResolvedValueOnce({
+        status: 200,
+        data: cancellationResult,
+      });
     const app = await createApp();
 
     const execution = await request(app).post('/api/v1/subagents/execute').send({
@@ -95,7 +97,9 @@ describe('Subagents proxy contract', () => {
   it('forwards workflows to the real subagents workflow endpoint', async () => {
     const workflow = {
       name: 'Review',
-      phases: [{ name: 'Inspect', steps: [{ agent_name: 'DiffReviewAgent', task_type: 'review' }] }],
+      phases: [
+        { name: 'Inspect', steps: [{ agent_name: 'DiffReviewAgent', task_type: 'review' }] },
+      ],
       background: true,
     };
     const accepted = { accepted: true, task_id: 'workflow-1', status: 'running' };

@@ -1,0 +1,29 @@
+{
+  "generated_at": "2026-12-08T01:08:54.430Z",
+  "source": "http://127.0.0.1:8087",
+  "dry_run": true,
+  "latest": {
+    "status": null,
+    "body": null,
+    "error": "The operation was aborted due to timeout"
+  },
+  "anchor": {
+    "attempted": false,
+    "status": null,
+    "body": null,
+    "error": null
+  },
+  "tune": {
+    "attempted": false,
+    "status": null,
+    "body": null,
+    "error": null,
+    "attempts": 0,
+    "skipped": "dry_run"
+  },
+  "config": {
+    "tune_threshold": 0.6,
+    "max_tune_attempts": 3,
+    "tune_timeout_ms": 30000
+  }
+}

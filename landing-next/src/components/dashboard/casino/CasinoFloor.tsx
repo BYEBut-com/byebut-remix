@@ -200,8 +200,8 @@ export default function CasinoFloor() {
             </table>
           </div>
           <p className="mt-3 text-xs text-white/40">
-            Apuestas, retornos y neto son agregados de créditos virtuales; no representan
-            dinero real ni saldos de jugadores.
+            Apuestas, retornos y neto son agregados de créditos virtuales; no representan dinero
+            real ni saldos de jugadores.
           </p>
         </>
       ) : (

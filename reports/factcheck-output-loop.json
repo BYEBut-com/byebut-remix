@@ -1,0 +1,7 @@
+{
+  "generated_at": "2026-12-06T06:37:34.704Z",
+  "audit_rows": 12666,
+  "post_generation_candidates": 733,
+  "status": "instrumented",
+  "caveat": "El verificador universal requiere enviar el resultado de cada agente a DocsVerifierAgent; este loop registra cobertura sin afirmar veredictos no medidos."
+}

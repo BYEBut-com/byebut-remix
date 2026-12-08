@@ -2592,9 +2592,7 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
           if (updErr) {
             console.error('[MercadoPago] nft_orders update error:', updErr.message);
           } else if (!updated || updated.length === 0) {
-            console.log(
-              `[MercadoPago] nft order ${orderId} already processed — idempotent skip`
-            );
+            console.log(`[MercadoPago] nft order ${orderId} already processed — idempotent skip`);
           } else {
             const orderRow = updated[0];
             console.log(
@@ -3008,8 +3006,7 @@ async function recordFirstFamilyConversion(
     external_reference: record.externalReference,
     event_type: 'first_paid_conversion',
     plan_id: FAMILY_PRICING.premium.id,
-    billing_cycle:
-      billingCycle === 'monthly' || billingCycle === 'annual' ? billingCycle : null,
+    billing_cycle: billingCycle === 'monthly' || billingCycle === 'annual' ? billingCycle : null,
     amount: record.transactionAmount,
     currency: record.currency.toUpperCase(),
     occurred_at: record.processedAt,

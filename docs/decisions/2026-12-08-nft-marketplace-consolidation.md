@@ -7,14 +7,14 @@
 
 Hay **5 superficies "marketplace" distintas** montadas, con propósitos diferentes pero nombres que se pisan:
 
-| Superficie | Qué es | Estado |
-|---|---|---|
-| `/api/v1/nft/*` + `/dashboard/nft` | **Carbon NFT**: mintear NFTs desde créditos CO2, marketplace de NFTs verdes, stats, my-miners | Real, pero `claim-yield` y `listings/:id/buy` devuelven **501 honesto** (no implementados) |
-| `/api/v1/enterprise/nft/*` | Bulk-mint NFTs para empleados (ESG equipo) | Real, B2B |
-| `/api/v1/carbon-marketplace/*` + `/api/v1/marketplace/*` | **Créditos de carbono**: listings, compra con Mercado Pago, delivery | Real y con revenue path (MP checkout) |
-| `/api/v1/agent-marketplace/*` | Capability ledger + leaderboard de agentes (interno) | Placeholder en compose/evict |
-| `/api/v1/public/data-packages/:id` | Data marketplace B2B (venta de datasets por API key) | Real, B2B |
-| `/dashboard/marketplace/nft` | Wrapper de "eco points marketplace" + link al Carbon NFT | Duplica/confunde con `/dashboard/nft` |
+| Superficie                                               | Qué es                                                                                        | Estado                                                                                     |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `/api/v1/nft/*` + `/dashboard/nft`                       | **Carbon NFT**: mintear NFTs desde créditos CO2, marketplace de NFTs verdes, stats, my-miners | Real, pero `claim-yield` y `listings/:id/buy` devuelven **501 honesto** (no implementados) |
+| `/api/v1/enterprise/nft/*`                               | Bulk-mint NFTs para empleados (ESG equipo)                                                    | Real, B2B                                                                                  |
+| `/api/v1/carbon-marketplace/*` + `/api/v1/marketplace/*` | **Créditos de carbono**: listings, compra con Mercado Pago, delivery                          | Real y con revenue path (MP checkout)                                                      |
+| `/api/v1/agent-marketplace/*`                            | Capability ledger + leaderboard de agentes (interno)                                          | Placeholder en compose/evict                                                               |
+| `/api/v1/public/data-packages/:id`                       | Data marketplace B2B (venta de datasets por API key)                                          | Real, B2B                                                                                  |
+| `/dashboard/marketplace/nft`                             | Wrapper de "eco points marketplace" + link al Carbon NFT                                      | Duplica/confunde con `/dashboard/nft`                                                      |
 
 ## Diagnóstico
 
@@ -31,6 +31,7 @@ El problema no es que haya muchos marketplaces — es que **tres se llaman "mark
 ## Propuesta C
 
 **Regla de naming canónica** (aplicar en UI y docs):
+
 - 🟢 **Carbon NFT** → renombrar UI a "Verdes NFT" / "Carbon Collectibles" (es el de `/dashboard/nft`; es gamificación/ESG, no commodity).
 - ⚫ **Carbon Credits** → "Mercado de Carbono" (`/dashboard/marketplace` o nueva ruta clara) — el único con transacción real (MP).
 - 🔵 **Eco Points** → eliminar o renombrar "Puntos" — hoy es el wrapper confuso de `/dashboard/marketplace/nft`.
@@ -38,6 +39,7 @@ El problema no es que haya muchos marketplaces — es que **tres se llaman "mark
 - 🤖 **Agent Marketplace** → interno/admin, fuera del radar del usuario final.
 
 **Acciones concretas**:
+
 1. **Resolver los 501**: o implementar `claim-yield`/`buy` con Mercado Pago (mismo stack que carbon-marketplace) o quitarlos del UI hasta que existan. Recomendado: implementar `buy` reusando `mercadoPago` checkout de carbon-marketplace (~2-3 días) y dejar `claim-yield` como roadmap honesto.
 2. **Fusionar navegación**: un solo item "Mercados" en el dashboard con 3 tabs claros (Carbono / NFT verdes / Puntos) en vez de dos rutas `/nft` y `/marketplace` separadas que se pisan.
 3. **Deprecar** `/dashboard/marketplace/nft` (wrapper) → redirect a la tab correspondiente.
@@ -48,6 +50,7 @@ El problema no es que haya muchos marketplaces — es que **tres se llaman "mark
 - NFT "buy" con MP es trabajo nuevo — si no se hace, el marketplace NFT queda como showcase (honesto pero sin revenue).
 
 ## Pasos si se aprueba
+
 1. Decidir nombre canónico por superficie (propuesta arriba).
 2. Implementar buy NFT vía MP o quitar del UI.
 3. Consolidar nav + redirects.

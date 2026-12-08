@@ -98,8 +98,8 @@ export function ParticleBurst({
             ? '#F5C542'
             : kind === 'confetti'
               ? CONFETTI_COLORS[i % CONFETTI_COLORS.length]
-              // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
-              : Math.random() > 0.5
+              : // mock-audit:ok math_random — aleatoriedad cosmética verificada 2026-12-08: animación/jitter/simulación etiquetada; no afecta dinero, auth ni resultados
+                Math.random() > 0.5
                 ? '#F5C542'
                 : '#34D399',
         shape: kind === 'coins' ? 'coin' : kind === 'confetti' ? 'rect' : 'spark',

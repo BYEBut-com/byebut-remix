@@ -14,9 +14,7 @@ CodeGenerationAgent ahora acepta `spec_chunks` como parámetro opcional en lugar
 ```json
 {
   "instruction": "<11KB spec completo — puede truncarse/alucinarse>",
-  "allowed_files": [
-    {"path": "src/feature.ts", "mode": "CreateOrOverwrite"}
-  ]
+  "allowed_files": [{ "path": "src/feature.ts", "mode": "CreateOrOverwrite" }]
 }
 ```
 
@@ -41,9 +39,7 @@ CodeGenerationAgent ahora acepta `spec_chunks` como parámetro opcional en lugar
       "bytes": 1449
     }
   ],
-  "allowed_files": [
-    {"path": "src/feature.ts", "mode": "CreateOrOverwrite"}
-  ]
+  "allowed_files": [{ "path": "src/feature.ts", "mode": "CreateOrOverwrite" }]
 }
 ```
 
@@ -88,8 +84,8 @@ const digestResponse = await fetch('http://127.0.0.1:8092/api/v1/llm/digest-spec
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
     spec: specContent,
-    max_chunk_bytes: 2048
-  })
+    max_chunk_bytes: 2048,
+  }),
 });
 
 const { chunks } = await digestResponse.json();
@@ -107,11 +103,9 @@ const response = await fetch('http://127.0.0.1:8084/api/v1/subagents/execute', {
     parameters: {
       instruction: 'Implement complete feature from spec',
       spec_chunks: chunks, // ✅ Chunks pre-procesados
-      allowed_files: [
-        { path: 'src/feature.ts', mode: 'CreateOrOverwrite' }
-      ]
-    }
-  })
+      allowed_files: [{ path: 'src/feature.ts', mode: 'CreateOrOverwrite' }],
+    },
+  }),
 });
 ```
 
@@ -123,7 +117,7 @@ async fn generate_and_write(&self, request: &CodeGenerationRequest) -> Result<..
         // Sequential chunk processing
         let mut all_files = Vec::new();
         let mut context_window = Vec::new();
-        
+
         for (idx, chunk) in chunks.iter().enumerate() {
             tracing::info!(
                 "Processing chunk {}/{}: {}",
@@ -131,7 +125,7 @@ async fn generate_and_write(&self, request: &CodeGenerationRequest) -> Result<..
                 chunks.len(),
                 chunk.section
             );
-            
+
             // Build prompt with chunk content + previous 2 chunks as context
             let prompt = build_chunk_prompt(
                 chunk,
@@ -139,21 +133,21 @@ async fn generate_and_write(&self, request: &CodeGenerationRequest) -> Result<..
                 request,
                 &language
             );
-            
+
             // Generate code for this chunk
             let generated = self.ollama.generate(&prompt).await?;
             let files = parse_generated_files(&generated)?;
-            
+
             // Merge files (overwrite if same path, append if new)
             merge_files(&mut all_files, files);
-            
+
             // Update context window (keep last 2 chunks)
             context_window.push(chunk.clone());
             if context_window.len() > 2 {
                 context_window.remove(0);
             }
         }
-        
+
         // Write all merged files
         self.writer.write_files(&all_files, request)?;
         Ok(all_files)
@@ -193,8 +187,8 @@ async fn generate_and_write(&self, request: &CodeGenerationRequest) -> Result<..
         "instruction": "Implement complete feature from spec",
         "spec_chunks": "{{feature_spec_chunks}}",
         "allowed_files": [
-          {"path": "src/feature.ts", "mode": "CreateOrOverwrite"},
-          {"path": "src/feature.test.ts", "mode": "CreateOrOverwrite"}
+          { "path": "src/feature.ts", "mode": "CreateOrOverwrite" },
+          { "path": "src/feature.test.ts", "mode": "CreateOrOverwrite" }
         ]
       }
     }

@@ -1,0 +1,44 @@
+{
+  "config": {
+    "instructionFile": "reports\\delegate_test_instruction.txt",
+    "allowedFiles": [
+      "reports/flywheel-swarm-check.mjs"
+    ],
+    "evidenceFiles": [
+      "reports\\delegate_test_instruction.txt"
+    ],
+    "roundsLimit": 2
+  },
+  "rounds": [
+    {
+      "task_id": "delegate-verify-1796702497809-round-1",
+      "verify_ok": false,
+      "files_written": [],
+      "verification_methods": [],
+      "errors": [
+        "CodeGenerationAgent informó fallo: No se pudo escribir reports/flywheel-swarm-check.mjs: post_write_gate: trailing whitespace",
+        "La tarea terminó con status=failed",
+        "La tarea no informó files_written para verificar"
+      ]
+    },
+    {
+      "task_id": "delegate-verify-1796702497809-round-2",
+      "verify_ok": false,
+      "files_written": [],
+      "verification_methods": [],
+      "errors": [
+        "CodeGenerationAgent informó fallo: NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)",
+        "La tarea terminó con status=failed",
+        "La tarea no informó files_written para verificar"
+      ]
+    }
+  ],
+  "error": null,
+  "record_outcome": {
+    "ok": false,
+    "status": 500,
+    "error": "NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)"
+  },
+  "final_status": "failed",
+  "timestamp": "2026-12-08T04:02:12.970Z"
+}

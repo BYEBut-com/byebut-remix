@@ -1,0 +1,1 @@
+Crea un archivo TypeScript en landing-next/src/components/test-delegate.tsx que exporte un componente funcional llamado TestDelegate. El componente debe renderizar un div con el texto "Hello from delegate-verify-loop". Sin embargo, la primera versión debe tener un error de sintaxis deliberado (missing closing brace) para probar el ciclo de reparación.

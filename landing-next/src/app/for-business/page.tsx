@@ -1,11 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import {
-  CORPORATE_TIERS,
-  PERFORMANCE_PRICING,
-  HYBRID_PRICING,
-  formatUSD,
-} from '@byebut/pricing';
+import { CORPORATE_TIERS, PERFORMANCE_PRICING, HYBRID_PRICING, formatUSD } from '@byebut/pricing';
 
 export const metadata: Metadata = {
   title: 'ByeBut for Business | Eficiencia energética + ESG + Bienestar digital',
@@ -49,9 +44,7 @@ const VERTICALS = [
   },
 ];
 
-const PERFORMANCE_ROWS = Object.values(PERFORMANCE_PRICING).filter(
-  (p) => p.segment !== undefined
-);
+const PERFORMANCE_ROWS = Object.values(PERFORMANCE_PRICING).filter((p) => p.segment !== undefined);
 const HYBRID_ROWS = Object.values(HYBRID_PRICING);
 
 export default function ForBusinessPage() {
@@ -68,8 +61,8 @@ export default function ForBusinessPage() {
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg text-zinc-400">
           Una plataforma que mide el consumo real de tus dispositivos, genera reportes ESG
-          auditables y mejora el bienestar de tus equipos. Sin dashboards que mienten:
-          cada número viene de telemetría firmada.
+          auditables y mejora el bienestar de tus equipos. Sin dashboards que mienten: cada número
+          viene de telemetría firmada.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
           <Link
@@ -113,8 +106,8 @@ export default function ForBusinessPage() {
       <section className="mx-auto max-w-6xl px-6 py-12">
         <h2 className="text-2xl font-bold tracking-tight">Modelos de pricing</h2>
         <p className="mt-2 text-sm text-zinc-500">
-          Tres modelos reales ya operativos en la plataforma — elegís el que matchea tu
-          estructura de costos.
+          Tres modelos reales ya operativos en la plataforma — elegís el que matchea tu estructura
+          de costos.
         </p>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-3">
@@ -182,8 +175,8 @@ export default function ForBusinessPage() {
               ))}
             </ul>
             <p className="mt-4 text-xs text-zinc-500">
-              Share del ahorro energético (hasta 10%) o fee por unidad — combina predecibilidad
-              con alineación de incentivos.
+              Share del ahorro energético (hasta 10%) o fee por unidad — combina predecibilidad con
+              alineación de incentivos.
             </p>
           </div>
         </div>
@@ -193,8 +186,8 @@ export default function ForBusinessPage() {
       <section className="mx-auto max-w-3xl px-6 py-16 text-center">
         <h2 className="text-2xl font-bold tracking-tight">Empezá con un piloto de 30 días</h2>
         <p className="mx-auto mt-3 max-w-xl text-sm text-zinc-400">
-          Piloto acotado a una zona, piso o flota chica. Salís con un reporte de impacto medido
-          — números reales, no proyecciones. Si no convence, no hay lock-in.
+          Piloto acotado a una zona, piso o flota chica. Salís con un reporte de impacto medido —
+          números reales, no proyecciones. Si no convence, no hay lock-in.
         </p>
         <Link
           href="/contact"

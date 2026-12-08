@@ -1,0 +1,50 @@
+{
+  "timestamp": "2026-12-08T05:25:56.649Z",
+  "duration_ms": 4475,
+  "scan": {
+    "ok": true,
+    "total_proposals": 6
+  },
+  "score_deltas": [
+    {
+      "id": "agent-E2ETestAgent",
+      "score_delta": {
+        "before": 20.8,
+        "after": 20.8,
+        "delta": 0
+      }
+    }
+  ],
+  "reports": [
+    {
+      "id": "agent-E2ETestAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "E2ETestAgent",
+          "probe_ok": false,
+          "error": "policy_denied",
+          "repair_patches": 0,
+          "repair_ok": true
+        }
+      ],
+      "timestamp": "2026-12-08T05:25:53.486Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "agent_health": {
+        "agent": "E2ETestAgent",
+        "probe_task": "e2e",
+        "source_file": "rust-autonomous-sidecar/src/subagents/testing.rs",
+        "outcome": "rejected"
+      },
+      "score_delta": {
+        "before": 20.8,
+        "after": 20.8,
+        "delta": 0
+      }
+    }
+  ]
+}

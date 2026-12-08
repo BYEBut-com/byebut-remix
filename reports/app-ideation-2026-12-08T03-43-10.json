@@ -1,0 +1,925 @@
+{
+  "task_id": "0dd8a0d3-78fa-4373-8587-2bc5bac15e5e",
+  "wall_ms": 315385,
+  "workflow": {
+    "name": "app-ideation-research-2026-12-08T03-43-10",
+    "background": true,
+    "phases": [
+      {
+        "name": "research",
+        "parallel": true,
+        "steps": [
+          {
+            "agent_name": "WebSearchAgent",
+            "task_type": "web_search",
+            "parameters": {
+              "query": "emerging software product opportunities 2026 agentic economy whitespace underserved markets",
+              "interpret": true,
+              "depth": "deep",
+              "timeout_secs": 240
+            }
+          },
+          {
+            "agent_name": "WebSearchAgent",
+            "task_type": "web_search",
+            "parameters": {
+              "query": "AI agents for small business vertical SaaS trends 2026 revenue models",
+              "interpret": true,
+              "depth": "deep",
+              "timeout_secs": 240
+            }
+          },
+          {
+            "agent_name": "MarketAgent",
+            "task_type": "market_analysis",
+            "parameters": {
+              "context": "App 100% independiente (repo nuevo, sin relación con ByeBut) pero que aproveche tendencias reales: economía agéntica, identidad soberana, vertical AI, monetización B2B/B2C. Objetivo: propuesta disruptiva con wedge claro, MVP full-stack (landing + backend + frontend + wiring) construible en días, no meses.",
+              "query": "independent SaaS opportunity agentic economy 2026 tam wedge monetization"
+            }
+          },
+          {
+            "agent_name": "TechnologyAgent",
+            "task_type": "technology",
+            "parameters": {
+              "context": "new independent full-stack AI product, small team, fast MVP to production",
+              "query": "recommended stack Next.js Express Postgres Redis for AI product MVP 2026"
+            }
+          },
+          {
+            "agent_name": "ContextBrokerAgent",
+            "task_type": "broker",
+            "parameters": {
+              "query": "agentic economy sovereign identity vertical AI underserved niches platform business models",
+              "k": 4,
+              "web": true
+            }
+          },
+          {
+            "agent_name": "PredictionsAgent",
+            "task_type": "predict",
+            "parameters": {
+              "domain": "general",
+              "context": "new independent software product launch timing market timing risk"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "final": {
+    "task_id": "0dd8a0d3-78fa-4373-8587-2bc5bac15e5e",
+    "status": "completed",
+    "agent_name": "WorkflowOrchestrator",
+    "response": {
+      "success": true,
+      "task_id": "8e70bf67-ee02-4a69-b0e9-072060fd1382",
+      "agent_name": "WorkflowOrchestrator",
+      "result": {
+        "mode": "workflow",
+        "results": [
+          {
+            "agent_name": "WebSearchAgent",
+            "error": null,
+            "execution_time_ms": 12203,
+            "result": {
+              "agent": "WebSearchAgent",
+              "agent_performance_prediction": {
+                "agent_name": "WebSearchAgent",
+                "confidence": 0.9,
+                "samples": 536,
+                "score": 0.9382106256588804,
+                "source": "agent_metrics",
+                "task_type": "web_search"
+              },
+              "agent_selection_mode": "explicit",
+              "cache_hit": false,
+              "corroboration": {
+                "category_coverage": {},
+                "providers_consulted": 19,
+                "shared_identifiers": [],
+                "sources_with_data": 0
+              },
+              "depth": "deep",
+              "findings": [],
+              "interpretation": {
+                "degraded": null,
+                "internal_context_used": false,
+                "internal_examples_count": 0,
+                "mode": "fast_deterministic",
+                "model": "none",
+                "self_critique": "",
+                "synthesis": "[fast-path determinista — sin interpretación LLM] Consulta: emerging software product opportunities 2026 agentic economy whitespace underserved markets\n\nSin evidencia web recuperada para esta consulta.\nNOTA: síntesis determinista de evidencia — no es interpretación LLM.          Usar mode=\"llm\" o BYEBUT_RESEARCH_MODE=llm para síntesis + autocrítica."
+              },
+              "learning_recorded": "deduplicated",
+              "mode": "fast_deterministic",
+              "next_steps": [
+                {
+                  "action": "Profundizar con interpretación LLM + destilar al dataset",
+                  "hint": "Síntesis + autocrítica; learn=true alimenta research_learnings.jsonl",
+                  "via": "POST :8087 /api/v1/predictions/research/query {\"interpret\":true}"
+                },
+                {
+                  "action": "Buscar documentación técnica específica",
+                  "hint": "DocumentationAgent con doc_source=rust|js|ms|python",
+                  "via": "POST /api/v1/subagents/engine/documentation/execute"
+                }
+              ],
+              "plan": [
+                "hackernews",
+                "wikipedia",
+                "arxiv",
+                "duckduckgo",
+                "github_repos",
+                "github_readmes",
+                "reddit",
+                "stackexchange",
+                "semanticscholar",
+                "openalex",
+                "europepmc",
+                "crossref",
+                "gdelt",
+                "google_news",
+                "wikidata",
+                "crates_io",
+                "npm",
+                "huggingface",
+                "brave"
+              ],
+              "plan_tier": "open",
+              "prediction_metadata": {
+                "confidence": 0.9,
+                "risk_level": "low",
+                "suggested_action": "Proceed",
+                "technical_debt_score": null
+              },
+              "provider_matrix": [
+                {
+                  "category": "community",
+                  "latency_ms": 0,
+                  "name": "HackerNews Algolia Search",
+                  "provider": "hackernews",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "aggregator"
+                },
+                {
+                  "category": "web",
+                  "latency_ms": 0,
+                  "name": "Wikipedia",
+                  "provider": "wikipedia",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "community"
+                },
+                {
+                  "category": "academic",
+                  "latency_ms": 0,
+                  "name": "arXiv API",
+                  "provider": "arxiv",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "primary"
+                },
+                {
+                  "category": "web",
+                  "latency_ms": 0,
+                  "name": "DuckDuckGo Instant Answer",
+                  "provider": "duckduckgo",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "aggregator"
+                },
+                {
+                  "category": "dev",
+                  "latency_ms": 0,
+                  "name": "GitHub Search API",
+                  "provider": "github_repos",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "primary"
+                },
+                {
+                  "category": "dev",
+                  "latency_ms": 0,
+                  "name": "GitHub READMEs",
+                  "provider": "github_readmes",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "primary"
+                },
+                {
+                  "category": "community",
+                  "latency_ms": 0,
+                  "name": "Reddit Search",
+                  "provider": "reddit",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "community"
+                },
+                {
+                  "category": "dev",
+                  "latency_ms": 0,
+                  "name": "Stack Exchange API",
+                  "provider": "stackexchange",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "community"
+                },
+                {
+                  "category": "academic",
+                  "latency_ms": 0,
+                  "name": "Semantic Scholar",
+                  "provider": "semanticscholar",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "aggregator"
+                },
+                {
+                  "category": "academic",
+                  "latency_ms": 0,
+                  "name": "OpenAlex",
+                  "provider": "openalex",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "aggregator"
+                },
+                {
+                  "category": "academic",
+                  "latency_ms": 12014,
+                  "name": "Europe PMC",
+                  "provider": "europepmc",
+                  "results": 0,
+                  "status": "failed",
+                  "tier": "primary"
+                },
+                {
+                  "category": "academic",
+                  "latency_ms": 12014,
+                  "name": "Crossref",
+                  "provider": "crossref",
+                  "results": 0,
+                  "status": "failed",
+                  "tier": "primary"
+                },
+                {
+                  "category": "news",
+                  "latency_ms": 12014,
+                  "name": "GDELT DOC 2.0",
+                  "provider": "gdelt",
+                  "results": 0,
+                  "status": "failed",
+                  "tier": "aggregator"
+                },
+                {
+                  "category": "news",
+                  "latency_ms": 12015,
+                  "name": "Google News RSS",
+                  "provider": "google_news",
+                  "results": 0,
+                  "status": "failed",
+                  "tier": "aggregator"
+                },
+                {
+                  "category": "data",
+                  "latency_ms": 12015,
+                  "name": "Wikidata",
+                  "provider": "wikidata",
+                  "results": 0,
+                  "status": "failed",
+                  "tier": "primary"
+                },
+                {
+                  "category": "dev",
+                  "latency_ms": 0,
+                  "name": "crates.io",
+                  "provider": "crates_io",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "primary"
+                },
+                {
+                  "category": "dev",
+                  "latency_ms": 0,
+                  "name": "npm Registry",
+                  "provider": "npm",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "primary"
+                },
+                {
+                  "category": "dev",
+                  "latency_ms": 0,
+                  "name": "Hugging Face Hub",
+                  "provider": "huggingface",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "primary"
+                },
+                {
+                  "category": "web",
+                  "latency_ms": 0,
+                  "name": "Brave Search",
+                  "provider": "brave",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "aggregator"
+                }
+              ],
+              "query": "emerging software product opportunities 2026 agentic economy whitespace underserved markets",
+              "simulated": false,
+              "sources": [],
+              "sources_count": 0,
+              "sources_retrieved": 0,
+              "stage_timings_ms": {
+                "agent_execute": 12219,
+                "agent_instinct": 0,
+                "agent_perf_predict": 1,
+                "bridge_feedback": 0,
+                "cache_check": 5,
+                "cache_write": 6,
+                "nervio_intent": 0,
+                "post_hooks": 0,
+                "predictor": 0,
+                "routing": 0,
+                "step_timing_predict": 25,
+                "unattributed": 176
+              },
+              "status": "ok",
+              "timestamp": "2026-12-08T03:43:22.866301500+00:00",
+              "timing_prediction": {
+                "absolute_error_ms": 283,
+                "actual_ms": 12203,
+                "confidence": 95.34285714285714,
+                "predicted_ms": 12486
+              }
+            },
+            "success": true,
+            "task_id": "app-ideation-research-2026-12-08T03-43-10-phase0-step0"
+          },
+          {
+            "agent_name": "WebSearchAgent",
+            "error": null,
+            "execution_time_ms": 12131,
+            "result": {
+              "agent": "WebSearchAgent",
+              "agent_performance_prediction": {
+                "agent_name": "WebSearchAgent",
+                "confidence": 0.9,
+                "samples": 537,
+                "score": 0.9381361944896462,
+                "source": "agent_metrics",
+                "task_type": "web_search"
+              },
+              "agent_selection_mode": "explicit",
+              "cache_hit": false,
+              "corroboration": {
+                "category_coverage": {},
+                "providers_consulted": 19,
+                "shared_identifiers": [],
+                "sources_with_data": 0
+              },
+              "depth": "deep",
+              "findings": [],
+              "interpretation": {
+                "degraded": null,
+                "internal_context_used": false,
+                "internal_examples_count": 0,
+                "mode": "fast_deterministic",
+                "model": "none",
+                "self_critique": "",
+                "synthesis": "[fast-path determinista — sin interpretación LLM] Consulta: AI agents for small business vertical SaaS trends 2026 revenue models\n\nSin evidencia web recuperada para esta consulta.\nNOTA: síntesis determinista de evidencia — no es interpretación LLM.          Usar mode=\"llm\" o BYEBUT_RESEARCH_MODE=llm para síntesis + autocrítica."
+              },
+              "learning_recorded": "deduplicated",
+              "mode": "fast_deterministic",
+              "next_steps": [
+                {
+                  "action": "Profundizar con interpretación LLM + destilar al dataset",
+                  "hint": "Síntesis + autocrítica; learn=true alimenta research_learnings.jsonl",
+                  "via": "POST :8087 /api/v1/predictions/research/query {\"interpret\":true}"
+                },
+                {
+                  "action": "Buscar documentación técnica específica",
+                  "hint": "DocumentationAgent con doc_source=rust|js|ms|python",
+                  "via": "POST /api/v1/subagents/engine/documentation/execute"
+                }
+              ],
+              "plan": [
+                "hackernews",
+                "wikipedia",
+                "arxiv",
+                "duckduckgo",
+                "github_repos",
+                "github_readmes",
+                "reddit",
+                "stackexchange",
+                "semanticscholar",
+                "openalex",
+                "europepmc",
+                "crossref",
+                "gdelt",
+                "google_news",
+                "wikidata",
+                "crates_io",
+                "npm",
+                "huggingface",
+                "brave"
+              ],
+              "plan_tier": "open",
+              "prediction_metadata": {
+                "confidence": 0.9,
+                "risk_level": "low",
+                "suggested_action": "Proceed",
+                "technical_debt_score": null
+              },
+              "provider_matrix": [
+                {
+                  "category": "community",
+                  "latency_ms": 0,
+                  "name": "HackerNews Algolia Search",
+                  "provider": "hackernews",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "aggregator"
+                },
+                {
+                  "category": "web",
+                  "latency_ms": 0,
+                  "name": "Wikipedia",
+                  "provider": "wikipedia",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "community"
+                },
+                {
+                  "category": "academic",
+                  "latency_ms": 0,
+                  "name": "arXiv API",
+                  "provider": "arxiv",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "primary"
+                },
+                {
+                  "category": "web",
+                  "latency_ms": 0,
+                  "name": "DuckDuckGo Instant Answer",
+                  "provider": "duckduckgo",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "aggregator"
+                },
+                {
+                  "category": "dev",
+                  "latency_ms": 0,
+                  "name": "GitHub Search API",
+                  "provider": "github_repos",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "primary"
+                },
+                {
+                  "category": "dev",
+                  "latency_ms": 0,
+                  "name": "GitHub READMEs",
+                  "provider": "github_readmes",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "primary"
+                },
+                {
+                  "category": "community",
+                  "latency_ms": 0,
+                  "name": "Reddit Search",
+                  "provider": "reddit",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "community"
+                },
+                {
+                  "category": "dev",
+                  "latency_ms": 0,
+                  "name": "Stack Exchange API",
+                  "provider": "stackexchange",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "community"
+                },
+                {
+                  "category": "academic",
+                  "latency_ms": 0,
+                  "name": "Semantic Scholar",
+                  "provider": "semanticscholar",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "aggregator"
+                },
+                {
+                  "category": "academic",
+                  "latency_ms": 0,
+                  "name": "OpenAlex",
+                  "provider": "openalex",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "aggregator"
+                },
+                {
+                  "category": "academic",
+                  "latency_ms": 12027,
+                  "name": "Europe PMC",
+                  "provider": "europepmc",
+                  "results": 0,
+                  "status": "failed",
+                  "tier": "primary"
+                },
+                {
+                  "category": "academic",
+                  "latency_ms": 12013,
+                  "name": "Crossref",
+                  "provider": "crossref",
+                  "results": 0,
+                  "status": "failed",
+                  "tier": "primary"
+                },
+                {
+                  "category": "news",
+                  "latency_ms": 12013,
+                  "name": "GDELT DOC 2.0",
+                  "provider": "gdelt",
+                  "results": 0,
+                  "status": "failed",
+                  "tier": "aggregator"
+                },
+                {
+                  "category": "news",
+                  "latency_ms": 12014,
+                  "name": "Google News RSS",
+                  "provider": "google_news",
+                  "results": 0,
+                  "status": "failed",
+                  "tier": "aggregator"
+                },
+                {
+                  "category": "data",
+                  "latency_ms": 12014,
+                  "name": "Wikidata",
+                  "provider": "wikidata",
+                  "results": 0,
+                  "status": "failed",
+                  "tier": "primary"
+                },
+                {
+                  "category": "dev",
+                  "latency_ms": 0,
+                  "name": "crates.io",
+                  "provider": "crates_io",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "primary"
+                },
+                {
+                  "category": "dev",
+                  "latency_ms": 0,
+                  "name": "npm Registry",
+                  "provider": "npm",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "primary"
+                },
+                {
+                  "category": "dev",
+                  "latency_ms": 0,
+                  "name": "Hugging Face Hub",
+                  "provider": "huggingface",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "primary"
+                },
+                {
+                  "category": "web",
+                  "latency_ms": 0,
+                  "name": "Brave Search",
+                  "provider": "brave",
+                  "results": 0,
+                  "status": "skipped_breaker",
+                  "tier": "aggregator"
+                }
+              ],
+              "query": "AI agents for small business vertical SaaS trends 2026 revenue models",
+              "simulated": false,
+              "sources": [],
+              "sources_count": 0,
+              "sources_retrieved": 0,
+              "stage_timings_ms": {
+                "agent_execute": 12136,
+                "agent_instinct": 0,
+                "agent_perf_predict": 3,
+                "bridge_feedback": 0,
+                "cache_check": 21,
+                "cache_write": 12,
+                "nervio_intent": 0,
+                "post_hooks": 0,
+                "predictor": 1,
+                "routing": 0,
+                "step_timing_predict": 0,
+                "unattributed": 2361
+              },
+              "status": "ok",
+              "timestamp": "2026-12-08T03:43:37.545458200+00:00",
+              "timing_prediction": {
+                "absolute_error_ms": 355,
+                "actual_ms": 12131,
+                "confidence": 95.34285714285714,
+                "predicted_ms": 12486
+              }
+            },
+            "success": true,
+            "task_id": "app-ideation-research-2026-12-08T03-43-10-phase0-step1"
+          },
+          {
+            "agent_name": "MarketAgent",
+            "error": null,
+            "execution_time_ms": 3868,
+            "result": {
+              "agent_performance_prediction": {
+                "agent_name": "MarketAgent",
+                "confidence": 0.16666666666666666,
+                "samples": 1,
+                "score": 0.7484666666666666,
+                "source": "agent_metrics",
+                "task_type": "market_analysis"
+              },
+              "agent_selection_mode": "explicit",
+              "market_analysis_markdown": "[fast-path determinista — sin generación LLM] MarketAgent — Analizá tendencias de mercado, benchmarking y oportunidades para este contexto del repo ByeBut, citando solo datos del corpus canónico.. Evidencia canónica (3 ejemplos):\n1. [prediction:strategic] P: Implementar la capa AEO/agent-readiness del sitio publico de ByeBut Remix (repo root: C:/Users/byebu/Desktop/ByeBut Remi → S: \"domain=autonomous_swarm confidence=0.80 mode=degraded sources=1 degraded=[\\\"repo_context_timeout\\\"]\"\n2. [prediction:strategic] P: ESTUDIO DE MERCADO Y MONETIZACION — ByeBut Remix (repo root: C:/Users/byebu/Desktop/ByeBut Remix). Para cada producto ve → S: \"domain=autonomous_swarm confidence=0.85 mode=evidence sources=1 degraded=[]\"\n3. [research:broker_context] P: Iteración masiva UX: el usuario reporta que en la landing solo funciona el botón de precios y quiere que TODOS los boton → S: \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: Bueno, vamos a realizar un plan de iteración masiva, de análisis masivo primero y luego iteración sobre todas las métricas que tengamos en base a cómo funciona eso. Y vamos a trabajar en iterar sobre todo lo qu\n",
+              "mode": "fast_deterministic",
+              "next_steps": [
+                {
+                  "action": "Encadenar con un agente complementario",
+                  "hint": "Ver /api/v1/subagents/agents para el registry completo",
+                  "via": "POST /api/v1/subagents/execute"
+                }
+              ],
+              "prediction_metadata": {
+                "confidence": 0.16666666666666666,
+                "risk_level": "low",
+                "suggested_action": "Proceed",
+                "technical_debt_score": null
+              },
+              "rag_examples": 3,
+              "simulated": false,
+              "stage_timings_ms": {
+                "agent_execute": 3874,
+                "agent_instinct": 0,
+                "agent_perf_predict": 24,
+                "bridge_feedback": 0,
+                "cache_check": 3,
+                "cache_write": 4,
+                "nervio_intent": 0,
+                "post_hooks": 0,
+                "predictor": 0,
+                "routing": 0,
+                "step_timing_predict": 23,
+                "unattributed": 660
+              }
+            },
+            "success": true,
+            "task_id": "app-ideation-research-2026-12-08T03-43-10-phase0-step2"
+          },
+          {
+            "agent_name": "TechnologyAgent",
+            "error": null,
+            "execution_time_ms": 157,
+            "result": {
+              "agent_performance_prediction": {
+                "agent_name": "TechnologyAgent",
+                "confidence": 0.7222222222222222,
+                "samples": 13,
+                "score": 0.9379230769230767,
+                "source": "agent_metrics",
+                "task_type": "technology"
+              },
+              "agent_selection_mode": "explicit",
+              "mode": "fast_deterministic",
+              "next_steps": [
+                {
+                  "action": "Encadenar con un agente complementario",
+                  "hint": "Ver /api/v1/subagents/agents para el registry completo",
+                  "via": "POST /api/v1/subagents/execute"
+                }
+              ],
+              "prediction_metadata": {
+                "confidence": 0.7222222222222222,
+                "risk_level": "low",
+                "suggested_action": "Proceed",
+                "technical_debt_score": null
+              },
+              "rag_examples": 3,
+              "recommendations_markdown": "[fast-path determinista — sin generación LLM] TechnologyAgent — Recomendá stack tecnológico, dependencias y compatibilidad para este contexto del repo ByeBut (Rust workspace, Express server, Next.js landing).. Evidencia canónica (3 ejemplos):\n1. [prediction:strategic] P: Implementar la capa AEO/agent-readiness del sitio publico de ByeBut Remix (repo root: C:/Users/byebu/Desktop/ByeBut Remi → S: \"domain=autonomous_swarm confidence=0.80 mode=degraded sources=1 degraded=[\\\"repo_context_timeout\\\"]\"\n2. [prediction:strategic] P: ESTUDIO DE MERCADO Y MONETIZACION — ByeBut Remix (repo root: C:/Users/byebu/Desktop/ByeBut Remix). Para cada producto ve → S: \"domain=autonomous_swarm confidence=0.85 mode=evidence sources=1 degraded=[]\"\n3. [prediction:strategic] P: METRICAS DE TRAFICO DE AGENTES IA en landing-next (repo: C:/Users/byebu/Desktop/ByeBut Remix, Next.js 16 App Router, dep → S: \"domain=autonomous_swarm confidence=0.63 mode=evidence sources=1 degraded=[]\"\n",
+              "simulated": false,
+              "stage_timings_ms": {
+                "agent_execute": 162,
+                "agent_instinct": 0,
+                "agent_perf_predict": 1,
+                "bridge_feedback": 0,
+                "cache_check": 3,
+                "cache_write": 2,
+                "nervio_intent": 0,
+                "post_hooks": 0,
+                "predictor": 1,
+                "routing": 0,
+                "step_timing_predict": 6,
+                "unattributed": 77
+              }
+            },
+            "success": true,
+            "task_id": "app-ideation-research-2026-12-08T03-43-10-phase0-step3"
+          },
+          {
+            "agent_name": "ContextBrokerAgent",
+            "error": null,
+            "execution_time_ms": 44,
+            "result": {
+              "agent_performance_prediction": {
+                "agent_name": "ContextBrokerAgent",
+                "confidence": 0.9,
+                "samples": 536,
+                "score": 0.9288641125228874,
+                "source": "agent_metrics",
+                "task_type": "broker"
+              },
+              "agent_selection_mode": "explicit",
+              "assembled_context": "=== CONTEXTO CANÓNICO BYEBUT ===\nEjemplos relevantes del dataset canónico ByeBut:\n\nP: agentic economy sovereign identity vertical AI underserved niches platform business models\nR (research:broker_context): \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: 90% of businesses are SMEs but underserved by traditional banks [region se_asia] [vertical embedded_finance]\\nR (knowledge:embedded_finance): Alternative credit scoring with commerce data (capability: prediction_learning_engine)\\n\\nP: Telemedicine consultation cost US$9.99 - need lower cost model [region latam] [vertical health]\\nR (knowledge:health): CPU-only inference to reduce infrastructure costs (capability: ollama_client)\\n\\nP: 1. Executive Summary docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md UDLP (Uruguay Digital Legislative Protocol) is a revolutionary government digital transformation system that integrates sovereign AI prediction engines, blockchain-based vote integrity, and real-time legislative orchestration with Microsoft Government Cloud and national identity systems. This disclosure details the novel technical innovations that constitute patentable subject matter.\\n\\n**Key Claim\\nR (doc:docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md): UDLP (Uruguay Digital Legislative Protocol) is a revolutionary government digital transformation system that integrates sovereign AI prediction engines, blockchain-based vote integrity, and real-time legislative orchestration with Microsoft Government Cloud and national identity systems. This disclosure details the novel technical innovations that constitute patentable subject matter.\\n\\n**Key Claims**:\\n\\n1. Unified Prediction Engine integration for real-time legislative outcome prediction (8 predictors fused)\\n2. Blockchain L1 Proof-of-Impact for immutable vote integrity verification\\n3. Meta-Orchestrator for autonomous multi-ministry coordination (5 orchestrators fused)\\n4. Microsoft Government Community Cloud (GCC) integration with Graph API\\n5. Google Workspace hybrid collaboration with real-time presence\\n6. ID Uruguay OAuth 2.0 + OpenID Connect authentication\\n7. Agesic PDI (Plataforma de Interoperabilidad) Publish & Subscribe event streaming\\n8. Cross-platform document generation (Word + Google Docs) with automated legislative reporting\\n\\n**Market Impact**: Addresses $400B+ government digital market + $100B AI market, enabling sovereign legislative prediction, immutable audit trails, and autonomous ministerial coordination.\\n\\n**Target Jurisdictions**: Uruguay (Digital Nations leader), 20+ Digital Nations (Korea, Estonia, Israel, New Zealand, UK, Canada, Mexico, Portugal, Denmark)\\n\\n---\\n\\nP: ¿Qué modelos de pricing usa ByeBut?\\nR (monetization:models): {\\\"answer\\\":\\\"SSOT: performanceBilling.ts calculatePerformanceBill + .agents/training/canonical/pricing/pricing_calculations.jsonl (7 records: corporate tiers, ROI, ESG share). Frontend /roi-calculator. Suscripciones: subscriptions.ts + layer2Subscription.ts (settleable on-chain). Code Clone Army: $49 lifetime flat. Legal-tech India research: UPI-based monthly billing, easy cancellation, CAC/CLV estimado. B2B: b2bMarketplace comisiones + whiteLabel licensing. NFT: enterpriseNFT/nftMarketplace royalties. Carbon: carbonCredits + marketplace_carbon. Gamificación: ecoPoints/medals/rewards/leaderboard como retención.\\\",\\\"sources\\\":[\\\"server/routes/performanceBilling.ts\\\",\\\".agents/training/canonical/pricing/pricing_calculations.jsonl\\\",\\\".agents/training/canonical/research/monetization_research_context.jsonl\\\"]}\\n\\nConsulta: agentic economy sovereign identity vertical AI underserved niches platform business models\\n\\n=== EVIDENCIA WEB (multi-fuente) ===\\n- arxiv_papers_found: 5\\n- arxiv_paper: \\\"A Decentralised Real Estate Transfer Verification Based on Self-Sovereign Identity and Smart Contracts\\\"\\n- arxiv_paper: \\\"Mechanisms of intermediary platforms\\\"\\n- arxiv_paper: \\\"Sola-Visibility-ISPM: Benchmarking Agentic AI for Identity Security Posture Management Visibility\\\"\\n- arxiv_paper: \\\"NostrAgent: A Decentralized Identity and Delegation Architecture for Sovereign Agentic Systems\\\"\\n- arxiv_paper: \\\"Towards a trustful digital world: exploring self-sovereign identity ecosystems\\\"\\n\\n\"\n\nP: Verificar el claim: The Outcome Economy: post-SaaS business model framework for autonomous AI agents exists (SSRN 2026)\nR (factcheck): {\"confidence\":0.8,\"evidence_count\":5,\"notes\":[\"4 fuentes corroboran parcialmente el claim\"],\"sources\":[\"Wikipedia (en)\",\"arXiv API\",\"Crossref\",\"npm Registry\",\"Unpaywall (OA resolution)\"],\"top_evidence_url\":\"https://en.wikipedia.org/wiki/Democratic_Autonomous_Administration_of_North_and_East_Syria\",\"verdict\":\"partially_supported\"}\n\nP: vertical SaaS AI agents PyME Latin America underserved niches business models\nR (research:broker_context): \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: agentic economy sovereign identity vertical AI underserved niches platform business models\\nR (research:broker_context): \\\"=== CONTEXTO CANÓNICO BYEBUT ===\\\\nEjemplos relevantes del dataset canónico ByeBut:\\\\n\\\\nP: 90% of businesses are SMEs but underserved by traditional banks [region se_asia] [vertical embedded_finance]\\\\nR (knowledge:embedded_finance): Alternative credit scoring with commerce data (capability: prediction_learning_engine)\\\\n\\\\nP: Telemedicine consultation cost US$9.99 - need lower cost model [region latam] [vertical health]\\\\nR (knowledge:health): CPU-only inference to reduce infrastructure costs (capability: ollama_client)\\\\n\\\\nP: 1. Executive Summary docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md UDLP (Uruguay Digital Legislative Protocol) is a revolutionary government digital transformation system that integrates sovereign AI prediction engines, blockchain-based vote integrity, and real-time legislative orchestration with Microsoft Government Cloud and national identity systems. This disclosure details the novel technical innovations that constitute patentable subject matter.\\\\n\\\\n**Key Claim\\\\nR (doc:docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md): UDLP (Uruguay Digital Legislative Protocol) is a revolutionary government digital transformation system that integrates sovereign AI prediction engines, blockchain-based vote integrity, and real-time legislative orchestration with Microsoft Government Cloud and national identity systems. This disclosure details the novel technical innovations that constitute patentable subject matter.\\\\n\\\\n**Key Claims**:\\\\n\\\\n1. Unified Prediction Engine integration for real-time legislative outcome prediction (8 predictors fused)\\\\n2. Blockchain L1 Proof-of-Impact for immutable vote integrity verification\\\\n3. Meta-Orchestrator for autonomous multi-ministry coordination (5 orchestrators fused)\\\\n4. Microsoft Government Community Cloud (GCC) integration with Graph API\\\\n5. Google Workspace hybrid collaboration with real-time presence\\\\n6. ID Uruguay OAuth 2.0 + OpenID Connect authentication\\\\n7. Agesic PDI (Plataforma de Interoperabilidad) Publish & Subscribe event streaming\\\\n8. Cross-platform document generation (Word + Google Docs) with automated legislative reporting\\\\n\\\\n**Market Impact**: Addresses $400B+ government digital market + $100B AI market, enabling sovereign legislative prediction, immutable audit trails, and autonomous ministerial coordination.\\\\n\\\\n**Target Jurisdictions**: Uruguay (Digital Nations leader), 20+ Digital Nations (Korea, Estonia, Israel, New Zealand, UK, Canada, Mexico, Portugal, Denmark)\\\\n\\\\n---\\\\n\\\\nP: ¿Qué modelos de pricing usa ByeBut?\\\\nR (monetization:models): {\\\\\\\"answer\\\\\\\":\\\\\\\"SSOT: performanceBilling.ts calculatePerformanceBill + .agents/training/canonical/pricing/pricing_calculations.jsonl (7 records: corporate tiers, ROI, ESG share). Frontend /roi-calculator. Suscripciones: subscriptions.ts + layer2Subscription.ts (settleable on-chain). Code Clone Army: $49 lifetime flat. Legal-tech India research: UPI-based monthly billing, easy cancellation, CAC/CLV estimado. B2B: b2bMarketplace comisiones + whiteLabel licensing. NFT: enterpriseNFT/nftMarketplace royalties. Carbon: carbonCredits + marketplace_carbon. Gamificación: ecoPoints/medals/rewards/leaderboard como retención.\\\\\\\",\\\\\\\"sources\\\\\\\":[\\\\\\\"server/routes/performanceBilling.ts\\\\\\\",\\\\\\\".agents/training/canonical/pricing/pricing_calculations.jsonl\\\\\\\",\\\\\\\".agents/training/canonical/research/monetization_research_context.jsonl\\\\\\\"]}\\\\n\\\\nConsulta: agentic economy sovereign identity vertical AI underserved niches platform business models\\\\n\\\\n=== EVIDENCIA WEB (multi-fuente) ===\\\\n- arxiv_papers_found: 5\\\\n- arxiv_paper: \\\\\\\"A Decentralised Real Estate Transfer Verification Based on Self-Sovereign Identity and Smart Contracts\\\\\\\"\\\\n- arxiv_paper: \\\\\\\"Mechanisms of intermediary platforms\\\\\\\"\\\\n- arxiv_paper: \\\\\\\"Sola-Visibility-ISPM: Benchmarking Agentic AI for Identity Security Postur\"\n\nP: Telemedicine consultation cost US$9.99 - need lower cost model [region latam] [vertical health]\nR (knowledge:health): CPU-only inference to reduce infrastructure costs (capability: ollama_client)\n\nConsulta: agentic economy sovereign identity vertical AI underserved niches platform business models\n\n",
+              "canonical": {
+                "count": 4,
+                "dataset_size": 201436,
+                "examples": [
+                  {
+                    "domain": "research:broker_context",
+                    "origin": "canonical",
+                    "output": "\"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: 90% of businesses are SMEs but underserved by traditional banks [region se_asia] [vertical embedded_finance]\\nR (knowledge:embedded_finance): Alternative credit scoring with commerce data (capability: prediction_learning_engine)\\n\\nP: Telemedicine consultation cost US$9.99 - need lower cost model [region latam] [vertical health]\\nR (knowledge:health): CPU-only inference to reduce infrastructure costs (capability: ollama_client)\\n\\nP: 1. Executive Summary docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md UDLP (Uruguay Digital Legislative Protocol) is a revolutionary government digital transformation system that integrates sovereign AI prediction engines, blockchain-based vote integrity, and real-time legislative orchestration with Microsoft Government Cloud and national identity systems. This disclosure details the novel technical innovations that constitute patentable subject matter.\\n\\n**Key Claim\\nR (doc:docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md): UDLP (Uruguay Digital Legislative Protocol) is a revolutionary government digital transformation system that integrates sovereign AI prediction engines, blockchain-based vote integrity, and real-time legislative orchestration with Microsoft Government Cloud and national identity systems. This disclosure details the novel technical innovations that constitute patentable subject matter.\\n\\n**Key Claims**:\\n\\n1. Unified Prediction Engine integration for",
+                    "query": "agentic economy sovereign identity vertical AI underserved niches platform business models",
+                    "source_file": "broker_contexts.jsonl"
+                  },
+                  {
+                    "domain": "factcheck",
+                    "origin": "canonical",
+                    "output": "{\"confidence\":0.8,\"evidence_count\":5,\"notes\":[\"4 fuentes corroboran parcialmente el claim\"],\"sources\":[\"Wikipedia (en)\",\"arXiv API\",\"Crossref\",\"npm Registry\",\"Unpaywall (OA resolution)\"],\"top_evidence_url\":\"https://en.wikipedia.org/wiki/Democratic_Autonomous_Administration_of_North_and_East_Syria\",\"verdict\":\"partially_supported\"}",
+                    "query": "Verificar el claim: The Outcome Economy: post-SaaS business model framework for autonomous AI agents exists (SSRN 2026)",
+                    "source_file": "factcheck_learning.jsonl"
+                  },
+                  {
+                    "domain": "research:broker_context",
+                    "origin": "canonical",
+                    "output": "\"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: agentic economy sovereign identity vertical AI underserved niches platform business models\\nR (research:broker_context): \\\"=== CONTEXTO CANÓNICO BYEBUT ===\\\\nEjemplos relevantes del dataset canónico ByeBut:\\\\n\\\\nP: 90% of businesses are SMEs but underserved by traditional banks [region se_asia] [vertical embedded_finance]\\\\nR (knowledge:embedded_finance): Alternative credit scoring with commerce data (capability: prediction_learning_engine)\\\\n\\\\nP: Telemedicine consultation cost US$9.99 - need lower cost model [region latam] [vertical health]\\\\nR (knowledge:health): CPU-only inference to reduce infrastructure costs (capability: ollama_client)\\\\n\\\\nP: 1. Executive Summary docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md UDLP (Uruguay Digital Legislative Protocol) is a revolutionary government digital transformation system that integrates sovereign AI prediction engines, blockchain-based vote integrity, and real-time legislative orchestration with Microsoft Government Cloud and national identity systems. This disclosure details the novel technical innovations that constitute patentable subject matter.\\\\n\\\\n**Key Claim\\\\nR (doc:docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md): UDLP (Uruguay Digital Legislative Protocol) is a revolutionary government digital transformation system that integrates sovereign AI prediction engines, blockchain-based vote integrity, and real-time legislative orchestration with",
+                    "query": "vertical SaaS AI agents PyME Latin America underserved niches business models",
+                    "source_file": "broker_contexts.jsonl"
+                  },
+                  {
+                    "domain": "knowledge:health",
+                    "origin": "canonical",
+                    "output": "CPU-only inference to reduce infrastructure costs (capability: ollama_client)",
+                    "query": "Telemedicine consultation cost US$9.99 - need lower cost model [region latam] [vertical health]",
+                    "source_file": "cross_agent_learning_emerging_markets.jsonl"
+                  }
+                ],
+                "semantic_rag": false
+              },
+              "canonical_degraded": null,
+              "context": "=== CONTEXTO CANÓNICO BYEBUT ===\nEjemplos relevantes del dataset canónico ByeBut:\n\nP: agentic economy sovereign identity vertical AI underserved niches platform business models\nR (research:broker_context): \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: 90% of businesses are SMEs but underserved by traditional banks [region se_asia] [vertical embedded_finance]\\nR (knowledge:embedded_finance): Alternative credit scoring with commerce data (capability: prediction_learning_engine)\\n\\nP: Telemedicine consultation cost US$9.99 - need lower cost model [region latam] [vertical health]\\nR (knowledge:health): CPU-only inference to reduce infrastructure costs (capability: ollama_client)\\n\\nP: 1. Executive Summary docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md UDLP (Uruguay Digital Legislative Protocol) is a revolutionary government digital transformation system that integrates sovereign AI prediction engines, blockchain-based vote integrity, and real-time legislative orchestration with Microsoft Government Cloud and national identity systems. This disclosure details the novel technical innovations that constitute patentable subject matter.\\n\\n**Key Claim\\nR (doc:docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md): UDLP (Uruguay Digital Legislative Protocol) is a revolutionary government digital transformation system that integrates sovereign AI prediction engines, blockchain-based vote integrity, and real-time legislative orchestration with Microsoft Government Cloud and national identity systems. This disclosure details the novel technical innovations that constitute patentable subject matter.\\n\\n**Key Claims**:\\n\\n1. Unified Prediction Engine integration for real-time legislative outcome prediction (8 predictors fused)\\n2. Blockchain L1 Proof-of-Impact for immutable vote integrity verification\\n3. Meta-Orchestrator for autonomous multi-ministry coordination (5 orchestrators fused)\\n4. Microsoft Government Community Cloud (GCC) integration with Graph API\\n5. Google Workspace hybrid collaboration with real-time presence\\n6. ID Uruguay OAuth 2.0 + OpenID Connect authentication\\n7. Agesic PDI (Plataforma de Interoperabilidad) Publish & Subscribe event streaming\\n8. Cross-platform document generation (Word + Google Docs) with automated legislative reporting\\n\\n**Market Impact**: Addresses $400B+ government digital market + $100B AI market, enabling sovereign legislative prediction, immutable audit trails, and autonomous ministerial coordination.\\n\\n**Target Jurisdictions**: Uruguay (Digital Nations leader), 20+ Digital Nations (Korea, Estonia, Israel, New Zealand, UK, Canada, Mexico, Portugal, Denmark)\\n\\n---\\n\\nP: ¿Qué modelos de pricing usa ByeBut?\\nR (monetization:models): {\\\"answer\\\":\\\"SSOT: performanceBilling.ts calculatePerformanceBill + .agents/training/canonical/pricing/pricing_calculations.jsonl (7 records: corporate tiers, ROI, ESG share). Frontend /roi-calculator. Suscripciones: subscriptions.ts + layer2Subscription.ts (settleable on-chain). Code Clone Army: $49 lifetime flat. Legal-tech India research: UPI-based monthly billing, easy cancellation, CAC/CLV estimado. B2B: b2bMarketplace comisiones + whiteLabel licensing. NFT: enterpriseNFT/nftMarketplace royalties. Carbon: carbonCredits + marketplace_carbon. Gamificación: ecoPoints/medals/rewards/leaderboard como retención.\\\",\\\"sources\\\":[\\\"server/routes/performanceBilling.ts\\\",\\\".agents/training/canonical/pricing/pricing_calculations.jsonl\\\",\\\".agents/training/canonical/research/monetization_research_context.jsonl\\\"]}\\n\\nConsulta: agentic economy sovereign identity vertical AI underserved niches platform business models\\n\\n=== EVIDENCIA WEB (multi-fuente) ===\\n- arxiv_papers_found: 5\\n- arxiv_paper: \\\"A Decentralised Real Estate Transfer Verification Based on Self-Sovereign Identity and Smart Contracts\\\"\\n- arxiv_paper: \\\"Mechanisms of intermediary platforms\\\"\\n- arxiv_paper: \\\"Sola-Visibility-ISPM: Benchmarking Agentic AI for Identity Security Posture Management Visibility\\\"\\n- arxiv_paper: \\\"NostrAgent: A Decentralized Identity and Delegation Architecture for Sovereign Agentic Systems\\\"\\n- arxiv_paper: \\\"Towards a trustful digital world: exploring self-sovereign identity ecosystems\\\"\\n\\n\"\n\nP: Verificar el claim: The Outcome Economy: post-SaaS business model framework for autonomous AI agents exists (SSRN 2026)\nR (factcheck): {\"confidence\":0.8,\"evidence_count\":5,\"notes\":[\"4 fuentes corroboran parcialmente el claim\"],\"sources\":[\"Wikipedia (en)\",\"arXiv API\",\"Crossref\",\"npm Registry\",\"Unpaywall (OA resolution)\"],\"top_evidence_url\":\"https://en.wikipedia.org/wiki/Democratic_Autonomous_Administration_of_North_and_East_Syria\",\"verdict\":\"partially_supported\"}\n\nP: vertical SaaS AI agents PyME Latin America underserved niches business models\nR (research:broker_context): \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: agentic economy sovereign identity vertical AI underserved niches platform business models\\nR (research:broker_context): \\\"=== CONTEXTO CANÓNICO BYEBUT ===\\\\nEjemplos relevantes del dataset canónico ByeBut:\\\\n\\\\nP: 90% of businesses are SMEs but underserved by traditional banks [region se_asia] [vertical embedded_finance]\\\\nR (knowledge:embedded_finance): Alternative credit scoring with commerce data (capability: prediction_learning_engine)\\\\n\\\\nP: Telemedicine consultation cost US$9.99 - need lower cost model [region latam] [vertical health]\\\\nR (knowledge:health): CPU-only inference to reduce infrastructure costs (capability: ollama_client)\\\\n\\\\nP: 1. Executive Summary docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md UDLP (Uruguay Digital Legislative Protocol) is a revolutionary government digital transformation system that integrates sovereign AI prediction engines, blockchain-based vote integrity, and real-time legislative orchestration with Microsoft Government Cloud and national identity systems. This disclosure details the novel technical innovations that constitute patentable subject matter.\\\\n\\\\n**Key Claim\\\\nR (doc:docs/UDLP_PATENT_DISCLOSURE_2026-11-06.md): UDLP (Uruguay Digital Legislative Protocol) is a revolutionary government digital transformation system that integrates sovereign AI prediction engines, blockchain-based vote integrity, and real-time legislative orchestration with Microsoft Government Cloud and national identity systems. This disclosure details the novel technical innovations that constitute patentable subject matter.\\\\n\\\\n**Key Claims**:\\\\n\\\\n1. Unified Prediction Engine integration for real-time legislative outcome prediction (8 predictors fused)\\\\n2. Blockchain L1 Proof-of-Impact for immutable vote integrity verification\\\\n3. Meta-Orchestrator for autonomous multi-ministry coordination (5 orchestrators fused)\\\\n4. Microsoft Government Community Cloud (GCC) integration with Graph API\\\\n5. Google Workspace hybrid collaboration with real-time presence\\\\n6. ID Uruguay OAuth 2.0 + OpenID Connect authentication\\\\n7. Agesic PDI (Plataforma de Interoperabilidad) Publish & Subscribe event streaming\\\\n8. Cross-platform document generation (Word + Google Docs) with automated legislative reporting\\\\n\\\\n**Market Impact**: Addresses $400B+ government digital market + $100B AI market, enabling sovereign legislative prediction, immutable audit trails, and autonomous ministerial coordination.\\\\n\\\\n**Target Jurisdictions**: Uruguay (Digital Nations leader), 20+ Digital Nations (Korea, Estonia, Israel, New Zealand, UK, Canada, Mexico, Portugal, Denmark)\\\\n\\\\n---\\\\n\\\\nP: ¿Qué modelos de pricing usa ByeBut?\\\\nR (monetization:models): {\\\\\\\"answer\\\\\\\":\\\\\\\"SSOT: performanceBilling.ts calculatePerformanceBill + .agents/training/canonical/pricing/pricing_calculations.jsonl (7 records: corporate tiers, ROI, ESG share). Frontend /roi-calculator. Suscripciones: subscriptions.ts + layer2Subscription.ts (settleable on-chain). Code Clone Army: $49 lifetime flat. Legal-tech India research: UPI-based monthly billing, easy cancellation, CAC/CLV estimado. B2B: b2bMarketplace comisiones + whiteLabel licensing. NFT: enterpriseNFT/nftMarketplace royalties. Carbon: carbonCredits + marketplace_carbon. Gamificación: ecoPoints/medals/rewards/leaderboard como retención.\\\\\\\",\\\\\\\"sources\\\\\\\":[\\\\\\\"server/routes/performanceBilling.ts\\\\\\\",\\\\\\\".agents/training/canonical/pricing/pricing_calculations.jsonl\\\\\\\",\\\\\\\".agents/training/canonical/research/monetization_research_context.jsonl\\\\\\\"]}\\\\n\\\\nConsulta: agentic economy sovereign identity vertical AI underserved niches platform business models\\\\n\\\\n=== EVIDENCIA WEB (multi-fuente) ===\\\\n- arxiv_papers_found: 5\\\\n- arxiv_paper: \\\\\\\"A Decentralised Real Estate Transfer Verification Based on Self-Sovereign Identity and Smart Contracts\\\\\\\"\\\\n- arxiv_paper: \\\\\\\"Mechanisms of intermediary platforms\\\\\\\"\\\\n- arxiv_paper: \\\\\\\"Sola-Visibility-ISPM: Benchmarking Agentic AI for Identity Security Postur\"\n\nP: Telemedicine consultation cost US$9.99 - need lower cost model [region latam] [vertical health]\nR (knowledge:health): CPU-only inference to reduce infrastructure costs (capability: ollama_client)\n\nConsulta: agentic economy sovereign identity vertical AI underserved niches platform business models\n\n",
+              "learning_recorded": true,
+              "llm_generation": false,
+              "mode": "context_broker",
+              "next_steps": [
+                {
+                  "action": "Generar respuesta con el contexto ensamblado",
+                  "hint": "result.context ya incluye canónico + evidencia web deduplicada",
+                  "via": "chain: ContextBrokerAgent → PredictionsAgent con context_from_previous:true"
+                },
+                {
+                  "action": "Solo canónico (sin web) si :8087 está caído",
+                  "hint": "~22ms; el broker ya degrada solo pero esto es más directo",
+                  "via": "POST /api/v1/subagents/execute {\"agent_name\":\"ContextAgent\"}"
+                }
+              ],
+              "prediction_metadata": {
+                "confidence": 0.9,
+                "risk_level": "low",
+                "suggested_action": "Proceed",
+                "technical_debt_score": null
+              },
+              "query": "agentic economy sovereign identity vertical AI underserved niches platform business models",
+              "simulated": false,
+              "stage_timings_ms": {
+                "agent_execute": 51,
+                "agent_instinct": 0,
+                "agent_perf_predict": 1,
+                "bridge_feedback": 0,
+                "cache_check": 3,
+                "cache_write": 3,
+                "nervio_intent": 0,
+                "post_hooks": 0,
+                "predictor": 1,
+                "routing": 0,
+                "step_timing_predict": 3,
+                "unattributed": 43
+              },
+              "suggested_next": "PredictionsAgent/PanelRagAgent via chain con context_from_previous",
+              "timing_prediction": {
+                "absolute_error_ms": 13459,
+                "actual_ms": 44,
+                "confidence": 95.34285714285714,
+                "predicted_ms": 13503
+              },
+              "timings_ms": {
+                "canonical": 19,
+                "total": 44,
+                "web": 24
+              },
+              "web": {
+                "degraded": null,
+                "findings": [],
+                "findings_count": 0,
+                "sources": [],
+                "sources_retrieved": 0
+              }
+            },
+            "success": true,
+            "task_id": "app-ideation-research-2026-12-08T03-43-10-phase0-step4"
+          },
+          {
+            "agent_name": "PredictionsAgent",
+            "error": null,
+            "execution_time_ms": 52,
+            "result": {
+              "agent_performance_prediction": {
+                "agent_name": "PredictionsAgent",
+                "confidence": 0.9,
+                "samples": 545,
+                "score": 0.9889046493523193,
+                "source": "agent_metrics",
+                "task_type": "predict"
+              },
+              "agent_selection_mode": "explicit",
+              "bug_probability": 0.3,
+              "confidence": 0.75,
+              "model_version": "Performance Optimization",
+              "next_steps": [
+                {
+                  "action": "Profundizar con interpretación LLM",
+                  "hint": "Síntesis + autocrítica sobre los findings",
+                  "via": "POST :8087 /api/v1/predictions/research/query {\"interpret\":true}"
+                }
+              ],
+              "performance_risk": 0.3,
+              "prediction_metadata": {
+                "confidence": 0.9,
+                "risk_level": "low",
+                "suggested_action": "Proceed",
+                "technical_debt_score": null
+              },
+              "simulated": false,
+              "source": "rust-prediction-sidecar:8087",
+              "stage_timings_ms": {
+                "agent_execute": 63,
+                "agent_instinct": 0,
+                "agent_perf_predict": 2,
+                "bridge_feedback": 0,
+                "cache_check": 5,
+                "cache_write": 4,
+                "nervio_intent": 0,
+                "post_hooks": 0,
+                "predictor": 0,
+                "routing": 0,
+                "step_timing_predict": 2,
+                "unattributed": 4
+              },
+              "timestamp": "2026-12-08T03:43:42.546604400Z",
+              "timing_prediction": {
+                "absolute_error_ms": 6073,
+                "actual_ms": 52,
+                "confidence": 95.85714285714286,
+                "predicted_ms": 6125
+              }
+            },
+            "success": true,
+            "task_id": "app-ideation-research-2026-12-08T03-43-10-phase0-step5"
+          }
+        ],
+        "steps_submitted": 6,
+        "summary": {
+          "all_succeeded": true,
+          "duration_ms": 32045,
+          "failed": 0,
+          "succeeded": 6,
+          "total_steps": 6
+        }
+      },
+      "execution_time_ms": 32046,
+      "wall_time_ms": 32046,
+      "overhead_ms": 0,
+      "error": null,
+      "error_code": null
+    },
+    "created_at": "2026-12-08T03:43:10.547651800+00:00",
+    "completed_at": "2026-12-08T03:43:42.595438200+00:00"
+  }
+}

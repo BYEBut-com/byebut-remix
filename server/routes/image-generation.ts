@@ -141,10 +141,7 @@ const GENERATED_IMAGE_DIR = path.resolve(
  * Extract user_id from JWT; en desarrollo sin sesión usa el usuario sintético.
  */
 const getUserId = (req: Request): string | null => {
-  return (
-    (req as any).user?.id ??
-    (process.env.NODE_ENV === 'development' ? DEV_USER_ID : null)
-  );
+  return (req as any).user?.id ?? (process.env.NODE_ENV === 'development' ? DEV_USER_ID : null);
 };
 
 /** URL absoluta pública para assets servidos por este mismo Express. */
@@ -328,8 +325,7 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
     // (payment required) y dejaba la generación sin bytes.
     if (!imageBuffer || imageBuffer.length === 0) {
       try {
-        const mediaUrl =
-          process.env.RUST_MEDIA_SIDECAR_URL || 'http://localhost:8083';
+        const mediaUrl = process.env.RUST_MEDIA_SIDECAR_URL || 'http://localhost:8083';
         const mediaRes = await fetch(`${mediaUrl}/api/v1/media/generate-image`, {
           method: 'POST',
           headers: {
@@ -485,7 +481,8 @@ router.get('/file/:name', verifyAuth, async (req: Request, res: Response) => {
     return res.status(404).json({ error: 'Image not found' });
   }
   const ext = name.split('.').pop()?.toLowerCase();
-  const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/png';
+  const mime =
+    ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/png';
   res.setHeader('Content-Type', mime);
   res.setHeader('Cache-Control', 'private, max-age=3600');
   createReadStream(filePath).pipe(res);

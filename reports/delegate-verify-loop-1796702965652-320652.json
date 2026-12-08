@@ -1,0 +1,31 @@
+{
+  "config": {
+    "instructionFile": "reports\\delegate_test_instruction.txt",
+    "allowedFiles": [
+      "reports/test_output.txt"
+    ],
+    "evidenceFiles": [
+      "reports\\delegate_test_instruction.txt"
+    ],
+    "roundsLimit": 1
+  },
+  "rounds": [
+    {
+      "task_id": "delegate-verify-1796702965651-round-1",
+      "verify_ok": false,
+      "files_written": [],
+      "verification_methods": [],
+      "errors": [
+        "La tarea no informó files_written para verificar"
+      ]
+    }
+  ],
+  "error": null,
+  "record_outcome": {
+    "ok": false,
+    "status": 500,
+    "error": "NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)"
+  },
+  "final_status": "failed",
+  "timestamp": "2026-12-08T04:09:59.417Z"
+}

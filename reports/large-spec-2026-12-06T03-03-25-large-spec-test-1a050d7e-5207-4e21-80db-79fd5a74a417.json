@@ -1,0 +1,73 @@
+{
+  "proposal": {
+    "capability": "large_spec_handling",
+    "spec_file": "reports\\large-spec-test-1a050d7e-5207-4e21-80db-79fd5a74a417.md",
+    "spec_bytes": 2966,
+    "sections": [
+      {
+        "index": 1,
+        "heading": "API",
+        "instruction_bytes": 1865,
+        "section_compressed": false,
+        "section_patterns_omitted": 0,
+        "allowed_files": [
+          "reports\\large-spec-api-1a050d7e-5207-4e21-80db-79fd5a74a417.ts"
+        ],
+        "evidence_files": [
+          "reports\\large-spec-test-1a050d7e-5207-4e21-80db-79fd5a74a417.md",
+          "reports\\large-spec-evidence-1a050d7e-5207-4e21-80db-79fd5a74a417.md"
+        ]
+      },
+      {
+        "index": 2,
+        "heading": "UI",
+        "instruction_bytes": 1818,
+        "section_compressed": false,
+        "section_patterns_omitted": 0,
+        "allowed_files": [
+          "reports\\large-spec-ui-1a050d7e-5207-4e21-80db-79fd5a74a417.tsx"
+        ],
+        "evidence_files": [
+          "reports\\large-spec-test-1a050d7e-5207-4e21-80db-79fd5a74a417.md",
+          "reports\\large-spec-evidence-1a050d7e-5207-4e21-80db-79fd5a74a417.md"
+        ]
+      }
+    ],
+    "compressed_patterns_count": 4,
+    "patterns_omitted": 0
+  },
+  "results": [
+    {
+      "heading": "API",
+      "instruction_bytes": 1865,
+      "ok": true,
+      "task_id": "large-spec-test-1a050d7e-5207-4e21-80db-79fd5a74a417-s1-round-1",
+      "status": "completed",
+      "files_written": [
+        {
+          "path": "reports\\large-spec-api-1a050d7e-5207-4e21-80db-79fd5a74a417.ts"
+        }
+      ],
+      "verification": true,
+      "report_path": "C:\\Users\\byebu\\Desktop\\ByeBut Remix\\reports\\delegate-verify-loop-1796526205712-238124.json",
+      "error": null
+    },
+    {
+      "heading": "UI",
+      "instruction_bytes": 1818,
+      "ok": true,
+      "task_id": "large-spec-test-1a050d7e-5207-4e21-80db-79fd5a74a417-s2-round-1",
+      "status": "completed",
+      "files_written": [
+        {
+          "path": "reports\\large-spec-ui-1a050d7e-5207-4e21-80db-79fd5a74a417.tsx"
+        }
+      ],
+      "verification": true,
+      "report_path": "C:\\Users\\byebu\\Desktop\\ByeBut Remix\\reports\\delegate-verify-loop-1796526205938-238124.json",
+      "error": null
+    }
+  ],
+  "final_status": "success",
+  "wall_ms": 320
+}

@@ -1,0 +1,98 @@
+{
+  "timestamp": "2026-12-06T03:10:25.206Z",
+  "duration_ms": 112268,
+  "scan": {
+    "ok": false,
+    "total_proposals": 0
+  },
+  "score_deltas": [
+    {
+      "id": "agent-E2ETestAgent",
+      "score_delta": {
+        "before": 41.6,
+        "after": 41.6,
+        "delta": 0
+      }
+    },
+    {
+      "id": "system:wiring",
+      "score_delta": {
+        "before": 53.03,
+        "after": 53.03,
+        "delta": 0
+      }
+    },
+    {
+      "id": "system:improvement-engine",
+      "score_delta": {
+        "before": 54.37,
+        "after": 54.37,
+        "delta": 0
+      }
+    }
+  ],
+  "reports": [
+    {
+      "id": "agent-E2ETestAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "E2ETestAgent",
+          "probe_ok": false,
+          "error": "policy_denied",
+          "repair_patches": 0,
+          "repair_ok": true
+        }
+      ],
+      "timestamp": "2026-12-06T03:08:38.369Z",
+      "discovery_error": "NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)",
+      "agent_health": {
+        "agent": "E2ETestAgent",
+        "probe_task": "e2e",
+        "source_file": "rust-autonomous-sidecar/src/subagents/testing.rs",
+        "outcome": "rejected"
+      },
+      "score_delta": {
+        "before": 41.6,
+        "after": 41.6,
+        "delta": 0
+      }
+    },
+    {
+      "id": "system:wiring",
+      "kind": "system",
+      "proposals": [],
+      "timestamp": "2026-12-06T03:08:39.597Z",
+      "discovery_error": "NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)",
+      "verification": {
+        "agent": "WiringAuditAgent",
+        "task_type": "wiring_audit",
+        "ok": true
+      },
+      "score_delta": {
+        "before": 53.03,
+        "after": 53.03,
+        "delta": 0
+      }
+    },
+    {
+      "id": "system:improvement-engine",
+      "kind": "system",
+      "proposals": [],
+      "timestamp": "2026-12-06T03:10:23.372Z",
+      "discovery_error": "NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)",
+      "verification": {
+        "agent": "ImprovementDiscoveryAgent",
+        "task_type": "improvement",
+        "ok": false,
+        "error": "NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)"
+      },
+      "score_delta": {
+        "before": 54.37,
+        "after": 54.37,
+        "delta": 0
+      }
+    }
+  ]
+}

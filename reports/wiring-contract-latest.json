@@ -1,29 +1,29 @@
 {
   "schema": "wiring-contract/v1",
-  "generated_at": "2026-12-05T04:49:08.322Z",
-  "git_sha": "39d80727",
-  "audit_file": "reports/wiring-audit-2026-12-05.json",
+  "generated_at": "2026-12-08T10:25:34.738Z",
+  "git_sha": "f42f0ebb",
+  "audit_file": "reports/wiring-audit-2026-12-08.json",
   "metrics": {
-    "rust_orphans_total": 4314,
+    "rust_orphans_total": 4317,
     "rust_orphans_by_sidecar": {
       "rust-sidecar": {
-        "total_public_items": 7992,
-        "wired": 3383,
-        "orphans": 2739,
+        "total_public_items": 8004,
+        "wired": 3386,
+        "orphans": 2746,
         "orphans_listed": 200,
         "detail_capped": true
       },
       "rust-sidecar-core": {
-        "total_public_items": 718,
-        "wired": 155,
-        "orphans": 482,
+        "total_public_items": 719,
+        "wired": 161,
+        "orphans": 476,
         "orphans_listed": 200,
         "detail_capped": true
       },
       "rust-autonomous-sidecar": {
-        "total_public_items": 1215,
-        "wired": 422,
-        "orphans": 491,
+        "total_public_items": 1226,
+        "wired": 434,
+        "orphans": 489,
         "orphans_listed": 200,
         "detail_capped": true
       },
@@ -35,9 +35,9 @@
         "detail_capped": false
       },
       "rust-prediction-sidecar": {
-        "total_public_items": 813,
-        "wired": 323,
-        "orphans": 387,
+        "total_public_items": 819,
+        "wired": 325,
+        "orphans": 391,
         "orphans_listed": 200,
         "detail_capped": true
       },
@@ -56,13 +56,13 @@
         "detail_capped": false
       }
     },
-    "express_routes": 3511,
-    "express_routes_uncalled_by_frontend": 1702,
-    "frontend_api_calls": 292,
-    "frontend_calls_missing_backend": 2,
+    "express_routes": 3572,
+    "express_routes_uncalled_by_frontend": 1732,
+    "frontend_api_calls": 297,
+    "frontend_calls_missing_backend": 0,
     "next_api_routes": 79,
-    "env_vars_missing": 9,
-    "env_vars_default_only": 145,
+    "env_vars_missing": 0,
+    "env_vars_default_only": 148,
     "files_with_orphans": 158,
     "dead_file_candidates": 0,
     "prune_files_top20": [

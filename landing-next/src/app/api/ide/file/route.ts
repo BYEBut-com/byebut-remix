@@ -70,9 +70,10 @@ async function recordNervioWriteIntent(relativePath: string): Promise<void> {
     throw new IDEWriteIntentError('Nervio no está disponible; no se guardó el archivo.', 503);
   }
 
-  const result = (await response.json().catch(() => null)) as
-    | { status?: string; decisions?: Array<{ kind?: string }> }
-    | null;
+  const result = (await response.json().catch(() => null)) as {
+    status?: string;
+    decisions?: Array<{ kind?: string }>;
+  } | null;
   if (!response.ok || result?.status !== 'ok') {
     throw new IDEWriteIntentError('Nervio no aceptó la intención de escritura.', 503);
   }

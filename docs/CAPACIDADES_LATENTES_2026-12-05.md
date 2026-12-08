@@ -11,8 +11,9 @@
 Este análisis descubre **capacidades ya existentes en el código** que no están conectadas, documentadas, wireadas o expuestas. Son oportunidades de aceleración inmediata — no requieren reimplementación sino **wiring inteligente**.
 
 **Hallazgos principales**:
+
 - **53 agentes** registrados, ~40 con stats reales
-- **Event bus completo** implementado pero infrautilizado  
+- **Event bus completo** implementado pero infrautilizado
 - **5 Learning Loops** con gaps de consumo
 - **Endpoints predicción** sin consumidores agénticos
 - **Nervio** activo sin visibilidad
@@ -27,90 +28,97 @@ Este análisis descubre **capacidades ya existentes en el código** que no está
 ### 1.1 Agentes con Outputs No Consumidos
 
 #### ImprovementDiscoveryAgent
-- **Output**: `proposals[]` con `predicted_effect`, `verify_with`, `suggested_executor`  
-- **Consumidor faltante**: Auto-aplicación de mejoras  
-- **Evidencia**: `improvement-pattern-stats.json`, `proposal-loop.mjs` (creado pero no integrado)  
+
+- **Output**: `proposals[]` con `predicted_effect`, `verify_with`, `suggested_executor`
+- **Consumidor faltante**: Auto-aplicación de mejoras
+- **Evidencia**: `improvement-pattern-stats.json`, `proposal-loop.mjs` (creado pero no integrado)
 - **Impacto**: 🔴 ALTO — swarm se automejora
 
-#### DocFreshnessAgent  
-- **Output**: `dormant_high_conf` learnings (≥0.7 confidence, 30+ días sin uso)  
-- **Consumidor faltante**: Battery regulator que resurface  
+#### DocFreshnessAgent
+
+- **Output**: `dormant_high_conf` learnings (≥0.7 confidence, 30+ días sin uso)
+- **Consumidor faltante**: Battery regulator que resurface
 - **Impacto**: 🟡 MEDIO — evita redescubrir conocimiento
 
 #### UptimeSentryAgent
-- **Output**: Eventos `uptime.check` al bus  
-- **Consumidor faltante**: Auto-healing de sidecars  
-- **Evidencia**: Publica eventos, ObservabilityAgent lee pero no actúa  
+
+- **Output**: Eventos `uptime.check` al bus
+- **Consumidor faltante**: Auto-healing de sidecars
+- **Evidencia**: Publica eventos, ObservabilityAgent lee pero no actúa
 - **Impacto**: 🔴 ALTO — MTTR automático
 
 #### SemanticReviewAgent
-- **Output**: Veredictos `wire_*` (17 items en último reporte)  
-- **Consumidor faltante**: Dispatcher de tareas por `wire_learning`, `wire_studio`, etc  
+
+- **Output**: Veredictos `wire_*` (17 items en último reporte)
+- **Consumidor faltante**: Dispatcher de tareas por `wire_learning`, `wire_studio`, etc
 - **Impacto**: 🟡 MEDIO
 
 #### DebtTrackerAgent (DIANA)
-- **Output**: `auto_patches` con `can_auto_apply`  
-- **Consumidor**: `auto-apply-loop.mjs` existe pero no en scheduler  
+
+- **Output**: `auto_patches` con `can_auto_apply`
+- **Consumidor**: `auto-apply-loop.mjs` existe pero no en scheduler
 - **Impacto**: 🔴 ALTO — deuda se reduce sola
 
 ### 1.2 Agentes con Inputs Sin Usar
 
 #### CodeGenerationAgent
-- **Input latente**: `parameters.evidence_files[]`  
-- **Gap**: A2 en MISSING_CAPABILITIES  
+
+- **Input latente**: `parameters.evidence_files[]`
+- **Gap**: A2 en MISSING_CAPABILITIES
 - **Impacto**: 🔴 ALTO — elimina 80% edits post-codegen
 
-#### DiffReviewAgent  
-- **Input**: `parameters.instruction` (foco del review)  
-- **Uso**: Genérico sin specialization  
+#### DiffReviewAgent
+
+- **Input**: `parameters.instruction` (foco del review)
+- **Uso**: Genérico sin specialization
 - **Impacto**: 🟢 BAJO
 
 ### 1.3 Agentes Sin Dúo Que Podrían Serlo
 
-| Agente | Rol | Par sugerido | Justificación |
-|--------|-----|--------------|---------------|
-| DebtTrackerAgent | Proposer | ↔ CompilerFixAgent | DIANA propone, Compiler verifica build |
-| ImprovementDiscoveryAgent | Proposer | ↔ SemanticReviewAgent | Propone mejoras, Semantic verifica no es dead code |
-| WiringAuditAgent | Verifier | WorkspaceWriter ↔ Wiring | Writer crea endpoints, Wiring verifica callers |
-| EnvMeshAgent | Verifier | CodeGeneration ↔ EnvMesh | Codegen usa vars, EnvMesh verifica .env.example |
-| GapAnalyzerAgent | Proposer | ↔ UnitTestAgent | Gap detecta sin tests, Unit escribe tests |
+| Agente                    | Rol      | Par sugerido             | Justificación                                      |
+| ------------------------- | -------- | ------------------------ | -------------------------------------------------- |
+| DebtTrackerAgent          | Proposer | ↔ CompilerFixAgent       | DIANA propone, Compiler verifica build             |
+| ImprovementDiscoveryAgent | Proposer | ↔ SemanticReviewAgent    | Propone mejoras, Semantic verifica no es dead code |
+| WiringAuditAgent          | Verifier | WorkspaceWriter ↔ Wiring | Writer crea endpoints, Wiring verifica callers     |
+| EnvMeshAgent              | Verifier | CodeGeneration ↔ EnvMesh | Codegen usa vars, EnvMesh verifica .env.example    |
+| GapAnalyzerAgent          | Proposer | ↔ UnitTestAgent          | Gap detecta sin tests, Unit escribe tests          |
 
 **Impacto**: 🔴 ALTO — verificación automática
 
 ### 1.4 Agentes workspace_write Sin Verificador
 
-| Agente | Verificador | Gap |
-|--------|------------|-----|
-| PatchAgent | ✅ CompilerFixAgent | Funcional |
-| CodeGenerationAgent | ✅ codegen_verifier | Solo sintaxis |
-| WorkspaceWriterAgent | ❌ Ninguno | Sobrescribe sin rollback |
-| DocFreshnessAgent | ❌ Ninguno | Addendums sin lint |
+| Agente               | Verificador         | Gap                      |
+| -------------------- | ------------------- | ------------------------ |
+| PatchAgent           | ✅ CompilerFixAgent | Funcional                |
+| CodeGenerationAgent  | ✅ codegen_verifier | Solo sintaxis            |
+| WorkspaceWriterAgent | ❌ Ninguno          | Sobrescribe sin rollback |
+| DocFreshnessAgent    | ❌ Ninguno          | Addendums sin lint       |
 
 **Oportunidad**: Gate universal post-write  
 **Impacto**: 🔴 ALTO
 
 ## Estado de ejecución — 2026-12-06
 
-| Bloque | Estado | Evidencia |
-|---|---|---|
-| A1 Delegate-Verify-Loop | ✅ implementado | `scripts/strategy/delegate-verify-loop.mjs` + tests 9/9 |
-| A2 Digestión de Specs | ✅ implementado | `POST /api/v1/llm/digest-spec` en `rust-llm-sidecar` |
-| Uptime Auto-Healing | ✅ implementado y operativo | observer :8084 + tests reales previos |
-| Improvement Auto-Apply | ✅ implementado; scheduler declarado | loop operativo + jobs PM2 en `ecosystem.config.cjs` |
-| A5 Test Scoping | ✅ implementado | timeout adaptativo y scoping en UnitTest/WarningCleaner |
-| Asset+Plugin Agents | ✅ implementado y publicado | smoke live para `AssetGeneratorAgent` y `PluginBuilderAgent` |
-| B2 Caller-vs-Agent | ✅ implementado | breakdown vivo en `/api/v1/subagents/contracts` + ledger |
-| Duo-loop wrapper | ⚠️ parcial; inputs y señal RepoInspector reforzados | `duo-loop.mjs` envía `goal`, exige `pattern`/`paths` para RepoInspector y rechaza pares desconocidos; tests JS 3/3. RepoInspector emite `passed` opt-in; tests Rust 2/2 y suite Duo 29/29. Live previo quedó `revise_exhausted`; el runtime aún no se reconstruyó con este cambio |
-| Post-write gate | ✅ implementado en código | WorkspaceWriter valida el contenido persistido y revierte si falla; DocFreshness verifica el bloque agregado con el mismo gate. Runtime :8084 no se reconstruyó en esta iteración |
-| Predictions/Task/Duo/Nervio proxy | ✅ implementado | Express proxies y paneles Duo/Nervio añadidos; frontend typecheck pasa |
-| Duo pares ampliados | ✅ implementado | :8084 publica 11 pares, incluidos improvement-verify, workspace-wiring, env-codegen y gap-test |
-| Cohesion sweep | ⚠️ status snapshot | El job semanal consulta `/api/v1/cohesion/status` y guarda un reporte; no ejecuta un sweep |
-| Knowledge harvest | ✅ implementado | genera `.agents/data/knowledge-harvest.json` desde `agent_audit.jsonl` |
-| Post-write gate Rust | ✅ implementado | WorkspaceWriter valida el contenido persistido (sufijo en Append) y revierte ante fallo; DocFreshness verifica el bloque agregado con el mismo gate y conserva snapshot/rollback |
-| Calibration loop | ⚠️ instrumentado | snapshot/latest implementado; ancla puede exceder timeout y se conserva error explícito |
-| Factcheck en proxy | ⚠️ parcial; contrato fail-soft probado | `/api/v1/subagents/execute` agrega DocsVerifierAgent solo para CodeGeneration/Planning/WorkspaceWriter/Predictions; flag `BYEBUT_FACTCHECK_UNIVERSAL=off` lo desactiva. `server/routes/subagents.proxy.test.ts`: 19/19; no implica cobertura universal ni validación live autenticada |
-| Carbon/Topology | ✅ implementado con fuente real | `GET /api/v1/dashboard/carbon/stats` agrega `carbon_logs`; el frontend usa `/lib/carbon-client.ts` |
-| Provenance | ✅ implementado | ruta admin `/api/v1/provenance/:hash` devuelve commit Git real y página `/admin/internal/provenance` |
+| Bloque                            | Estado                                              | Evidencia                                                                                                                                                                                                                                                                             |
+| --------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A1 Delegate-Verify-Loop           | ✅ implementado                                     | `scripts/strategy/delegate-verify-loop.mjs` + tests 9/9                                                                                                                                                                                                                               |
+| A2 Digestión de Specs             | ✅ implementado                                     | `POST /api/v1/llm/digest-spec` en `rust-llm-sidecar`                                                                                                                                                                                                                                  |
+| Uptime Auto-Healing               | ✅ implementado y operativo                         | observer :8084 + tests reales previos                                                                                                                                                                                                                                                 |
+| Improvement Auto-Apply            | ✅ implementado; scheduler declarado                | loop operativo + jobs PM2 en `ecosystem.config.cjs`                                                                                                                                                                                                                                   |
+| A5 Test Scoping                   | ✅ implementado                                     | timeout adaptativo y scoping en UnitTest/WarningCleaner                                                                                                                                                                                                                               |
+| Asset+Plugin Agents               | ✅ implementado y publicado                         | smoke live para `AssetGeneratorAgent` y `PluginBuilderAgent`                                                                                                                                                                                                                          |
+| B2 Caller-vs-Agent                | ✅ implementado                                     | breakdown vivo en `/api/v1/subagents/contracts` + ledger                                                                                                                                                                                                                              |
+| Duo-loop wrapper                  | ⚠️ parcial; inputs y señal RepoInspector reforzados | `duo-loop.mjs` envía `goal`, exige `pattern`/`paths` para RepoInspector y rechaza pares desconocidos; tests JS 3/3. RepoInspector emite `passed` opt-in; tests Rust 2/2 y suite Duo 29/29. Live previo quedó `revise_exhausted`; el runtime aún no se reconstruyó con este cambio     |
+| Post-write gate                   | ✅ implementado en código                           | WorkspaceWriter valida el contenido persistido y revierte si falla; DocFreshness verifica el bloque agregado con el mismo gate. Runtime :8084 no se reconstruyó en esta iteración                                                                                                     |
+| Predictions/Task/Duo/Nervio proxy | ✅ implementado                                     | Express proxies y paneles Duo/Nervio añadidos; frontend typecheck pasa                                                                                                                                                                                                                |
+| Duo pares ampliados               | ✅ implementado                                     | :8084 publica 11 pares, incluidos improvement-verify, workspace-wiring, env-codegen y gap-test                                                                                                                                                                                        |
+| Cohesion sweep                    | ⚠️ status snapshot                                  | El job semanal consulta `/api/v1/cohesion/status` y guarda un reporte; no ejecuta un sweep                                                                                                                                                                                            |
+| Knowledge harvest                 | ✅ implementado                                     | genera `.agents/data/knowledge-harvest.json` desde `agent_audit.jsonl`                                                                                                                                                                                                                |
+| Post-write gate Rust              | ✅ implementado                                     | WorkspaceWriter valida el contenido persistido (sufijo en Append) y revierte ante fallo; DocFreshness verifica el bloque agregado con el mismo gate y conserva snapshot/rollback                                                                                                      |
+| Calibration loop                  | ⚠️ instrumentado                                    | snapshot/latest implementado; ancla puede exceder timeout y se conserva error explícito                                                                                                                                                                                               |
+| Factcheck en proxy                | ⚠️ parcial; contrato fail-soft probado              | `/api/v1/subagents/execute` agrega DocsVerifierAgent solo para CodeGeneration/Planning/WorkspaceWriter/Predictions; flag `BYEBUT_FACTCHECK_UNIVERSAL=off` lo desactiva. `server/routes/subagents.proxy.test.ts`: 19/19; no implica cobertura universal ni validación live autenticada |
+| Carbon/Topology                   | ✅ implementado con fuente real                     | `GET /api/v1/dashboard/carbon/stats` agrega `carbon_logs`; el frontend usa `/lib/carbon-client.ts`                                                                                                                                                                                    |
+| Provenance                        | ✅ implementado                                     | ruta admin `/api/v1/provenance/:hash` devuelve commit Git real y página `/admin/internal/provenance`                                                                                                                                                                                  |
 
 **Pendiente de una fase mayor**: el prompt maestro incluyó además workflow/duo/UI,
 sidecar consumers, learning loops, factcheck universal, dashboards, predictions,
@@ -132,6 +140,7 @@ completados por esta ejecución; requieren implementación y verificación separ
 ### 2.1 rust-sidecar (:8080)
 
 **Estado verificado en código**:
+
 - ❌ `GET /api/cohesion/domain/:domain` — no se encontró una ruta/consumer en el monolito actual.
 - ⚠️ Cohesion sweep: PM2 agenda `scripts/strategy/cohesion-sweep.mjs` semanalmente, pero el script solo consulta `GET /api/v1/cohesion/status` y guarda un snapshot; no ejecuta un sweep.
 - ❌ `POST /api/v1/cohesion/sweep` — no aparece registrado en `rust-sidecar/src/main.rs`.
@@ -140,6 +149,7 @@ completados por esta ejecución; requieren implementación y verificación separ
 - ⚠️ El pull es manual (`npm run sync:canonical`): no hay scheduler PM2 ni invalidación de caché conectada; las rutas POST descritas en inventarios anteriores no son el contrato live.
 
 **Oportunidades**:
+
 1. Implementar un sweep real; el scheduler actual solo captura status.
 2. Definir y automatizar el sync remoto/cache invalidation; el consumer actual solo mantiene el mirror manual.
 
@@ -148,6 +158,7 @@ completados por esta ejecución; requieren implementación y verificación separ
 ### 2.2 rust-autonomous-sidecar (:8084)
 
 **Consumers verificados 2026-12-06**:
+
 - ✅ `POST /api/v1/subagents/workflow` — WorkflowBuilderPanel con proxy Express admin-only.
 - ✅ `POST /api/v1/subagents/duo` y `GET /api/v1/subagents/duo/pairs` — DuoPlaygroundPanel.
 - ❌ `POST /api/v1/acp` — sin cliente externo.
@@ -158,6 +169,7 @@ completados por esta ejecución; requieren implementación y verificación separ
 ### 2.3 rust-prediction-sidecar (:8087)
 
 **Wiring/automatización verificados**:
+
 - ✅ `ecosystem.config.cjs` configura el job PM2 `prediction-calibration` semanal (`0 6 * * 0`); el script consulta `/api/v1/predictions/calibration/latest` + `/api/v1/predictions/calibration/anchor`.
 - ⚠️ Ese job ancla y reporta el snapshot; no recalibra predictores ni actualiza thresholds.
 - ✅ `POST /api/v1/predictions/tune` existe y el panel interno permite ejecutarlo manualmente; no hay scheduler de auto-tuning.
@@ -165,6 +177,7 @@ completados por esta ejecución; requieren implementación y verificación separ
 - ⚠️ `/api/v1/predictions/domain/:domain` en Express solo coincide con el endpoint sidecar `/api/v1/predictions/domain/metrics` cuando `domain=metrics`; no se encontró consumidor agéntico de métricas por dominio.
 
 **Oportunidades**:
+
 1. Programar auto-tuning con límites explícitos; el job semanal actual solo ancla reportes.
 2. Conectar métricas por dominio a agentes y retirar/acotar el proxy genérico si no tiene contrato.
 3. Factcheck universal
@@ -184,15 +197,17 @@ completados por esta ejecución; requieren implementación y verificación separ
 ### 2.5 rust-game-dev-sidecar (:8090)
 
 **Endpoints SIN agente**:
-- ❌ `POST /api/v1/game-dev/generate-asset`  
-- ❌ `POST /api/v1/game-dev/godot-plugin`  
+
+- ❌ `POST /api/v1/game-dev/generate-asset`
+- ❌ `POST /api/v1/game-dev/godot-plugin`
 - ❌ `POST /api/v1/game-dev/unity-plugin`
 
 **Gap**: Assets y plugins sin exposición
 
 **Oportunidad**:
-1. AssetGeneratorAgent  
-2. PluginBuilderAgent  
+
+1. AssetGeneratorAgent
+2. PluginBuilderAgent
 3. Montar routes en loader.ts
 
 **Impacto**: 🔴 ALTO
@@ -204,9 +219,10 @@ completados por esta ejecución; requieren implementación y verificación separ
 ### 3.1 MultiAgentCapture
 
 **Eventos NO capturados**:
-- ❌ `agent.failed`  
-- ❌ `verification.rejected`  
-- ❌ `proposal.implemented`  
+
+- ❌ `agent.failed`
+- ❌ `verification.rejected`
+- ❌ `proposal.implemented`
 - ❌ `write_intent` / `implement` / `handoff`
 
 **Impacto**: 🟡 MEDIO
@@ -214,8 +230,9 @@ completados por esta ejecución; requieren implementación y verificación separ
 ### 3.2 CrossAgentLearning
 
 **Agents sin insights**:
-- ❌ BrowserAgent (qa_visual)  
-- ❌ GroundTruthAgent (valuation)  
+
+- ❌ BrowserAgent (qa_visual)
+- ❌ GroundTruthAgent (valuation)
 - ❌ CompassAgent (strategy)
 
 **Impacto**: 🟡 MEDIO
@@ -223,9 +240,10 @@ completados por esta ejecución; requieren implementación y verificación separ
 ### 3.3 KnowledgeGraph
 
 **Patrones NO persistidos**:
-- ❌ ImprovementDiscovery proposals  
-- ❌ SemanticReview wire_*  
-- ❌ EnvMesh drift  
+
+- ❌ ImprovementDiscovery proposals
+- ❌ SemanticReview wire_*
+- ❌ EnvMesh drift
 - ❌ Uptime patterns
 
 **Impacto**: 🔴 ALTO
@@ -233,10 +251,11 @@ completados por esta ejecución; requieren implementación y verificación separ
 ### 3.4 MetaLearning
 
 **Dominios sin meta-modelo**:
-- ❌ qa_visual  
-- ❌ valuation  
-- ❌ strategy  
-- ❌ improvement  
+
+- ❌ qa_visual
+- ❌ valuation
+- ❌ strategy
+- ❌ improvement
 - ❌ docs
 
 **Impacto**: 🔴 ALTO
@@ -244,8 +263,9 @@ completados por esta ejecución; requieren implementación y verificación separ
 ### 3.5 FeedbackLoop
 
 **Feedback NO registrado**:
-- ❌ Rechazo proposals (outcome rejected)  
-- ❌ Edits post-codegen (señal imprecisión)  
+
+- ❌ Rechazo proposals (outcome rejected)
+- ❌ Edits post-codegen (señal imprecisión)
 - ❌ Rollback patches (señal fallo)
 
 **Impacto**: 🟡 MEDIO
@@ -256,9 +276,9 @@ completados por esta ejecución; requieren implementación y verificación separ
 
 ### 4.1 Estado de Endpoints y Wiring
 
-| Ruta | Endpoint | Estado |
-|------|----------|--------|
-| /dashboard/casino | /api/casino/floor/status → :8090 casino/games + casino/stats | ✅ UI y proxy montados; test 3/3; E2E con sidecar live pendiente |
+| Ruta                                                                       | Endpoint                                                              | Estado                                                                                                        |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| /dashboard/casino                                                          | /api/casino/floor/status → :8090 casino/games + casino/stats          | ✅ UI y proxy montados; test 3/3; E2E con sidecar live pendiente                                              |
 | /admin/internal/predictions (redirect legacy desde /dashboard/predictions) | /api/v1/predictions/metrics, /metrics/all-domains, /thresholds, /tune | ✅ proxy al sidecar :8087; ruta all-domains corregida y cubierta por test 1/1; E2E autenticado live pendiente |
 
 **Impacto**: 🟡 MEDIO (falta validar E2E autenticado contra sidecars live).
@@ -275,6 +295,7 @@ La página enterprise actual consulta `/api/v1/carbon/organization/:id`; cuando 
 
 **Wireadas**: 23 panels  
 **Estado verificado 2026-12-06**:
+
 - ✅ `DuoPlaygroundPanel` y `NervioMonitorPanel` tienen carga dinámica y render en `landing-next/src/components/ide/IDEDashboard.tsx`.
 - ✅ `WorkflowBuilderPanel` se carga desde la vista Workflows y ejecuta fases mediante el proxy autenticado del swarm.
 
@@ -298,12 +319,12 @@ La página enterprise actual consulta `/api/v1/carbon/organization/:id`; cuando 
 
 ### 5.1 workspace_write Sin Dúo
 
-| Agente | Dúo | Sugerencia |
-|--------|-----|-----------|
-| PatchAgent | ✅ Funcional | — |
-| CodeGenerationAgent | ✅ Funcional | — |
-| WorkspaceWriterAgent | ❌ | + WiringAuditAgent |
-| DocFreshnessAgent | ❌ | + DocsVerifierAgent |
+| Agente               | Dúo          | Sugerencia          |
+| -------------------- | ------------ | ------------------- |
+| PatchAgent           | ✅ Funcional | —                   |
+| CodeGenerationAgent  | ✅ Funcional | —                   |
+| WorkspaceWriterAgent | ❌           | + WiringAuditAgent  |
+| DocFreshnessAgent    | ❌           | + DocsVerifierAgent |
 
 **Impacto**: 🔴 ALTO
 
@@ -319,12 +340,12 @@ La página enterprise actual consulta `/api/v1/carbon/organization/:id`; cuando 
 
 ### 5.3 Limits Sin Circuit Breaker
 
-| Agente | Limit | Breaker |
-|--------|-------|---------|
-| UnitTestAgent | 90s | ❌ No adapt |
-| WarningCleanerAgent | 300s | ❌ No skip |
-| CodeGenerationAgent | 2048B | ✅ Rechaza |
-| DocFreshnessAgent | 3/doc | ✅ State |
+| Agente              | Limit | Breaker     |
+| ------------------- | ----- | ----------- |
+| UnitTestAgent       | 90s   | ❌ No adapt |
+| WarningCleanerAgent | 300s  | ❌ No skip  |
+| CodeGenerationAgent | 2048B | ✅ Rechaza  |
+| DocFreshnessAgent   | 3/doc | ✅ State    |
 
 **Impacto**: 🔴 ALTO (Unit), 🟡 MEDIO (Warning)
 
@@ -373,11 +394,11 @@ las filas históricas sin ese campo se clasifican desde `error`.
 
 **Snapshot de `.agents/data/agent_audit.jsonl`**:
 
-| Agente | Ejecuciones | Fallos caller | Fallos agente | Fallos infra | Caller error rate | Agent error rate | Success rate ajustado |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| E2ETestAgent | 30 | 0 | 30 | 0 | 0% | 100% | 0% |
-| DiffReviewAgent | 44 | 0 | 4 | 6 | 0% | 9.09% | 77.27% |
-| SecurityAgent | 51 | 15 | 0 | 0 | 100% | 0% | 100% |
+| Agente          | Ejecuciones | Fallos caller | Fallos agente | Fallos infra | Caller error rate | Agent error rate | Success rate ajustado |
+| --------------- | ----------: | ------------: | ------------: | -----------: | ----------------: | ---------------: | --------------------: |
+| E2ETestAgent    |          30 |             0 |            30 |            0 |                0% |             100% |                    0% |
+| DiffReviewAgent |          44 |             0 |             4 |            6 |                0% |            9.09% |                77.27% |
+| SecurityAgent   |          51 |            15 |             0 |            0 |              100% |               0% |                  100% |
 
 SecurityAgent no se considera roto por su tasa baja previa: todos sus fallos auditados son de contrato/caller. Las puntuaciones de la tabla anterior son el snapshot histórico previo al recálculo del ledger.
 
@@ -389,29 +410,29 @@ SecurityAgent no se considera roto por su tasa baja previa: todos sus fallos aud
 
 ### Score <50
 
-| Capability | Score | Mejora |
-|-----------|-------|--------|
-| UnitTestAgent | 26 | A5 scoping |
-| E2ETestAgent | 0 | B2 diagnóstico |
-| DiffReviewAgent | 29 | A1 iterate |
-| SecurityAgent | 38 | B2 falsos positivos |
+| Capability      | Score | Mejora              |
+| --------------- | ----- | ------------------- |
+| UnitTestAgent   | 26    | A5 scoping          |
+| E2ETestAgent    | 0     | B2 diagnóstico      |
+| DiffReviewAgent | 29    | A1 iterate          |
+| SecurityAgent   | 38    | B2 falsos positivos |
 
 **Impacto**: 🔴 ALTO
 
 ### Utilization=0
 
-- AssetDiscoveryAgent  
+- AssetDiscoveryAgent
 - RevenueValidatorAgent
 
 **Impacto**: 🟡 MEDIO
 
 ### Patterns High SR
 
-| Pattern | SR | Ejecutor |
-|---------|-----|----------|
-| dead_code_action | 0.6 | Semantic + Patch |
-| complex_function | 0.5 | Debt + Patch |
-| missing_error_handling | 0.42 | AutoRepair |
+| Pattern                | SR   | Ejecutor         |
+| ---------------------- | ---- | ---------------- |
+| dead_code_action       | 0.6  | Semantic + Patch |
+| complex_function       | 0.5  | Debt + Patch     |
+| missing_error_handling | 0.42 | AutoRepair       |
 
 **Impacto**: 🔴 ALTO
 
@@ -421,12 +442,12 @@ SecurityAgent no se considera roto por su tasa baja previa: todos sus fallos aud
 
 ### Eventos Faltantes
 
-| Loop | Evento | Productor |
-|------|--------|-----------|
-| Verification | .approved / .rejected | Duo Engine |
-| Improvement | .implemented / .rejected | proposal-loop |
-| Nervio | write_intent.admitted | Nervio sidecar |
-| Nervio | handoff.completed | Orquestador |
+| Loop         | Evento                   | Productor      |
+| ------------ | ------------------------ | -------------- |
+| Verification | .approved / .rejected    | Duo Engine     |
+| Improvement  | .implemented / .rejected | proposal-loop  |
+| Nervio       | write_intent.admitted    | Nervio sidecar |
+| Nervio       | handoff.completed        | Orquestador    |
 
 **Impacto**: 🔴 ALTO
 
@@ -446,19 +467,20 @@ SecurityAgent no se considera roto por su tasa baja previa: todos sus fallos aud
 ### Battery Sin Consumir
 
 **Agentes que deberían**:
-- PlanningAgent → testing sr<0.5 = tests exhaustivos  
-- CodeGenerationAgent → codegen sr<0.6 = evidence_files obligatorio  
+
+- PlanningAgent → testing sr<0.5 = tests exhaustivos
+- CodeGenerationAgent → codegen sr<0.6 = evidence_files obligatorio
 - UnitTestAgent → testing p95>120s = scope módulo
 
 **Impacto**: 🔴 ALTO
 
 ### Endpoints :8087 No Expuestos
 
-| Endpoint | Agente |
-|----------|--------|
+| Endpoint            | Agente            |
+| ------------------- | ----------------- |
 | /prediction/battery | UnitTest, CodeGen |
-| /domain/:domain | Planning |
-| /calibrate | Scheduler |
+| /domain/:domain     | Planning          |
+| /calibrate          | Scheduler         |
 
 **Impacto**: 🟡 MEDIO
 
@@ -466,18 +488,18 @@ SecurityAgent no se considera roto por su tasa baja previa: todos sus fallos aud
 
 ## 10. PRIORIZACIÓN TOP 10
 
-| # | Capacidad | Impacto | Esfuerzo | Aceleración | Archivo | Pasos |
-|---|-----------|---------|----------|-------------|---------|-------|
-| 1 | **A1 delegate-verify-loop** | 🔴 CRÍTICO | 8-16h | 10x | delegate-verify-loop.mjs | Wrapper proposer→verifier→re-proposer |
-| 2 | **A2 spec >2048B** | 🔴 ALTO | 4-8h | 5x | :8092 /llm/digest-spec | Chunking coherente |
-| 3 | **Uptime auto-healing** | 🔴 ALTO | 4-6h | 8x | EventHub observer | Subscribe uptime.check → dispatch |
-| 4 | **Improvement auto-apply** | 🔴 ALTO | 2-4h | 7x | improvement-loop scheduler | Daily pm2 job |
-| 5 | **A5 test scoping** | 🟡 ALTO | 6-10h | 6x | UnitTestAgent adaptativo | Timeout → scope módulo |
-| 6 | **Asset+Plugin agents** | 🟡 ALTO | 3-5h | 5x | asset_*.rs | Delegar :8090 |
-| 7 | **Capability Loop** | 🟡 ALTO | 2-4h | 6x | capability-loop pm2 | Daily top-10 |
-| 8 | **Duo Playground** | 🟡 MEDIO | 6-8h | 4x | /admin/internal/duo | Selector + traza |
-| 9 | **Predictions datos reales** | 🟡 MEDIO | 2-3h | 5x | predictions.ts proxy | Wirear :8087 |
-| 10 | **Factcheck universal** | 🟡 MEDIO | 4-6h | 4x | Middleware post-gen | LLM→DocsVerifier |
+| #   | Capacidad                    | Impacto    | Esfuerzo | Aceleración | Archivo                    | Pasos                                 |
+| --- | ---------------------------- | ---------- | -------- | ----------- | -------------------------- | ------------------------------------- |
+| 1   | **A1 delegate-verify-loop**  | 🔴 CRÍTICO | 8-16h    | 10x         | delegate-verify-loop.mjs   | Wrapper proposer→verifier→re-proposer |
+| 2   | **A2 spec >2048B**           | 🔴 ALTO    | 4-8h     | 5x          | :8092 /llm/digest-spec     | Chunking coherente                    |
+| 3   | **Uptime auto-healing**      | 🔴 ALTO    | 4-6h     | 8x          | EventHub observer          | Subscribe uptime.check → dispatch     |
+| 4   | **Improvement auto-apply**   | 🔴 ALTO    | 2-4h     | 7x          | improvement-loop scheduler | Daily pm2 job                         |
+| 5   | **A5 test scoping**          | 🟡 ALTO    | 6-10h    | 6x          | UnitTestAgent adaptativo   | Timeout → scope módulo                |
+| 6   | **Asset+Plugin agents**      | 🟡 ALTO    | 3-5h     | 5x          | asset_*.rs                 | Delegar :8090                         |
+| 7   | **Capability Loop**          | 🟡 ALTO    | 2-4h     | 6x          | capability-loop pm2        | Daily top-10                          |
+| 8   | **Duo Playground**           | 🟡 MEDIO   | 6-8h     | 4x          | /admin/internal/duo        | Selector + traza                      |
+| 9   | **Predictions datos reales** | 🟡 MEDIO   | 2-3h     | 5x          | predictions.ts proxy       | Wirear :8087                          |
+| 10  | **Factcheck universal**      | 🟡 MEDIO   | 4-6h     | 4x          | Middleware post-gen        | LLM→DocsVerifier                      |
 
 **Aceleración**: 10x = ahorra 10 iteraciones manuales por automática
 

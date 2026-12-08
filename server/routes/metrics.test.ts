@@ -53,7 +53,12 @@ const app = express();
 app.use(express.json());
 app.use('/api/v1/metrics', metricsRouter);
 
-function storedSample(source: string, metricName: string, value: number, timestamp: number): string {
+function storedSample(
+  source: string,
+  metricName: string,
+  value: number,
+  timestamp: number
+): string {
   return JSON.stringify({
     source,
     metric_name: metricName,
@@ -76,9 +81,7 @@ describe('Metrics UMS routes', () => {
   });
 
   it('requires authentication and the admin role for UMS routes', async () => {
-    const unauthenticated = await request(app)
-      .post('/api/v1/metrics/emit')
-      .send({});
+    const unauthenticated = await request(app).post('/api/v1/metrics/emit').send({});
     const nonAdmin = await request(app)
       .get('/api/v1/metrics/query?source=api&metric_name=latency')
       .set('Authorization', 'Bearer user-token');
@@ -151,7 +154,9 @@ describe('Metrics UMS routes', () => {
     ]);
 
     const response = await request(app)
-      .get('/api/v1/metrics/query?source=api-gateway&metric_name=latency_ms&aggregation=avg&window_seconds=3600')
+      .get(
+        '/api/v1/metrics/query?source=api-gateway&metric_name=latency_ms&aggregation=avg&window_seconds=3600'
+      )
       .set('Authorization', 'Bearer admin-token');
 
     expect(response.status).toBe(200);
@@ -166,7 +171,7 @@ describe('Metrics UMS routes', () => {
     expect(mocks.redis.zrangebyscore).toHaveBeenCalledWith(
       'ums:metric:api-gateway:latency_ms',
       expect.any(Number),
-      expect.any(Number),
+      expect.any(Number)
     );
   });
 
@@ -190,7 +195,7 @@ describe('Metrics UMS routes', () => {
     expect(mocks.loggerError).toHaveBeenCalledWith(
       'UMS_METRIC_SAMPLE_CORRUPT',
       expect.any(Error),
-      expect.objectContaining({ source: 'api-gateway', metric_name: 'latency_ms' }),
+      expect.objectContaining({ source: 'api-gateway', metric_name: 'latency_ms' })
     );
   });
 });

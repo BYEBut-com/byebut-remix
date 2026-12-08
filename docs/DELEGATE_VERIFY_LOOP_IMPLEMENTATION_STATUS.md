@@ -14,23 +14,25 @@
 
 ## Verificación local
 
-| Comando | Resultado |
-| --- | --- |
-| `npm run test:delegate-verify` | Pasó, 4/4 |
-| `node --check scripts/strategy/delegate-verify-loop.mjs` | Pasó |
-| `node --check scripts/strategy/delegate-verify-loop.test.mjs` | Pasó |
-| `node scripts/strategy/delegate-verify-loop.mjs --help` | Pasó; no contacta servicios |
-| `npm run session:check` | ✓ 9/9 sidecars healthy; web up; Postgres/Redis up |
+| Comando                                                       | Resultado                                         |
+| ------------------------------------------------------------- | ------------------------------------------------- |
+| `npm run test:delegate-verify`                                | Pasó, 4/4                                         |
+| `node --check scripts/strategy/delegate-verify-loop.mjs`      | Pasó                                              |
+| `node --check scripts/strategy/delegate-verify-loop.test.mjs` | Pasó                                              |
+| `node scripts/strategy/delegate-verify-loop.mjs --help`       | Pasó; no contacta servicios                       |
+| `npm run session:check`                                       | ✓ 9/9 sidecars healthy; web up; Postgres/Redis up |
 
 Las pruebas usan un sidecar HTTP simulado. No validan el binario desplegado, las credenciales contra el sidecar real ni el resultado de `record_outcome` en runtime.
 
 ## Verificación contra sidecar real (2026-12-06)
 
 ### Configuraciones aplicadas
+
 - `config/policy_lists.json`: agregado `reports/**/*` y `reports/*.json` a file_scope.allowed
 - `.nervio/nervio.toml`: agregado `reports/` a paths de célula scripts
 
 ### Resultados observados
+
 ✓ Dispatch a CodeGenerationAgent: OK
 ✓ Contrato validado: task_type=code_generation, write_scope=workspace_write
 ✓ Nervio write_intent emitido: OK (from=hook:autonomous, paths=reports/test_output.txt)
@@ -45,6 +47,7 @@ Las pruebas usan un sidecar HTTP simulado. No validan el binario desplegado, las
 ❌ Binario nervio: no disponible (cargo no instalado, target/ borrado)
 
 ### Bloqueos
+
 1. Nervio gate sigue bloqueando record_outcome a pesar de BYEBUT_NERVIO_GATE=off
 2. No hay binario nervio para liberar compromisos pendientes
 3. CodeGenerationAgent no informa files_written → verificación local no puede completar

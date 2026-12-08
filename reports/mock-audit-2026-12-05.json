@@ -1,17 +1,17 @@
 {
- "generated_at": "2026-12-05T04:48:53.003Z",
+ "generated_at": "2026-12-05T23:57:48.890Z",
  "root": "C:\\Users\\byebu\\Desktop\\ByeBut Remix",
  "summary": {
-  "files_scanned": 2603,
-  "total_findings": 226,
+  "files_scanned": 2608,
+  "total_findings": 227,
   "critical": 0,
   "by_id": {
-   "placeholder_marker": 97,
+   "placeholder_marker": 98,
    "simulated_flag": 56,
    "math_random": 73
   },
   "by_severity": {
-   "medium": 97,
+   "medium": 98,
    "info": 56,
    "high": 73
   }
@@ -252,7 +252,7 @@
   {
    "id": "placeholder_marker",
    "file": "landing-next/src/app/dashboard/casino/page.tsx",
-   "line": 252,
+   "line": 255,
    "snippet": "const placeholders = new Set(data?.provenance?.placeholder_sections ?? []);",
    "severity": "medium",
    "critical_path": false
@@ -863,6 +863,14 @@
    "line": 177,
    "snippet": "pattern: \"rand::random()\".to_string(),",
    "severity": "high",
+   "critical_path": false
+  },
+  {
+   "id": "placeholder_marker",
+   "file": "rust-sidecar/src/metrics_engine.rs",
+   "line": 221,
+   "snippet": "async fn empty_query_does_not_report_a_fake_zero() {",
+   "severity": "medium",
    "critical_path": false
   },
   {
@@ -1508,7 +1516,7 @@
   {
    "id": "simulated_flag",
    "file": "rust-autonomous-sidecar/src/subagents/mod.rs",
-   "line": 878,
+   "line": 881,
    "snippet": "// reales (cargo/npm/pytest/go) con timeout — el header \"[SIMULATED]\"",
    "severity": "info",
    "critical_path": false

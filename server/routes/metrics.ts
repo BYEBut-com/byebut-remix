@@ -50,7 +50,9 @@ function normalizeLabels(value: unknown): Record<string, string> | null {
     if (
       key.trim().length === 0 ||
       key.length > MAX_LABEL_KEY_LENGTH ||
-      (typeof labelValue !== 'string' && typeof labelValue !== 'number' && typeof labelValue !== 'boolean') ||
+      (typeof labelValue !== 'string' &&
+        typeof labelValue !== 'number' &&
+        typeof labelValue !== 'boolean') ||
       (typeof labelValue === 'number' && !Number.isFinite(labelValue))
     ) {
       return null;
@@ -190,14 +192,17 @@ router.get('/query', requireAuth, requireAdmin, async (req: Request, res: Respon
   }
 
   const aggregationParam = req.query.aggregation;
-  const aggregation = aggregationParam === undefined
-    ? 'count'
-    : typeof aggregationParam === 'string'
-      ? aggregationParam
-      : '';
+  const aggregation =
+    aggregationParam === undefined
+      ? 'count'
+      : typeof aggregationParam === 'string'
+        ? aggregationParam
+        : '';
   const validAggregations = ['count', 'sum', 'avg', 'min', 'max', 'p95'] as const;
   if (!validAggregations.includes(aggregation as (typeof validAggregations)[number])) {
-    return res.status(400).json({ error: `Agregación inválida. Permitidas: ${validAggregations.join(', ')}` });
+    return res
+      .status(400)
+      .json({ error: `Agregación inválida. Permitidas: ${validAggregations.join(', ')}` });
   }
 
   let windowSeconds = 3600;
@@ -207,7 +212,11 @@ router.get('/query', requireAuth, requireAdmin, async (req: Request, res: Respon
       return res.status(400).json({ error: 'window_seconds debe ser un entero positivo' });
     }
     windowSeconds = Number(windowParam);
-    if (!Number.isSafeInteger(windowSeconds) || windowSeconds <= 0 || windowSeconds > MAX_WINDOW_SECONDS) {
+    if (
+      !Number.isSafeInteger(windowSeconds) ||
+      windowSeconds <= 0 ||
+      windowSeconds > MAX_WINDOW_SECONDS
+    ) {
       return res.status(400).json({ error: 'window_seconds debe estar entre 1 y 30 días' });
     }
   }

@@ -39,7 +39,9 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
             <Target className="w-4 h-4" />
             <span>Accuracy</span>
           </div>
-          <span className="font-semibold">{(metrics.prediction_accuracy_pct ?? 0).toFixed(1)}%</span>
+          <span className="font-semibold">
+            {(metrics.prediction_accuracy_pct ?? 0).toFixed(1)}%
+          </span>
         </div>
 
         <div className="flex items-center justify-between">
@@ -47,7 +49,9 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
             <DollarSign className="w-4 h-4" />
             <span>Costos</span>
           </div>
-          <span className="font-semibold">{(metrics.cost_estimate_accuracy_pct ?? 0).toFixed(1)}%</span>
+          <span className="font-semibold">
+            {(metrics.cost_estimate_accuracy_pct ?? 0).toFixed(1)}%
+          </span>
         </div>
 
         <div className="flex items-center justify-between">
@@ -55,7 +59,9 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
             <Clock className="w-4 h-4" />
             <span>Tiempo</span>
           </div>
-          <span className="font-semibold">{(metrics.time_estimate_accuracy_pct ?? 0).toFixed(1)}%</span>
+          <span className="font-semibold">
+            {(metrics.time_estimate_accuracy_pct ?? 0).toFixed(1)}%
+          </span>
         </div>
 
         <div className="flex items-center justify-between">
@@ -63,7 +69,9 @@ export default function DomainMetricsCard({ domain, metrics }: DomainMetricsCard
             <TrendingUp className="w-4 h-4" />
             <span>Impacto</span>
           </div>
-          <span className="font-semibold">{(metrics.impact_estimate_accuracy_pct ?? 0).toFixed(1)}%</span>
+          <span className="font-semibold">
+            {(metrics.impact_estimate_accuracy_pct ?? 0).toFixed(1)}%
+          </span>
         </div>
 
         <div className="pt-3 border-t border-white/[0.08]">

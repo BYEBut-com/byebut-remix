@@ -35,7 +35,8 @@ function isMetricQueryResponse(value: unknown): value is MetricQueryResponse {
     typeof response.source === 'string' &&
     typeof response.aggregation === 'string' &&
     typeof response.window_seconds === 'number' &&
-    (response.value === null || (typeof response.value === 'number' && Number.isFinite(response.value))) &&
+    (response.value === null ||
+      (typeof response.value === 'number' && Number.isFinite(response.value))) &&
     typeof response.sample_count === 'number' &&
     Number.isInteger(response.sample_count) &&
     response.sample_count >= 0
@@ -81,7 +82,9 @@ export default function AdminMetricsPage() {
         });
         const body: unknown = await response.json().catch(() => null);
         if (!response.ok) {
-          throw new Error(apiErrorMessage(body) || `Error al consultar métricas (${response.status})`);
+          throw new Error(
+            apiErrorMessage(body) || `Error al consultar métricas (${response.status})`
+          );
         }
         if (!isMetricQueryResponse(body)) {
           throw new Error('La API devolvió una respuesta de métricas inválida');
@@ -125,7 +128,10 @@ export default function AdminMetricsPage() {
           </h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="metric-name" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label
+                htmlFor="metric-name"
+                className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
+              >
                 Nombre de la métrica
               </label>
               <input
@@ -139,7 +145,10 @@ export default function AdminMetricsPage() {
             </div>
 
             <div>
-              <label htmlFor="metric-source" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label
+                htmlFor="metric-source"
+                className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
+              >
                 Origen (source)
               </label>
               <input
@@ -153,7 +162,10 @@ export default function AdminMetricsPage() {
             </div>
 
             <div>
-              <label htmlFor="metric-aggregation" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label
+                htmlFor="metric-aggregation"
+                className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
+              >
                 Agregación
               </label>
               <select
@@ -176,7 +188,10 @@ export default function AdminMetricsPage() {
             </div>
 
             <div>
-              <label htmlFor="metric-window" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label
+                htmlFor="metric-window"
+                className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
+              >
                 Ventana (segundos)
               </label>
               <input
@@ -208,7 +223,10 @@ export default function AdminMetricsPage() {
             </h2>
 
             {error && (
-              <div role="alert" className="mb-4 rounded border border-red-400 bg-red-100 p-4 text-red-700 dark:bg-red-900/30 dark:text-red-300">
+              <div
+                role="alert"
+                className="mb-4 rounded border border-red-400 bg-red-100 p-4 text-red-700 dark:bg-red-900/30 dark:text-red-300"
+              >
                 <strong>Error al consultar:</strong> {error}
               </div>
             )}
@@ -248,9 +266,15 @@ export default function AdminMetricsPage() {
                 )}
 
                 <div className="mt-4 rounded-lg border border-gray-100 bg-gray-50 p-4 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-700/50 dark:text-gray-300">
-                  <span>Métrica: <strong>{data.metric_name}</strong></span>
-                  <span className="ml-4">Origen: <strong>{data.source}</strong></span>
-                  <span className="ml-4">Ventana: <strong>{data.window_seconds}s</strong></span>
+                  <span>
+                    Métrica: <strong>{data.metric_name}</strong>
+                  </span>
+                  <span className="ml-4">
+                    Origen: <strong>{data.source}</strong>
+                  </span>
+                  <span className="ml-4">
+                    Ventana: <strong>{data.window_seconds}s</strong>
+                  </span>
                 </div>
               </>
             )}
