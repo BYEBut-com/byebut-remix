@@ -3,7 +3,7 @@
  * Task 2: Test infrastructure setup
  */
 
-export const BASE_URL = process.env.TEST_BASE_URL || 'http://localhost:3002';
+export const BASE_URL = process.env.TEST_BASE_URL || 'http://localhost:3102';
 export const DRP_URL = process.env.DRP_URL || 'http://localhost:8080';
 
 // Timeouts

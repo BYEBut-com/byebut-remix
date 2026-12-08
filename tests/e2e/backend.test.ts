@@ -47,7 +47,7 @@ function createMockParentToken(): string {
 
 describe('E2E: Backend Express Endpoints', () => {
   beforeAll(async () => {
-    TEST_CONTEXT.harness = new E2EHarness(3002);
+    TEST_CONTEXT.harness = new E2EHarness(3102);
     await TEST_CONTEXT.harness.setup();
     TEST_CONTEXT.mock_parent_token = createMockParentToken();
   });

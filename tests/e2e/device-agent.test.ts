@@ -83,7 +83,7 @@ function createHeartbeatPayload(
 
 describe('E2E: Device Agent Workflow', () => {
   beforeAll(async () => {
-    TEST_CONTEXT.harness = new E2EHarness(3002);
+    TEST_CONTEXT.harness = new E2EHarness(3102);
     await TEST_CONTEXT.harness.setup();
   });
 

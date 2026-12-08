@@ -19,7 +19,7 @@ export const options = {
   },
 };
 
-const BASE_URL = __ENV.BASE_URL || 'http://localhost:3002';
+const BASE_URL = __ENV.BASE_URL || 'http://localhost:3102';
 
 export default function () {
   // Focus on critical endpoints during spike

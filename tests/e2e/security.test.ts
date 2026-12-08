@@ -82,7 +82,7 @@ function createInvalidNonce(): string {
 
 describe('E2E: Security Validations', () => {
   beforeAll(async () => {
-    TEST_CONTEXT.harness = new E2EHarness(3002);
+    TEST_CONTEXT.harness = new E2EHarness(3102);
     await TEST_CONTEXT.harness.setup();
     TEST_CONTEXT.parent_token = createMockParentToken('parent_1');
 

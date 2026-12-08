@@ -18,7 +18,7 @@ export default defineConfig({
     setupFiles: ['./server/vitest.setup.ts', './landing-next/vitest.setup.ts'],
     css: true,
     // Unit tests only: service logic, middleware, route handlers with mocks.
-    // Tests that require a running backend (localhost:3002/4000) live in
+    // Tests that require a running backend (localhost:3102/4000) live in
     // vitest.config.integration.ts and run via `npm run test:integration`.
     include: [
       'server/services/**/*.test.ts',
@@ -43,10 +43,10 @@ export default defineConfig({
       'out/**',
       'device-agent/**',
       '**/*.config.ts',
-      // Require backend at localhost:3002/4000 — use test:integration
+      // Require backend at localhost:3102/4000 — use test:integration
       'server/tests/integration.test.ts',
       'server/tests/devices-http.test.ts',
-      // Require backend at localhost:3002/4000 or live Supabase/sidecar —
+      // Require backend at localhost:3102/4000 or live Supabase/sidecar —
       // use test:integration or run manually.
       'server/tests/rls-integration.test.ts',
       'server/tests/rust-bridge-latency.test.ts',

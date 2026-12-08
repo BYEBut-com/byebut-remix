@@ -1,7 +1,7 @@
 /**
  * Device Heartbeat E2E Tests (Tasks 4, 7, 8, 9, 10)
  *
- * REQUIREMENTS: Express backend running at http://localhost:3002
+ * REQUIREMENTS: Express backend running at http://localhost:3102
  *   Start with: npm run dev:server
  *
  * These tests exercise the full HTTP stack against a live server.
@@ -46,7 +46,7 @@ beforeAll(async () => {
   }
 
   if (backendAvailable) {
-    harness = new E2EHarness(3002);
+    harness = new E2EHarness(3102);
     await harness.setup();
   }
 });

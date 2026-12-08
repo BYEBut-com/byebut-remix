@@ -2,7 +2,7 @@
  * Vitest config for integration & E2E tests.
  *
  * Prerequisites before running:
- *   - Express backend on localhost:3002 (`npm run dev:server`)
+ *   - Express backend on localhost:3102 (`npm run dev:server`)
  *   - Rust sidecar on localhost:8080 (`cargo run` in rust-sidecar/)
  *   - Redis (optional, tests degrade gracefully)
  *   - Supabase env vars in .env.test

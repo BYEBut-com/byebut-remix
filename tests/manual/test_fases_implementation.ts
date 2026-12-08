@@ -14,7 +14,7 @@
 
 import axios from 'axios';
 
-const API_BASE = 'http://localhost:3002';
+const API_BASE = 'http://localhost:3102';
 const authToken = '';
 
 // Colores para consola
@@ -357,7 +357,7 @@ async function testABTesting() {
 
 async function main() {
   log('🚀 Iniciando pruebas de las 5 Fases Implementadas', 'blue');
-  log('📍 Servidor: http://localhost:3002', 'blue');
+  log('📍 Servidor: http://localhost:3102', 'blue');
 
   // Nota: Las pruebas requieren autenticación.
   // Sin un token válido, muchas pruebas fallarán con 401.

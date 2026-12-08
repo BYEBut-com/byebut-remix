@@ -6,7 +6,7 @@ This file demonstrates the E2E test structure for HTTP endpoints.
 Replace _EXAMPLE suffix and implement with actual server endpoints.
 
 Prerequisites:
-- Express backend running on http://localhost:3002
+- Express backend running on http://localhost:3102
 - Rust Sidecar running on http://localhost:8080
 
 Usage:
@@ -23,7 +23,7 @@ from datetime import datetime, timedelta
 from typing import List, Dict, Any
 
 # Configuration
-BASE_URL = "http://localhost:3002"
+BASE_URL = "http://localhost:3102"
 LATENCY_THRESHOLD_MS = 500
 MERKLE_ROOT_LENGTH = 64
 

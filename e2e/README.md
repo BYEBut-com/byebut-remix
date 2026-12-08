@@ -56,7 +56,7 @@ The tests run automatically via GitHub Actions (`.github/workflows/e2e.yml`):
 
 | Variable                    | Default                         | Description                       |
 | --------------------------- | ------------------------------- | --------------------------------- |
-| `E2E_FRONTEND_URL`          | `http://localhost:3000`         | Frontend base URL                 |
+| `E2E_FRONTEND_URL`          | `http://localhost:3100`         | Frontend base URL                 |
 | `E2E_BACKEND_URL`           | `http://localhost:3001`         | Backend API URL                   |
 | `E2E_TEST_EMAIL`            | `e2e-test-user@byebut-test.com` | Pre-seeded test user email        |
 | `E2E_TEST_PASSWORD`         | `TestPassword123!`              | Test user password                |
