@@ -109,7 +109,7 @@ jobs:
       - name: Run E2E tests
         run: cd landing-next && npm run test:e2e
         env:
-          PLAYWRIGHT_TEST_BASE_URL: http://localhost:3000
+          PLAYWRIGHT_TEST_BASE_URL: http://localhost:3100
 
       - name: Upload test results
         if: always()

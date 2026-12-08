@@ -125,7 +125,7 @@ jobs:
 
       - name: Assume servers are running locally
         run: |
-          echo "E2E tests require Express (3002) + Rust Sidecar (8080) running"
+          echo "E2E tests require Express (3102) + Rust Sidecar (8080) running"
           echo "Run manually: pytest tests/test_esg_reporting_e2e.py -v"
 
       - name: Run E2E tests

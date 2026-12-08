@@ -12,9 +12,9 @@ on:
 env:
   NODE_VERSION: '22'
   # Mismo convenio de puertos que .github/workflows/e2e.yml:
-  # - Frontend Next.js en :3000 (webServer de e2e/playwright.config.ts → `npm run dev`)
+  # - Frontend Next.js en :3100 (webServer de e2e/playwright.config.ts → `npm run dev`)
   # - Backend Express en :3102 (webServer → `npm run dev:server`, PORT del .env)
-  E2E_FRONTEND_URL: http://localhost:3000
+  E2E_FRONTEND_URL: http://localhost:3100
   E2E_BACKEND_URL: http://localhost:3102
 
 jobs:
@@ -53,7 +53,7 @@ jobs:
       - name: Install landing-next dependencies
         # landing-next/ NO es workspace npm de la raíz → npm ci propio.
         # El webServer de e2e/playwright.config.ts levanta `npm run dev`
-        # (→ cd landing-next && next dev :3000) y necesita node_modules.
+        # (→ cd landing-next && next dev :3100) y necesita node_modules.
         run: npm --prefix landing-next ci
 
       - name: Install Playwright Browsers
@@ -78,8 +78,8 @@ jobs:
             echo "SWARM_ENCRYPTION_KEY=$SWARM_KEY"
             echo "DATABASE_URL=postgres://postgres:postgres@localhost:5432/byebut_test"
             echo "PORT=3102"
-            echo "FRONTEND_URL=http://localhost:3000"
-            echo "ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3100,http://localhost:3102"
+            echo "FRONTEND_URL=http://localhost:3100"
+            echo "ALLOWED_ORIGINS=http://localhost:3100,http://localhost:3100,http://localhost:3102"
             echo "RUST_SIDECAR_URL=http://localhost:8080"
             echo "E2E_TEST_EMAIL=${{ secrets.E2E_TEST_EMAIL }}"
             echo "E2E_TEST_PASSWORD=${{ secrets.E2E_TEST_PASSWORD }}"
@@ -92,7 +92,7 @@ jobs:
 
       # NO levantar servers manualmente: e2e/playwright.config.ts declara
       # webServer[] que spawnea `npm run dev:server` (:3102) y `npm run dev`
-      # (:3000). En CI reuseExistingServer=false → nada debe ocupar esos
+      # (:3100). En CI reuseExistingServer=false → nada debe ocupar esos
       # puertos antes del step de tests.
       - name: Run E2E tests
         # test:e2e = playwright test --config=e2e/playwright.config.ts
@@ -159,8 +159,8 @@ jobs:
         run: npm ci
 
       - name: Create .env file from GitHub Secrets
-        # vitest.config.integration.ts espera Express en :3002 y Supabase envs.
-        # PORT=3002 (no 3102) porque los tests de integración apuntan al default.
+        # vitest.config.integration.ts espera Express en :3102 y Supabase envs.
+        # PORT=3102 (no 3102) porque los tests de integración apuntan al default.
         run: |
           JWT_SECRET="${{ secrets.JWT_SECRET }}"
           SWARM_KEY="${{ secrets.SWARM_ENCRYPTION_KEY }}"
@@ -173,9 +173,9 @@ jobs:
             echo "JWT_SECRET=$JWT_SECRET"
             echo "SWARM_ENCRYPTION_KEY=$SWARM_KEY"
             echo "DATABASE_URL=postgres://postgres:postgres@localhost:5432/byebut_test"
-            echo "PORT=3002"
-            echo "FRONTEND_URL=http://localhost:3000"
-            echo "ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3002"
+            echo "PORT=3102"
+            echo "FRONTEND_URL=http://localhost:3100"
+            echo "ALLOWED_ORIGINS=http://localhost:3100,http://localhost:3102"
             echo "RUST_SIDECAR_URL=http://localhost:8080"
           } >> .env
 
@@ -184,13 +184,13 @@ jobs:
         continue-on-error: true
 
       - name: Start backend for integration tests
-        # Los tests de integración pegan contra Express :3002 (default).
+        # Los tests de integración pegan contra Express :3102 (default).
         # El sidecar Rust :8080 no existe en CI — los tests que lo requieren
         # deben degradar graceful (ver vitest.config.integration.ts).
         run: |
           npm run dev:server > server-integration.log 2>&1 &
           for i in $(seq 1 60); do
-            if curl -sf http://localhost:3002/health > /dev/null 2>&1 || curl -sf http://localhost:3002/api/ping > /dev/null 2>&1; then
+            if curl -sf http://localhost:3102/health > /dev/null 2>&1 || curl -sf http://localhost:3102/api/ping > /dev/null 2>&1; then
               echo "Backend is up"; exit 0
             fi
             sleep 2

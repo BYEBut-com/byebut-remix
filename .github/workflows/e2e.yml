@@ -19,13 +19,13 @@ on:
 env:
   NODE_VERSION: '22'
   # Convención de puertos del workflow (los specs de e2e/ leen estas vars):
-  # - Frontend: Next.js en :3000. El webServer de e2e/playwright.config.ts
+  # - Frontend: Next.js en :3100. El webServer de e2e/playwright.config.ts
   #   ejecuta `npm run dev` (script raíz → cd landing-next && next dev), que
-  #   bindea el default 3000. No es Vite — no existe app Vite en el repo.
+  #   bindea el default 3100. No es Vite — no existe app Vite en el repo.
   # - Backend: Express en :3102 (PORT del .env generado abajo; el webServer
   #   ejecuta `npm run dev:server` → tsx watch server/index.ts, que carga
   #   PORT vía dotenv/config).
-  E2E_FRONTEND_URL: http://localhost:3000
+  E2E_FRONTEND_URL: http://localhost:3100
   E2E_BACKEND_URL: http://localhost:3102
 
 jobs:
@@ -66,7 +66,7 @@ jobs:
         # landing-next/ NO es workspace npm de la raíz (workspaces = packages/*),
         # así que `npm ci` raíz no instala sus deps. El webServer de
         # e2e/playwright.config.ts levanta el frontend con `npm run dev`
-        # (→ cd landing-next && next dev :3000), que necesita node_modules
+        # (→ cd landing-next && next dev :3100), que necesita node_modules
         # propio. Tiene package-lock.json propio → npm ci es reproducible.
         run: npm --prefix landing-next ci
 
@@ -91,8 +91,8 @@ jobs:
           echo "SWARM_ENCRYPTION_KEY=$SWARM_KEY" >> .env
           echo "DATABASE_URL=postgres://postgres:postgres@localhost:5432/byebut_test" >> .env
           echo "PORT=3102" >> .env
-          echo "FRONTEND_URL=http://localhost:3000" >> .env
-          echo "ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3100,http://localhost:3102" >> .env
+          echo "FRONTEND_URL=http://localhost:3100" >> .env
+          echo "ALLOWED_ORIGINS=http://localhost:3100,http://localhost:3100,http://localhost:3102" >> .env
           echo "RUST_SIDECAR_URL=http://localhost:8080" >> .env
           echo "E2E_TEST_EMAIL=${{ secrets.E2E_TEST_EMAIL }}" >> .env
           echo "E2E_TEST_PASSWORD=${{ secrets.E2E_TEST_PASSWORD }}" >> .env
@@ -110,9 +110,9 @@ jobs:
       # NOTA: ya NO se levantan servers manualmente en steps previos.
       # e2e/playwright.config.ts declara webServer[] que spawnea automáticamente:
       #   1) `npm run dev:server`  → Express en :3102 (PORT del .env vía dotenv)
-      #   2) `npm run dev`        → Next.js landing-next en :3000
+      #   2) `npm run dev`        → Next.js landing-next en :3100
       # En CI reuseExistingServer=false, así que NO debe haber nada ocupando
-      # :3102 ni :3000 antes del step de tests. Si el config cambia, este
+      # :3102 ni :3100 antes del step de tests. Si el config cambia, este
       # workflow debe acompañarlo (ambos viven en scopes distintos).
       - name: Run Playwright E2E tests
         run: npx playwright test --config=e2e/playwright.config.ts

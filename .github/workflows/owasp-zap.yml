@@ -43,7 +43,7 @@ jobs:
             echo "SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}"
             echo "SUPABASE_SERVICE_ROLE_KEY=${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}"
             echo "SWARM_ENCRYPTION_KEY=$SWARM_KEY"
-            echo "PORT=3002"
+            echo "PORT=3102"
             echo "NODE_ENV=test"
           } >> .env
 
@@ -57,13 +57,13 @@ jobs:
         run: npm ci
 
       - name: Start application
-        # dev:server = tsx watch server/index.ts → Express en :3002 (default).
+        # dev:server = tsx watch server/index.ts → Express en :3102 (default).
         # El .env recién creado lo carga dotenv/config al bootear.
         run: |
           npm run dev:server > server.log 2>&1 &
           # Esperar a que Express responda en vez de sleep fijo.
           for i in $(seq 1 60); do
-            if curl -sf http://localhost:3002/health > /dev/null 2>&1 || curl -sf http://localhost:3002/api/ping > /dev/null 2>&1; then
+            if curl -sf http://localhost:3102/health > /dev/null 2>&1 || curl -sf http://localhost:3102/api/ping > /dev/null 2>&1; then
               echo "Server is up"; exit 0
             fi
             sleep 2
@@ -73,7 +73,7 @@ jobs:
       - name: ZAP Full Scan
         uses: zaproxy/action-full-scan@v0.13.0
         with:
-          target: 'http://localhost:3002'
+          target: 'http://localhost:3102'
           rules_file_name: '.zap/rules.tsv'
           cmd_options: '-a'
 
@@ -112,7 +112,7 @@ jobs:
             echo "SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}"
             echo "SUPABASE_SERVICE_ROLE_KEY=${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}"
             echo "SWARM_ENCRYPTION_KEY=$SWARM_KEY"
-            echo "PORT=3002"
+            echo "PORT=3102"
             echo "NODE_ENV=test"
           } >> .env
 
@@ -129,7 +129,7 @@ jobs:
         run: |
           npm run dev:server > server.log 2>&1 &
           for i in $(seq 1 60); do
-            if curl -sf http://localhost:3002/health > /dev/null 2>&1 || curl -sf http://localhost:3002/api/ping > /dev/null 2>&1; then
+            if curl -sf http://localhost:3102/health > /dev/null 2>&1 || curl -sf http://localhost:3102/api/ping > /dev/null 2>&1; then
               echo "Server is up"; exit 0
             fi
             sleep 2
@@ -139,7 +139,7 @@ jobs:
       - name: ZAP Baseline Scan
         uses: zaproxy/action-baseline@v0.15.0
         with:
-          target: 'http://localhost:3002'
+          target: 'http://localhost:3102'
           rules_file_name: '.zap/rules.tsv'
           fail_action: 'warn'
 
