@@ -3,13 +3,13 @@
 const layers = [
   {
     title: 'Panel de administración',
-    address: 'Navegador · :3000',
+    address: 'Navegador · :3100',
     detail: 'Muestra ejecuciones, predicciones, tiempos y resultados.',
     tone: 'border-emerald-500/40 bg-emerald-500/10 text-cyan-100',
   },
   {
     title: 'API de la aplicación',
-    address: 'Express · :3002',
+    address: 'Express · :3102',
     detail: 'Valida la sesión y protege el acceso a los servicios internos.',
     tone: 'border-emerald-500/40 bg-emerald-500/10 text-violet-100',
   },

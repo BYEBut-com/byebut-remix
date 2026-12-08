@@ -13,7 +13,7 @@ import { defineConfig, devices } from '@playwright/test';
  * La URL base se puede overridear con PLAYWRIGHT_BASE_URL (ej. cuando la
  * landing corre en otro puerto, como el pm2 local en :3100).
  */
-const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000';
+const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3100';
 
 export default defineConfig({
   testDir: './e2e',

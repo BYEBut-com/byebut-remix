@@ -139,7 +139,7 @@ npm run dev
 
 **Solución:** Ejecutar `.\scripts\clean-cache.ps1`
 
-### Error: "listen EADDRINUSE: address already in use :::3000"
+### Error: "listen EADDRINUSE: address already in use :::3100"
 
 **Solución:** Ejecutar `.\scripts\check-port.ps1 3000`
 

@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     let numHours = Math.round(numCo2Kg * 2.4);
     let totalSessionMinutes = 0;
     let sessionCount = 0;
-    let dataSource: 'live_telemetry' | 'provided_params' = 'provided_params';
+    let dataSource: 'live_telemetry' | 'reference_values' = 'reference_values';
 
     if (userId) {
       try {
@@ -38,19 +38,22 @@ export async function POST(request: Request) {
           process.env.SUPABASE_SERVICE_ROLE_KEY!
         );
 
-        // Aggregate screen time sessions: sum of minutes off-screen is the PoD evidence
+        // Aggregate carbon_logs telemetry: measured CO₂/energy/duration per device event.
+        // (screen_time_sessions no tiene columnas de energía/CO₂ — la query
+        // anterior fallaba en silencio y live_telemetry nunca se activaba.)
         const thirtyDaysAgo = new Date();
         thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
         let query = supabase
-          .from('screen_time_sessions')
-          .select('duration_seconds, co2_grams_saved, energy_saved_wh, created_at')
+          .from('carbon_logs')
+          .select('duration_seconds, energy_kwh, co2_grams, created_at')
           .gte('created_at', thirtyDaysAgo.toISOString());
 
         if (userId) query = query.eq('user_id', userId);
         if (deviceId) query = query.eq('device_id', deviceId);
 
-        const { data: sessions } = await query;
+        const { data: sessions, error: telemetryError } = await query;
+        if (telemetryError) throw telemetryError;
 
         if (sessions && sessions.length > 0) {
           sessionCount = sessions.length;
@@ -58,18 +61,14 @@ export async function POST(request: Request) {
             sessions.reduce((sum: number, s: any) => sum + (s.duration_seconds || 0), 0) / 60;
           numHours = Math.round(totalSessionMinutes / 60);
 
-          // Calculate CO₂ from Wh saved (IEA factor: 0.42 kg CO₂/kWh)
-          const totalWh = sessions.reduce(
-            (sum: number, s: any) => sum + (s.energy_saved_wh || 0),
-            0
-          );
-          const co2FromWh = (totalWh / 1000) * IEA_CO2_PER_KWH; // kg
-
-          // Also sum direct co2_grams_saved column if present
-          const co2FromGrams =
-            sessions.reduce((sum: number, s: any) => sum + (s.co2_grams_saved || 0), 0) / 1000;
-
-          numCo2Kg = Math.max(co2FromWh + co2FromGrams, co2FromGrams || 1);
+          // CO₂ por evento: prefiere co2_grams medido; si el evento solo
+          // trae energy_kwh, estima con el factor IEA (0.42 kg CO₂/kWh).
+          const co2Kg = sessions.reduce((sum: number, s: any) => {
+            const grams = Number(s.co2_grams || 0);
+            if (grams > 0) return sum + grams / 1000;
+            return sum + Number(s.energy_kwh || 0) * IEA_CO2_PER_KWH;
+          }, 0);
+          numCo2Kg = co2Kg;
           dataSource = 'live_telemetry';
         }
       } catch (dbErr) {
@@ -175,7 +174,7 @@ export async function POST(request: Request) {
       message:
         dataSource === 'live_telemetry'
           ? `Certificado PoD generado desde ${sessionCount} sesiones reales (${numHours}h de desconexión verificada). NO está minteado on-chain ni persistido.`
-          : 'Certificado PoD generado con parámetros provistos. NO está minteado on-chain ni persistido.',
+          : 'Certificado PoD generado sin telemetría — métricas de referencia, no medidas. NO está minteado on-chain ni persistido.',
     });
   } catch (error) {
     console.error('[NFT Mint] Error:', error);

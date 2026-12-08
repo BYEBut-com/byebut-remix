@@ -84,7 +84,7 @@ describe('ingestLocalRustEvidence', () => {
     expect(rustAgentWildcardIndex).toBeGreaterThan(controlPlaneIndex);
   });
 
-  it('routes Rust rewrites to the sidecar port selected for this session', async () => {
+  it('does not rewrite sidecar surfaces directly — they fall through to authenticated Express', async () => {
     vi.stubEnv('RUST_SIDECAR_URL', 'http://127.0.0.1:8188');
     vi.stubEnv('RUST_SIDECAR_CORE_URL', 'http://127.0.0.1:8191');
     const rewrites = await nextConfig.rewrites?.();
@@ -92,20 +92,24 @@ describe('ingestLocalRustEvidence', () => {
       throw new Error('Expected Next.js rewrites to be an ordered list');
     }
 
-    // /api/v1/zkp/* vive en rust-sidecar-core (:8091), no en el monolito (:8080)
-    const rustApiRewrite = rewrites.find((rewrite) => rewrite.source === '/api/v1/zkp/:path*');
-    expect(rustApiRewrite?.destination).toBe('http://127.0.0.1:8191/api/v1/zkp/:path*');
+    // Los rewrites directos a sidecars bypaseaban la auth de Express y no
+    // podían inyectar x-sidecar-key. analyze/co2/zkp tienen rutas Express
+    // autenticadas; udlp/presentation/crypto/blind-relay no tienen callers.
+    for (const source of [
+      '/api/v1/analyze/:path*',
+      '/api/v1/co2/:path*',
+      '/api/v1/zkp/:path*',
+      '/api/v1/udlp/:path*',
+      '/api/v1/presentation/:path*',
+      '/api/v1/crypto/:path*',
+      '/api/v1/blind-relay/:path*',
+    ]) {
+      expect(rewrites.find((rewrite) => rewrite.source === source)).toBeUndefined();
+    }
 
-    const co2Rewrite = rewrites.find((rewrite) => rewrite.source === '/api/v1/co2/:path*');
-    expect(co2Rewrite?.destination).toBe('http://127.0.0.1:8191/api/v1/co2/:path*');
-
-    const blindRelayRewrite = rewrites.find(
-      (rewrite) => rewrite.source === '/api/v1/blind-relay/:path*'
-    );
-    expect(blindRelayRewrite?.destination).toBe('http://127.0.0.1:8191/api/v1/blind-relay/:path*');
-
-    // Las rutas del monolito siguen yendo a RUST_SIDECAR_URL
-    const analyzeRewrite = rewrites.find((rewrite) => rewrite.source === '/api/v1/analyze/:path*');
-    expect(analyzeRewrite?.destination).toBe('http://127.0.0.1:8188/api/v1/analyze/:path*');
+    // Solo queda el rewrite al LLM sidecar, que tiene su propio modelo de auth
+    // por API key de usuario (x-api-key / Bearer → plan).
+    const llmRewrite = rewrites.find((rewrite) => rewrite.source === '/api/llm/:path*');
+    expect(llmRewrite?.destination).toMatch(/:8092\/api\/:path\*$|\/api\/:path\*$/);
   });
 });

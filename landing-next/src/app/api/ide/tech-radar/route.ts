@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { authorizeIDEAccess } from '@/lib/ide-access';
 
-// Proxy vía Express backend (:3002): el sidecar :8087 exige x-sidecar-key
+// Proxy vía Express backend (:3102): el sidecar :8087 exige x-sidecar-key
 // y ese secret vive solo server-side en Express (proxyToSidecar).
 const BACKEND_URL =
   process.env.BACKEND_URL ||

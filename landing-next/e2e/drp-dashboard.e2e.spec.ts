@@ -5,7 +5,7 @@
  *
  * Auth note: /ide uses authorizeIDEAccess() which, in development mode
  * with a localhost host header, unconditionally returns { allowed: true }.
- * Playwright hits http://localhost:3000 in dev mode, so no auth mocking
+ * Playwright hits http://localhost:3100 in dev mode, so no auth mocking
  * is needed at the route level.
  *
  * DRP API mocking: both /api/v1/drp/status and /api/v1/drp/smoke-test are

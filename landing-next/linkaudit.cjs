@@ -20,7 +20,7 @@ function routeExists(route) {
   const all = new Set();
   for (const p of pages) {
     try {
-      await page.goto('http://127.0.0.1:3000' + p, { waitUntil: 'domcontentloaded', timeout: 45000 });
+      await page.goto('http://127.0.0.1:3100' + p, { waitUntil: 'domcontentloaded', timeout: 45000 });
       await page.waitForTimeout(1200);
       const hrefs = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')));
       hrefs.filter(h => h && h.startsWith('/') && !h.startsWith('/api') && !h.startsWith('/dashboard') && !h.startsWith('/_next')).forEach(h => all.add(h.split('#')[0]));

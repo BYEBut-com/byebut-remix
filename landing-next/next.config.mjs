@@ -90,7 +90,7 @@ const nextConfig = {
   async headers() {
     const isDev = process.env.NODE_ENV === 'development';
 
-    // Security headers mejorados (CSP manejado por middleware.ts)
+    // Security headers mejorados (CSP manejado por src/proxy.ts — Next 16 renombró middleware→proxy)
     const securityHeaders = [
       {
         key: 'X-DNS-Prefetch-Control',
@@ -174,16 +174,7 @@ const nextConfig = {
       ? configuredBackendUrl.replace(/\/$/, '')
       : process.env.NODE_ENV === 'production'
         ? 'https://byebut-remix-production.up.railway.app'
-        : 'http://localhost:3002';
-    const rustSidecarUrl = (
-      process.env.RUST_SIDECAR_URL ||
-      process.env.NEXT_PUBLIC_RUST_SIDECAR_URL ||
-      'http://127.0.0.1:8080'
-    ).replace(/\/$/, '');
-    const rustSidecarCoreUrl = (
-      process.env.RUST_SIDECAR_CORE_URL ||
-      'http://127.0.0.1:8091'
-    ).replace(/\/$/, '');
+        : 'http://localhost:3102';
     const llmSidecarUrl = (
       process.env.LLM_SIDECAR_URL ||
       process.env.NEXT_PUBLIC_LLM_SIDECAR_URL ||
@@ -233,54 +224,20 @@ const nextConfig = {
         source: '/api/v1/subagents/:path*',
         destination: `${backendUrl}/api/v1/subagents/:path*`,
       },
-      // Rust Sidecar-Core routes (CO2 v1, BlindRelay v1, ZKP) — viven en
-      // rust-sidecar-core :8091 (scopes /api/v1/*), NO en el monolito :8080.
-      {
-        source: '/api/v1/co2/:path*',
-        destination: `${rustSidecarCoreUrl}/api/v1/co2/:path*`,
-      },
-      {
-        source: '/api/v1/blind-relay/:path*',
-        destination: `${rustSidecarCoreUrl}/api/v1/blind-relay/:path*`,
-      },
-      {
-        source: '/api/v1/zkp/:path*',
-        destination: `${rustSidecarCoreUrl}/api/v1/zkp/:path*`,
-      },
       // NOTA (audit 2026-11-27): se eliminaron los rewrites muertos
       // /api/v1/apps/:path* y /api/v1/auth/:path* → :8080. Ningún caller en
       // landing-next/src los usa; además /api/v1/auth/* ahora cae al
       // catch-all /api/v1/:path* → Express, que SÍ implementa /auth/*
       // (authRoutes), cosa que el rewrite a :8080 sombreaba.
-      // Rust-only /api/v1 surfaces with no Express equivalent (2026-11-11, 2026-11-16):
-      // file/image analysis, 5-apps container, UDLP and Presentation Agent live only in rust-sidecar.
-      {
-        source: '/api/v1/analyze/:path*',
-        destination: `${rustSidecarUrl}/api/v1/analyze/:path*`,
-      },
-      // /api/v1/apps/* eliminado (rewrite muerto, sin scope real en :8080
-      // ni callers). Caía al catch-all → Express de todas formas.
-      {
-        source: '/api/v1/udlp/:path*',
-        destination: `${rustSidecarUrl}/api/v1/udlp/:path*`,
-      },
-      {
-        source: '/api/v1/presentation/:path*',
-        destination: `${rustSidecarUrl}/api/v1/presentation/:path*`,
-      },
-      // Rust-sidecar-core features (2026-12-08): blind-relay (ZKP), co2 tracker, crypto envelope
-      {
-        source: '/api/v1/blind-relay/:path*',
-        destination: `${rustSidecarCoreUrl}/api/v1/blind-relay/:path*`,
-      },
-      {
-        source: '/api/v1/co2/:path*',
-        destination: `${rustSidecarCoreUrl}/api/v1/co2/:path*`,
-      },
-      {
-        source: '/api/v1/crypto/:path*',
-        destination: `${rustSidecarCoreUrl}/api/v1/crypto/:path*`,
-      },
+      // NOTA (2026-12-08, auth gap): se eliminaron los rewrites directos a
+      // sidecars para /api/v1/{analyze,co2,zkp,udlp,presentation,crypto,
+      // blind-relay}. Analyze/co2/zkp tienen equivalente Express autenticado
+      // (routes/analyze.ts requireAdmin, co2.ts, zkp.ts) — el rewrite los
+      // sombreaba y bypaseaba la auth de usuario. udlp/presentation/crypto/
+      // blind-relay no tienen callers ni equivalente Express: si se
+      // necesitan, se re-exponen como proxy Express autenticado, nunca como
+      // rewrite directo (no puede inyectar x-sidecar-key ni auth de usuario).
+      // Todas caen al catch-all /api/v1/:path* → Express.
       // All other /api/v1/* routes → Express backend (media, video, nft, speech, screen, etc)
       {
         source: '/api/v1/:path*',
@@ -315,7 +272,7 @@ const nextConfig = {
       // Catch-all legacy /api/* (sin /v1): src/lib/api.ts llama
       // /api/organizations, /api/gamification, /api/simulator, etc. Los
       // route handlers de src/app/api/* ganan siempre (filesystem primero);
-      // esto solo proxea los paths que Next no implementa → Express (:3002),
+      // esto solo proxea los paths que Next no implementa → Express (:3102),
       // que los sirve vía el alias /api → apiV1Router. Sin esto, en prod
       // (NEXT_PUBLIC_API_URL sin setear) esos calls dan 404 en Next.
       {

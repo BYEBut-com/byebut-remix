@@ -25,7 +25,7 @@ describe('authorizeIDEAccess', () => {
   it('permite loopback en desarrollo sin sesión', async () => {
     vi.stubEnv('NODE_ENV', 'development');
 
-    await expect(authorizeIDEAccess(new Headers({ host: '[::1]:3000' }))).resolves.toEqual({
+    await expect(authorizeIDEAccess(new Headers({ host: '[::1]:3100' }))).resolves.toEqual({
       allowed: true,
       status: 200,
     });
@@ -35,7 +35,7 @@ describe('authorizeIDEAccess', () => {
   it('deniega un host remoto si no hay Supabase configurado', async () => {
     vi.stubEnv('NODE_ENV', 'development');
 
-    await expect(authorizeIDEAccess(new Headers({ host: '192.0.2.10:3000' }))).resolves.toEqual({
+    await expect(authorizeIDEAccess(new Headers({ host: '192.0.2.10:3100' }))).resolves.toEqual({
       allowed: false,
       status: 503,
     });

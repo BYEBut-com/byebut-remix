@@ -48,7 +48,7 @@ Esta es la guia del flujo implementado actualmente. Las API keys y variables exi
 Con el backend levantado:
 
 ```powershell
-Invoke-RestMethod http://localhost:3002/api/v1/payments/config
+Invoke-RestMethod http://localhost:3102/api/v1/payments/config
 ```
 
 Debe devolver `configured`, `productionMode`, `simulationMode` y `familyPlans`.

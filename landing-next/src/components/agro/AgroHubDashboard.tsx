@@ -256,11 +256,7 @@ export function AgroHubDashboard() {
           .filter((o): o is OrganizationOption => o !== null);
         setOrganizations(parsed);
         setOrganizationId((current) =>
-          parsed.some((o) => o.id === current)
-            ? current
-            : parsed.length === 1
-              ? parsed[0].id
-              : ''
+          parsed.some((o) => o.id === current) ? current : parsed.length === 1 ? parsed[0].id : ''
         );
       } catch (e) {
         if (!controller.signal.aborted) {
@@ -275,31 +271,34 @@ export function AgroHubDashboard() {
   }, []);
 
   // ── Carga del overview ──
-  const loadOverview = useCallback(async (signal?: AbortSignal) => {
-    if (!organizationId) {
-      setOverview(null);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const query = new URLSearchParams({ org_id: organizationId });
-      const response = await authenticatedFetch(`/api/v1/agro/overview?${query}`, { signal });
-      if (!response.ok) throw new Error(await errorMessage(response));
-      const payload: unknown = await response.json();
-      if (!isRecord(payload) || payload.success !== true) {
-        throw new Error('Respuesta del backend inválida');
-      }
-      setOverview(payload as unknown as Overview);
-    } catch (e) {
-      if (!signal?.aborted) {
+  const loadOverview = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!organizationId) {
         setOverview(null);
-        setError(e instanceof Error ? e.message : 'No se pudo cargar el overview');
+        return;
       }
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
-  }, [organizationId]);
+      setLoading(true);
+      setError(null);
+      try {
+        const query = new URLSearchParams({ org_id: organizationId });
+        const response = await authenticatedFetch(`/api/v1/agro/overview?${query}`, { signal });
+        if (!response.ok) throw new Error(await errorMessage(response));
+        const payload: unknown = await response.json();
+        if (!isRecord(payload) || payload.success !== true) {
+          throw new Error('Respuesta del backend inválida');
+        }
+        setOverview(payload as unknown as Overview);
+      } catch (e) {
+        if (!signal?.aborted) {
+          setOverview(null);
+          setError(e instanceof Error ? e.message : 'No se pudo cargar el overview');
+        }
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [organizationId]
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -351,9 +350,7 @@ export function AgroHubDashboard() {
     try {
       const editing = editingField !== null;
       const response = await authenticatedFetch(
-        editing
-          ? `/api/v1/agro/fields/${editingField.id}`
-          : '/api/v1/agro/fields',
+        editing ? `/api/v1/agro/fields/${editingField.id}` : '/api/v1/agro/fields',
         {
           method: editing ? 'PUT' : 'POST',
           body: JSON.stringify(editing ? body : body),
@@ -380,10 +377,9 @@ export function AgroHubDashboard() {
     if (!organizationId || !window.confirm(`¿Eliminar el campo "${field.name}"?`)) return;
     try {
       const query = new URLSearchParams({ org_id: organizationId });
-      const response = await authenticatedFetch(
-        `/api/v1/agro/fields/${field.id}?${query}`,
-        { method: 'DELETE' }
-      );
+      const response = await authenticatedFetch(`/api/v1/agro/fields/${field.id}?${query}`, {
+        method: 'DELETE',
+      });
       if (!response.ok) throw new Error(await errorMessage(response));
       flash('Campo eliminado');
       await loadOverview();
@@ -482,10 +478,9 @@ export function AgroHubDashboard() {
     if (!organizationId || !window.confirm(`¿Eliminar "${item.name}"?`)) return;
     try {
       const query = new URLSearchParams({ org_id: organizationId });
-      const response = await authenticatedFetch(
-        `/api/v1/agro/items/${item.id}?${query}`,
-        { method: 'DELETE' }
-      );
+      const response = await authenticatedFetch(`/api/v1/agro/items/${item.id}?${query}`, {
+        method: 'DELETE',
+      });
       if (!response.ok) throw new Error(await errorMessage(response));
       await loadOverview();
     } catch (e) {
@@ -618,7 +613,10 @@ export function AgroHubDashboard() {
       </section>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300">
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300"
+        >
           {error}
         </div>
       )}
@@ -637,7 +635,11 @@ export function AgroHubDashboard() {
       {/* KPIs */}
       <section className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {[
-          { label: 'Campos', value: metrics?.fields_active ?? 0, suffix: `/${metrics?.fields_total ?? 0}` },
+          {
+            label: 'Campos',
+            value: metrics?.fields_active ?? 0,
+            suffix: `/${metrics?.fields_total ?? 0}`,
+          },
           { label: 'Hectáreas', value: metrics?.total_hectares ?? 0 },
           { label: 'Registros', value: metrics?.items_total ?? 0 },
           { label: 'Valor registros', value: metrics?.items_revenue ?? 0 },
@@ -858,9 +860,10 @@ export function AgroHubDashboard() {
       </section>
 
       {/* Open Data Uruguay — solo si la org es uruguaya o no tiene país cargado */}
-      {(!overview?.org?.country || overview.org.country === 'UY' || overview.org.country === 'URY' || overview.org.country === 'Uruguay') && (
-        <AgroUruguayPanel fields={fields} />
-      )}
+      {(!overview?.org?.country ||
+        overview.org.country === 'UY' ||
+        overview.org.country === 'URY' ||
+        overview.org.country === 'Uruguay') && <AgroUruguayPanel fields={fields} />}
 
       {/* Campos */}
       <section className="rounded-xl border border-slate-800 bg-slate-900">
@@ -868,8 +871,8 @@ export function AgroHubDashboard() {
           <div>
             <h2 className="font-semibold text-white">Campos productivos</h2>
             <p className="mt-1 text-xs text-slate-400">
-              {fields.length} campos · {Number(metrics?.total_hectares ?? 0).toLocaleString('es-UY')}{' '}
-              ha totales
+              {fields.length} campos ·{' '}
+              {Number(metrics?.total_hectares ?? 0).toLocaleString('es-UY')} ha totales
             </p>
           </div>
         </div>
@@ -1001,9 +1004,7 @@ export function AgroHubDashboard() {
                     <td className="px-5 py-4">
                       {f.hectares !== null ? f.hectares.toLocaleString('es-UY') : '—'}
                     </td>
-                    <td className="px-5 py-4">
-                      {FIELD_STATUS_LABELS[f.status] ?? f.status}
-                    </td>
+                    <td className="px-5 py-4">{FIELD_STATUS_LABELS[f.status] ?? f.status}</td>
                     <td className="px-5 py-4">{f.season ?? '—'}</td>
                     <td className="px-5 py-4 text-xs text-slate-500">
                       {f.lat !== null && f.lng !== null ? `${f.lat}, ${f.lng}` : '—'}
@@ -1121,7 +1122,9 @@ export function AgroHubDashboard() {
                       {ev.agro_fields.crop_type ? ` (${ev.agro_fields.crop_type})` : ''}
                     </span>
                   )}
-                  <span className="ml-auto text-xs text-slate-500">{fmtDateTime(ev.occurred_at)}</span>
+                  <span className="ml-auto text-xs text-slate-500">
+                    {fmtDateTime(ev.occurred_at)}
+                  </span>
                 </div>
                 {ev.notes && <p className="mt-1 text-sm text-slate-400">{ev.notes}</p>}
               </li>
@@ -1137,7 +1140,9 @@ export function AgroHubDashboard() {
             <h2 className="font-semibold text-white">Registros y lotes</h2>
             <p className="mt-1 text-xs text-slate-400">
               {items.length} registros persistidos
-              {metrics?.items_revenue ? ` · valor ${Number(metrics.items_revenue).toLocaleString('es-UY')}` : ''}
+              {metrics?.items_revenue
+                ? ` · valor ${Number(metrics.items_revenue).toLocaleString('es-UY')}`
+                : ''}
             </p>
           </div>
           <button
@@ -1152,7 +1157,10 @@ export function AgroHubDashboard() {
         </div>
 
         {itemFormOpen && (
-          <form onSubmit={createItem} className="flex flex-wrap gap-3 border-b border-slate-800 p-5">
+          <form
+            onSubmit={createItem}
+            className="flex flex-wrap gap-3 border-b border-slate-800 p-5"
+          >
             <input
               required
               placeholder="Nombre del registro (ej: lote, campania, proveedor)"
@@ -1181,9 +1189,7 @@ export function AgroHubDashboard() {
               {items.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-5 py-8 text-center text-slate-400">
-                    {organizationId
-                      ? 'Sin registros todavía.'
-                      : 'Seleccioná una organización.'}
+                    {organizationId ? 'Sin registros todavía.' : 'Seleccioná una organización.'}
                   </td>
                 </tr>
               ) : (
@@ -1191,9 +1197,7 @@ export function AgroHubDashboard() {
                   <tr key={item.id} className="text-slate-300">
                     <td className="px-5 py-4 font-medium text-white">{item.name}</td>
                     <td className="px-5 py-4 capitalize">{item.status}</td>
-                    <td className="px-5 py-4">
-                      {Number(item.revenue).toLocaleString('es-UY')}
-                    </td>
+                    <td className="px-5 py-4">{Number(item.revenue).toLocaleString('es-UY')}</td>
                     <td className="px-5 py-4 text-slate-500">{fmtDate(item.created_at)}</td>
                     <td className="px-5 py-4 text-right">
                       <button
@@ -1224,8 +1228,8 @@ export function AgroHubDashboard() {
       {/* Leyenda de fuentes externas */}
       <p className="text-center text-[10px] text-slate-600">
         <Coins className="mr-1 inline h-3 w-3" />
-        Datos externos sin API key: World Bank (mercado) · Open-Meteo (clima). Lecturas de
-        sensores: ingest manual o POST /api/v1/agro/readings desde dispositivos.
+        Datos externos sin API key: World Bank (mercado) · Open-Meteo (clima). Lecturas de sensores:
+        ingest manual o POST /api/v1/agro/readings desde dispositivos.
       </p>
     </main>
   );

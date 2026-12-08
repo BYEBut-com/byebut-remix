@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useOrg } from '@/lib/OrgContext';
 import { useResolvedAccountId } from '@/hooks/useResolvedAccountId';
+import { authenticatedFetch } from '@/lib/api';
 import CasinoFloor from '@/components/dashboard/casino/CasinoFloor';
 import {
   Zap,
@@ -56,10 +57,6 @@ interface CasinoMetrics {
 type DataSource = 'rust-sidecar' | 'express' | 'local';
 
 const RUST_SIDECAR_BASE = (process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || '').replace(/\/+$/, '');
-const GAME_DEV_SIDECAR_BASE = (process.env.NEXT_PUBLIC_GAME_DEV_SIDECAR_URL || '').replace(
-  /\/+$/,
-  ''
-);
 const REFRESH_MS = 30_000;
 
 // El sidecar bindea casino_id como $1::uuid contra devices_unified.organization_id.
@@ -195,18 +192,24 @@ export default function CasinoDashboard() {
       return;
     }
 
-    // Fetch catálogo de juegos del game-dev sidecar
+    // Stats de juegos desde el floor agregado real (Express → game-dev sidecar).
+    // Antes se llamaba /api/v1/game-dev/casino/catalog (inexistente → 404) y
+    // /api/v1/game-dev/floor (tampoco existe upstream) — ambos fallaban siempre.
     let gamesData = { active_games: 0, total_spins: 0, total_wagered: 0, rtp: 0 };
     try {
-      const catalogUrl = `${GAME_DEV_SIDECAR_BASE}/api/v1/game-dev/casino/catalog`;
-      const catalogRes = await fetch(catalogUrl, { signal: AbortSignal.timeout(3000) });
-      if (catalogRes.ok) {
-        const catalog = await catalogRes.json();
+      const floorRes = await authenticatedFetch('/api/casino/floor/status', {
+        signal: AbortSignal.timeout(3000),
+      });
+      if (floorRes.ok) {
+        const floor = await floorRes.json();
+        const totals = floor.totals || {};
+        const volume = Number(totals.volume || 0);
+        const returned = Number(totals.returned || 0);
         gamesData = {
-          active_games: catalog.games?.length || 0,
-          total_spins: catalog.total_spins || 0,
-          total_wagered: catalog.total_wagered || 0,
-          rtp: catalog.rtp || 0,
+          active_games: floor.games_available || 0,
+          total_spins: totals.plays || 0,
+          total_wagered: volume,
+          rtp: volume > 0 ? (returned / volume) * 100 : 0,
         };
       }
     } catch {}
@@ -223,28 +226,6 @@ export default function CasinoDashboard() {
         }
       } catch {}
     }
-    // Try Express proxy to game-dev sidecar
-    try {
-      const floorUrl = '/api/v1/game-dev/floor';
-      const r = await fetch(floorUrl, { signal: AbortSignal.timeout(3000) });
-      if (r.ok) {
-        const floorData = await r.json();
-        // Map sidecar stats to frontend format
-        const gamesStats = Object.values(floorData.games || {}).reduce(
-          (acc: any, g: any) => ({
-            active_games: (acc.active_games || 0) + 1,
-            total_spins: (acc.total_spins || 0) + (g.plays || 0),
-            total_wagered: (acc.total_wagered || 0) + (g.volume || 0),
-            rtp: acc.rtp || 0,
-          }),
-          {}
-        );
-        setData({ ...floorData, games: gamesStats });
-        setSrc('express');
-        setUpdated(new Date());
-        return;
-      }
-    } catch {}
     try {
       const r = await fetch(expressUrl, { signal: AbortSignal.timeout(3000) });
       if (r.ok) {
@@ -258,7 +239,7 @@ export default function CasinoDashboard() {
     setData(null);
     setSrc('local');
     setErr('No se pudieron obtener los datos del casino — el servicio no está disponible');
-  }, [casinoId, rustUrl, expressUrl, GAME_DEV_SIDECAR_BASE]);
+  }, [casinoId, rustUrl, expressUrl]);
 
   useEffect(() => {
     // Esperar a que resuelvan org/account antes de fetchear o mostrar vacío.

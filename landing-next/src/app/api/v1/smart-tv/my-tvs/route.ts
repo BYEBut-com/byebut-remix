@@ -24,6 +24,14 @@ export async function GET(request: Request) {
       return NextResponse.json(data);
     }
 
+    // Propagar errores de auth del backend — un 401 no es "backend offline".
+    if (backendRes && (backendRes.status === 401 || backendRes.status === 403)) {
+      return NextResponse.json(
+        { success: false, error: 'No autenticado', code: 'UNAUTHORIZED' },
+        { status: backendRes.status }
+      );
+    }
+
     // Backend offline: no inventar TVs del usuario.
     return NextResponse.json(
       {

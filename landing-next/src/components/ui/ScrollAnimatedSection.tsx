@@ -35,7 +35,10 @@ export const ScrollAnimatedSection: React.FC<ScrollAnimatedSectionProps> = ({
 }) => {
   // Las clases reales viven en micro-interactions.css con prefijo `scroll-`
   // para no colisionar con las utilities de tailwindcss-animate.
-  const scrollAnimationClass: Record<NonNullable<ScrollAnimatedSectionProps['animation']>, string> = {
+  const scrollAnimationClass: Record<
+    NonNullable<ScrollAnimatedSectionProps['animation']>,
+    string
+  > = {
     'fade-in': 'scroll-fade-in',
     'fade-in-up': 'scroll-fade-in-up',
     'slide-in-left': 'scroll-slide-in-left',

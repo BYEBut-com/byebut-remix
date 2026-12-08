@@ -58,7 +58,7 @@ npm run dev
 **Pasos**:
 
 1. Esperar a que inicie en puerto 3000
-2. Abrir browser: `http://localhost:3000`
+2. Abrir browser: `http://localhost:3100`
 3. Navegar a `/ide`
 
 **Verificaciones visuales**:
@@ -73,7 +73,7 @@ npm run dev
 ## 6. Component Library (Visual)
 
 ```
-Ruta: http://localhost:3000/ide/component-library
+Ruta: http://localhost:3100/ide/component-library
 ```
 
 **Verificaciones**:

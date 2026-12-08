@@ -34,12 +34,22 @@ interface SoilWaterResponse {
 interface StationSummary {
   station: { key: string; name: string; lat: number; lng: number; elevation_m: number };
   year: number;
-  last_observation: { fecha: string; tmax: number | null; tmin: number | null; precip_mm: number | null } | null;
+  last_observation: {
+    fecha: string;
+    tmax: number | null;
+    tmin: number | null;
+    precip_mm: number | null;
+  } | null;
   precip_7d_mm: number;
   precip_30d_mm: number;
   days_with_rain_30d: number;
   avg_tmax_30d: number | null;
-  series_tail: Array<{ fecha: string; tmax: number | null; tmin: number | null; precip_mm: number | null }>;
+  series_tail: Array<{
+    fecha: string;
+    tmax: number | null;
+    tmin: number | null;
+    precip_mm: number | null;
+  }>;
   source: string;
 }
 
@@ -64,11 +74,28 @@ interface GrainPrice {
 interface MarketUY {
   grains: { updated_at: string | null; grains: GrainPrice[]; source: string } | null;
   cattle: {
-    categories: Record<string, Array<{ category: string; name: string; price: number; currency: string; unit: string; description: string | null }>>;
+    categories: Record<
+      string,
+      Array<{
+        category: string;
+        name: string;
+        price: number;
+        currency: string;
+        unit: string;
+        description: string | null;
+      }>
+    >;
     source: string;
   } | null;
   land: {
-    points: Array<{ year: number; semester: string; monto_total_uyu: number | null; superficie_total_ha: number | null; operaciones: number | null; price_per_ha_uyu: number | null }>;
+    points: Array<{
+      year: number;
+      semester: string;
+      monto_total_uyu: number | null;
+      superficie_total_ha: number | null;
+      operaciones: number | null;
+      price_per_ha_uyu: number | null;
+    }>;
     source: string;
     note: string;
   } | null;
@@ -76,7 +103,13 @@ interface MarketUY {
 
 interface DicoseSummary {
   ejercicio: number | null;
-  by_department: Array<{ dept_code: number; dept: string; unidades_ganaderas: number; superficie_ganadera_ha: number; tenedores: number }>;
+  by_department: Array<{
+    dept_code: number;
+    dept: string;
+    unidades_ganaderas: number;
+    superficie_ganadera_ha: number;
+    tenedores: number;
+  }>;
   totals: { unidades_ganaderas: number; superficie_ganadera_ha: number; tenedores: number };
   dataset: string;
   source: string;
@@ -141,33 +174,37 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
   const geoFields = fields.filter((f) => f.lat !== null && f.lng !== null);
   const effectiveFieldId = fieldId || geoFields[0]?.id || '';
 
-  const loadSuelo = useCallback(async (signal?: AbortSignal) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const qs = effectiveFieldId ? `field_id=${effectiveFieldId}` : 'lat=-33.0&lng=-56.0';
-      const soilRes = await getJson<SoilWaterResponse>(`/api/v1/agro/uy/soil-water?${qs}`);
-      if (signal?.aborted) return;
-      setSoil(soilRes);
+  const loadSuelo = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const qs = effectiveFieldId ? `field_id=${effectiveFieldId}` : 'lat=-33.0&lng=-56.0';
+        const soilRes = await getJson<SoilWaterResponse>(`/api/v1/agro/uy/soil-water?${qs}`);
+        if (signal?.aborted) return;
+        setSoil(soilRes);
 
-      const key = soilRes.nearest_inia_station?.station?.key;
-      const stRes = await getJson<{ success: boolean; summary: StationSummary | null }>(
-        `/api/v1/agro/uy/inia-stations/${key}/latest`
-      );
-      if (signal?.aborted) return;
-      setStations(stRes.summary ? [stRes.summary] : []);
+        const key = soilRes.nearest_inia_station?.station?.key;
+        const stRes = await getJson<{ success: boolean; summary: StationSummary | null }>(
+          `/api/v1/agro/uy/inia-stations/${key}/latest`
+        );
+        if (signal?.aborted) return;
+        setStations(stRes.summary ? [stRes.summary] : []);
 
-      const inumetRes = await getJson<{ success: boolean; stations: InumetStationObs[] }>(
-        '/api/v1/agro/uy/inumet/latest'
-      );
-      if (signal?.aborted) return;
-      setInumet(inumetRes.stations ?? []);
-    } catch (e) {
-      if (!signal?.aborted) setError(e instanceof Error ? e.message : 'Error cargando datos de suelo');
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
-  }, [effectiveFieldId]);
+        const inumetRes = await getJson<{ success: boolean; stations: InumetStationObs[] }>(
+          '/api/v1/agro/uy/inumet/latest'
+        );
+        if (signal?.aborted) return;
+        setInumet(inumetRes.stations ?? []);
+      } catch (e) {
+        if (!signal?.aborted)
+          setError(e instanceof Error ? e.message : 'Error cargando datos de suelo');
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [effectiveFieldId]
+  );
 
   const loadMercado = useCallback(async () => {
     setLoading(true);
@@ -186,7 +223,9 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await getJson<{ success: boolean; dicose: DicoseSummary }>('/api/v1/agro/uy/livestock');
+      const res = await getJson<{ success: boolean; dicose: DicoseSummary }>(
+        '/api/v1/agro/uy/livestock'
+      );
       setDicose(res.dicose);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error cargando DICOSE');
@@ -265,7 +304,9 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
         </div>
       )}
 
-      {loading && <p className="py-6 text-center text-sm text-slate-400">Cargando datos abiertos…</p>}
+      {loading && (
+        <p className="py-6 text-center text-sm text-slate-400">Cargando datos abiertos…</p>
+      )}
       {error && <p className="py-4 text-center text-sm text-red-400">{error}</p>}
 
       {/* ─── TAB: SUELO Y CLIMA INIA ─── */}
@@ -275,7 +316,9 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
           <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-4">
             <div className="mb-3 flex items-center gap-2">
               <Droplets className="h-4 w-4 text-sky-400" />
-              <h3 className="text-sm font-semibold text-white">Balance hídrico de suelos (INIA-GRAS)</h3>
+              <h3 className="text-sm font-semibold text-white">
+                Balance hídrico de suelos (INIA-GRAS)
+              </h3>
             </div>
             {soil && soil.soil_water.length > 0 ? (
               <div className="space-y-4">
@@ -311,7 +354,8 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
                   </div>
                 ))}
                 <p className="text-[10px] text-slate-500">
-                  Grilla 30×30 km · fuente: {soil.soil_water[0]?.source} · {soil.soil_water[0]?.year}
+                  Grilla 30×30 km · fuente: {soil.soil_water[0]?.source} ·{' '}
+                  {soil.soil_water[0]?.year}
                 </p>
               </div>
             ) : (
@@ -333,7 +377,9 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
 
             {/* INUMET horaria */}
             <div className="mt-4 border-t border-slate-800 pt-3">
-              <h4 className="mb-2 text-xs font-semibold text-slate-300">INUMET — red horaria nacional</h4>
+              <h4 className="mb-2 text-xs font-semibold text-slate-300">
+                INUMET — red horaria nacional
+              </h4>
               {inumet && inumet.length > 0 ? (
                 <div className="max-h-56 overflow-y-auto">
                   <table className="w-full text-left text-[11px]">
@@ -366,7 +412,14 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
                               : '—'}
                           </td>
                           <td className="py-1 text-slate-500">
-                            {o.report_time ? new Date(o.report_time).toLocaleString('es-UY', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '—'}
+                            {o.report_time
+                              ? new Date(o.report_time).toLocaleString('es-UY', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  day: '2-digit',
+                                  month: '2-digit',
+                                })
+                              : '—'}
                           </td>
                         </tr>
                       ))}
@@ -410,11 +463,21 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
                       <td className="py-1.5">
                         <span
                           className={`inline-flex items-center gap-0.5 text-xs ${
-                            g.trend === 'up' ? 'text-emerald-400' : g.trend === 'down' ? 'text-red-400' : 'text-slate-400'
+                            g.trend === 'up'
+                              ? 'text-emerald-400'
+                              : g.trend === 'down'
+                                ? 'text-red-400'
+                                : 'text-slate-400'
                           }`}
                         >
-                          {g.trend === 'up' ? <TrendingUp className="h-3 w-3" /> : g.trend === 'down' ? <TrendingDown className="h-3 w-3" /> : null}
-                          {g.variation !== null ? `${g.variation > 0 ? '+' : ''}${g.variation}` : '—'}
+                          {g.trend === 'up' ? (
+                            <TrendingUp className="h-3 w-3" />
+                          ) : g.trend === 'down' ? (
+                            <TrendingDown className="h-3 w-3" />
+                          ) : null}
+                          {g.variation !== null
+                            ? `${g.variation > 0 ? '+' : ''}${g.variation}`
+                            : '—'}
                         </span>
                       </td>
                       <td className="py-1.5 text-xs text-slate-500">{g.date ?? '—'}</td>
@@ -439,7 +502,10 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
                       {items.slice(0, 4).map((p) => (
                         <div key={p.name} className="flex justify-between text-xs text-slate-300">
                           <span>{p.name}</span>
-                          <span className="font-mono">{p.price.toLocaleString('es-UY')} {p.currency}/{p.unit.replace('USD/', '')}</span>
+                          <span className="font-mono">
+                            {p.price.toLocaleString('es-UY')} {p.currency}/
+                            {p.unit.replace('USD/', '')}
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -468,9 +534,16 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
                     </thead>
                     <tbody>
                       {market.land.points.slice(-5).map((p) => (
-                        <tr key={`${p.year}-${p.semester}`} className="border-t border-slate-800/60 text-slate-300">
-                          <td className="py-1">{p.year} {p.semester}</td>
-                          <td className="py-1 font-mono">{p.price_per_ha_uyu ? fmtInt(p.price_per_ha_uyu) : '—'}</td>
+                        <tr
+                          key={`${p.year}-${p.semester}`}
+                          className="border-t border-slate-800/60 text-slate-300"
+                        >
+                          <td className="py-1">
+                            {p.year} {p.semester}
+                          </td>
+                          <td className="py-1 font-mono">
+                            {p.price_per_ha_uyu ? fmtInt(p.price_per_ha_uyu) : '—'}
+                          </td>
                           <td className="py-1">{fmtInt(p.operaciones)}</td>
                         </tr>
                       ))}
@@ -492,7 +565,10 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
           <div className="flex flex-wrap gap-4 text-sm">
             <Kpi label="Ejercicio" value={dicose.ejercicio ? String(dicose.ejercicio) : '—'} />
             <Kpi label="Unidades ganaderas" value={fmtInt(dicose.totals.unidades_ganaderas)} />
-            <Kpi label="Superficie ganadera (ha)" value={fmtInt(dicose.totals.superficie_ganadera_ha)} />
+            <Kpi
+              label="Superficie ganadera (ha)"
+              value={fmtInt(dicose.totals.superficie_ganadera_ha)}
+            />
             <Kpi label="Tenedores" value={fmtInt(dicose.totals.tenedores)} />
           </div>
           <div className="max-h-96 overflow-y-auto rounded-lg border border-slate-800">
@@ -509,8 +585,12 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
                 {dicose.by_department.map((d) => (
                   <tr key={d.dept_code} className="border-t border-slate-800/60 text-slate-300">
                     <td className="px-3 py-1.5">{d.dept}</td>
-                    <td className="px-3 py-1.5 text-right font-mono">{fmtInt(d.unidades_ganaderas)}</td>
-                    <td className="px-3 py-1.5 text-right font-mono">{fmtInt(d.superficie_ganadera_ha)}</td>
+                    <td className="px-3 py-1.5 text-right font-mono">
+                      {fmtInt(d.unidades_ganaderas)}
+                    </td>
+                    <td className="px-3 py-1.5 text-right font-mono">
+                      {fmtInt(d.superficie_ganadera_ha)}
+                    </td>
                     <td className="px-3 py-1.5 text-right">{fmtInt(d.tenedores)}</td>
                   </tr>
                 ))}
@@ -544,11 +624,15 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
           {datasets && datasets.length > 0 ? (
             <div className="max-h-96 space-y-2 overflow-y-auto">
               {datasets.map((d) => (
-                <details key={d.id} className="rounded-lg border border-slate-800 bg-slate-950/50 p-3">
+                <details
+                  key={d.id}
+                  className="rounded-lg border border-slate-800 bg-slate-950/50 p-3"
+                >
                   <summary className="flex cursor-pointer items-center justify-between text-sm">
                     <span className="font-medium text-white">{d.title}</span>
                     <span className="text-xs text-slate-500">
-                      {d.organization ?? '—'} · {d.modified ? new Date(d.modified).toLocaleDateString('es-UY') : ''}
+                      {d.organization ?? '—'} ·{' '}
+                      {d.modified ? new Date(d.modified).toLocaleDateString('es-UY') : ''}
                     </span>
                   </summary>
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -569,10 +653,13 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
               ))}
             </div>
           ) : (
-            <p className="py-4 text-center text-sm text-slate-500">Sin datasets para esa búsqueda.</p>
+            <p className="py-4 text-center text-sm text-slate-500">
+              Sin datasets para esa búsqueda.
+            </p>
           )}
           <p className="text-[10px] text-slate-500">
-            Catálogo: catalogodatos.gub.uy (CKAN) — búsqueda scoped a MGAP; cambiá la query para INIA/INUMET.
+            Catálogo: catalogodatos.gub.uy (CKAN) — búsqueda scoped a MGAP; cambiá la query para
+            INIA/INUMET.
           </p>
         </div>
       )}

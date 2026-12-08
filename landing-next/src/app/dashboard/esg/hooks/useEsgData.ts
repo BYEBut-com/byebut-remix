@@ -55,7 +55,7 @@ export function useEsgData(): UseEsgDataReturn {
       const rustSidecarUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
 
       // Fetch ESG demo report — path relativo: el rewrite de Next resuelve
-      // el backend (antes hardcodeaba NEXT_PUBLIC_BACKEND_URL || :3002).
+      // el backend (antes hardcodeaba NEXT_PUBLIC_BACKEND_URL || :3102).
       let res = await fetch('/api/v1/esg/report/demo', {
         headers: { 'Content-Type': 'application/json' },
       }).catch(() => null);

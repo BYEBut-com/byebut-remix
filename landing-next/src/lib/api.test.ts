@@ -17,8 +17,8 @@ describe('API Client', () => {
     expect(buildApiUrl('/api/auth/login', 'https://api.example.test')).toBe(
       'https://api.example.test/api/auth/login'
     );
-    expect(buildApiUrl('/api/auth/login', 'http://127.0.0.1:3002')).toBe(
-      'http://127.0.0.1:3002/api/auth/login'
+    expect(buildApiUrl('/api/auth/login', 'http://127.0.0.1:3102')).toBe(
+      'http://127.0.0.1:3102/api/auth/login'
     );
   });
 

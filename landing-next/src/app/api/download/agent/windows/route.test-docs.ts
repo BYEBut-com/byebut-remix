@@ -10,7 +10,7 @@
  * Expected: 401 Unauthorized
  *
  * Test Command:
- * curl -v http://localhost:3000/api/download/agent/windows
+ * curl -v http://localhost:3100/api/download/agent/windows
  *
  * Expected Response:
  * HTTP/1.1 401
@@ -23,11 +23,11 @@
  *
  * Test Steps:
  * 1. Login to dashboard and copy session cookie
- * 2. curl -v http://localhost:3000/api/download/agent/windows -H "Cookie: sb-xxx-auth-token=..."
+ * 2. curl -v http://localhost:3100/api/download/agent/windows -H "Cookie: sb-xxx-auth-token=..."
  *
  * Expected Response:
  * HTTP/1.1 302
- * Location: http://localhost:3000/installers/ByeButAgent-v1.0.0.exe (dev mode)
+ * Location: http://localhost:3100/installers/ByeButAgent-v1.0.0.exe (dev mode)
  * OR
  * Location: https://cdn.byebut.com/installers/ByeButAgent-v1.0.0.exe (production with CDN_URL set)
  */

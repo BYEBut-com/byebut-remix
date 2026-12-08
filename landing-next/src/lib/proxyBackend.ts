@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
- * Proxy genérico hacia el backend Express local (:3002 por defecto).
+ * Proxy genérico hacia el backend Express local (:3102 por defecto).
  * Reenvía método, path relativo a /api/v1, body y headers de auth.
  * Nunca inventa datos: si el backend no responde, devuelve 503 honesto.
  */

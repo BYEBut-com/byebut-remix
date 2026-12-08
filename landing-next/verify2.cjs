@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   for (const [name, path] of [['community','/community'],['resources','/resources'],['families','/families'],['blog','/blog'],['faq','/faq'],['contact','/contact'],['energy','/energy-discovery'],['about','/about']]) {
     try {
-      await page.goto('http://127.0.0.1:3000' + path, { waitUntil: 'domcontentloaded', timeout: 40000 });
+      await page.goto('http://127.0.0.1:3100' + path, { waitUntil: 'domcontentloaded', timeout: 40000 });
       await page.waitForTimeout(2000);
       const info = await page.evaluate(() => {
         const main = document.querySelector('main') || document.body;

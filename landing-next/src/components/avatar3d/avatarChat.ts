@@ -7,7 +7,7 @@
  * (protocolo Ollama): una línea JSON por chunk, done:true al final.
  *
  * Flujo voz: synthesizeAvatarSpeech → POST /api/v1/speech/synthesize
- * (Express :3002 → Piper ES / Flite) → HTMLAudioElement.
+ * (Express :3102 → Piper ES / Flite) → HTMLAudioElement.
  * Soporta voice packs (voice_id = id de pack) y diseño paramétrico
  * (`config.design`, ej. el voiceDesign del avatar forge).
  *
@@ -208,7 +208,7 @@ const CODE_CHAT_FALLBACK =
   'No pude hablar con el sistema ahora. Revisá que los sidecars estén levantados.';
 
 /**
- * Chat del "espíritu del repo": POST /api/v1/avatar/chat (Express :3002).
+ * Chat del "espíritu del repo": POST /api/v1/avatar/chat (Express :3102).
  * El backend agrega el estado real del sistema (sidecars, agentes, git)
  * y se lo pasa al LLM sidecar — el modelo narra, no analiza.
  * No-streaming por ahora (el endpoint devuelve la respuesta completa).

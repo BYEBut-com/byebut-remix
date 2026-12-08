@@ -71,7 +71,7 @@ async function runTests() {
     console.log('   2. Backend running on port 3002');
     console.log('   3. Mercado Pago credentials configured');
     console.log('\nTo test with authentication, use:');
-    console.log('   curl -X POST http://localhost:3000/api/checkout \\');
+    console.log('   curl -X POST http://localhost:3100/api/checkout \\');
     console.log('     -H "Authorization: Bearer <your-token>" \\');
     console.log('     -H "Content-Type: application/json"');
 

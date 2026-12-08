@@ -18,7 +18,7 @@ describe('checkout proxy contract', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const response = await POST(
-      new NextRequest('http://localhost:3000/api/checkout', {
+      new NextRequest('http://localhost:3100/api/checkout', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -45,7 +45,7 @@ describe('checkout proxy contract', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const response = await POST(
-      new NextRequest('http://localhost:3000/api/checkout', {
+      new NextRequest('http://localhost:3100/api/checkout', {
         method: 'POST',
         body: JSON.stringify({
           planId: 'family-free',
@@ -65,7 +65,7 @@ describe('checkout proxy contract', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const response = await POST(
-      new NextRequest('http://localhost:3000/api/checkout', {
+      new NextRequest('http://localhost:3100/api/checkout', {
         method: 'POST',
         body: JSON.stringify({
           planId: 'family-premium',

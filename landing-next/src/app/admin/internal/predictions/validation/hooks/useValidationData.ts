@@ -45,7 +45,7 @@ export interface CalibrationExample {
 }
 
 // Paths same-origin: authenticatedFetch resuelve base URL + Bearer token.
-// /api/v1/* → rewrite de Next → Express :3002 → proxy al rust-prediction-sidecar.
+// /api/v1/* → rewrite de Next → Express :3102 → proxy al rust-prediction-sidecar.
 const API_BASE = '/api/v1';
 const VALIDATION_BASE = `${API_BASE}/predictions/validation`;
 

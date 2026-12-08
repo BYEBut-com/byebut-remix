@@ -37,7 +37,7 @@ export interface MfaChallengeState {
   /**
    * Backend que emitió el mfa_token. 'next' = route handler same-origin
    * (/api/auth/mfa/challenge — login web y OAuth); 'express' = sidecar
-   * (:3002 /api/v1/auth/mfa/challenge/*). Default: se deriva de apiBase
+   * (:3102 /api/v1/auth/mfa/challenge/*). Default: se deriva de apiBase
    * como antes (dev → express, prod → next).
    */
   backend?: 'next' | 'express';
@@ -59,7 +59,7 @@ function getApiBaseUrl(): string {
  * URL del verify/resend del challenge MFA. El mfa_token solo es válido
  * en el backend que lo emitió: si el challenge declara `backend` se usa
  * ese; si no (login por password), se deriva de apiBase como siempre
- * (dev localhost → Express :3002, prod same-origin → route handler Next).
+ * (dev localhost → Express :3102, prod same-origin → route handler Next).
  */
 function mfaChallengeUrl(challenge: MfaChallengeState, path: 'verify' | 'sms'): string {
   const apiBase = getApiBaseUrl();
@@ -390,7 +390,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   resetPassword: async (email: string) => {
     set({ actionLoading: true, actionError: null, actionSuccess: false });
     try {
-      // Siempre same-origin: Express :3002 NO implementa /api/auth/reset-password
+      // Siempre same-origin: Express :3102 NO implementa /api/auth/reset-password
       // (solo existe el route handler de Next). En dev apiBase apuntaría a
       // Express y el request daría 404 — el email de recovery nunca salía.
       const response = await fetch('/api/auth/reset-password', {

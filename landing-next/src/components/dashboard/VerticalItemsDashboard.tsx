@@ -82,6 +82,9 @@ export function VerticalItemsDashboard({
   const [formOpen, setFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<VerticalItem | null>(null);
   const [itemName, setItemName] = useState('');
+  const [itemStatus, setItemStatus] = useState('active');
+  const [itemRevenue, setItemRevenue] = useState('');
+  const [itemDataJson, setItemDataJson] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -184,12 +187,20 @@ export function VerticalItemsDashboard({
   const startCreate = () => {
     setEditingItem(null);
     setItemName('');
+    setItemStatus('active');
+    setItemRevenue('');
+    setItemDataJson('');
     setFormOpen(true);
   };
 
   const startEdit = (item: VerticalItem) => {
     setEditingItem(item);
     setItemName(item.name);
+    setItemStatus(item.status || 'active');
+    setItemRevenue(item.revenue ? String(item.revenue) : '');
+    setItemDataJson(
+      item.data && Object.keys(item.data).length > 0 ? JSON.stringify(item.data, null, 2) : ''
+    );
     setFormOpen(true);
   };
 
@@ -200,6 +211,23 @@ export function VerticalItemsDashboard({
     setSaving(true);
     setError(null);
     try {
+      // Datos extra opcionales: textarea JSON libre, validado antes de enviar.
+      let parsedData: Record<string, unknown> = editingItem?.data ?? {};
+      if (itemDataJson.trim()) {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(itemDataJson);
+        } catch {
+          throw new Error('El campo Datos no es un JSON válido.');
+        }
+        if (!isRecord(parsed)) throw new Error('El campo Datos debe ser un objeto JSON.');
+        parsedData = parsed;
+      }
+      const revenue = itemRevenue.trim() === '' ? 0 : Number(itemRevenue);
+      if (!Number.isFinite(revenue) || revenue < 0) {
+        throw new Error('El valor debe ser un número mayor o igual a cero.');
+      }
+
       const editing = editingItem !== null;
       const response = await authenticatedFetch(
         editing
@@ -207,22 +235,22 @@ export function VerticalItemsDashboard({
           : `/api/v1/${endpoint}/items`,
         {
           method: editing ? 'PUT' : 'POST',
-          body: JSON.stringify(
-            editing
-              ? {
-                  org_id: organizationId,
-                  name: itemName.trim(),
-                  data: editingItem.data,
-                  status: editingItem.status,
-                }
-              : { org_id: organizationId, name: itemName.trim(), data: {} }
-          ),
+          body: JSON.stringify({
+            org_id: organizationId,
+            name: itemName.trim(),
+            data: parsedData,
+            status: itemStatus,
+            revenue,
+          }),
         }
       );
       if (!response.ok) throw new Error(await errorMessage(response));
       setFormOpen(false);
       setEditingItem(null);
       setItemName('');
+      setItemStatus('active');
+      setItemRevenue('');
+      setItemDataJson('');
       await loadItems();
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'No se pudo guardar el registro.');
@@ -399,7 +427,7 @@ export function VerticalItemsDashboard({
       {formOpen && (
         <form
           onSubmit={saveItem}
-          className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900 p-5 md:grid-cols-[1fr_auto]"
+          className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900 p-5 md:grid-cols-2"
         >
           <label className="space-y-1 text-sm text-slate-300">
             Nombre del registro
@@ -412,7 +440,42 @@ export function VerticalItemsDashboard({
               className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
             />
           </label>
-          <div className="flex items-end gap-2">
+          <label className="space-y-1 text-sm text-slate-300">
+            Estado
+            <select
+              value={itemStatus}
+              onChange={(event) => setItemStatus(event.target.value)}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+            >
+              <option value="active">Activo</option>
+              <option value="inactive">Inactivo</option>
+              <option value="paused">Pausado</option>
+              <option value="completed">Completado</option>
+            </select>
+          </label>
+          <label className="space-y-1 text-sm text-slate-300">
+            Valor numérico
+            <input
+              type="number"
+              min={0}
+              step="any"
+              value={itemRevenue}
+              onChange={(event) => setItemRevenue(event.target.value)}
+              placeholder="0"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+            />
+          </label>
+          <label className="space-y-1 text-sm text-slate-300 md:col-span-2">
+            Datos adicionales (JSON, opcional)
+            <textarea
+              value={itemDataJson}
+              onChange={(event) => setItemDataJson(event.target.value)}
+              rows={3}
+              placeholder='{"clave": "valor"}'
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white"
+            />
+          </label>
+          <div className="flex items-end gap-2 md:col-span-2">
             <button
               type="submit"
               disabled={saving}

@@ -307,7 +307,7 @@ export default function SmartTvControlPanel({ tenantId }: SmartTvControlPanelPro
           <Tv className="w-12 h-12 mx-auto mb-3 text-slate-600" />
           <p>
             Abre la app de ByeBut en tu Smart TV en{' '}
-            <strong className="text-slate-300">http://tuip:3000/tv</strong> para vincularla.
+            <strong className="text-slate-300">http://tuip:3100/tv</strong> para vincularla.
           </p>
         </div>
       ) : (

@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 
   for (const [name, path] of [['home','/'],['blog','/blog'],['resources','/resources'],['families','/families'],['faq','/faq'],['partners','/partners'],['community','/community']]) {
     try {
-      await page.goto('http://127.0.0.1:3000' + path, { waitUntil: 'networkidle', timeout: 45000 });
+      await page.goto('http://127.0.0.1:3100' + path, { waitUntil: 'networkidle', timeout: 45000 });
       await page.waitForTimeout(2500);
       const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
       const mainBg = await page.evaluate(() => {

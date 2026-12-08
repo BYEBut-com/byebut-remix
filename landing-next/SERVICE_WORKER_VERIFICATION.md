@@ -50,7 +50,7 @@
 ```bash
 cd landing-next
 npm run dev
-# La app abre en http://localhost:3000
+# La app abre en http://localhost:3100
 ```
 
 ### Paso 2: Abrir DevTools
@@ -61,7 +61,7 @@ npm run dev
 ### Paso 3: Verificar Service Worker
 
 - En el panel izquierdo: **Service Workers**
-- Debe mostrar: `http://localhost:3000/service-worker.js`
+- Debe mostrar: `http://localhost:3100/service-worker.js`
 - Estado: **"✓ active and running"** (fondo verde)
 - Checkbox: ✓ "Update on reload" activado
 - El indicador de estado debe decir "activated"
@@ -92,14 +92,14 @@ npm run dev
 - En DevTools → **Network** tab → checkbox **"Offline"** (activar)
 - O usar Chrome: **Throttling** → "Offline"
 - Navegación debe continuar funcionando (servida desde cache):
-  - `http://localhost:3000/` ✅ funciona
-  - `http://localhost:3000/dashboard` ✅ funciona
-  - `http://localhost:3000/about` ✅ funciona (si está en precache)
+  - `http://localhost:3100/` ✅ funciona
+  - `http://localhost:3100/dashboard` ✅ funciona
+  - `http://localhost:3100/about` ✅ funciona (si está en precache)
 
 ### Paso 7: Probar página offline fallback
 
 - Con modo offline activado:
-- Navegar a una ruta NO precacheada (ej: `http://localhost:3000/nueva-pagina-inexistente`)
+- Navegar a una ruta NO precacheada (ej: `http://localhost:3100/nueva-pagina-inexistente`)
 - Debe mostrar: **"Sin conexión"** con página fallback (/offline.tsx)
 - Página debe tener:
   - ✅ Icono de desconexión (rojo)
@@ -118,7 +118,7 @@ npm run dev
 ### Paso 9: Probar reactivación de red
 
 - En DevTools: desactivar "Offline" mode
-- Volver a `http://localhost:3000`
+- Volver a `http://localhost:3100`
 - Las requests deben funcionar normalmente (network-first)
 - Console debe mostrar logs como:
   ```
@@ -163,7 +163,7 @@ En modo offline:
 
 ### Service Worker no aparece en DevTools
 
-- ✅ Verificar: `localhost:3000/service-worker.js` en navegador
+- ✅ Verificar: `localhost:3100/service-worker.js` en navegador
 - ✅ F12 → Console: debe mostrar `[SW] Registered successfully`
 - ✅ Verificar que no hay errores en Console
 

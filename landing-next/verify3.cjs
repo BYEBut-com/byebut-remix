@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
-  await page.goto('http://127.0.0.1:3000/community', { waitUntil: 'domcontentloaded', timeout: 40000 });
+  await page.goto('http://127.0.0.1:3100/community', { waitUntil: 'domcontentloaded', timeout: 40000 });
   await page.waitForTimeout(2000);
   const els = await page.evaluate(() => {
     const out = [];

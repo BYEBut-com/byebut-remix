@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   page.on('pageerror', e => errs.push(e.message.slice(0,150)));
   for (const [name, path] of [['enterprise','/enterprise'],['family','/family'],['school','/school'],['casino','/casino'],['government','/government'],['healthcare','/healthcare'],['retail','/retail'],['office','/office']]) {
     try {
-      await page.goto('http://127.0.0.1:3000' + path, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await page.goto('http://127.0.0.1:3100' + path, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await page.waitForTimeout(2500);
       const info = await page.evaluate(() => {
         const main = document.querySelector('main');

@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       const origin =
         request.headers.get('origin') ||
         process.env.NEXT_PUBLIC_SITE_URL ||
-        'http://localhost:3000';
+        'http://localhost:3100';
 
       const { error } = await client.auth.resetPasswordForEmail(cleanEmail, {
         redirectTo: `${origin}/auth/callback?mode=recovery`,

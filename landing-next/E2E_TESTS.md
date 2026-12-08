@@ -162,7 +162,7 @@ Para integración CI/CD:
 ```typescript
 - Browsers: Chromium, Firefox, WebKit
 - Mobile: Pixel 5, iPhone 12
-- baseURL: http://localhost:3000
+- baseURL: http://localhost:3100
 - Retry: 2 en CI, 0 en local
 - Parallel: Fully parallel
 - Reporters: HTML, List, JUnit
@@ -176,7 +176,7 @@ Para cambiar el puerto del servidor:
 // En playwright.config.ts
 webServer: {
   command: 'npm run dev',
-  url: 'http://localhost:3000', // Cambiar puerto aquí
+  url: 'http://localhost:3100', // Cambiar puerto aquí
   // ...
 }
 ```
@@ -192,7 +192,7 @@ npx playwright test --debug
 ### Inspeccionar Selectores
 
 ```bash
-npx playwright codegen http://localhost:3000
+npx playwright codegen http://localhost:3100
 ```
 
 ### Ver Playwright Inspector

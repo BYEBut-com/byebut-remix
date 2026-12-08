@@ -74,16 +74,51 @@ test.describe('Billing dashboard (/dashboard/billing)', () => {
   });
 });
 
-test.describe('Pricing público (/pricing)', () => {
+test.describe('Pricing público (sección de la landing)', () => {
+  // NOTA: /pricing es una página B2B autenticada (API plans + SLA) — el
+  // pricing público vive en la home vía PricingExplorer (app/page.tsx).
   test('muestra planes de precios reales', async ({ page }) => {
-    await page.goto('/pricing');
+    await page.goto('/');
 
-    await expect(page.getByRole('heading', { name: /Precios claros/i }).first()).toBeVisible();
-
-    // Audiencias del PricingExplorer
+    // PricingReal → PricingExplorer: heading real + tabs de audiencia.
+    // (El tab "Organizaciones" se oculta cuando el segmento activo es
+    // families — ver PricingExplorer.tsx:55.)
+    await expect(
+      page.getByRole('heading', { name: /nivel de bienestar/i }).first()
+    ).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('tab', { name: /Personas y familias/i }).first()).toBeVisible();
     await expect(page.getByRole('tab', { name: /Escuelas/i }).first()).toBeVisible();
-    await expect(page.getByRole('tab', { name: /Organizaciones/i }).first()).toBeVisible();
+  });
+
+  test('/pricing sin sesión muestra gate de auth honesto', async ({ page }) => {
+    await page.goto('/pricing');
+    await expect(page.getByText('Autenticación requerida')).toBeVisible({ timeout: 15_000 });
+  });
+});
+
+test.describe('Pricing → signup (plan preseleccionado)', () => {
+  test('CTA "Elegir Premium" navega a /signup?plan=family-premium', async ({ page }) => {
+    await page.goto('/');
+
+    // Tab default = Personas y familias (PricingExplorer). El CTA del plan
+    // popular linkea /signup?plan=family-premium (pricing-view.ts ctaHref).
+    await page.getByRole('link', { name: 'Elegir Premium' }).first().click();
+
+    await expect(page).toHaveURL(/\/signup\?plan=family-premium/, { timeout: 15_000 });
+    // El signup muestra el plan seleccionado (selectedPlan.name en page.tsx).
+    await expect(page.getByText('Plan Familiar Premium')).toBeVisible();
+  });
+
+  test('/signup?plan=family-basic muestra Básico; sin plan muestra trial', async ({ page }) => {
+    await page.goto('/signup?plan=family-basic');
+    await expect(page.getByText('Plan Familiar Básico')).toBeVisible({ timeout: 15_000 });
+
+    await page.goto('/signup');
+    // planInfo no tiene 'family-basic' → selectedPlan cae a 'trial-7'
+    // ("Registro gratuito"). Solo verificamos que el form renderiza.
+    await expect(page.getByRole('button', { name: /Crear cuenta|Registrarse|Sign up/i }).first()).toBeVisible({
+      timeout: 15_000,
+    });
   });
 });
 

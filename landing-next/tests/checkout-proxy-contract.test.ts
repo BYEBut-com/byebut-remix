@@ -19,7 +19,7 @@ describe('checkout payment proxy contract', () => {
 
     vi.stubGlobal('fetch', fetchMock);
 
-    const request = new NextRequest('http://localhost:3000/api/checkout', {
+    const request = new NextRequest('http://localhost:3100/api/checkout', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -34,7 +34,7 @@ describe('checkout payment proxy contract', () => {
 
     expect(response.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://localhost:3002/api/payments/family-subscription',
+      'http://localhost:3102/api/payments/family-subscription',
       expect.objectContaining({
         method: 'POST',
       })

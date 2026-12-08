@@ -33,7 +33,7 @@ This API route serves Windows agent installers to authenticated users. It implem
 **Development Mode** (CDN_URL not set):
 
 - Redirects to: `${ORIGIN}/installers/ByeButAgent-v${VERSION}.exe`
-- Example: `http://localhost:3000/installers/ByeButAgent-v1.0.0.exe`
+- Example: `http://localhost:3100/installers/ByeButAgent-v1.0.0.exe`
 - Serves from `landing-next/public/installers/` directory
 
 ### Analytics Tracking
@@ -77,7 +77,7 @@ AGENT_VERSION=1.0.0
 ### Manual Test - Unauthenticated
 
 ```bash
-curl -v http://localhost:3000/api/download/agent/windows
+curl -v http://localhost:3100/api/download/agent/windows
 # Expected: 401 Unauthorized
 ```
 
@@ -86,9 +86,9 @@ curl -v http://localhost:3000/api/download/agent/windows
 ```bash
 # 1. Login to dashboard and inspect cookies
 # 2. Copy the sb-xxx-auth-token cookie value
-curl -v http://localhost:3000/api/download/agent/windows \
+curl -v http://localhost:3100/api/download/agent/windows \
   -H "Cookie: sb-xxx-auth-token=YOUR_TOKEN"
-# Expected: 302 to http://localhost:3000/installers/ByeButAgent-v1.0.0.exe
+# Expected: 302 to http://localhost:3100/installers/ByeButAgent-v1.0.0.exe
 ```
 
 ### Manual Test - With CDN
@@ -96,7 +96,7 @@ curl -v http://localhost:3000/api/download/agent/windows \
 ```bash
 # 1. Set CDN_URL=https://cdn.byebut.com in .env
 # 2. Restart dev server
-curl -v http://localhost:3000/api/download/agent/windows \
+curl -v http://localhost:3100/api/download/agent/windows \
   -H "Cookie: sb-xxx-auth-token=YOUR_TOKEN"
 # Expected: 302 to https://cdn.byebut.com/installers/ByeButAgent-v1.0.0.exe
 ```

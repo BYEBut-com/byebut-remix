@@ -2546,11 +2546,77 @@ export function IDEDashboard() {
     }
   }, []);
 
-  // Ejecutar comando en terminal (vía Rust Sidecar)
+  // Variante streaming (SSE): invoca onOutput por cada línea de stdout/stderr
+  // apenas sale del proceso. Devuelve el resultado final o null si el
+  // endpoint no está disponible (fallback al modo request/response).
+  const runShellCommandStream = useCallback(
+    async (
+      command: string,
+      workingDirectory: string,
+      onOutput: (stream: 'stdout' | 'stderr', chunk: string) => void
+    ) => {
+      try {
+        const res = await authenticatedFetch('/api/agent/shell/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            command,
+            working_directory: workingDirectory,
+            timeout_ms: 60000,
+          }),
+        });
+        if (!res.ok || !res.body) return null;
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let doneResult: {
+          success?: boolean;
+          exit_code?: number | null;
+          timed_out?: boolean;
+          execution_time_ms?: number;
+          error?: string | null;
+        } | null = null;
+
+        while (true) {
+          const { done: finished, value } = await reader.read();
+          if (finished) break;
+          buffer += decoder.decode(value, { stream: true });
+          const blocks = buffer.split('\n\n');
+          buffer = blocks.pop() ?? '';
+          for (const block of blocks) {
+            let event = 'message';
+            let data = '';
+            for (const line of block.split('\n')) {
+              if (line.startsWith('event:')) event = line.slice(6).trim();
+              else if (line.startsWith('data:')) data += line.slice(5).trim();
+            }
+            if (!data) continue;
+            try {
+              const payload = JSON.parse(data);
+              if (event === 'output' && payload.chunk) {
+                onOutput(payload.stream === 'stderr' ? 'stderr' : 'stdout', payload.chunk);
+              } else if (event === 'done') {
+                doneResult = payload;
+              }
+            } catch {
+              // frame malformado: se ignora
+            }
+          }
+        }
+        return doneResult;
+      } catch {
+        return null;
+      }
+    },
+    []
+  );
+
+  // Ejecutar comando en terminal (vía Rust Sidecar, con streaming en vivo)
   const executeCommand = useCallback(
     async (command: string, workingDirectory = '.') => {
       if (!command.trim()) return;
-      setTerminalOutput((prev) => [...prev, `$ ${command}`]);
+      setTerminalOutput((prev) => [...prev, `$ ${command}`, '']);
       addActivity({
         title: 'Comando iniciado',
         detail: `${command} en [${workingDirectory}]`,
@@ -2559,12 +2625,61 @@ export function IDEDashboard() {
         status: 'running',
       });
 
-      const result = await runShellCommand(command, workingDirectory);
+      let liveStdout = '';
+      let liveStderr = '';
+      const flushLive = () => {
+        const out = `${liveStdout}${liveStderr ? `\n${liveStderr}` : ''}`.replace(/\n+$/, '');
+        setTerminalOutput((prev) => {
+          const next = [...prev];
+          next[next.length - 1] = out;
+          return next;
+        });
+      };
+
+      const streamed = await runShellCommandStream(command, workingDirectory, (stream, chunk) => {
+        if (stream === 'stderr') liveStderr += `${chunk}\n`;
+        else liveStdout += `${chunk}\n`;
+        flushLive();
+      });
+
+      let result: {
+        success: boolean;
+        stdout: string;
+        stderr: string;
+        execution_time_ms: number;
+      };
+      if (streamed) {
+        result = {
+          success: !!streamed.success,
+          stdout: liveStdout,
+          stderr: liveStderr,
+          execution_time_ms: streamed.execution_time_ms ?? 0,
+        };
+        flushLive();
+      } else {
+        // Fallback: endpoint request/response clásico
+        const fallback = await runShellCommand(command, workingDirectory);
+        result = fallback;
+        const output = `${fallback.stdout || ''}${fallback.stderr ? `\n${fallback.stderr}` : ''}`;
+        setTerminalOutput((prev) => {
+          const next = [...prev];
+          next[next.length - 1] = output || '(sin salida)';
+          return next;
+        });
+      }
+
       const stdout = result.stdout || '';
       const stderr = result.stderr || '';
       const output = `${stdout}${stderr ? `\n${stderr}` : ''}`;
 
-      setTerminalOutput((prev) => [...prev, output || '(sin salida)']);
+      if (!streamed && !output) {
+        setTerminalOutput((prev) => {
+          const next = [...prev];
+          next[next.length - 1] = '(sin salida)';
+          return next;
+        });
+      }
+
       addActivity({
         title: result.success ? 'Comando finalizado con éxito' : 'Comando terminó con errores',
         detail: `${command} (${result.execution_time_ms ?? 0}ms)`,
@@ -2574,7 +2689,7 @@ export function IDEDashboard() {
         output,
       });
     },
-    [addActivity, runShellCommand, setTerminalOutput]
+    [addActivity, runShellCommand, runShellCommandStream, setTerminalOutput]
   );
 
   const runDevelopmentTask = useCallback(

@@ -163,9 +163,9 @@ To test i18n locally:
 npm run dev
 
 # Test different locales
-curl http://localhost:3000/en/dashboard
-curl http://localhost:3000/es/dashboard
-curl http://localhost:3000/pt/dashboard
+curl http://localhost:3100/en/dashboard
+curl http://localhost:3100/es/dashboard
+curl http://localhost:3100/pt/dashboard
 ```
 
 ## Build

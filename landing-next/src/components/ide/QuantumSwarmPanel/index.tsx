@@ -16,7 +16,7 @@ import type {
 
 // Llamadas relativas: /api/v1/* pasa por el proxy de Next hacia Express y
 // así la cookie byebut_session llega al backend (requireAuth). Un fetch
-// directo a NEXT_PUBLIC_API_URL (:3002) sería otro origen y daría 401.
+// directo a NEXT_PUBLIC_API_URL (:3102) sería otro origen y daría 401.
 const API_BASE = '';
 
 export default function QuantumSwarmPanel() {

@@ -19,7 +19,7 @@ describe('subscription status proxy', () => {
     );
 
     const response = await GET(
-      new NextRequest('http://localhost:3000/api/payments/subscription/status', {
+      new NextRequest('http://localhost:3100/api/payments/subscription/status', {
         headers: { Authorization: 'Bearer expired-token' },
       })
     );
@@ -50,7 +50,7 @@ describe('subscription status proxy', () => {
     );
 
     const response = await GET(
-      new NextRequest('http://localhost:3000/api/payments/subscription/status', {
+      new NextRequest('http://localhost:3100/api/payments/subscription/status', {
         headers: { Authorization: 'Bearer valid-token' },
       })
     );

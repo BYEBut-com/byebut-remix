@@ -82,7 +82,7 @@ export default function EnergyDiscoveryLabPanel() {
   const [esgResult, setEsgResult] = useState<ExportEsgResponse | null>(null);
 
   // Llamadas relativas: pasan por el proxy de Next (/api/v1/* → Express) y
-  // así la cookie de sesión llega al backend. Un fetch directo a :3002 no
+  // así la cookie de sesión llega al backend. Un fetch directo a :3102 no
   // enviaría la cookie (otro origen/puerto) y los endpoints darían 401.
   const apiBase = '';
 

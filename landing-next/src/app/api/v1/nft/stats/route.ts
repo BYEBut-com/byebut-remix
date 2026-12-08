@@ -5,8 +5,8 @@ const IEA_CO2_PER_KWH = 0.42;
 
 interface ScreenTimeStatsRow {
   duration_seconds: number | string | null;
-  co2_grams_saved: number | string | null;
-  energy_saved_wh: number | string | null;
+  energy_kwh: number | string | null;
+  co2_grams: number | string | null;
 }
 
 interface SoldListingStatsRow {
@@ -30,12 +30,11 @@ export async function GET() {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    const [sessionsResult, devicesResult, nftCountResult, verifiedNftCountResult, listingsResult] =
+    const [devicesResult, nftCountResult, verifiedNftCountResult, listingsResult] =
       await Promise.all([
         supabase
-          .from('screen_time_sessions')
-          .select('duration_seconds, co2_grams_saved, energy_saved_wh', { count: 'exact' }),
-        supabase.from('devices_unified').select('id', { count: 'exact', head: true }),
+          .from('devices_unified')
+          .select('id', { count: 'exact', head: true }),
         supabase.from('carbon_nfts').select('id', { count: 'exact', head: true }),
         supabase
           .from('carbon_nfts')
@@ -47,20 +46,28 @@ export async function GET() {
           .not('sold_at', 'is', null),
       ]);
 
+    // Telemetría real: carbon_logs (eventos de ahorro de carbono medidos por
+    // dispositivos). La tabla screen_time_sessions no tiene columnas de
+    // energía/CO₂ — consultarla devolvía error y este endpoint quedaba en 503.
+    const { data: telemetryRows, count: telemetryCount, error: telemetryError } =
+      await supabase
+        .from('carbon_logs')
+        .select('duration_seconds, energy_kwh, co2_grams', { count: 'exact' });
+
     const queryError =
-      sessionsResult.error ||
       devicesResult.error ||
       nftCountResult.error ||
       verifiedNftCountResult.error ||
-      listingsResult.error;
+      listingsResult.error ||
+      telemetryError;
     if (queryError) {
       console.error('[NFT Stats] Required data unavailable', { code: queryError.code });
       return NextResponse.json({ success: false, error: 'NFT_STATS_UNAVAILABLE' }, { status: 503 });
     }
 
-    const sessions = (sessionsResult.data || []) as unknown as ScreenTimeStatsRow[];
+    const sessions = (telemetryRows || []) as unknown as ScreenTimeStatsRow[];
     const soldListings = (listingsResult.data || []) as unknown as SoldListingStatsRow[];
-    const totalSessionCount = sessionsResult.count ?? sessions.length;
+    const totalSessionCount = telemetryCount ?? sessions.length;
     const soldListingCount = listingsResult.count ?? soldListings.length;
 
     // PostgREST may cap returned rows. Do not publish partial aggregate totals as complete.
@@ -73,8 +80,6 @@ export async function GET() {
 
     const totalMinutes =
       sessions.reduce((sum, row) => sum + Number(row.duration_seconds || 0), 0) / 60;
-    const totalWh = sessions.reduce((sum, row) => sum + Number(row.energy_saved_wh || 0), 0);
-    const totalCo2Grams = sessions.reduce((sum, row) => sum + Number(row.co2_grams_saved || 0), 0);
     const totalHours = totalMinutes / 60;
     const activeDevices = devicesResult.count ?? 0;
     const mintedCount = nftCountResult.count ?? 0;
@@ -84,9 +89,15 @@ export async function GET() {
       0
     );
 
-    // Calculate CO₂ avoided from recorded telemetry only.
-    const co2FromSessions = (totalWh / 1000) * IEA_CO2_PER_KWH + totalCo2Grams / 1000;
-    const co2AvoidedKg = Number(co2FromSessions.toFixed(2));
+    // CO₂ medido por carbon_logs (co2_grams). Si un evento solo trae
+    // energy_kwh sin co2_grams, se estima con el factor IEA como fallback
+    // por fila — nunca se suman ambas fuentes del mismo evento.
+    const co2FromTelemetry = sessions.reduce((sum, row) => {
+      const grams = Number(row.co2_grams || 0);
+      if (grams > 0) return sum + grams / 1000;
+      return sum + (Number(row.energy_kwh || 0) * IEA_CO2_PER_KWH);
+    }, 0);
+    const co2AvoidedKg = Number(co2FromTelemetry.toFixed(2));
     const equivalentTrees = Math.floor(co2AvoidedKg / 21.77);
     const minersMinted = mintedCount;
     const dailyAvgYieldUSD = Number(

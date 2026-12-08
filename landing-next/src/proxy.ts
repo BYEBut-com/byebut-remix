@@ -34,7 +34,7 @@ const RUST_SIDECAR_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://loc
 const tenantCache = new Map<string, { data: any; expiresAt: number }>();
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const hostname = request.headers.get('host') || 'localhost';
 
@@ -304,7 +304,7 @@ function applySecurityHeaders(
     };
     const backendOrigin = configuredOrigin(
       process.env.NEXT_PUBLIC_API_URL,
-      'http://localhost:3002'
+      'http://localhost:3102'
     );
     const rustOrigin = configuredOrigin(
       process.env.NEXT_PUBLIC_RUST_SIDECAR_URL,
@@ -312,7 +312,7 @@ function applySecurityHeaders(
     );
     const websocketOrigins = [
       configuredOrigin(process.env.NEXT_PUBLIC_WS_URL, 'ws://localhost:8080'),
-      configuredOrigin(process.env.NEXT_PUBLIC_BACKEND_WS_URL, 'ws://localhost:3002'),
+      configuredOrigin(process.env.NEXT_PUBLIC_BACKEND_WS_URL, 'ws://localhost:3102'),
       configuredOrigin(process.env.NEXT_PUBLIC_RUST_SIDECAR_WS_URL, 'ws://localhost:8080'),
     ];
 

@@ -8,8 +8,8 @@
 
 import { test, expect } from '@playwright/test';
 
-const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
-const API_URL = process.env.API_URL || 'http://localhost:3002';
+const BASE_URL = process.env.BASE_URL || 'http://localhost:3100';
+const API_URL = process.env.API_URL || 'http://localhost:3102';
 
 test.describe('Signup Flow - E2E', () => {
   test('should complete full signup journey from families page', async ({ page }) => {

@@ -98,4 +98,4 @@ To test the layout (once pages are created):
 npm run dev
 ```
 
-Navigate to: `http://localhost:3000/login` (when implemented)
+Navigate to: `http://localhost:3100/login` (when implemented)

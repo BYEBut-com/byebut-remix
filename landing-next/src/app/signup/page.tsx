@@ -216,6 +216,11 @@ function SignupContent() {
 
   const planInfo: Record<string, { name: string; price: string; badge: string }> = {
     'trial-7': { name: 'Registro gratuito', price: 'Gratis', badge: 'Base' },
+    'family-basic': {
+      name: 'Plan Familiar Básico',
+      price: `$${FAMILY_PRICING.basic.monthlyUSD}/mes`,
+      badge: 'Familiar',
+    },
     'family-premium': {
       name: 'Plan Familiar Premium',
       price: `$${FAMILY_PRICING.premium.monthlyUSD}/mes`,
