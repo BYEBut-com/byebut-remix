@@ -40,6 +40,10 @@ async function resolveOrganization(
     return;
   }
 
+  // NOTA: no validamos formato UUID acá — los tests usan ids mock no-UUID.
+  // El caso real (dev bypass 'dev-user-123' vs columnas uuid) se resuelve en
+  // el catch: Postgres responde 22P02 y lo traducimos a NO_ORGANIZATION.
+
   const requestedOrgId =
     typeof req.body?.org_id === 'string'
       ? req.body.org_id
@@ -89,6 +93,15 @@ async function resolveOrganization(
 
     next();
   } catch (error) {
+    // 22P02 = invalid input syntax for type uuid: pasa cuando req.user.id no
+    // es UUID (dev bypass) y se compara contra columnas uuid. No es un fallo
+    // del servidor — el usuario simplemente no tiene organizaciones.
+    const pgCode = (error as { code?: string } | null)?.code;
+    const message = String((error as Error | null)?.message ?? '');
+    if (pgCode === '22P02' || /invalid input syntax for type uuid/i.test(message)) {
+      res.status(404).json({ success: false, error: 'NO_ORGANIZATION' });
+      return;
+    }
     logger.error('[Sports] Failed to resolve organization', error, { userId });
     res.status(500).json({ success: false, error: 'INTERNAL_ERROR' });
   }

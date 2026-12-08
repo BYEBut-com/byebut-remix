@@ -9,14 +9,14 @@
  * - Performance (load testing)
  * - Error Handling (graceful degradation)
  *
- * Requiere: servidor backend corriendo en localhost:3002
+ * Requiere: servidor backend corriendo en localhost:3102
  * Run with: npm run test:integration
  */
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import axios, { AxiosInstance } from 'axios';
 
-const API_URL = process.env.E2E_BACKEND_URL || 'http://localhost:3002';
+const API_URL = process.env.E2E_BACKEND_URL || 'http://localhost:3102';
 
 // Test helper with timeout and retry
 const createApiClient = (baseURL: string, timeout = 10000): AxiosInstance => {
@@ -755,7 +755,7 @@ describe('SECURITY - Enterprise Tests', () => {
     it('OPTIONS /api/auth/me - should handle preflight request', async () => {
       const response = await api.options('/api/auth/me', {
         headers: {
-          Origin: 'http://localhost:3000',
+          Origin: 'http://localhost:3100',
           'Access-Control-Request-Method': 'GET',
         },
       });

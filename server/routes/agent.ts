@@ -155,6 +155,45 @@ router.post('/shell/execute', async (req: Request, res: Response) => {
   });
 });
 
+// SSE passthrough al sidecar: la terminal del IDE consume /shell/stream para
+// ver stdout/stderr en vivo mientras corre el comando.
+router.post('/shell/stream', async (req: Request, res: Response) => {
+  const streamShell = async (): Promise<void> => {
+    const jwt = (req as AuthenticatedRequest).jwt || 'dev-mode-jwt';
+    try {
+      const { status, stream } = await rustBridge.proxyAgentStream(
+        '/api/agent/shell/stream',
+        jwt,
+        req.body
+      );
+      res.status(status);
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Accel-Buffering', 'no');
+      stream.on('error', () => res.end());
+      req.on('close', () => stream.destroy());
+      stream.pipe(res);
+    } catch {
+      if (!res.headersSent) {
+        res.status(502).json({
+          status: 'degraded',
+          sidecarAvailable: false,
+          message: 'Rust sidecar unavailable - shell stream not available',
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+      res.end();
+    }
+  };
+  if (isDevelopment) {
+    await streamShell();
+    return;
+  }
+  return requireAdmin(req, res, streamShell);
+});
+
 router.post('/file/read', requireAdmin, async (req: Request, res: Response) => {
   try {
     const jwt = (req as AuthenticatedRequest).jwt || 'dev-mode-jwt';

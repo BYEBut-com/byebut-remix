@@ -15,7 +15,7 @@ import axios from 'axios';
 
 const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://127.0.0.1:8080';
 const RUST_AUTONOMOUS_URL = process.env.RUST_AUTONOMOUS_URL || 'http://127.0.0.1:8084';
-const EXPRESS_URL = process.env.EXPRESS_URL || 'http://127.0.0.1:3002';
+const EXPRESS_URL = process.env.EXPRESS_URL || 'http://127.0.0.1:3102';
 
 interface AssetCompleteness {
   dev_completeness_pct: number;

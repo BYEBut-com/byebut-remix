@@ -12,6 +12,7 @@
  */
 
 import axios, { AxiosInstance, AxiosError } from 'axios';
+import { Readable } from 'stream';
 import { logger } from './logger.js';
 import { powerEnsure, powerServiceForUrl } from './powerGovernor.js';
 import { randomInt, randomUUID } from 'crypto';
@@ -788,6 +789,40 @@ export class RustSidecarBridge {
       this.circuitBreaker.recordFailure();
       throw this.handleError(error, `Agent proxy request failed: ${endpoint}`);
     }
+  }
+
+  // ==========================================================================
+  // AGENT STREAMING PROXY (SSE passthrough — p.ej. /api/agent/shell/stream)
+  // ==========================================================================
+
+  async proxyAgentStream(
+    endpoint: string,
+    jwt: string,
+    payload: unknown,
+    timeoutMs = 310000
+  ): Promise<{ status: number; stream: Readable }> {
+    const isDevelopment = process.env.NODE_ENV !== 'production';
+    if (!jwt && !isDevelopment) {
+      throw new Error('Agent proxy request requires an authenticated JWT');
+    }
+
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking agent stream request');
+    }
+
+    const headers: Record<string, string> = {};
+    if (jwt) {
+      headers.Authorization = `Bearer ${jwt}`;
+    }
+    const response = await this.client.request({
+      method: 'POST',
+      url: endpoint,
+      data: payload,
+      headers,
+      responseType: 'stream',
+      timeout: timeoutMs,
+    });
+    return { status: response.status, stream: response.data as Readable };
   }
 
   // ==========================================================================

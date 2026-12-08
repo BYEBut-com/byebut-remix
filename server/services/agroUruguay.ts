@@ -83,7 +83,8 @@ export function parseDelimited(text: string, delimiter: string): string[][] {
 export function parseCsv(text: string): string[][] {
   // Detecta delimitador por la primera línea
   const firstLine = text.slice(0, text.indexOf('\n') + 1 || 500);
-  const delim = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
+  const delim =
+    (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
   return parseDelimited(text, delim);
 }
 
@@ -93,9 +94,7 @@ export function parseNumber(raw: string | undefined | null): number | null {
   const cleaned = String(raw).trim().replace(/\s/g, '');
   if (!cleaned) return null;
   // "1.234,56" → miles con punto + decimal coma; "1234.56" → decimal punto
-  const normalized = cleaned.includes(',')
-    ? cleaned.replace(/\./g, '').replace(',', '.')
-    : cleaned;
+  const normalized = cleaned.includes(',') ? cleaned.replace(/\./g, '').replace(',', '.') : cleaned;
   const n = Number(normalized);
   return Number.isFinite(n) ? n : null;
 }
@@ -148,7 +147,9 @@ export async function ckanSearch(params: {
 /** Último recurso CSV del paquete que matchee el patrón (por defecto el de mayor año en la URL). */
 export function latestCsvResource(pkg: CkanPackage, namePattern?: RegExp): CkanResource | null {
   const csvs = (pkg.resources ?? []).filter(
-    (r) => r.format?.toUpperCase() === 'CSV' && (!namePattern || namePattern.test(r.url) || namePattern.test(r.name ?? ''))
+    (r) =>
+      r.format?.toUpperCase() === 'CSV' &&
+      (!namePattern || namePattern.test(r.url) || namePattern.test(r.name ?? ''))
   );
   if (csvs.length === 0) return null;
   // El año se saca del nombre del recurso o del filename del URL — NUNCA del UUID
@@ -173,10 +174,28 @@ async function fetchCsvRows(url: string): Promise<string[][]> {
 
 export type IniaMetric = 'pad' | 'ibh' | 'anr';
 
-const INIA_DATASETS: Record<IniaMetric, { dataset: string; pattern: RegExp; label: string; unit: string }> = {
-  pad: { dataset: 'inia-pad-por-grilla', pattern: /inia_gras_pad\d{4}\.csv/i, label: 'Agua disponible en suelo (PAD)', unit: '%' },
-  ibh: { dataset: 'inia-ibh-por-grilla', pattern: /inia_gras_ibh\d{4}\.csv/i, label: 'Bienestar hídrico (IBH)', unit: 'índice' },
-  anr: { dataset: 'inia-anr-por-grilla', pattern: /inia_gras_anr\d{4}\.csv/i, label: 'Agua no retenida (ANR)', unit: 'mm' },
+const INIA_DATASETS: Record<
+  IniaMetric,
+  { dataset: string; pattern: RegExp; label: string; unit: string }
+> = {
+  pad: {
+    dataset: 'inia-pad-por-grilla',
+    pattern: /inia_gras_pad\d{4}\.csv/i,
+    label: 'Agua disponible en suelo (PAD)',
+    unit: '%',
+  },
+  ibh: {
+    dataset: 'inia-ibh-por-grilla',
+    pattern: /inia_gras_ibh\d{4}\.csv/i,
+    label: 'Bienestar hídrico (IBH)',
+    unit: 'índice',
+  },
+  anr: {
+    dataset: 'inia-anr-por-grilla',
+    pattern: /inia_gras_anr\d{4}\.csv/i,
+    label: 'Agua no retenida (ANR)',
+    unit: 'mm',
+  },
 };
 
 export interface SoilCellSeries {
@@ -199,7 +218,9 @@ export function decodeIniaPeriod(col: string): string | null {
   return `${year}-${month} ${d}`;
 }
 
-async function getIniaGrid(metric: IniaMetric): Promise<{ header: string[]; rows: Map<string, number[]> } | null> {
+async function getIniaGrid(
+  metric: IniaMetric
+): Promise<{ header: string[]; rows: Map<string, number[]> } | null> {
   const cfg = INIA_DATASETS[metric];
   return cached(`uy:inia:grid:${metric}`, TTL_DAY, async () => {
     const pkg = await ckanPackageShow(cfg.dataset);
@@ -263,7 +284,9 @@ export async function getSoilWater(lat: number, lng: number): Promise<SoilCellSe
       .slice(-12)
       .reverse();
 
-    const year = Number(grid.header[grid.header.length - 1]?.match(/^(\d{4})_/)?.[1] ?? new Date().getFullYear());
+    const year = Number(
+      grid.header[grid.header.length - 1]?.match(/^(\d{4})_/)?.[1] ?? new Date().getFullYear()
+    );
     out.push({
       metric,
       label: cfg.label,
@@ -290,14 +313,52 @@ export interface IniaStation {
 }
 
 export const INIA_STATIONS: IniaStation[] = [
-  { key: 'sg', name: 'Salto Grande', lat: -31.2727778, lng: -57.8908333, elevation_m: 47, dataset: 'inia-precipitacion-temps-extremas-sg' },
-  { key: 'le', name: 'La Estanzuela', lat: -34.3372222, lng: -57.6922222, elevation_m: 72, dataset: 'inia-precipitacion-temps-extremas-le' },
-  { key: 'lb', name: 'Las Brujas', lat: -34.67, lng: -56.34, elevation_m: 40, dataset: 'inia-precipitacion-temps-extremas-lb' },
-  { key: 'tyt', name: 'Treinta y Tres', lat: -33.275, lng: -54.1722222, elevation_m: 22, dataset: 'inia-precipitacion-temps-extremas-tyt' },
-  { key: 'tb', name: 'Tacuarembó', lat: -31.7088889, lng: -55.8266667, elevation_m: 115, dataset: 'inia-precipitacion-temps-extremas-tb' },
+  {
+    key: 'sg',
+    name: 'Salto Grande',
+    lat: -31.2727778,
+    lng: -57.8908333,
+    elevation_m: 47,
+    dataset: 'inia-precipitacion-temps-extremas-sg',
+  },
+  {
+    key: 'le',
+    name: 'La Estanzuela',
+    lat: -34.3372222,
+    lng: -57.6922222,
+    elevation_m: 72,
+    dataset: 'inia-precipitacion-temps-extremas-le',
+  },
+  {
+    key: 'lb',
+    name: 'Las Brujas',
+    lat: -34.67,
+    lng: -56.34,
+    elevation_m: 40,
+    dataset: 'inia-precipitacion-temps-extremas-lb',
+  },
+  {
+    key: 'tyt',
+    name: 'Treinta y Tres',
+    lat: -33.275,
+    lng: -54.1722222,
+    elevation_m: 22,
+    dataset: 'inia-precipitacion-temps-extremas-tyt',
+  },
+  {
+    key: 'tb',
+    name: 'Tacuarembó',
+    lat: -31.7088889,
+    lng: -55.8266667,
+    elevation_m: 115,
+    dataset: 'inia-precipitacion-temps-extremas-tb',
+  },
 ];
 
-export function nearestIniaStation(lat: number, lng: number): { station: IniaStation; distance_km: number } {
+export function nearestIniaStation(
+  lat: number,
+  lng: number
+): { station: IniaStation; distance_km: number } {
   let best = INIA_STATIONS[0]!;
   let bestDist = Infinity;
   for (const s of INIA_STATIONS) {
@@ -336,22 +397,27 @@ export async function getIniaStationSummary(stationKey: string): Promise<Station
   const year = new Date().getFullYear();
   return cached(`uy:inia:station:${station.key}:${year}`, TTL_HOUR, async () => {
     const pkg = await ckanPackageShow(station.dataset);
-    const res = pkg ? latestCsvResource(pkg, new RegExp(`${station.key}_${year}\\.csv$`, 'i')) : null;
+    const res = pkg
+      ? latestCsvResource(pkg, new RegExp(`${station.key}_${year}\\.csv$`, 'i'))
+      : null;
     if (!res) return null;
     const rows = await fetchCsvRows(res.url);
     const header = rows[0]?.map((h) => h.trim().toLowerCase());
-    const days: StationDaily[] = rows.slice(1).map((r) => {
-      const obj: Record<string, string> = {};
-      header?.forEach((h, i) => {
-        obj[h] = r[i] ?? '';
-      });
-      return {
-        fecha: obj.fecha ?? '',
-        tmax: parseNumber(obj.temperaturamaxima),
-        tmin: parseNumber(obj.temperaturaminima),
-        precip_mm: parseNumber(obj.pluviometro),
-      };
-    }).filter((d) => d.fecha);
+    const days: StationDaily[] = rows
+      .slice(1)
+      .map((r) => {
+        const obj: Record<string, string> = {};
+        header?.forEach((h, i) => {
+          obj[h] = r[i] ?? '';
+        });
+        return {
+          fecha: obj.fecha ?? '',
+          tmax: parseNumber(obj.temperaturamaxima),
+          tmin: parseNumber(obj.temperaturaminima),
+          precip_mm: parseNumber(obj.pluviometro),
+        };
+      })
+      .filter((d) => d.fecha);
 
     const last30 = days.slice(-30);
     const last7 = days.slice(-7);
@@ -364,7 +430,9 @@ export async function getIniaStationSummary(stationKey: string): Promise<Station
       precip_7d_mm: Math.round(precip(last7) * 10) / 10,
       precip_30d_mm: Math.round(precip(last30) * 10) / 10,
       days_with_rain_30d: last30.filter((d) => (d.precip_mm ?? 0) > 0.2).length,
-      avg_tmax_30d: tmaxes.length ? Math.round((tmaxes.reduce((a, b) => a + b, 0) / tmaxes.length) * 10) / 10 : null,
+      avg_tmax_30d: tmaxes.length
+        ? Math.round((tmaxes.reduce((a, b) => a + b, 0) / tmaxes.length) * 10) / 10
+        : null,
       series_tail: days.slice(-14),
       source: 'INIA',
     } satisfies StationSummary;
@@ -400,39 +468,49 @@ const WIS2_VARS_OF_INTEREST = new Set([
 /** Observaciones más recientes por estación INUMET (ventana de horas hacia atrás). */
 export async function getInumetLatest(hoursBack = 12): Promise<InumetStationObs[]> {
   const since = new Date(Date.now() - hoursBack * 3600_000).toISOString().slice(0, 19) + 'Z';
-  return (await cached(`uy:inumet:${since.slice(0, 13)}`, TTL_HOUR, async () => {
-    const res = await HTTP.get(WIS2_URL, {
-      params: { f: 'json', limit: 1000, datetime: `${since}/${new Date().toISOString().slice(0, 19)}Z` },
-    });
-    const features = res.data?.features ?? [];
-    const byStation = new Map<string, InumetStationObs>();
-    for (const f of features) {
-      const p = f.properties ?? {};
-      const wigos = String(p.wigos_station_identifier ?? '');
-      if (!wigos || !p.name || !WIS2_VARS_OF_INTEREST.has(String(p.name))) continue;
-      const [lng, lat, elev] = Array.isArray(f.geometry?.coordinates) ? f.geometry.coordinates : [null, null, null];
-      let obs = byStation.get(wigos);
-      if (!obs) {
-        obs = {
-          wigos,
-          lat: typeof lat === 'number' ? lat : 0,
-          lng: typeof lng === 'number' ? lng : 0,
-          elevation_m: typeof elev === 'number' ? elev : null,
-          report_time: null,
-          vars: {},
+  return (
+    (await cached(`uy:inumet:${since.slice(0, 13)}`, TTL_HOUR, async () => {
+      const res = await HTTP.get(WIS2_URL, {
+        params: {
+          f: 'json',
+          limit: 1000,
+          datetime: `${since}/${new Date().toISOString().slice(0, 19)}Z`,
+        },
+      });
+      const features = res.data?.features ?? [];
+      const byStation = new Map<string, InumetStationObs>();
+      for (const f of features) {
+        const p = f.properties ?? {};
+        const wigos = String(p.wigos_station_identifier ?? '');
+        if (!wigos || !p.name || !WIS2_VARS_OF_INTEREST.has(String(p.name))) continue;
+        const [lng, lat, elev] = Array.isArray(f.geometry?.coordinates)
+          ? f.geometry.coordinates
+          : [null, null, null];
+        let obs = byStation.get(wigos);
+        if (!obs) {
+          obs = {
+            wigos,
+            lat: typeof lat === 'number' ? lat : 0,
+            lng: typeof lng === 'number' ? lng : 0,
+            elevation_m: typeof elev === 'number' ? elev : null,
+            report_time: null,
+            vars: {},
+          };
+          byStation.set(wigos, obs);
+        }
+        const rt = p.reportTime ?? p.phenomenonTime ?? '';
+        if (rt > (obs.report_time ?? '')) obs.report_time = rt;
+        obs.vars[String(p.name)] = {
+          value: typeof p.value === 'number' ? p.value : null,
+          unit: typeof p.units === 'string' ? p.units : null,
+          description: typeof p.description === 'string' ? p.description : null,
         };
-        byStation.set(wigos, obs);
       }
-      const rt = p.reportTime ?? p.phenomenonTime ?? '';
-      if (rt > (obs.report_time ?? '')) obs.report_time = rt;
-      obs.vars[String(p.name)] = {
-        value: typeof p.value === 'number' ? p.value : null,
-        unit: typeof p.units === 'string' ? p.units : null,
-        description: typeof p.description === 'string' ? p.description : null,
-      };
-    }
-    return [...byStation.values()].sort((a, b) => (b.report_time ?? '').localeCompare(a.report_time ?? ''));
-  })) ?? [];
+      return [...byStation.values()].sort((a, b) =>
+        (b.report_time ?? '').localeCompare(a.report_time ?? '')
+      );
+    })) ?? []
+  );
 }
 
 // ─── Mercado UY: pizarra granos + ganado + tierra ─────────────────────────────
@@ -494,10 +572,18 @@ export interface CattlePrice {
 }
 
 /** Precios de ganado Uruguay (proxy UruguayAPI → ACG). */
-export async function getCattlePricesUY(): Promise<{ categories: Record<string, CattlePrice[]>; source: string } | null> {
+export async function getCattlePricesUY(): Promise<{
+  categories: Record<string, CattlePrice[]>;
+  source: string;
+} | null> {
   return cached('uy:market:cattle', TTL_HOUR, async () => {
-    const res = await HTTP.get('https://uruguayapi.onrender.com/api/v1/cattle/prices', { timeout: 20000 });
-    const data = res.data as Record<string, Record<string, { price?: string; currency?: string; description?: string }>>;
+    const res = await HTTP.get('https://uruguayapi.onrender.com/api/v1/cattle/prices', {
+      timeout: 20000,
+    });
+    const data = res.data as Record<
+      string,
+      Record<string, { price?: string; currency?: string; description?: string }>
+    >;
     const categories: Record<string, CattlePrice[]> = {};
     for (const [cat, items] of Object.entries(data ?? {})) {
       if (!items || typeof items !== 'object') continue;
@@ -527,7 +613,11 @@ export interface LandPricePoint {
 }
 
 /** Serie precio de la tierra — compraventas DIEA/MGAP (últimos semestres). */
-export async function getLandPricesUY(): Promise<{ points: LandPricePoint[]; source: string; note: string } | null> {
+export async function getLandPricesUY(): Promise<{
+  points: LandPricePoint[];
+  source: string;
+  note: string;
+} | null> {
   return cached('uy:market:land', TTL_DAY, async () => {
     const pkg = await ckanPackageShow('mgap-serie-precio-de-la-tierra-compraventas');
     const res = pkg ? latestCsvResource(pkg, /semestre-ao-y-departamento\.csv$/i) : null;
@@ -575,10 +665,25 @@ export async function getMarketUY() {
 // ─── DICOSE/SNIG: declaración jurada ganadera ────────────────────────────────
 
 const DEPARTAMENTOS_UY: Record<number, string> = {
-  1: 'Artigas', 2: 'Canelones', 3: 'Cerro Largo', 4: 'Colonia', 5: 'Durazno',
-  6: 'Flores', 7: 'Florida', 8: 'Lavalleja', 9: 'Maldonado', 10: 'Montevideo',
-  11: 'Paysandú', 12: 'Río Negro', 13: 'Rivera', 14: 'Rocha', 15: 'Salto',
-  16: 'San José', 17: 'Soriano', 18: 'Tacuarembó', 19: 'Treinta y Tres',
+  1: 'Artigas',
+  2: 'Canelones',
+  3: 'Cerro Largo',
+  4: 'Colonia',
+  5: 'Durazno',
+  6: 'Flores',
+  7: 'Florida',
+  8: 'Lavalleja',
+  9: 'Maldonado',
+  10: 'Montevideo',
+  11: 'Paysandú',
+  12: 'Río Negro',
+  13: 'Rivera',
+  14: 'Rocha',
+  15: 'Salto',
+  16: 'San José',
+  17: 'Soriano',
+  18: 'Tacuarembó',
+  19: 'Treinta y Tres',
 };
 
 export interface LivestockDept {
@@ -604,7 +709,10 @@ export async function getDicoseSummary(): Promise<DicoseSummary | null> {
     const pkg = search.results[0];
     if (!pkg) return null;
     const res = (pkg.resources ?? []).find(
-      (r) => r.format?.toUpperCase() === 'CSV' && /datos generales/i.test(r.name ?? '') && !/metadatos/i.test(r.name ?? '')
+      (r) =>
+        r.format?.toUpperCase() === 'CSV' &&
+        /datos generales/i.test(r.name ?? '') &&
+        !/metadatos/i.test(r.name ?? '')
     );
     if (!res) return null;
 
@@ -627,8 +735,8 @@ export async function getDicoseSummary(): Promise<DicoseSummary | null> {
       const ex = idx.ejercicio >= 0 ? Number(r[idx.ejercicio]) : NaN;
       if (Number.isFinite(ex)) ejercicio = ex;
       const ug = parseNumber(r[idx.ug]) ?? 0;
-      const sg = idx.sg >= 0 ? parseNumber(r[idx.sg]) ?? 0 : 0;
-      const ten = idx.tenedores >= 0 ? parseNumber(r[idx.tenedores]) ?? 0 : 0;
+      const sg = idx.sg >= 0 ? (parseNumber(r[idx.sg]) ?? 0) : 0;
+      const ten = idx.tenedores >= 0 ? (parseNumber(r[idx.tenedores]) ?? 0) : 0;
       const cur = byDept.get(deptCode) ?? {
         dept_code: deptCode,
         dept: DEPARTAMENTOS_UY[deptCode] ?? `Depto ${deptCode}`,
@@ -659,7 +767,11 @@ export async function getDicoseSummary(): Promise<DicoseSummary | null> {
 
 // ─── Búsqueda genérica CKAN ──────────────────────────────────────────────────
 
-export async function searchAgroDatasets(params: { q?: string; organization?: string; rows?: number }) {
+export async function searchAgroDatasets(params: {
+  q?: string;
+  organization?: string;
+  rows?: number;
+}) {
   return ckanSearch({
     q: params.q ?? 'agro',
     organization: params.organization,

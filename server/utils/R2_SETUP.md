@@ -82,7 +82,7 @@ Run the health check to verify R2 is configured correctly:
 
 ```bash
 # Health check endpoint
-curl http://localhost:3002/api/health/r2
+curl http://localhost:3102/api/health/r2
 
 # Expected response (success):
 {

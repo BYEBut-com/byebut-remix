@@ -134,10 +134,16 @@ router.post('/items', requireAuthDevBypass, async (req: AuthenticatedRequest, re
     const org = await resolveSessionOrg(req, res);
     if (!org) return;
 
-    const { name, data } = req.body;
+    const { name, data, status, revenue } = req.body;
     const { data: item, error } = await supabaseAdmin
       .from(TABLE)
-      .insert({ org_id: org.id, name, data, status: 'active' })
+      .insert({
+        org_id: org.id,
+        name,
+        data: data ?? {},
+        status: typeof status === 'string' && status.trim() ? status.trim() : 'active',
+        revenue: Number.isFinite(Number(revenue)) ? Number(revenue) : 0,
+      })
       .select()
       .single();
 
@@ -155,17 +161,32 @@ router.put('/items/:id', requireAuthDevBypass, async (req: AuthenticatedRequest,
     if (!org) return;
 
     const { id } = req.params;
-    const { name, data, status } = req.body;
+    const { name, data, status, revenue } = req.body;
 
     const { data: item, error } = await supabaseAdmin
       .from(TABLE)
-      .update({ name, data, status, updated_at: new Date().toISOString() })
+      .update({
+        name,
+        data,
+        status,
+        ...(revenue !== undefined
+          ? { revenue: Number.isFinite(Number(revenue)) ? Number(revenue) : 0 }
+          : {}),
+        updated_at: new Date().toISOString(),
+      })
       .eq('id', id)
       .eq('org_id', org.id)
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      // PGRST116 = .single() sin filas: el item no existe o es de otra org.
+      if ((error as { code?: string }).code === 'PGRST116') {
+        res.status(404).json({ error: 'NOT_FOUND', message: 'Registro no encontrado' });
+        return;
+      }
+      throw error;
+    }
     res.json({ success: true, item });
   } catch (err: any) {
     res.status(500).json({ error: err.message });

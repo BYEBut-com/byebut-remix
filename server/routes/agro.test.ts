@@ -46,7 +46,16 @@ interface TableResult {
 function createQuery(state: QueryState, result: TableResult) {
   const query: Record<string, (...args: unknown[]) => unknown> = {};
   for (const method of [
-    'select', 'eq', 'not', 'or', 'in', 'order', 'limit', 'insert', 'update', 'delete',
+    'select',
+    'eq',
+    'not',
+    'or',
+    'in',
+    'order',
+    'limit',
+    'insert',
+    'update',
+    'delete',
   ]) {
     query[method] = (...args) => {
       if (method === 'eq' || method === 'in') state.filters.push([String(args[0]), args[1]]);
@@ -57,9 +66,11 @@ function createQuery(state: QueryState, result: TableResult) {
   query.single = async () => ({ data: result.data ?? null, error: result.error ?? null });
   query.maybeSingle = async () => ({ data: result.data ?? null, error: result.error ?? null });
   query.then = (resolve: (v: unknown) => unknown) =>
-    Promise.resolve({ data: result.data ?? [], count: result.count ?? null, error: result.error ?? null }).then(
-      resolve
-    );
+    Promise.resolve({
+      data: result.data ?? [],
+      count: result.count ?? null,
+      error: result.error ?? null,
+    }).then(resolve);
   return query;
 }
 
@@ -75,7 +86,14 @@ describe('Agro Hub', () => {
     memberOrgIds = [memberOrgId];
     tableResults = {};
     agroServiceMock.getAgroMacroIndicators.mockResolvedValue([
-      { code: 'NV.AGR.TOTL.ZS', name: 'Agro % PBI', value: 6.5, unit: '%', year: 2024, source: 'worldbank' },
+      {
+        code: 'NV.AGR.TOTL.ZS',
+        name: 'Agro % PBI',
+        value: 6.5,
+        unit: '%',
+        year: 2024,
+        source: 'worldbank',
+      },
     ]);
     agroServiceMock.getFieldWeather.mockResolvedValue({ current: { temperature_2m: 21 } });
 
@@ -144,7 +162,11 @@ describe('Agro Hub', () => {
     expect(res.body.inserted).toBe(2);
     const readingsQuery = queries.find((q) => q.table === 'agro_sensor_readings');
     const inserted = readingsQuery?.writes[0] as Array<Record<string, unknown>>;
-    expect(inserted[0]).toMatchObject({ org_id: memberOrgId, metric: 'soil_moisture', source: 'device' });
+    expect(inserted[0]).toMatchObject({
+      org_id: memberOrgId,
+      metric: 'soil_moisture',
+      source: 'device',
+    });
   });
 
   it('rechaza lectura con field_id ajeno', async () => {
@@ -161,12 +183,30 @@ describe('Agro Hub', () => {
   it('overview agrega campos, items, sensores y mercado', async () => {
     tableResults.agro_fields = {
       data: [
-        { id: fieldId, name: 'Lote Norte', status: 'active', hectares: 100, lat: -34.9, lng: -56.1, crop_type: 'soja' },
+        {
+          id: fieldId,
+          name: 'Lote Norte',
+          status: 'active',
+          hectares: 100,
+          lat: -34.9,
+          lng: -56.1,
+          crop_type: 'soja',
+        },
       ],
     };
-    tableResults.agro_items = { data: [{ id: 'i1', name: 'Lote', status: 'active', revenue: 500 }] };
+    tableResults.agro_items = {
+      data: [{ id: 'i1', name: 'Lote', status: 'active', revenue: 500 }],
+    };
     tableResults.agro_sensor_readings = {
-      data: [{ id: 'r1', metric: 'soil_moisture', value: 30, unit: '%', recorded_at: '2026-12-08T00:00:00Z' }],
+      data: [
+        {
+          id: 'r1',
+          metric: 'soil_moisture',
+          value: 30,
+          unit: '%',
+          recorded_at: '2026-12-08T00:00:00Z',
+        },
+      ],
     };
     tableResults.agro_trace_events = { count: 7 };
 

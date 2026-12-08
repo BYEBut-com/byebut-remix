@@ -211,7 +211,7 @@ export async function processExpiredTrial(trial: TrialSubscription): Promise<{
     });
 
     // Generar link de checkout para reactivación
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3100';
     checkoutLink = `${frontendUrl}/checkout?trial_expired=true&reason=renew&subscription_id=${trial.id}`;
 
     // Enviar email de trial expired con link de checkout

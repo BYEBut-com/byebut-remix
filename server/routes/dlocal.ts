@@ -102,8 +102,8 @@ router.post('/checkout', requireAuth, async (req: Request, res: Response) => {
     const { amount, currency, country, payer, orderId, paymentMethodId, description } = parsed.data;
 
     // Generate notification URL
-    const notificationUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/api/dlocal/webhook`;
-    const callbackUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/checkout/success`;
+    const notificationUrl = `${process.env.FRONTEND_URL || 'http://localhost:3100'}/api/dlocal/webhook`;
+    const callbackUrl = `${process.env.FRONTEND_URL || 'http://localhost:3100'}/checkout/success`;
 
     const payment = await createPayment({
       amount,

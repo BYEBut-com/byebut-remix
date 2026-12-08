@@ -1882,14 +1882,14 @@ export class GeneratorEngine {
     // .env.example
     const envVars = [
       '# API Configuration',
-      'NEXT_PUBLIC_API_URL=http://localhost:3002',
+      'NEXT_PUBLIC_API_URL=http://localhost:3102',
       `NEXT_PUBLIC_REGION=${bp.region}`,
       '',
       '# Rust Sidecar (optional for local-first features)',
       'NEXT_PUBLIC_RUST_SIDECAR_URL=http://localhost:8080',
       '',
       '# Device Integration',
-      'NEXT_PUBLIC_DEVICE_API_URL=http://localhost:3002/api/v1/devices',
+      'NEXT_PUBLIC_DEVICE_API_URL=http://localhost:3102/api/v1/devices',
     ];
     // Add capability-specific env vars
     for (const cap of bp.capabilities) {
@@ -2571,7 +2571,7 @@ export function use${entity.name}(id?: string) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3102';
 
   const fetch${entity.name} = useCallback(async () => {
     try {

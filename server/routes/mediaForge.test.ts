@@ -3,6 +3,9 @@
 import express from 'express';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,6 +19,7 @@ vi.mock('../services/apiKeys.js', () => ({
   rotateApiKey: vi.fn(),
   revokeApiKey: vi.fn(),
   listApiKeys: vi.fn(),
+  consumeMediaforgeCredits: vi.fn(),
 }));
 
 const apiKeysFromMock = vi.fn();
@@ -27,9 +31,24 @@ vi.mock('../services/dataAnalyticsService.js', () => ({
   trackAPIUsage: vi.fn(async () => undefined),
 }));
 
-import { validateApiKey } from '../services/apiKeys.js';
+// Storage R2 mockeado: isConfigured conmutable por test; uploadFile es spy.
+const r2Mock = vi.hoisted(() => ({
+  isConfigured: { value: false },
+  uploadFile: vi.fn(async (_key: string, _body: unknown, _ct: string) => 'key'),
+}));
+vi.mock('../services/storageR2.js', () => ({
+  r2Config: {
+    get isConfigured() {
+      return r2Mock.isConfigured.value;
+    },
+  },
+  uploadFile: r2Mock.uploadFile,
+}));
+
+import { validateApiKey, consumeMediaforgeCredits } from '../services/apiKeys.js';
 
 const mockedValidateApiKey = vi.mocked(validateApiKey);
+const mockedConsumeCredits = vi.mocked(consumeMediaforgeCredits);
 const mockedFrom = apiKeysFromMock;
 
 // Chainable mínimo de supabase-js para /usage (select→eq→maybeSingle).
@@ -59,9 +78,14 @@ describe('MediaForge API (/api/v1/mediaforge)', () => {
   let app: express.Express;
   let sidecarHandler: (req: any, res: any) => void;
   const originalMediaUrl = process.env.RUST_MEDIA_SIDECAR_URL;
+  const originalGeneratedDir = process.env.GENERATED_MEDIA_DIR;
+  const originalR2Public = process.env.R2_PUBLIC_BASE_URL;
+  let generatedDir = '';
   const receivedUpstream: { path?: string; body?: any } = {};
 
   beforeAll(async () => {
+    generatedDir = mkdtempSync(path.join(tmpdir(), 'mediaforge-test-'));
+    process.env.GENERATED_MEDIA_DIR = generatedDir;
     upstream = createServer((req, res) => {
       let raw = '';
       req.on('data', (c) => (raw += c));
@@ -88,6 +112,11 @@ describe('MediaForge API (/api/v1/mediaforge)', () => {
   afterAll(async () => {
     if (originalMediaUrl === undefined) delete process.env.RUST_MEDIA_SIDECAR_URL;
     else process.env.RUST_MEDIA_SIDECAR_URL = originalMediaUrl;
+    if (originalGeneratedDir === undefined) delete process.env.GENERATED_MEDIA_DIR;
+    else process.env.GENERATED_MEDIA_DIR = originalGeneratedDir;
+    if (originalR2Public === undefined) delete process.env.R2_PUBLIC_BASE_URL;
+    else process.env.R2_PUBLIC_BASE_URL = originalR2Public;
+    if (generatedDir) rmSync(generatedDir, { recursive: true, force: true });
     if (upstream.listening) {
       await new Promise<void>((resolve, reject) =>
         upstream.close((e) => (e ? reject(e) : resolve()))
@@ -97,7 +126,14 @@ describe('MediaForge API (/api/v1/mediaforge)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    r2Mock.isConfigured.value = false;
     mockedValidateApiKey.mockResolvedValue({ ...VALID_KEY_RESULT } as any);
+    mockedConsumeCredits.mockResolvedValue({
+      ok: true,
+      creditsUsed: 1,
+      creditLimit: 300,
+      usageResetsAt: new Date(Date.now() + 86_400_000).toISOString(),
+    } as any);
     mockedFrom.mockImplementation(() => supabaseChain({ data: null }));
   });
 
@@ -166,8 +202,13 @@ describe('MediaForge API (/api/v1/mediaforge)', () => {
     expect(res.body.generation.id).toBe('gen-123');
     expect(res.body.generation.media_data).toBe('data:image/png;base64,aGVsbG8=');
     expect(res.body.generation.mime_type).toBe('image/png');
-    expect(res.body.generation.storage).toBe('inline_base64');
-    expect(res.body.generation.storage_url).toBeNull();
+    // Sin R2 configurado → fallback a disco local con storage_url servible.
+    expect(res.body.generation.storage).toBe('local');
+    expect(res.body.generation.storage_url).toMatch(
+      /^\/api\/v1\/mediaforge\/file\/[0-9a-f-]{36}\.png$/
+    );
+    expect(res.body.generation.file_size_bytes).toBe(5);
+    expect(r2Mock.uploadFile).not.toHaveBeenCalled();
     expect(res.body.generation.carbon_source).toBe('cpu_time_estimate_65w_gridavg');
     expect(res.body.usage.monthly_request_limit).toBe(1000);
 
@@ -212,6 +253,77 @@ describe('MediaForge API (/api/v1/mediaforge)', () => {
       fps: 15,
       resolution: '720p',
     });
+  });
+
+  it('POST /generate con R2 configurado devuelve storage_url público', async () => {
+    r2Mock.isConfigured.value = true;
+    process.env.R2_PUBLIC_BASE_URL = 'https://cdn.example.com';
+    sidecarHandler = (_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(
+        JSON.stringify({
+          id: 'gen-r2',
+          status: 'completed',
+          image_base64: 'data:image/png;base64,aGVsbG8=',
+        })
+      );
+    };
+
+    const res = await request(app)
+      .post('/generate')
+      .set('X-API-Key', 'bb_valid')
+      .send({ type: 'image', prompt: 'logo minimal' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.generation.storage).toBe('r2');
+    expect(res.body.generation.storage_url).toMatch(
+      /^https:\/\/cdn\.example\.com\/mediaforge\/[0-9a-f-]{36}\.png$/
+    );
+    expect(r2Mock.uploadFile).toHaveBeenCalledWith(
+      expect.stringMatching(/^mediaforge\/[0-9a-f-]{36}\.png$/),
+      expect.any(Buffer),
+      'image/png'
+    );
+    delete process.env.R2_PUBLIC_BASE_URL;
+  });
+
+  it('GET /file/:name sirve el media persistido en disco local', async () => {
+    sidecarHandler = (_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(
+        JSON.stringify({
+          id: 'gen-file',
+          status: 'completed',
+          image_base64: 'data:image/png;base64,aGVsbG8=',
+        })
+      );
+    };
+
+    const gen = await request(app)
+      .post('/generate')
+      .set('X-API-Key', 'bb_valid')
+      .send({ type: 'image', prompt: 'sirve esto' });
+    const fileUrl = gen.body.generation.storage_url as string;
+    const name = fileUrl.split('/').pop() as string;
+
+    const file = await request(app)
+      .get(`/file/${name}`)
+      .set('X-API-Key', 'bb_valid')
+      .buffer(true)
+      .parse((res, cb) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => cb(null, Buffer.concat(chunks)));
+      });
+    expect(file.status).toBe(200);
+    expect(file.headers['content-type']).toContain('image/png');
+    expect((file.body as Buffer).toString()).toBe('hello');
+
+    // Sin API key → 401 (la ruta está bajo requireApiKey).
+    const noKey = await request(app).get(`/file/${name}`);
+    expect(noKey.status).toBe(401);
+
+    // Nombre inválido → 400 (sin path traversal).
+    const bad = await request(app).get('/file/..%2F..%2Fetc').set('X-API-Key', 'bb_valid');
+    expect([400, 404]).toContain(bad.status);
   });
 
   it('POST /generate valida el body (type/prompt requeridos)', async () => {

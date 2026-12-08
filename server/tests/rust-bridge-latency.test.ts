@@ -10,7 +10,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import axios from 'axios';
 
-const BACKEND_URL = 'http://localhost:3002';
+const BACKEND_URL = 'http://localhost:3102';
 const RUST_HEALTH_URL = 'http://localhost:8080/api/v1/health';
 
 interface LatencyMeasurement {

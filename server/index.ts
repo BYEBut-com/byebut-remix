@@ -15,7 +15,7 @@
  * Performance optimization applied: Optimize maintainability
  * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  *
- * Port: 3002 (frontend on 3000, rust-sidecar on 8080)
+ * Port: 3102 (frontend on 3100, rust-sidecar on 8080)
  */
 
 import 'dotenv/config';
@@ -61,8 +61,8 @@ import { loadRoutes } from './routes/loader.js';
 import { shutdownRedisConnections } from './services/redisLifecycle.js';
 
 // Constants
-const DEFAULT_PORT = 3002;
-const FRONTEND_PORT = 3000;
+const DEFAULT_PORT = 3102;
+const FRONTEND_PORT = 3100;
 const SWAGGER_PATH = '/api-docs';
 const HEALTH_CHECK_PATH = '/health';
 const SWAGGER_TITLE = 'ByeBut API';
@@ -103,7 +103,7 @@ if (!mercadoPagoEnvValidation.success) {
 }
 
 const app = express();
-const PORT = process.env.PORT || 3002;
+const PORT = process.env.PORT || 3102;
 const isProductionRuntime =
   process.env.NODE_ENV === 'production' || Boolean(process.env.RAILWAY_ENVIRONMENT);
 const HOST = process.env.HOST || (isProductionRuntime ? '0.0.0.0' : '127.0.0.1');
@@ -142,7 +142,7 @@ app.use(
 const allowedOrigins = (
   process.env.ALLOWED_ORIGINS ||
   process.env.FRONTEND_URL ||
-  'http://localhost:3000'
+  'http://localhost:3100'
 )
   .split(',')
   .map((o) => o.trim());

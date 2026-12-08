@@ -124,7 +124,7 @@ function validateEnvFile(): ValidationResult {
 }
 
 function validatePortConfiguration(): ValidationResult {
-  const port = parseInt(process.env.PORT || '3002');
+  const port = parseInt(process.env.PORT || '3102');
   const wsPort = parseInt(process.env.WS_PORT || '8082');
 
   if (port === wsPort) {

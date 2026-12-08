@@ -328,8 +328,15 @@ router.put(
       const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
       if (parsed.data.name !== undefined) payload.name = parsed.data.name;
       for (const key of [
-        'crop_type', 'variety', 'hectares', 'lat', 'lng', 'season', 'yield_estimate',
-        'planted_at', 'expected_harvest_at',
+        'crop_type',
+        'variety',
+        'hectares',
+        'lat',
+        'lng',
+        'season',
+        'yield_estimate',
+        'planted_at',
+        'expected_harvest_at',
       ] as const) {
         if (parsed.data[key] !== undefined) payload[key] = parsed.data[key] ?? null;
       }
@@ -447,7 +454,11 @@ router.post('/readings', requireAuthDevBypass, async (req: AuthenticatedRequest,
     const org = await resolveSessionOrg(req, res);
     if (!org) return;
 
-    const raw = Array.isArray(req.body) ? req.body : Array.isArray(req.body?.readings) ? req.body.readings : [req.body];
+    const raw = Array.isArray(req.body)
+      ? req.body
+      : Array.isArray(req.body?.readings)
+        ? req.body.readings
+        : [req.body];
     if (raw.length === 0 || raw.length > 500) {
       res.status(400).json({ error: 'VALIDATION', message: 'Entre 1 y 500 lecturas por request' });
       return;
@@ -470,7 +481,9 @@ router.post('/readings', requireAuthDevBypass, async (req: AuthenticatedRequest,
       if (fieldsError) throw fieldsError;
       const valid = new Set((fields ?? []).map((f: any) => f.id));
       if (fieldIds.some((id) => !valid.has(id))) {
-        res.status(403).json({ error: 'FORBIDDEN', message: 'field_id no pertenece a la organización' });
+        res
+          .status(403)
+          .json({ error: 'FORBIDDEN', message: 'field_id no pertenece a la organización' });
         return;
       }
     }
@@ -573,7 +586,9 @@ router.post('/trace', requireAuthDevBypass, async (req: AuthenticatedRequest, re
         .maybeSingle();
       if (fieldError) throw fieldError;
       if (!field) {
-        res.status(403).json({ error: 'FORBIDDEN', message: 'field_id no pertenece a la organización' });
+        res
+          .status(403)
+          .json({ error: 'FORBIDDEN', message: 'field_id no pertenece a la organización' });
         return;
       }
     }
@@ -711,14 +726,17 @@ router.get('/overview', requireAuthDevBypass, async (req: AuthenticatedRequest, 
     }
 
     // Clima del primer campo con coordenadas
-    const geoField = fields.find(
-      (f: any) => f.lat !== null && f.lng !== null && f.status === 'active'
-    ) ?? fields.find((f: any) => f.lat !== null && f.lng !== null);
+    const geoField =
+      fields.find((f: any) => f.lat !== null && f.lng !== null && f.status === 'active') ??
+      fields.find((f: any) => f.lat !== null && f.lng !== null);
     const weather = geoField
       ? await getFieldWeather(Number(geoField.lat), Number(geoField.lng))
       : null;
 
-    const totalHectares = fields.reduce((sum: number, f: any) => sum + (Number(f.hectares) || 0), 0);
+    const totalHectares = fields.reduce(
+      (sum: number, f: any) => sum + (Number(f.hectares) || 0),
+      0
+    );
     const activeFields = fields.filter((f: any) => f.status === 'active').length;
 
     res.json({
@@ -752,60 +770,68 @@ router.get('/overview', requireAuthDevBypass, async (req: AuthenticatedRequest, 
 // Datos públicos nacionales: auth requerida pero sin org-scoping (no son datos de la org).
 
 // GET /api/v1/agro/uy/soil-water?lat=&lng= | ?field_id=
-router.get('/uy/soil-water', requireAuthDevBypass, async (req: AuthenticatedRequest, res: Response) => {
-  try {
-    let lat: number | null = null;
-    let lng: number | null = null;
+router.get(
+  '/uy/soil-water',
+  requireAuthDevBypass,
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      let lat: number | null = null;
+      let lng: number | null = null;
 
-    if (typeof req.query.field_id === 'string' && req.query.field_id) {
-      const org = await resolveSessionOrg(req, res);
-      if (!org) return;
-      const { data: field, error } = await supabaseAdmin
-        .from(FIELDS_TABLE)
-        .select('id, lat, lng')
-        .eq('id', req.query.field_id)
-        .eq('org_id', org.id)
-        .maybeSingle();
-      if (error) throw error;
-      if (!field) {
-        res.status(404).json({ error: 'NOT_FOUND', message: 'Campo no encontrado' });
+      if (typeof req.query.field_id === 'string' && req.query.field_id) {
+        const org = await resolveSessionOrg(req, res);
+        if (!org) return;
+        const { data: field, error } = await supabaseAdmin
+          .from(FIELDS_TABLE)
+          .select('id, lat, lng')
+          .eq('id', req.query.field_id)
+          .eq('org_id', org.id)
+          .maybeSingle();
+        if (error) throw error;
+        if (!field) {
+          res.status(404).json({ error: 'NOT_FOUND', message: 'Campo no encontrado' });
+          return;
+        }
+        lat = field.lat !== null ? Number(field.lat) : null;
+        lng = field.lng !== null ? Number(field.lng) : null;
+      } else {
+        lat = req.query.lat !== undefined ? Number(req.query.lat) : null;
+        lng = req.query.lng !== undefined ? Number(req.query.lng) : null;
+      }
+
+      if (lat === null || lng === null || Number.isNaN(lat) || Number.isNaN(lng)) {
+        res.status(400).json({ error: 'VALIDATION', message: 'Se requiere field_id o lat/lng' });
         return;
       }
-      lat = field.lat !== null ? Number(field.lat) : null;
-      lng = field.lng !== null ? Number(field.lng) : null;
-    } else {
-      lat = req.query.lat !== undefined ? Number(req.query.lat) : null;
-      lng = req.query.lng !== undefined ? Number(req.query.lng) : null;
-    }
 
-    if (lat === null || lng === null || Number.isNaN(lat) || Number.isNaN(lng)) {
-      res.status(400).json({ error: 'VALIDATION', message: 'Se requiere field_id o lat/lng' });
-      return;
+      const [soil, station] = await Promise.all([
+        getSoilWater(lat, lng),
+        Promise.resolve(nearestIniaStation(lat, lng)),
+      ]);
+      res.json({ success: true, soil_water: soil, nearest_inia_station: station });
+    } catch (err: any) {
+      handleError(res, err);
     }
-
-    const [soil, station] = await Promise.all([
-      getSoilWater(lat, lng),
-      Promise.resolve(nearestIniaStation(lat, lng)),
-    ]);
-    res.json({ success: true, soil_water: soil, nearest_inia_station: station });
-  } catch (err: any) {
-    handleError(res, err);
   }
-});
+);
 
 // GET /api/v1/agro/uy/inia-stations — catálogo + estación más cercana opcional (?lat&lng)
-router.get('/uy/inia-stations', requireAuthDevBypass, async (req: AuthenticatedRequest, res: Response) => {
-  const lat = req.query.lat !== undefined ? Number(req.query.lat) : null;
-  const lng = req.query.lng !== undefined ? Number(req.query.lng) : null;
-  res.json({
-    success: true,
-    stations: INIA_STATIONS,
-    nearest:
-      lat !== null && lng !== null && !Number.isNaN(lat) && !Number.isNaN(lng)
-        ? nearestIniaStation(lat, lng)
-        : null,
-  });
-});
+router.get(
+  '/uy/inia-stations',
+  requireAuthDevBypass,
+  async (req: AuthenticatedRequest, res: Response) => {
+    const lat = req.query.lat !== undefined ? Number(req.query.lat) : null;
+    const lng = req.query.lng !== undefined ? Number(req.query.lng) : null;
+    res.json({
+      success: true,
+      stations: INIA_STATIONS,
+      nearest:
+        lat !== null && lng !== null && !Number.isNaN(lat) && !Number.isNaN(lng)
+          ? nearestIniaStation(lat, lng)
+          : null,
+    });
+  }
+);
 
 // GET /api/v1/agro/uy/inia-stations/:key/latest — resumen diario de una estación
 router.get(
@@ -826,64 +852,81 @@ router.get(
 );
 
 // GET /api/v1/agro/uy/inumet/latest — observaciones horarias INUMET (WIS2)
-router.get('/uy/inumet/latest', requireAuthDevBypass, async (_req: AuthenticatedRequest, res: Response) => {
-  try {
-    const stations = await getInumetLatest();
-    res.json({ success: true, count: stations.length, stations, source: 'INUMET WIS2' });
-  } catch (err: any) {
-    handleError(res, err);
+router.get(
+  '/uy/inumet/latest',
+  requireAuthDevBypass,
+  async (_req: AuthenticatedRequest, res: Response) => {
+    try {
+      const stations = await getInumetLatest();
+      res.json({ success: true, count: stations.length, stations, source: 'INUMET WIS2' });
+    } catch (err: any) {
+      handleError(res, err);
+    }
   }
-});
+);
 
 // GET /api/v1/agro/uy/market — pizarra granos + ganado + precio tierra
-router.get('/uy/market', requireAuthDevBypass, async (_req: AuthenticatedRequest, res: Response) => {
-  try {
-    const market = await getMarketUY();
-    res.json({ success: true, market });
-  } catch (err: any) {
-    handleError(res, err);
+router.get(
+  '/uy/market',
+  requireAuthDevBypass,
+  async (_req: AuthenticatedRequest, res: Response) => {
+    try {
+      const market = await getMarketUY();
+      res.json({ success: true, market });
+    } catch (err: any) {
+      handleError(res, err);
+    }
   }
-});
+);
 
 // GET /api/v1/agro/uy/livestock — resumen DICOSE por departamento
-router.get('/uy/livestock', requireAuthDevBypass, async (_req: AuthenticatedRequest, res: Response) => {
-  try {
-    const summary = await getDicoseSummary();
-    if (!summary) {
-      res.status(404).json({ error: 'NOT_FOUND', message: 'DICOSE no disponible' });
-      return;
+router.get(
+  '/uy/livestock',
+  requireAuthDevBypass,
+  async (_req: AuthenticatedRequest, res: Response) => {
+    try {
+      const summary = await getDicoseSummary();
+      if (!summary) {
+        res.status(404).json({ error: 'NOT_FOUND', message: 'DICOSE no disponible' });
+        return;
+      }
+      res.json({ success: true, dicose: summary });
+    } catch (err: any) {
+      handleError(res, err);
     }
-    res.json({ success: true, dicose: summary });
-  } catch (err: any) {
-    handleError(res, err);
   }
-});
+);
 
 // GET /api/v1/agro/uy/datasets?q=&organization= — buscador CKAN
-router.get('/uy/datasets', requireAuthDevBypass, async (req: AuthenticatedRequest, res: Response) => {
-  try {
-    const result = await searchAgroDatasets({
-      q: typeof req.query.q === 'string' ? req.query.q : 'agro',
-      organization: typeof req.query.organization === 'string' ? req.query.organization : undefined,
-      rows: typeof req.query.rows === 'string' ? Number(req.query.rows) : 20,
-    });
-    res.json({
-      success: true,
-      count: result.count,
-      datasets: result.results.map((p) => ({
-        id: p.id,
-        name: p.name,
-        title: p.title ?? p.name,
-        organization: p.organization?.title ?? p.organization?.name ?? null,
-        modified: p.metadata_modified ?? null,
-        resources: (p.resources ?? [])
-          .filter((r) => r.format)
-          .map((r) => ({ name: r.name ?? null, format: r.format, url: r.url })),
-      })),
-    });
-  } catch (err: any) {
-    handleError(res, err);
+router.get(
+  '/uy/datasets',
+  requireAuthDevBypass,
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const result = await searchAgroDatasets({
+        q: typeof req.query.q === 'string' ? req.query.q : 'agro',
+        organization:
+          typeof req.query.organization === 'string' ? req.query.organization : undefined,
+        rows: typeof req.query.rows === 'string' ? Number(req.query.rows) : 20,
+      });
+      res.json({
+        success: true,
+        count: result.count,
+        datasets: result.results.map((p) => ({
+          id: p.id,
+          name: p.name,
+          title: p.title ?? p.name,
+          organization: p.organization?.title ?? p.organization?.name ?? null,
+          modified: p.metadata_modified ?? null,
+          resources: (p.resources ?? [])
+            .filter((r) => r.format)
+            .map((r) => ({ name: r.name ?? null, format: r.format, url: r.url })),
+        })),
+      });
+    } catch (err: any) {
+      handleError(res, err);
+    }
   }
-});
+);
 
 export default router;

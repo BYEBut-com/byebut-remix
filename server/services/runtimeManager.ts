@@ -214,9 +214,9 @@ export class RuntimeManager {
   private getHealthUrl(name: 'nextjs' | 'express' | 'rust'): string {
     switch (name) {
       case 'nextjs':
-        return 'http://localhost:3000/_health';
+        return 'http://localhost:3100/_health';
       case 'express':
-        return `http://localhost:${process.env.PORT || 3002}/api/v1/health`;
+        return `http://localhost:${process.env.PORT || 3102}/api/v1/health`;
       case 'rust':
         return 'http://localhost:8080/health';
     }

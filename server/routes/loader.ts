@@ -446,6 +446,12 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/simulator/quests', questRoutes);
   apiV1Router.use('/simulator/medals', medalRoutes);
   apiV1Router.use('/simulator', stateRoutes);
+  // Alias: el frontend (simulatorApi/gamificationApi en landing-next/src/lib/api.ts)
+  // llama /api/simulator/state y /api/simulator/state/initialize — con el mount
+  // '/simulator' a secas el path interno quedaba '/state' (inexistente → 404
+  // post-auth). Este segundo mount mapea '/simulator/state' → '/' e
+  // '/initialize' de stateRoutes sin tocar el router ni romper '/api/v1/simulator/'.
+  apiV1Router.use('/simulator/state', stateRoutes);
   apiV1Router.use('/leaderboard', leaderboardRoutes);
 
   // 8. Misc / Integrations

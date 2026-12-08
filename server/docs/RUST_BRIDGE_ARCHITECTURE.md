@@ -360,7 +360,7 @@ cargo run -p rust-prediction-sidecar --release
 tail -f server/logs/*.log | grep "CircuitBreaker"
 
 # Check metrics
-curl http://localhost:3002/metrics | grep circuit_breaker
+curl http://localhost:3102/metrics | grep circuit_breaker
 ```
 
 ### Symptom 2: "Request timeout after 30s"
@@ -406,7 +406,7 @@ cargo run -p rust-prediction-sidecar --release
 
 ```bash
 # Verify metrics endpoint responds
-curl -s http://localhost:3002/metrics | head -20
+curl -s http://localhost:3102/metrics | head -20
 
 # Check if rustBridge metrics middleware is mounted
 grep "app.use.*metrics" server/index.ts

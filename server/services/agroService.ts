@@ -37,20 +37,64 @@ async function cached<T>(key: string, ttlMs: number, fetcher: () => Promise<T>):
 // ─── Normalización de país → ISO3 (World Bank) ───────────────────────────────
 
 const ISO2_TO_ISO3: Record<string, string> = {
-  UY: 'URY', AR: 'ARG', BR: 'BRA', CL: 'CHL', CO: 'COL', MX: 'MEX',
-  ES: 'ESP', US: 'USA', PY: 'PRY', BO: 'BOL', PE: 'PER', EC: 'ECU',
-  VE: 'VEN', GT: 'GTM', CR: 'CRI', PA: 'PAN', DO: 'DOM', CU: 'CUB',
-  HN: 'HND', NI: 'NIC', SV: 'SLV', FR: 'FRA', DE: 'DEU', IT: 'ITA',
-  PT: 'PRT', GB: 'GBR', CN: 'CHN', IN: 'IND', AU: 'AUS', NZ: 'NZL',
-  ZA: 'ZAF', MA: 'MAR', EG: 'EGY', TR: 'TUR', JP: 'JPN', KR: 'KOR',
+  UY: 'URY',
+  AR: 'ARG',
+  BR: 'BRA',
+  CL: 'CHL',
+  CO: 'COL',
+  MX: 'MEX',
+  ES: 'ESP',
+  US: 'USA',
+  PY: 'PRY',
+  BO: 'BOL',
+  PE: 'PER',
+  EC: 'ECU',
+  VE: 'VEN',
+  GT: 'GTM',
+  CR: 'CRI',
+  PA: 'PAN',
+  DO: 'DOM',
+  CU: 'CUB',
+  HN: 'HND',
+  NI: 'NIC',
+  SV: 'SLV',
+  FR: 'FRA',
+  DE: 'DEU',
+  IT: 'ITA',
+  PT: 'PRT',
+  GB: 'GBR',
+  CN: 'CHN',
+  IN: 'IND',
+  AU: 'AUS',
+  NZ: 'NZL',
+  ZA: 'ZAF',
+  MA: 'MAR',
+  EG: 'EGY',
+  TR: 'TUR',
+  JP: 'JPN',
+  KR: 'KOR',
 };
 
 const COUNTRY_NAMES_TO_ISO3: Record<string, string> = {
-  uruguay: 'URY', argentina: 'ARG', brasil: 'BRA', brazil: 'BRA',
-  chile: 'CHL', colombia: 'COL', mexico: 'MEX', méxico: 'MEX',
-  españa: 'ESP', spain: 'ESP', 'united states': 'USA', eeuu: 'USA',
-  paraguay: 'PRY', bolivia: 'BOL', peru: 'PER', perú: 'PER',
-  ecuador: 'ECU', venezuela: 'VEN', 'costa rica': 'CRI',
+  uruguay: 'URY',
+  argentina: 'ARG',
+  brasil: 'BRA',
+  brazil: 'BRA',
+  chile: 'CHL',
+  colombia: 'COL',
+  mexico: 'MEX',
+  méxico: 'MEX',
+  españa: 'ESP',
+  spain: 'ESP',
+  'united states': 'USA',
+  eeuu: 'USA',
+  paraguay: 'PRY',
+  bolivia: 'BOL',
+  peru: 'PER',
+  perú: 'PER',
+  ecuador: 'ECU',
+  venezuela: 'VEN',
+  'costa rica': 'CRI',
 };
 
 /** Normaliza un país (ISO2, ISO3 o nombre) al código ISO3 que usa World Bank. */
@@ -112,7 +156,9 @@ async function fetchWbIndicator(iso3: string, code: string): Promise<AgroMacroIn
 }
 
 /** Indicadores macro del sector agro para un país (cache 6h). */
-export async function getAgroMacroIndicators(country: string | null | undefined): Promise<AgroMacroIndicator[]> {
+export async function getAgroMacroIndicators(
+  country: string | null | undefined
+): Promise<AgroMacroIndicator[]> {
   const iso3 = toIso3(country);
   const result = await cached<AgroMacroIndicator[]>(`agro:wb:${iso3}`, TTL_MACRO_MS, async () => {
     const results = await Promise.all(
@@ -147,17 +193,13 @@ export interface AgroWeather {
   fetched_at: string;
 }
 
-export async function getFieldWeather(
-  lat: number,
-  lng: number
-): Promise<AgroWeather | null> {
+export async function getFieldWeather(lat: number, lng: number): Promise<AgroWeather | null> {
   return cached(`agro:wx:${lat.toFixed(3)}:${lng.toFixed(3)}`, TTL_WEATHER_MS, async () => {
     const response = await axios.get('https://api.open-meteo.com/v1/forecast', {
       params: {
         latitude: lat,
         longitude: lng,
-        current:
-          'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code',
+        current: 'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code',
         daily: 'precipitation_sum,temperature_2m_max,temperature_2m_min',
         timezone: 'auto',
         forecast_days: 7,

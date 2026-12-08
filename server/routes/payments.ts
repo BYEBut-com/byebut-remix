@@ -264,7 +264,7 @@ router.post('/subscription-plan', requireAdmin, async (req: Request, res: Respon
       totalAmount,
       currency,
       billingCycle: billingCycle || 'monthly',
-      backUrl: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/success`,
+      backUrl: `${process.env.FRONTEND_URL || 'http://localhost:3100'}/success`,
       clientName: clientName || 'Cliente',
       segment: (segment as 'enterprise' | 'family' | 'individual') || 'enterprise',
       taxId: taxId || '',
@@ -488,9 +488,9 @@ router.post('/checkout', requireAuth, async (req: Request, res: Response) => {
       payerEmail,
       externalReference: externalReference || `BB-ONCE-${Date.now()}`,
       backUrls: {
-        success: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/success`,
-        failure: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/failure`,
-        pending: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/pending`,
+        success: `${process.env.FRONTEND_URL || 'http://localhost:3100'}/success`,
+        failure: `${process.env.FRONTEND_URL || 'http://localhost:3100'}/failure`,
+        pending: `${process.env.FRONTEND_URL || 'http://localhost:3100'}/pending`,
       },
       autoReturn: 'approved',
     });

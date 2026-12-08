@@ -933,13 +933,13 @@ export async function createSubscriptionPlan(
       // Redirect URLs for different payment outcomes
       // Mercado Pago redirects user after payment completion
       back_urls: {
-        success: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=success`,
-        failure: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=failure`,
-        pending: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=pending`,
+        success: `${process.env.FRONTEND_URL || 'http://localhost:3100'}/dashboard?payment_status=success`,
+        failure: `${process.env.FRONTEND_URL || 'http://localhost:3100'}/dashboard?payment_status=failure`,
+        pending: `${process.env.FRONTEND_URL || 'http://localhost:3100'}/dashboard?payment_status=pending`,
       },
       notification_url:
         process.env.MERCADOPAGO_WEBHOOK_URL ||
-        `${process.env.FRONTEND_URL || 'http://localhost:3000'}/api/mercado-pago/webhook`,
+        `${process.env.FRONTEND_URL || 'http://localhost:3100'}/api/mercado-pago/webhook`,
       status: 'active',
     };
 
@@ -1053,13 +1053,13 @@ export async function createFamilySubscription(params: {
       // Redirect URLs for different payment outcomes
       // Mercado Pago redirects user after payment completion
       back_urls: {
-        success: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=success`,
-        failure: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=failure`,
-        pending: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=pending`,
+        success: `${process.env.FRONTEND_URL || 'http://localhost:3100'}/dashboard?payment_status=success`,
+        failure: `${process.env.FRONTEND_URL || 'http://localhost:3100'}/dashboard?payment_status=failure`,
+        pending: `${process.env.FRONTEND_URL || 'http://localhost:3100'}/dashboard?payment_status=pending`,
       },
       notification_url:
         process.env.MERCADOPAGO_WEBHOOK_URL ||
-        `${process.env.FRONTEND_URL || 'http://localhost:3000'}/api/mercado-pago/webhook`,
+        `${process.env.FRONTEND_URL || 'http://localhost:3100'}/api/mercado-pago/webhook`,
       status: 'active',
     };
 
@@ -1408,9 +1408,9 @@ export async function createFamilySubscriptionWithCardToken(params: {
       // Redirect URLs for different payment outcomes
       // Mercado Pago redirects user after payment completion
       back_urls: {
-        success: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=success`,
-        failure: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=failure`,
-        pending: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=pending`,
+        success: `${process.env.FRONTEND_URL || 'http://localhost:3100'}/dashboard?payment_status=success`,
+        failure: `${process.env.FRONTEND_URL || 'http://localhost:3100'}/dashboard?payment_status=failure`,
+        pending: `${process.env.FRONTEND_URL || 'http://localhost:3100'}/dashboard?payment_status=pending`,
       },
       status: 'authorized', // OBLIGATORIO para planes asociados
     };
@@ -1494,9 +1494,9 @@ export async function createSubscriptionWithCardToken(params: {
       // Redirect URLs for different payment outcomes
       // Mercado Pago redirects user after payment completion
       back_urls: {
-        success: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=success`,
-        failure: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=failure`,
-        pending: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=pending`,
+        success: `${process.env.FRONTEND_URL || 'http://localhost:3100'}/dashboard?payment_status=success`,
+        failure: `${process.env.FRONTEND_URL || 'http://localhost:3100'}/dashboard?payment_status=failure`,
+        pending: `${process.env.FRONTEND_URL || 'http://localhost:3100'}/dashboard?payment_status=pending`,
       },
       status: 'authorized', // OBLIGATORIO para pago autorizado
     };
@@ -2080,7 +2080,7 @@ export async function createOrder(params: {
     // cargos directos con tarjeta (exige transactions.payments[].payment_method
     // con token) y rechaza este flujo con 400 missing properties.
     const successUrl =
-      params.backUrls?.success || `${process.env.FRONTEND_URL || 'http://localhost:3000'}/success`;
+      params.backUrls?.success || `${process.env.FRONTEND_URL || 'http://localhost:3100'}/success`;
     const body = {
       items: params.items.map((item) => ({
         id: item.title.substring(0, 256),
@@ -2094,15 +2094,15 @@ export async function createOrder(params: {
       external_reference: params.externalReference || `BB-ORDER-${Date.now()}`,
       notification_url:
         process.env.MERCADOPAGO_WEBHOOK_URL ||
-        `${process.env.FRONTEND_URL || 'http://localhost:3000'}/api/mercado-pago/webhook`,
+        `${process.env.FRONTEND_URL || 'http://localhost:3100'}/api/mercado-pago/webhook`,
       back_urls: {
         success: successUrl,
         failure:
           params.backUrls?.failure ||
-          `${process.env.FRONTEND_URL || 'http://localhost:3000'}/failure`,
+          `${process.env.FRONTEND_URL || 'http://localhost:3100'}/failure`,
         pending:
           params.backUrls?.pending ||
-          `${process.env.FRONTEND_URL || 'http://localhost:3000'}/pending`,
+          `${process.env.FRONTEND_URL || 'http://localhost:3100'}/pending`,
       },
       // auto_return hace que MP redirija el browser del comprador a
       // back_urls.success — MP lo valida como URL pública y rechaza localhost.

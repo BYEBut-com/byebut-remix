@@ -97,7 +97,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
 |---|---|
 | Production | \`https://api.byebut.com\` |
 | Staging | \`https://api-staging.byebut.com\` |
-| Local | \`http://localhost:3002\` |
+| Local | \`http://localhost:3102\` |
     `.trim(),
     contact: { name: 'ByeBut Support', email: 'dev@byebut.com', url: 'https://byebut.com' },
     license: { name: 'Proprietary', url: 'https://byebut.com/terms' },
@@ -106,7 +106,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
   servers: [
     { url: 'https://api.byebut.com', description: 'Production' },
     { url: 'https://api-staging.byebut.com', description: 'Staging' },
-    { url: 'http://localhost:3002', description: 'Local development' },
+    { url: 'http://localhost:3102', description: 'Local development' },
   ],
   security: [{ bearerAuth: [] }],
   components: {

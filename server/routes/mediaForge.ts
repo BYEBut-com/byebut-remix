@@ -18,8 +18,9 @@
  *
  * Limitaciones honestas (contrato real del sidecar, verificado en
  * rust-media-sidecar/src/main.rs):
- *   - El sidecar NO persiste ni devuelve storage_url: la respuesta trae
- *     `media_data` como data URI base64 (image_base64 / video_base64).
+ *   - El sidecar NO persiste: devuelve `media_data` como data URI base64
+ *     (image_base64 / video_base64). Express lo persiste post-render a R2
+ *     (o disco local → /file/:name) y devuelve `storage_url` durable.
  *   - provider/size/style se reenvían tal cual; el handler actual del sidecar
  *     usa prompt + size (mapeado a format) + style (como quality). `provider`
  *     es aceptado por el struct pero no altera el motor hoy.
@@ -44,6 +45,11 @@ import {
 } from '../services/rustBridge.js';
 import { DATA_PRICING, MEDIAFORGE_PRICING } from '../config/pricing.js';
 import logger from '../services/logger.js';
+import { r2Config, uploadFile } from '../services/storageR2.js';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { createReadStream, existsSync } from 'node:fs';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 
 const router = Router();
 
@@ -52,6 +58,30 @@ const router = Router();
 const rustBridge = new RustSidecarBridge(
   process.env.RUST_MEDIA_SIDECAR_URL || 'http://localhost:8083'
 );
+
+// Persistencia del media generado (mismo patrón que /api/v1/video/generate):
+// R2 si está configurado; si no, disco local servido por /file/:name.
+// cwd del proceso byebut-api es la raíz del repo (ecosystem.config.cjs).
+const GENERATED_MEDIAFORGE_DIR = path.resolve(
+  process.env.GENERATED_MEDIA_DIR ||
+    path.join(process.cwd(), '.local-runtime', 'generated-mediaforge')
+);
+
+/** URL pública HTTPS para objetos en R2 (mismo criterio que video.ts). */
+function r2PublicUrl(key: string): string {
+  const baseUrl = process.env.R2_PUBLIC_BASE_URL || process.env.R2_PUBLIC_URL;
+  if (!baseUrl) {
+    throw new Error('R2_PUBLIC_BASE_URL or R2_PUBLIC_URL must be configured for public assets');
+  }
+  const parsedUrl = new URL(baseUrl);
+  if (parsedUrl.protocol !== 'https:') {
+    throw new Error('The public R2 asset URL must use HTTPS');
+  }
+  const encodedKey = key.split('/').map(encodeURIComponent).join('/');
+  return `${baseUrl.replace(/\/+$/, '')}/${encodedKey}`;
+}
+
+const MEDIAFORGE_FILE_RE = /^[0-9a-f-]{36}\.(png|jpe?g|webp|gif|mp4|webm|bin)$/i;
 
 // Rate limit por organización (ventana por minuto) — mismo limiter que la
 // Public API. Como los requests con API key no tienen req.user, la key cae al
@@ -340,7 +370,7 @@ router.get('/', (_req: Request, res: Response): void => {
       },
     ],
     limitations: [
-      'Sin storage persistente: la respuesta incluye media_data (data URI base64); image_url/video_url del sidecar son null.',
+      'Sin persistencia en el sidecar: Express guarda el media en R2 (o disco local vía /file/:name) y devuelve storage_url; media_data sigue inline base64.',
       'Video síncrono, duración máx 15s (clamp del engine).',
       'carbon_footprint_g es estimación por CPU, no medición real.',
     ],
@@ -429,6 +459,41 @@ router.post('/generate', generateRateLimiter, async (req: Request, res: Response
       return;
     }
 
+    // ─── Persistencia (R2 → disco local → inline) ──────────────────────────
+    // El sidecar devuelve bytes efímeros en base64; acá los persistimos para
+    // devolver storage_url durable (decisión pricing 2026-12-08, paso 4).
+    const mediaBuffer = Buffer.from(parsed.data, 'base64');
+    const ext = (parsed.format || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
+    const fileName = `${randomUUID()}.${ext}`;
+    let storageUrl: string | null = null;
+    let storageKind: 'r2' | 'local' | 'inline_base64' = 'inline_base64';
+
+    if (mediaBuffer.length > 0 && r2Config.isConfigured) {
+      try {
+        const key = `mediaforge/${fileName}`;
+        await uploadFile(key, mediaBuffer, parsed.mime);
+        storageUrl = r2PublicUrl(key);
+        storageKind = 'r2';
+      } catch (r2Error) {
+        logger.warn('[MediaForge] R2 upload falló, fallback a disco local', {
+          error: r2Error,
+        });
+      }
+    }
+
+    if (!storageUrl && mediaBuffer.length > 0) {
+      try {
+        await mkdir(GENERATED_MEDIAFORGE_DIR, { recursive: true });
+        await writeFile(path.join(GENERATED_MEDIAFORGE_DIR, fileName), mediaBuffer);
+        storageUrl = `/api/v1/mediaforge/file/${fileName}`;
+        storageKind = 'local';
+      } catch (fsError) {
+        logger.warn('[MediaForge] escritura local falló, queda inline_base64', {
+          error: fsError,
+        });
+      }
+    }
+
     res.json({
       success: true,
       generation: {
@@ -445,9 +510,11 @@ router.post('/generate', generateRateLimiter, async (req: Request, res: Response
         media_data: `data:${parsed.mime};base64,${parsed.data}`,
         mime_type: parsed.mime,
         media_format: parsed.format,
-        // El sidecar NO persiste: image_url/video_url son null hoy.
-        storage: 'inline_base64',
-        storage_url: null,
+        // Persistencia server-side: storage_url durable cuando R2/disco funcionan;
+        // si ambas fallan queda null y el consumidor usa media_data inline.
+        storage: storageKind,
+        storage_url: storageUrl,
+        file_size_bytes: mediaBuffer.length,
         carbon_footprint_g: data?.carbon_footprint_g ?? null,
         carbon_source: data?.carbon_source ?? null,
       },
@@ -531,8 +598,41 @@ router.get('/models', (_req: Request, res: Response) => {
       default_resolution: '720p',
       output: 'video/mp4 base64 inline',
     },
-    response_media: 'inline base64 data URI (sin storage_url — limitación documentada)',
+    response_media:
+      'media_data inline base64 + storage_url persistente (R2 o disco local via /file/:name)',
   });
+});
+
+/**
+ * GET /api/v1/mediaforge/file/:name
+ * Sirve media generado guardado en disco local (fallback cuando R2 no está).
+ * Solo nombres generados por /generate (uuid.ext) — sin path traversal.
+ * Requiere API key: está debajo de router.use(requireApiKey).
+ */
+router.get('/file/:name', async (req: Request, res: Response) => {
+  const name = String(req.params.name || '');
+  if (!MEDIAFORGE_FILE_RE.test(name)) {
+    return res.status(400).json({ error: 'Invalid file name' });
+  }
+  const filePath = path.join(GENERATED_MEDIAFORGE_DIR, name);
+  if (!existsSync(filePath)) {
+    return res.status(404).json({ error: 'Media not found' });
+  }
+  const ext = name.split('.').pop()?.toLowerCase() || 'bin';
+  const mimeByExt: Record<string, string> = {
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    webp: 'image/webp',
+    gif: 'image/gif',
+    mp4: 'video/mp4',
+    webm: 'video/webm',
+    bin: 'application/octet-stream',
+  };
+  res.setHeader('Content-Type', mimeByExt[ext] || 'application/octet-stream');
+  res.setHeader('Cache-Control', 'private, max-age=3600');
+  createReadStream(filePath).pipe(res);
+  return;
 });
 
 export default router;

@@ -1,6 +1,6 @@
 # ByeBut Backend — Plataforma Multi-Segmento (Node.js/Express)
 
-> **Puertos**: los ejemplos de este doc usan los defaults dev (`:3000` frontend / `:3002` backend — `PORT || 3002` en `index.ts`). El runtime pm2 canónico corre `:3100` / `:3102` — estado vigente en `docs/STATE.md` §"Sidecars y puertos".
+> **Puertos**: los ejemplos de este doc usan los defaults dev (`:3100` frontend / `:3102` backend — `PORT || 3102` en `index.ts`). El runtime pm2 canónico corre `:3100` / `:3102` — estado vigente en `docs/STATE.md` §"Sidecars y puertos".
 
 ## Backend API multi-segmento: Familia | Empresa | Escuela
 
@@ -126,7 +126,7 @@ try {
 
 ```bash
 # Check Rust Bridge health
-curl http://localhost:3002/api/metrics | grep rust_bridge
+curl http://localhost:3102/api/metrics | grep rust_bridge
 ```
 
 **Expected Output**:
@@ -192,7 +192,7 @@ npm run dev:server
 npm run dev:all  # (requires concurrently)
 ````
 
-Server starts on `http://localhost:3002`
+Server starts on `http://localhost:3102`
 
 ---
 
@@ -873,7 +873,7 @@ Key variables:
 - `RUST_SIDECAR_URL` - Rust sidecar address (default: http://localhost:8080)
 - `DATABASE_URL` - PostgreSQL connection string
 - `JWT_SECRET` - Secret for JWT signing
-- `FRONTEND_URL` - Frontend URL for CORS (default: http://localhost:3000)
+- `FRONTEND_URL` - Frontend URL for CORS (default: http://localhost:3100)
 - `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` - Cloudflare R2 credenciales
 - `R2_BUCKET` / `R2_ENDPOINT` - Cloudflare R2 bucket y endpoint
 
@@ -905,7 +905,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --only=production
 COPY server/ ./server/
-EXPOSE 3002
+EXPOSE 3102
 CMD ["node", "server/index.js"]
 ```
 
@@ -1009,8 +1009,8 @@ npm test -- server/tests/mercadoPago.test.ts
 npm run test:integration
 
 # Manual testing with curl
-curl http://localhost:3002/api/health
-curl http://localhost:3002/api/payments/config
+curl http://localhost:3102/api/health
+curl http://localhost:3102/api/payments/config
 ```
 
 ---

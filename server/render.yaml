@@ -13,7 +13,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: PORT
-        value: 3002
+        value: 3102
       - key: DATABASE_URL
         fromDatabase:
           name: byebut-postgres

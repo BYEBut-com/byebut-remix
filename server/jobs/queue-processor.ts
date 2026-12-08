@@ -9,7 +9,7 @@ import { resolveInternalToken } from '../middleware/internalToken.js';
 
 const INTERNAL_QUEUE_TOKEN = resolveInternalToken();
 const API_URL =
-  process.env.API_URL || process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 3002}`;
+  process.env.API_URL || process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 3102}`;
 
 export async function processMarketingQueue() {
   if (!INTERNAL_QUEUE_TOKEN) {

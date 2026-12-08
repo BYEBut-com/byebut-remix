@@ -32,7 +32,7 @@ describe('MercadoPago E2E: Complete Payment Flow', () => {
         totalAmount: 900,
         currency: 'ARS',
         billingCycle: 'annual' as const,
-        backUrl: 'http://localhost:3000/success',
+        backUrl: 'http://localhost:3100/success',
         clientName: 'Test Corp',
         segment: 'enterprise' as const,
         taxId: '30-12345678-0',
