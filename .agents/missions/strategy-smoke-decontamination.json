@@ -1,0 +1,53 @@
+{
+  "name": "strategy-smoke-decontamination",
+  "description": "Los métodos sintéticos smoke_good/smoke_bad (fixtures de tests) contaminan el combination_search y el StrategyRegistry: aparecen como métodos votantes en execution records de Technology, generan candidatos y estrategias promoted/validated que referencian métodos que no existen como backends vivos. 34 estrategias en .agents/state/strategies.json contienen smoke; 6 dim_log_weights en ensemble_weights.json también. Limpiar el universo de métodos y retirar las estrategias contaminadas.",
+  "goal": "que el combination_search y los overrides de ensemble solo consideren métodos que pueden votar en vivo — sin smoke_*/test_*/mock_*/dummy_*/fake_*",
+  "domain": "prediction strategy hygiene",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Reportá: diff por archivo, tests corridos, cuántas estrategias smoke fueron retiradas, y confirmación de que los métodos sintéticos ya no aparecen en nuevos reportes de búsqueda.",
+  "step_parameters": { "repo": "byebut-remix" },
+  "acceptance": [
+    "combination_search filtra method_ids sintéticos del universo de candidatos",
+    "promoted_overrides() no aplica estrategias con métodos sintéticos",
+    "estrategias smoke existentes quedan retired en strategies.json",
+    "cargo test focalizado verde"
+  ],
+  "steps": [
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "patch",
+      "parameters": {
+        "instruction": "Cambios en rust-prediction-sidecar (3 archivos + 1 data file). (1) src/prediction_modules/combination_search.rs: agregar helper `fn is_synthetic_method(method_id: &str) -> bool` que devuelva true para prefijos smoke_, test_, mock_, dummy_, fake_ (case-insensitive). En search_domain, al construir method_set desde o.votes (~línea 862-873), saltear métodos sintéticos — NO eliminar los records ni los votes del observation, solo excluirlos del universo de métodos combinables. Agregar test: records con members smoke_good/smoke_bad + ml_v1/recent_ema → report.candidates no contiene strategy_id con 'smoke'. (2) src/prediction_modules/strategy_registry.rs: en promoted_overrides() (buscar la función), filtrar estrategias promoted/validated cuyos `methods` incluyan algún método sintético (reusar la misma regla — si is_synthetic_method es pub(crate) en combination_search, importarla; si no, duplicar el helper local privado). Además, en la misma función o en una nueva `pub fn retire_synthetic_strategies() -> usize`, marcar como Retired toda estrategia en estado Candidate|Validated|Promoted que contenga métodos sintéticos — persistir vía el mecanismo de persistencia existente del registry (buscar cómo se guarda strategies.json). Llamar retire_synthetic_strategies() una vez al boot desde donde se cargue el registry (main.rs o donde se inicialice strategy_registry). (3) NO tocar ensemble_weights.json ni prediction_execution_records.jsonl (historia intacta). (4) Verificar que .agents/state/strategies.json quede con las ~34 estrategias smoke en estado retired tras el boot o tras llamar la función — si el registry se carga lazy, documentar en el synthesis cómo forzar la limpieza.",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/combination_search.rs", "rust-prediction-sidecar/src/prediction_modules/strategy_registry.rs", "rust-prediction-sidecar/src/main.rs"],
+        "verify": "cargo test -p rust-prediction-sidecar --lib combination_search strategy_registry"
+      }
+    },
+    {
+      "agent_name": "CompilerFixAgent",
+      "task_type": "compile_fix",
+      "parameters": {
+        "instruction": "Si el patch dejó errores de compilación en rust-prediction-sidecar, corregir SOLO errores de sintaxis/tipos introducidos. Verificar con cargo check -p rust-prediction-sidecar. No refactorizar."
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit_test",
+      "parameters": {
+        "crate": "rust-prediction-sidecar",
+        "test_target": "combination_search",
+        "instruction": "Correr cargo test -p rust-prediction-sidecar --lib combination_search y cargo test -p rust-prediction-sidecar --lib strategy_registry. Reportar pass/fail exacto con nombres de tests."
+      }
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "semantic_review",
+      "parameters": {
+        "instruction": "Revisar diffs de combination_search.rs, strategy_registry.rs y main.rs: confirmar que (a) smoke_*/test_*/mock_*/dummy_*/fake_* no entran al universo de métodos del search, (b) selfplay_measured y métodos reales NO fueron filtrados por accidente, (c) promoted_overrides no aplica estrategias contaminadas, (d) la limpieza de strategies.json es idempotente y no borra historia. approve/reject con evidencia."
+      }
+    }
+  ]
+}

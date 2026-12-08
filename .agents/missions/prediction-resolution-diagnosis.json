@@ -1,0 +1,59 @@
+{
+  "name": "prediction-resolution-diagnosis",
+  "description": "Diagnóstico end-to-end de dónde falla la resolución/predicción del prediction-sidecar: métrica prediction_accuracy_pct sin clamp (valores -8252% en Finance live), total_predictions_made nunca incrementado, dominios realmente débiles vs artefacto de métrica, y desvío del contrato de calibración (/calibration/latest timeout + shape win_rate). Solo lectura — la implementación va después con datos concretos.",
+  "goal": "identificar las causas raíz ordenadas por impacto en la calidad de predicción y proponer fixes mínimos verificables",
+  "domain": "prediction engine diagnosis",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "synthesize": true,
+  "synthesis_query": "Consolidá un diagnóstico accionable: (1) para cada hallazgo, archivo:línea exacto y por qué degrada la predicción/resolución; (2) ranking de dominios realmente débiles separando artefacto de métrica de error real; (3) qué consumidores (autopilot, calibration loop script, ensemble Hedge) se ven afectados por cada bug; (4) fix mínimo propuesto por hallazgo con criterio de verificación. Si falta evidencia persistida, decirlo honestamente y proponer dónde instrumentar.",
+  "step_parameters": { "repo": "byebut-remix" },
+  "acceptance": [
+    "root cause de accuracies negativas identificado con archivo:línea",
+    "ranking dominios débiles reales vs artefacto",
+    "consumidores afectados listados",
+    "fix mínimo por hallazgo"
+  ],
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "prediction_accuracy_pct|cost_estimate_accuracy|dimension_accuracies|total_predictions_made|is_core_dim",
+        "paths": ["rust-prediction-sidecar/src"],
+        "max_results": 120,
+        "regex_mode": true,
+        "context_lines": 4
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "calibration/latest|win_rate|calibration.*anchor|ensure_url",
+        "paths": ["rust-prediction-sidecar/src", "scripts/strategy", "server/routes"],
+        "max_results": 80,
+        "regex_mode": true,
+        "context_lines": 4
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "¿Qué consume prediction_accuracy_pct, domain_metrics y los accuracy por dimensión en rust-prediction-sidecar? ¿Cómo decide autopilot/combination_search qué predictor promover o retirar? ¿Qué formato espera scripts/strategy/prediction-calibration-loop.mjs de /calibration/latest y por qué timeoutea (ensure_url :8080)? Buscar en learning_engine.rs, autopilot.rs, calibration.rs, domain_predictors.rs y el script.",
+        "k": 14
+      }
+    },
+    {
+      "agent_name": "PredictionsAgent",
+      "task_type": "predictions",
+      "parameters": {
+        "domain": "prediction_accuracy",
+        "query": "domain metrics accuracy trend Finance Technology Safety Environment last records negative percent"
+      }
+    }
+  ]
+}

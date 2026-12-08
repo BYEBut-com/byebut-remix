@@ -123,8 +123,8 @@ observe = [".nervio/"]
 
 [cells.scripts]
 role = "write"
-paths = ["scripts/", ".github/"]
-observe = ["scripts/", ".github/"]
+paths = ["scripts/", ".github/", "reports/"]
+observe = ["scripts/", ".github/", "reports/"]
 
 # ── Unidades (mapeo path → unidad para handoff y métricas) ─────────────────
 

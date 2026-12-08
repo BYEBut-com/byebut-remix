@@ -32,8 +32,16 @@
       "src/**/*.rs",
       "docs/**/*.md",
       "rust-autonomous-sidecar/src/**/*.rs",
-      "config/**/*.json"
+      "rust-sidecar/src/metrics_engine.rs",
+      "config/**/*.json",
+      "server/**/*.ts",
+      "landing-next/src/**/*.ts",
+      "landing-next/src/**/*.tsx",
+      "scripts/**/*.mjs",
+      "reports/**/*",
+      "reports/*.json"
     ],
     "denied": ["**/.env*", "**/secrets/**"]
   }
 }
+

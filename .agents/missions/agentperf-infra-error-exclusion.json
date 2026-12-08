@@ -1,0 +1,53 @@
+{
+  "name": "agentperf-infra-error-exclusion",
+  "description": "Los fallos de infraestructura (Express caído, timeouts de providers, 'error sending request' de reqwest) cuentan como fallas del agente en agent_perf y sesgan agent_performance_predict (WiringAudit ~81%, UnitTest ~89%, WebSearch ~91% están contaminados). classify_failure_kind ya produce 'infra_error' pero :8087 solo excluye 'caller_error' del posterior Beta-Bernoulli. Extender markers de infra y excluir infra_error igual que caller_error.",
+  "goal": "que la accuracy/predicción de agentes refleje calidad del agente, no flakiness de infraestructura — con infra_errors reportado aparte como ya se hace con caller_errors",
+  "domain": "agent performance prediction",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Reportá: diff por archivo:línea, tests corridos y resultado, y si effective_samples quedó consistente en los 3 caminos (load replay, record live, predict aggregate).",
+  "step_parameters": { "repo": "byebut-remix" },
+  "acceptance": [
+    "INFRASTRUCTURE_MARKERS incluye errores reqwest/connect observados en agent_perf.jsonl",
+    "AgentPerfBucket cuenta infra_errors en replay y en record live",
+    "agent_performance_predict excluye infra_error de effective_samples y lo reporta",
+    "cargo test focalizado verde en ambos crates"
+  ],
+  "steps": [
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "patch",
+      "parameters": {
+        "instruction": "DOS crates, cambios coordinados pero pequeños. (1) rust-autonomous-sidecar/src/subagents/mod.rs, función classify_failure_kind, array INFRASTRUCTURE_MARKERS (~línea 2462): agregar estos markers en minúsculas que corresponden a errores reqwest/connect ya observados en .agents/data/agent_perf.jsonl: \"error sending request\", \"error trying to connect\", \"connection closed\", \"dns error\", \"tls handshake\", \"certificate\". NO agregar 'timeout'/'timed out' genéricos (ambiguo: puede ser culpa del agente). Actualizar el test failure_kind_tests con un caso: classify_failure_kind(Some(\"error sending request for url (http://127.0.0.1:3102/...)\")) == \"infra_error\". (2) rust-prediction-sidecar/src/api/predictions.rs: el struct del bucket de agent_perf (buscar `caller_errors` ~línea 262) agregar campo `infra_errors: u64` con serde default si aplica. En load_agent_perf (~línea 4116) contar `failure_kind == \"infra_error\"` aparte. En agent_performance_record (~línea 4485) contar infra_error live igual que caller_error. En agent_performance_predict (~líneas 4384-4458): extender la tupla a 5 elementos sumando infra_errors (también en el branch agregado por prefijo), effective = samples - caller_errors - infra_errors (saturating, max 1), y agregar \"infra_errors\" al JSON de respuesta. NO cambiar el shape de AgentPerfRecord ni el endpoint. NO tocar compute_accuracy ni domain_metrics.",
+        "files": ["rust-autonomous-sidecar/src/subagents/mod.rs", "rust-prediction-sidecar/src/api/predictions.rs"],
+        "verify": "cargo test -p rust-autonomous-sidecar --lib classify_failure_kind; cargo test -p rust-prediction-sidecar --lib agent_perf"
+      }
+    },
+    {
+      "agent_name": "CompilerFixAgent",
+      "task_type": "compile_fix",
+      "parameters": {
+        "instruction": "Si el patch dejó errores de compilación en rust-autonomous-sidecar o rust-prediction-sidecar, corregir SOLO errores de sintaxis/tipos introducidos. Verificar con cargo check -p en cada crate. No refactorizar."
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit_test",
+      "parameters": {
+        "crate": "rust-prediction-sidecar",
+        "test_target": "agent_perf",
+        "instruction": "Correr cargo test -p rust-prediction-sidecar --lib agent_perf y cargo test -p rust-autonomous-sidecar --lib failure_kind. Reportar pass/fail exacto con nombres de tests."
+      }
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "semantic_review",
+      "parameters": {
+        "instruction": "Revisar los diffs de rust-autonomous-sidecar/src/subagents/mod.rs y rust-prediction-sidecar/src/api/predictions.rs: confirmar que (a) infra_error se clasifica y se excluye de effective_samples en los 3 caminos (replay, live record, predict), (b) se reporta aparte en la respuesta, (c) no se excluye del conteo de samples total ni se toca caller_error, (d) markers nuevos no capturan falsos positivos obvios. approve/reject con evidencia."
+      }
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "name": "calibration-contract-fix",
+  "description": "Cerrar el desvío del loop de calibración: (a) scripts/strategy/prediction-calibration-loop.mjs espera body.predictors[].win_rate de /calibration/latest que nunca existe (el handler devuelve {anchored, report}) → el auto-tune NUNCA corre; además /calibration/latest llama ensure_url(:8080) y tarda >10s → timeout del script. (b) rust-prediction-sidecar/src/api/calibration.rs calibration_latest_handler no debería despertar la L1 en un GET de lectura.",
+  "goal": "que el loop semanal de calibración tome decisiones con datos reales: leer /calibration (snapshot directo, ~300ms), tunear cuando drift/brier lo justifique, y que /calibration/latest no bloquee >10s",
+  "domain": "calibration ops contract",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Reportá: diff por archivo, resultado de node --check y cargo check/test focalizado, y si el flujo latest→anchor→tune quedó consistente de punta a punta.",
+  "step_parameters": { "repo": "byebut-remix" },
+  "acceptance": [
+    "script usa /calibration snapshot real y dispara /predictions/tune según drift o brier",
+    "calibration_latest_handler sin ensure_url bloqueante (GET no despierta L1)",
+    "node --check del script OK y cargo check -p rust-prediction-sidecar OK"
+  ],
+  "steps": [
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "patch",
+      "parameters": {
+        "instruction": "DOS cambios coordinados. (1) scripts/strategy/prediction-calibration-loop.mjs: el bloque 'Auto-tuning si win_rate < threshold' nunca dispara porque /calibration/latest devuelve {anchored, report:{...snapshot}} sin `predictors`. Reescribir la lógica: en vez de parsear predictors, hacer GET ${BASE}/api/v1/predictions/calibration (snapshot directo con x-sidecar-key, timeout 10s) y decidir tune si snapshot.has_data===true Y (snapshot.drift.is_drifting===true O snapshot.brier_score > 0.25). Si tune, POST ${BASE}/api/v1/predictions/tune con body {} (el endpoint es idempotente: recalcula confidence_min desde domain_metrics weighted_accuracy; IGNORA el body — no inventar predictors). Mantener el POST /calibration/anchor existente para el reporte y el /calibration/latest con timeout subido a 45s solo para enriquecer el reporte (si falla, no es error fatal — guardarlo en latest.error como hoy). Actualizar el campo `config` del reporte: reemplazar tune_threshold por drift/brier thresholds usados. (2) rust-prediction-sidecar/src/api/calibration.rs, función calibration_latest_handler (~línea 466): eliminar la llamada `rust_shared_modules::power::ensure_url(&base).await;` — un GET de verificación no debe despertar la L1; el client ya tiene timeout 6s y devuelve verified_on_chain:false honesto si la chain no responde. NO tocar calibration_anchor_handler (ahí ensure_url sí corresponde). NO cambiar shapes de respuesta. Comentario breve en el código explicando por qué no hay ensure_url.",
+        "files": ["scripts/strategy/prediction-calibration-loop.mjs", "rust-prediction-sidecar/src/api/calibration.rs"],
+        "verify": "node --check scripts/strategy/prediction-calibration-loop.mjs && cargo check -p rust-prediction-sidecar"
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit_test",
+      "parameters": {
+        "crate": "rust-prediction-sidecar",
+        "test_target": "calibration",
+        "instruction": "Correr cargo test -p rust-prediction-sidecar --lib calibration y node --check scripts/strategy/prediction-calibration-loop.mjs. Reportar pass/fail exacto."
+      }
+    }
+  ]
+}

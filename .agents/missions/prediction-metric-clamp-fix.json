@@ -1,0 +1,54 @@
+{
+  "name": "prediction-metric-clamp-fix",
+  "description": "Fix de la métrica de accuracy en rust-prediction-sidecar/src/prediction_modules/learning_engine.rs: fórmulas sin clamp producen accuracies de -8.372.804% (división por predicted≈0 en records oracle), sentinelas predicted<=0&&actual==0 puntúan 0 en vez de saltearse, y total_predictions_made nunca se incrementa. Alinear con la fórmula acotada que ya usa ensemble_forecaster::dim_accuracy.",
+  "goal": "que prediction_accuracy_pct y dimension_accuracies queden acotadas en [0,100], los sentinelas no voten, y total_predictions_made refleje el conteo real — con tests que lo prueben",
+  "domain": "prediction metric correctness",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Reportá: diff aplicado (archivo:línea), resultado de cargo test, y cualquier desviación del spec. Si el build falla, el error exacto.",
+  "step_parameters": { "repo": "byebut-remix" },
+  "acceptance": [
+    "accuracy formulas clamped a [0,100] en learning_engine.rs",
+    "sentinel predicted<=0&&actual==0 no actualiza EMA",
+    "total_predictions_made incrementa",
+    "cargo test del módulo learning_engine verde"
+  ],
+  "steps": [
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "patch",
+      "parameters": {
+        "instruction": "En rust-prediction-sidecar/src/prediction_modules/learning_engine.rs, dentro de update_from_record (aprox líneas 490-570), aplicar exactamente este fix: (1) Para los 3 campos legacy predicted_cost/actual_cost, predicted_time_hours/actual_time_hours, predicted_impact/actual_impact: hoy `if predicted > 0 { 1.0 - |p-a|/p } else { 0.0 }` y EMA *100 SIN clamp. Cambiar a: si predicted <= 0.0 && actual == 0.0 → NO actualizar ese EMA (sentinela sin voto, convención ya usada en outcome_actual). Si no, accuracy = (1.0 - (predicted-actual).abs()/predicted).clamp(0.0,1.0) cuando predicted>0; si predicted<=0 y actual!=0 → 0.0. Mantener el EMA con alpha existente. (2) En el loop de iter_outcomes para dims core (is_core_dim): hoy `(1.0 - (predicted-actual).abs()/predicted)*100` sin clamp — cambiar a `.clamp(0.0,1.0)*100` (predicted>0 ya está garantizado por el gate `voted`). Dejar intacta la rama de dims extra (ya clampeada). (3) Incrementar metrics.total_predictions_made += 1 junto a total_predictions_executed += 1 (línea ~497). (4) Agregar tests en el módulo tests del mismo archivo: (a) record con predicted_cost=0,actual_cost=0 y resto de dims votando no mueve cost_estimate_accuracy_pct; (b) record con predicted_impact=2.2e-6 y actual_impact=-0.62 produce dimension_accuracies['impact'] >= 0 (clamp) y no negativo; (c) total_predictions_made == total_predictions_executed tras un update. NO tocar ensemble_forecaster.rs, business_oracle.rs ni ningún otro archivo. NO cambiar firmas públicas ni formato JSON de respuestas.",
+        "files": ["rust-prediction-sidecar/src/prediction_modules/learning_engine.rs"],
+        "verify": "cargo test -p rust-prediction-sidecar --lib learning_engine"
+      }
+    },
+    {
+      "agent_name": "CompilerFixAgent",
+      "task_type": "compile_fix",
+      "parameters": {
+        "crate": "rust-prediction-sidecar",
+        "instruction": "Si el patch anterior dejó errores de compilación en rust-prediction-sidecar, corregir SOLO errores de sintaxis/tipos introducidos por el cambio en learning_engine.rs. No refactorizar nada más. Verificar con cargo check -p rust-prediction-sidecar."
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit_test",
+      "parameters": {
+        "crate": "rust-prediction-sidecar",
+        "test_target": "learning_engine",
+        "instruction": "Correr cargo test -p rust-prediction-sidecar --lib learning_engine y reportar pass/fail exacto. Si falla algún test nuevo del fix, reportar el nombre y el assert."
+      }
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "semantic_review",
+      "parameters": {
+        "instruction": "Revisar el diff de rust-prediction-sidecar/src/prediction_modules/learning_engine.rs: confirmar que (a) las accuracies quedan acotadas [0,100], (b) el sentinela predicted<=0&&actual==0 no vota, (c) no se rompió la semántica del EMA alpha ni la de dims extra, (d) total_predictions_made se incrementa. Reportar approve/reject con evidencia."
+      }
+    }
+  ]
+}
