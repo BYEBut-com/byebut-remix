@@ -140,6 +140,17 @@ test('rejects malformed or incomplete execution rows instead of silently skippin
   assert.throws(() => parseAgentRows(JSON.stringify({ success: false })), /agent_name o success válidos/);
 });
 
+test('parses adjacent JSON objects left on a single historical JSONL line', () => {
+  const rows = parseAgentRows([
+    '{"agent_name":"FirstAgent","success":true}',
+    '{"agent_name":"SecondAgent","success":false}',
+  ].join(''));
+  assert.deepEqual(rows, [
+    { agent_name: 'FirstAgent', success: true },
+    { agent_name: 'SecondAgent', success: false },
+  ]);
+});
+
 test('rejects malformed or structurally incomplete retained task history', () => {
   assert.throws(() => parseAsyncTasks('{invalid json}'), /async_tasks\.json inválido/);
   assert.throws(() => parseAsyncTasks(JSON.stringify([{ task_id: 'missing-status' }])), /task_id y status/);

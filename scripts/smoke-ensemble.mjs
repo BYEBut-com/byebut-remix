@@ -91,7 +91,10 @@ async function main() {
       confidence_pct: 75,
       was_successful: Math.abs(actual - (fused.predicted_impact ?? 0.7)) < 0.15,
       method_id: 'ensemble',
-      features,
+      // smoke_test=1.0 marca el record como sintético: el learning
+      // engine lo acepta (200) pero NO lo ingiere — no contamina
+      // métricas, pesos Hedge ni strategies.json.
+      features: { ...features, smoke_test: 1.0 },
       metadata: { complexity: features.complexity, priority: features.priority, smoke_test: true },
     });
     if (fb.status === 200) feedbackOk++;
@@ -116,7 +119,7 @@ async function main() {
       was_successful: true,
       executed_at: new Date().toISOString(),
       method_id: 'ensemble',
-      features,
+      features: { ...features, smoke_test: 1.0 },
       ensemble_members: [
         { method_id: 'smoke_good', predicted_impact: actualImpact, predicted_cost: 100, predicted_time_hours: 5, confidence: 0.9 },
         { method_id: 'smoke_bad', predicted_impact: actualImpact + 0.4, predicted_cost: 300, predicted_time_hours: 12, confidence: 0.4 },

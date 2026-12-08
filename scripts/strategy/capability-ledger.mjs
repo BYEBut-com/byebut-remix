@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withNervioWrite } from '../nervio/emit-intent.mjs';
 
 try {
   process.loadEnvFile?.('.env');
@@ -27,6 +28,9 @@ try {
  * @property {string[]} missing_signals
  * @property {string[]} [agents]
  * @property {string[]} [improve_with]
+ * @property {boolean} [agent_stats_available]
+ * @property {string[]} [agents_without_stats]
+ * @property {string[]} [agents_with_zero_executions]
  */
 
 /**
@@ -104,6 +108,40 @@ export class CapabilityLedger {
     }
     await this.save();
   }
+}
+
+function boundedRate(value) {
+  return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : null;
+}
+
+export function scoreAgentLeaderboard({ agentErrorRate, capacityPct, latencyScore }) {
+  const rate = boundedRate(agentErrorRate);
+  const agentHealth = rate === null ? 0.5 : 1 - rate;
+  const score = (agentHealth * 0.5) + (capacityPct * 0.3) + (latencyScore * 0.2);
+  return Math.round(score * 100) / 100;
+}
+
+export function summarizeAgentExecutionCoverage(agents) {
+  if (!Array.isArray(agents)) {
+    return {
+      available: false,
+      agents_without_stats: [],
+      agents_with_zero_executions: [],
+    };
+  }
+  const agentsWithoutStats = [];
+  const agentsWithZeroExecutions = [];
+  for (const agent of agents) {
+    const name = agent?.agent || agent?.name || 'unknown';
+    const executions = agent?.stats?.executions;
+    if (!Number.isFinite(executions)) agentsWithoutStats.push(name);
+    else if (executions <= 0) agentsWithZeroExecutions.push(name);
+  }
+  return {
+    available: true,
+    agents_without_stats: agentsWithoutStats,
+    agents_with_zero_executions: agentsWithZeroExecutions,
+  };
 }
 
 /**
@@ -221,6 +259,13 @@ export async function generateCapabilityLedger(quiet = false) {
 
   // Procesar capacidades tipo 'agent'
   const agentsList = Array.isArray(subagentsData) ? subagentsData : (subagentsData?.agents || subagentsData?.contracts || []);
+  const agentExecutionCoverage = summarizeAgentExecutionCoverage(
+    Array.isArray(subagentsData)
+      || Array.isArray(subagentsData?.agents)
+      || Array.isArray(subagentsData?.contracts)
+      ? agentsList
+      : null,
+  );
   for (const agent of agentsList) {
     const agentName = agent.agent || agent.name || 'unknown';
     const stats = agent.stats || {};
@@ -228,7 +273,11 @@ export async function generateCapabilityLedger(quiet = false) {
     const signals = [];
     const missingAgent = [];
     const srcC = 'subagents/contracts';
-    if (typeof stats.success_rate === 'number') signals.push({ name: 'success_rate', value: stats.success_rate, weight: 0.5, source: srcC, observed_at: nowIso }); else missingAgent.push('success_rate');
+    const agentErrorRate = boundedRate(stats.agent_error_rate);
+    const callerHealth = boundedRate(stats.caller_health);
+    if (agentErrorRate !== null) signals.push({ name: 'agent_error_rate', value: agentErrorRate, weight: 0.5, source: srcC, observed_at: nowIso }); else missingAgent.push('agent_error_rate');
+    if (callerHealth !== null) signals.push({ name: 'caller_health', value: callerHealth, weight: 0, source: srcC, observed_at: nowIso }); else missingAgent.push('caller_health');
+    if (typeof stats.success_rate === 'number') signals.push({ name: 'success_rate', value: stats.success_rate, weight: 0, source: srcC, observed_at: nowIso });
     if (typeof stats.capacity_pct === 'number') signals.push({ name: 'capacity_pct', value: stats.capacity_pct / 100, weight: 0.2, source: srcC, observed_at: nowIso }); else missingAgent.push('capacity_pct');
     if (typeof stats.executions === 'number') signals.push({ name: 'executions', value: Math.min(stats.executions / 50, 1), weight: 0.2, source: srcC, observed_at: nowIso }); else missingAgent.push('executions');
     if (lastEventAt) {
@@ -238,7 +287,10 @@ export async function generateCapabilityLedger(quiet = false) {
     } else missingAgent.push('freshness');
 
     const sumW = signals.reduce((acc, s) => acc + s.weight, 0);
-    const sumVW = signals.reduce((acc, s) => acc + (s.value * s.weight), 0);
+    const sumVW = signals.reduce((acc, s) => {
+      const value = s.name === 'agent_error_rate' ? 1 - s.value : s.value;
+      return acc + (value * s.weight);
+    }, 0);
     const score = sumW > 0 ? Math.round((100 * sumVW / sumW) * 100) / 100 : 0;
 
     capabilities.push({
@@ -339,6 +391,13 @@ export async function generateCapabilityLedger(quiet = false) {
       signals,
       missing_signals,
       agents: [],
+      ...(seedCap.id === 'system:agent-fleet'
+        ? {
+            agent_stats_available: agentExecutionCoverage.available,
+            agents_without_stats: agentExecutionCoverage.agents_without_stats,
+            agents_with_zero_executions: agentExecutionCoverage.agents_with_zero_executions,
+          }
+        : {}),
       improve_with: seedCap.improve_with || {}
     });
   }
@@ -352,34 +411,90 @@ export async function generateCapabilityLedger(quiet = false) {
     else cap.priority = 'low';
   });
 
+  // Leaderboard de agentes (ranking por éxito, latencia, costo)
+  const agentCapabilities = capabilities.filter(c => c.kind === 'agent');
+  const leaderboard = agentCapabilities.map(c => {
+    const p95Ms = c.signals.find(s => s.name === 'p95_ms')?.value || 0;
+    const executions = c.signals.find(s => s.name === 'executions')?.value || 0;
+    const successRate = c.signals.find(s => s.name === 'success_rate')?.value || 0;
+    const capacityPct = c.signals.find(s => s.name === 'capacity_pct')?.value || 0;
+    const agentErrorRate = c.signals.find(s => s.name === 'agent_error_rate')?.value ?? null;
+    const callerHealth = c.signals.find(s => s.name === 'caller_health')?.value ?? null;
+
+    const latencyScore = p95Ms > 0 ? Math.max(0, 1 - (p95Ms / 10000)) : 0.5;
+    const leaderboardScore = scoreAgentLeaderboard({ agentErrorRate, capacityPct, latencyScore });
+
+    return {
+      id: c.id,
+      score: c.score,
+      leaderboardScore,
+      successRate: Math.round(successRate * 100) / 100,
+      agentErrorRate: agentErrorRate === null ? null : Math.round(agentErrorRate * 100) / 100,
+      callerHealth: callerHealth === null ? null : Math.round(callerHealth * 100) / 100,
+      capacityPct: Math.round(capacityPct * 100) / 100,
+      p95Ms: Math.round(p95Ms),
+      executions: Math.round(executions * 100) / 100,
+      rank: 0
+    };
+  }).sort((a, b) => b.leaderboardScore - a.leaderboardScore);
+
+  leaderboard.forEach((a, idx) => a.rank = idx + 1);
+
   const finalLedgerData = {
     schema: 'capability-ledger/v1',
     generated_at: nowIso,
     sources: sourcesUsed,
-    capabilities
+    capabilities,
+    leaderboard
   };
 
-  // Escribir JSON en reports/capability-ledger.json
-  await fs.mkdir('reports', { recursive: true });
-  await fs.writeFile('reports/capability-ledger.json', JSON.stringify(finalLedgerData, null, 2), 'utf8');
-
-  // Markdown: capability-ledger-latest.md (top 10 peores + histograma)
+  // Markdown: capability-ledger-latest.md (top 10 peores + leaderboard + histograma)
   const md = [
     '# Capability Ledger', '',
     `Generado: ${nowIso} — ${capabilities.length} capabilities`, '',
+    '## Top 10 Peores (prioridad alta)', '',
     '| rank | id | kind | score | priority |',
     '|---|---|---|---|---|',
   ];
   for (const c of capabilities.slice(0, 10)) {
     md.push(`| ${c.rank} | ${c.id} | ${c.kind} | ${c.score} | ${c.priority} |`);
   }
+
+  md.push('', '## Leaderboard de Agentes (top 10)', '',
+    '| rank | agente | score general | score leaderboard | éxito ajustado | error agente | salud caller | capacidad | P95 (ms) | ejecuciones |',
+    '|---|---|---|---|---|---|---|---|---|---|',
+  );
+  for (const a of leaderboard.slice(0, 10)) {
+    md.push(`| ${a.rank} | ${a.id.replace('agent-', '')} | ${a.score} | ${a.leaderboardScore} | ${a.successRate} | ${a.agentErrorRate ?? 'n/a'} | ${a.callerHealth ?? 'n/a'} | ${a.capacityPct} | ${a.p95Ms} | ${a.executions} |`);
+  }
+  const agentFleet = capabilities.find(c => c.id === 'system:agent-fleet');
+  if (agentFleet) {
+    md.push(
+      '',
+      '## Cobertura de ejecución de agentes',
+      '',
+      `Stats de contracts disponibles: ${agentFleet.agent_stats_available ? 'sí' : 'no'}.`,
+      `Agentes sin campo executions: ${(agentFleet.agents_without_stats || []).join(', ') || 'ninguno'}.`,
+      `Agentes con cero ejecuciones: ${(agentFleet.agents_with_zero_executions || []).join(', ') || 'ninguno'}.`,
+    );
+  }
+
   const hist = {};
   for (const c of capabilities) {
     const b = c.score < 40 ? '<40' : c.score < 70 ? '40-70' : '>=70';
     hist[b] = (hist[b] || 0) + 1;
   }
   md.push('', '## Histograma de scores', '', '```json', JSON.stringify(hist, null, 2), '```', '');
-  await fs.writeFile('reports/capability-ledger-latest.md', md.join('\n'), 'utf8');
+  await withNervioWrite({
+    task: `capability-ledger-${nowIso.replace(/[:.]/g, '-')}`,
+    paths: ['reports/capability-ledger.json', 'reports/capability-ledger-latest.md'],
+    note: 'Persistir ledger y ranking de capabilities',
+    write: async () => {
+      await fs.mkdir('reports', { recursive: true });
+      await fs.writeFile('reports/capability-ledger.json', JSON.stringify(finalLedgerData, null, 2), 'utf8');
+      await fs.writeFile('reports/capability-ledger-latest.md', md.join('\n'), 'utf8');
+    },
+  });
 
   if (!quiet) console.log(`ledger: ${capabilities.length} capabilities → reports/capability-ledger.json`);
   return finalLedgerData;

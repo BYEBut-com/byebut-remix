@@ -11,6 +11,9 @@ import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { classifyExecutionOutcome, improvementWriteScope, matchesCapability, paramsFor } from './proposal-params.mjs';
+import { submitAndPollTask } from './capability-loop-http.mjs';
+import { withNervioWrite } from '../nervio/emit-intent.mjs';
 
 let MOD_RS = null;
 // agent name → archivo fuente: mod.rs registra `module::AgentName`.
@@ -35,12 +38,14 @@ function agentSourceFile(agent) {
 // corre, si falla clasifica el error y le pasa el archivo fuente + error
 // al ejecutor de repair, y re-sondea para verificar (piso caro por agente).
 async function getProbe(agent) {
-  try {
-    const r = await fetch(`${BASE}/api/v1/subagents/maintenance/probe?agent=${encodeURIComponent(agent)}`, { headers: H });
-    if (r.status === 404) return null;
-    const j = await r.json();
-    return j.task_type ? j : null;
-  } catch { return null; }
+  const r = await fetch(`${BASE}/api/v1/subagents/maintenance/probe?agent=${encodeURIComponent(agent)}`, {
+    headers: H,
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (r.status === 404) return null;
+  const j = await r.json();
+  if (!r.ok) throw new Error(`maintenance probe HTTP ${r.status}: ${j.error || 'sin detalle'}`);
+  return j.task_type ? j : null;
 }
 
 // Probes custom para agentes sin MAINTENANCE_PROBE (orquestadores internos)
@@ -56,7 +61,11 @@ function customProbe(agent) {
 
 function extractError(body) {
   const b = body?.result || body || {};
-  return String(b.error || b.message || b.stderr || JSON.stringify(b).slice(0, 300) || 'unknown').slice(0, 600);
+  const detail = typeof b.detail === 'string' ? b.detail : b.detail ? JSON.stringify(b.detail) : '';
+  const message = [b.error || b.message, detail, b.stderr].filter(Boolean).join(': ')
+    || JSON.stringify(b).slice(0, 300)
+    || 'unknown';
+  return String(message).slice(0, 600);
 }
 
 // Clasifica el error: si es de entorno/infra/cuota, no hay nada que reparar.
@@ -159,11 +168,15 @@ const VERIFY_TASK_TYPES = {
 let CONTRACTS = null;
 async function loadContracts() {
   if (CONTRACTS) return CONTRACTS;
-  try {
-    const r = await fetch(`${BASE}/api/v1/subagents/contracts`, { headers: H });
-    const j = await r.json();
-    CONTRACTS = new Map((j.contracts || []).map(c => [c.agent, c]));
-  } catch { CONTRACTS = new Map(); }
+  const r = await fetch(`${BASE}/api/v1/subagents/contracts`, {
+    headers: H,
+    signal: AbortSignal.timeout(10_000),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(`contracts HTTP ${r.status}: ${j.error || 'sin detalle'}`);
+  const contracts = j.contracts || j.agents;
+  if (!Array.isArray(contracts)) throw new Error('contracts devolvió un schema inesperado');
+  CONTRACTS = new Map(contracts.map(c => [c.agent || c.name, c]));
   return CONTRACTS;
 }
 function contractCheck(agent_name, task_type) {
@@ -179,19 +192,17 @@ function contractCheck(agent_name, task_type) {
 async function exec(agent_name, task_type, parameters, task_id) {
   const cc = contractCheck(agent_name, task_type);
   if (cc) return { http: 0, ok: false, body: { error: `contract_check: ${cc}`, contract_check: true } };
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const r = await fetch(`${BASE}/api/v1/subagents/execute`, {
-        method: 'POST', headers: H,
-        body: JSON.stringify({ agent_name, task_type, parameters, task_id }),
-      });
-      const j = await r.json().catch(() => ({}));
-      return { http: r.status, ok: j.success === true || !!j.result, body: j };
-    } catch (e) {
-      if (attempt === 2) return { http: 0, ok: false, body: { error: String(e?.cause?.code || e.message) } };
-      await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
-    }
-  }
+  const requestParameters = agent_name === 'ImprovementDiscoveryAgent'
+    ? improvementWriteScope(parameters)
+    : parameters;
+  return submitAndPollTask({
+    base: BASE,
+    headers: H,
+    agentName: agent_name,
+    taskType: task_type,
+    parameters: requestParameters,
+    taskId: task_id,
+  });
 }
 
 function runLedger() {
@@ -210,6 +221,87 @@ function readLedger() {
   return JSON.parse(readFileSync(p, 'utf8'));
 }
 
+function resultFrom(execution) {
+  const body = execution.body || {};
+  return body.result?.result || body.result || body;
+}
+
+function readPatternStats() {
+  const statsPath = path.join(ROOT, 'reports', 'improvement-pattern-stats.json');
+  if (!existsSync(statsPath)) return {};
+  return JSON.parse(readFileSync(statsPath, 'utf8')).patterns || {};
+}
+
+async function scanImprovements() {
+  const scan = await exec(
+    'ImprovementDiscoveryAgent',
+    'improvement',
+    { mode: 'scan', max_files: 250, max_proposals: Math.max(TOP * MAX_PROP, 10), include_reports: true },
+    `cap-loop-${TS}-scan`,
+  );
+  const result = resultFrom(scan);
+  const proposals = result.proposals || result.top_proposals || [];
+  if (!Array.isArray(proposals)) throw new Error('ImprovementDiscoveryAgent devolvió proposals con formato inválido');
+  return { scan, proposals };
+}
+
+async function improveFromProposals(cap, proposals, capReport, patternStats, seenProposals) {
+  const matched = proposals.filter(proposal => matchesCapability(cap, proposal)).slice(0, MAX_PROP);
+  capReport.discovery = { matched: matched.length, total: proposals.length };
+  for (const [index, proposal] of matched.entries()) {
+    const patternId = proposal.pattern_id;
+    const executor = patternId === 'deprecated_module_referenced'
+      ? 'WarningCleanerAgent'
+      : (proposal.suggested_executor || 'AutoRepairAgent');
+    const stats = patternStats[patternId];
+    if (!FORCED.includes(patternId) && stats && (stats.failed || 0) >= 4 && (stats.implemented || 0) === 0) {
+      capReport.proposals.push({ proposal: proposal.id, pattern_id: patternId, executor, skipped: 'circuit_open' });
+      continue;
+    }
+    if (proposal.id && seenProposals.has(proposal.id)) {
+      capReport.proposals.push({ proposal: proposal.id, pattern_id: patternId, executor, skipped: 'already_processed' });
+      continue;
+    }
+    if (proposal.id) seenProposals.add(proposal.id);
+
+    const mapped = paramsFor(executor, proposal, ROOT);
+    if (!mapped) {
+      capReport.proposals.push({ proposal: proposal.id, pattern_id: patternId, executor, skipped: 'no_params_mapping' });
+      continue;
+    }
+    if (DRY) {
+      capReport.proposals.push({ proposal: proposal.id, pattern_id: patternId, executor, dry: true });
+      continue;
+    }
+
+    const taskId = `cap-loop-${TS}-${cap.id.replace(/[^a-zA-Z0-9-]/g, '-')}-p${index}`;
+    const execution = await exec(mapped.agent, mapped.type, mapped.params, taskId);
+    const result = resultFrom(execution);
+    const outcome = classifyExecutionOutcome(execution, result);
+    const record = await exec(
+      'ImprovementDiscoveryAgent',
+      'improvement',
+      { mode: 'record_outcome', pattern_id: patternId, outcome },
+      `${taskId}-outcome`,
+    );
+    const report = {
+      proposal: proposal.id,
+      pattern_id: patternId,
+      executor: mapped.agent,
+      ok: execution.ok,
+      outcome,
+      record_ok: record.ok,
+      error: execution.ok ? undefined : extractError(execution.body),
+      result: {
+        files_written: result.files_written || result.changed_files || [],
+        suggested_patches: result.suggested_patches?.length || result.patches?.length || 0,
+      },
+    };
+    capReport.proposals.push(report);
+    console.log(`  [proposal] ${patternId}: ${mapped.agent} ok=${execution.ok} outcome=${outcome} record=${record.ok}`);
+  }
+}
+
 async function runPool(items, concurrency, fn) {
   let idx = 0;
   const results = [];
@@ -226,18 +318,34 @@ async function runPool(items, concurrency, fn) {
 const t0 = Date.now();
 console.log(`capability-loop top=${TOP} cap=${CAP_ID || '-'} maxProp=${MAX_PROP} dry=${DRY} parallel=${PARALLEL} concurrency=${CONCURRENCY} failFast=${FAIL_FAST} skipSystem=${SKIP_SYSTEM}`);
 
-if (!SKIP_LEDGER) runLedger();
+if (!SKIP_LEDGER && !runLedger()) {
+  console.error('Error: no se pudo generar el ledger inicial');
+  process.exit(1);
+}
 const ledger = readLedger();
 if (!ledger) {
   console.error('Error: no se pudo leer capability-ledger.json');
   process.exit(1);
 }
 
-await loadContracts();
+try {
+  await loadContracts();
+} catch (error) {
+  console.error(`No se pudo cargar contracts de ${BASE}: ${error.message}`);
+  process.exit(1);
+}
+const discovery = await scanImprovements();
+if (!discovery.scan.ok) {
+  console.error(`ImprovementDiscoveryAgent scan falló: ${extractError(discovery.scan.body)}`);
+  process.exitCode = 1;
+}
+const patternStats = readPatternStats();
+const seenProposals = new Set();
 
 let caps = ledger.capabilities || [];
 if (CAP_ID) caps = caps.filter(c => c.id === CAP_ID);
 if (SKIP_SYSTEM) caps = caps.filter(c => c.kind === 'agent');
+if (!discovery.scan.ok) caps = [];
 caps = caps.slice(0, TOP);
 
 console.log(`Procesando ${caps.length} capacidades...`);
@@ -247,10 +355,36 @@ const processCapability = async (cap) => {
   console.log(`\n[Cap] ${cap.id} (${cap.kind}): score=${cap.score} agents=${JSON.stringify(cap.agents)}`);
   const capReport = { id: cap.id, kind: cap.kind, proposals: [], timestamp: new Date().toISOString() };
   try {
+    if (!discovery.scan.ok) {
+      capReport.discovery_error = extractError(discovery.scan.body);
+    } else {
+      await improveFromProposals(cap, discovery.proposals, capReport, patternStats, seenProposals);
+    }
     if (cap.kind === 'agent') {
       await agentHealthImprove(cap, capReport, TS);
     } else {
-      console.log(`  [system] tipo de capacidad no soportado para auto-loop: ${cap.kind}`);
+      const verifyAgent = cap.improve_with?.verify_agent;
+      const verifyType = VERIFY_TASK_TYPES[verifyAgent] || (verifyAgent === 'ImprovementDiscoveryAgent' ? 'improvement' : null);
+      if (verifyAgent && verifyType) {
+        if (DRY) {
+          capReport.verification = { agent: verifyAgent, task_type: verifyType, dry: true };
+          console.log(`  [verify] ${verifyAgent}: dry-run, dispatch omitido`);
+        } else {
+          const verification = await exec(
+            verifyAgent,
+            verifyType,
+            cap.improve_with.verify_params || {},
+            `cap-loop-${TS}-verify-${cap.id.replace(/[^a-zA-Z0-9-]/g, '-')}`,
+          );
+          capReport.verification = {
+            agent: verifyAgent,
+            task_type: verifyType,
+            ok: verification.ok,
+            error: verification.ok ? undefined : extractError(verification.body),
+          };
+          console.log(`  [verify] ${verifyAgent}: ok=${verification.ok}`);
+        }
+      }
     }
   } catch (e) {
     console.error(`  Error procesando ${cap.id}:`, e);
@@ -282,8 +416,40 @@ if (PARALLEL) {
   }
 }
 
-const outDir = path.join(ROOT, 'reports', 'strategy');
-mkdirSync(outDir, { recursive: true });
-const outPath = path.join(outDir, `capability-loop-${TS}.json`);
-writeFileSync(outPath, JSON.stringify({ timestamp: new Date().toISOString(), duration_ms: Date.now() - t0, reports }, null, 2));
+if (!SKIP_LEDGER && !runLedger()) {
+  console.error('Error: falló la regeneración del ledger post-loop');
+  for (const report of reports) report.ledger_refresh_error = true;
+}
+const afterLedger = readLedger();
+for (const report of reports) {
+  const before = ledger.capabilities.find(cap => cap.id === report.id)?.score;
+  const after = afterLedger?.capabilities?.find(cap => cap.id === report.id)?.score;
+  report.score_delta = Number.isFinite(before) && Number.isFinite(after)
+    ? { before, after, delta: Math.round((after - before) * 100) / 100 }
+    : null;
+}
+
+const outPath = path.join(ROOT, 'reports', 'strategy', `capability-loop-${TS}.json`);
+await withNervioWrite({
+  task: `capability-loop-${TS}-report`,
+  paths: [path.relative(ROOT, outPath)],
+  note: 'Persistir resultados y delta de capabilities',
+  write: async () => {
+    mkdirSync(path.dirname(outPath), { recursive: true });
+    writeFileSync(outPath, JSON.stringify({
+      timestamp: new Date().toISOString(),
+      duration_ms: Date.now() - t0,
+      scan: { ok: discovery.scan.ok, total_proposals: discovery.proposals.length },
+      score_deltas: reports.map(({ id, score_delta }) => ({ id, score_delta })),
+      reports,
+    }, null, 2));
+  },
+});
 console.log(`\nLoop finalizado. Reporte guardado en ${outPath}`);
+if (
+  !discovery.scan.ok
+  || reports.some(report => report.error || report.verification?.ok === false
+    || report.proposals.some(proposal => (proposal.ok === false) || proposal.record_ok === false))
+) {
+  process.exitCode = 1;
+}

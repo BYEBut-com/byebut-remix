@@ -117,19 +117,27 @@ function parseExpressRoutes() {
   // router.use('/sub', subRouter) dentro del archivo — ej. dashboard/index.ts
   // → /carbon → carbon-stats.ts. Sin recursion esas rutas quedaban invisibles
   // y sus endpoints se marcaban "missing backend"/"uncalled" siendo FP).
+  // Receiver whitelist: solo objetos que pueden ser routers Express.
+  // Sin esto, Promise.all([...]), axios.get() y Map/Cache.get() generaban
+  // rutas fantasma ("ALL /api/agro/id, name" desde .select('id, name')).
+  const ROUTER_RE = /^(?:app|adminApp|freshApp|[A-Za-z_]*[Rr]outer)$/;
+  const isRouterCall = (recv) => ROUTER_RE.test(recv);
+
   const extractRoutes = (src, prefix, file) => {
     // whole-src: los handlers suelen ser multilínea (router.post(\n '/path', ...))
-    for (const m of src.matchAll(/\.(get|post|put|delete|patch|all|use)\(\s*(?:\/\/[^\n]*\n\s*)*\[([^\]]+)\]/g)) {
+    for (const m of src.matchAll(/([A-Za-z_$.]+)\.(get|post|put|delete|patch|all|use)\(\s*(?:\/\/[^\n]*\n\s*)*\[([^\]]+)\]/g)) {
+      if (!isRouterCall(m[1])) continue;
       // array de paths: router.post(['/a', '/b'], ...)
-      const method = m[1].toUpperCase();
-      for (const pm of m[2].matchAll(/['"`]([^'"`]+)['"`]/g)) {
+      const method = m[2].toUpperCase();
+      for (const pm of m[3].matchAll(/['"`]([^'"`]+)['"`]/g)) {
         if (pm[1].includes('${')) continue;
         routes.push({ method, path: join(prefix, pm[1]), file: rel(file) });
       }
     }
-    for (const m of src.matchAll(/\.(get|post|put|delete|patch|all|use)\(\s*['"`]([^'"`]+)['"`]/g)) {
-      const method = m[1].toUpperCase();
-      let p = m[2];
+    for (const m of src.matchAll(/([A-Za-z_$.]+)\.(get|post|put|delete|patch|all|use)\(\s*['"`]([^'"`]+)['"`]/g)) {
+      if (!isRouterCall(m[1])) continue;
+      const method = m[2].toUpperCase();
+      let p = m[3];
       if (p.includes('${')) continue; // dynamic, skip
       routes.push({ method, path: join(prefix, p), file: rel(file) });
     }

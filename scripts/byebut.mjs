@@ -6,6 +6,8 @@
 //   byebut contracts                       contratos por agente
 //   byebut execute --agent X --type T [--param k=v]...   ejecuta un agente
 //   byebut mission <name> [--background] [--auto-execute]
+//   byebut goal "<goal>" [--domain D] [--opportunity ID] [--plan-only]
+//   byebut task <task_id>                      espera una task async existente
 //   byebut workflow <file.json> [--background]
 //   byebut pipeline --steps '<json>' [--background]
 //   byebut pack <validate|install|list|info> [arg]   (delega a pack.mjs)
@@ -63,6 +65,12 @@ function parseKV(args) {
       params.__background = true;
     } else if (args[i] === '--auto-execute') {
       params.__auto_execute = true;
+    } else if (args[i] === '--domain') {
+      params.__domain = args[++i];
+    } else if (args[i] === '--opportunity') {
+      params.__opportunity = args[++i];
+    } else if (args[i] === '--plan-only') {
+      params.__plan_only = true;
     } else if (!args[i].startsWith('-')) {
       params.__positional = params.__positional || [];
       params.__positional.push(args[i]);
@@ -73,12 +81,27 @@ function parseKV(args) {
 
 async function pollTask(taskId, timeoutMs = 600_000) {
   const start = Date.now();
+  let consecutiveFailures = 0;
+  let lastError;
   while (Date.now() - start < timeoutMs) {
-    const t = await api(AUTONOMOUS, 'GET', `/api/v1/subagents/tasks/${taskId}`);
+    let t;
+    try {
+      t = await api(AUTONOMOUS, 'GET', `/api/v1/subagents/tasks/${taskId}`);
+      consecutiveFailures = 0;
+      lastError = undefined;
+    } catch (error) {
+      consecutiveFailures++;
+      lastError = error;
+      if (consecutiveFailures === 1 || consecutiveFailures % 5 === 0) {
+        console.warn(`⚠ poll ${taskId} falló (${consecutiveFailures}): ${error.message}`);
+      }
+      await new Promise(r => setTimeout(r, 2000));
+      continue;
+    }
     if (t.status === 'completed' || t.status === 'failed') return t;
     await new Promise(r => setTimeout(r, 2000));
   }
-  die(`timeout esperando task ${taskId}`);
+  die(`timeout esperando task ${taskId}${lastError ? `; último error: ${lastError.message}` : ''}`);
 }
 
 function printResult(r) {
@@ -116,12 +139,40 @@ async function cmdExecute(opts) {
   printResult(r);
 }
 
+async function cmdGoal(opts) {
+  const goal = opts.__positional?.join(' ').trim();
+  if (!goal) die('uso: byebut goal "<goal>" [--domain D] [--opportunity ID] [--plan-only]');
+
+  const stepParameters = Object.fromEntries(
+    Object.entries(opts).filter(([key]) => !key.startsWith('__'))
+  );
+  const body = {
+    goal,
+    auto_execute: !opts.__plan_only,
+    background: !!opts.__background,
+  };
+  if (opts.__domain) body.domain = opts.__domain;
+  if (opts.__opportunity) body.opportunity_id = opts.__opportunity;
+  if (Object.keys(stepParameters).length) body.step_parameters = stepParameters;
+
+  const r = await api(AUTONOMOUS, 'POST', '/api/v1/subagents/goal', body);
+  if (r.task_id && r.status === 'running') {
+    console.log(`… goal task ${r.task_id} corriendo — polling…`);
+    const t = await pollTask(r.task_id, 30 * 60_000);
+    printResult(t.response || t);
+    return;
+  }
+  printResult(r);
+}
+
 async function main() {
   const args = process.argv.slice(2);
   if (!args.length) {
     console.log(`byebut — CLI headless ByeBut
   agents | contracts | health
   execute --agent X --type T [--param k=v]... [--background]
+    goal "<goal>" [--domain D] [--opportunity ID] [--plan-only] [--background]
+    task <task_id>
   mission <name> [--background] [--auto-execute]
   workflow <file.json> [--background]
   pipeline --steps '<json>' [--background]
@@ -149,6 +200,22 @@ async function main() {
     case 'contracts': {
       const r = await api(AUTONOMOUS, 'GET', '/api/v1/subagents/contracts');
       console.log(JSON.stringify(r, null, 2));
+      break;
+    }
+    case 'goal': {
+      const opts = parseKV(rest);
+      await cmdGoal(opts);
+      break;
+    }
+    case 'task': {
+      const taskId = rest[0];
+      if (!taskId) die('uso: byebut task <task_id>');
+      const task = await pollTask(taskId, 30 * 60_000);
+      if (task.status === 'failed') {
+        printResult(task.response || { success: false, error: 'task failed' });
+      } else {
+        printResult(task.response || task);
+      }
       break;
     }
     case 'health': {

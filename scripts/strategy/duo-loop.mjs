@@ -1,0 +1,118 @@
+#!/usr/bin/env node
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+try { process.loadEnvFile(path.join(ROOT, '.env')); } catch {}
+
+const BASE = (process.env.BYEBUT_SIDECAR_URL || 'http://127.0.0.1:8084').replace(/\/+$/, '');
+const KEY = process.env.SIDECAR_API_KEY || process.env.BYEBUT_SIDECAR_KEY || '';
+const VC = process.env.BYEBUT_AGENT_VC || process.env.BYEBUT_AGENT_VC_INTERNAL || '';
+const headers = { 'Content-Type': 'application/json' };
+if (KEY) headers['X-Sidecar-Key'] = KEY;
+if (VC) headers['x-agent-vc'] = VC;
+
+async function request(route, options = {}) {
+  const response = await fetch(`${BASE}${route}`, {
+    ...options,
+    headers,
+    signal: AbortSignal.timeout(options.timeoutMs || 30_000),
+  });
+  const text = await response.text();
+  let body = {};
+  if (text) {
+    try { body = JSON.parse(text); } catch { throw new Error(`${route} devolvió JSON inválido: ${text.slice(0, 300)}`); }
+  }
+  if (!response.ok) throw new Error(`${route} HTTP ${response.status}: ${text.slice(0, 500)}`);
+  return body;
+}
+
+export async function runDuoLoop({ pairName, instruction, maxRounds = 2, parameters = {} } = {}) {
+  const pairs = await request('/api/v1/subagents/duo/pairs');
+  const available = pairs.pairs || [];
+  const selectedPairName = pairName || 'plan-verify';
+  const pair = available.find((entry) => entry.name === selectedPairName);
+  if (!pair) throw new Error(`Par dúo desconocido o no disponible: ${selectedPairName}`);
+  if (!parameters || typeof parameters !== 'object' || Array.isArray(parameters)) {
+    throw new Error('parameters debe ser un objeto JSON');
+  }
+  if (!Number.isInteger(maxRounds) || maxRounds < 1 || maxRounds > 5) {
+    throw new Error('maxRounds debe ser un entero entre 1 y 5');
+  }
+
+  const taskId = `duo-loop-${Date.now()}`;
+  const taskInstruction = instruction || `Revisar y verificar el par ${pair.name} con evidencia real del workspace`;
+  const { duo: duoOptions, ...agentParameters } = parameters;
+  const repoInspectorVerifier = pair.verifiers?.includes('RepoInspectorAgent') === true;
+  if (repoInspectorVerifier && (
+    typeof agentParameters.pattern !== 'string'
+    || !agentParameters.pattern.trim()
+    || !Array.isArray(agentParameters.paths)
+    || agentParameters.paths.length === 0
+  )) {
+    throw new Error('Este par requiere parameters.pattern y parameters.paths para verificar evidencia concreta');
+  }
+  const submitted = await request('/api/v1/subagents/duo', {
+    method: 'POST',
+    timeoutMs: 30_000,
+    body: JSON.stringify({
+      task_id: taskId,
+      task_type: pair.task_types?.[0] || 'duo',
+      background: true,
+      parameters: {
+        ...agentParameters,
+        goal: agentParameters.goal || taskInstruction,
+        ...(repoInspectorVerifier && { require_match: true }),
+        duo: {
+          ...(duoOptions && typeof duoOptions === 'object' && !Array.isArray(duoOptions) ? duoOptions : {}),
+          pair: pair.name,
+          max_rounds: maxRounds,
+        },
+        instruction: taskInstruction,
+        pattern: agentParameters.pattern || 'duo|verify|evidence|checkpoint',
+      },
+    }),
+  });
+  if (!submitted.task_id) throw new Error('El dúo no devolvió task_id');
+
+  for (let attempt = 0; attempt < 600; attempt++) {
+    const task = await request(`/api/v1/subagents/tasks/${submitted.task_id}`, { timeoutMs: 10_000 });
+    if (!['running', 'queued'].includes(task.status)) {
+      const report = {
+        task_id: submitted.task_id,
+        pair: pair.name,
+        status: task.status,
+        response: task.response,
+        completed_at: task.completed_at,
+      };
+      mkdirSync(path.join(ROOT, 'reports'), { recursive: true });
+      const reportPath = path.join(ROOT, 'reports', `duo-loop-${taskId}.json`);
+      writeFileSync(reportPath, JSON.stringify(report, null, 2));
+      return { ...report, reportPath };
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error(`Dúo ${submitted.task_id} excedió el timeout de polling`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const pairArg = process.argv.find((arg) => arg.startsWith('--pair='))?.split('=')[1];
+  const instructionArg = process.argv.find((arg) => arg.startsWith('--instruction='))?.slice('--instruction='.length);
+  const parametersArg = process.argv.find((arg) => arg.startsWith('--parameters='))?.slice('--parameters='.length);
+  const maxRoundsArg = process.argv.find((arg) => arg.startsWith('--max-rounds='))?.split('=')[1];
+  Promise.resolve()
+    .then(() => runDuoLoop({
+      pairName: pairArg,
+      instruction: instructionArg,
+      parameters: parametersArg ? JSON.parse(parametersArg) : {},
+      maxRounds: maxRoundsArg === undefined ? 2 : Number(maxRoundsArg),
+    }))
+    .then((report) => {
+      console.log(JSON.stringify(report, null, 2));
+    })
+    .catch((error) => {
+      console.error(`[duo-loop] ${error.message}`);
+      process.exitCode = 1;
+    });
+}

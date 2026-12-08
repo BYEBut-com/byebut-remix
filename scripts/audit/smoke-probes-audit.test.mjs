@@ -16,8 +16,8 @@ test('todos los contratos tienen cobertura ejecutable o una sonda de registro ex
   assert.deepEqual(report.uncoveredContracts, []);
   assert.deepEqual(report.errors, []);
 
-  assert.ok(report.smokeProbes.some((probe) => probe.agent === 'AssetDiscoveryAgent'));
-  assert.ok(report.smokeProbes.some((probe) => probe.agent === 'RevenueValidatorAgent'));
+  assert.ok(report.maintenanceProbes.some((probe) => probe.agent === 'AssetDiscoveryAgent'));
+  assert.ok(report.maintenanceProbes.some((probe) => probe.agent === 'RevenueValidatorAgent'));
   for (const agent of ['EnvMeshAgent', 'GapAnalyzerAgent', 'GroundTruthAgent', 'GuardianBriefingAgent']) {
     assert.ok(report.maintenanceProbes.some((probe) => probe.agent === agent));
   }
@@ -77,8 +77,8 @@ test('detecta sondas duplicadas para el mismo agente', () => {
   )?.[0];
   assert.ok(probe, 'AssetDiscoveryAgent debe tener una sonda fuente');
   const contractSource = inputs.contractSource.replace(
-    'pub fn smoke_probe_for',
-    `${probe}\n\npub fn smoke_probe_for`,
+    'pub fn maintenance_probe_for',
+    `${probe}\n\npub fn maintenance_probe_for`,
   );
   const report = auditSmokeProbes({ ...inputs, contractSource });
 

@@ -28,6 +28,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { executeDelegateVerifyLoop } from '../strategy/delegate-verify-loop.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LOOP_DIR = path.join(ROOT, '.agents', 'loop');
@@ -334,6 +335,47 @@ async function executeItem(item) {
   if (item.kind === 'probe') return await runProbe(item);
   if (item.kind === 'script') return await runScript(item);
   if (item.kind === 'execute') {
+    if (item.agent_name === 'CodeGenerationAgent') {
+      const parameters = item.parameters || {};
+      const entries = Array.isArray(parameters.allowed_files) ? parameters.allowed_files : [];
+      const allowedFiles = entries.map((entry) =>
+        typeof entry === 'string' ? entry : entry && typeof entry.path === 'string' ? entry.path : null);
+      const modes = new Set(entries.map((entry) =>
+        typeof entry === 'string' ? 'Overwrite' : (entry?.mode || 'Overwrite')));
+      if (typeof parameters.instruction !== 'string'
+        || allowedFiles.length === 0
+        || allowedFiles.some((file) => !file)
+        || modes.size > 1) {
+        return {
+          ok: false,
+          error: 'CodeGenerationAgent requiere instruction, allowed_files y un único modo de escritura',
+          ms: 0,
+        };
+      }
+      const started = Date.now();
+      const outcome = await executeDelegateVerifyLoop({
+        instruction: parameters.instruction,
+        allowedFiles,
+        evidenceFiles: Array.isArray(parameters.evidence_files) ? parameters.evidence_files : [],
+        rounds: 3,
+        timeoutMs: timeout,
+        taskPrefix: `improvement-loop-${String(item.id || 'codegen').replace(/[^A-Za-z0-9._-]/g, '-')}-${Date.now()}`,
+        mode: [...modes][0],
+        requiredCapability: item.required_capability || 'local_code_generation',
+        parameters: Object.fromEntries(
+          Object.entries(parameters).filter(([key]) =>
+            !['instruction', 'allowed_files', 'evidence_files'].includes(key)),
+        ),
+      });
+      return {
+        ok: outcome.success,
+        result: `delegate-verify-loop final_status=${outcome.report.final_status} report=${outcome.reportPath}`,
+        error: outcome.success
+          ? undefined
+          : outcome.report.error || outcome.report.rounds.at(-1)?.errors?.join('; ') || 'delegación verificada fallida',
+        ms: Date.now() - started,
+      };
+    }
     return await runTracked(
       'execute',
       {

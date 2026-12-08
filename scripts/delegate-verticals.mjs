@@ -15,6 +15,7 @@
 import { readFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { executeDelegateVerifyLoop } from './strategy/delegate-verify-loop.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -107,42 +108,6 @@ console.log(`\n=== ByeBut Verticales Delegation ===`);
 console.log(`Tier: ${tierArg || 'all'} | Vertical: ${verticalArg || 'all'} | Dry-run: ${dryRun} | Background: ${background}`);
 console.log(`Verticales a crear: ${toExecute.length}\n`);
 
-// Función para ejecutar tarea en el swarm
-async function executeTask(taskType, agentName, parameters, isBackground = false) {
-  const url = `${SIDECAR_URL}/api/v1/subagents/execute`;
-  const body = {
-    task_type: taskType,
-    agent_name: agentName,
-    parameters,
-    required_capability: agentName === 'CodeGenerationAgent' ? 'local_code_generation' : undefined,
-    background: isBackground,
-  };
-
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Sidecar-Key': SIDECAR_KEY,
-        ...(AGENT_VC ? { 'x-agent-vc': AGENT_VC } : {}),
-      },
-      body: JSON.stringify(body),
-    });
-
-    const data = await res.json();
-    
-    // Modo async (background): 202 + task_id
-    if (isBackground && res.status === 202) {
-      return { success: true, taskId: data.task_id, data, status: res.status };
-    }
-    
-    // Modo sync: success field
-    return { success: res.ok && data.success, data, status: res.status };
-  } catch (err) {
-    return { success: false, error: err.message, status: 0 };
-  }
-}
-
 // Función para generar instrucción de vertical
 function generateVerticalInstruction(vertical) {
   return `Creá el vertical "${vertical.name}" para ByeBut en el monorepo.
@@ -202,36 +167,6 @@ Conexión con activos existentes: ${vertical.connects}
 `;
 }
 
-// Función de auto-reparación
-async function autoRepair(vertical, error, context) {
-  console.log(`  🔧 Auto-reparando ${vertical.name}...`);
-  
-  // Consultar a LLM para sugerir fix
-  const repairPrompt = `El agente falló al crear el vertical "${vertical.name}".
-Error: ${error}
-Contexto: ${JSON.stringify(context, null, 2)}
-
-Por favor, sugiere un fix concreto para que la tarea pueda completarse.
-Si el problema es de código, proporciona el diff exacto.
-Si el problema es de configuración, proporciona los pasos a seguir.`;
-
-  try {
-    const res = await executeTask('llm_generate', 'CodeGenerationAgent', {
-      instruction: repairPrompt,
-      mode: 'fast',
-    });
-    
-    if (res.success) {
-      console.log(`  ✅ Fix sugerido recibido`);
-      return res.data.result?.suggestion || res.data.result;
-    }
-  } catch (err) {
-    console.error(`  ❌ Auto-reparación falló: ${err.message}`);
-  }
-  
-  return null;
-}
-
 // Ejecutar delegación
 async function delegateVertical(vertical) {
   console.log(`\n📦 Creando ${vertical.name} (${vertical.id})...`);
@@ -244,57 +179,35 @@ async function delegateVertical(vertical) {
     return { success: true, dryRun: true };
   }
   
-  // Delegar a CodeGenerationAgent
-  const result = await executeTask('code_generation', 'CodeGenerationAgent', {
+  const allowedFiles = [
+    `landing-next/src/app/dashboard/${vertical.id}/page.tsx`,
+    `landing-next/src/components/${vertical.id}/${vertical.id.charAt(0).toUpperCase() + vertical.id.slice(1)}Dashboard.tsx`,
+    `server/routes/${vertical.id}.ts`,
+  ];
+  const result = await executeDelegateVerifyLoop({
     instruction,
-    allowed_files: [
-      { path: `landing-next/src/app/dashboard/${vertical.id}/page.tsx`, mode: 'Create' },
-      { path: `landing-next/src/components/${vertical.id}/${vertical.id.charAt(0).toUpperCase() + vertical.id.slice(1)}Dashboard.tsx`, mode: 'Create' },
-      { path: `server/routes/${vertical.id}.ts`, mode: 'Create' },
-    ],
-    language: 'typescript',
-    natural_language: 'es',
-    repo: 'byebut-remix',
-  }, background);
-  
+    allowedFiles,
+    evidenceFiles: [],
+    rounds: 3,
+    timeoutMs: 600_000,
+    taskPrefix: `vertical-${vertical.id}-${Date.now()}`,
+    mode: 'Create',
+    requiredCapability: 'local_code_generation',
+    parameters: { language: 'typescript', natural_language: 'es' },
+  });
   if (result.success) {
-    console.log(`  ✅ Delegado exitosamente`);
-    if (background && result.taskId) {
-      console.log(`  ⏳ Task ID: ${result.taskId} (background)`);
-    }
-    return { success: true, taskId: result.taskId || result.data?.task_id };
-  } else {
-    console.log(`  ❌ Falló: ${result.error || result.data?.error}`);
-    
-    // Auto-reparación
-    const fix = await autoRepair(vertical, result.error || result.data?.error, {
-      vertical: vertical.id,
-      instruction: instruction.substring(0, 500),
-    });
-    
-    if (fix) {
-      console.log(`  🔄 Reintentando con fix...`);
-      // Reintentar con contexto adicional
-      const retryResult = await executeTask('code_generation', 'CodeGenerationAgent', {
-        instruction: instruction + `\n\nFIX SUGERIDO:\n${fix}`,
-        allowed_files: [
-          { path: `landing-next/src/app/dashboard/${vertical.id}/page.tsx`, mode: 'Create' },
-          { path: `landing-next/src/components/${vertical.id}/${vertical.id.charAt(0).toUpperCase() + vertical.id.slice(1)}Dashboard.tsx`, mode: 'Create' },
-          { path: `server/routes/${vertical.id}.ts`, mode: 'Create' },
-        ],
-        language: 'typescript',
-        natural_language: 'es',
-        repo: 'byebut-remix',
-      }, background);
-      
-      if (retryResult.success) {
-        console.log(`  ✅ Reintento exitoso`);
-        return { success: true, taskId: retryResult.data.task_id, repaired: true };
-      }
-    }
-    
-    return { success: false, error: result.error || result.data?.error };
+    console.log(`  ✅ Código verificado${background ? ' (background solicitado; se esperó la verificación)' : ''}`);
+    return {
+      success: true,
+      taskId: result.report.rounds.at(-1)?.task_id,
+      reportPath: result.reportPath,
+    };
   }
+  const error = result.report.error
+    || result.report.rounds.at(-1)?.errors?.join('; ')
+    || 'verificación delegada fallida';
+  console.log(`  ❌ Falló la verificación: ${error}`);
+  return { success: false, error, reportPath: result.reportPath };
 }
 
 // Ejecutar en paralelo (máx 3 simultáneos)

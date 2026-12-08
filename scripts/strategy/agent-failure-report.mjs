@@ -18,22 +18,67 @@ function isClassifiedFailureKind(kind) {
   return CLASSIFIED_FAILURE_KINDS.has(kind);
 }
 
+function splitJsonObjects(line) {
+  const objects = [];
+  let depth = 0;
+  let start = -1;
+  let inString = false;
+  let escaped = false;
+
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (char === '\\') {
+        escaped = true;
+      } else if (char === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (char === '"') {
+      inString = true;
+      continue;
+    }
+    if (char === '{') {
+      if (depth === 0) start = index;
+      depth += 1;
+    } else if (char === '}') {
+      depth -= 1;
+      if (depth === 0 && start >= 0) {
+        objects.push(line.slice(start, index + 1));
+        start = -1;
+      }
+    }
+  }
+
+  if (depth !== 0 || start >= 0) {
+    throw new Error('bloque JSON inacabado');
+  }
+  if (objects.length === 0) return [line];
+  return objects;
+}
+
 export function parseAgentRows(contents) {
   const rows = [];
   for (const [index, line] of contents.split(/\r?\n/).entries()) {
     if (!line.trim()) continue;
-    let row;
-    try {
-      row = JSON.parse(line);
-    } catch (error) {
-      throw new Error(`agent_perf.jsonl línea ${index + 1}: JSON inválido (${error.message})`);
+    const segments = splitJsonObjects(line);
+    for (const segment of segments) {
+      let row;
+      try {
+        row = JSON.parse(segment);
+      } catch (error) {
+        throw new Error(`agent_perf.jsonl línea ${index + 1}: JSON inválido (${error.message})`);
+      }
+      if (!row || typeof row !== 'object' || Array.isArray(row)
+        || typeof row.agent_name !== 'string' || row.agent_name.length === 0
+        || typeof row.success !== 'boolean') {
+        throw new Error(`agent_perf.jsonl línea ${index + 1}: faltan agent_name o success válidos`);
+      }
+      rows.push(row);
     }
-    if (!row || typeof row !== 'object' || Array.isArray(row)
-      || typeof row.agent_name !== 'string' || row.agent_name.length === 0
-      || typeof row.success !== 'boolean') {
-      throw new Error(`agent_perf.jsonl línea ${index + 1}: faltan agent_name o success válidos`);
-    }
-    rows.push(row);
   }
   return rows;
 }

@@ -67,7 +67,10 @@ const STATE_PATH = join(MIRROR_DIR, '.sync_state.json');
 async function apiGet(path) {
   const headers = {};
   if (KEY) headers['X-Sidecar-Key'] = KEY;
-  const res = await fetch(`${URL_BASE}${path}`, { headers });
+  const res = await fetch(`${URL_BASE}${path}`, {
+    headers,
+    signal: AbortSignal.timeout(30_000),
+  });
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     throw new Error(`GET ${path} → HTTP ${res.status}: ${body.slice(0, 200)}`);

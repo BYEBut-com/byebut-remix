@@ -24,6 +24,7 @@ import { request } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SIDECARS } from './dev.mjs';
+import { isHealthyScheduledIdle } from './pm2-health.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const JSON_OUT = process.argv.includes('--json');
@@ -93,7 +94,10 @@ async function checkPm2() {
     const list = JSON.parse(res.stdout);
     const byStatus = {};
     for (const p of list) byStatus[p.pm2_env?.status ?? 'unknown'] = (byStatus[p.pm2_env?.status ?? 'unknown'] ?? 0) + 1;
-    const bad = list.filter((p) => !['online', 'launching'].includes(p.pm2_env?.status)).map((p) => p.name);
+    const scheduledIdle = list.filter(isHealthyScheduledIdle).map((p) => p.name);
+    const bad = list
+      .filter((p) => !['online', 'launching'].includes(p.pm2_env?.status) && !isHealthyScheduledIdle(p))
+      .map((p) => p.name);
     const zombies = list
       .filter((p) => p.pm2_env?.status === 'online' && !isPidAlive(p.pid))
       .map((p) => {
@@ -104,7 +108,7 @@ async function checkPm2() {
     const unstable = list
       .filter((p) => (p.pm2_env?.restart_time ?? 0) >= 20)
       .map((p) => `${p.name}:${p.pm2_env.restart_time}restarts`);
-    return { available: true, total: list.length, byStatus, bad, zombies, unstable };
+    return { available: true, total: list.length, byStatus, scheduledIdle, bad, zombies, unstable };
   } catch {
     return { available: false, note: 'pm2 jlist devolvió JSON inválido' };
   }
@@ -153,6 +157,25 @@ async function checkData() {
 // si está down los hooks caen a capture.mjs (mismo ingest local).
 async function checkScribe() {
   return httpOk('http://127.0.0.1:8790/health');
+}
+
+// Wiring gate (ratchet de deuda de conexiones) — warn, no crítico.
+// Compara reports/wiring-contract-latest.json contra baseline.json;
+// falla si la deuda sube. Refrescar contrato: node scripts/wiring-contract/build-contract.mjs
+function checkWiringGate() {
+  const contractPath = join(ROOT, 'reports', 'wiring-contract-latest.json');
+  if (!existsSync(contractPath)) return { available: false, note: 'sin reports/wiring-contract-latest.json (correr build-contract.mjs)' };
+  const ageMin = fileAgeMin(contractPath);
+  const isWin = process.platform === 'win32';
+  const gate = join(ROOT, 'scripts', 'wiring-contract', 'gate.mjs');
+  const res = isWin
+    ? spawnSync('cmd.exe', ['/d', '/s', '/c', `node "${gate}"`], { encoding: 'utf8', timeout: 30000 })
+    : spawnSync('node', [gate], { encoding: 'utf8', timeout: 30000 });
+  if (res.error) return { available: false, note: `gate no corrió: ${res.error.message}` };
+  const ok = res.status === 0;
+  const out = `${res.stdout || ''}\n${res.stderr || ''}`.trim();
+  const tail = out.split('\n').filter(Boolean).slice(-3).join(' | ');
+  return { available: true, ok, contractAgeMin: ageMin, summary: tail };
 }
 
 function readJson(path) {
@@ -237,6 +260,7 @@ const [pm2, sidecars, web, data, scribe] = await Promise.all([
   checkScribe(),
 ]);
 const cs = QUICK ? null : checkCompassSquare();
+const wiring = checkWiringGate();
 
 const sidecarsDown = sidecars.filter((s) => !s.healthy);
 const webDown = web.filter((w) => !w.url);
@@ -256,6 +280,7 @@ const report = {
   data,
   scribe,
   compassSquare: cs,
+  wiring,
   critical,
 };
 
@@ -267,6 +292,7 @@ if (JSON_OUT) {
   if (pm2.available) {
     const st = Object.entries(pm2.byStatus).map(([k, v]) => `${k}:${v}`).join(' ');
     console.log(`pm2          ${pm2.total} procesos (${st})`);
+    if (pm2.scheduledIdle?.length) console.log(`  ℹ schedulers esperando cron: ${pm2.scheduledIdle.join(', ')}`);
     if (pm2.bad?.length) console.log(`  ⚠ caídos: ${pm2.bad.join(', ')}`);
     if (pm2.zombies?.length) console.log(`  ⚠ zombies: ${pm2.zombies.join(', ')}`);
     if (pm2.unstable?.length) console.log(`  ⚠ reinicios altos: ${pm2.unstable.join(', ')}`);
@@ -281,6 +307,13 @@ if (JSON_OUT) {
 
   console.log(`datos        postgres:${data.postgres ? 'up' : 'DOWN'} redis:${data.redis ? 'up' : 'DOWN'}`);
   console.log(`scribe       :8790 ${scribe ? 'up' : 'down (hooks usan fallback capture.mjs)'}`);
+  if (wiring.available) {
+    console.log(
+      `wiring-gate  ${wiring.ok ? '✓ sin regresión' : '⚠ DEUDA DE CONEXIONES EMPEORÓ'} (contrato hace ${wiring.contractAgeMin ?? '?'}min)`
+    );
+  } else {
+    console.log(`wiring-gate  ${wiring.note}`);
+  }
 
   if (cs) {
     const c = cs.compass;

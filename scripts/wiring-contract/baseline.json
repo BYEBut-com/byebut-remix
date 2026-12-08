@@ -1,22 +1,22 @@
 {
   "schema": "wiring-baseline/v1",
-  "set_at": "2026-11-18T07:37:07.450Z",
-  "git_sha": "2b3628d6",
+  "set_at": "2026-12-08T09:16:44.456Z",
+  "git_sha": "f42f0ebb",
   "metrics": {
-    "rust_orphans_total": 7307,
-    "express_routes": 2231,
-    "express_routes_uncalled_by_frontend": 1943,
-    "frontend_api_calls": 152,
+    "rust_orphans_total": 4317,
+    "express_routes": 3572,
+    "express_routes_uncalled_by_frontend": 1732,
+    "frontend_api_calls": 297,
     "frontend_calls_missing_backend": 0,
-    "next_api_routes": 78,
-    "env_vars_missing": 267,
-    "env_vars_default_only": 265,
-    "files_with_orphans": 130,
-    "dead_file_candidates": 17,
-    "rust_dead_items_real": 767,
-    "rust_dead_island": 40,
-    "rust_dead_undeclared": 85,
-    "rust_unreachable_items": 642,
-    "rust_false_positive_orphans": 8797
+    "next_api_routes": 79,
+    "env_vars_missing": 0,
+    "env_vars_default_only": 147,
+    "files_with_orphans": 158,
+    "dead_file_candidates": 0,
+    "rust_dead_items_real": 638,
+    "rust_dead_island": 13,
+    "rust_dead_undeclared": 11,
+    "rust_unreachable_items": 614,
+    "rust_false_positive_orphans": 9581
   }
 }

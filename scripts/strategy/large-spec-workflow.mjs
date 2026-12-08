@@ -8,6 +8,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { executeDelegateVerifyLoop } from './delegate-verify-loop.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MAX_INSTRUCTION_BYTES = 2048;
@@ -423,99 +424,37 @@ async function assertCodegenContract() {
 }
 
 async function executeSubtask(subtask, taskId, options) {
-  const { response, body } = await fetchJson(`${BASE}/api/v1/subagents/execute`, {
-    method: 'POST',
-    headers: HEADERS,
-    body: JSON.stringify({
-      agent_name: 'CodeGenerationAgent',
-      task_type: 'code_generation',
-      required_capability: 'large_spec_handling',
-      background: true,
-      task_id: taskId,
-      parameters: {
-        instruction: subtask.instruction,
-        allowed_files: subtask.allowed_files.map((file) => ({ path: file, mode: subtask.mode })),
-        evidence_files: subtask.evidence_files,
-        natural_language: 'es',
+  const outcome = await executeDelegateVerifyLoop({
+    instruction: subtask.instruction,
+    allowedFiles: subtask.allowed_files,
+    evidenceFiles: subtask.evidence_files,
+    rounds: 3,
+    timeoutMs: options.timeout,
+    taskPrefix: taskId,
+    mode: subtask.mode,
+    requiredCapability: 'large_spec_handling',
+    parameters: { natural_language: 'es' },
+    context: {
+      spec_digest: {
+        source: options.specFile,
+        section: subtask.heading,
+        instruction_bytes: subtask.instruction_bytes,
       },
-      context: {
-        spec_digest: {
-          source: options.specFile,
-          section: subtask.heading,
-          instruction_bytes: subtask.instruction_bytes,
-        },
-      },
-    }),
+    },
   });
-  if (body.error_code === 'PENDING_APPROVAL') {
-    return {
-      ok: false,
-      task_id: body.task_id || taskId,
-      status: 'pending_approval',
-      error: `La subtarea requiere aprobación humana${body.approval_id ? ` (${body.approval_id})` : ''}`,
-    };
-  }
-  if (!response.ok || body.success === false) {
-    return {
-      ok: false,
-      task_id: body.task_id || taskId,
-      status: 'dispatch_failed',
-      error: `HTTP ${response.status}: ${JSON.stringify(body).slice(0, 800)}`,
-    };
-  }
-
-  const remoteTaskId = body.task_id || taskId;
-  const deadline = Date.now() + options.timeout;
-  let lastPollError = null;
-  while (Date.now() < deadline) {
-    const waitMs = Math.min(options.pollIntervalMs, deadline - Date.now());
-    await new Promise((resolve) => setTimeout(resolve, waitMs));
-    if (Date.now() >= deadline) break;
-    try {
-      const { response: pollResponse, body: result } = await fetchJson(
-        `${BASE}/api/v1/subagents/tasks/${encodeURIComponent(remoteTaskId)}`,
-        { headers: HEADERS },
-        Math.min(15000, deadline - Date.now()),
-      );
-      if (!pollResponse.ok) {
-        return {
-          ok: false,
-          task_id: remoteTaskId,
-          status: 'poll_failed',
-          error: `No se pudo consultar la subtarea: HTTP ${pollResponse.status}`,
-        };
-      }
-      const status = String(result.status || result.task?.status || result.state || '?').toLowerCase();
-      if (['completed', 'complete', 'done', 'success', 'failed', 'error', 'cancelled'].includes(status)) {
-        const output = result.result || result.response || result;
-        const ok = output.success !== false && !['failed', 'error', 'cancelled'].includes(status);
-        const files = output.files_written || output.files || [];
-        return {
-          ok,
-          task_id: remoteTaskId,
-          status,
-          files_written: Array.isArray(files)
-            ? files.map((file) => typeof file === 'string'
-              ? { path: file }
-              : { path: file.path, bytes_written: file.bytes_written })
-            : [],
-          verification: output.verification?.success ?? output.verification?.ok ?? null,
-          error: ok ? null : String(output.error || result.error || 'La subtarea delegada falló').slice(0, 800),
-        };
-      }
-    } catch (error) {
-      lastPollError = error.message;
-      console.warn(`[LargeSpecWorkflow] polling ${remoteTaskId} falló temporalmente: ${error.message}`);
-      if (Date.now() >= deadline) {
-        return { ok: false, task_id: remoteTaskId, status: 'poll_failed', error: error.message };
-      }
-    }
-  }
+  const rounds = outcome.report.rounds;
+  const filesWritten = rounds.flatMap((round) => round.files_written.map((file) => ({ path: file })));
+  const errors = rounds.at(-1)?.errors || [];
   return {
-    ok: false,
-    task_id: remoteTaskId,
-    status: 'timeout',
-    error: `La subtarea superó el timeout de ${options.timeout} ms${lastPollError ? `; último error de polling: ${lastPollError}` : ''}`,
+    ok: outcome.success,
+    task_id: rounds.at(-1)?.task_id || taskId,
+    status: outcome.success ? 'completed' : 'failed',
+    files_written: filesWritten,
+    verification: outcome.success,
+    report_path: outcome.reportPath,
+    error: outcome.success
+      ? null
+      : String(outcome.report.error || errors.join('; ') || 'La verificación delegada falló').slice(0, 800),
   };
 }
 

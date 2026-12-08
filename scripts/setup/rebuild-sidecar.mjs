@@ -113,13 +113,38 @@ function run(cmd, args, opts = {}) {
   return res.status === 0;
 }
 
-function pm2Exists(name) {
-  const res = spawnSync('pm2', ['describe', name], {
+function pm2ProcessName(sidecar) {
+  const res = spawnSync('pm2', ['jlist'], {
     cwd: ROOT,
-    stdio: 'ignore',
     shell: IS_WINDOWS,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
-  return res.status === 0;
+  if (res.error?.code === 'ENOENT') return null;
+  if (res.error) throw res.error;
+  if (res.status !== 0) {
+    throw new Error(`No se pudo consultar PM2 (exit ${res.status})`);
+  }
+
+  let processes;
+  try {
+    processes = JSON.parse(res.stdout);
+  } catch {
+    throw new Error('PM2 devolvió una lista de procesos inválida');
+  }
+
+  const expectedCwd = resolve(ROOT, sidecar.dir).toLowerCase();
+  const expectedBin = `${sidecar.bin}${IS_WINDOWS ? '.exe' : ''}`.toLowerCase();
+  const process = processes.find((entry) => {
+    const env = entry.pm2_env;
+    return (
+      typeof env?.pm_exec_path === 'string' &&
+      typeof env?.pm_cwd === 'string' &&
+      env.pm_exec_path.split(/[\\/]/).at(-1).toLowerCase() === expectedBin &&
+      resolve(env.pm_cwd).toLowerCase() === expectedCwd
+    );
+  });
+  return process?.name ?? null;
 }
 
 function checkHealth(url, apiKey) {
@@ -148,7 +173,7 @@ function checkHealth(url, apiKey) {
   });
 }
 
-async function waitForHealth(sidecar, apiKey, timeoutMs = 20_000) {
+async function waitForHealth(sidecar, apiKey, timeoutMs = 60_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (await checkHealth(sidecar.health, apiKey)) return true;
@@ -184,10 +209,13 @@ async function main() {
 
   try {
     for (const s of targets) {
-      const inPm2 = pm2Exists(s.name);
+      const pm2Name = pm2ProcessName(s);
+      const inPm2 = Boolean(pm2Name);
       if (inPm2) {
-        console.log(`[rebuild] pm2 stop ${s.name}...`);
-        run('pm2', ['stop', s.name]);
+        console.log(`[rebuild] pm2 stop ${pm2Name}...`);
+        if (!run('pm2', ['stop', pm2Name])) {
+          throw new Error(`No se pudo detener ${pm2Name} antes del build`);
+        }
       }
 
       const cargoArgs = ['build'];
@@ -203,17 +231,20 @@ async function main() {
       if (!ok) {
         console.error(`[rebuild] Falló cargo build para ${s.name}`);
         if (inPm2 && restart) {
-          console.log(`[rebuild] Re-levantando ${s.name} con binario anterior...`);
-          run('pm2', ['restart', s.name]);
+          console.log(`[rebuild] Re-levantando ${pm2Name} con binario anterior...`);
+          run('pm2', ['restart', pm2Name]);
         }
         process.exit(1);
       }
 
       if (inPm2 && restart) {
-        console.log(`[rebuild] pm2 restart ${s.name}...`);
-        run('pm2', ['restart', s.name]);
+        console.log(`[rebuild] pm2 restart ${pm2Name}...`);
+        if (!run('pm2', ['restart', pm2Name])) {
+          throw new Error(`No se pudo reiniciar ${pm2Name} después del build`);
+        }
         const healthy = await waitForHealth(s, apiKey);
         console.log(`[rebuild] ${s.name} health: ${healthy ? 'OK' : 'TIMEOUT (revisar pm2 logs)'}`);
+        if (!healthy) process.exitCode = 1;
       }
     }
   } finally {

@@ -28,17 +28,24 @@ async function fetchNervio(endpoint) {
 }
 
 async function status() {
-  try {
-    const data = await fetchNervio('/handoff');
-    console.log('=== Nervio Status ===');
-    console.log(`Events procesados: ${data.handoff?.events ?? 'N/A'}`);
-    console.log(`Tasks abiertas: ${data.handoff?.tasks_open ?? 'N/A'}`);
-    console.log(`Último evento: ${data.handoff?.last_event_ts ?? 'N/A'}`);
-    console.log(`Detalle: ${data.detail ?? 'N/A'}`);
-  } catch (error) {
-    console.error(`Error: ${error.message}`);
-    console.log('Hint: verificá que rust-sidecar esté corriendo en :8080');
-  }
+  const [data, audit] = await Promise.all([
+    fetchNervio('/handoff'),
+    fetchNervio('/audit?limit=20'),
+  ]);
+  const handoff = data.handoff || data.detail?.handoff || {};
+  const events = audit.events || [];
+  const counts = events.reduce((summary, event) => {
+    if (event.kind === 'write_intent') summary.writeIntents += 1;
+    if (event.kind === 'implement') summary.implements += 1;
+    if (event.kind === 'agent:handoff' || event.kind === 'custom:agent:handoff') summary.handoffs += 1;
+    return summary;
+  }, { writeIntents: 0, implements: 0, handoffs: 0 });
+  console.log('=== Nervio Status ===');
+  console.log(`Events procesados: ${data.detail?.total_events ?? 'N/A'}`);
+  console.log(`Tasks abiertas: ${handoff.open_tasks ?? handoff.tasks_open ?? 'N/A'}`);
+  console.log(`Último evento: ${handoff.last_event_ts ?? 'N/A'} (${handoff.last_kind ?? 'tipo desconocido'})`);
+  console.log(`Actividad reciente (${events.length} eventos): intents=${counts.writeIntents}, implements=${counts.implements}, handoffs=${counts.handoffs}`);
+  console.log(`Estado: ${handoff.status ?? data.status ?? 'N/A'}; kill switch=${handoff.kill_halted ? 'activo' : 'libre'}`);
 }
 
 async function events(args) {

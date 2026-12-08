@@ -103,6 +103,7 @@ test('delegates each bounded section with evidence and records outcomes', { time
   const requests = [];
   let server;
   let reportFile;
+  let loopReportFiles = [];
   let stdout = '';
 
   mkdirSync(path.join(ROOT, 'reports'), { recursive: true });
@@ -130,11 +131,17 @@ test('delegates each bounded section with evidence and records outcomes', { time
       response.end(JSON.stringify(data));
     };
 
+    if (request.method === 'POST' && request.url === '/api/swarm/nervio/event') {
+      json(200, { status: 'ok', decisions: [] });
+      return;
+    }
+
     if (request.method === 'GET' && request.url === '/api/v1/subagents/contracts') {
       json(200, {
         contracts: [{
           agent: 'CodeGenerationAgent',
           task_types: ['code_generation'],
+          write_scope: 'workspace_write',
           limits: ['Capability large_spec_handling with evidence_files'],
         }],
       });
@@ -142,13 +149,29 @@ test('delegates each bounded section with evidence and records outcomes', { time
     }
 
     if (request.method === 'POST' && request.url === '/api/v1/subagents/execute') {
-      requests.push(body);
-      json(202, { task_id: body.task_id });
+      if (body.agent_name === 'ImprovementDiscoveryAgent') {
+        json(200, { success: true });
+      } else {
+        requests.push(body);
+        json(202, { task_id: body.task_id });
+      }
       return;
     }
 
     if (request.method === 'GET' && request.url.startsWith('/api/v1/subagents/tasks/')) {
-      json(200, { status: 'completed', result: { success: true, files_written: [] } });
+      const taskId = decodeURIComponent(request.url.slice('/api/v1/subagents/tasks/'.length));
+      const codegen = requests.find((entry) => entry.task_id === taskId);
+      assert.ok(codegen, `no se encontró request para ${taskId}`);
+      const files = codegen.parameters.allowed_files.map((entry) => entry.path);
+      for (const file of files) {
+        const outputPath = path.join(ROOT, file);
+        mkdirSync(path.dirname(outputPath), { recursive: true });
+        writeFileSync(outputPath, 'export const generated = true;\n', 'utf8');
+      }
+      json(200, {
+        status: 'completed',
+        result: { success: true, files_written: files },
+      });
       return;
     }
     json(404, { error: 'not found' });
@@ -172,6 +195,8 @@ test('delegates each bounded section with evidence and records outcomes', { time
       env: {
         ...process.env,
         BYEBUT_SIDECAR_URL: `http://127.0.0.1:${port}`,
+        BYEBUT_NERVIO_URL: `http://127.0.0.1:${port}`,
+        SIDECAR_API_KEY: 'test',
         BYEBUT_AGENT_VC: 'test',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -197,7 +222,9 @@ test('delegates each bounded section with evidence and records outcomes', { time
     }
     assert.match(stdout, /final_status=success/);
 
-    const reportMatch = stdout.match(/report=(.+)$/m);
+    loopReportFiles = [...stdout.matchAll(/^\s*report=(.+)$/gm)]
+      .map((match) => match[1].trim());
+    const reportMatch = stdout.match(/\[LargeSpecWorkflow\].*report=(.+)$/m);
     assert.ok(reportMatch, 'debe anunciar la ruta del reporte');
     reportFile = reportMatch[1].trim();
     const report = JSON.parse(readFileSync(reportFile, 'utf8'));
@@ -211,9 +238,10 @@ test('delegates each bounded section with evidence and records outcomes', { time
       rmSync(path.join(ROOT, file), { force: true });
     }
     if (!reportFile) {
-      const reportMatch = stdout.match(/report=(.+)$/m);
+      const reportMatch = stdout.match(/\[LargeSpecWorkflow\].*report=(.+)$/m);
       if (reportMatch) reportFile = reportMatch[1].trim();
     }
     if (reportFile) rmSync(reportFile, { force: true });
+    for (const file of loopReportFiles) rmSync(file, { force: true });
   }
 });

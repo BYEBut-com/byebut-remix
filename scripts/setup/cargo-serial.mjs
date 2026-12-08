@@ -13,7 +13,7 @@
  *
  * Comandos:
  *   node scripts/setup/cargo-serial.mjs status
- *   node scripts/setup/cargo-serial.mjs build|test|check [crate] [--dry-run]
+ *   node scripts/setup/cargo-serial.mjs build|test|check [crate] [--release] [--bin NAME ...] [--dry-run]
  *
  * `crate` puede pasarse como argumento posicional o `--crate <nombre>`.
  * Sin crate corre TODOS los crates en orden fijo. `--dry-run` muestra qué
@@ -234,9 +234,15 @@ function killActiveTree() {
   }
 }
 
-function runCargo(crateName, subcommand) {
+function runCargo(crateName, subcommand, release, bins) {
   const manifest = crateManifest(crateName);
-  const args = [subcommand, '--manifest-path', manifest];
+  const args = [
+    subcommand,
+    ...(release ? ['--release'] : []),
+    ...bins.flatMap((bin) => ['--bin', bin]),
+    '--manifest-path',
+    manifest,
+  ];
   return new Promise((resolveRun) => {
     const started = Date.now();
     // Sin shell: cargo.exe está en PATH (~/.cargo/bin) y los args con espacios
@@ -281,16 +287,22 @@ function logOperation(crateName, subcommand, durationMs, exitCode) {
   }
 }
 
-async function runOne(crateName, subcommand, { dryRun, timeoutSec }) {
+async function runOne(crateName, subcommand, { dryRun, timeoutSec, release, bins }) {
   const manifest = crateManifest(crateName);
   if (!existsSync(manifest)) {
     console.error(`[cargo-serial] ${crateName}: falta ${manifest} — se saltea.`);
     return 0;
   }
 
-  const description = `cargo ${subcommand} ${crateName}`;
+  const binArgs = bins.flatMap((bin) => ['--bin', bin]);
+  const cargoCommand = [
+    subcommand,
+    ...(release ? ['--release'] : []),
+    ...binArgs,
+  ].join(' ');
+  const description = `cargo ${cargoCommand} ${crateName}`;
   if (dryRun) {
-    console.log(`[dry-run] cargo ${subcommand} --manifest-path ${manifest}`);
+    console.log(`[dry-run] cargo ${cargoCommand} --manifest-path ${manifest}`);
     return 0;
   }
 
@@ -316,7 +328,7 @@ async function runOne(crateName, subcommand, { dryRun, timeoutSec }) {
 
   let result;
   try {
-    result = await runCargo(crateName, subcommand);
+    result = await runCargo(crateName, subcommand, release, bins);
   } finally {
     clearInterval(heartbeat);
     releaseLock(lockInfo);
@@ -324,7 +336,7 @@ async function runOne(crateName, subcommand, { dryRun, timeoutSec }) {
     process.off('SIGTERM', sigterm);
     process.off('SIGHUP', sighup);
     if (result) {
-      logOperation(crateName, subcommand, result.durationMs, result.code);
+      logOperation(crateName, cargoCommand, result.durationMs, result.code);
     }
   }
 
@@ -377,14 +389,28 @@ function cmdStatus() {
 
 // ---------- cli ----------
 
-function parseArgs(argv) {
-  const args = { _: [], crate: null, 'dry-run': false, 'timeout-sec': null };
+export function parseArgs(argv) {
+  const args = {
+    _: [],
+    crate: null,
+    bins: [],
+    'dry-run': false,
+    release: false,
+    'timeout-sec': null,
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--dry-run') {
       args['dry-run'] = true;
+    } else if (a === '--release') {
+      args.release = true;
     } else if (a === '--crate') {
       args.crate = argv[i + 1];
+      i += 1;
+    } else if (a === '--bin') {
+      const bin = argv[i + 1];
+      if (!bin || bin.startsWith('--')) throw new Error('--bin requiere un nombre');
+      args.bins.push(bin);
       i += 1;
     } else if (a === '--timeout-sec') {
       args['timeout-sec'] = Number(argv[i + 1]);
@@ -400,7 +426,7 @@ function parseArgs(argv) {
 
 const USAGE = `Uso:
   node scripts/setup/cargo-serial.mjs status
-  node scripts/setup/cargo-serial.mjs <build|test|check> [crate] [--dry-run] [--timeout-sec N]
+  node scripts/setup/cargo-serial.mjs <build|test|check> [crate] [--release] [--bin NAME ...] [--dry-run] [--timeout-sec N]
 
 Sin crate corre todos en orden fijo. Env: BYEBUT_CARGO_SERIAL_TIMEOUT_SEC (default 300).`;
 
@@ -424,6 +450,9 @@ async function main() {
     console.error(`Comando desconocido: ${command}\n\n${USAGE}`);
     process.exit(1);
   }
+  if (args.release && command !== 'build') {
+    throw new Error('--release solo se puede usar con build');
+  }
 
   const timeoutSec =
     args['timeout-sec'] ??
@@ -435,7 +464,12 @@ async function main() {
 
   let failed = false;
   for (const crateName of crates) {
-    const code = await runOne(crateName, command, { dryRun, timeoutSec });
+    const code = await runOne(crateName, command, {
+      dryRun,
+      timeoutSec,
+      release: args.release,
+      bins: args.bins,
+    });
     if (code !== 0) {
       failed = true;
       break; // fail-fast: no seguir compilando si un crate rompe

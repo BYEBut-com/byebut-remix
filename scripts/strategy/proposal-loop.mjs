@@ -14,6 +14,8 @@
 import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { classifyExecutionOutcome, improvementWriteScope, paramsFor } from './proposal-params.mjs';
+import { withNervioWrite } from '../nervio/emit-intent.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -29,11 +31,14 @@ const DRY = args.includes('--dry-run');
 const TS = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 
 async function exec(agent_name, task_type, parameters, task_id) {
+  const requestParameters = agent_name === 'ImprovementDiscoveryAgent'
+    ? improvementWriteScope(parameters)
+    : parameters;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const r = await fetch(`${BASE}/api/v1/subagents/execute`, {
         method: 'POST', headers: H,
-        body: JSON.stringify({ agent_name, task_type, parameters, task_id }),
+        body: JSON.stringify({ agent_name, task_type, parameters: requestParameters, task_id }),
       });
       const j = await r.json().catch(() => ({}));
       return { http: r.status, ok: j.success === true || !!j.result, body: j };
@@ -76,61 +81,6 @@ function circuitOpen(patternId) {
 // (clippy --fix resuelve deprecaciones mecánicamente; PatchAgent no puede
 // sintetizar edits de migración de API de forma determinista).
 const EXECUTOR_OVERRIDE = { deprecated_module_referenced: 'WarningCleanerAgent' };
-// Mapeo proposal → params nativos por ejecutor (contratos verificados
-// contra disco 2026-12-04). PatchAgent queda fuera: necesita edits[]
-// concretos que una proposal no puede sintetizar determinísticamente.
-function paramsFor(execName, p) {
-  const rawFile = Array.isArray(p.files) ? p.files[0] : (Array.isArray(p.evidence?.files) ? p.evidence.files[0] : null);
-  const file = typeof rawFile === 'string' ? rawFile.split(' (')[0] : null;
-  const crateRoot = file ? file.split('/')[0] : null;          // "rust-sidecar" (Cargo.toml)
-  const crateSrc = file ? file.split('/').slice(0, 2).join('/') : null; // "rust-sidecar/src" (dir con .rs)
-  switch (execName) {
-    case 'AutoRepairAgent':
-      return { agent: 'AutoRepairAgent', type: 'auto_repair', params: { proposal: p, mode: 'propose', file_path: file || undefined } };
-    case 'SemanticReviewAgent':
-      // No toma target: re-corre el orphan-analysis y emite veredictos.
-      return { agent: 'SemanticReviewAgent', type: 'semantic_review', params: { max_files: 400 } };
-    case 'CodeAnalysisAgent':
-      // WalkDir resuelve relativo al CWD del sidecar (no repo root) → absoluto.
-      return { agent: 'CodeAnalysisAgent', type: 'code_analysis', params: { target_path: path.join(ROOT, crateSrc || crateRoot || '.') } };
-    case 'UnitTestAgent':
-      // target_path = raíz del crate (Cargo.toml). Para Rust: ecosystem=cargo
-      // + test_scope=lib → `cargo test --lib -- <filter>` (solo unit tests de
-      // la lib — sin --lib compila ~30 bins y supera el timeout; warm cache
-      // del lib test lo deja en ~20s). Para rust-sidecar (~35K líneas): usar
-      // cargo_package con el nombre del crate si el archivo está en un subcrate.
-      // JS/otros ecosistemas: detección normal.
-      const isRustSidecar = crateRoot === 'rust-sidecar';
-      return {
-        agent: 'UnitTestAgent', type: 'unit_test',
-        params: {
-          target_path: crateRoot || '.',
-          test_filter: file ? file.split('/').pop().replace(/\.(rs|ts|tsx|js|jsx)$/, '') : undefined,
-          timeout_secs: isRustSidecar ? 120 : 90, // Más budget para monolito
-          ...(file && file.endsWith('.rs') ? { ecosystem: 'cargo', test_scope: 'lib' } : {}),
-          // Para rust-sidecar, scope por subdirectorio si es posible
-          ...(isRustSidecar && crateSrc ? { 
-            test_target: crateSrc.split('/').pop() // Ej: "subagents" → tests/subagents.rs
-          } : {}),
-        },
-      };
-    case 'WarningCleanerAgent':
-      // clippy --fix / rustfmt sobre el crate que contiene el archivo.
-      // target_path absoluto (sidecar CWD ≠ repo root).
-      return {
-        agent: 'WarningCleanerAgent', type: 'warning_clean',
-        params: { target_path: path.join(ROOT, crateRoot || '.') },
-      };
-    case 'PatchAgent':
-      // Contrato proposal implementado 2026-12-04: proposal.edits/patches
-      // (con {search,replace} u {original_content,patched_content}) +
-      // files[0]→file_path. Si la proposal no trae edits → falla honesto.
-      return { agent: 'PatchAgent', type: 'patch', params: { proposal: p } };
-    default:
-      return null;
-  }
-}
-
 for (const [i, p] of proposals.slice(0, TOP).entries()) {
   const execName = EXECUTOR_OVERRIDE[p.pattern_id] || p.suggested_executor || 'AutoRepairAgent';
   console.log(`\n[${i + 1}/${Math.min(TOP, proposals.length)}] ${execName} ← ${p.pattern_id} (score ${p.score}, risk ${p.risk})`);
@@ -157,9 +107,7 @@ for (const [i, p] of proposals.slice(0, TOP).entries()) {
   console.log(`  → ok=${ex.ok}${detail} patches=${patches} findings=${findings} ms=${ex.body?.execution_time_ms ?? '?'} ${ex.body?.error || ''}`);
   if (patches > 0) console.log(`  → patch[0]: ${JSON.stringify(out.suggested_patches[0]).slice(0, 200)}`);
 
-  // outcome honesto: implemented solo si el ejecutor produjo trabajo real
-  const produced = patches > 0 || findings > 0 || (out.passed === true) || (out.success === true && execName !== 'AutoRepairAgent');
-  const outcome = !ex.ok ? 'failed' : produced ? 'implemented' : 'rejected';
+  const outcome = classifyExecutionOutcome(ex, out);
   const rec = await exec('ImprovementDiscoveryAgent', 'improvement',
     { mode: 'record_outcome', pattern_id: p.pattern_id, outcome },
     `proposal-loop-${TS}-rec${i}`);
@@ -168,8 +116,16 @@ for (const [i, p] of proposals.slice(0, TOP).entries()) {
 }
 
 const wall = Date.now() - t0;
-mkdirSync('reports', { recursive: true });
 const report = { ts: TS, wall_ms: wall, top: TOP, dry: DRY, proposals_seen: proposals.length, results };
-writeFileSync(`reports/proposal-loop-${TS}.json`, JSON.stringify(report, null, 2));
+const reportPath = `reports/proposal-loop-${TS}.json`;
+await withNervioWrite({
+  task: `proposal-loop-${TS}-report`,
+  paths: [reportPath],
+  note: 'Persistir resultado de proposal-loop',
+  write: async () => {
+    mkdirSync('reports', { recursive: true });
+    writeFileSync(reportPath, JSON.stringify(report, null, 2));
+  },
+});
 console.log(`\nloop completo en ${(wall / 1000).toFixed(1)}s → reports/proposal-loop-${TS}.json`);
 for (const r of results) console.log(` - ${r.pattern_id}: ${r.executor} ${r.skipped ? 'skipped' : `ok=${r.ok} patches=${r.patches} outcome=${r.outcome}`}`);

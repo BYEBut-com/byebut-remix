@@ -47,9 +47,12 @@ const CODE_EXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.rs', '.mjs', '.cjs']);
 // Paths donde un Math.random SÍ es incidente de seguridad.
 const CRITICAL_PATH_RE = /auth|mfa|billing|payment|invoice|mercado|stripe|wallet|token|secret|key|password|credential|gdpr|consent|encrypt/i;
 
+// `example.com` (RFC 2606) se excluyó del patrón: es un dominio de ejemplo
+// reservado — en schemas OpenAPI, docs y hints de UI nunca es data real.
+// `fake_`/`dummy_`/`placeholder_`/`lorem ipsum` sí delatan datos falsos.
 const PATTERNS = [
   { id: 'math_random', re: /Math\.random\s*\(|(?<![\w.])random\s*\(\s*\)/g, critical_in: CRITICAL_PATH_RE, severity: 'high' },
-  { id: 'placeholder_marker', re: /(?:fake_|dummy_|placeholder_|lorem ipsum|example\.com)/gi, critical_in: null, severity: 'medium' },
+  { id: 'placeholder_marker', re: /(?:fake_|dummy_|placeholder_|lorem ipsum)/gi, critical_in: null, severity: 'medium' },
   { id: 'simulated_flag', re: /\bsimulated\s*[:=]\s*true\b|\[SIMULATED\]/g, critical_in: null, severity: 'info' },
   { id: 'hardcoded_success', re: /success\s*:\s*true[^,}\n]{0,80}(todo|fake|mock|placeholder)/gi, critical_in: null, severity: 'medium' },
 ];
@@ -66,6 +69,37 @@ function* walk(dir) {
   }
 }
 
+// Líneas dentro de `#[cfg(test)] mod tests { ... }` en archivos .rs:
+// el código de test puede usar fixtures fake_/dummy_ legítimamente.
+function rustTestLines(lines) {
+  const out = new Set();
+  let inTest = false, depth = 0, pending = false;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (inTest) {
+      out.add(i + 1);
+      depth += (l.match(/\{/g) || []).length - (l.match(/\}/g) || []).length;
+      if (depth <= 0) inTest = false;
+      continue;
+    }
+    if (pending) {
+      // Solo `#[cfg(test)]` seguido de `mod ... {` abre bloque de tests.
+      // Cualquier otra línea con `{` (fn/struct/impl de producción) cierra
+      // el pending sin marcar nada — evita falsos negativos.
+      if (/\bmod\s+\w+[^\n{]*\{/.test(l)) {
+        inTest = true;
+        depth = (l.match(/\{/g) || []).length - (l.match(/\}/g) || []).length;
+        if (depth <= 0) inTest = false;
+      } else if (/\{/.test(l) || /\b(fn|struct|impl|enum|trait|pub|const|static|type)\b/.test(l)) {
+        pending = false;
+      }
+      continue;
+    }
+    if (/#\[cfg\(test\)\]/.test(l)) pending = true;
+  }
+  return out;
+}
+
 const findings = [];
 let files_scanned = 0;
 for (const dir of SCAN_DIRS) {
@@ -77,12 +111,23 @@ for (const dir of SCAN_DIRS) {
     try { content = fs.readFileSync(file, 'utf8'); } catch { continue; }
     const rel = path.relative(ROOT, file).replace(/\\/g, '/');
     const lines = content.split('\n');
+    const testLines = rel.endsWith('.rs') ? rustTestLines(lines) : null;
     for (const pat of PATTERNS) {
       pat.re.lastIndex = 0;
       let m;
       while ((m = pat.re.exec(content)) !== null) {
         const line_no = content.slice(0, m.index).split('\n').length;
         const line = (lines[line_no - 1] || '').trim().slice(0, 160);
+        // Los comentarios no son código de producción: un fake_/placeholder_
+        // mencionado en un doc-comment o comentario inline no es un hallazgo.
+        if (/^(\/\/|\/\*|\*|<!--|#|--)/.test(line)) continue;
+        if (testLines && testLines.has(line_no)) continue;
+        // Supresión explícita y auditable: `mock-audit:ok <id>` en la misma
+        // línea o en la línea inmediatamente anterior. Solo para aleatoriedad
+        // verificada como cosmética (animación, jitter, simulación etiquetada)
+        // — nunca para paths de dinero/auth/resultados.
+        const prev = (lines[line_no - 2] || '').trim();
+        if (line.includes(`mock-audit:ok ${pat.id}`) || prev.includes(`mock-audit:ok ${pat.id}`)) continue;
         const in_critical = pat.critical_in ? pat.critical_in.test(rel) : false;
         findings.push({
           id: pat.id,
