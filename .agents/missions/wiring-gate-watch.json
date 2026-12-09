@@ -1,0 +1,58 @@
+{
+  "name": "wiring-gate-watch",
+  "description": "Vigía del wiring-gate (ratchet de deuda de conexiones). Audita reports/wiring-contract-latest.json contra el baseline de scripts/wiring-contract/gate.mjs y explica CADA regresión: env vars sin definir (nombres + archivos que las usan), huérfanos Rust nuevos (archivo::símbolo), rutas Express sin consumidor. Solo lectura — los fixes se proponen como missions aparte que caen a pending_human si son mutantes.",
+  "goal": "explain every wiring-gate regression metric with evidence and propose concrete wiring fixes, never silent baseline bumps",
+  "domain": "architecture wiring contract audit",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Con la evidencia recolectada, producí un informe de regresiones del wiring-gate: (1) para cada env var 'missing' listá el nombre, los archivos que la leen y si tiene default en código o es secreta que va a .env.example; (2) para cada huérfano Rust nuevo compará reports/wiring-audit-YYYY-MM-DD.json vs el audit anterior y decí si el símbolo es API surface legítima sin consumidor, dead code real, o wiring faltante; (3) veredicto final: ¿deuda real a cablear, falso positivo del detector, o baseline a actualizar (gate.mjs --update) con justificación? Cerrá con la lista ordenada de fixes concretos (archivo + acción).",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "baseline|ratchet|DEUDA|metrics|env_vars_missing|rust_orphans",
+        "paths": ["scripts/wiring-contract"],
+        "max_results": 40,
+        "regex_mode": true,
+        "context_lines": 8
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "\"metrics\"|env_vars|rust_orphans|express_routes_uncalled",
+        "paths": ["reports/wiring-contract-latest.json"],
+        "max_results": 30,
+        "regex_mode": true,
+        "context_lines": 4
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "\"name\"|\"defined_in\"|\"files\"",
+        "paths": ["reports/wiring-audit-2026-12-09.json"],
+        "max_results": 60,
+        "regex_mode": true,
+        "context_lines": 3
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "El wiring-gate (scripts/wiring-contract/gate.mjs) está en FAIL: empeoraron rust_orphans (+3) y env_vars_missing (+4) vs baseline. Las env vars nuevas detectadas son BYEBUT_AGENT_CREDENTIALS, BYEBUT_VC_ISSUER_SEED, BYEBUT_AGENT_VC_INTERNAL, BYEBUT_SMOKE_AUTODISPATCH, BYEBUT_FACTCHECK_KEY, MERCADOLIBRE_ACCESS_TOKEN, BYEBUT_AGENT_VC_SELFPLAY — todas leídas vía env::var en rust-sidecar/rust-autonomous-sidecar/rust-prediction-sidecar. ¿El detector de env vars del audit considera .env.example como 'defined'? ¿Las vars con fallback a otra env (ej. BYEBUT_AGENT_VC) deberían contar como missing? Para los huérfanos: get_or_create_agent_level y get_agent_achievements en swarm_trainer.rs son métodos pub de GamificationEngine — ¿el audit distingue métodos de struct usados vía el struct vs funciones realmente muertas?",
+        "k": 10
+      }
+    }
+  ]
+}

@@ -1,10 +1,10 @@
 {
   "schema": "wiring-contract/v1",
-  "generated_at": "2026-12-09T12:31:59.360Z",
-  "git_sha": "1eb2d45d",
+  "generated_at": "2026-12-09T13:49:13.626Z",
+  "git_sha": "2ba3c74a",
   "audit_file": "reports/wiring-audit-2026-12-09.json",
   "metrics": {
-    "rust_orphans_total": 734,
+    "rust_orphans_total": 732,
     "rust_orphans_by_sidecar": {
       "rust-sidecar": {
         "total_public_items": 7982,
@@ -21,10 +21,10 @@
         "detail_capped": false
       },
       "rust-autonomous-sidecar": {
-        "total_public_items": 1299,
-        "wired": 895,
-        "orphans": 80,
-        "orphans_listed": 80,
+        "total_public_items": 1300,
+        "wired": 898,
+        "orphans": 78,
+        "orphans_listed": 78,
         "detail_capped": false
       },
       "rust-media-sidecar": {
@@ -61,9 +61,9 @@
     "frontend_api_calls": 423,
     "frontend_calls_missing_backend": 0,
     "next_api_routes": 80,
-    "env_vars_missing": 4,
+    "env_vars_missing": 0,
     "env_vars_default_only": 160,
-    "files_with_orphans": 180,
+    "files_with_orphans": 179,
     "dead_file_candidates": 0,
     "prune_files_top20": [
       {

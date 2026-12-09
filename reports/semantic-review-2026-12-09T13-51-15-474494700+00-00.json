@@ -1,0 +1,338 @@
+{
+  "agent": "SemanticReviewAgent",
+  "by_verdict": [
+    {
+      "files": [
+        "rust-shared-modules/src/proptest_utils.rs",
+        "byebut-lab/src/omniscient_tester.rs",
+        "rust-sidecar/src/modules/ab_testing.rs"
+      ],
+      "verdict": "keep_test"
+    },
+    {
+      "files": [
+        "rust-prediction-sidecar/src/api/repo.rs",
+        "rust-shared-modules/src/llm/mod.rs",
+        "byebut-lab/src/quantum_performance_optimizer.rs",
+        "rust-autonomous-sidecar/src/cache.rs",
+        "rust-shared-modules/src/nexus/agent_coordinator.rs",
+        "rust-sidecar-core/src/modules/crypto_envelope.rs",
+        "rust-sidecar/src/agent_interface/chat_interface.rs",
+        "rust-sidecar/src/autonomous/frontend_executor.rs",
+        "rust-sidecar/src/modules/unified_knowledge_engine.rs",
+        "rust-sidecar/src/swarm/orchestrator.rs"
+      ],
+      "verdict": "needs_review"
+    },
+    {
+      "files": [
+        "rust-sidecar/src/modules/blockchain/block.rs",
+        "rust-sidecar/src/modules/blockchain/validator_onboarding.rs"
+      ],
+      "verdict": "prune_blocked"
+    },
+    {
+      "files": [
+        "rust-sidecar/src/heatmap.rs"
+      ],
+      "verdict": "verify_wasm"
+    },
+    {
+      "files": [
+        "rust-dev-core-gateway/src/inspector/mod.rs",
+        "byebut-lab/src/predictive_debugger.rs",
+        "rust-sidecar/src/modules/debugger.rs"
+      ],
+      "verdict": "wire_devtools"
+    },
+    {
+      "files": [
+        "rust-sidecar-core/src/modules/co2_tracker.rs"
+      ],
+      "verdict": "wire_impact"
+    },
+    {
+      "files": [
+        "rust-sidecar/src/autonomous/continuous_learning.rs",
+        "rust-sidecar/src/autonomous/meta_learning.rs",
+        "rust-sidecar/src/autonomous/self_reflection.rs",
+        "rust-sidecar/src/autonomous/subagents/cross_agent_learning_layer.rs",
+        "rust-sidecar/src/modules/console_alert_system.rs",
+        "rust-sidecar/src/modules/meta_learning_engine.rs",
+        "rust-sidecar/src/modules/multi_agent_capture.rs"
+      ],
+      "verdict": "wire_learning"
+    },
+    {
+      "files": [
+        "byebut-lab/src/sentinel_security.rs",
+        "rust-sidecar/src/autonomous/audit_log.rs"
+      ],
+      "verdict": "wire_security"
+    },
+    {
+      "files": [
+        "rust-sidecar/src/modules/media_generation/image_generator.rs"
+      ],
+      "verdict": "wire_studio"
+    }
+  ],
+  "files_reviewed": 30,
+  "generated_at": "2026-12-09T13:51:15.474494700+00:00",
+  "method": "header heuristics sobre orphan-analysis dead buckets — determinista, sin LLM",
+  "schema": "semantic-review/v1",
+  "source_analysis": "orphan-analysis-latest.json",
+  "verdict_counts": {
+    "keep_test": 3,
+    "needs_review": 10,
+    "prune_blocked": 2,
+    "verify_wasm": 1,
+    "wire_devtools": 3,
+    "wire_impact": 1,
+    "wire_learning": 7,
+    "wire_security": 2,
+    "wire_studio": 1
+  },
+  "verdicts": [
+    {
+      "bucket": "dead_island",
+      "file": "rust-dev-core-gateway/src/inspector/mod.rs",
+      "header_preview": "",
+      "reason": "capacidad de análisis/dev-tools",
+      "suggested_action": "conectar al wedge DIANA/SPARK o a ObservabilityAgent",
+      "verdict": "wire_devtools"
+    },
+    {
+      "bucket": "dead_island",
+      "file": "rust-prediction-sidecar/src/api/repo.rs",
+      "header_preview": "//! repo api — el predictor puede ver y razonar sobre el repositorio real. | //! | //! antes de este módulo, endpoints como `valuation/analyze`, | //! `strategic-query` o `suggest-modules` respondían con plantillas | //! hardcodeadas o keywords. estos endpoints dan acceso al snapshot | //! medido del repo (`repo_context`) y a una consulta en lenguaje",
+      "reason": "sin señales semánticas claras",
+      "suggested_action": "revisión humana o agente LLM",
+      "verdict": "needs_review"
+    },
+    {
+      "bucket": "dead_island",
+      "file": "rust-shared-modules/src/llm/mod.rs",
+      "header_preview": "//! llm integration - ollama client | //! | //! cliente que usa ollama para ejecutar mistral 7b q4_k_m en cpu | //! sin requerir gpu. |  | pub mod adaptive_memory;",
+      "reason": "sin señales semánticas claras",
+      "suggested_action": "revisión humana o agente LLM",
+      "verdict": "needs_review"
+    },
+    {
+      "bucket": "dead_island",
+      "file": "rust-shared-modules/src/proptest_utils.rs",
+      "header_preview": "",
+      "reason": "utilidad de testing",
+      "suggested_action": "mantener — cobertura",
+      "verdict": "keep_test"
+    },
+    {
+      "bucket": "dead_undeclared_module",
+      "file": "rust-sidecar/src/heatmap.rs",
+      "header_preview": "",
+      "reason": "declara compilación wasm-pack — puede no ser dead real",
+      "suggested_action": "verificar si tiene target wasm propio antes de podar",
+      "verdict": "verify_wasm"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "byebut-lab/src/omniscient_tester.rs",
+      "header_preview": "//! omniscient tester - tester omnisciente | //! | //! fusión de test generator + performance metrics + blockchain stress test + benchmark suite | //! con capacidades nuevas de testing: coverage matrix, auto-test generation, mutation testing, regression detection, test optimization | //! | //! ## fusión divina",
+      "reason": "utilidad de testing",
+      "suggested_action": "mantener — cobertura",
+      "verdict": "keep_test"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "byebut-lab/src/predictive_debugger.rs",
+      "header_preview": "//! predictive debugger - debugger predictivo | //! | //! fusión de unified prediction engine + anomaly detector + anticipation + debugger | //! con capacidades nuevas de debugging: cross-domain bug prediction, root cause analysis, fix suggestion, hot reload, bug knowledge base | //! | //! ## fusión divina",
+      "reason": "capacidad de análisis/dev-tools",
+      "suggested_action": "conectar al wedge DIANA/SPARK o a ObservabilityAgent",
+      "verdict": "wire_devtools"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "byebut-lab/src/quantum_performance_optimizer.rs",
+      "header_preview": "//! quantum performance optimizer - optimizador de rendimiento cuántico | //! | //! fusión de performance metrics + perf profiler + blockchain parallel executor + adaptive batching | //! con capacidades nuevas de optimización: multi-service profiling, cross-vertical bottleneck detection, auto-optimization, benchmark regression, performance prediction | //! | //! ## fusión divina",
+      "reason": "sin señales semánticas claras",
+      "suggested_action": "revisión humana o agente LLM",
+      "verdict": "needs_review"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "byebut-lab/src/sentinel_security.rs",
+      "header_preview": "//! sentinel security - centinela de seguridad | //! | //! fusión de security sentry + crypto envelope + data loss prevention + legal compliance | //! con capacidades nuevas de seguridad: vulnerability scanning, dependency audit, secret detection, security metrics, incident response | //! | //! ## fusión divina",
+      "reason": "suite de seguridad",
+      "suggested_action": "conectar a superficie B2B security",
+      "verdict": "wire_security"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-autonomous-sidecar/src/cache.rs",
+      "header_preview": "//! cache module for autonomous sidecar | //! | //! implementa caching distribuido con redis para: | //! - resultados de ejecución de agentes | //! - métricas de performance | //! - routing decisions de nexus",
+      "reason": "sin señales semánticas claras",
+      "suggested_action": "revisión humana o agente LLM",
+      "verdict": "needs_review"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-shared-modules/src/nexus/agent_coordinator.rs",
+      "header_preview": "//! nexus agent coordinator - multi-agent orchestration | //! | //! implements: | //! - priority queue: orders tasks by priority and urgency | //! - conflict resolution: detects conflicts between multi-agent decisions | //! - cross-agent communication: coordinates between ai, extraordinary, and swarm orchestrators",
+      "reason": "sin señales semánticas claras",
+      "suggested_action": "revisión humana o agente LLM",
+      "verdict": "needs_review"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar-core/src/modules/co2_tracker.rs",
+      "header_preview": "//! co2 tracker - environmental impact calculations | //! | //! 🐉 poderes de dragones activados 🐉 | //! | //! this module handles: | //! - co2 savings calculations",
+      "reason": "capacidad de impacto/ESG/certificados",
+      "suggested_action": "conectar al wedge certificados de impacto (ZKP)",
+      "verdict": "wire_impact"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar-core/src/modules/crypto_envelope.rs",
+      "header_preview": "//! military-grade zero-knowledge crypto envelope engine | //! | //! enforces mathematical privacy guarantees for the byebut blind relay: | //! - all communication between child and parent devices is end-to-end encrypted. | //! - the sidecar acts purely as a zero-knowledge blind router: it cannot decrypt payloads. | //! - protects against replay attacks with cryptographic nonces and sliding timestamp windows.",
+      "reason": "sin señales semánticas claras",
+      "suggested_action": "revisión humana o agente LLM",
+      "verdict": "needs_review"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/agent_interface/chat_interface.rs",
+      "header_preview": "//! chat interface - messaging interface for agent interaction | #![allow(deprecated)] | //! | //! this system implements: | //! - chat-like interface for agent communication | //! - natural language command processing with reasoning engines",
+      "reason": "sin señales semánticas claras",
+      "suggested_action": "revisión humana o agente LLM",
+      "verdict": "needs_review"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/autonomous/audit_log.rs",
+      "header_preview": "//! audit trail system for autonomous agent | //! | //! this module implements: | //! - logging of all autonomous actions | //! - timestamp, actor, capability, outcome tracking | //! - revert capability for critical actions",
+      "reason": "suite de seguridad",
+      "suggested_action": "conectar a superficie B2B security",
+      "verdict": "wire_security"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/autonomous/continuous_learning.rs",
+      "header_preview": "//! continuous learning - learn from executions and improve predictions | //! | //! cohesión/disregación/intuición - learning completo para intuición de alto grado | //! | //! this module implements continuous learning: | //! - track prediction accuracy",
+      "reason": "motor de aprendizaje/feedback",
+      "suggested_action": "conectar al flywheel de learning (Neural Learning Bridge)",
+      "verdict": "wire_learning"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/autonomous/frontend_executor.rs",
+      "header_preview": "//! frontend executor - ejecuta cambios predichos en archivos next.js | //! | //! este módulo implementa: | //! - aplicación de cambios predichos a archivos next.js | //! - modificación de configuración tailwind | //! - actualización de variables css",
+      "reason": "sin señales semánticas claras",
+      "suggested_action": "revisión humana o agente LLM",
+      "verdict": "needs_review"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/autonomous/meta_learning.rs",
+      "header_preview": "//! meta-learning system for continuous agent improvement | //! | //! this module provides: | //! - learning from past experiences | //! - performance pattern recognition | //! - adaptive strategy selection",
+      "reason": "motor de aprendizaje/feedback",
+      "suggested_action": "conectar al flywheel de learning (Neural Learning Bridge)",
+      "verdict": "wire_learning"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/autonomous/self_reflection.rs",
+      "header_preview": "//! self-reflection and auto-correction system | //! | //! this module provides: | //! - real-time self-reflection capabilities | //! - automatic error detection and correction | //! - confidence calibration",
+      "reason": "motor de aprendizaje/feedback",
+      "suggested_action": "conectar al flywheel de learning (Neural Learning Bridge)",
+      "verdict": "wire_learning"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/autonomous/subagents/cross_agent_learning_layer.rs",
+      "header_preview": "//! grafo de conocimiento compartido inter-agente y minería de patrones |  | use crate::autonomous::subagents::agent_registry::{agentcategory, agentid, agentregistry}; | use chrono::{datetime, utc}; | use serde::{deserialize, serialize}; | use std::collections::hashmap;",
+      "reason": "motor de aprendizaje/feedback",
+      "suggested_action": "conectar al flywheel de learning (Neural Learning Bridge)",
+      "verdict": "wire_learning"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/modules/ab_testing.rs",
+      "header_preview": "//! a/b testing engine | //! | //! centralized a/b testing coordination across all frontends | //! rust decides which ux variant to show | //! results aggregated and stored in rust | //! single source of truth for all experiments",
+      "reason": "utilidad de testing",
+      "suggested_action": "mantener — cobertura",
+      "verdict": "keep_test"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/modules/blockchain/block.rs",
+      "header_preview": "//! block structure — full block with impact proofs for byebut chain l1 | //! | //! this module defines the complete block structure with: | //! - **blockheader**: deterministic, ~160 bytes | //! - **impactproof**: validator proofs from consensus engine | //! - **transaction**: future traditional transactions (reserved)",
+      "reason": "feature bloqueada (token/L1 launch gate)",
+      "suggested_action": "mover a _attic/ hasta que se levante el gate",
+      "verdict": "prune_blocked"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/modules/blockchain/validator_onboarding.rs",
+      "header_preview": "//! validator onboarding system - sistema de registro de validadores para mainnet | //! | //! implementa el sistema completo de onboarding de validadores para byebut chain l1: | //! - **registro de validadores**: sistema de registro con validación de requisitos | //! - **staking requirements**: stake mínimo de $bye tokens | //! - **impact score validation**: puntuación de impacto mínima",
+      "reason": "feature bloqueada (token/L1 launch gate)",
+      "suggested_action": "mover a _attic/ hasta que se levante el gate",
+      "verdict": "prune_blocked"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/modules/console_alert_system.rs",
+      "header_preview": "//! console alert system - colored alerts with severity levels | //! | //! provides structured console alerts with: | //! - color coding by severity (🔴 critical, 🟡 warning, 🟢 info) | //! - emoji indicators for quick scan | //! - history of last 50 alerts in memory",
+      "reason": "motor de aprendizaje/feedback",
+      "suggested_action": "conectar al flywheel de learning (Neural Learning Bridge)",
+      "verdict": "wire_learning"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/modules/debugger.rs",
+      "header_preview": "//! debugger module - powered by quantum debugging | //! | //! ⚡ poderes cuánticos activados ⚡ | //! | //! this module handles: | //! - error analysis, stack trace parsing, log correlation, and fix suggestions",
+      "reason": "capacidad de análisis/dev-tools",
+      "suggested_action": "conectar al wedge DIANA/SPARK o a ObservabilityAgent",
+      "verdict": "wire_devtools"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/modules/media_generation/image_generator.rs",
+      "header_preview": "//! image generator - orquestador de generación de imágenes | //! | //! este módulo coordina la generación de imágenes usando múltiples providers: | //! - selección inteligente de provider según contexto | //! - fallback automático entre providers | //! - multiple candidate generations para a/b testing",
+      "reason": "generador de scaffolding para apps",
+      "suggested_action": "conectar a ByeBut Studio / generatorEngine",
+      "verdict": "wire_studio"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/modules/meta_learning_engine.rs",
+      "header_preview": "//! meta-learning engine — fusión de 4 sistemas de learning | //! | //! este módulo unifica los siguientes sistemas de aprendizaje: | //! - learning engine (feedback loop & model updates) | //! - neural learning bridge (bridge multi-modal) | //! - roadmap auto-learner (roadmap-specific learning)",
+      "reason": "motor de aprendizaje/feedback",
+      "suggested_action": "conectar al flywheel de learning (Neural Learning Bridge)",
+      "verdict": "wire_learning"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/modules/multi_agent_capture.rs",
+      "header_preview": "//! multi-agent capture — captura total de agentes swarm + autonomous | //! | //! este módulo captura todas las conversaciones, decisiones y métricas | //! de los agentes swarm y autonomous para alimentar el neural learning bridge. | //! | //! cohesión: punto único de captura para todo el sistema de agentes.",
+      "reason": "motor de aprendizaje/feedback",
+      "suggested_action": "conectar al flywheel de learning (Neural Learning Bridge)",
+      "verdict": "wire_learning"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/modules/unified_knowledge_engine.rs",
+      "header_preview": "//! unified knowledge engine - fusión de 5 sistemas de conocimiento | //! | //! este módulo consolida: | //! - universal knowledge graph (grafo unificado) | //! - hybrid rag (local + cloud rag) | //! - knowledge synthesizer (synthesis)",
+      "reason": "sin señales semánticas claras",
+      "suggested_action": "revisión humana o agente LLM",
+      "verdict": "needs_review"
+    },
+    {
+      "bucket": "unreachable",
+      "file": "rust-sidecar/src/swarm/orchestrator.rs",
+      "header_preview": "//! swarm orchestrator (multi-tenant & hardened) | //! | //! central coordinator for the autonomous agent swarm. oversees agent lifecycles, | //! dispatches messages according to the configured `autonomylevel`, enforces | //! multi-tenant isolation per `tenant_id`, enforces tenant rate limits, resolves | //! conflicts between proposed decisions, tracks metrics, enforces fail-secure",
+      "reason": "sin señales semánticas claras",
+      "suggested_action": "revisión humana o agente LLM",
+      "verdict": "needs_review"
+    }
+  ]
+}

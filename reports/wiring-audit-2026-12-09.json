@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T12:30:57.745Z",
+  "generated_at": "2026-12-09T14:29:07.520Z",
   "summary": {
     "express_routes": 3676,
     "next_api_routes": 80,
@@ -9,7 +9,7 @@
     "express_routes_uncalled_anywhere": 12,
     "express_routes_uncalled_infra": 9,
     "express_routes_uncalled_review": 3,
-    "infra_api_call_sites": 898,
+    "infra_api_call_sites": 899,
     "express_routes_by_surface": {
       "public": 1354,
       "admin": 1537,
@@ -21,9 +21,9 @@
       "public": 1,
       "unknown": 7
     },
-    "env_vars_missing": 4,
+    "env_vars_missing": 0,
     "env_vars_default_only": 160,
-    "rust_orphan_items_total": 734
+    "rust_orphan_items_total": 732
   },
   "express_routes": [
     {
@@ -23697,6 +23697,7 @@
       "/api/v1/subagents/tasks/{task_id}",
       "/api/v1/subagents/tasks/{task_id}/cancel",
       "/api/v1/subagents/tasks/{task_id}/stream",
+      "/api/v1/subagents/trainer/agent/{name}",
       "/api/v1/subagents/trainer/config",
       "/api/v1/subagents/trainer/gamification",
       "/api/v1/subagents/trainer/history",
@@ -24181,7 +24182,7 @@
     },
     "rust-autonomous-sidecar": {
       "port": 8084,
-      "rust_routes": 98,
+      "rust_routes": 99,
       "proxied_paths": 33,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
@@ -24236,6 +24237,7 @@
         "/api/v1/subagents/tasks/{task_id}",
         "/api/v1/subagents/tasks/{task_id}/cancel",
         "/api/v1/subagents/tasks/{task_id}/stream",
+        "/api/v1/subagents/trainer/agent/{name}",
         "/api/v1/subagents/trainer/config",
         "/api/v1/subagents/trainer/gamification",
         "/api/v1/subagents/trainer/history",
@@ -25635,8 +25637,8 @@
       "orphan_count": 84
     },
     "rust-autonomous-sidecar": {
-      "total_public_items": 1299,
-      "wired_in_main_or_lib": 895,
+      "total_public_items": 1300,
+      "wired_in_main_or_lib": 898,
       "orphans": [
         {
           "name": "adapt_plan",
@@ -25927,14 +25929,6 @@
           "file": "rust-autonomous-sidecar/src/subagents/strategy_gate.rs"
         },
         {
-          "name": "get_or_create_agent_level",
-          "file": "rust-autonomous-sidecar/src/subagents/swarm_trainer.rs"
-        },
-        {
-          "name": "get_agent_achievements",
-          "file": "rust-autonomous-sidecar/src/subagents/swarm_trainer.rs"
-        },
-        {
           "name": "record_step",
           "file": "rust-autonomous-sidecar/src/swarm_metrics.rs"
         },
@@ -25959,7 +25953,7 @@
           "file": "rust-autonomous-sidecar/src/testing_strategies.rs"
         }
       ],
-      "orphan_count": 80
+      "orphan_count": 78
     },
     "rust-media-sidecar": {
       "total_public_items": 109,
@@ -26278,48 +26272,7 @@
     }
   },
   "env_vars": {
-    "missing": [
-      {
-        "name": "BYEBUT_REBUILD_LEASE",
-        "defined_in": null,
-        "files": [
-          "scripts/setup/rebuild-sidecar.mjs"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "BYEBUT_BG_LIVE",
-        "defined_in": null,
-        "files": [
-          "scripts/setup/rebuild-sidecar.mjs"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "BYEBUT_BG_LIVE_SERVICES",
-        "defined_in": null,
-        "files": [
-          "scripts/setup/rebuild-sidecar.mjs"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "BYEBUT_SIDECAR_WATCH",
-        "defined_in": null,
-        "files": [
-          "scripts/setup/sidecar-watch.mjs"
-        ],
-        "kinds": [
-          "node"
-        ]
-      }
-    ],
+    "missing": [],
     "with_default_only": [
       {
         "name": "RUST_WS_URL",
@@ -30786,6 +30739,46 @@
         ]
       },
       {
+        "name": "BYEBUT_REBUILD_LEASE",
+        "defined_in": ".env.example",
+        "files": [
+          "scripts/setup/rebuild-sidecar.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "BYEBUT_BG_LIVE",
+        "defined_in": ".env.example",
+        "files": [
+          "scripts/setup/rebuild-sidecar.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "BYEBUT_BG_LIVE_SERVICES",
+        "defined_in": ".env.example",
+        "files": [
+          "scripts/setup/rebuild-sidecar.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "BYEBUT_SIDECAR_WATCH",
+        "defined_in": ".env.example",
+        "files": [
+          "scripts/setup/sidecar-watch.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
         "name": "BYEBUT_LOCAL_ENV_PREPARED",
         "defined_in": ".env.example",
         "files": [
@@ -34172,6 +34165,6 @@
       }
     ],
     "total_refs": 732,
-    "total_defined": 693
+    "total_defined": 697
   }
 }
