@@ -27,7 +27,7 @@ CREATE POLICY "agro_alerts_select_policy" ON agro_alerts
     FOR SELECT
     USING (
         org_id IN (
-            SELECT organization_id
+            SELECT org_id
             FROM organization_members
             WHERE user_id = auth.uid()
         )
@@ -37,7 +37,7 @@ CREATE POLICY "agro_alerts_insert_policy" ON agro_alerts
     FOR INSERT
     WITH CHECK (
         org_id IN (
-            SELECT organization_id
+            SELECT org_id
             FROM organization_members
             WHERE user_id = auth.uid()
         )
@@ -47,14 +47,14 @@ CREATE POLICY "agro_alerts_update_policy" ON agro_alerts
     FOR UPDATE
     USING (
         org_id IN (
-            SELECT organization_id
+            SELECT org_id
             FROM organization_members
             WHERE user_id = auth.uid()
         )
     )
     WITH CHECK (
         org_id IN (
-            SELECT organization_id
+            SELECT org_id
             FROM organization_members
             WHERE user_id = auth.uid()
         )
@@ -64,7 +64,7 @@ CREATE POLICY "agro_alerts_delete_policy" ON agro_alerts
     FOR DELETE
     USING (
         org_id IN (
-            SELECT organization_id
+            SELECT org_id
             FROM organization_members
             WHERE user_id = auth.uid()
         )

@@ -59,6 +59,16 @@
 - [x] ~~**Dead code candidato**~~ — **RESUELTO 2026-12-08**: `lib/api/ecosystem.ts` eliminado (0 imports, tipos sin consumidores). `simulatorApi`/`useGamification` NO está muerto: `GamificationPanel` lo usa y está montado en `/dashboard/family`.
 - [ ] **1.247 rutas sin caller en ningún código** — residuo real del audit: la mayoría proxies Rust/B2B/admin/tests. Para clasificar del todo haría falta un tercer nivel de análisis (¿mount público intencional?) — valor marginal, queda como métrica de tendencia.
 
+### Sesión 2026-12-09 — Agro Hub E2E + sweep plataforma
+
+- [x] ~~**Paneles Agro huérfanos/rotos**~~ — `AgroAlertsPanel`/`AgroYieldPanel` llamaban `/api/agro/*` inexistente y en tema claro; `AgroScoutingPanel` no existía. Reescritos contra `/api/v1/agro/*` real (`authenticatedFetch` + org_id + dark theme) y los 3 montados en `AgroHubDashboard`. Commit `925976e6`.
+- [x] ~~**Migraciones agro sin aplicar en remoto**~~ — `agro_alerts`, `agro_scoutings`, `agro_monitoring_points` no existían en Supabase prod (verificado vía MCP). Aplicadas 2026-12-09. **Bug encontrado y fixeado antes de aplicar**: `20261209000000_agro_alerts.sql` usaba `organization_id` en policies pero la tabla real es `organization_members.org_id` → corregido en el archivo de migración.
+- [x] ~~**`useRustAuth` stub con texto EN visible en /signup**~~ — suggestions vacías; el medidor cae al estimado local.
+- [x] ~~**rust-llm-sidecar :8092 caído**~~ — reiniciado vía pm2, health OK (desbloquea InsightsAgent/LLM synthesis).
+- [ ] **Orphans reales del semantic-review** (verificado 2026-12-09, los otros 24 verdicts eran falsos positivos — módulos ya wired): `rust-sidecar/src/autonomous/self_reflection.rs` (tipos exportados sin consumidores), `byebut-lab/src/predictive_debugger.rs` + `sentinel_security.rs` (sin consumidores fuera del crate — revisar si lib.rs los expone intencionalmente como API), `rust-dev-core-gateway/src/inspector/` (directorio NO existe — Phase 2 declarada en lib.rs: layers 2/4/5/6 sin cablear al runtime).
+- [ ] **Ensemble yield Agro** — necesita endpoint nuevo en prediction-sidecar; `agroYield.ts` hoy sirve yield-estimate determinista.
+- [ ] **Backlog del sweep** — misión `platform-completion-sweep` (9/11 OK) + `platform-gap-sweep-2` (en curso): procesar TOP 10 cuando termine la síntesis LLM.
+
 ### Sesión 2026-12-08 (tarde) — media E2E + R2 + resiliencia swarm
 
 - [x] Schedulers PM2 `canonical-sync` (*/15min) y `prediction-calibration` (dom 6am) activos y verificados — canonical-sync sincroniza deltas OK; calibration corrió real (brier 0.075, anchor L1 `anchored:true`). Residual menor: el script puede cerrar con TimeoutError no capturado DESPUÉS de escribir el reporte (proceso exit code 1 pero trabajo completo — cosmético).

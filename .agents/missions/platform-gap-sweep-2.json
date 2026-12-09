@@ -1,0 +1,95 @@
+{
+  "name": "platform-gap-sweep-2",
+  "description": "Sweep 2: gaps de cobertura tests/docs en dashboards+onboarding, retry de ImprovementDiscovery con scope acotado, BrowserAgent en landings públicas clave, e InsightsAgent (llm-sidecar ya up) para backlog priorizado.",
+  "goal": "produce a prioritized completion backlog for the ByeBut platform with concrete paths, coverage gaps per vertical, and UX inconsistencies found in public pages",
+  "domain": "platform completeness frontend backend audit",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "synthesize": true,
+  "synthesis_query": "Con la evidencia del sweep (coverage gaps, hallazgos de browser en landings públicas, mejoras detectadas), armá el BACKLOG DE COMPLETITUD priorizado: (1) verticales dashboards/* y onboarding/* incompletas o pasivas, ordenadas por impacto en usuario; (2) landings públicas con claims rotos o CTAs a rutas inexistentes; (3) gaps de tests/docs críticos; (4) inconsistencias UX concretas con path:línea. Cada ítem: severidad (bloquea-usuario/degrada-UX/cosmético), esfuerzo S/M/L, y si es delegable al swarm o requiere humano. Cerrá con TOP 10 por impacto/esfuerzo.",
+  "step_parameters": { "repo": "byebut-remix" },
+  "acceptance": [
+    "GapAnalyzerAgent reporta coverage/doc gaps con paths concretos",
+    "BrowserAgent navega al menos 3 landings públicas con console errors reales",
+    "InsightsAgent genera síntesis LLM exitosa (llm-sidecar :8092 up)",
+    "ningún step escribe archivos de producto — solo lectura y reporte"
+  ],
+  "steps": [
+    {
+      "agent_name": "GapAnalyzerAgent",
+      "task_type": "gap_analysis",
+      "parameters": {
+        "paths": [
+          "landing-next/src/app/dashboard",
+          "landing-next/src/app/onboarding",
+          "landing-next/src/components/onboarding"
+        ],
+        "kinds": ["tests", "docs"]
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "TODO|FIXME|coming soon|próximamente|not implemented|placeholder|mock",
+        "paths": [
+          "landing-next/src/app/onboarding",
+          "landing-next/src/app/(auth)",
+          "landing-next/src/components/onboarding"
+        ],
+        "max_results": 80,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "BrowserAgent",
+      "task_type": "browser",
+      "parameters": {
+        "url": "http://127.0.0.1:3100/pricing",
+        "action": "navigate",
+        "full_page": true,
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "agent_name": "BrowserAgent",
+      "task_type": "browser",
+      "parameters": {
+        "url": "http://127.0.0.1:3100/onboarding",
+        "action": "navigate",
+        "full_page": true,
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "agent_name": "BrowserAgent",
+      "task_type": "browser",
+      "parameters": {
+        "url": "http://127.0.0.1:3100/for-business",
+        "action": "navigate",
+        "full_page": true,
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "improvement",
+      "parameters": {
+        "mode": "scan",
+        "include_reports": true,
+        "max_proposals": 25,
+        "dirs": ["landing-next/src/app/dashboard"]
+      }
+    },
+    {
+      "agent_name": "InsightsAgent",
+      "task_type": "insight",
+      "parameters": {
+        "query": "Estado de completitud de la plataforma ByeBut: verticales, onboarding, flujos de auth y billing. Identificá lo que falta para 'cerrar la aplicación' end-to-end.",
+        "mode": "llm"
+      }
+    }
+  ]
+}

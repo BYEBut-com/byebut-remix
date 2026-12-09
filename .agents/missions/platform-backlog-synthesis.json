@@ -1,0 +1,27 @@
+{
+  "name": "platform-backlog-synthesis",
+  "description": "Síntesis LLM del estado de completitud de la plataforma ByeBut — retry post llm-sidecar restart.",
+  "goal": "produce the prioritized completion backlog for the ByeBut platform",
+  "domain": "platform completeness",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Con la salida de InsightsAgent y el contexto de la plataforma, armá el BACKLOG DE COMPLETITUD priorizado de ByeBut: verticales incompletas, flujos auth/onboarding/billing, landings públicas vs implementación real, deuda conocida (orphan Rust modules, migraciones, deploys pendientes). Cada ítem: severidad (bloquea-usuario/degrada-UX/cosmético/deuda), esfuerzo S/M/L, path concreto si aplica. TOP 10 por impacto/esfuerzo.",
+  "step_parameters": { "repo": "byebut-remix" },
+  "acceptance": [
+    "InsightsAgent devuelve generación LLM exitosa",
+    "backlog priorizado con paths concretos"
+  ],
+  "steps": [
+    {
+      "agent_name": "InsightsAgent",
+      "task_type": "insight",
+      "parameters": {
+        "query": "Plataforma ByeBut (Next.js landing-next + Express server + sidecars Rust): estado de completitud. Qué falta para cerrar la app end-to-end: verticales incompletas, flujos auth/onboarding/billing, landings públicas vs implementación real, deuda conocida (orphan Rust modules, migraciones pendientes, deploys). Priorizá por impacto en usuario.",
+        "mode": "llm"
+      }
+    }
+  ]
+}
