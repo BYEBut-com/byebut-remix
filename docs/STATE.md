@@ -73,6 +73,40 @@ Corridos `patent-forge scan` (crate `rust-patent-forge`, binario `target/debug/p
 
 **Honestidad**: el gap de ~15-30s en el swap sigue existiendo (stop→copy→restart del mismo proceso pm2). Zero-downtime REAL requiere el traffic-switch por pool de URLs (`SUBAGENT_SIDECAR_URLS` en `server/routes/subagents.ts` + `RUST_AUTONOMOUS_SIDECAR_URL/_2/_3`) — candidato verde queda arriba como segundo backend y el switch es instantáneo con rollback = apuntar de vuelta. Es la pieza que falta para el "1 y 0 al mismo tiempo" literal.
 
+## ✅ Blue-green LIVE v2 + watcher automático (sesión 2026-12-09, tarde)
+
+**Estado final del pipeline** (todo verificado en vivo, 7+ rebuilds):
+
+```
+fs.watch src/ (sidecar-watch.mjs, pm2 byebut-sidecar-watch)
+  → debounce 20s + filtro anti-fantasma (solo .rs/.toml con mtime<15s)
+  → rebuild-sidecar.mjs <name>
+      → lock local + lease Nervio svc:<name>
+      → cargo build CON el servicio UP (runCapture: distingue lock de exe vs error real)
+      → resolveGreenSource: cargo OK → exe release | exe lockeado + deps/ fresco → artefacto | lock sin cambios → exe existente | error compile → abort
+      → slot STANDBY pm2 silent-env → health-gate 240s
+      → write .local-runtime/subagent-active.json {active:{<name>:url}}  ← traffic switch
+      → slot promovido refuerza a env FULL → health-gate
+      → ex-activo pasa a silent (sin copiar exe = rollback real por flip)
+```
+
+- **Slots pm2**: `byebut-autonomous-sidecar` (:8084, exe `<bin>-blue.exe`) y `byebut-autonomous-sidecar-green` (:9084, exe `<bin>-green.exe`). `BYEBUT_BG_LIVE_SERVICES` whitelist (default solo autonomous — RAM); el resto usa candidate+swap. **Ambos slots corren copias**: el output de cargo (`target/release/<bin>.exe`) nunca está en ejecución → `cargo build` no puede fallar por exe-lock en Windows (antes el slot A corría el output directo y TODO rebuild desplegaba el binario viejo en silencio).
+- **Traffic-switch**: `server/routes/subagents.ts` lee `.local-runtime/subagent-active.json` (cache 1s por mtime), pinea el activo primero en el failover ordenado y lo **des-pinea si tiene fallos consecutivos** (slot muerto no cuesta timeout por request). Failover cubre la ventana de restart del promovido.
+- **Watcher**: `scripts/setup/sidecar-watch.mjs` — debounce 20s, re-programa si hubo cambios durante el build, min-interval 90s anti-storm, log en `.local-runtime/watch-<name>.log`. Kill-switch `BYEBUT_SIDECAR_WATCH=off`.
+
+**Bugs encontrados en las pruebas y corregidos**:
+
+1. **Eventos fantasma de fs.watch en Windows** (recursive): disparaba rebuilds sin cambios reales → tormenta de 9 rebuilds paralelos, RAM 98%, locks/timeouts. Fix: solo `.rs`/`.toml` con `statSync` fresco (<15s) + min-interval.
+2. **`portEnv` incorrecto**: el nombre de env del puerto se adivinaba por convención y fallaba en 4 de 9 sidecars (`GAME_DEV_SIDECAR_PORT`, `BYEBUT_LLM_SIDECAR_PORT`, `GATEWAY_PORT`, `WS_PORT`...). Ahora `portEnv` declarado por entrada en `dev.mjs` SIDECARS.
+3. **Health-gate del promote corto**: boot bajo RAM>90% llega a ~140-420s → timeout prematuro → rollback. Default `BYEBUT_BG_HEALTH_MS`=240s; standby-silence usa 360s y **no falla el deploy** si no levanta (warn: sin rollback disponible).
+4. **active-routes.json apuntando a slot muerto**: el script ahora verifica health del puntero antes de decidir (con `/health` real — bug: `checkHealth` usa el path tal cual y las URLs de slot son base → siempre 404 → "dead" falso), prueba ambos slots y **cura el archivo**; último recurso: detecta el slot full-vs-silent por env pm2 (`BYEBUT_EVENTS_CONSUMER`) y reescribe la ruta.
+5. **Fuga de env silent→full (el más serio)**: `slotEnv('full')` heredaba el env pm2 del slot que había quedado silent → el promovido conservaba `BYEBUT_EVENTS_CONSUMER=off`, `BYEBUT_OBSERVER=off` (Lynceus muerto) y schedulers a 24h **en el activo**. Fix: `SILENT_ENV_OVERRIDES` se aplica en silent y se **borra** en full. Verificado en logs: silent 14:16:55 → "[Lynceus] observador de fallos activo" 14:18:06 tras promote.
+6. **cargo build fallando por exe lockeado sin deps/ fresco** (build sin cambios): antes abortaba; ahora `resolveGreenSource` deploya el exe existente (self-copy guard si es el mismo path).
+7. **Exe-lock estructural del slot A (causa raíz del #6)**: el slot A corría `target/release/<bin>.exe` — el mismo archivo que escribe cargo → en Windows el rebuild NUNCA podía recompilar mientras el standby estaba vivo (siempre lo está) y el fallback deployaba el binario viejo silenciosamente. Fix: slot A corre `<bin>-blue.exe` (copia), `pm2FindEntry` acepta `-blue.exe`, y `deployToSlot` siembra el exe si falta (`copyExe=false` + archivo inexistente → "Script not found" en el primer deploy post-migración).
+7. **cargo-build.lock de 2min insuficiente** con cola de rebuilds → default 25min (`BYEBUT_BUILD_LOCK_MS`).
+
+**Pendiente honesto**: la latencia de boot del sidecar bajo carga extrema (hasta ~7min con CPU>95%) supera cualquier health-gate razonable — el diseño lo tolera (activo nunca se toca hasta que el standby está sano), pero el standby puede quedar "NO HEALTHY" un rato = rollback degradado temporalmente. RAM es el cuello de botella real: cada slot son ~350-800MB.
+
 ## ✅ Lease de servicio en Nervio + lock de rebuild (sesión 2026-12-09)
 
 **Incidente que lo motivó**: dos agentes rebuildaron `rust-autonomous-sidecar` en paralelo (~06:36 UTC) → `pm2` recreado (id 5→26) + `AddrInUse` en loop hasta que el puerto se liberó. Mientras tanto el otro agente corrió un goal pipeline de auditoría salida-a-mercado (8 steps → `docs/audits/salida-mercado/01-03`) en el mismo sidecar — el sistema aguantó la concurrencia pero el deploy no.

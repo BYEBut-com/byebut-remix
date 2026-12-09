@@ -219,6 +219,21 @@ function run(cmd, args, opts = {}) {
   return res.status === 0;
 }
 
+/** Como run() pero capturando stdout+stderr — para inspeccionar el motivo
+ *  exacto de un fallo de cargo (lock de exe vs error de compilación). */
+function runCapture(cmd, args, opts = {}) {
+  const res = spawnSync(cmd, args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    shell: IS_WINDOWS,
+    ...opts,
+  });
+  return {
+    ok: res.status === 0,
+    output: `${res.stdout || ''}\n${res.stderr || ''}`,
+  };
+}
+
 function pm2FindEntry(sidecar) {
   const res = spawnSync('pm2', ['jlist'], {
     cwd: ROOT,
@@ -240,13 +255,19 @@ function pm2FindEntry(sidecar) {
   }
 
   const expectedCwd = resolve(ROOT, sidecar.dir).toLowerCase();
-  const expectedBin = `${sidecar.bin}${IS_WINDOWS ? '.exe' : ''}`.toLowerCase();
+  const exeSuffix = IS_WINDOWS ? '.exe' : '';
+  const expectedBin = `${sidecar.bin}${exeSuffix}`.toLowerCase();
+  // El slot A del blue-green live corre una COPIA (<bin>-blue.exe), no el
+  // output de cargo (<bin>.exe): si corriera el output, `cargo build`
+  // fallaría siempre en Windows (exe lockeado) y el deploy caería al
+  // fallback de "binario existente" — o sea, rebuilds que no rebuildan.
+  // El -green.exe es slot B y no aplica acá.
+  const expectedBlueBin = `${sidecar.bin}-blue${exeSuffix}`.toLowerCase();
   const byBin = processes.filter((entry) => {
     const env = entry.pm2_env;
-    return (
-      typeof env?.pm_exec_path === 'string' &&
-      env.pm_exec_path.split(/[\\/]/).at(-1).toLowerCase() === expectedBin
-    );
+    if (typeof env?.pm_exec_path !== 'string') return false;
+    const base = env.pm_exec_path.split(/[\\/]/).at(-1).toLowerCase();
+    return base === expectedBin || base === expectedBlueBin;
   });
   // Match exacto por cwd primero; si la app fue recreada con otro cwd
   // (dev.mjs, pm2 start manual), el basename del exe ya es único por
@@ -520,10 +541,41 @@ function releaseExePath(s, release) {
   return join(sidecarTargetDir(s, release), `${s.bin}${IS_WINDOWS ? '.exe' : ''}`);
 }
 
+/** Decide qué binario deployar después de `cargo build`:
+ *  1. cargo OK → el exe de release.
+ *  2. cargo falló SOLO porque el exe final está lockeado por el slot que
+ *     sigue corriendo (Windows: "failed to remove file" / os error 5) y
+ *     existe artefacto deps/ fresco → ese artefacto (sí tiene el código
+ *     nuevo: cargo lo escribe antes del copiado final).
+ *  3. mismo lock pero SIN recompilación (build sin cambios → no hay deps
+ *     fresco) → el exe existente ES el build correcto; deployarlo rota
+ *     slots sin downtime.
+ *  4. cualquier otro fallo (error[E…], could not compile) → null: NO se
+ *     deploya un binario viejo disfrazado de deploy nuevo. */
+function resolveGreenSource(s, release, buildStart, cargo) {
+  const exePath = releaseExePath(s, release);
+  if (cargo.ok) return { path: exePath };
+  const artifact = findDepsArtifact(s, release, buildStart);
+  if (artifact) return { path: artifact, note: 'usando artefacto deps/ fresco' };
+  const lockErr = /failed to remove file|Access is denied|os error 5|being used by another process/i.test(cargo.output);
+  if (lockErr && existsSync(exePath)) {
+    return { path: exePath, note: 'exe lockeado y sin recompilación — deployando binario existente (build sin cambios)' };
+  }
+  return null;
+}
+
 function healthUrlForPort(healthUrl, port) {
   const u = new URL(healthUrl);
   u.port = String(port);
   return u.toString();
+}
+
+/** checkHealth pega el path tal cual — las URLs de slot/active-routes son
+ *  base ("http://127.0.0.1:9084") y sin path devuelven 404 → siempre
+ *  "dead". Esto les agrega el pathname del health real del sidecar. */
+function healthUrlFromBase(s, baseUrl) {
+  const healthPath = new URL(s.health).pathname || '/health';
+  return `${String(baseUrl).replace(/\/+$/, '')}${healthPath}`;
 }
 
 /** Primer puerto candidato libre: health del sidecar + offset. */
@@ -593,8 +645,8 @@ function candidateEnv(pm2env) {
 
 // ── Blue-green "live": slots pm2 + traffic switch ──────────────────────
 // En vez de candidate+swap (gap ~startup), el servicio tiene DOS slots
-// pm2 permanentes: A (:port, exe <bin>.exe) y B (:port+1000, exe
-// <bin>-green.exe). El deploy actualiza el slot STANDBY (silent env),
+// pm2 permanentes: A (:port, exe <bin>-blue.exe — copia, deja libre el
+// output de cargo <bin>.exe) y B (:port+1000, exe <bin>-green.exe). El deploy actualiza el slot STANDBY (silent env),
 // health-gate, promueve su URL en .local-runtime/subagent-active.json
 // (Express la pinea primera — switch instantáneo), lo refuerza con env
 // completo, y silencia al viejo activo. Estado final: activo full-env +
@@ -634,7 +686,7 @@ function slotDefs(s, pm2NameA) {
       pm2: pm2NameA,
       port: s.port,
       url: `http://127.0.0.1:${s.port}`,
-      exePath: join(targetDir, `${s.bin}${exe}`),
+      exePath: join(targetDir, `${s.bin}-blue${exe}`),
       statsFile: undefined, // default del sidecar
     },
     {
@@ -672,7 +724,31 @@ function writeActiveRoute(s, url) {
   writeFileSync(ACTIVE_ROUTES_PATH, JSON.stringify(parsed, null, 2));
 }
 
-/** Env base del slot A (pm2_env) + overrides de slot. */
+/** Overrides que convierten un slot en "silent" (standby/failover: sirve
+ *  HTTP pero no hace background work). En mode='full' se BORRAN del env
+ *  heredado — si no, el env pm2 del slot (que fue silent la vez anterior)
+ *  filtra los 'off' al promovido y el activo queda mudo para siempre
+ *  (bug real: consumer/observer/schedulers OFF en el slot activo). */
+const SILENT_ENV_OVERRIDES = {
+  BYEBUT_EVENTS_CONSUMER: 'off',
+  BYEBUT_OBSERVER: 'off',
+  BYEBUT_NERVIO_HOOK: 'off',
+  BYEBUT_STATS_AUTOSAVE_SECS: '0',
+  BYEBUT_STATS_AUTORESTORE: 'off',
+  BYEBUT_SMOKE_INTERVAL_SECS: '86400',
+  BYEBUT_RAG_EVAL_INTERVAL_SECS: '86400',
+  BYEBUT_MAINTENANCE_INTERVAL_SECS: '86400',
+  BYEBUT_SELF_AUDIT_SECS: '86400',
+  BYEBUT_MISSION_SCHEDULE: '',
+  // Trainer off: si no, el standby construye el orchestrator completo
+  // (68 agentes + Redis + PredictionBridge) en el boot solo para entrenar
+  // — trabajo que el standby no debe hacer. Los executes lo construyen
+  // on-demand igual.
+  BYEBUT_SWARM_TRAINER_INTERVAL_SECS: '0',
+};
+
+/** Env del slot: base pm2 (la del app "primario" — pm2FindEntry matchea
+ *  por <bin>.exe, el -green.exe no aplica) + overrides de slot/modo. */
 function slotEnv(s, slot, mode /* 'silent' | 'full' */) {
   const env = {
     ...pm2ProcessEnv(s),
@@ -682,18 +758,15 @@ function slotEnv(s, slot, mode /* 'silent' | 'full' */) {
   };
   if (slot.statsFile) env.BYEBUT_STATS_FILE = slot.statsFile;
   if (mode === 'silent') {
-    Object.assign(env, {
-      BYEBUT_EVENTS_CONSUMER: 'off',
-      BYEBUT_OBSERVER: 'off',
-      BYEBUT_NERVIO_HOOK: 'off',
-      BYEBUT_STATS_AUTOSAVE_SECS: '0',
-      BYEBUT_STATS_AUTORESTORE: 'off',
-      BYEBUT_SMOKE_INTERVAL_SECS: '86400',
-      BYEBUT_RAG_EVAL_INTERVAL_SECS: '86400',
-      BYEBUT_MAINTENANCE_INTERVAL_SECS: '86400',
-      BYEBUT_SELF_AUDIT_SECS: '86400',
-      BYEBUT_MISSION_SCHEDULE: '',
-    });
+    Object.assign(env, SILENT_ENV_OVERRIDES);
+  } else {
+    // Full: las keys silent se restauran al valor canónico de dev.mjs
+    // (s.env) si existe ahí (ej. BYEBUT_SWARM_TRAINER_INTERVAL_SECS=300),
+    // si no se borran → el sidecar usa su default.
+    for (const k of Object.keys(SILENT_ENV_OVERRIDES)) {
+      if (s.env && k in s.env) env[k] = s.env[k];
+      else delete env[k];
+    }
   }
   return env;
 }
@@ -770,20 +843,15 @@ async function blueGreenLiveDeploy(s, apiKey, release, pm2NameA) {
   }
 
   console.log(`[rebuild] cargo ${cargoArgs.join(' ')} (blue-green live — slots pm2)...`);
-  const cargoOk = run('cargo', cargoArgs);
-
-  let greenSource;
-  if (cargoOk) {
-    greenSource = releaseExePath(s, release);
-  } else {
-    const artifact = findDepsArtifact(s, release, buildStart);
-    if (!artifact) {
-      console.error(`[rebuild] cargo falló y no hay artefacto deps/ fresco para ${s.name} — nada que deployar`);
-      return false;
-    }
-    console.log('[rebuild] cargo reportó fallo (esperable: exe en uso) — usando artefacto deps/ fresco');
-    greenSource = artifact;
+  const cargo = runCapture('cargo', cargoArgs);
+  const src = resolveGreenSource(s, release, buildStart, cargo);
+  if (!src) {
+    const tail = cargo.output.split('\n').filter((l) => /error|Finished/.test(l)).slice(-15).join('\n');
+    console.error(`[rebuild] cargo falló y no hay binario deployable para ${s.name} — nada que deployar\n${tail}`);
+    return false;
   }
+  if (src.note) console.log(`[rebuild] ${src.note}`);
+  const greenSource = src.path;
   if (!existsSync(greenSource)) {
     console.error(`[rebuild] No existe el binario fuente ${greenSource}`);
     return false;
@@ -800,11 +868,11 @@ async function blueGreenLiveDeploy(s, apiKey, release, pm2NameA) {
     console.log(`[rebuild] active-routes apunta a URL desconocida ${activeUrl} — ignorando`);
     activeUrl = null;
   }
-  if (activeUrl && !(await healthUrlOk(activeUrl, apiKey, 20_000))) {
+  if (activeUrl && !(await healthUrlOk(healthUrlFromBase(s, activeUrl), apiKey, 20_000))) {
     // 20s y no 10s: bajo carga (RAM >90%) cada check puede tardar segundos
     // y healthUrlOk corta por deadline wall-clock — 10s daban ~2 intentos.
-    const aOk = await healthUrlOk(slotA.url, apiKey, 20_000);
-    const bOk = aOk ? false : await healthUrlOk(slotB.url, apiKey, 20_000);
+    const aOk = await healthUrlOk(healthUrlFromBase(s, slotA.url), apiKey, 20_000);
+    const bOk = aOk ? false : await healthUrlOk(healthUrlFromBase(s, slotB.url), apiKey, 20_000);
     const healed = aOk ? slotA.url : bOk ? slotB.url : null;
     console.log(`[rebuild] active-routes apuntaba a ${activeUrl} (dead) — heal → ${healed ?? 'ningún slot sano'}`);
     if (healed) {
@@ -831,7 +899,7 @@ async function blueGreenLiveDeploy(s, apiKey, release, pm2NameA) {
   console.log(`[rebuild] activo=${activeSlot.key}(:${activeSlot.port}) standby=${standbySlot.key}(:${standbySlot.port})`);
 
   const cwd = join(ROOT, s.cwd ?? s.dir);
-  const deployToSlot = async (slot, mode, { copyExe = true } = {}) => {
+  const deployToSlot = async (slot, mode, { copyExe = true, healthTimeoutMs } = {}) => {
     // stop → copy exe → startOrReload con env del modo → health-gate.
     // copyExe=false (silenciar al ex-activo): NO toca el exe — conserva
     // el binario viejo para que el rollback por flip sirva código anterior.
@@ -839,7 +907,20 @@ async function blueGreenLiveDeploy(s, apiKey, release, pm2NameA) {
       console.log(`[rebuild] pm2 stop ${slot.pm2} (slot ${slot.key}, ${mode})...`);
       run('pm2', ['stop', slot.pm2]);
     }
-    if (copyExe) copyFileSync(greenSource, slot.exePath);
+    // Self-copy guard: si greenSource ES el exe del slot (no hubo
+    // recompilación y el fallback devolvió el mismo archivo), copiarlo
+    // sobre sí mismo rompe — el binario ya es el correcto, solo restart.
+    // Excepción: copyExe=false asume que el exe del slot ya existe (conserva
+    // el binario viejo para rollback) — pero en la migración inicial el
+    // slot A estrena <bin>-blue.exe y sin copia el pm2 start falla
+    // ("Script not found"). Sin exe previo no hay nada que conservar:
+    // se siembra con greenSource (si el build fue nuevo, el standby corre
+    // el candidato — rollback degradado un solo ciclo, se corrige solo).
+    const needSeed = !copyExe && !existsSync(slot.exePath);
+    if ((copyExe || needSeed) && resolve(greenSource) !== resolve(slot.exePath)) {
+      if (needSeed) console.log(`[rebuild] slot ${slot.key}: ${slot.exePath} no existía — seed con greenSource`);
+      copyFileSync(greenSource, slot.exePath);
+    }
     const okStart = pm2DeployApp({
       name: slot.pm2,
       cwd,
@@ -851,7 +932,7 @@ async function blueGreenLiveDeploy(s, apiKey, release, pm2NameA) {
     const healthUrl = healthUrlForPort(s.health, slot.port);
     // 240s default: bajo presión de RAM (watcher + N sidecars) el boot del
     // sidecar llega a ~140s; 90s/180s ya dieron timeouts prematuros.
-    const okHealth = await healthUrlOk(healthUrl, apiKey, Number(process.env.BYEBUT_BG_HEALTH_MS || 240_000));
+    const okHealth = await healthUrlOk(healthUrl, apiKey, healthTimeoutMs ?? Number(process.env.BYEBUT_BG_HEALTH_MS || 240_000));
     console.log(`[rebuild] slot ${slot.key} (${mode}) health :${slot.port} → ${okHealth ? 'OK' : 'TIMEOUT'}`);
     return okHealth;
   };
@@ -884,10 +965,17 @@ async function blueGreenLiveDeploy(s, apiKey, release, pm2NameA) {
   // 4. Silenciar al ex-activo (ahora standby): mantiene binario viejo
   //    sirviendo failover sin duplicar background work. SIN copyExe —
   //    su exe sigue siendo el build anterior (rollback real por flip).
+  //    Timeout más largo: bajo carga extrema el boot puede pasar los 240s
+  //    (observado ~420s con CPU>95%). Si igual no levanta, el deploy NO
+  //    falla — el activo ya sirve — pero se grita el warning: sin standby
+  //    sano no hay rollback por flip.
   console.log(`[rebuild] silenciando ex-activo slot ${activeSlot.key}...`);
-  await deployToSlot(activeSlot, 'silent', { copyExe: false });
+  const standbyOk = await deployToSlot(activeSlot, 'silent', { copyExe: false, healthTimeoutMs: 360_000 });
+  if (!standbyOk) {
+    console.error(`[rebuild] ⚠ standby :${activeSlot.port} no health-checkó — activo OK pero SIN rollback disponible hasta que levante`);
+  }
 
-  console.log(`[rebuild] ${s.name} blue-green LIVE OK — activo :${standbySlot.port} (full), standby :${activeSlot.port} (silent, rollback=flip)`);
+  console.log(`[rebuild] ${s.name} blue-green LIVE OK — activo :${standbySlot.port} (full), standby :${activeSlot.port} (silent${standbyOk ? '' : ', NO HEALTHY'} , rollback=flip)`);
   return true;
 }
 
@@ -902,25 +990,19 @@ async function blueGreenDeploy(s, apiKey, release, pm2Name) {
   }
 
   console.log(`[rebuild] cargo ${cargoArgs.join(' ')} (sin frenar pm2 — blue-green)...`);
-  const cargoOk = run('cargo', cargoArgs);
+  const cargo = runCapture('cargo', cargoArgs);
 
-  // Fuente del binario candidato:
-  // - cargo OK → el exe de release ya es el último (cargo lo actualizó o no
-  //   había nada nuevo). Se copia leyendo el exe aunque esté en uso.
-  // - cargo falló → en Windows el copiado final a <bin>.exe falla porque el
-  //   proceso lo tiene lockeado; lo que importa es el artefacto deps/ fresco.
-  let greenSource;
-  if (cargoOk) {
-    greenSource = releaseExePath(s, release);
-  } else {
-    const artifact = findDepsArtifact(s, release, buildStart);
-    if (!artifact) {
-      console.error(`[rebuild] cargo falló y no hay artefacto deps/ fresco para ${s.name} — estable sigue corriendo`);
-      return false;
-    }
-    console.log('[rebuild] cargo reportó fallo (esperable: exe en uso) — usando artefacto deps/ fresco');
-    greenSource = artifact;
+  // Fuente del binario candidato — resolveGreenSource cubre: cargo OK,
+  // exe lockeado con artefacto deps/ fresco, y lock sin cambios (exe
+  // existente). Un error de compilación real devuelve null y aborta.
+  const src = resolveGreenSource(s, release, buildStart, cargo);
+  if (!src) {
+    const tail = cargo.output.split('\n').filter((l) => /error|Finished/.test(l)).slice(-15).join('\n');
+    console.error(`[rebuild] cargo falló y no hay binario deployable para ${s.name} — estable sigue corriendo\n${tail}`);
+    return false;
   }
+  if (src.note) console.log(`[rebuild] ${src.note}`);
+  const greenSource = src.path;
   if (!existsSync(greenSource)) {
     console.error(`[rebuild] No existe el binario fuente ${greenSource}`);
     return false;
