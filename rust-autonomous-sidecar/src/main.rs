@@ -2529,6 +2529,19 @@ async fn trainer_run() -> HttpResponse {
     }
 }
 
+/// GET /api/v1/subagents/trainer/agent/{name} — perfil de gamificación
+/// de un agente (nivel auto-creado + logros).
+async fn trainer_agent(path: web::Path<String>) -> HttpResponse {
+    if let Some(trainer) = SWARM_TRAINER.get() {
+        HttpResponse::Ok()
+            .json(trainer.get_agent_profile(&path.into_inner()).await)
+    } else {
+        HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "Swarm Trainer not initialized",
+        }))
+    }
+}
+
 /// GET /api/v1/subagents/maintenance/last — último reporte del sweep.
 async fn maintenance_last() -> HttpResponse {
     let guard = last_maintenance_store()
@@ -6157,14 +6170,19 @@ async fn main() -> std::io::Result<()> {
 
     // Loop de fine-tune periódico: recarga el CanonicalDataset en memoria
     // cuando cambian los datasets canónicos o los docs indexados.
-    // Precarga inicial para que /health reporte dataset_examples de inmediato.
-    match rust_autonomous_sidecar::subagents::predictions::reload_canonical_dataset() {
-        Ok(n) => tracing::info!("Canonical dataset loaded at startup: {} examples", n),
-        Err(e) => tracing::warn!(
-            "Canonical dataset preload failed (se reintentará en el primer tick): {}",
-            e
-        ),
-    }
+    // Precarga en background (spawn_blocking): antes era sync y bloqueaba
+    // el boot decenas de segundos bajo carga — el puerto quedaba cerrado
+    // y los health-gates de blue-green expiraban. /health responde igual
+    // (dataset_examples=0 hasta que termina la carga).
+    tokio::task::spawn_blocking(|| {
+        match rust_autonomous_sidecar::subagents::predictions::reload_canonical_dataset() {
+            Ok(n) => tracing::info!("Canonical dataset loaded at startup: {} examples", n),
+            Err(e) => tracing::warn!(
+                "Canonical dataset preload failed (se reintentará en el primer tick): {}",
+                e
+            ),
+        }
+    });
     spawn_dataset_refresher();
     spawn_battery_verifier();
     // Auto-curriculum "Peso Cero": gap-analysis → preguntas → fast model →
@@ -6214,16 +6232,22 @@ async fn main() -> std::io::Result<()> {
         .and_then(|s| s.parse::<u64>().ok())
         .unwrap_or(300);
     if trainer_interval > 0 {
-        let orchestrator = build_orchestrator().await;
-        let learning_engine = Arc::new(rust_autonomous_sidecar::learning::AutonomousLearningEngine::new());
-        let trainer = Arc::new(SwarmTrainer::new(
-            Arc::new(orchestrator),
-            learning_engine,
-            trainer_interval,
-        ));
-        SWARM_TRAINER.set(trainer.clone()).ok();
-        trainer.start().await;
-        tracing::info!("Swarm Trainer started with interval {}s", trainer_interval);
+        // El orchestrator (68 agentes + Redis + PredictionBridge) tarda
+        // ~15s+ en construirse y antes bloqueaba el bind del puerto —
+        // los health-gates de blue-green expiraban por eso. Se construye
+        // en background: el server abre apenas y el trainer arranca solo.
+        tokio::spawn(async move {
+            let orchestrator = build_orchestrator().await;
+            let learning_engine = Arc::new(rust_autonomous_sidecar::learning::AutonomousLearningEngine::new());
+            let trainer = Arc::new(SwarmTrainer::new(
+                Arc::new(orchestrator),
+                learning_engine,
+                trainer_interval,
+            ));
+            SWARM_TRAINER.set(trainer.clone()).ok();
+            trainer.start().await;
+            tracing::info!("Swarm Trainer started with interval {}s", trainer_interval);
+        });
     } else {
         tracing::info!("Swarm Trainer disabled (BYEBUT_SWARM_TRAINER_INTERVAL_SECS=0)");
     }
@@ -6412,6 +6436,10 @@ async fn main() -> std::io::Result<()> {
             .route("/api/v1/subagents/trainer/start", web::post().to(trainer_start))
             .route("/api/v1/subagents/trainer/stop", web::post().to(trainer_stop))
             .route("/api/v1/subagents/trainer/run", web::post().to(trainer_run))
+            .route(
+                "/api/v1/subagents/trainer/agent/{name}",
+                web::get().to(trainer_agent),
+            )
             // Evolution Ledger — propuestas de auto-mejora gobernadas
             // (subagents/evolution/mod.rs). Debate vía Duo Engine real;
             // decisión siempre humana; auditoría en Nervio + jsonl.

@@ -1208,6 +1208,24 @@ impl SwarmTrainer {
         })
     }
 
+    /// Perfil de gamificación de un agente: nivel (se auto-crea en nivel 1
+    /// si nunca entrenó) + sus logros.
+    pub async fn get_agent_profile(&self, agent_name: &str) -> serde_json::Value {
+        let level = self
+            .gamification
+            .get_or_create_agent_level(agent_name)
+            .await;
+        let achievements = self
+            .gamification
+            .get_agent_achievements(agent_name)
+            .await;
+        serde_json::json!({
+            "agent_name": agent_name,
+            "level": level,
+            "achievements": achievements,
+        })
+    }
+
     /// Ejecutar entrenamiento manual (para testing)
     pub async fn run_manual_training(&self) -> Result<TrainingSession, String> {
         let session = Self::run_training_session(
