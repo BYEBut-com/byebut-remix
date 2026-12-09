@@ -4,10 +4,18 @@
 pre-commit:
   parallel: false
   commands:
-    # Format with Prettier (only staged files)
+    # Format with Prettier (only staged files).
+    # stage_fixed: re-stagea lo que prettier tocó — sin esto el hook dejaba
+    # el working tree sucio post-commit (cada archivo commiteado reaparecía
+    # como modified).
+    # md EXCLUIDO a propósito: el formatter markdown de prettier corrompe
+    # literales con secuencias _*_ / *_ (ej. VERTICAL_*/MODULE_RUST_*_ENABLED
+    # → VERTICAL__/MODULE_RUST___ENABLED en AGENTS.md) y reflowa tablas
+    # generando churn masivo en docs agent-authored.
     prettier:
       run: npx prettier --write {staged_files}
-      glob: '*.{js,jsx,ts,tsx,json,md,yml,yaml}'
+      glob: '*.{js,jsx,ts,tsx,json,yml,yaml}'
+      stage_fixed: true
     # Prune stale BICC cache entries (age-based, non-blocking on failure)
     bicc-prune:
       run: node scripts/bicc-prune.cjs

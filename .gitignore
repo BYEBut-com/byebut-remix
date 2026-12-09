@@ -507,3 +507,6 @@ generated_apps/**/*.exe
 
 # Hash de config renderizada (runtime artifact)
 config/.last_config_hash
+
+# Scratch local de agentes (oráculos, missions dump, queries) — no va al repo
+/tmp/

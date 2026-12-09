@@ -203,6 +203,7 @@ scripts/setup/         Scripts de configuración y arranque
   start-local.ps1     Supervisor Windows (requiere entorno aislado preparado)
   start-all-sidecars.ps1 Levanta todos los sidecars Rust en paralelo
   dev.mjs             Orquestador multiplataforma: `up [--profile web|sidecars|all] [--only a,b]`, `status`, `down`, `list` (npm run dev:up*)
+  rebuild-sidecar.mjs Deploy blue-green LIVE de un sidecar Rust (slots pm2 + traffic-switch + lease Nervio); watcher: sidecar-watch.mjs — detalle: `docs/STATE.md` §"Blue-green LIVE v2"
   local-ports.mjs     Dinámicamente asigna puertos disponibles
 
 device-agent/         Python agent — corre en laptop/TV del menor (main.py: psutil, requests, APScheduler)
