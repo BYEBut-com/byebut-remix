@@ -78,9 +78,10 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
     setLoading(true);
     setError(null);
     try {
+      const orgQuery = organizationId ? `?org_id=${encodeURIComponent(organizationId)}` : '';
       const [dashRes, itemsRes] = await Promise.all([
-        authenticatedFetch(`/api/v1/${config.verticalKey}/dashboard`),
-        authenticatedFetch(`/api/v1/${config.verticalKey}/items`),
+        authenticatedFetch(`/api/v1/${config.verticalKey}/dashboard${orgQuery}`),
+        authenticatedFetch(`/api/v1/${config.verticalKey}/items${orgQuery}`),
       ]);
       if (dashRes.ok) {
         const d = await dashRes.json();
@@ -97,7 +98,7 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
     } finally {
       setLoading(false);
     }
-  }, [config.verticalKey]);
+  }, [config.verticalKey, organizationId]);
 
   useEffect(() => {
     void loadOrganizations();
@@ -126,6 +127,7 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
           status,
           value: value ? Number(value) : undefined,
           description: description.trim() || undefined,
+          org_id: organizationId || undefined,
         }),
       });
       if (!res.ok) {
@@ -146,9 +148,12 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
   };
 
   const handleDelete = async (id: string) => {
-    const res = await authenticatedFetch(`/api/v1/${config.verticalKey}/items/${id}`, {
-      method: 'DELETE',
-    });
+    const res = await authenticatedFetch(
+      `/api/v1/${config.verticalKey}/items/${id}${organizationId ? `?org_id=${encodeURIComponent(organizationId)}` : ''}`,
+      {
+        method: 'DELETE',
+      }
+    );
     if (res.ok) {
       setNotice('Registro eliminado.');
       await loadData();

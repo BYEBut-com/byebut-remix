@@ -82,6 +82,7 @@ import { casinoLimitsRoutes } from './casinoLimits.js';
 import verticalStatusRoutes from './verticalStatus.js';
 import officeMetricsRoutes from './officeMetrics.js';
 import verticalSpecificsRoutes from './verticalSpecifics.js';
+import { createVerticalHubRouter, TIER_B_VERTICALS } from './verticalHub.js';
 import realEstateRoutes from './real-estate.js';
 import fintechRoutes from './fintech.js';
 import energyRoutes from './energy.js';
@@ -550,6 +551,15 @@ export function loadRoutes(app: Express) {
     'pricing-intelligence',
   ]) {
     apiV1Router.use(`/${v}`, verticalSpecificsRoutes);
+  }
+  // Vertical Hub genérico (Tier-B) — /dashboard + /items con contrato
+  // title/category/status/value/description sobre vertical_hub_items.
+  // Se monta ANTES de los routers dedicados de hospitality/legal/nonprofit/
+  // revenue/sales/service: esos routers clonados solo exponían el contrato
+  // viejo (name/data/revenue) que TierBHubDashboard no entiende — sus items
+  // nunca se pudieron crear desde la UI (POST violaba NOT NULL de `name`).
+  for (const v of TIER_B_VERTICALS) {
+    apiV1Router.use(`/${v}`, createVerticalHubRouter(v));
   }
   // Nuevos verticales (2026-12-01) — dashboards B2B por industria
   apiV1Router.use('/real-estate', realEstateRoutes);
