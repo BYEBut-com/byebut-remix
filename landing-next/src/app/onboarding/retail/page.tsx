@@ -77,11 +77,11 @@ export default function RetailOnboardingWizard() {
     if (currentStepIndex > 0) setCurrentStep(steps[currentStepIndex - 1]);
   };
   const handleComplete = async () => {
-    await markOnboardingCompleted();
+    await markOnboardingCompleted(onboardingData);
     router.push('/dashboard/retail');
   };
   const handleSkip = async () => {
-    await markOnboardingCompleted();
+    await markOnboardingCompleted(onboardingData);
     router.push('/dashboard/retail');
   };
 

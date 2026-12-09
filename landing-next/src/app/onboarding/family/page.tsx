@@ -104,7 +104,7 @@ export default function FamilyOnboardingWizard() {
         setIsLoading(false);
         return;
       }
-      await markOnboardingCompleted();
+      await markOnboardingCompleted(onboardingData);
       router.push('/dashboard/family');
     } catch (err) {
       setError('Hubo un error al guardar la configuración. Por favor intenta nuevamente.');
@@ -114,7 +114,7 @@ export default function FamilyOnboardingWizard() {
 
   const handleSkip = async () => {
     setIsLoading(true);
-    await markOnboardingCompleted();
+    await markOnboardingCompleted(onboardingData);
     router.push('/dashboard/family');
   };
 

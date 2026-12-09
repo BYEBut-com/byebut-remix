@@ -83,12 +83,12 @@ export default function EnterpriseOnboardingWizard() {
     } catch (err) {
       console.warn('[EnterpriseOnboarding] organization creation error:', err);
     }
-    await markOnboardingCompleted();
+    await markOnboardingCompleted(onboardingData);
     router.push('/dashboard/enterprise');
   };
 
   const handleSkip = async () => {
-    await markOnboardingCompleted();
+    await markOnboardingCompleted(onboardingData);
     router.push('/dashboard/enterprise');
   };
 

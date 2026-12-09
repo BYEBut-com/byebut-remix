@@ -10,6 +10,7 @@
  */
 
 import { useState, useEffect, useRef } from 'react';
+import { authenticatedFetch } from '@/lib/api';
 import {
   MessageSquare,
   Send,
@@ -73,6 +74,12 @@ export default function FamilyChatSystem({
   useEffect(() => {
     if (activeConversation) {
       fetchMessages(activeConversation.id);
+      // Marcar leída — el unread_count del sidebar se recalcula en el próximo fetch
+      authenticatedFetch(`/api/v1/family-chat/conversations/${activeConversation.id}/read`, {
+        method: 'POST',
+      })
+        .then(() => fetchConversations())
+        .catch(() => {});
     }
   }, [activeConversation]);
 
@@ -80,40 +87,84 @@ export default function FamilyChatSystem({
     scrollToBottom();
   }, [messages]);
 
+  const [isCreating, setIsCreating] = useState(false);
+
   const fetchConversations = async () => {
-    // NOTA: no existe endpoint real de conversaciones/mensajería familiar en el
-    // backend (server/routes/messages.ts es un sistema de notas de aliento, no
-    // chat). Estado vacío honesto hasta que haya backend.
-    setConversations([]);
+    try {
+      const res = await authenticatedFetch('/api/v1/family-chat/conversations');
+      if (!res.ok) {
+        setConversations([]);
+        return;
+      }
+      const data = await res.json();
+      setConversations(data.conversations ?? []);
+    } catch {
+      setConversations([]);
+    }
   };
 
   const fetchMessages = async (conversationId: string) => {
-    // Sin endpoint real de mensajes por conversación: lista vacía.
-    setMessages([]);
+    try {
+      const res = await authenticatedFetch(
+        `/api/v1/family-chat/conversations/${conversationId}/messages`
+      );
+      if (!res.ok) {
+        setMessages([]);
+        return;
+      }
+      const data = await res.json();
+      setMessages(data.messages ?? []);
+    } catch {
+      setMessages([]);
+    }
+  };
+
+  const createConversation = async () => {
+    if (isCreating) return;
+    setIsCreating(true);
+    try {
+      const res = await authenticatedFetch('/api/v1/family-chat/conversations', {
+        method: 'POST',
+        body: JSON.stringify({ conversation_name: 'Chat familiar', conversation_type: 'family' }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        await fetchConversations();
+        if (data.conversation) setActiveConversation(data.conversation);
+      }
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     if (!newMessage.trim() || !activeConversation) return;
 
-    const message: FamilyMessage = {
-      id: `msg-${Date.now()}`,
-      conversation_id: activeConversation.id,
-      sender_user_id: userId,
-      content: newMessage,
-      message_type: 'text',
-      attachments: [],
-      is_edited: false,
-      read_by: {},
-      created_at: new Date().toISOString(),
-    };
-
-    setMessages([...messages, message]);
+    const content = newMessage.trim();
     setNewMessage('');
     setIsTyping(false);
+
+    try {
+      const res = await authenticatedFetch(
+        `/api/v1/family-chat/conversations/${activeConversation.id}/messages`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ content, message_type: 'text' }),
+        }
+      );
+      if (res.ok) {
+        await fetchMessages(activeConversation.id);
+        fetchConversations();
+      } else {
+        setNewMessage(content);
+      }
+    } catch {
+      setNewMessage(content);
+    }
   };
 
   return (
@@ -148,9 +199,16 @@ export default function FamilyChatSystem({
             <div className="p-6 text-center text-slate-500">
               <MessageSquare className="w-10 h-10 mx-auto mb-2 text-slate-600" />
               <p className="text-sm font-medium">No hay conversaciones todavía</p>
-              <p className="text-xs mt-1 text-slate-600">
-                El chat familiar estará disponible próximamente.
+              <p className="text-xs mt-1 text-slate-600 mb-3">
+                Creá el chat familiar para dejar mensajes persistentes.
               </p>
+              <button
+                onClick={createConversation}
+                disabled={isCreating}
+                className="px-3 py-1.5 text-xs font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50"
+              >
+                {isCreating ? 'Creando…' : 'Crear chat familiar'}
+              </button>
             </div>
           ) : (
             <VirtualList
@@ -265,7 +323,14 @@ export default function FamilyChatSystem({
             <div className="text-center">
               <MessageSquare className="w-16 h-16 mx-auto mb-4 text-slate-600" />
               <p className="text-lg font-medium">Selecciona una conversación</p>
-              <p className="text-sm mt-2">O comienza una nueva</p>
+              <p className="text-sm mt-2 text-slate-600">O comenzá una nueva</p>
+              <button
+                onClick={createConversation}
+                disabled={isCreating}
+                className="mt-3 px-3 py-1.5 text-xs font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50"
+              >
+                {isCreating ? 'Creando…' : 'Nuevo chat'}
+              </button>
             </div>
           </div>
         )}

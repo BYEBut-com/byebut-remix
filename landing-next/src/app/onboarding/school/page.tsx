@@ -131,12 +131,12 @@ export default function SchoolOnboardingWizard() {
     } catch (err) {
       console.warn('[SchoolOnboarding] account creation error:', err);
     }
-    await markOnboardingCompleted();
+    await markOnboardingCompleted(onboardingData);
     router.push('/dashboard/school');
   };
 
   const handleSkip = async () => {
-    await markOnboardingCompleted();
+    await markOnboardingCompleted(onboardingData);
     router.push('/dashboard/school');
   };
 

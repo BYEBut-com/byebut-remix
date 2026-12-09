@@ -77,6 +77,8 @@ import permissionRequestsRoutes from './permissionRequests.js';
 import specialModesRoutes from './specialModes.js';
 import familyCalendarRoutes from './familyCalendar.js';
 import familyAgreementsRoutes from './familyAgreements.js';
+import familyChatRoutes from './familyChat.js';
+import { casinoLimitsRoutes } from './casinoLimits.js';
 import verticalStatusRoutes from './verticalStatus.js';
 import officeMetricsRoutes from './officeMetrics.js';
 import verticalSpecificsRoutes from './verticalSpecifics.js';
@@ -524,6 +526,8 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/child-profiles', childProfilesRoutes);
   apiV1Router.use('/family-calendar', familyCalendarRoutes);
   apiV1Router.use('/family-agreements', familyAgreementsRoutes);
+  apiV1Router.use('/family-chat', familyChatRoutes);
+  apiV1Router.use('/casino-limits', casinoLimitsRoutes);
   apiV1Router.use('/verticals', verticalStatusRoutes);
   apiV1Router.use('/verticals/:vertical', verticalSpecificsRoutes);
   apiV1Router.use('/office', officeMetricsRoutes);

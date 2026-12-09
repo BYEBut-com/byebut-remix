@@ -58,12 +58,12 @@ export default function GovernmentOnboardingWizard() {
   };
 
   const handleComplete = async () => {
-    await markOnboardingCompleted();
+    await markOnboardingCompleted(onboardingData);
     router.push('/dashboard/government');
   };
 
   const handleSkip = async () => {
-    await markOnboardingCompleted();
+    await markOnboardingCompleted(onboardingData);
     router.push('/dashboard/government');
   };
 

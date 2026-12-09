@@ -60,12 +60,12 @@ export default function HealthcareOnboardingWizard() {
   };
 
   const handleComplete = async () => {
-    await markOnboardingCompleted();
+    await markOnboardingCompleted(onboardingData);
     router.push('/dashboard/healthcare');
   };
 
   const handleSkip = async () => {
-    await markOnboardingCompleted();
+    await markOnboardingCompleted(onboardingData);
     router.push('/dashboard/healthcare');
   };
 

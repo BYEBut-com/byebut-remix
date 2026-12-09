@@ -34,8 +34,15 @@ router.put(
       });
     }
 
-    const { company_name, industry, company_size, user_type, onboarding_completed, display_name } =
-      req.body;
+    const {
+      company_name,
+      industry,
+      company_size,
+      user_type,
+      onboarding_completed,
+      onboarding_data,
+      display_name,
+    } = req.body;
 
     try {
       // Update user metadata in Supabase Auth.
@@ -60,6 +67,7 @@ router.put(
           ...(company_size && { company_size }),
           ...(user_type && { user_type, account_type: user_type }),
           ...(onboarding_completed !== undefined && { onboarding_completed }),
+          ...(onboarding_data !== undefined && { onboarding_data }),
           ...(display_name && { display_name, displayName: display_name }),
         },
       });
@@ -170,6 +178,7 @@ router.get(
           user_type: metadata.user_type || dbData.user_type,
           onboarding_completed:
             metadata.onboarding_completed || dbData.onboarding_completed || false,
+          onboarding_data: metadata.onboarding_data ?? null,
           created_at: user.created_at,
           updated_at: user.updated_at,
         },
