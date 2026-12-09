@@ -1,0 +1,116 @@
+{
+  "name": "agro-rinde-model",
+  "description": "Estimador de rinde por campo: server/services/agroYield.ts arma features desde agro_open_data_points (celda INIA PAD/IBH/ANR, estación precip, WB agro, precios granos) + atributos del campo y llama al prediction sidecar :8087 ensemble/predict (domain Biology) con fallback heurístico honesto. Router agroYield.ts + panel AgroYieldPanel.tsx. NO tocar loader.ts, agro.ts, dashboards.",
+  "goal": "implement field yield estimator combining persisted open-data history features with prediction sidecar ensemble, honest fallback, endpoint and dashboard panel",
+  "domain": "agro yield prediction machine learning",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "agro_open_data_points|series_key|metric|dims|source",
+        "paths": [
+          "supabase/migrations/20261208120000_agro_open_data_points.sql",
+          "server/services/agroHistory.ts"
+        ],
+        "max_results": 100,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "ensemble/predict|predictions|8087|PREDICTION_SIDECAR|domain.*Biology|feedback-scalar",
+        "paths": [
+          "server",
+          "landing-next/src/components",
+          "docs"
+        ],
+        "max_results": 80,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "yield|rinde|forecast|predict",
+        "paths": [
+          "rust-prediction-sidecar/src/prediction_modules/domain_type.rs",
+          "rust-prediction-sidecar/src/api"
+        ],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "agro yield estimator: qué series_key/dims existen en agro_open_data_points para INIA (celda PAD/IBH/ANR), estaciones (precip/tmax/tmin), WB (pib agro), granos (precios); shape exacto del request a :8087 /api/v1/predictions/ensemble/predict (domain, features, members) y qué devuelve fused; patrón de auth sidecar key. Entregable: shapes concretos + features disponibles por campo.",
+        "k": 8
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "language": "typescript",
+        "natural_language": "es",
+        "allowed_files": [
+          {
+            "path": "server/services/agroYield.ts",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "server/services/agroYield.test.ts",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "server/routes/agroYield.ts",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "landing-next/src/components/agro/AgroYieldPanel.tsx",
+            "mode": "Overwrite"
+          }
+        ],
+        "instruction": "Implementá estimador de rinde por campo (4 archivos NUEVOS):\n\n1) server/services/agroYield.ts:\n   - loadFieldContext(supabaseAdmin, orgId, fieldId): campo (crop, hectares, lat/lng, campaign) + últimos readings del campo.\n   - buildFeatures(ctx): features numéricas desde agro_open_data_points (queryHistory de agroHistory.ts o supabase directo — leer agroHistory.ts primero): para la celda INIA más cercana al campo (dims lat/lng redondeados o series inia_cell con geo dims — verificar qué dims se guardaron), features: pad_mean_30d, pad_min_30d, ibh_latest, anr_latest, precip_30d (estación INIA más cercana), precip_anomaly vs media histórica, wb_agro_gdp_yoy, grain_price_usd_t (último de la pizarra del cultivo mapeado: soja/trigo/maíz/cebada/girasol), temp_max_7d_mean. Todo con fallback 0 + flag _missing[] honesto.\n   - predictYield(features): POST a ${PREDICTION_SIDECAR_URL:-http://localhost:8087}/api/v1/predictions/ensemble/predict con {domain:'Biology', features} + header X-Sidecar-Key si SIDECAR_API_KEY (patrón forecastBridge.ts del repo — leerlo). Timeout 5s, circuit breaker 3 fallos→30s (copiar patrón).\n   - fallbackYield(features, field): si sidecar cae → heurística explícita y MARCADA model:'heuristic': rinde base por cultivo (mapa: soja 2800, trigo 3500, maíz 6000, cebada 3000, girasol 1500, arroz 8000, sorgo 2500 kg/ha UY） × factores (pad_mean/50 clamp 0.5-1.2, precip_anomaly, temp stress). Documentar que es heurística, no modelo.\n   - estimateYield(orgId, fieldId): orquesta todo → {model:'ensemble'|'heuristic', yield_kg_ha, yield_tons_total, confidence, features_used, missing[], sidecar_status, generated_at}.\n\n2) server/services/agroYield.test.ts — vitest: buildFeatures con mocks (agrega medias correcto, missing flags), fallback determinista por cultivo, breaker abre tras 3 fallos.\n\n3) server/routes/agroYield.ts — router propio patrón agro.ts (auth org + membership):\n   - GET /fields/:id/yield-estimate — devuelve estimateYield.\n   - GET /yield-model/status — qué features tiene disponibles el modelo (series presentes en agro_open_data_points para el país de la org) — útil para el panel.\n   - NO montar en loader.ts.\n\n4) landing-next/src/components/agro/AgroYieldPanel.tsx — 'use client' (patrón AgroUruguayPanel/AgroHubDashboard — leerlos): select de campo, botón estimar, muestra yield kg/ha + total toneladas + badge del modelo (Ensemble/Heurística) + confidence + features clave usadas + missing warnings. Honestidad: si heuristic, texto claro 'estimación heurística, no modelo predictivo'. Recharts para features si suma.\n\nRestricciones: NO editar loader.ts, agro.ts, AgroHubDashboard.tsx, AgroUruguayPanel.tsx, package.json, .env.example. TS strict, español rioplatense, sin emojis. Reusar forecastBridge.ts patterns y agroHistory.ts queries — leerlos antes de escribir.\n\nFORMATO OBLIGATORIO: cero trailing whitespace al final de CADA línea (el post-write gate del codegen verifier rechaza el archivo completo si detecta espacios/tabulaciones al final de línea). Sin líneas vacías con espacios. Indentación consistente con el archivo existente que edites."
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit_test",
+      "parameters": {
+        "target_path": "server",
+        "test_target": "agroYield"
+      }
+    },
+    {
+      "agent_name": "DiffReviewAgent",
+      "task_type": "diff_review",
+      "parameters": {
+        "files": [
+          "server/services/agroYield.ts",
+          "server/services/agroYield.test.ts",
+          "server/routes/agroYield.ts",
+          "landing-next/src/components/agro/AgroYieldPanel.tsx"
+        ],
+        "instruction": "Review: ¿features provienen de datos reales persistidos (no inventados)? ¿fallback heurístico está honestamente marcado? ¿respeta circuit breaker y timeout del sidecar? ¿el panel distingue modelo real de heurística?"
+      }
+    }
+  ],
+  "acceptance": [
+    "agroYield.ts construye features desde agro_open_data_points reales y llama :8087 con fallback honesto",
+    "tests verdes para features/fallback/breaker",
+    "router y panel existen sin tocar archivos compartidos"
+  ]
+}

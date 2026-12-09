@@ -1,0 +1,109 @@
+{
+  "name": "agro-scouting",
+  "description": "Scouting agronómico georreferenciado (paridad Strider Protector): tabla agro_scoutings + server/services/agroScouting.ts + router agroScouting.ts + panel AgroScoutingPanel.tsx mobile-first. Registros de plagas/enfermedades/malezas/estado fenológico con GPS obligatorio, puntos fijos (pluviómetros/trampas), fotos metadata. Migración nueva. NO tocar loader.ts, agro.ts, dashboards.",
+  "goal": "implement georeferenced crop scouting: pest/disease/weed/phenology records with mandatory GPS, fixed monitoring points, mobile-first panel",
+  "domain": "agro scouting pest monitoring geolocation",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "agro_fields|lot_code|agro_trace_events|latitude|longitude|scouting|pest|plaga",
+        "paths": [
+          "supabase/migrations",
+          "server/routes/agro.ts",
+          "server/services",
+          "landing-next/src/components/agro"
+        ],
+        "max_results": 80,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "geolocation|navigator.geolocation|latitude.*longitude|haversine|distance",
+        "paths": [
+          "landing-next/src",
+          "server"
+        ],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "language": "typescript",
+        "natural_language": "es",
+        "allowed_files": [
+          {
+            "path": "supabase/migrations/20261209010000_agro_scoutings.sql",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "server/services/agroScouting.ts",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "server/services/agroScouting.test.ts",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "server/routes/agroScouting.ts",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "landing-next/src/components/agro/AgroScoutingPanel.tsx",
+            "mode": "Overwrite"
+          }
+        ],
+        "instruction": "Implementá scouting agronómico georreferenciado (5 archivos nuevos, paridad funcional con Strider Protector pero con nuestros datos):\n\n1) supabase/migrations/20261209010000_agro_scoutings.sql — dos tablas:\n   - agro_scoutings: id uuid pk, org_id uuid ref organizations cascade, field_id uuid ref agro_fields set null, lot_code text, scout_type text (pest|disease|weed|phenology|soil|other), category text (nombre común de plaga/enfermedad/maleza o etapa fenológica), severity text (low|medium|high|critical) o numeric incidence_pct decimal, gps_lat double, gps_lng double, gps_accuracy_m double, notes text, photo_url text, scout_name text, recorded_at timestamptz default now(), created_at. Índices (org_id,recorded_at desc), (field_id,recorded_at desc), (org_id,scout_type). RLS membership pattern idéntico a agro_fields (copiar policies de 20261208010000_agro_hub.sql).\n   - agro_monitoring_points: id uuid pk, org_id, field_id ref agro_fields cascade, name text (p.ej. 'Pluviómetro norte', 'Trampa feromona lote 2'), kind text (rain_gauge|pheromone_trap|sticky_trap|weather|min_soil|other), gps_lat, gps_lng, active boolean default true, created_at. RLS igual.\n\n2) server/services/agroScouting.ts:\n   - createScouting(supabase, orgId, input): valida field pertenece a org, gps presente (lat -90..90, lng -180..180), severity/incidence, inserta.\n   - listScouts(supabase, orgId, {fieldId, type, from, to, limit}) con join field name.\n   - pestPressureMap(supabase, orgId, fieldId): agrega últimos 30d por category+severity → [{category, count, avg_severity, last_seen, trend:'rising'|'stable'|'falling' (comparación 15d vs 15d previos)}].\n   - monitoring points CRUD básico (list/create/toggle).\n   - distanceToField(field, lat,lng): haversine km — para validar que el scout fue cerca del campo (warning si >5km, no bloqueo — honestidad: campos grandes).\n\n3) server/services/agroScouting.test.ts — vitest: validaciones (gps range, field ajeno rechazado), agregación pressure map con datos sintéticos, haversine conocido (misma coordenada=0, ~111km por grado lat).\n\n4) server/routes/agroScouting.ts — router patrón agro.ts (auth org + membership):\n   - GET /scouts?field_id&type&from&to — lista.\n   - POST /scouts — crea (body incluye gps_lat/gps_lng/gps_accuracy_m de navigator.geolocation).\n   - GET /scouts/pressure?field_id — pestPressureMap.\n   - GET/POST /monitoring-points, PATCH /monitoring-points/:id (active toggle).\n   - NO montar en loader.ts.\n\n5) landing-next/src/components/agro/AgroScoutingPanel.tsx — 'use client' MOBILE-FIRST (el técnico está en el campo con el celu — prioridad UX táctil, botones grandes, layout vertical):\n   - Botón '📍 Usar mi ubicación' → navigator.geolocation.getCurrentPosition (manejar permiso denegado/error honestamente).\n   - Form scout: tipo (select Plaga/Enfermedad/Maleza/Fenología/Suelo), categoría (input + datalist de categorías vistas antes), severidad (4 botones segmentados), incidencia % opcional, notas, foto (input file → dataURL preview, NO upload real — guardar photo_url vacío y nota 'foto pendiente' — honesto), field select.\n   - Lista últimos scouts con badge severidad + distancia al campo si aplica.\n   - Sección 'Puntos de monitoreo': lista + alta rápida con GPS.\n   - Mapa de presión: barras por categoría con trend.\n   - Leer AgroUruguayPanel.tsx primero para fetch pattern. Sin emojis (el botón ubicación puede usar icono lucide MapPin, no emoji).\n\nRestricciones: NO editar loader.ts, agro.ts, AgroHubDashboard.tsx, AgroUruguayPanel.tsx, package.json, .env.example. TS strict, español rioplatense. Migración NO se aplica desde la mission.\n\nFORMATO OBLIGATORIO: cero trailing whitespace al final de CADA línea (el post-write gate del codegen verifier rechaza el archivo completo si detecta espacios/tabulaciones al final de línea). Sin líneas vacías con espacios. Indentación consistente con el archivo existente que edites."
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit_test",
+      "parameters": {
+        "target_path": "server",
+        "test_target": "agroScouting"
+      }
+    },
+    {
+      "agent_name": "MigrationValidatorAgent",
+      "task_type": "migration_validate",
+      "parameters": {
+        "migration_file": "supabase/migrations/20261209010000_agro_scoutings.sql"
+      }
+    },
+    {
+      "agent_name": "DiffReviewAgent",
+      "task_type": "diff_review",
+      "parameters": {
+        "files": [
+          "supabase/migrations/20261209010000_agro_scoutings.sql",
+          "server/services/agroScouting.ts",
+          "server/services/agroScouting.test.ts",
+          "server/routes/agroScouting.ts",
+          "landing-next/src/components/agro/AgroScoutingPanel.tsx"
+        ],
+        "instruction": "Review: ¿GPS es realmente obligatorio y validado? ¿RLS cubre ambas tablas? ¿pressure map es útil para decisión de aplicación? ¿panel es usable con una mano en el campo (mobile-first real)?"
+      }
+    }
+  ],
+  "acceptance": [
+    "agro_scoutings + agro_monitoring_points con RLS org",
+    "scouting service valida GPS + field ownership + pressure map",
+    "router + panel mobile-first existen",
+    "tests verdes"
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "name": "agro-alerts-engine",
+  "description": "Motor de alertas agro: server/services/agroAlerts.ts evalúa reglas sobre datos frescos (balance hídrico INIA PAD/IBH bajo umbral, helada en pronóstico Open-Meteo, spike de precios granos vs media 7d, sensores enthreshold breach, lectura de sensores stale) → agro_alerts persistidas + router agroAlerts.ts + panel AgroAlertsPanel.tsx. Migración nueva si hace falta tabla. NO tocar loader.ts, agro.ts, dashboards.",
+  "goal": "implement agro alert engine evaluating water stress, frost forecast, price spikes and sensor anomalies over fresh open-data and readings, with persistence and dashboard panel",
+  "domain": "agro alerts notifications rules engine",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "agro_fields|agro_sensor_readings|agro_open_data_points|alert|notification",
+        "paths": [
+          "supabase/migrations",
+          "server/routes",
+          "server/services",
+          "landing-next/src/components"
+        ],
+        "max_results": 100,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "getSoilWater|getWeather|weather|forecast|open-meteo|granos|market",
+        "paths": [
+          "server/services/agroUruguay.ts",
+          "server/services/agroService.ts"
+        ],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "agro alerts engine: qué datos frescos están disponibles por campo (soil water INIA por lat/lng, weather Open-Meteo forecast, últimas lecturas agro_sensor_readings, precios granos del último sync), qué infra de notificaciones/alerts existe en el repo para reusar (buscar notifications, alerts, family/school verticals), schema de tablas agro_* relevante. Entregable: paths + shapes + decisión persistencia (tabla nueva vs agro_open_data_points vs nada).",
+        "k": 8
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "language": "typescript",
+        "natural_language": "es",
+        "allowed_files": [
+          {
+            "path": "server/services/agroAlerts.ts",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "server/services/agroAlerts.test.ts",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "server/routes/agroAlerts.ts",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "landing-next/src/components/agro/AgroAlertsPanel.tsx",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "supabase/migrations/20261209000000_agro_alerts.sql",
+            "mode": "Overwrite"
+          }
+        ],
+        "instruction": "Implementá motor de alertas agro (archivos nuevos):\n\n1) supabase/migrations/20261209000000_agro_alerts.sql — tabla agro_alerts: id uuid pk, org_id uuid ref organizations cascade, field_id uuid null ref agro_fields set null, kind text (water_stress|frost_risk|price_spike|sensor_anomaly|sensor_stale|market_move), severity text (info|warning|critical), title text, detail text, data jsonb default '{}', status text default 'open' (open|acknowledged|resolved), dedupe_key text, created_at, acknowledged_at, acknowledged_by. Índices (org_id,status), (org_id,created_at desc), unique parcial (org_id,dedupe_key) where status='open' para no duplicar alertas abiertas. RLS mismo patrón membership que agro_fields (copiar policies de la migración agro_hub).\n\n2) server/services/agroAlerts.ts — evaluateOrgAlerts(supabaseAdmin, orgId):\n   - Por cada campo activo de la org: getSoilWater(lat,lng) de agroUruguay.ts → si PAD < 30% → water_stress warning; < 15% → critical. IBH < 0.4 → critical.\n   - Weather forecast (agroService getWeather o open-meteo directo — leer agroService.ts): si alguna noche/próximas 48h tmin < 2°C → frost_risk warning (cultivo sensible: floración/maíz/soja sensible según campo.crop).\n   - Readings: última lectura por métrica con recorded_at > 24h para campo con device_id → sensor_stale info; valor fuera de rango físico plausible por métrica (tabla de rangos: soil_moisture 0-100, temperature -40..60, humidity 0-100) → sensor_anomaly warning.\n   - Precios: del último sync de agro_open_data_points source granos_uy — variación vs media 7d > 5% → market_move info (una alerta por cultivo, dedupe por día).\n   - dedupe_key = kind:field_id:YYYY-MM-DD para no re-alertar lo mismo el mismo día; upsert/on-conflict DO NOTHING para abiertas.\n   - Reglas como array declarativo RULES con {kind, severity, evaluate(ctx)->alert|null} — testeable.\n   - ackAlert/resolveAlert helpers.\n\n3) server/services/agroAlerts.test.ts — vitest: cada regla dispara/no-dispara con ctx sintético, dedupe_key estable, rangos de sensor.\n\n4) server/routes/agroAlerts.ts — router patrón agro.ts (auth org + membership):\n   - GET /alerts?status=open — lista alertas de la org (join campo nombre).\n   - POST /alerts/evaluate — corre evaluateOrgAlerts, devuelve {created, skipped, total_open}.\n   - POST /alerts/:id/ack — acknowledged.\n   - NO montar en loader.ts.\n\n5) landing-next/src/components/agro/AgroAlertsPanel.tsx — 'use client' patrón AgroUruguayPanel: lista alertas con severidad coloreada (info/warning/critical), kind badge, detalle, botón 'Evaluar ahora' + auto-eval al montar, ack button, empty state 'Sin alertas — tu campo está monitoreado'. Sin emojis.\n\nRestricciones: NO editar loader.ts, agro.ts, AgroHubDashboard.tsx, AgroUruguayPanel.tsx, package.json, .env.example. La migración NO se aplica desde la mission (la aplica Devin vía Supabase MCP después). TS strict, español rioplatense. Reusar getSoilWater/getWeather/queryHistory existentes — leer agroUruguay.ts/agroService.ts/agroHistory.ts antes.\n\nFORMATO OBLIGATORIO: cero trailing whitespace al final de CADA línea (el post-write gate del codegen verifier rechaza el archivo completo si detecta espacios/tabulaciones al final de línea). Sin líneas vacías con espacios. Indentación consistente con el archivo existente que edites."
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit_test",
+      "parameters": {
+        "target_path": "server",
+        "test_target": "agroAlerts"
+      }
+    },
+    {
+      "agent_name": "MigrationValidatorAgent",
+      "task_type": "migration_validate",
+      "parameters": {
+        "migration_file": "supabase/migrations/20261209000000_agro_alerts.sql"
+      }
+    },
+    {
+      "agent_name": "DiffReviewAgent",
+      "task_type": "diff_review",
+      "parameters": {
+        "files": [
+          "server/services/agroAlerts.ts",
+          "server/services/agroAlerts.test.ts",
+          "server/routes/agroAlerts.ts",
+          "landing-next/src/components/agro/AgroAlertsPanel.tsx",
+          "supabase/migrations/20261209000000_agro_alerts.sql"
+        ],
+        "instruction": "Review: ¿reglas usan datos frescos reales? ¿dedupe evita spam? ¿RLS replica patrón org? ¿umbrales agronómicamente razonables para UY (helada, PAD, precios)? ¿panel honesto?"
+      }
+    }
+  ],
+  "acceptance": [
+    "agroAlerts.ts evalúa 5+ reglas sobre datos reales con dedupe diario",
+    "migración agro_alerts.sql válida con RLS org",
+    "router + panel existen sin tocar archivos compartidos",
+    "tests verdes"
+  ]
+}

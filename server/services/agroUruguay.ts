@@ -165,7 +165,7 @@ export function latestCsvResource(pkg: CkanPackage, namePattern?: RegExp): CkanR
   return csvs[0] ?? null;
 }
 
-async function fetchCsvRows(url: string): Promise<string[][]> {
+export async function fetchCsvRows(url: string): Promise<string[][]> {
   const res = await HTTP.get(url, { responseType: 'text', timeout: 60000 });
   return parseCsv(String(res.data));
 }
@@ -218,13 +218,18 @@ export function decodeIniaPeriod(col: string): string | null {
   return `${year}-${month} ${d}`;
 }
 
-async function getIniaGrid(
-  metric: IniaMetric
+export async function getIniaGrid(
+  metric: IniaMetric,
+  year?: number
 ): Promise<{ header: string[]; rows: Map<string, number[]> } | null> {
   const cfg = INIA_DATASETS[metric];
-  return cached(`uy:inia:grid:${metric}`, TTL_DAY, async () => {
+  const pattern = year
+    ? new RegExp(`inia_gras_${metric}${year}\\.csv`, 'i')
+    : cfg.pattern;
+  const cacheKey = year ? `uy:inia:grid:${metric}:${year}` : `uy:inia:grid:${metric}`;
+  return cached(cacheKey, TTL_DAY, async () => {
     const pkg = await ckanPackageShow(cfg.dataset);
-    const res = pkg ? latestCsvResource(pkg, cfg.pattern) : null;
+    const res = pkg ? latestCsvResource(pkg, pattern) : null;
     if (!res) return null;
     const rows = await fetchCsvRows(res.url);
     const header = rows[0] ?? [];
@@ -243,7 +248,7 @@ async function getIniaGrid(
   });
 }
 
-function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
   const dLng = ((lng2 - lng1) * Math.PI) / 180;
@@ -261,9 +266,9 @@ export async function getSoilWater(lat: number, lng: number): Promise<SoilCellSe
     const grid = await getIniaGrid(metric);
     if (!grid) continue;
 
-    // Columnas de datos = header[3..] (id, Longitud, Latitud primero)
-    const dataCols = grid.header.slice(3).map((h, i) => ({ col: h, idx: i + 3 }));
-    const periods = dataCols.map((d) => decodeIniaPeriod(d.col)).filter(Boolean) as string[];
+    // Columnas de datos = header[3..] (id, Longitud, Latitud primero).
+    // values = [lng, lat, ...data desde header[3]] → header[3+i] vive en values[i+2].
+    const dataCols = grid.header.slice(3).map((h, i) => ({ col: h, idx: i + 2 }));
 
     let best: { id: string; values: number[]; dist: number } | null = null;
     for (const [id, values] of grid.rows) {
@@ -390,20 +395,23 @@ export interface StationSummary {
   source: 'INIA';
 }
 
-/** Últimas observaciones diarias de una estación INIA (año en curso). */
-export async function getIniaStationSummary(stationKey: string): Promise<StationSummary | null> {
+/** Serie diaria completa de una estación INIA para un año (fecha, tmax, tmin, precip). */
+export async function getIniaStationDaily(
+  stationKey: string,
+  year?: number
+): Promise<StationDaily[] | null> {
   const station = INIA_STATIONS.find((s) => s.key === stationKey);
   if (!station) return null;
-  const year = new Date().getFullYear();
-  return cached(`uy:inia:station:${station.key}:${year}`, TTL_HOUR, async () => {
+  const y = year ?? new Date().getFullYear();
+  return cached(`uy:inia:station-daily:${station.key}:${y}`, TTL_HOUR, async () => {
     const pkg = await ckanPackageShow(station.dataset);
     const res = pkg
-      ? latestCsvResource(pkg, new RegExp(`${station.key}_${year}\\.csv$`, 'i'))
+      ? latestCsvResource(pkg, new RegExp(`${station.key}_${y}\\.csv$`, 'i'))
       : null;
     if (!res) return null;
     const rows = await fetchCsvRows(res.url);
     const header = rows[0]?.map((h) => h.trim().toLowerCase());
-    const days: StationDaily[] = rows
+    return rows
       .slice(1)
       .map((r) => {
         const obj: Record<string, string> = {};
@@ -418,6 +426,17 @@ export async function getIniaStationSummary(stationKey: string): Promise<Station
         };
       })
       .filter((d) => d.fecha);
+  });
+}
+
+/** Últimas observaciones diarias de una estación INIA (año en curso). */
+export async function getIniaStationSummary(stationKey: string): Promise<StationSummary | null> {
+  const station = INIA_STATIONS.find((s) => s.key === stationKey);
+  if (!station) return null;
+  const year = new Date().getFullYear();
+  return cached(`uy:inia:station:${station.key}:${year}`, TTL_HOUR, async () => {
+    const days = (await getIniaStationDaily(station.key, year)) ?? [];
+    if (days.length === 0) return null;
 
     const last30 = days.slice(-30);
     const last7 = days.slice(-7);
@@ -612,45 +631,76 @@ export interface LandPricePoint {
   price_per_ha_uyu: number | null;
 }
 
-/** Serie precio de la tierra — compraventas DIEA/MGAP (últimos semestres). */
-export async function getLandPricesUY(): Promise<{
-  points: LandPricePoint[];
-  source: string;
-  note: string;
-} | null> {
-  return cached('uy:market:land', TTL_DAY, async () => {
+/** Parsea el CSV completo de compraventas de tierra (todos los semestres).
+ *  El archivo es por departamento (sin columna depto — implícita por posición):
+ *  se agrega a nivel nacional sumando monto y superficie por (año, semestre).
+ *  Formato de línea: ano,"Sem",monto_ent,monto_dec,sup_ent,sup_dec,cuenta
+ *  donde los decimales son centavos (coma decimal → 2 dígitos). */
+export async function getLandPriceSeriesUY(): Promise<LandPricePoint[] | null> {
+  return cached('uy:market:land:full', TTL_DAY, async () => {
     const pkg = await ckanPackageShow('mgap-serie-precio-de-la-tierra-compraventas');
     const res = pkg ? latestCsvResource(pkg, /semestre-ao-y-departamento\.csv$/i) : null;
     if (!res) return null;
     const text = String((await HTTP.get(res.url, { responseType: 'text', timeout: 30000 })).data);
     const lines = text.split(/\r?\n/).filter((l) => l.trim());
-    const points: LandPricePoint[] = [];
-    for (const line of lines.slice(1)) {
-      // Formato: ano,"Sem",monto,00,suptran,00,cuenta  → montos con coma decimal ambigua;
-      // los valores vienen como "NNN,00" → capturamos enteros antes de la coma.
-      const m = line.match(/^(\d{4}),"([^"]*)",(\d+),00,(\d+),00,(\d+)/);
-      if (!m) continue;
-      const year = Number(m[1]);
-      const monto = Number(m[3]);
-      const sup = Number(m[4]);
-      const ops = Number(m[5]);
-      points.push({
-        year,
-        semester: m[2] ?? '',
-        monto_total_uyu: monto,
-        superficie_total_ha: sup,
-        operaciones: ops,
-        price_per_ha_uyu: sup > 0 ? Math.round(monto / sup) : null,
-      });
+
+    interface Acc {
+      monto: number;
+      sup: number;
+      ops: number;
+      deptRows: number;
     }
-    if (points.length === 0) return null;
-    // Últimos 8 puntos (orden del archivo es cronológico)
-    return {
-      points: points.slice(-8),
-      source: 'DIEA/MGAP — Catálogo de Datos Abiertos',
-      note: 'Montos nominales en pesos uruguayos; precio/ha = monto ÷ superficie del semestre.',
-    };
+    const bySemester = new Map<string, Acc>();
+    for (const line of lines.slice(1)) {
+      const parts = line.split(',');
+      if (parts.length !== 7) continue;
+      const year = Number(parts[0]);
+      const semester = parts[1]?.replace(/"/g, '').trim() ?? '';
+      const monto = Number(parts[2]) + Number(parts[3] ?? 0) / 100;
+      const sup = Number(parts[4]) + Number(parts[5] ?? 0) / 100;
+      const ops = Number(parts[6]);
+      if (!Number.isFinite(year) || !semester || !Number.isFinite(monto) || !Number.isFinite(sup)) continue;
+      const key = `${year}|${semester}`;
+      const cur = bySemester.get(key) ?? { monto: 0, sup: 0, ops: 0, deptRows: 0 };
+      cur.monto += monto;
+      cur.sup += sup;
+      cur.ops += Number.isFinite(ops) ? ops : 0;
+      cur.deptRows += 1;
+      bySemester.set(key, cur);
+    }
+
+    const points: LandPricePoint[] = [...bySemester.entries()]
+      .map(([key, a]) => {
+        const [yearStr, semester = ''] = key.split('|');
+        const year = Number(yearStr);
+        return {
+          year,
+          semester,
+          monto_total_uyu: Math.round(a.monto),
+          superficie_total_ha: Math.round(a.sup * 100) / 100,
+          operaciones: a.ops,
+          price_per_ha_uyu: a.sup > 0 ? Math.round(a.monto / a.sup) : null,
+        };
+      })
+      .sort((a, b) => a.year - b.year || a.semester.localeCompare(b.semester, undefined, { numeric: true }));
+
+    return points.length > 0 ? points : null;
   });
+}
+
+/** Serie precio de la tierra — compraventas DIEA/MGAP (últimos semestres). */
+export async function getLandPricesUY(limit = 8): Promise<{
+  points: LandPricePoint[];
+  source: string;
+  note: string;
+} | null> {
+  const all = await getLandPriceSeriesUY();
+  if (!all) return null;
+  return {
+    points: all.slice(-limit),
+    source: 'DIEA/MGAP — Catálogo de Datos Abiertos',
+    note: 'Montos nominales en pesos uruguayos; precio/ha = monto ÷ superficie del semestre.',
+  };
 }
 
 export async function getMarketUY() {

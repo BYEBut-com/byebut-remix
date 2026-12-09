@@ -1,0 +1,95 @@
+{
+  "name": "agro-verify-badge",
+  "description": "Trazabilidad probatoria: atestación Ed25519 de lotes agro (server/services/agroAttestation.ts), endpoint público GET /api/v1/agro/public/lot/:orgId/:lotCode + emisión autenticada POST /api/v1/agro/attest/:lotCode (router propio server/routes/agroPublic.ts), y página pública landing-next/src/app/verify/agro/[org]/[lot]/page.tsx. Sin deps nuevas (node:crypto). NO tocar loader.ts, agro.ts, dashboards ni package.json — wire-up posterior.",
+  "goal": "implement cryptographic lot attestation for agro traceability: Ed25519-signed canonical lot summaries, public verify endpoint and page, authenticated issuance endpoint",
+  "domain": "agro traceability crypto verification",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "agro_trace_events|lot_code|event_type|/trace|requireOrg|organization_members",
+        "paths": ["server/routes/agro.ts", "supabase/migrations/20261208010000_agro_hub.sql"],
+        "max_results": 80,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "ed25519|createPrivateKey|createSign|attestation|/verify",
+        "paths": ["server", "rust-sidecar/src/modules/web_attestation.rs", "landing-next/src/app/verify"],
+        "max_results": 80,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "export default|Router|requireAuth|supabase.auth|getUser",
+        "paths": ["server/routes/agro.ts"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "agro verify badge: cómo agro.ts resuelve org/auth (patrón exacto de middleware), schema de agro_trace_events, página /verify/[kind]/[ref] existente (estructura y fetch), si hay infra Ed25519 usable desde Node sin deps nuevas (node:crypto ed25519). Entregable: paths + shapes concretos para implementar agroAttestation.ts + agroPublic.ts + verify page.",
+        "k": 8
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "language": "typescript",
+        "natural_language": "es",
+        "allowed_files": [
+          { "path": "server/services/agroAttestation.ts", "mode": "Overwrite" },
+          { "path": "server/services/agroAttestation.test.ts", "mode": "Overwrite" },
+          { "path": "server/routes/agroPublic.ts", "mode": "Overwrite" },
+          { "path": "landing-next/src/app/verify/agro/[org]/[lot]/page.tsx", "mode": "Overwrite" }
+        ],
+        "instruction": "Implementá trazabilidad probatoria agro end-to-end (4 archivos NUEVOS, no edites ningún archivo existente):\n\n1) server/services/agroAttestation.ts — motor de atestación Ed25519 con node:crypto (SIN deps nuevas):\n   - Clave: private key PEM PKCS8 en env AGRO_ATTEST_PRIVATE_KEY (base64 o PEM). Si no existe, en dev generar par con generateKeyPairSync('ed25519') y persistirlo en .agents/data/agro-attest-key.json (mkdir recursive, gitignored) para que sobreviva restarts; en prod sin env → error explícito.\n   - buildLotSummary(events): canonical JSON determinista (keys ordenadas) del lote: lot_code, org_id, events ordenados por occurred_at+id con {event_type,occurred_at,notes,data} — SHA-256 del canonical = lot_hash.\n   - attestLot(events, key): firma Ed25519 del lot_hash → {alg:'Ed25519', pubkey_b64, signature_b64, lot_hash, issued_at, event_count}.\n   - verifyAttestation(summary, attestation, pubkey): re-calcula hash y verifica firma — usable server-side y documentado para el front.\n   - Helpers: fetchLotEvents(supabaseAdmin, orgId, lotCode) consultando agro_trace_events; getOrgPublicName(supabaseAdmin, orgId) → organizations.name (solo nombre, nada más).\n   - TODO en español rioplatense, TS strict, sin any.\n\n2) server/services/agroAttestation.test.ts — vitest: canonical hash determinista (mismos eventos→mismo hash, orden independiente del input), firma+verificación roundtrip, alteración de un evento invalida la firma, eventos vacíos → error. Mockear supabase como hacen los otros tests del repo (mirar agroUruguay.test.ts / agro.test.ts).\n\n3) server/routes/agroPublic.ts — router Express propio (import express, style de agro.ts):\n   - GET /public/lot/:orgId/:lotCode — PÚBLICO sin auth: devuelve {lot_code, org_name, issued_at, event_count, events:[{event_type,occurred_at,notes,data}], attestation} — attestation firmada on-the-fly con la clave persistida (o cacheada 5min). Respuesta mínima: NO exponer org_id interno ni created_by. 404 si lote vacío/inexistente.\n   - POST /attest/:lotCode — AUTENTICADO: replicar el patrón de resolución de org de agro.ts (leerlo primero: sesión supabase + organization_members owner/member). Genera attestation persistente-lite: devuelve lo mismo que el GET público + guarda attestation en data JSONB? NO — stateless: solo devuelve {attestation, verify_url:'/verify/agro/<orgId>/<lotCode>'}. Org se resuelve del header/body igual que agro.ts (ver cómo lo hace: probablemente x-org-id o org_id en body + membership check).\n   - Export default router. NO montar en loader.ts (lo hace otra mission).\n\n4) landing-next/src/app/verify/agro/[org]/[lot]/page.tsx — página pública de verificación estilo /verify/[kind]/[ref] existente (leerla primero y copiar diseño/tokens):\n   - Server component que fetchea ${API_BASE}/api/v1/agro/public/lot/<org>/<lot> (ver cómo otras páginas públicas resuelven la API base — proxy.ts/next.config rewrites).\n   - Muestra: estado VERIFICADO/INVÁLIDO (re-verificación client-side opcional: re-calcular sha256 del canonical client-side si es viable sin deps — si no, confiar en el endpoint que ya verificó firma server-side y mostrar attestation completa: pubkey, signature, lot_hash, event_count, issued_at).\n   - Timeline de eventos del lote (event_type, occurred_at, notes) + org_name. Manejo de loading/error/404 honestos. Sin emojis, Tailwind, TS strict.\n\nRestricciones duras: NO editar loader.ts, agro.ts, AgroHubDashboard.tsx, AgroUruguayPanel.tsx, package.json, .env.example. Solo los 4 allowed_files. node:crypto único para crypto. Fetch a Supabase con service role si agro.ts usa supabaseAdmin — copiar el patrón exacto de inicialización que usa agro.ts/agroUruguay.ts."
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit_test",
+      "parameters": {
+        "target_path": "server",
+        "test_target": "agroAttestation"
+      }
+    },
+    {
+      "agent_name": "DiffReviewAgent",
+      "task_type": "diff_review",
+      "parameters": {
+        "files": [
+          "server/services/agroAttestation.ts",
+          "server/services/agroAttestation.test.ts",
+          "server/routes/agroPublic.ts",
+          "landing-next/src/app/verify/agro/[org]/[lot]/page.tsx"
+        ],
+        "instruction": "Review: ¿la atestación es realmente Ed25519 verificable? ¿el endpoint público filtra datos sensibles (org_id interno, created_by)? ¿el canonical JSON es determinista? ¿la página verify muestra evidencia criptográfica real? ¿respeta patrones del repo (auth org, supabase init, estilo TS strict)?"
+      }
+    }
+  ],
+  "acceptance": [
+    "agroAttestation.ts existe con firma Ed25519 real (node:crypto) y tests verdes",
+    "agroPublic.ts expone GET público + POST attest autenticado sin editar archivos compartidos",
+    "página /verify/agro/[org]/[lot] renderiza evidencia de atestación",
+    "ningún archivo fuera de allowed_files fue modificado"
+  ]
+}

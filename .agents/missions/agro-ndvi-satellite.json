@@ -1,0 +1,110 @@
+{
+  "name": "agro-ndvi-satellite",
+  "description": "NDVI satelital gratuito: server/services/agroSatellite.ts consulta Sentinel-2 L2A vía STAC Element84 Earth Search (sin API key) + geotiff para leer assets COG windowed, computa NDVI sobre el campo y persiste en agro_sensor_readings (metric 'ndvi', source 'satellite'). Router propio server/routes/agroSatellite.ts + panel AgroSatellitePanel.tsx. ÚNICA mission autorizada a tocar package.json (dep geotiff). NO tocar loader.ts, agro.ts, dashboards.",
+  "goal": "implement free satellite NDVI for agro fields: Sentinel-2 via Element84 STAC COGs, geotiff windowed reads, persist readings, expose endpoint and dashboard panel component",
+  "domain": "agro satellite remote sensing ndvi",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "agro_fields|latitude|longitude|crop|agro_sensor_readings|metric|source.*device",
+        "paths": [
+          "supabase/migrations/20261208010000_agro_hub.sql",
+          "server/routes/agro.ts",
+          "server/services/agroService.ts"
+        ],
+        "max_results": 80,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "cache|Cache|ttl|fetchJson|supabaseAdmin|createClient",
+        "paths": [
+          "server/services/agroUruguay.ts",
+          "server/services/agroService.ts"
+        ],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "WebSearchAgent",
+      "task_type": "web_research",
+      "parameters": {
+        "query": "Sentinel-2 NDVI free API no key Element84 Earth Search STAC COG geotiff javascript",
+        "max_results": 8
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "language": "typescript",
+        "natural_language": "es",
+        "allowed_files": [
+          {
+            "path": "server/services/agroSatellite.ts",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "server/services/agroSatellite.test.ts",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "server/routes/agroSatellite.ts",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "landing-next/src/components/agro/AgroSatellitePanel.tsx",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "package.json",
+            "mode": "Overwrite"
+          }
+        ],
+        "instruction": "Implementá NDVI satelital real para campos agro (archivos nuevos + package.json):\n\nCONTEXTO: agro_fields tiene id, org_id, name, crop, hectares, latitude, longitude (verificar schema real en la migración). agro_sensor_readings(org_id, field_id, metric, value, unit, device_id, source, recorded_at) ya existe — persistir ahí.\n\n1) server/services/agroSatellite.ts — sin API key usando Element84 Earth Search STAC (https://earth-search.aws.element84.com/v1/search):\n   - searchScenes(lat,lng,days=45): POST STAC search collection 'sentinel-2-l2a', bbox ~campo (±0.02°), query eo:cloud_cover < 30, sortby datetime desc, limit 1. Devuelve {scene_id, datetime, cloud_cover, assets{red,nir,visual?}}.\n   - Assets COG: bands 'red' (B04) y 'nir' (B08) — URLs https en assets del item. Leer con geotiff (npm i geotiff — agregar a package.json dependencies, versión estable >7 días): GeoTIFF.fromUrl + readRasters({window}) alrededor del punto o bbox del campo (ventana chica ~10x10 px escalada, o sample grid). NDVI=(NIR-RED)/(NIR+RED) por pixel, filtrar NaN/nubes (usar SCL si está disponible, si no umbral simple).\n   - ndviForField(lat,lng): {scene_date, cloud_cover, ndvi:{mean,min,max,std,p25,p75}, samples, source:'sentinel-2-l2a'}\n   - Cache en memoria 6h por coordenada redondeada. Timeouts 15s, errores claros (STAC caído → throw SatelliteError).\n   - Fallback sin geotiff si la dep falla: NO — la dep es requerida, instalarla.\n   - persistirNdvi(supabaseAdmin, orgId, fieldId, result): insert en agro_sensor_readings metric='ndvi', unit='ratio', value=mean, device_id='sentinel2-l2a', source='satellite', data={min,max,std,scene_date,cloud_cover,samples}.\n\n2) server/services/agroSatellite.test.ts — vitest: parseo de respuesta STAC mockeada, cálculo NDVI con arrays sintéticos (pixel NIR=8000 RED=4000 → NDVI≈0.33), cache hit, error handling sin red (mockear fetch).\n\n3) server/routes/agroSatellite.ts — router Express propio (patrón agro.ts: auth org por sesión + membership, supabaseAdmin):\n   - GET /fields/:id/ndvi — auth: org_id del campo validado contra membresía; devuelve ndviForField + persiste reading (fire-and-forget con catch).\n   - GET /ndvi?lat&lng — auth requerida también (es B2B, no público).\n   - 503 honesto si STAC/geotiff falla.\n   - Export default router. NO montar en loader.ts.\n\n4) landing-next/src/components/agro/AgroSatellitePanel.tsx — 'use client' panel (patrón AgroUruguayPanel): props {orgId, apiBase?} o fetch relativo como los otros paneles (leer AgroUruguayPanel.tsx primero). Muestra: último NDVI del campo seleccionado (mean + barra min/max + fecha escena + cloud cover), botón 'Actualizar', estados loading/error/vacío honestos, select de campo si hay lista. Recharts ya está disponible si sirve para mini-histograma de readings ndvi (endpoint de readings existe en agro.ts — GET /api/v1/agro/readings?metric=ndvi&field_id=).\n\n5) package.json — SOLO agregar \"geotiff\" a dependencies (versión ^2.x estable). No tocar nada más del archivo.\n\nRestricciones: NO editar loader.ts, agro.ts, AgroHubDashboard.tsx, AgroUruguayPanel.tsx, .env.example. Español rioplatense en comentarios, TS strict, sin emojis.\n\nFORMATO OBLIGATORIO: cero trailing whitespace al final de CADA línea (el post-write gate del codegen verifier rechaza el archivo completo si detecta espacios/tabulaciones al final de línea). Sin líneas vacías con espacios. Indentación consistente con el archivo existente que edites."
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit_test",
+      "parameters": {
+        "target_path": "server",
+        "test_target": "agroSatellite"
+      }
+    },
+    {
+      "agent_name": "DiffReviewAgent",
+      "task_type": "diff_review",
+      "parameters": {
+        "files": [
+          "server/services/agroSatellite.ts",
+          "server/services/agroSatellite.test.ts",
+          "server/routes/agroSatellite.ts",
+          "landing-next/src/components/agro/AgroSatellitePanel.tsx",
+          "package.json"
+        ],
+        "instruction": "Review: ¿NDVI se computa de bands reales (B04/B08)? ¿STAC query es correcta (sentinel-2-l2a, cloud cover)? ¿geotiff readRasters se usa bien para COG remotos? ¿persistencia en agro_sensor_readings respeta schema? ¿package.json solo agregó geotiff sin romper nada?"
+      }
+    }
+  ],
+  "acceptance": [
+    "agroSatellite.ts implementa STAC search + COG reads + NDVI real con tests verdes",
+    "agro_sensor_readings recibe metric 'ndvi' source 'satellite'",
+    "agroSatellite.ts router expone endpoints sin editar archivos compartidos",
+    "AgroSatellitePanel.tsx existe como componente cliente funcional",
+    "package.json solo difiere en dep geotiff"
+  ]
+}

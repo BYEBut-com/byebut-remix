@@ -12,7 +12,7 @@
  * Auth: JWT (requireAuthDevBypass) + org-scoping por membresía.
  */
 
-import { Router, Response } from 'express';
+import { Router, Response, type NextFunction } from 'express';
 import { z } from 'zod';
 import { requireAuthDevBypass } from '../middleware/auth.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
@@ -31,6 +31,18 @@ import {
   searchAgroDatasets,
   INIA_STATIONS,
 } from '../services/agroUruguay.js';
+import {
+  ensureHistorySynced,
+  listHistorySeries,
+  queryHistory,
+  syncHistory,
+  syncIniaCell,
+} from '../services/agroHistory.js';
+import { validateApiKey } from '../services/apiKeys.js';
+import { createAgroAlertsRouter } from './agroAlerts.js';
+import { createAgroYieldRouter } from './agroYield.js';
+import { createAgroScoutingRouter } from './agroScouting.js';
+import { createAgroPublicVerifyRouter, createAgroAttestRouter } from './agroPublic.js';
 
 const router = Router();
 const TABLE = 'agro_items';
@@ -94,7 +106,9 @@ async function resolveSessionOrg(
       ? req.body.org_id
       : typeof req.query?.org_id === 'string'
         ? req.query.org_id
-        : null;
+        : typeof req.headers?.['x-organization-id'] === 'string'
+          ? (req.headers['x-organization-id'] as string)
+          : null;
 
   const orgs = await memberOrgsForUser(userId);
   if (requested) {
@@ -808,6 +822,10 @@ router.get(
         getSoilWater(lat, lng),
         Promise.resolve(nearestIniaStation(lat, lng)),
       ]);
+      // Persiste la serie histórica de la celda (on-demand, cacheada; no bloquea)
+      void syncIniaCell(lat, lng, 3).catch((e) =>
+        console.warn('[Agro] syncIniaCell failed', String(e))
+      );
       res.json({ success: true, soil_water: soil, nearest_inia_station: station });
     } catch (err: any) {
       handleError(res, err);
@@ -928,5 +946,171 @@ router.get(
     }
   }
 );
+
+// ─── Histórico open data (/uy/history*) ──────────────────────────────────────
+
+let lastEnsureAt = 0;
+const ENSURE_GATE_MS = 10 * 60 * 1000;
+
+// GET /api/v1/agro/uy/history?source=&metric=&dims=&from=&to=&limit=
+// dims: JSON string {"grain":"Soja"} o pares k=v separados por coma
+router.get('/uy/history', requireAuthDevBypass, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const dims: Record<string, string> = {};
+    if (typeof req.query.dims === 'string' && req.query.dims) {
+      try {
+        const parsed = JSON.parse(req.query.dims);
+        if (parsed && typeof parsed === 'object') Object.assign(dims, parsed);
+      } catch {
+        for (const pair of req.query.dims.split(',')) {
+          const [k, v] = pair.split('=');
+          if (k && v) dims[k.trim()] = v.trim();
+        }
+      }
+    }
+
+    // Sync en background si alguna fuente está stale (no bloquea la respuesta)
+    if (Date.now() - lastEnsureAt > ENSURE_GATE_MS) {
+      lastEnsureAt = Date.now();
+      void ensureHistorySynced().catch(() => {});
+    }
+
+    const points = await queryHistory({
+      source: typeof req.query.source === 'string' ? req.query.source : undefined,
+      metric: typeof req.query.metric === 'string' ? req.query.metric : undefined,
+      dims: Object.keys(dims).length > 0 ? dims : undefined,
+      from: typeof req.query.from === 'string' ? req.query.from : undefined,
+      to: typeof req.query.to === 'string' ? req.query.to : undefined,
+      limit: typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined,
+    });
+    res.json({ success: true, count: points.length, points });
+  } catch (err: any) {
+    handleError(res, err);
+  }
+});
+
+// GET /api/v1/agro/uy/history/series — series disponibles para gráficos
+router.get('/uy/history/series', requireAuthDevBypass, async (_req: AuthenticatedRequest, res: Response) => {
+  try {
+    const series = await listHistorySeries();
+    res.json({ success: true, count: series.length, series });
+  } catch (err: any) {
+    handleError(res, err);
+  }
+});
+
+// POST /api/v1/agro/uy/sync — fuerza sincronización (body opcional {sources:[...]})
+router.post('/uy/sync', requireAuthDevBypass, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const sources = Array.isArray(req.body?.sources) ? req.body.sources.map(String) : undefined;
+    const results = await syncHistory(sources);
+    res.json({ success: true, results });
+  } catch (err: any) {
+    handleError(res, err);
+  }
+});
+
+// ─── Ingest de sensores (/ingest) ────────────────────────────────────────────
+// Auth dual: X-API-Key (org-scoped, devices/edge) o sesión JWT.
+// Body: objeto único, {readings:[...]}, o array — mismos campos que POST /readings.
+
+const ingestAuth = (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): void => {
+  if (req.headers['x-api-key']) {
+    next();
+    return;
+  }
+  void requireAuthDevBypass(req, res, next);
+};
+
+router.post('/ingest', ingestAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    // Resolver org: API key primero, sesión después
+    let org: SessionOrg | null = null;
+    let via: 'api_key' | 'session' = 'session';
+    const apiKey = req.headers['x-api-key'];
+    if (typeof apiKey === 'string' && apiKey) {
+      const validation = await validateApiKey(apiKey);
+      if (!validation.valid || !validation.organizationId) {
+        res.status(401).json({ error: 'UNAUTHORIZED', message: 'API key inválida o cuota excedida' });
+        return;
+      }
+      const orgRow = validation.organization as { id?: string; name?: string; country?: string } | undefined;
+      org = {
+        id: validation.organizationId,
+        name: orgRow?.name ?? null,
+        role: 'api_key',
+        country: orgRow?.country ?? null,
+      };
+      via = 'api_key';
+    } else {
+      org = await resolveSessionOrg(req, res);
+      if (!org) return;
+    }
+
+    const raw = Array.isArray(req.body)
+      ? req.body
+      : Array.isArray(req.body?.readings)
+        ? req.body.readings
+        : [req.body];
+    if (raw.length === 0 || raw.length > 500) {
+      res.status(400).json({ error: 'VALIDATION', message: 'Entre 1 y 500 lecturas por request' });
+      return;
+    }
+
+    const parsed = z.array(readingSchema).safeParse(raw);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'VALIDATION', details: parsed.error.flatten() });
+      return;
+    }
+
+    const fieldIds = [...new Set(parsed.data.map((r) => r.field_id).filter(Boolean))] as string[];
+    if (fieldIds.length > 0) {
+      const { data: fields, error: fieldsError } = await supabaseAdmin
+        .from(FIELDS_TABLE)
+        .select('id')
+        .eq('org_id', org.id)
+        .in('id', fieldIds);
+      if (fieldsError) throw fieldsError;
+      const valid = new Set((fields ?? []).map((f: any) => f.id));
+      if (fieldIds.some((id) => !valid.has(id))) {
+        res.status(403).json({ error: 'FORBIDDEN', message: 'field_id no pertenece a la organización' });
+        return;
+      }
+    }
+
+    const rows = parsed.data.map((r) => ({
+      org_id: org!.id,
+      field_id: r.field_id ?? null,
+      device_id: r.device_id ?? null,
+      metric: r.metric,
+      value: r.value,
+      unit: r.unit ?? null,
+      recorded_at: r.recorded_at ?? new Date().toISOString(),
+      source: via === 'api_key' ? 'device' : (r.source ?? 'device'),
+    }));
+
+    const { data: inserted, error } = await supabaseAdmin
+      .from(READINGS_TABLE)
+      .insert(rows)
+      .select();
+    if (error) throw error;
+    res.status(201).json({ success: true, via, inserted: inserted?.length ?? 0 });
+  } catch (err: any) {
+    handleError(res, err);
+  }
+});
+
+// ─── Sub-routers agro (alertas, rinde, scouting, atestación) ─────────────────
+// El verify de lote es público (la prueba son los eventos + hash determinista);
+// el resto pasa por requireAuthDevBypass + resolveSessionOrg (membresía verificada).
+router.use(createAgroPublicVerifyRouter());
+router.use(requireAuthDevBypass, createAgroAlertsRouter(supabaseAdmin, resolveSessionOrg));
+router.use(requireAuthDevBypass, createAgroYieldRouter(supabaseAdmin, resolveSessionOrg));
+router.use(requireAuthDevBypass, createAgroScoutingRouter(supabaseAdmin, resolveSessionOrg));
+router.use(requireAuthDevBypass, createAgroAttestRouter(resolveSessionOrg));
 
 export default router;

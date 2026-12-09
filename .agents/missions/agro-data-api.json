@@ -1,0 +1,111 @@
+{
+  "name": "agro-data-api",
+  "description": "Agro Data API B2B: endpoints públicos de datos agro con auth X-API-Key (reusa apiKeys.js + quota mensual como /ingest) — server/routes/agroDataApi.ts con series/list/latest de agro_open_data_points + spec docs/AGRO_DATA_API.md + test. Producto de monetización: cooperativas, bancos, aseguradoras. NO tocar loader.ts, agro.ts, dashboards, package.json, .env.example.",
+  "goal": "implement public Agro Data API: API-key authenticated read endpoints over agro_open_data_points with quota enforcement, plus product spec doc",
+  "domain": "agro data api b2b monetization billing",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "apiKeys|api_keys|X-API-Key|monthly_request_limit|quota|usage",
+        "paths": [
+          "server/routes",
+          "server/services",
+          "server/middleware",
+          "supabase/migrations"
+        ],
+        "max_results": 100,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "agro_open_data_points|queryHistory|listHistorySeries|/ingest",
+        "paths": [
+          "server/services/agroHistory.ts",
+          "server/routes/agro.ts"
+        ],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Agro Data API B2B: cómo /ingest valida X-API-Key con apiKeys.js (función exacta, scope de org, quota mensual, usage tracking); qué devuelve queryHistory/listHistorySeries de agroHistory.ts (shapes); si existe patrón de API pública de datos con key en otras rutas (factcheck, carbon api). Entregable: paths + funciones + shapes para agroDataApi.ts.",
+        "k": 8
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "language": "typescript",
+        "natural_language": "es",
+        "allowed_files": [
+          {
+            "path": "server/routes/agroDataApi.ts",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "server/routes/agroDataApi.test.ts",
+            "mode": "Overwrite"
+          },
+          {
+            "path": "docs/AGRO_DATA_API.md",
+            "mode": "Overwrite"
+          }
+        ],
+        "instruction": "Implementá Agro Data API B2B (3 archivos nuevos):\n\nCONTEXTO: agro_open_data_points tiene series públicas nacionales (source, metric, dims jsonb, value, period_start) — datos de World Bank, INIA, INUMET, DICOSE, granos, tierra. Ya existe auth por API key en POST /api/v1/agro/ingest usando apiKeys.js — LEER server/routes/agro.ts (handler /ingest) y el módulo apiKeys para copiar el patrón exacto de validación + quota + usage.\n\n1) server/routes/agroDataApi.ts — router público con X-API-Key (sin sesión):\n   - Middleware requireAgroDataKey: valida key vía el mismo helper que /ingest, scope 'agro-data' o el scope que use apiKeys (verificar), check quota mensual (monthly_request_limit), incrementa usage. 401 key inválida, 429 quota excedida, 403 scope incorrecto.\n   - GET /series — lista series disponibles: ?source=&metric=&dims= → [{series_key, source, metric, dims, points, first_period, last_period}] (reusar/agregar función en agroHistory.ts? NO editarlo — implementar query local en el route o importar lo exportado; si queryHistory es interna, replicar query Supabase simple con paginación).\n   - GET /series/:seriesKey — puntos de una serie: ?from=&to=&limit= (cap 5000) → [{period_start, value, dims}].\n   - GET /latest — último punto por cada serie (o ?source= filtra) → snapshot actual de todo el dataset agro.\n   - GET /meta — catálogo: fuentes disponibles, métricas, rango de fechas, licencia/atribución (datos públicos UY + WB — CC-BY donde aplique), rate limits del plan.\n   - Response JSON limpio, headers X-RateLimit-Remaining si el patrón existe.\n   - NO montar en loader.ts (wire-up posterior montará en /api/v1/agro-data).\n\n2) server/routes/agroDataApi.test.ts — vitest: key inválida 401, quota excedida 429, shapes de respuesta con supabase mockeado (patrón agro.test.ts).\n\n3) docs/AGRO_DATA_API.md — spec de producto: qué datos expone (tabla fuente→series→granularidad→historia), autenticación (cómo obtener key — dashboard org → api keys), quotas/rate limits, ejemplos curl, casos de uso B2B (cooperativas, bancos/seguros, consultoras, medios), atribución requerida, roadmap (webhooks, series custom por campo, NDVI). Honesto: marca qué endpoints son phase-1 vs planeados.\n\nRestricciones: NO editar loader.ts, agro.ts, agroHistory.ts, AgroHubDashboard.tsx, package.json, .env.example, apiKeys.js (solo importar/reusar). TS strict, español rioplatense. Reusar funciones exportadas de agroHistory.ts si existen; si no, query Supabase directa en el route.\n\nFORMATO OBLIGATORIO: cero trailing whitespace al final de CADA línea (el post-write gate del codegen verifier rechaza el archivo completo si detecta espacios/tabulaciones al final de línea). Sin líneas vacías con espacios. Indentación consistente con el archivo existente que edites."
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit_test",
+      "parameters": {
+        "target_path": "server",
+        "test_target": "agroDataApi"
+      }
+    },
+    {
+      "agent_name": "RevenueValidatorAgent",
+      "task_type": "revenue_validate",
+      "parameters": {
+        "target": "agro-data-api",
+        "files": [
+          "server/routes/agroDataApi.ts",
+          "docs/AGRO_DATA_API.md"
+        ]
+      }
+    },
+    {
+      "agent_name": "DiffReviewAgent",
+      "task_type": "diff_review",
+      "parameters": {
+        "files": [
+          "server/routes/agroDataApi.ts",
+          "server/routes/agroDataApi.test.ts",
+          "docs/AGRO_DATA_API.md"
+        ],
+        "instruction": "Review: ¿auth X-API-Key reusa el mecanismo real de apiKeys.js (no reinventado inseguro)? ¿quota se enforcea y se trackea usage? ¿los datos expuestos son realmente públicos (agro_open_data_points no tiene org_id)? ¿spec doc es vendible y honesta?"
+      }
+    }
+  ],
+  "acceptance": [
+    "agroDataApi.ts expone series/series-key/latest/meta con API key + quota reales",
+    "tests verdes (401/429/shapes)",
+    "docs/AGRO_DATA_API.md con spec de producto completo",
+    "ningún archivo compartido modificado"
+  ]
+}

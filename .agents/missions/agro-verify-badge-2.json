@@ -1,0 +1,85 @@
+{
+  "name": "agro-verify-badge-2",
+  "description": "Continuación de agro-verify-badge: agroAttestation.ts YA EXISTE y está verificado en disco. Faltan: test vitest, router agroPublic.ts (GET público + POST attest), página /verify/agro/[org]/[lot]. Leer el service existente y usar su API real. NO reescribir agroAttestation.ts.",
+  "goal": "complete agro verify badge: tests, public router and verify page on top of existing agroAttestation.ts",
+  "domain": "agro traceability crypto verification",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "export|function|interface",
+        "paths": ["server/services/agroAttestation.ts"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "requireOrg|organization_members|getUser|supabaseAdmin|createClient",
+        "paths": ["server/routes/agro.ts"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "export default|function|fetch|API|params",
+        "paths": ["landing-next/src/app/verify/[kind]/[ref]/page.tsx", "landing-next/src/app/verify/page.tsx"],
+        "max_results": 50,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "language": "typescript",
+        "natural_language": "es",
+        "allowed_files": [
+          { "path": "server/services/agroAttestation.test.ts", "mode": "Overwrite" },
+          { "path": "server/routes/agroPublic.ts", "mode": "Overwrite" },
+          { "path": "landing-next/src/app/verify/agro/[org]/[lot]/page.tsx", "mode": "Overwrite" }
+        ],
+        "instruction": "Completá la trazabilidad probatoria agro — 3 archivos NUEVOS. IMPORTANTE: server/services/agroAttestation.ts YA EXISTE y funciona (Ed25519, node:crypto, clave persistida en .agents/data/agro-attest-key.json) — leerlo primero y usar su API real exportada, NO modificarlo ni reescribirlo.\n\n1) server/services/agroAttestation.test.ts — vitest (mirar agroUruguay.test.ts para patrón de mocks supabase):\n   - canonical hash determinista: mismos eventos en distinto orden de input → mismo lot_hash (la función debe ordenar).\n   - roundtrip: attestLot(events) → verifyAttestation pasa.\n   - alteración: cambiar un evento → verifyAttestation falla.\n   - eventos vacíos → error controlado.\n   - clave: forzar keypair de test con generateKeyPairSync (no depender del archivo persistido — la API del service debe permitir inyectar clave; si no la permite, testear solo funciones puras hash/verify con pubkey sintética).\n\n2) server/routes/agroPublic.ts — router Express propio (patrón agro.ts — leerlo para auth/org/supabaseAdmin):\n   - GET /public/lot/:orgId/:lotCode — PÚBLICO sin auth: consulta agro_trace_events por org_id+lot_code (supabaseAdmin/service role), arma LotSummary, attestation on-the-fly, devuelve {lot_code, org_name (organizations.name solamente), event_count, issued_at, events:[{event_type,occurred_at,notes,data}], attestation}. NO exponer org_id interno ni created_by ni user ids. 404 si no hay eventos.\n   - POST /attest/:lotCode — AUTENTICADO: mismo patrón de resolución org que agro.ts (sesión + organization_members). Devuelve {attestation, verify_url:'/verify/agro/<orgId>/<lotCode>', lot_hash, event_count}.\n   - Export default router. NO montar en loader.ts.\n\n3) landing-next/src/app/verify/agro/[org]/[lot]/page.tsx — página pública (leer /verify/[kind]/[ref]/page.tsx y copiar estructura/tokens):\n   - Server component async que fetchea la API pública — verificar cómo otras páginas resuelven base URL (revisar next.config.mjs rewrites o proxy.ts; probablemente http://localhost:3102 o variable de entorno — usar el mismo patrón que verify/[kind]/[ref]).\n   - Muestra: badge VERIFICADO con alg+event_count+issued_at, org_name, timeline de eventos (tipo, fecha, notas), attestation completa colapsable (pubkey, signature, lot_hash).\n   - Estados: loading skeleton, error/not-found honesto (lote inexistente → mensaje claro), sin emojis, Tailwind, TS strict.\n\nFORMATO OBLIGATORIO: cero trailing whitespace al final de CADA línea (post-write gate rechaza el archivo si lo hay). Sin líneas vacías con espacios. Indentación consistente. NO editar loader.ts, agro.ts, AgroHubDashboard.tsx, AgroUruguayPanel.tsx, package.json, .env.example, agroAttestation.ts."
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit_test",
+      "parameters": {
+        "target_path": "server",
+        "test_target": "agroAttestation"
+      }
+    },
+    {
+      "agent_name": "DiffReviewAgent",
+      "task_type": "diff_review",
+      "parameters": {
+        "files": [
+          "server/services/agroAttestation.test.ts",
+          "server/routes/agroPublic.ts",
+          "landing-next/src/app/verify/agro/[org]/[lot]/page.tsx"
+        ],
+        "instruction": "Review: ¿usa la API real de agroAttestation.ts sin modificarla? ¿endpoint público no filtra org_id/created_by? ¿atención firmada on-the-fly es verificable? ¿página verify muestra evidencia criptográfica?"
+      }
+    }
+  ],
+  "acceptance": [
+    "test vitest de agroAttestation verde",
+    "agroPublic.ts con GET público + POST attest sin tocar archivos compartidos",
+    "página /verify/agro/[org]/[lot] funcional",
+    "cero archivos fuera de allowed_files modificados"
+  ]
+}

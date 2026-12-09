@@ -1,0 +1,104 @@
+{
+  "name": "agro-wire-up",
+  "description": "Wire-up final del Agro Hub: monta los routers nuevos en server/routes/loader.ts (agroPublic→/agro, agroSatellite→/agro, agroYield→/agro, agroAlerts→/agro, agroDataApi→/agro-data, agroScouting→/agro), agrega tabs de los paneles nuevos en AgroHubDashboard/AgroUruguayPanel, corre vitest agro* + tsc ambos lados, fix con CompilerFixAgent si falla. EJECUTAR SOLO DESPUÉS de que las missions de implementación hayan completado.",
+  "goal": "mount all new agro routers and dashboard panels, verify tests and typecheck pass end to end",
+  "domain": "agro integration wiring typescript",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "agroPublic|agroSatellite|agroYield|agroAlerts|agroDataApi|agroScouting|AgroSatellitePanel|AgroYieldPanel|AgroAlertsPanel|AgroScoutingPanel",
+        "paths": ["server/routes", "server/services", "landing-next/src/components/agro", "landing-next/src/app/verify"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "import agroRoutes|/agro|apiV1Router.use",
+        "paths": ["server/routes/loader.ts"],
+        "max_results": 40,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "tab|Tab|AgroUruguayPanel|activeTab|setActiveTab",
+        "paths": ["landing-next/src/components/agro/AgroHubDashboard.tsx", "landing-next/src/components/agro/AgroUruguayPanel.tsx"],
+        "max_results": 60,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "patch",
+      "parameters": {
+        "file_path": "server/routes/loader.ts",
+        "edits": [
+          {
+            "search": "import agroRoutes from './agro.js';",
+            "replace": "import agroRoutes from './agro.js';\nimport agroPublicRoutes from './agroPublic.js';\nimport agroSatelliteRoutes from './agroSatellite.js';\nimport agroYieldRoutes from './agroYield.js';\nimport agroAlertsRoutes from './agroAlerts.js';\nimport agroScoutingRoutes from './agroScouting.js';\nimport agroDataApiRoutes from './agroDataApi.js';"
+          },
+          {
+            "search": "apiV1Router.use('/agro', agroRoutes);",
+            "replace": "apiV1Router.use('/agro', agroRoutes);\n  apiV1Router.use('/agro', agroPublicRoutes);\n  apiV1Router.use('/agro', agroSatelliteRoutes);\n  apiV1Router.use('/agro', agroYieldRoutes);\n  apiV1Router.use('/agro', agroAlertsRoutes);\n  apiV1Router.use('/agro', agroScoutingRoutes);\n  apiV1Router.use('/agro-data', agroDataApiRoutes);"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "language": "typescript",
+        "natural_language": "es",
+        "allowed_files": [
+          { "path": "landing-next/src/components/agro/AgroHubDashboard.tsx", "mode": "Overwrite" }
+        ],
+        "instruction": "Agregá tabs/paneles de las nuevas capacidades agro al dashboard existente SIN romper nada (archivo existente — editá sobre la realidad, preservá todo lo que funciona):\n\nNuevos componentes disponibles (creados por otras missions, leerlos primero para conocer props exactas):\n- AgroSatellitePanel.tsx — NDVI satelital Sentinel-2\n- AgroYieldPanel.tsx — estimador de rinde (ensemble/heuristic)\n- AgroAlertsPanel.tsx — alertas de campo (estrés hídrico, helada, precios, sensores)\n- AgroScoutingPanel.tsx — scouting georreferenciado mobile-first\n\nTareas:\n1. Importar los 4 paneles (lazy si el archivo ya usa next/dynamic — copiar patrón existente).\n2. Agregar tabs/secciones en la navegación del dashboard siguiendo el patrón de tabs actual (mirar cómo AgroUruguayPanel se integra hoy — probablemente un tab 'Uruguay' o sección). Agregar tabs: 'Satélite' (NDVI), 'Rinde', 'Alertas', 'Scouting'.\n3. Cada panel recibe las props que necesite (orgId seleccionado, field seleccionado si el dashboard ya trackea uno — reutilizar estado existente).\n4. PRESERVAR intacto: selector de org, KPIs, clima, mercado, campos CRUD, trazabilidad, registros, ForecastPanel, tab Uruguay, export CSV — todo lo existente sigue funcionando igual.\n5. TS strict, sin emojis, estilo Tailwind del archivo.\n\nSi algún componente tiene props incompatibles con el estado disponible, adaptar el call site (no el componente — fue construido por otra mission). Si un componente no existe aún, omitir su tab con un comentario // TODO wire-up pendiente y seguir con los demás."
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit_test",
+      "parameters": {
+        "target_path": "server",
+        "test_target": "agro"
+      }
+    },
+    {
+      "agent_name": "CompilerFixAgent",
+      "task_type": "compiler_fix",
+      "parameters": {
+        "scope": "server+landing-next agro wiring",
+        "instruction": "Correr tsc en server (npx tsc --noEmit) y landing-next (npx tsc --noEmit) y arreglar SOLO errores introducidos por el wire-up agro (imports de routers, tabs de paneles). NO tocar el error preexistente de server/routes/video.ts ni otros errores ajenos. Reportar qué se arregló."
+      }
+    },
+    {
+      "agent_name": "DiffReviewAgent",
+      "task_type": "diff_review",
+      "parameters": {
+        "files": ["server/routes/loader.ts", "landing-next/src/components/agro/AgroHubDashboard.tsx"],
+        "instruction": "Review final: ¿los 6 routers quedaron montados sin romper rutas existentes? ¿los tabs nuevos no rompen la navegación ni el estado del dashboard? ¿imports correctos (.js extension en loader)?"
+      }
+    }
+  ],
+  "acceptance": [
+    "loader.ts monta los 6 routers nuevos sin romper agro existente",
+    "AgroHubDashboard muestra tabs Satélite/Rinde/Alertas/Scouting funcionando",
+    "vitest agro* verde + tsc limpio (salvo error preexistente video.ts)",
+    "DiffReview aprueba"
+  ]
+}

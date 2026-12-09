@@ -1,0 +1,74 @@
+{
+  "name": "agro-competitive-audit",
+  "description": "Auditoría competitiva del Agro Hub: matriz de paridad vs Strider/Cropwise Protector, CropIA (UY), Farmbox/xFarm, Farmers Edge, CropX, CropIn, SourceTrace/Verdnt y Agrotoken. Inventario real de lo que existe en el repo vs tabla de entrada del mercado + gaps priorizados.",
+  "goal": "audit ByeBut Agro Hub competitive parity: inventory existing capabilities vs competitor feature sets and produce prioritized gap matrix",
+  "domain": "agro competitive analysis market",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Reporte final en markdown rioplatense: 1) tabla competidor×mecanismo×precio×fortaleza×debilidad, 2) matriz paridad: capacidad del Agro Hub (verificada en repo) vs cada competidor (par/no-parcial/no), 3) top 10 gaps priorizados por impacto/esfuerzo con paths concretos, 4) qué superpoderes del repo (prediction sidecar, crypto attestation, open data UY, device-agent, billing api_keys) ningún competidor tiene. Sé específico con file paths.",
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "agro",
+        "paths": ["server/routes", "server/services", "landing-next/src/components/agro", "landing-next/src/app/dashboard/agro", "supabase/migrations"],
+        "max_results": 80,
+        "regex_mode": false
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "api/v1/agro|agro_fields|agro_sensor_readings|agro_trace_events|agro_open_data_points",
+        "paths": ["server/routes/agro.ts", "server/services"],
+        "max_results": 100,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "WebSearchAgent",
+      "task_type": "web_research",
+      "parameters": {
+        "query": "Strider Cropwise Protector features pest scouting satellite machinery pricing farm management",
+        "max_results": 6
+      }
+    },
+    {
+      "agent_name": "WebSearchAgent",
+      "task_type": "web_research",
+      "parameters": {
+        "query": "CropIA Uruguay agtech WhatsApp satellite NDVI John Deere features pricing",
+        "max_results": 6
+      }
+    },
+    {
+      "agent_name": "WebSearchAgent",
+      "task_type": "web_research",
+      "parameters": {
+        "query": "Farmbox xFarm Checkplant Farmers Edge CropIn farm management platform features pricing per acre",
+        "max_results": 6
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Agro Hub ByeBut: inventario completo de capacidades implementadas (endpoints /api/v1/agro y /uy/*, tablas agro_*, paneles React, ingest API key, open data Uruguay INIA/INUMET/DICOSE/granos, histórico agro_open_data_points, crypto/provenance infra disponible en repo). Qué falta para paridad con Strider Protector (scouting offline geolocalizado, NDVI, prescripciones) y qué diferenciadores únicos ya existen.",
+        "k": 10
+      }
+    }
+  ],
+  "acceptance": [
+    "RepoInspector inventaría los archivos y endpoints agro reales del repo",
+    "WebSearchAgent trae features actuales de los 3 grupos de competidores",
+    "síntesis produce matriz paridad + gaps priorizados"
+  ]
+}

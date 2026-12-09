@@ -1,6 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { authenticatedFetch } from '@/lib/api';
 import {
   CloudRain,
@@ -124,6 +134,62 @@ interface DatasetItem {
   resources: Array<{ name: string | null; format: string; url: string }>;
 }
 
+interface HistoryPoint {
+  source: string;
+  metric: string;
+  dims: Record<string, unknown>;
+  value: number | null;
+  unit: string | null;
+  period_start: string | null;
+  period_end: string | null;
+  payload?: unknown;
+  synced_at?: string;
+}
+
+interface HistorySeries {
+  source: string;
+  metric: string;
+  dims: Record<string, unknown>;
+  unit: string | null;
+  count: number;
+}
+
+const SOURCE_LABELS: Record<string, string> = {
+  granos_uy: 'Pizarra de granos',
+  cattle_acg: 'Ganado en pie (ACG)',
+  land_diea: 'Precio de la tierra (DIEA)',
+  inia_station: 'Estaciones INIA',
+  inia_gras: 'Balance hídrico INIA',
+  dicose: 'DICOSE/SNIG',
+  datosuruguay: 'datosUruguay',
+  inumet: 'INUMET',
+  wb: 'World Bank',
+};
+
+const METRIC_LABELS: Record<string, string> = {
+  grain_price: 'Precio de granos',
+  cattle_price: 'Precio de ganado',
+  land_price_per_ha: 'Precio tierra $/ha',
+  livestock_units: 'Unidades ganaderas',
+  livestock_units_total: 'Unidades ganaderas (total)',
+  precip_mm: 'Precipitación',
+  tmax: 'Temperatura máx',
+  tmin: 'Temperatura mín',
+  temperature: 'Temperatura',
+  humidity: 'Humedad relativa',
+  wind_speed: 'Velocidad de viento',
+  precip_hourly: 'Precipitación horaria',
+  soil_pad: 'Agua disponible suelo (PAD)',
+  soil_ibh: 'Bienestar hídrico (IBH)',
+  soil_anr: 'Agua no retenida (ANR)',
+  agro_gdp_pct: 'PIB agro (% del PBI)',
+  agro_gdp_usd: 'PIB agro (US$)',
+  cereal_yield: 'Rinde de cereales',
+  gdp_nominal: 'PIB total',
+  gdp_annual_12m: 'PIB — crecimiento 12m',
+  exchange_rate_usd: 'Tipo de cambio USD',
+};
+
 interface FieldOption {
   id: string;
   name: string;
@@ -131,13 +197,19 @@ interface FieldOption {
   lng: number | null;
 }
 
-type Tab = 'suelo' | 'mercado' | 'ganaderia' | 'datos';
+type Tab = 'suelo' | 'mercado' | 'ganaderia' | 'datos' | 'historia';
 
 const TABS: Array<{ key: Tab; label: string }> = [
   { key: 'suelo', label: 'Suelo y clima INIA' },
   { key: 'mercado', label: 'Mercado UY' },
   { key: 'ganaderia', label: 'Ganadería DICOSE' },
   { key: 'datos', label: 'Datos abiertos' },
+  { key: 'historia', label: 'Historia' },
+];
+
+const CHART_COLORS = [
+  '#34d399', '#38bdf8', '#fbbf24', '#f472b6', '#a78bfa',
+  '#fb923c', '#4ade80', '#22d3ee', '#e879f9', '#facc15',
 ];
 
 const fmtInt = (n: number | null | undefined) =>
@@ -170,6 +242,13 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
   // Datos
   const [datasets, setDatasets] = useState<DatasetItem[] | null>(null);
   const [datasetQuery, setDatasetQuery] = useState('agro');
+  // Historia
+  const [histSeries, setHistSeries] = useState<HistorySeries[] | null>(null);
+  const [histSource, setHistSource] = useState('wb');
+  const [histMetric, setHistMetric] = useState('agro_gdp_pct');
+  const [histPoints, setHistPoints] = useState<HistoryPoint[] | null>(null);
+  const [histPivotKey, setHistPivotKey] = useState('grain');
+  const [histLoading, setHistLoading] = useState(false);
 
   const geoFields = fields.filter((f) => f.lat !== null && f.lng !== null);
   const effectiveFieldId = fieldId || geoFields[0]?.id || '';
@@ -249,15 +328,72 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
     }
   }, []);
 
+  // ─── Historia ───
+  const histMetrics = useMemo(() => {
+    if (!histSeries) return [] as string[];
+    return [...new Set(histSeries.filter((s) => s.source === histSource).map((s) => s.metric))];
+  }, [histSeries, histSource]);
+
+  const histPivotKeys = useMemo(() => {
+    if (!histSeries) return [] as string[];
+    const keys = new Set<string>();
+    for (const s of histSeries) {
+      if (s.source === histSource && s.metric === histMetric) {
+        Object.keys(s.dims).forEach((k) => keys.add(k));
+      }
+    }
+    return [...keys];
+  }, [histSeries, histSource, histMetric]);
+
+  const loadHistoria = useCallback(async () => {
+    setHistLoading(true);
+    try {
+      if (!histSeries) {
+        const res = await getJson<{ success: boolean; series: HistorySeries[] }>(
+          '/api/v1/agro/uy/history/series'
+        );
+        setHistSeries(res.series ?? []);
+      }
+      const res = await getJson<{ success: boolean; points: HistoryPoint[] }>(
+        `/api/v1/agro/uy/history?source=${histSource}&metric=${histMetric}&limit=5000`
+      );
+      setHistPoints(res.points ?? []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error cargando historia');
+    } finally {
+      setHistLoading(false);
+    }
+  }, [histSeries, histSource, histMetric]);
+
+  // Datos pivotados para recharts: [{period, serie1: v, serie2: v...}]
+  const histChartData = useMemo(() => {
+    if (!histPoints) return { rows: [] as Array<Record<string, number | string | null>>, series: [] as string[] };
+    const key = histPivotKeys.includes(histPivotKey) ? histPivotKey : histPivotKeys[0] ?? 'name';
+    const byPeriod = new Map<string, Record<string, number | string | null>>();
+    const names = new Set<string>();
+    for (const p of histPoints) {
+      if (!p.period_start || p.value === null || p.value === undefined) continue;
+      const name = String(p.dims?.[key] ?? p.dims?.name ?? p.dims?.grain ?? p.dims?.station ?? p.metric);
+      names.add(name);
+      const row = byPeriod.get(p.period_start) ?? { period: p.period_start };
+      row[name] = p.value;
+      byPeriod.set(p.period_start, row);
+    }
+    const rows = [...byPeriod.values()].sort((a, b) =>
+      String(a.period).localeCompare(String(b.period))
+    );
+    return { rows: rows as Array<Record<string, number | string | null>>, series: [...names] };
+  }, [histPoints, histPivotKey, histPivotKeys]);
+
   useEffect(() => {
     const ac = new AbortController();
     if (tab === 'suelo') void loadSuelo(ac.signal);
     else if (tab === 'mercado') void loadMercado();
     else if (tab === 'ganaderia') void loadGanaderia();
     else if (tab === 'datos' && datasets === null) void loadDatasets(datasetQuery);
+    else if (tab === 'historia') void loadHistoria();
     return () => ac.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, effectiveFieldId]);
+  }, [tab, effectiveFieldId, histSource, histMetric]);
 
   return (
     <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
@@ -661,6 +797,109 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
             Catálogo: catalogodatos.gub.uy (CKAN) — búsqueda scoped a MGAP; cambiá la query para
             INIA/INUMET.
           </p>
+        </div>
+      )}
+
+      {/* ─── TAB: HISTORIA ─── */}
+      {!loading && !error && tab === 'historia' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={histSource}
+              onChange={(e) => {
+                setHistSource(e.target.value);
+                const first = histSeries?.find((s) => s.source === e.target.value);
+                if (first) {
+                  setHistMetric(first.metric);
+                  const dk = Object.keys(first.dims)[0];
+                  if (dk) setHistPivotKey(dk);
+                }
+              }}
+              className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-white"
+            >
+              {[...new Set((histSeries ?? []).map((s) => s.source))].map((src) => (
+                <option key={src} value={src}>
+                  {SOURCE_LABELS[src] ?? src}
+                </option>
+              ))}
+            </select>
+            <select
+              value={histMetric}
+              onChange={(e) => setHistMetric(e.target.value)}
+              className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-white"
+            >
+              {histMetrics.map((m) => (
+                <option key={m} value={m}>
+                  {METRIC_LABELS[m] ?? m}
+                </option>
+              ))}
+            </select>
+            {histPivotKeys.length > 1 && (
+              <select
+                value={histPivotKey}
+                onChange={(e) => setHistPivotKey(e.target.value)}
+                className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-white"
+                title="Agrupar serie por"
+              >
+                {histPivotKeys.map((k) => (
+                  <option key={k} value={k}>
+                    por {k}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button
+              onClick={() => void loadHistoria()}
+              className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-700"
+            >
+              Actualizar
+            </button>
+            {histLoading && <span className="text-xs text-slate-500">cargando…</span>}
+          </div>
+
+          {histChartData.rows.length > 0 ? (
+            <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-4">
+              <ResponsiveContainer width="100%" height={320}>
+                <LineChart data={histChartData.rows} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
+                  <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" />
+                  <XAxis
+                    dataKey="period"
+                    tick={{ fill: '#64748b', fontSize: 10 }}
+                    tickFormatter={(v: string) => v.slice(0, 7)}
+                    minTickGap={40}
+                  />
+                  <YAxis tick={{ fill: '#64748b', fontSize: 10 }} width={55} />
+                  <Tooltip
+                    contentStyle={{ background: '#0f172a', border: '1px solid #334155', fontSize: 12 }}
+                    labelFormatter={(v) => String(v)}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  {histChartData.series.slice(0, 12).map((name, i) => (
+                    <Line
+                      key={name}
+                      type="monotone"
+                      dataKey={name}
+                      stroke={CHART_COLORS[i % CHART_COLORS.length]}
+                      strokeWidth={1.5}
+                      dot={false}
+                      connectNulls
+                    />
+                  ))}
+                </LineChart>
+              </ResponsiveContainer>
+              <p className="mt-2 text-[10px] text-slate-500">
+                {histChartData.rows.length} puntos · {histChartData.series.length} series
+                {histChartData.series.length > 12 ? ' (se muestran 12)' : ''} · fuente:{' '}
+                {SOURCE_LABELS[histSource] ?? histSource}
+              </p>
+            </div>
+          ) : (
+            !histLoading && (
+              <p className="py-6 text-center text-sm text-slate-500">
+                Sin datos históricos para esta serie todavía — se acumulan con cada sync.
+              </p>
+            )
+          )}
         </div>
       )}
     </section>
