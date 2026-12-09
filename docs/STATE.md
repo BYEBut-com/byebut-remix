@@ -1,5 +1,18 @@
 # STATE — Estado actual del sistema
 
+## ✅ Auditoría exhaustiva multi-agente + heals de infra (sesión 2026-12-09 ~17:20 UTC)
+
+**Informe completo**: `docs/audits/AUDITORIA_EXHAUSTIVA_2026-12-09.md` — 6 auditorías en paralelo (verticales, monetización, enjambre/predicción, observabilidad, blockchain/ops, wiring/tests, seguridad/UX) + estudio de mercado con fuentes + verificación en vivo. Hallazgos top: 68 agentes vivos, 17.619 ejecuciones en agent_audit, 21 oráculos con resolución real (BTC 1392/1378), 10 verticales funcionales de 20, CERO telemetría de producto, repo `byebut-multiverse-blockchain-split` = copia duplicada sin git (recomendado eliminar), XSS en páginas legales (~40 dangerouslySetInnerHTML), sin `.env.example` raíz.
+
+**Heals de infra esta sesión**:
+- `dev.mjs up --profile sidecars` compiló todo el workspace (cargo build largo, candle/libp2p/etc.) → 9/9 sidecars online en pm2.
+- `rust-autonomous-sidecar` :8084 estaba **wedged** (pm2 online, puerto muerto) → `rebuild-sidecar.mjs` curó `active-routes.json` al slot sano :9084 y promovió slot A a full. **Primer uso real del blue-green en producción** — funcionó: gap de segundos, rollback disponible en :9084 silent.
+- `byebut-landing` :3100 wedged (TCP acepta, HTTP no responde, RAM ~97%) → `pm2 restart` no lo arregló; sigue sin responder HTTP. Pendiente: probablemente necesite `next build` o más RAM libre.
+- `rust-sidecar-core` :8091 → `/health` devuelve **degraded** (database:unavailable; media dep healthy). Express :3102 `/api/health` → database:unhealthy también — Postgres docker up pero queries fallan; investigar credenciales/pool.
+- RAM sigue siendo el cuello: ~97% con todo levantado.
+
+**Causa raíz encontrada (sesión siguiente)**: el "Postgres docker up pero queries fallan" NO era Supabase — `rust-sidecar-core/.env` apunta a `localhost:5432/byebut` = **PostgreSQL 18 nativo** (servicio `postgresql-x64-18`, data dir `C:\Program Files\PostgreSQL\18\data`). El servicio está **Stopped** y quedaron ~10 procesos `postgres.exe` huérfanos (pid 5320 escucha :5432 y resetea conexiones — os error 10053). No se puede levantar sin admin: `Start-Service` falla por permisos y los huérfanos no se pueden matar (corren como service account). **Acción manual requerida (admin)**: Task Manager → matar los `postgres.exe` huérfanos → `Start-Service postgresql-x64-18` (o pg_ctl). Mientras tanto :8091 queda `degraded` (sirve HTTP, solo reporta DB unavailable). El resto del stack quedó verde: 9/9 sidecars (activo autonomous en :9084 full, trainer corriendo), web :3100/:3102 OK — :3100 se recuperó solo tras liberar RAM del build de rust-sidecar.
+
 ## ✅ Improvement-loop despertado + consultas recurrentes al swarm (sesión 2026-12-09 ~11:00 UTC)
 
 **Contexto**: el driver `byebut-improvement-loop` (pm2) estaba vivo pero la cola estaba prácticamente vacía — 11 items recurrentes `failed` (muertos para siempre: el driver solo rearma recurrentes si el run tiene éxito; `MAX_ATTEMPTS=3` los mató durante las ventanas de rebuild de :8084) y `m-compass-square` trabado en `running` desde el 1/12.

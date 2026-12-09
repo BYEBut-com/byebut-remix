@@ -1,7 +1,7 @@
 {
   "schema": "wiring-contract/v1",
-  "generated_at": "2026-12-09T15:28:45.865Z",
-  "git_sha": "925976e6",
+  "generated_at": "2026-12-09T16:49:12.676Z",
+  "git_sha": "670ea5cc",
   "audit_file": "reports/wiring-audit-2026-12-09.json",
   "metrics": {
     "rust_orphans_total": 732,
