@@ -376,8 +376,8 @@ export default function TvFleetPage() {
           <Tv className="w-12 h-12 mx-auto mb-3 text-slate-600" />
           <p className="text-slate-300 font-semibold mb-1">No tenés organizaciones</p>
           <p className="text-sm text-slate-400 mb-4">
-            El fleet de pantallas es una funcionalidad para organizaciones (empresas, casinos,
-            hoteles, escuelas). Vinculá tus dispositivos desde Mis Dispositivos.
+            El fleet de pantallas es una funcionalidad para organizaciones (empresas, salas de
+            entretenimiento, hoteles, escuelas). Vinculá tus dispositivos desde Mis Dispositivos.
           </p>
           {isInternalAdmin && (
             <Link

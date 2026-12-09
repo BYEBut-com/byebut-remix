@@ -1,0 +1,68 @@
+{
+  "name": "cognitive-discovery-sweep",
+  "description": "Descubrimiento autónomo de oportunidades vía cross-domain pattern analysis. ImprovementDiscoveryAgent en modo cognitive_discovery escanea features/endpoints/sidecars/componentes, detecta gaps (feature sin consumer, sin tests), identifica patrones cross-domain (correlaciones entre dominios distintos), y genera opportunity candidates con strategic_score según portfolio.json. Output: oportunidades rankeadas por score ponderado (revenue×30 + traction×25 + funding×25 + debt×20)/5 con evidence_level honesto. NO escribe código ni promueve opportunities — propone, el humano decide.",
+  "goal": "discover cross-domain patterns synthesize opportunities business reasoning portfolio score evidence level",
+  "domain": "strategy",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Rank discovered opportunities by weighted portfolio score. For each: evidence_level (observed/inferred/proposed/validated), invariant violations, business case summary, next_step (human_review/park). Flag any opportunity with strategic_score >70 for immediate human review.",
+  "step_parameters": {
+    "repo": "byebut-remix",
+    "mode": "cognitive_discovery",
+    "max_proposals": 30,
+    "min_score": 50
+  },
+  "steps": [
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "improvement",
+      "parameters": {
+        "mode": "cognitive_discovery",
+        "nervio_intent": "read",
+        "max_files": 1500,
+        "max_proposals": 30,
+        "include_reports": true,
+        "market_research": true,
+        "market_research_top_n": 2,
+        "market_research_timeout_secs": 15,
+        "semantic_embeddings": false,
+        "dirs": [
+          "rust-sidecar/src",
+          "rust-sidecar-core/src",
+          "rust-autonomous-sidecar/src",
+          "rust-shared-modules/src",
+          "server/routes",
+          "landing-next/src"
+        ]
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Cross-domain patterns discovered by ImprovementDiscoveryAgent cognitive_discovery mode. Map to portfolio opportunities: revenue, traction, funding_anii, tech_debt. Score each with axes. Identify business cases for top opportunities.",
+        "k": 12,
+        "domain": "strategy",
+        "web": true
+      }
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "semantic_review",
+      "parameters": {
+        "scope": "opportunity-validation",
+        "query": "Validate opportunity candidates against portfolio invariants: local-first for minors, no spend without approval, evidence_level requirements, no claims without verification. Flag any violations."
+      }
+    }
+  ],
+  "acceptance": [
+    "Top-10 opportunities rankeadas por strategic_score",
+    "Por oportunidad: evidence_level + invariant_violations + next_step",
+    "Conflictos con invariantes del portfolio detectados por semantic_review",
+    "Ningún step escribe código ni promueve status de opportunities",
+    "Reporte en reports/improvements-latest.json con schema cognitive-discovery/v1"
+  ]
+}

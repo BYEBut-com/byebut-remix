@@ -20,7 +20,7 @@ import {
 type Industry = 'casino' | 'hotel' | 'dooh' | 'corporate' | 'school';
 
 const INDUSTRIES: { value: Industry; label: string; defaultIdleHours: number }[] = [
-  { value: 'casino', label: 'Casino', defaultIdleHours: 6 },
+  { value: 'casino', label: 'Salas de entretenimiento', defaultIdleHours: 6 },
   { value: 'hotel', label: 'Hotel', defaultIdleHours: 4 },
   { value: 'dooh', label: 'DOOH / Cartelería digital', defaultIdleHours: 8 },
   { value: 'corporate', label: 'Corporativo', defaultIdleHours: 3 },

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import CarbonLanding from './CarbonLanding';
+import { serializeJsonLd } from '@/lib/structured-data';
 
 export const metadata: Metadata = {
   title: 'Carbon API | Inventario de emisiones Scope 1/2/3 por API — ByeBut',
@@ -79,11 +80,11 @@ export default function CarbonPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(SOFTWARE_JSON_LD) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(SOFTWARE_JSON_LD) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(FAQ_JSON_LD) }}
       />
       <CarbonLanding />
     </>

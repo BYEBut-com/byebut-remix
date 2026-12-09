@@ -379,7 +379,7 @@ export default async function DashboardPage() {
         if (targetRoute) {
           redirect(targetRoute);
         }
-        // 'retail', 'casino', 'office', 'video-studio', or unknown types fall through to the generic dashboard below
+        // 'retail', 'casino' (Eco Timing), 'office', 'video-studio', or unknown types fall through to the generic dashboard below
       }
     }
   } catch {

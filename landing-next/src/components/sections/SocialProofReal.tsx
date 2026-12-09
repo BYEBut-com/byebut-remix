@@ -174,7 +174,7 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
       ],
     },
     casino: {
-      title: 'Eficiencia Energética Casino',
+      title: 'Eficiencia Energética Eco Timing',
       subtitle: 'Gestión inteligente de displays con pago según energía medida.',
       heroText: 'Eco-dimming',
       heroDescription: 'Ajuste automático de brillo y métricas energéticas por display y zona.',

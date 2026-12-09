@@ -17,6 +17,8 @@
  * - BreadcrumbSchema    → BreadcrumbList
  */
 
+import { serializeJsonLd } from '@/lib/structured-data';
+
 interface StructuredDataProps {
   type: 'organization' | 'product' | 'faq' | 'breadcrumb' | 'website';
   data: any;
@@ -25,7 +27,10 @@ interface StructuredDataProps {
 export function StructuredData({ data }: StructuredDataProps) {
   if (!data) return null;
   return (
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }}
+    />
   );
 }
 

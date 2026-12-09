@@ -1,412 +1,563 @@
 {
   "agent": "ImprovementDiscoveryAgent",
-  "deprecated_modules_found": 14,
-  "env_vars_declared": 652,
-  "env_vars_used": 424,
-  "files_scanned": 1500,
-  "generated_at": "2026-12-09T18:53:46.807395800+00:00",
-  "method": "deterministic: file signals + pattern catalog + historical outcome stats — sin LLM",
-  "predictor_hint": "Cada proposal.top lleva predicted_effect + verify_with: ejecutar el verify_with y luego record_outcome para cerrar el loop predict→execute→learn.",
-  "proposals": [
+  "features_scanned": 349,
+  "gaps_detected": 191,
+  "gaps_summary": [
     {
-      "description": "Variables usadas en código ausentes de los .env.example: rompe onboarding y despliegues. Documentar o eliminar.",
-      "effort": "S",
-      "evidence": {
-        "vars": [
-          "API_KEY",
-          "API_TOKEN",
-          "AVATAR_CODE_MODEL",
-          "BATTERY_URL",
-          "BYEBUT_AGENT_CHECKSUM_SHA256",
-          "BYEBUT_AGENT_VC",
-          "BYEBUT_AGENT_VC_MODE",
-          "BYEBUT_AGENT_VC_OFF",
-          "BYEBUT_ALERT_DEDUP_SECS",
-          "BYEBUT_ALERT_MIN_SEVERITY",
-          "BYEBUT_ALERT_PAGERDUTY_KEY",
-          "BYEBUT_ASYNC_TASK_TIMEOUT_SECS",
-          "BYEBUT_CODEGEN_MAX_INSTRUCTION_BYTES",
-          "BYEBUT_DEV_OUTCOMES_PATH",
-          "BYEBUT_IDENTITY_STATE_PATH",
-          "BYEBUT_LLM_SIDECAR_URL",
-          "BYEBUT_MIGRATION_APPLY",
-          "BYEBUT_ORACLE_BRIEFING",
-          "BYEBUT_ORACLE_MODEL",
-          "BYEBUT_PKCS11_LIB",
-          "BYEBUT_PKCS11_SLOT",
-          "BYEBUT_PR_SHEPHERD",
-          "BYEBUT_SECRET_KEY",
-          "BYEBUT_SWARM_TRAINER_INTERVAL_SECS",
-          "BYEBUT_VAI_CO2_OVERRIDE",
-          "BYEBUT_VAI_WEIGHT_CO2",
-          "BYEBUT_VC_ISSUER_KEY_PATH",
-          "BYEBUT_VC_ISSUER_URL",
-          "BYEBUT_VC_STATE_PATH",
-          "CLOUDFLARE_API_KEY",
-          "CLOUDFLARE_ZONE_ID",
-          "CO2_DAILY_BUDGET_KG",
-          "CONTEXT_LLM_MODEL",
-          "CONTEXT_LLM_TIMEOUT_MS",
-          "COOKIE_DOMAIN",
-          "DEEPSEEK_TIMEOUT_MS",
-          "DOWNLOAD_LINUX_APPIMAGE_SHA256",
-          "DOWNLOAD_LINUX_APPIMAGE_URL",
-          "DOWNLOAD_LINUX_DEB_SHA256",
-          "DOWNLOAD_LINUX_DEB_URL",
-          "DOWNLOAD_MAC_DMG_URL",
-          "DOWNLOAD_MAC_SHA256",
-          "DOWNLOAD_WIN_EXE_SHA256",
-          "DOWNLOAD_WIN_EXE_URL",
-          "DOWNLOAD_WIN_MSI_SHA256",
-          "DOWNLOAD_WIN_MSI_URL",
-          "GENERATED_MEDIA_DIR",
-          "I18N_LIVE_MODEL",
-          "INSTAGRAM_APP_SECRET",
-          "PUBLIC_API_URL"
-        ]
-      },
-      "evidence_count": 68,
-      "files": [
-        "API_KEY",
-        "API_TOKEN",
-        "AVATAR_CODE_MODEL",
-        "BATTERY_URL",
-        "BYEBUT_AGENT_CHECKSUM_SHA256",
-        "BYEBUT_AGENT_VC",
-        "BYEBUT_AGENT_VC_MODE",
-        "BYEBUT_AGENT_VC_OFF",
-        "BYEBUT_ALERT_DEDUP_SECS",
-        "BYEBUT_ALERT_MIN_SEVERITY",
-        "BYEBUT_ALERT_PAGERDUTY_KEY",
-        "BYEBUT_ASYNC_TASK_TIMEOUT_SECS",
-        "BYEBUT_CODEGEN_MAX_INSTRUCTION_BYTES",
-        "BYEBUT_DEV_OUTCOMES_PATH",
-        "BYEBUT_IDENTITY_STATE_PATH",
-        "BYEBUT_LLM_SIDECAR_URL",
-        "BYEBUT_MIGRATION_APPLY",
-        "BYEBUT_ORACLE_BRIEFING",
-        "BYEBUT_ORACLE_MODEL",
-        "BYEBUT_PKCS11_LIB"
-      ],
-      "files_total": 68,
-      "id": "env_var_undeclared-68",
-      "impact": 60.0,
-      "pattern_id": "env_var_undeclared",
-      "predicted_effect": "Documentar 68 env vars → onboarding/deploy sin sorpresas",
-      "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"env_var_undeclared\",\"outcome\":\"implemented|rejected|failed\"}}",
-      "risk": "low",
-      "score": 68,
-      "suggested_executor": "EnvMeshAgent",
-      "title": "Env vars leídas pero no declaradas en .env.example",
-      "verify_with": "EnvMeshAgent"
+      "domain": "server",
+      "feature": "adaptive_video",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for adaptive_video",
+      "severity": "low"
     },
     {
-      "description": "Deuda explícita acumulada. Triar: convertir en issues/AGENTS.md o resolver los triviales.",
-      "effort": "S",
-      "evidence": {
-        "min_markers": 5
-      },
-      "evidence_count": 17,
-      "files": [
-        "rust-sidecar/src/modules/media_generation/multi_reference.rs (7 marcadores)",
-        "server/routes/biological_healing.ts (5 marcadores)",
-        "rust-sidecar/src/modules/biological/shark_immune.rs (9 marcadores)",
-        "rust-sidecar/src/modules/bicc/cross_language.rs (5 marcadores)",
-        "rust-autonomous-sidecar/src/language_templates.rs (20 marcadores)",
-        "rust-autonomous-sidecar/src/subagents/mod.rs (5 marcadores)",
-        "rust-sidecar/src/main.rs (15 marcadores)",
-        "rust-autonomous-sidecar/src/subagents/improvement_discovery_agent.rs (7 marcadores)",
-        "rust-shared-modules/src/tech_debt_register_scanner.rs (10 marcadores)",
-        "rust-shared-modules/src/llm/canonical_rag.rs (6 marcadores)",
-        "rust-autonomous-sidecar/src/subagents/goal_pipeline.rs (5 marcadores)",
-        "server/routes/analysis_sed.ts (5 marcadores)",
-        "rust-autonomous-sidecar/src/code_training.rs (8 marcadores)",
-        "rust-sidecar/src/modules/git_hook.rs (9 marcadores)",
-        "rust-sidecar/src/modules/state_tracker.rs (9 marcadores)",
-        "rust-shared-modules/src/diana/scanner.rs (17 marcadores)",
-        "rust-autonomous-sidecar/src/subagents/output_transformer_agent.rs (5 marcadores)"
-      ],
-      "files_total": 17,
-      "id": "todo_fixme_density-17",
-      "impact": 55.0,
-      "pattern_id": "todo_fixme_density",
-      "predicted_effect": "Triar 17 archivos con TODO/FIXME → deuda explícita bajo control",
-      "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"todo_fixme_density\",\"outcome\":\"implemented|rejected|failed\"}}",
-      "risk": "low",
-      "score": 41,
-      "suggested_executor": "PlanningAgent",
-      "title": "Densidad alta de TODO/FIXME/HACK",
-      "verify_with": "CompilerFixAgent"
+      "domain": "server",
+      "feature": "agent-marketplace",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for agent-marketplace",
+      "severity": "low"
     },
     {
-      "description": "Veredictos wire_*/prune_* del último semantic-review: conectar capacidades huérfanas o podar residuos.",
-      "effort": "S",
-      "evidence": {
-        "source": "semantic-review-latest.json"
-      },
-      "evidence_count": 16,
-      "files": [
-        "rust-dev-core-gateway/src/inspector/mod.rs → wire_devtools",
-        "byebut-lab/src/predictive_debugger.rs → wire_devtools",
-        "byebut-lab/src/sentinel_security.rs → wire_security",
-        "rust-sidecar-core/src/modules/co2_tracker.rs → wire_impact",
-        "rust-sidecar/src/autonomous/audit_log.rs → wire_security",
-        "rust-sidecar/src/autonomous/continuous_learning.rs → wire_learning",
-        "rust-sidecar/src/autonomous/meta_learning.rs → wire_learning",
-        "rust-sidecar/src/autonomous/self_reflection.rs → wire_learning",
-        "rust-sidecar/src/autonomous/subagents/cross_agent_learning_layer.rs → wire_learning",
-        "rust-sidecar/src/modules/blockchain/block.rs → prune_blocked",
-        "rust-sidecar/src/modules/blockchain/validator_onboarding.rs → prune_blocked",
-        "rust-sidecar/src/modules/console_alert_system.rs → wire_learning",
-        "rust-sidecar/src/modules/debugger.rs → wire_devtools",
-        "rust-sidecar/src/modules/media_generation/image_generator.rs → wire_studio",
-        "rust-sidecar/src/modules/meta_learning_engine.rs → wire_learning",
-        "rust-sidecar/src/modules/multi_agent_capture.rs → wire_learning"
-      ],
-      "files_total": 16,
-      "id": "dead_code_action-16",
-      "impact": 65.0,
-      "pattern_id": "dead_code_action",
-      "predicted_effect": "Accionar 16 veredictos → capacidades wireadas o podadas",
-      "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"dead_code_action\",\"outcome\":\"implemented|rejected|failed\"}}",
-      "risk": "low",
-      "score": 37,
-      "suggested_executor": "SemanticReviewAgent",
-      "title": "Código muerto accionable (semantic review)",
-      "verify_with": "SemanticReviewAgent"
+      "domain": "server",
+      "feature": "ageVerification",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for ageVerification",
+      "severity": "low"
     },
     {
-      "description": "Panics potenciales en paths no-test. Reemplazar por ?/map_err según el error type del módulo.",
-      "effort": "M",
-      "evidence": {
-        "note": "unsafe también reportado en evidence"
-      },
-      "evidence_count": 192,
-      "files": [
-        "rust-autonomous-sidecar/src/subagents/codegen_verifier.rs (5 unwrap/expect)",
-        "rust-sidecar/src/websocket/axum_server.rs (31 unwrap/expect)",
-        "rust-autonomous-sidecar/src/advanced_patterns.rs (4 unwrap/expect)",
-        "rust-sidecar/src/modules/dead_code_detector.rs (11 unwrap/expect)",
-        "rust-sidecar/src/modules/proof_of_reserves.rs (4 unwrap/expect)",
-        "rust-sidecar/src/modules/blockchain/impact_proof.rs (14 unwrap/expect)",
-        "rust-sidecar/src/modules/blockchain/impact_verification.rs (10 unwrap/expect)",
-        "rust-sidecar/src/autonomous/subagents/document_writer_agent.rs (14 unwrap/expect)",
-        "rust-sidecar/src/modules/presentation_agent/rag_engine.rs (5 unwrap/expect)",
-        "rust-sidecar/src/modules/blockchain/genesis.rs (5 unwrap/expect)",
-        "rust-sidecar/src/agent_interface/code_inspector.rs (6 unwrap/expect)",
-        "rust-sidecar/src/modules/media_generation/style_transfer.rs (11 unwrap/expect)",
-        "rust-sidecar-core/src/modules/xp_calculator.rs (13 unwrap/expect)",
-        "rust-sidecar/src/bin/anchor_smoke.rs (10 unwrap/expect)",
-        "rust-sidecar/src/swarm/agents/web_filter_agent.rs (4 unwrap/expect)",
-        "rust-shared-modules/src/drift_detector/types.rs (12 unwrap/expect)",
-        "rust-autonomous-sidecar/src/cache.rs (10 unwrap/expect)",
-        "rust-shared-modules/src/common/hash_chain.rs (4 unwrap/expect)",
-        "rust-sidecar/src/bin/predict_game_dev_sdk.rs (4 unwrap/expect)",
-        "rust-sidecar/src/modules/blockchain/permissionless_validators.rs (15 unwrap/expect)"
-      ],
-      "files_total": 192,
-      "id": "unwrap_in_production-192",
-      "impact": 75.0,
-      "pattern_id": "unwrap_in_production",
-      "predicted_effect": "Reemplazar ~192 unwrap/expect/unsafe → menos panic paths",
-      "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"unwrap_in_production\",\"outcome\":\"implemented|rejected|failed\"}}",
-      "risk": "low",
-      "score": 35,
-      "suggested_executor": "AutoRepairAgent",
-      "title": "unwrap()/expect() en código de producción",
-      "verify_with": "CompilerFixAgent"
+      "domain": "server",
+      "feature": "agroAlerts",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for agroAlerts",
+      "severity": "low"
     },
     {
-      "description": "Muchas líneas con indentación >=12 espacios: refactor a early-returns/guard clauses. Baja complejidad ciclomática.",
-      "effort": "M",
-      "evidence": {
-        "min_deep_lines": 20
-      },
-      "evidence_count": 1,
-      "files": [
-        "rust-sidecar/src/modules/code_quality.rs (29 líneas nesting)"
-      ],
-      "files_total": 1,
-      "id": "deep_nesting_refactor-1",
-      "impact": 65.0,
-      "pattern_id": "deep_nesting_refactor",
-      "predicted_effect": "1 archivos con nesting profundo → complejidad ciclomática menor",
-      "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"deep_nesting_refactor\",\"outcome\":\"implemented|rejected|failed\"}}",
-      "risk": "low",
-      "score": 30,
-      "suggested_executor": "WarningCleanerAgent",
-      "title": "Nesting profundo",
-      "verify_with": "CompilerFixAgent"
+      "domain": "server",
+      "feature": "agroScouting",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for agroScouting",
+      "severity": "low"
     },
     {
-      "description": "Buckets unreachable/dead_island del último orphan-analysis: wirear o eliminar.",
-      "effort": "M",
-      "evidence": {
-        "source": "orphan-analysis-latest.json"
-      },
-      "evidence_count": 25,
-      "files": [
-        "rust-sidecar/src/modules/debugger.rs (unreachable)",
-        "rust-sidecar/src/modules/unified_knowledge_engine.rs (unreachable)",
-        "byebut-lab/src/sentinel_security.rs (unreachable)",
-        "rust-sidecar-core/src/modules/co2_tracker.rs (unreachable)",
-        "rust-sidecar/src/modules/blockchain/block.rs (unreachable)",
-        "rust-sidecar/src/modules/multi_agent_capture.rs (unreachable)",
-        "byebut-lab/src/omniscient_tester.rs (unreachable)",
-        "rust-sidecar/src/autonomous/continuous_learning.rs (unreachable)",
-        "rust-sidecar/src/modules/meta_learning_engine.rs (unreachable)",
-        "byebut-lab/src/predictive_debugger.rs (unreachable)",
-        "rust-sidecar/src/modules/console_alert_system.rs (unreachable)",
-        "rust-sidecar/src/modules/media_generation/image_generator.rs (unreachable)",
-        "byebut-lab/src/quantum_performance_optimizer.rs (unreachable)",
-        "rust-sidecar/src/agent_interface/chat_interface.rs (unreachable)",
-        "rust-sidecar/src/autonomous/meta_learning.rs (unreachable)",
-        "rust-sidecar/src/autonomous/self_reflection.rs (unreachable)",
-        "rust-sidecar/src/modules/ab_testing.rs (unreachable)",
-        "rust-sidecar/src/modules/blockchain/validator_onboarding.rs (unreachable)",
-        "rust-sidecar/src/swarm/orchestrator.rs (unreachable)",
-        "rust-sidecar-core/src/modules/crypto_envelope.rs (unreachable)"
-      ],
-      "files_total": 25,
-      "id": "orphan_module-25",
-      "impact": 60.0,
-      "pattern_id": "orphan_module",
-      "predicted_effect": "Resolver 25 módulos huérfanos → wiring u orphan count -N",
-      "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"orphan_module\",\"outcome\":\"implemented|rejected|failed\"}}",
-      "risk": "medium",
-      "score": 26,
-      "suggested_executor": "SemanticReviewAgent",
-      "title": "Módulos huérfanos del orphan-analysis",
-      "verify_with": "SemanticReviewAgent"
+      "domain": "server",
+      "feature": "agroYield",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for agroYield",
+      "severity": "low"
     },
     {
-      "description": "Un módulo marcado DEPRECATED sigue siendo importado/usado. Migrar consumidores al reemplazo canónico o eliminar el módulo — reduce confusión arquitectónica y superficie duplicada.",
-      "effort": "M",
-      "evidence": {
-        "modules": {
-          "assetTracker": 1,
-          "chat_interface": 5,
-          "data_loss_prevention": 2,
-          "improvement_discovery_agent": 2,
-          "intelligence_engine": 26,
-          "knowledge_synthesizer": 5,
-          "nftMarketplace": 2,
-          "pattern_repository": 2,
-          "semantic_review_agent": 1,
-          "system_bridge": 16,
-          "wellness_engine": 32
-        }
-      },
-      "evidence_count": 11,
-      "files": [
-        "knowledge_synthesizer (5 refs)",
-        "intelligence_engine (26 refs)",
-        "chat_interface (5 refs)",
-        "data_loss_prevention (2 refs)",
-        "nftMarketplace (2 refs)",
-        "wellness_engine (32 refs)",
-        "pattern_repository (2 refs)",
-        "system_bridge (16 refs)",
-        "improvement_discovery_agent (2 refs)",
-        "semantic_review_agent (1 refs)",
-        "assetTracker (1 refs)"
-      ],
-      "files_total": 11,
-      "id": "deprecated_module_referenced-11",
-      "impact": 80.0,
-      "pattern_id": "deprecated_module_referenced",
-      "predicted_effect": "Eliminar/migrar 11 referencias → -11 imports, -1 módulo duplicado",
-      "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"deprecated_module_referenced\",\"outcome\":\"implemented|rejected|failed\"}}",
-      "risk": "medium",
-      "score": 13,
-      "suggested_executor": "PatchAgent",
-      "title": "Módulo deprecado aún referenciado",
-      "verify_with": "PatchAgent"
+      "domain": "server",
+      "feature": "ai_orchestrator",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for ai_orchestrator",
+      "severity": "low"
     },
     {
-      "description": "Archivos con >=5 funciones públicas y sin #[cfg(test)] ni tests/ hermano. Scaffold de tests unitarios.",
-      "effort": "M",
-      "evidence": {
-        "min_pub_fns": 5
-      },
-      "evidence_count": 139,
-      "files": [
-        "rust-sidecar/src/api/energy_discovery_v2.rs",
-        "rust-sidecar/src/swarm/agents/learning_agent.rs",
-        "rust-sidecar/src/modules/media_generation/local_sd.rs",
-        "rust-sidecar/src/api/studio_generators.rs",
-        "rust-sidecar/src/modules/git_operations.rs",
-        "rust-sidecar/src/autonomous/subagents/shared_result.rs",
-        "rust-sidecar/src/api/ab_testing.rs",
-        "rust-sidecar/src/error.rs",
-        "rust-sidecar/src/modules/blockchain/pkcs11_hsm.rs",
-        "rust-shared-modules/src/spark/mod.rs",
-        "rust-sidecar/src/modules/code_generator_offline/pattern_matcher.rs",
-        "rust-sidecar/src/modules/code_generator.rs",
-        "rust-autonomous-sidecar/src/carbon.rs",
-        "rust-sidecar/src/nervio_bridge.rs",
-        "rust-sidecar/src/api/swarm_mesh.rs",
-        "rust-sidecar/src/modules/code_generator_offline/code_context_db.rs",
-        "rust-sidecar/src/autonomous/subagents/streaming_subagent.rs",
-        "rust-sidecar/src/api/evolution.rs",
-        "rust-sidecar/src/modules/code_generator_offline/template_engine.rs",
-        "rust-sidecar/src/api/nuclear_materials.rs"
-      ],
-      "files_total": 139,
-      "id": "missing_tests-139",
-      "impact": 70.0,
-      "pattern_id": "missing_tests",
-      "predicted_effect": "Scaffold de tests para 139 módulos → cobertura pub fn",
-      "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"missing_tests\",\"outcome\":\"implemented|rejected|failed\"}}",
-      "risk": "low",
-      "score": 10,
-      "suggested_executor": "UnitTestAgent",
-      "title": "Módulos pub sin cobertura de tests",
-      "verify_with": "UnitTestAgent"
+      "domain": "server",
+      "feature": "analytics",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for analytics",
+      "severity": "low"
     },
     {
-      "description": "Archivo >800 líneas: candidato a split por responsabilidad. Reduce costo de review y merge conflicts.",
-      "effort": "L",
-      "evidence": {
-        "threshold_lines": 800
-      },
-      "evidence_count": 151,
-      "files": [
-        "rust-sidecar/src/modules/media_generation/audio_generator.rs (877 líneas)",
-        "rust-sidecar/src/modules/executor.rs (2055 líneas)",
-        "rust-sidecar/src/websocket/axum_server.rs (1322 líneas)",
-        "rust-autonomous-sidecar/src/advanced_patterns.rs (1129 líneas)",
-        "rust-sidecar/src/modules/drp_orchestrator.rs (803 líneas)",
-        "rust-sidecar/src/modules/media_generation/style_transfer.rs (1089 líneas)",
-        "server/routes/dashboard/carbon-stats.ts (843 líneas)",
-        "landing-next/src/app/dashboard/family/community/page.tsx (946 líneas)",
-        "server/routes/tasacion.ts (1011 líneas)",
-        "rust-sidecar/src/modules/code_generator.rs (1311 líneas)",
-        "rust-sidecar/src/swarm/agents/web_filter_agent.rs (1452 líneas)",
-        "rust-sidecar/src/modules/blockchain/permissionless_validators.rs (922 líneas)",
-        "server/routes/biological_healing.ts (1391 líneas)",
-        "rust-sidecar/src/modules/ui_generation/adaptive_components.rs (2699 líneas)",
-        "server/routes/organizations.ts (904 líneas)",
-        "server/routes/childDevices.ts (1921 líneas)",
-        "server/routes/agent.ts (894 líneas)",
-        "rust-autonomous-sidecar/src/framework_expertise.rs (1100 líneas)",
-        "rust-sidecar/src/modules/identity/mod.rs (935 líneas)",
-        "rust-sidecar/src/modules/content_generation_engine.rs (1001 líneas)"
-      ],
-      "files_total": 151,
-      "id": "large_file_split-151",
-      "impact": 70.0,
-      "pattern_id": "large_file_split",
-      "predicted_effect": "Dividir 151 archivos >800 líneas → menor costo de review/merge",
-      "record_outcome": "POST /api/v1/subagents/execute {\"agent_name\":\"ImprovementDiscoveryAgent\",\"parameters\":{\"mode\":\"record_outcome\",\"pattern_id\":\"large_file_split\",\"outcome\":\"implemented|rejected|failed\"}}",
-      "risk": "medium",
-      "score": 4,
-      "suggested_executor": "CodeAnalysisAgent",
-      "title": "Archivo sobredimensionado",
-      "verify_with": "PatchAgent"
+      "domain": "server",
+      "feature": "analyze",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for analyze",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "assetTracker",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for assetTracker",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "audit",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for audit",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "automation",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for automation",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "autorouter",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for autorouter",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "bicc-monetization",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for bicc-monetization",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "blockchain",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for blockchain",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "carbonCredits",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for carbonCredits",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "carbonDemo",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for carbonDemo",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "casino_floor",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for casino_floor",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "challenges",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for challenges",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "childProfiles",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for childProfiles",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "codeCloneArmy",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for codeCloneArmy",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "community",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for community",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "complianceMetrics",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for complianceMetrics",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "consulting",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for consulting",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "content",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for content",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "context",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for context",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "accounts",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for accounts",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "inactive-rewards",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for inactive-rewards",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "members",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for members",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "onboarding",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for onboarding",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "dashboard",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for dashboard",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "dashboardAnalytics",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for dashboardAnalytics",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "dataAnalytics",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for dataAnalytics",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "dataOperations",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for dataOperations",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "dlocal",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for dlocal",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "downloads",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for downloads",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "energy",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for energy",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "energy_discovery",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for energy_discovery",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "esgCertification",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for esgCertification",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "esgOnchain",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for esgOnchain",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "factcheckBilling",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for factcheckBilling",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "factcheckBot",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for factcheckBot",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "factcheckKeys",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for factcheckKeys",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "familyAgreements",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for familyAgreements",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "fintech",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for fintech",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "gif_explanations",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for gif_explanations",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "habits",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for habits",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "hospitality",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for hospitality",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "i18nLive",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for i18nLive",
+      "severity": "low"
+    },
+    {
+      "domain": "server",
+      "feature": "knowledge_synthesizer",
+      "gap_type": "no_tests",
+      "kind": "endpoint",
+      "opportunity_hint": "Add tests for knowledge_synthesizer",
+      "severity": "low"
     }
   ],
-  "proposals_total": 9,
-  "schema": "improvement-discovery/v1",
-  "stats_path": "C:\\Users\\byebu\\Desktop\\ByeBut Remix\\reports\\improvement-pattern-stats.json"
+  "generated_at": "2026-12-09T20:02:51.398742300+00:00",
+  "method": "cross-domain pattern detection (name+path+business signals) + portfolio scoring real + market research opcional",
+  "mode": "cognitive_discovery",
+  "opportunities": [
+    {
+      "business_case": "Avanzar 'MediaForge API — asset pipeline as-a-service (imagen/video/game assets) con billing por request' conectando neural_media (server, endpoint) con neural_media (rust-sidecar, sidecar) — habilita tracción/adopción + tracción/adopción.",
+      "description": "Connect neural_media (server) with neural_media (rust-sidecar)",
+      "evidence_level": "observed",
+      "funding_alignment": 1.0,
+      "invariant_violations": [],
+      "market_evidence": [
+        "[research:broker_context] Q: server platform integration best practices auth cache image → A: \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: Implementar storage_url real para imagenes generadas. Hoy rust-media-sidecar :8083 devuelv",
+        "[prediction:strategic] Q: Video real E2E y capacidad 3D. Contexto: el usuario reporta que NO se crean videos reales. Stack: rust-media-sidecar :80 → A: \"domain=media_generation confidence=0.80 mode=degraded sources=0 degraded=[\\\"repo_context_timeout\\\"]\"",
+        "[research:broker_context] Q: server platform integration best practices auth → A: \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: What is the process for obtaining a comprehensive, detailed, and exhaustive audit of the B"
+      ],
+      "market_research_queries": [
+        "server platform integration best practices auth cache image",
+        "neural_media neural_media cross-domain market opportunity"
+      ],
+      "next_step": "park",
+      "pattern": {
+        "correlation_type": "cross-domain",
+        "feature1": {
+          "business_signals": [
+            "cost:cache",
+            "cost:image",
+            "cost:media",
+            "cost:video",
+            "traction:auth",
+            "traction:user"
+          ],
+          "domain": "server",
+          "kind": "endpoint",
+          "name": "neural_media",
+          "path": "server/routes/neural_media.ts"
+        },
+        "feature2": {
+          "business_signals": [
+            "cost:cache",
+            "cost:image",
+            "cost:llm",
+            "cost:media",
+            "cost:video",
+            "traction:auth"
+          ],
+          "domain": "rust-sidecar",
+          "kind": "sidecar",
+          "name": "neural_media",
+          "path": "rust-sidecar/src/api/neural_media.rs"
+        },
+        "similarity_score": 0.7142857142857143
+      },
+      "portfolio_opportunity_id": "mediaforge-api",
+      "portfolio_opportunity_title": "MediaForge API — asset pipeline as-a-service (imagen/video/game assets) con billing por request",
+      "revenue_potential": 5.0,
+      "strategic_score": 54.0,
+      "tech_debt_reduction": 1.0,
+      "title": "MediaForge API — asset pipeline as-a-service (imagen/video/game assets) con billing por request: neural_media ↔ neural_media",
+      "traction_potential": 3.0
+    },
+    {
+      "business_case": "Avanzar 'Cerrar la frontera de autenticación entre el gateway Express y el Sidecar Rust' conectando automation (server, endpoint) con automation (rust-sidecar, sidecar) — habilita tracción/adopción + tracción/adopción.",
+      "description": "Connect automation (server) with automation (rust-sidecar)",
+      "evidence_level": "observed",
+      "funding_alignment": 1.0,
+      "invariant_violations": [],
+      "market_evidence": [
+        "[research:broker_context] Q: server platform integration best practices auth → A: \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: What is the process for obtaining a comprehensive, detailed, and exhaustive audit of the B",
+        "[research:broker_context] Q: server platform integration best practices auth cache image → A: \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: Implementar storage_url real para imagenes generadas. Hoy rust-media-sidecar :8083 devuelv",
+        "[research:broker_context] Q: server platform integration best practices queue session → A: \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: What is the process for obtaining a comprehensive, detailed, and exhaustive audit of the B"
+      ],
+      "market_research_queries": [
+        "server platform integration best practices auth",
+        "automation automation cross-domain market opportunity"
+      ],
+      "next_step": "park",
+      "pattern": {
+        "correlation_type": "cross-domain",
+        "feature1": {
+          "business_signals": [
+            "traction:auth"
+          ],
+          "domain": "server",
+          "kind": "endpoint",
+          "name": "automation",
+          "path": "server/routes/automation.ts"
+        },
+        "feature2": {
+          "business_signals": [
+            "traction:auth"
+          ],
+          "domain": "rust-sidecar",
+          "kind": "sidecar",
+          "name": "automation",
+          "path": "rust-sidecar/src/api/automation.rs"
+        },
+        "similarity_score": 0.7999999999999999
+      },
+      "portfolio_opportunity_id": "secure-rust-agent-gateway",
+      "portfolio_opportunity_title": "Cerrar la frontera de autenticación entre el gateway Express y el Sidecar Rust",
+      "revenue_potential": 2.0,
+      "strategic_score": 43.0,
+      "tech_debt_reduction": 4.0,
+      "title": "Cerrar la frontera de autenticación entre el gateway Express y el Sidecar Rust: automation ↔ automation",
+      "traction_potential": 2.0
+    },
+    {
+      "business_case": "Avanzar 'Conectar consulta, plan ramificable y ejecución aprobada en el IDE' conectando ai_orchestrator (server, endpoint) con ai_orchestrator (rust-sidecar, sidecar) — habilita tracción/adopción + tracción/adopción.",
+      "description": "Connect ai_orchestrator (server) with ai_orchestrator (rust-sidecar)",
+      "evidence_level": "observed",
+      "funding_alignment": 1.0,
+      "invariant_violations": [],
+      "market_evidence": [],
+      "market_research_queries": [
+        "server platform integration best practices queue session",
+        "ai_orchestrator ai_orchestrator cross-domain market opportunity"
+      ],
+      "next_step": "park",
+      "pattern": {
+        "correlation_type": "cross-domain",
+        "feature1": {
+          "business_signals": [
+            "cost:queue",
+            "traction:session"
+          ],
+          "domain": "server",
+          "kind": "endpoint",
+          "name": "ai_orchestrator",
+          "path": "server/routes/ai_orchestrator.ts"
+        },
+        "feature2": {
+          "business_signals": [
+            "cost:queue",
+            "traction:session"
+          ],
+          "domain": "rust-sidecar",
+          "kind": "sidecar",
+          "name": "ai_orchestrator",
+          "path": "rust-sidecar/src/api/ai_orchestrator.rs"
+        },
+        "similarity_score": 0.7999999999999999
+      },
+      "portfolio_opportunity_id": "internal-ide-adaptive-modes",
+      "portfolio_opportunity_title": "Conectar consulta, plan ramificable y ejecución aprobada en el IDE",
+      "revenue_potential": 2.0,
+      "strategic_score": 35.0,
+      "tech_debt_reduction": 2.0,
+      "title": "Conectar consulta, plan ramificable y ejecución aprobada en el IDE: ai_orchestrator ↔ ai_orchestrator",
+      "traction_potential": 2.0
+    }
+  ],
+  "opportunities_total": 3,
+  "patterns_found": 30,
+  "portfolio_loaded": true,
+  "predictor_hint": "Cada opportunity top lleva strategic_score + evidence_level + business_case: human_review_required para scores >70, park para <70. portfolio_opportunity_id != null = match real con .harness/strategy/portfolio.json.",
+  "schema": "cognitive-discovery/v1"
 }

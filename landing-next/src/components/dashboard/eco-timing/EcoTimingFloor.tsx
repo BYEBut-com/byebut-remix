@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, Activity, Coins, Gamepad2, Users } from 'lucide-react';
 import { authenticatedFetch } from '@/lib/api';
 
-interface CasinoFloorGame {
+interface FloorGame {
   game_id: string;
   name: string;
   type: string;
@@ -17,11 +17,11 @@ interface CasinoFloorGame {
   returned: number;
 }
 
-interface CasinoFloorStatus {
+interface FloorStatus {
   source: string;
   updated_at: string | null;
   games_available: number;
-  games: CasinoFloorGame[];
+  games: FloorGame[];
   players: { active: number | null; instrumented: boolean };
   totals: {
     plays: number;
@@ -36,8 +36,8 @@ interface CasinoFloorStatus {
 const REFRESH_INTERVAL_MS = 15_000;
 const numberFormat = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
 
-export default function CasinoFloor() {
-  const [status, setStatus] = useState<CasinoFloorStatus | null>(null);
+export default function EcoTimingFloor() {
+  const [status, setStatus] = useState<FloorStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -55,7 +55,7 @@ export default function CasinoFloor() {
           signal: controller.signal,
           cache: 'no-store',
         });
-        const result = (await response.json()) as CasinoFloorStatus & { message?: string };
+        const result = (await response.json()) as FloorStatus & { message?: string };
         if (!response.ok) {
           throw new Error(result.message || `El floor respondió HTTP ${response.status}`);
         }
@@ -100,12 +100,12 @@ export default function CasinoFloor() {
 
   return (
     <section
-      aria-labelledby="casino-floor-heading"
+      aria-labelledby="eco-timing-floor-heading"
       className="mb-8 rounded-2xl border border-white/10 bg-slate-950/70 p-5 text-white"
     >
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="casino-floor-heading" className="text-lg font-semibold">
+          <h2 id="eco-timing-floor-heading" className="text-lg font-semibold">
             Casino floor
           </h2>
           <p className="mt-1 text-sm text-white/50">

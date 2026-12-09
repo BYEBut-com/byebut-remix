@@ -343,7 +343,7 @@ function organizationSegmentModels(currency: CurrencyCode): SegmentModelRow[] {
 
 function performanceModels(currency: CurrencyCode): SegmentModelRow[] {
   const labels: Record<string, string> = {
-    casino: 'Juegos y entretenimiento',
+    casino: 'Eco Timing — salas de entretenimiento',
     government: 'Sector público',
     retail: 'Comercio',
   };

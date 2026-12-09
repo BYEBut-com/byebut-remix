@@ -49,7 +49,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry('/healthcare', 0.8),
     entry('/retail', 0.7),
     entry('/office', 0.7),
-    entry('/casino', 0.7),
+    entry('/eco-timing', 0.7),
     entry('/tv', 0.6),
     entry('/mobile', 0.6),
     entry('/tech-startups', 0.6),

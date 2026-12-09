@@ -138,7 +138,7 @@ const SEGMENT_TO_PATH: Record<string, string> = {
   schools: '/schools',
   government: '/government',
   healthcare: '/healthcare',
-  casino: '/casino',
+  casino: '/eco-timing', // vertical renombrado a Eco Timing (redirect /casino → /eco-timing)
   retail: '/retail',
   office: '/office',
   'video-studio': '/video-studio',

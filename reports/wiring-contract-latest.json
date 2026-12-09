@@ -1,7 +1,7 @@
 {
   "schema": "wiring-contract/v1",
-  "generated_at": "2026-12-09T18:56:30.417Z",
-  "git_sha": "5b7eaacb",
+  "generated_at": "2026-12-09T19:56:01.158Z",
+  "git_sha": "4326bd47",
   "audit_file": "reports/wiring-audit-2026-12-09.json",
   "metrics": {
     "rust_orphans_total": 731,
@@ -56,13 +56,13 @@
         "detail_capped": false
       }
     },
-    "express_routes": 3676,
+    "express_routes": 3696,
     "express_routes_uncalled_by_frontend": 14,
-    "frontend_api_calls": 422,
+    "frontend_api_calls": 425,
     "frontend_calls_missing_backend": 0,
     "next_api_routes": 80,
     "env_vars_missing": 0,
-    "env_vars_default_only": 163,
+    "env_vars_default_only": 164,
     "files_with_orphans": 179,
     "dead_file_candidates": 0,
     "prune_files_top20": [

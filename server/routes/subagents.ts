@@ -261,6 +261,21 @@ function respondNotImplemented(res: express.Response, message: string, errorCode
  */
 router.post('/execute', async (req, res) => {
   try {
+    // Guard de payload: el body se reenvía crudo al sidecar. Solo admin llega
+    // acá (router.use), pero un body gigante o con tipos rotos puede tumbar
+    // al agente. Cap de tamaño y strings acotados.
+    const raw = JSON.stringify(req.body ?? {});
+    if (raw.length > 100_000) {
+      return res.status(413).json({ error: 'payload_too_large', max_bytes: 100_000 });
+    }
+    const agentName = req.body?.agent_name;
+    const taskType = req.body?.task_type;
+    if (agentName !== undefined && (typeof agentName !== 'string' || agentName.length > 100)) {
+      return res.status(400).json({ error: 'invalid_agent_name' });
+    }
+    if (taskType !== undefined && (typeof taskType !== 'string' || taskType.length > 100)) {
+      return res.status(400).json({ error: 'invalid_task_type' });
+    }
     const response = await proxySubagentRequest('post', '/api/v1/autonomous/execute', req.body);
     const universalFactcheck = process.env.BYEBUT_FACTCHECK_UNIVERSAL !== 'off';
     const llmGeneratingAgent = [

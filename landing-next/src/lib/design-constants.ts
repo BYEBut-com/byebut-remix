@@ -45,7 +45,7 @@ export const GRADIENTS = {
     accent: 'from-teal-600 to-cyan-700',
   },
 
-  // Casino: Cian energía (eco-dimming)
+  // Eco Timing (segmento 'casino'): Cian energía (eco-dimming)
   casino: {
     hero: 'from-cyan-950 via-sky-900 to-slate-900',
     light: 'from-cyan-950/60 to-sky-950/60',

@@ -1,6 +1,6 @@
 /**
  * Tipos compartidos para todos los sectores de ByeBut
- * Coherencia total entre family, enterprise, school, government, healthcare, casino, retail, office
+ * Coherencia total entre family, enterprise, school, government, healthcare, eco timing (casino), retail, office
  */
 
 // ============================================
@@ -26,7 +26,7 @@ export const SECTOR_LABELS: Record<Sector, string> = {
   school: 'Escuela',
   government: 'Gobierno',
   healthcare: 'Salud',
-  casino: 'Casino',
+  casino: 'Eco Timing',
   retail: 'Retail',
   office: 'Oficina',
 };
@@ -408,14 +408,14 @@ export const DASHBOARD_CONFIGS: Record<Sector, DashboardConfig> = {
   },
   casino: {
     sector: 'casino',
-    title: 'Casino Dashboard',
-    subtitle: 'Energy · Eco-Dimming · Compliance · Player Experience',
+    title: 'Eco Timing Dashboard',
+    subtitle: 'Energy · Eco-Dimming · Compliance · Customer Experience',
     features: [
       'Energy Savings',
       'Eco-Dimming',
       'Regulatory Compliance',
-      'Machine Analytics',
-      'Player Experience',
+      'Display Analytics',
+      'Customer Experience',
     ],
     primaryColor: SECTOR_COLORS.casino.primary,
     secondaryColor: SECTOR_COLORS.casino.secondary,

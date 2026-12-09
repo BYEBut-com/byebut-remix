@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import EnergyLanding from './EnergyLanding';
+import { serializeJsonLd } from '@/lib/structured-data';
 
 export const metadata: Metadata = {
   title: 'ByeBut Energy — Eficiencia verificable por dispositivo | BEDS-2026',
@@ -81,7 +82,7 @@ export default function EnergyPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(FAQ_JSON_LD) }}
       />
       <EnergyLanding />
     </>

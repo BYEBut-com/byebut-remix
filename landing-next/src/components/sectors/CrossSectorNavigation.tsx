@@ -44,9 +44,9 @@ const SECTORS: Record<Segment, SectorInfo> = {
   },
   casino: {
     name: SEGMENT_METADATA.casino.label,
-    path: '/casino',
+    path: '/eco-timing',
     description: SEGMENT_METADATA.casino.description,
-    icon: '🎰',
+    icon: '⚡',
   },
   retail: {
     name: SEGMENT_METADATA.retail.label,

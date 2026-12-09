@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import TasacionLanding from './TasacionLanding';
+import { serializeJsonLd } from '@/lib/structured-data';
 
 export const metadata: Metadata = {
   title: 'Motor de Tasación | Proyecciones y evaluación de dominio por API — ByeBut',
@@ -86,11 +87,11 @@ export default function TasacionPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(SOFTWARE_JSON_LD) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(SOFTWARE_JSON_LD) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(FAQ_JSON_LD) }}
       />
       <TasacionLanding />
     </>

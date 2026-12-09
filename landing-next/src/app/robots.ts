@@ -32,7 +32,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: '/',
       },
       {
-        userAgent: ' anthropic-ai',
+        userAgent: 'anthropic-ai',
         disallow: '/',
       },
       {

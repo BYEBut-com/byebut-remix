@@ -47,8 +47,9 @@
 
 **Notas operativas**:
 - `nervio_intent:"read"` requerido en parameters (agente es workspace_write; gate fail-closed rechaza sin intent declarado).
-- Market research en prod (:8084, VC enforce) degrada a queries — self-call necesita VC de servicio (pendiente).
-- `semantic_embeddings` implementado pero `/api/embed` de :8092 colgó 120s+ en la prueba → usar `embed_timeout_secs` bajo; el código degrada graceful.
+- **VC de servicio emitido** (2026-12-09 ~19:55 UTC): `POST :8080/api/vc/agents/issue` con `ensure:true` + scope `subagents:execute` → guardado en `.env` como `BYEBUT_COGNITIVE_VC` (base64url del VC JSON). `enrich_with_market_research` lo manda como `x-agent-vc` en self-calls — verificado contra :8084 enforce (catalog → SUCCESS). El sidecar lo toma en el próximo restart (dotenv al boot).
+- `semantic_embeddings` implementado pero `/api/embed` de :8092 colgó 120s+ en la prueba → usar `embed_timeout_secs` bajo; el código degrada graceful. Causa: `pool.ensure` spawnea runner llama-server para nomic-embed-text (existe local, 274MB) — lento/bloqueado bajo presión de RAM (~83%). Infra del llm-sidecar, no del agente.
+- **Deploy**: el watcher (`byebut-sidecar-watch`) dispara `rebuild-sidecar.mjs` automáticamente al detectar cambios en .rs — blue-green con health-gate. El primer rebuild deployó versión intermedia (sin dedup); segundo rebuild en curso al ~19:57 UTC con dedup + VC fix.
 
 **Archivos**: `improvement_discovery_agent.rs` (+~600 líneas v2) · `.agents/missions/cognitive-discovery-sweep.json` (params v2) · `docs/COGNITIVE_MESH_IMPLEMENTATION.md` §9 · `reports/improvements-latest.json` (schema `cognitive-discovery/v1` con business_case/portfolio_opportunity_id/market_evidence/gaps_summary).
 

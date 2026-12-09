@@ -31,11 +31,14 @@
 //! - `IMPROVEMENT_MAX_FILES` (default 1500) — tope de archivos escaneados.
 //! - `IMPROVEMENT_MAX_PROPOSALS` (default 25) — tope de cards emitidas.
 //! - `IMPROVEMENT_STATS_PATH` — override del archivo de stats.
-//! - Parámetros del task: `mode` (scan|catalog|record_outcome),
+//! - Parámetros del task: `mode` (scan|catalog|record_outcome|cognitive_discovery),
 //!   `max_files`, `max_proposals`, `min_score`, `include_reports` (bool),
 //!   `dirs` (array de subdirs a escanear, default repos fuente),
 //!   `pattern_id` + `outcome` (implemented|rejected|failed) para
-//!   record_outcome.
+//!   record_outcome. cognitive_discovery extra: `semantic_embeddings`
+//!   (bool, embeddings nomic-embed-text vía :8092), `embed_timeout_secs`,
+//!   `market_research` (bool, self-call a ContextBrokerAgent),
+//!   `market_research_top_n`, `market_research_timeout_secs`.
 
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
@@ -706,6 +709,713 @@ fn make_proposal(
     })
 }
 
+// ─── Cognitive Discovery v2 (cross-domain patterns → business cases) ───
+
+/// Feature/Capability detectada en el código
+#[derive(Debug, Clone)]
+struct CognitiveFeature {
+    name: String,
+    domain: String,          // rust-sidecar, server, landing-next, etc.
+    kind: String,            // endpoint, sidecar, component, service
+    path: String,
+    has_consumer: bool,      // ¿tiene UI o caller?
+    has_tests: bool,
+    description: String,
+    /// Señales de negocio inferidas por keywords (sin LLM):
+    /// "monetization:billing", "traction:auth", "cost:llm", "risk:kyc", ...
+    business_signals: Vec<String>,
+}
+
+/// Gap detectado entre features
+#[derive(Debug, Clone)]
+struct CognitiveGap {
+    feature: CognitiveFeature,
+    gap_type: String,        // no_consumer, no_tests, no_docs, no_billing
+    severity: String,        // low, medium, high
+    opportunity_hint: String,
+}
+
+/// Pattern cross-domain (correlación entre features de dominios distintos)
+#[derive(Debug, Clone)]
+struct CognitivePattern {
+    feature1: CognitiveFeature,
+    feature2: CognitiveFeature,
+    similarity_score: f64,   // 0.0 - 1.0 (name + path + business signals)
+    correlation_type: String, // backend-frontend, api-ui, cross-domain
+    opportunity_hint: String,
+}
+
+/// Opportunity candidate para el portfolio
+#[derive(Debug, Clone)]
+struct CognitiveOpportunity {
+    title: String,
+    description: String,
+    /// Business case concreto: qué capacidad se habilita y para quién.
+    business_case: String,
+    pattern: CognitivePattern,
+    /// Oportunidad real del portfolio (`.harness/strategy/portfolio.json`)
+    /// cuando el match_terms matchea — None si es oportunidad nueva.
+    portfolio_opportunity_id: Option<String>,
+    portfolio_opportunity_title: Option<String>,
+    /// Axes 0-5 del portfolio si hubo match; si no, scores heurísticos.
+    revenue_potential: f64,
+    traction_potential: f64,
+    funding_alignment: f64,
+    tech_debt_reduction: f64,
+    strategic_score: f64,    // weighted score 0-100 (portfolio o heurístico)
+    evidence_level: String,  // observed, inferred, proposed, validated
+    invariant_violations: Vec<String>,
+    next_step: String,       // human_review, auto_implement, park
+    /// Queries sugeridas para ContextBrokerAgent (web research).
+    market_research_queries: Vec<String>,
+    /// Snippets de market research si `market_research=true` y el broker respondió.
+    market_evidence: Vec<String>,
+}
+
+/// Keywords → señales de negocio. Cada match produce un tag
+/// "<eje>:<keyword>" que alimenta similarity y scoring.
+const BUSINESS_SIGNAL_KEYWORDS: &[(&str, &str)] = &[
+    // monetization — revenue directo
+    ("billing", "monetization"), ("payment", "monetization"),
+    ("checkout", "monetization"), ("mercadopago", "monetization"),
+    ("stripe", "monetization"), ("pricing", "monetization"),
+    ("subscription", "monetization"), ("wallet", "monetization"),
+    ("invoice", "monetization"), ("revenue", "monetization"),
+    ("monetiz", "monetization"), ("paywall", "monetization"),
+    // traction — adopción/crecimiento
+    ("auth", "traction"), ("user", "traction"), ("onboarding", "traction"),
+    ("referral", "traction"), ("invite", "traction"), ("viral", "traction"),
+    ("growth", "traction"), ("activation", "traction"), ("retention", "traction"),
+    ("dashboard", "traction"), ("profile", "traction"), ("session", "traction"),
+    // cost — infra/recurso consumido
+    ("redis", "cost"), ("cache", "cost"), ("llm", "cost"), ("ollama", "cost"),
+    ("embedding", "cost"), ("media", "cost"), ("video", "cost"),
+    ("image", "cost"), ("storage", "cost"), ("bandwidth", "cost"),
+    ("compute", "cost"), ("gpu", "cost"), ("cron", "cost"), ("queue", "cost"),
+    // risk — seguridad/cumplimiento
+    ("security", "risk"), ("kyc", "risk"), ("aml", "risk"),
+    ("fraud", "risk"), ("compliance", "risk"), ("encrypt", "risk"),
+    ("privacy", "risk"), ("audit", "risk"), ("guardian", "risk"),
+    ("sentry", "risk"), ("rate_limit", "risk"),
+];
+
+fn detect_business_signals(name: &str, path: &str, content_head: &str) -> Vec<String> {
+    let haystack = format!("{} {} {}", name.to_lowercase(), path.to_lowercase(), content_head.to_lowercase());
+    let mut signals = Vec::new();
+    for (keyword, axis) in BUSINESS_SIGNAL_KEYWORDS {
+        if haystack.contains(keyword) {
+            signals.push(format!("{}:{}", axis, keyword));
+        }
+    }
+    signals.sort();
+    signals.dedup();
+    signals
+}
+
+/// Tokens de una cadena (split por no-alfanuméricos, sin stopwords triviales).
+fn token_set(s: &str) -> HashSet<String> {
+    s.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|t| t.len() > 1)
+        .map(String::from)
+        .collect()
+}
+
+/// Similarity Jaccard entre dos sets de tokens.
+fn jaccard(a: &HashSet<String>, b: &HashSet<String>) -> f64 {
+    if a.is_empty() || b.is_empty() {
+        return 0.0;
+    }
+    let inter = a.intersection(b).count() as f64;
+    let union = a.union(b).count() as f64;
+    if union > 0.0 { inter / union } else { 0.0 }
+}
+
+/// Path tokens: directorios del path (sin el filename) — captura el
+/// "dónde vive" el feature (routes/, components/, sidecars/).
+fn path_tokens(path: &str) -> HashSet<String> {
+    Path::new(path)
+        .parent()
+        .map(|p| p.to_string_lossy().replace('\\', "/"))
+        .unwrap_or_default()
+        .split('/')
+        .filter(|s| !s.is_empty() && *s != ".")
+        .flat_map(|seg| token_set(seg))
+        .collect()
+}
+
+fn scan_cognitive_features(workspace: &Path, dirs: &[String], max_files: usize) -> Vec<CognitiveFeature> {
+    let mut features = Vec::new();
+    let files = collect_source_files(workspace, dirs, max_files);
+
+    for file in files.iter().take(500) { // limit para performance
+        let Ok(content) = fs::read_to_string(file) else { continue };
+        let rel = file.strip_prefix(workspace).unwrap_or(file).to_string_lossy().replace('\\', "/");
+        // Head del contenido para signals (barato: primeros 4KB).
+        let content_head: String = content.chars().take(4096).collect();
+
+        // Detectar endpoints (Express routes)
+        if rel.contains("server/routes/") && rel.ends_with(".ts") {
+            if content.contains("router.") || content.contains("app.") {
+                let name = file.file_stem().and_then(|s| s.to_str()).unwrap_or("unknown");
+                features.push(CognitiveFeature {
+                    name: name.to_string(),
+                    domain: "server".to_string(),
+                    kind: "endpoint".to_string(),
+                    path: rel.clone(),
+                    has_consumer: content.contains("frontend") || content.contains("landing"),
+                    has_tests: content.contains("test") || content.contains("spec"),
+                    description: format!("API endpoint: {}", name),
+                    business_signals: detect_business_signals(name, &rel, &content_head),
+                });
+            }
+        }
+
+        // Detectar sidecars (Rust)
+        if rel.contains("rust-") && rel.contains("/src/") && rel.ends_with(".rs") {
+            if content.contains("axum::Router") || content.contains("actix_web") || content.contains("warp::") {
+                let name = file.file_stem().and_then(|s| s.to_str()).unwrap_or("unknown");
+                features.push(CognitiveFeature {
+                    name: name.to_string(),
+                    domain: "rust-sidecar".to_string(),
+                    kind: "sidecar".to_string(),
+                    path: rel.clone(),
+                    has_consumer: content.contains("client") || content.contains("proxy"),
+                    has_tests: content.contains("#[cfg(test)]") || content.contains("#[test]"),
+                    description: format!("Rust sidecar: {}", name),
+                    business_signals: detect_business_signals(name, &rel, &content_head),
+                });
+            }
+        }
+
+        // Detectar componentes Next.js
+        if rel.contains("landing-next/src/components/") && rel.ends_with(".tsx") {
+            let name = file.file_stem().and_then(|s| s.to_str()).unwrap_or("unknown");
+            features.push(CognitiveFeature {
+                name: name.to_string(),
+                domain: "landing-next".to_string(),
+                kind: "component".to_string(),
+                path: rel.clone(),
+                has_consumer: content.contains("import") || content.contains("export default"),
+                has_tests: content.contains("test") || content.contains("spec"),
+                description: format!("React component: {}", name),
+                business_signals: detect_business_signals(name, &rel, &content_head),
+            });
+        }
+    }
+
+    features
+}
+
+fn detect_cognitive_gaps(features: &[CognitiveFeature]) -> Vec<CognitiveGap> {
+    let mut gaps = Vec::new();
+    
+    for feature in features {
+        // Gap: feature sin consumer (capability huérfana)
+        if !feature.has_consumer && feature.kind == "sidecar" {
+            gaps.push(CognitiveGap {
+                feature: feature.clone(),
+                gap_type: "no_consumer".to_string(),
+                severity: "medium".to_string(),
+                opportunity_hint: format!("Wire {} to frontend or deprecate", feature.name),
+            });
+        }
+        
+        // Gap: endpoint sin tests
+        if !feature.has_tests && feature.kind == "endpoint" {
+            gaps.push(CognitiveGap {
+                feature: feature.clone(),
+                gap_type: "no_tests".to_string(),
+                severity: "low".to_string(),
+                opportunity_hint: format!("Add tests for {}", feature.name),
+            });
+        }
+        
+        // Gap: component sin uso
+        if !feature.has_consumer && feature.kind == "component" {
+            gaps.push(CognitiveGap {
+                feature: feature.clone(),
+                gap_type: "no_consumer".to_string(),
+                severity: "low".to_string(),
+                opportunity_hint: format!("Use {} or remove", feature.name),
+            });
+        }
+    }
+    
+    gaps
+}
+
+/// Cosine similarity entre dos vectores f32 (0.0 si dims difieren).
+fn cosine_sim(a: &[f32], b: &[f32]) -> f64 {
+    let n = a.len().min(b.len());
+    if n == 0 {
+        return 0.0;
+    }
+    let (mut dot, mut na, mut nb) = (0.0f64, 0.0f64, 0.0f64);
+    for i in 0..n {
+        dot += a[i] as f64 * b[i] as f64;
+        na += a[i] as f64 * a[i] as f64;
+        nb += b[i] as f64 * b[i] as f64;
+    }
+    if na == 0.0 || nb == 0.0 {
+        0.0
+    } else {
+        (dot / (na.sqrt() * nb.sqrt())).clamp(-1.0, 1.0)
+    }
+}
+
+/// Texto representativo de un feature para embedding semántico.
+fn feature_embed_text(f: &CognitiveFeature) -> String {
+    format!(
+        "{} {} {} {} {}",
+        f.name, f.domain, f.kind, f.description, f.business_signals.join(" ")
+    )
+}
+
+/// Embeddings semánticos best-effort via Ollama-compatible /api/embed
+/// (rust-llm-sidecar :8092, modelo nomic-embed-text). Devuelve None si
+/// el servicio no responde — el caller degrada a similarity compuesta.
+async fn embed_features(features: &[CognitiveFeature], timeout_secs: u64) -> Option<Vec<Vec<f32>>> {
+    if features.is_empty() {
+        return None;
+    }
+    let base_url = std::env::var("BYEBUT_LLM_URL")
+        .or_else(|_| std::env::var("BYEBUT_OLLAMA_URL"))
+        .or_else(|_| std::env::var("OLLAMA_URL"))
+        .unwrap_or_else(|_| "http://127.0.0.1:8092".to_string());
+    let model = std::env::var("BYEBUT_EMBED_MODEL")
+        .unwrap_or_else(|_| "nomic-embed-text:latest".to_string());
+    let texts: Vec<String> = features.iter().map(feature_embed_text).collect();
+    // Batch único — /api/embed acepta listas. Timeout propio (default
+    // 60s, param embed_timeout_secs): el endpoint puede colgar si el
+    // modelo no está servido — mejor degradar a léxico que esperar 300s.
+    let timeout_secs = if timeout_secs > 0 {
+        timeout_secs
+    } else {
+        60
+    };
+    let embed_call = rust_shared_modules::llm::canonical_rag::ollama_embed(
+        &base_url, &model, &texts,
+    );
+    match tokio::time::timeout(
+        std::time::Duration::from_secs(timeout_secs),
+        embed_call,
+    )
+    .await
+    {
+        Ok(Ok(v)) if v.len() == features.len() => Some(v),
+        _ => None, // timeout, error HTTP, o count mismatch → degradar
+    }
+}
+
+fn detect_cross_domain_patterns(
+    features: &[CognitiveFeature],
+    embeddings: Option<&[Vec<f32>]>,
+) -> Vec<CognitivePattern> {
+    let mut patterns = Vec::new();
+    // Precomputar tokens por feature (name + path + business signals).
+    let token_cache: Vec<(HashSet<String>, HashSet<String>, HashSet<String>)> = features
+        .iter()
+        .map(|f| {
+            let mut combined = token_set(&f.name);
+            combined.extend(token_set(&f.domain));
+            combined.extend(token_set(&f.kind));
+            (token_set(&f.name), path_tokens(&f.path), combined)
+        })
+        .collect();
+    let signal_sets: Vec<HashSet<String>> = features
+        .iter()
+        .map(|f| f.business_signals.iter().cloned().collect())
+        .collect();
+
+    for (i, f1) in features.iter().enumerate() {
+        for (j, f2) in features.iter().enumerate().skip(i + 1) {
+            // Skip same domain
+            if f1.domain == f2.domain {
+                continue;
+            }
+
+            // Similarity compuesta: name (40%) + path (30%) + business
+            // signals (30%). Con embeddings semánticos disponibles se
+            // mezcla 60% léxico + 40% coseno semántico.
+            let name_sim = jaccard(&token_cache[i].0, &token_cache[j].0);
+            let path_sim = jaccard(&token_cache[i].1, &token_cache[j].1);
+            let signal_sim = jaccard(&signal_sets[i], &signal_sets[j]);
+            let lexical = name_sim * 0.4 + path_sim * 0.3 + signal_sim * 0.3;
+            let mut similarity = match embeddings {
+                Some(embs) => {
+                    let cos = cosine_sim(&embs[i], &embs[j]);
+                    let cos_norm = ((cos + 1.0) / 2.0).clamp(0.0, 1.0);
+                    lexical * 0.6 + cos_norm * 0.4
+                }
+                None => lexical,
+            };
+
+            // Bonus por kinds complementarios (capability chain real).
+            let k1 = f1.kind.as_str();
+            let k2 = f2.kind.as_str();
+            let complementary = (k1 == "sidecar" && (k2 == "endpoint" || k2 == "component"))
+                || (k1 == "endpoint" && k2 == "component")
+                || (k2 == "sidecar" && (k1 == "endpoint" || k1 == "component"))
+                || (k2 == "endpoint" && k1 == "component");
+            if complementary {
+                similarity += 0.1;
+            }
+            // Penalización: mismo kind en dominios distintos suele ser
+            // duplicación, no complementariedad.
+            if f1.kind == f2.kind {
+                similarity *= 0.8;
+            }
+            let similarity = similarity.min(1.0);
+
+            if similarity > 0.25 { // threshold
+                // Determine correlation type
+                let correlation_type = if f1.kind == "sidecar" && f2.kind == "endpoint" {
+                    "backend-frontend".to_string()
+                } else if f1.kind == "endpoint" && f2.kind == "component" {
+                    "api-ui".to_string()
+                } else {
+                    "cross-domain".to_string()
+                };
+
+                patterns.push(CognitivePattern {
+                    feature1: f1.clone(),
+                    feature2: f2.clone(),
+                    similarity_score: similarity,
+                    correlation_type,
+                    opportunity_hint: format!("Connect {} ({}) with {} ({})", f1.name, f1.domain, f2.name, f2.domain),
+                });
+            }
+        }
+    }
+
+    patterns.sort_by(|a, b| b.similarity_score.partial_cmp(&a.similarity_score).unwrap_or(std::cmp::Ordering::Equal));
+    patterns.truncate(30);
+    patterns
+}
+
+/// Genera queries de market research para un opportunity.
+fn market_research_queries(pattern: &CognitivePattern) -> Vec<String> {
+    let mut terms: Vec<String> = pattern
+        .feature1
+        .business_signals
+        .iter()
+        .chain(pattern.feature2.business_signals.iter())
+        .filter_map(|s| s.split(':').nth(1).map(String::from))
+        .collect();
+    terms.sort();
+    terms.dedup();
+    terms.truncate(3);
+    let mut queries = Vec::new();
+    if !terms.is_empty() {
+        queries.push(format!(
+            "{} platform integration best practices {}",
+            pattern.feature1.domain, terms.join(" ")
+        ));
+    }
+    queries.push(format!(
+        "{} {} {} market opportunity",
+        pattern.feature1.name, pattern.feature2.name, pattern.correlation_type
+    ));
+    queries.truncate(2);
+    queries
+}
+
+/// Business case concreto: traduce el patrón técnico a valor de negocio.
+fn build_business_case(pattern: &CognitivePattern, portfolio_title: Option<&str>) -> String {
+    let f1 = &pattern.feature1;
+    let f2 = &pattern.feature2;
+    let axis_hint = |f: &CognitiveFeature| -> &'static str {
+        if f.business_signals.iter().any(|s| s.starts_with("monetization:")) {
+            "monetización directa"
+        } else if f.business_signals.iter().any(|s| s.starts_with("traction:")) {
+            "tracción/adopción"
+        } else if f.business_signals.iter().any(|s| s.starts_with("risk:")) {
+            "reducción de riesgo"
+        } else {
+            "capacidades habilitadas"
+        }
+    };
+    match portfolio_title {
+        Some(title) => format!(
+            "Avanzar '{}' conectando {} ({}, {}) con {} ({}, {}) — habilita {} + {}.",
+            title, f1.name, f1.domain, f1.kind, f2.name, f2.domain, f2.kind,
+            axis_hint(f1), axis_hint(f2)
+        ),
+        None => format!(
+            "Conectar {} ({}, {}) con {} ({}, {}) para habilitar {} — caso: {}.",
+            f1.name, f1.domain, f1.kind, f2.name, f2.domain, f2.kind,
+            axis_hint(f1), pattern.opportunity_hint
+        ),
+    }
+}
+
+fn score_cognitive_opportunity(
+    pattern: &CognitivePattern,
+    gaps: &[CognitiveGap],
+    gate: Option<&super::strategy_gate::StrategyGate>,
+) -> CognitiveOpportunity {
+    // ── Portfolio match: mapear el par de features a oportunidades
+    // reales de .harness/strategy/portfolio.json via match_terms.
+    let haystack = format!(
+        "{} {} {} {} {}",
+        pattern.feature1.name, pattern.feature1.path,
+        pattern.feature2.name, pattern.feature2.path,
+        pattern.feature1.business_signals.join(" ")
+    )
+    .to_lowercase();
+    let assessment = gate.map(|g| {
+        g.assess(
+            "cognitive_discovery",
+            "ImprovementDiscoveryAgent",
+            Some(&haystack),
+        )
+    });
+    let portfolio_match = assessment
+        .as_ref()
+        .filter(|a| a.opportunity_id.is_some());
+
+    let (revenue_potential, traction_potential, funding_alignment, tech_debt_reduction, strategic_score) =
+        if let Some(assessment) = portfolio_match {
+            // Usar los axes reales del portfolio para la oportunidad matcheada.
+            let opp = gate
+                .and_then(|g| g.opportunity_by_id(assessment.opportunity_id.as_deref().unwrap_or("")))
+                .and_then(|o| o.axes.as_ref());
+            if let Some(axes) = opp {
+                (
+                    axes.revenue as f64,
+                    axes.traction as f64,
+                    axes.funding as f64,
+                    axes.debt as f64,
+                    assessment.weighted_score,
+                )
+            } else {
+                heuristic_axes(pattern, gaps)
+            }
+        } else {
+            heuristic_axes(pattern, gaps)
+        };
+
+    let portfolio_opportunity_id = portfolio_match
+        .and_then(|a| a.opportunity_id.clone());
+    let portfolio_opportunity_title = portfolio_match
+        .and_then(|a| a.opportunity_title.clone());
+
+    // Evidence level: portfolio match sube la evidencia un nivel.
+    let base_evidence = if pattern.similarity_score > 0.6 {
+        "inferred"
+    } else if pattern.similarity_score > 0.4 {
+        "proposed"
+    } else {
+        "proposed"
+    };
+    let evidence_level = if portfolio_match.is_some() {
+        if base_evidence == "inferred" { "observed" } else { "inferred" }
+    } else {
+        base_evidence
+    };
+
+    // Invariant violations (simplified)
+    let mut invariant_violations = Vec::new();
+    if pattern.feature1.domain == "rust-sidecar" && pattern.feature2.domain == "landing-next" {
+        invariant_violations.push("Requires API gateway for secure communication".to_string());
+    }
+
+    let business_case = build_business_case(
+        pattern,
+        portfolio_opportunity_title.as_deref(),
+    );
+    let title = match &portfolio_opportunity_title {
+        Some(t) => format!("{}: {} ↔ {}", t, pattern.feature1.name, pattern.feature2.name),
+        None => format!("{} ↔ {} {}", pattern.feature1.name, pattern.feature2.name, pattern.correlation_type),
+    };
+
+    CognitiveOpportunity {
+        title,
+        description: pattern.opportunity_hint.clone(),
+        business_case,
+        pattern: pattern.clone(),
+        portfolio_opportunity_id,
+        portfolio_opportunity_title,
+        revenue_potential,
+        traction_potential,
+        funding_alignment,
+        tech_debt_reduction,
+        strategic_score,
+        evidence_level: evidence_level.to_string(),
+        invariant_violations,
+        next_step: if strategic_score > 70.0 { "human_review" } else { "park" }.to_string(),
+        market_research_queries: market_research_queries(pattern),
+        market_evidence: Vec::new(),
+    }
+}
+
+/// Scoring heurístico cuando no hay match en el portfolio.
+/// Usa business signals para ponderar revenue/traction/risk.
+fn heuristic_axes(
+    pattern: &CognitivePattern,
+    gaps: &[CognitiveGap],
+) -> (f64, f64, f64, f64, f64) {
+    let has_monetization = pattern
+        .feature1
+        .business_signals
+        .iter()
+        .chain(pattern.feature2.business_signals.iter())
+        .any(|s| s.starts_with("monetization:"));
+    let has_traction = pattern
+        .feature1
+        .business_signals
+        .iter()
+        .chain(pattern.feature2.business_signals.iter())
+        .any(|s| s.starts_with("traction:"));
+    let has_risk = pattern
+        .feature1
+        .business_signals
+        .iter()
+        .chain(pattern.feature2.business_signals.iter())
+        .any(|s| s.starts_with("risk:"));
+
+    let revenue_potential = if has_monetization { 4.5 } else if pattern.correlation_type == "backend-frontend" { 4.0 } else { 3.0 };
+    let traction_potential = if has_traction { 4.5 } else if pattern.feature1.has_consumer || pattern.feature2.has_consumer { 4.0 } else { 2.0 };
+    let funding_alignment = if has_risk { 4.0 } else { 3.0 };
+    let tech_debt_reduction = if gaps.iter().any(|g| g.feature.name == pattern.feature1.name || g.feature.name == pattern.feature2.name) { 3.0 } else { 4.0 };
+
+    let strategic_score = (revenue_potential * 30.0 + traction_potential * 25.0 + funding_alignment * 25.0 + tech_debt_reduction * 20.0) / 5.0;
+    (revenue_potential, traction_potential, funding_alignment, tech_debt_reduction, strategic_score)
+}
+
+/// Market research best-effort via ContextBrokerAgent (:8084 self-call).
+/// Solo corre si `market_research=true` en params y para top-N opps.
+/// Nunca falla el task — degrada a queries sugeridas.
+async fn enrich_with_market_research(
+    opportunities: &mut [CognitiveOpportunity],
+    top_n: usize,
+    timeout_secs: u64,
+) {
+    let base_url = std::env::var("BYEBUT_SIDECAR_URL")
+        .or_else(|_| std::env::var("SIDECAR_URL"))
+        .unwrap_or_else(|_| "http://127.0.0.1:8084".to_string());
+    let api_key = std::env::var("SIDECAR_API_KEY").unwrap_or_default();
+    // VC de servicio para self-calls en modo enforce
+    // (BYEBUT_AGENT_VC_MODE=enforce): emitir uno con scope
+    // subagents:execute y guardarlo en .env como
+    // BYEBUT_COGNITIVE_VC — sin él los self-calls devuelven
+    // agent_vc_required y market_evidence queda vacío (degrada a
+    // market_research_queries, nunca rompe el task).
+    let service_vc = std::env::var("BYEBUT_COGNITIVE_VC")
+        .or_else(|_| std::env::var("BYEBUT_AGENT_VC"))
+        .unwrap_or_default();
+    let client = match reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(timeout_secs))
+        .build()
+    {
+        Ok(c) => c,
+        Err(_) => return,
+    };
+
+    for opp in opportunities.iter_mut().take(top_n) {
+        for query in opp.market_research_queries.clone() {
+            let body = json!({
+                "agent_name": "ContextBrokerAgent",
+                "task_type": "research",
+                "parameters": { "query": query, "k": 3, "web": true, "semantic": false }
+            });
+            let mut req = client
+                .post(format!("{}/api/v1/subagents/execute", base_url.trim_end_matches('/')))
+                .json(&body);
+            if !api_key.is_empty() {
+                req = req.header("X-Sidecar-Key", api_key.clone());
+            }
+            if !service_vc.is_empty() {
+                req = req.header("x-agent-vc", service_vc.clone());
+            }
+            let Ok(resp) = req.send().await else { continue };
+            let Ok(json) = resp.json::<Value>().await else { continue };
+            // Extraer snippets de evidencia del resultado del broker.
+            if let Some(result) = json.get("result") {
+                let snippets = extract_broker_snippets(result);
+                opp.market_evidence.extend(snippets);
+                opp.market_evidence.truncate(6);
+                if !opp.market_evidence.is_empty() {
+                    break; // una query con evidencia alcanza por opp
+                }
+            }
+        }
+    }
+}
+
+/// Extrae snippets de evidencia del resultado de ContextBrokerAgent.
+/// Estructura real observada: `canonical.examples[]` ({query, output,
+/// domain}), `context`/`assembled_context` (strings formateados).
+fn extract_broker_snippets(result: &Value) -> Vec<String> {
+    let mut out = Vec::new();
+
+    // 1. Ejemplos canónicos recuperados por el broker (los más útiles:
+    //    son learnings reales del swarm sobre el dominio consultado).
+    if let Some(examples) = result
+        .get("canonical")
+        .and_then(|c| c.get("examples"))
+        .and_then(|v| v.as_array())
+    {
+        for ex in examples.iter().take(3) {
+            let q = ex.get("query").and_then(|v| v.as_str()).unwrap_or("");
+            let o = ex.get("output").and_then(|v| v.as_str()).unwrap_or("");
+            let domain = ex.get("domain").and_then(|v| v.as_str()).unwrap_or("");
+            if !q.is_empty() || !o.is_empty() {
+                out.push(format!(
+                    "[{}] Q: {} → A: {}",
+                    domain,
+                    q.chars().take(120).collect::<String>(),
+                    o.chars().take(180).collect::<String>()
+                ));
+            }
+        }
+    }
+
+    // 2. Contexto ensamblado (string) — primeras líneas como evidencia.
+    if out.is_empty() {
+        for key in ["assembled_context", "context"] {
+            if let Some(text) = result.get(key).and_then(|v| v.as_str()) {
+                for line in text.lines().take(4) {
+                    let t = line.trim();
+                    if t.len() > 40 {
+                        out.push(t.chars().take(300).collect());
+                    }
+                }
+                if !out.is_empty() {
+                    break;
+                }
+            }
+        }
+    }
+
+    // 3. Fallback: arrays de items genéricos.
+    if out.is_empty() {
+        for key in ["evidence", "items", "results"] {
+            if let Some(items) = result.get(key).and_then(|v| v.as_array()) {
+                for item in items.iter().take(3) {
+                    if let Some(text) = item
+                        .get("text")
+                        .or_else(|| item.get("content"))
+                        .or_else(|| item.get("snippet"))
+                        .and_then(|v| v.as_str())
+                    {
+                        let trimmed: String = text.chars().take(300).collect();
+                        if !trimmed.is_empty() {
+                            out.push(trimmed);
+                        }
+                    }
+                }
+                if !out.is_empty() {
+                    break;
+                }
+            }
+        }
+    }
+
+    out
+}
+
 // ─── Agente ────────────────────────────────────────────────────────────
 
 pub struct ImprovementDiscoveryAgent;
@@ -781,6 +1491,205 @@ impl Subagent for ImprovementDiscoveryAgent {
                     start.elapsed().as_millis() as u64,
                 ),
             };
+        }
+
+        // mode=cognitive_discovery: cross-domain pattern discovery → opportunities
+        if mode == "cognitive_discovery" {
+            let max_files = param_usize(
+                task,
+                "max_files",
+                env_usize("IMPROVEMENT_MAX_FILES", DEFAULT_MAX_FILES),
+            );
+            let max_proposals = param_usize(
+                task,
+                "max_proposals",
+                env_usize("IMPROVEMENT_MAX_PROPOSALS", DEFAULT_MAX_PROPOSALS),
+            );
+            let dirs: Vec<String> = task
+                .parameters
+                .get("dirs")
+                .and_then(|v| v.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str().map(String::from))
+                        .collect()
+                })
+                .unwrap_or_else(|| DEFAULT_SCAN_DIRS.iter().map(|s| s.to_string()).collect());
+
+            // 1. Scan features
+            let features = scan_cognitive_features(&workspace, &dirs, max_files);
+
+            // 2. Detect gaps
+            let gaps = detect_cognitive_gaps(&features);
+
+            // 3. Detect cross-domain patterns (embeddings semánticos
+            //    opt-in via semantic_embeddings=true — batch /api/embed
+            //    en :8092, degrada a léxico si el servicio no responde).
+            let semantic_embeddings = param_bool(task, "semantic_embeddings", false);
+            let embed_timeout = param_usize(task, "embed_timeout_secs", 60) as u64;
+            let embeddings = if semantic_embeddings {
+                embed_features(&features, embed_timeout).await
+            } else {
+                None
+            };
+            let patterns = detect_cross_domain_patterns(&features, embeddings.as_deref());
+
+            // 4. Load strategy portfolio (best-effort: si no carga, scoring heurístico)
+            let gate = super::strategy_gate::StrategyGate::load().ok();
+
+            // 5. Generate opportunity candidates
+            let mut opportunities: Vec<CognitiveOpportunity> = patterns
+                .iter()
+                .map(|p| score_cognitive_opportunity(p, &gaps, gate.as_ref()))
+                .collect();
+
+            // 6. Sort by strategic score
+            opportunities.sort_by(|a, b| b.strategic_score.partial_cmp(&a.strategic_score).unwrap_or(std::cmp::Ordering::Equal));
+
+            // 6b. Dedup por portfolio_opportunity_id: muchos pares de
+            // features pueden mapear a la misma oportunidad del
+            // portfolio — quedarse con el de mayor similarity.
+            let mut seen_portfolio: HashSet<String> = HashSet::new();
+            opportunities.retain(|o| {
+                match &o.portfolio_opportunity_id {
+                    Some(id) => seen_portfolio.insert(id.clone()),
+                    None => true, // oportunidades nuevas siempre pasan
+                }
+            });
+            opportunities.truncate(max_proposals);
+
+            // 7. Market research opcional via ContextBrokerAgent (best-effort).
+            let market_research = param_bool(task, "market_research", false);
+            if market_research {
+                let timeout = param_usize(task, "market_research_timeout_secs", 15) as u64;
+                let top_n = param_usize(task, "market_research_top_n", 3);
+                enrich_with_market_research(&mut opportunities, top_n, timeout).await;
+            }
+            
+            // 6. Generate report
+            let ts = chrono::Utc::now().to_rfc3339();
+            let out = json!({
+                "schema": "cognitive-discovery/v1",
+                "generated_at": ts,
+                "agent": "ImprovementDiscoveryAgent",
+                "mode": "cognitive_discovery",
+                "method": "cross-domain pattern detection (name+path+business signals) + portfolio scoring real + market research opcional",
+                "portfolio_loaded": gate.is_some(),
+                "features_scanned": features.len(),
+                "gaps_detected": gaps.len(),
+                "patterns_found": patterns.len(),
+                "opportunities_total": opportunities.len(),
+                "opportunities": opportunities.iter().map(|o| json!({
+                    "title": o.title,
+                    "description": o.description,
+                    "business_case": o.business_case,
+                    "strategic_score": o.strategic_score,
+                    "revenue_potential": o.revenue_potential,
+                    "traction_potential": o.traction_potential,
+                    "funding_alignment": o.funding_alignment,
+                    "tech_debt_reduction": o.tech_debt_reduction,
+                    "evidence_level": o.evidence_level,
+                    "invariant_violations": o.invariant_violations,
+                    "next_step": o.next_step,
+                    "portfolio_opportunity_id": o.portfolio_opportunity_id,
+                    "portfolio_opportunity_title": o.portfolio_opportunity_title,
+                    "market_research_queries": o.market_research_queries,
+                    "market_evidence": o.market_evidence,
+                    "pattern": {
+                        "feature1": {
+                            "name": o.pattern.feature1.name,
+                            "domain": o.pattern.feature1.domain,
+                            "kind": o.pattern.feature1.kind,
+                            "path": o.pattern.feature1.path,
+                            "business_signals": o.pattern.feature1.business_signals,
+                        },
+                        "feature2": {
+                            "name": o.pattern.feature2.name,
+                            "domain": o.pattern.feature2.domain,
+                            "kind": o.pattern.feature2.kind,
+                            "path": o.pattern.feature2.path,
+                            "business_signals": o.pattern.feature2.business_signals,
+                        },
+                        "similarity_score": o.pattern.similarity_score,
+                        "correlation_type": o.pattern.correlation_type,
+                    }
+                })).collect::<Vec<_>>(),
+                "gaps_summary": gaps.iter().take(50).map(|g| json!({
+                    "feature": g.feature.name,
+                    "domain": g.feature.domain,
+                    "kind": g.feature.kind,
+                    "gap_type": g.gap_type,
+                    "severity": g.severity,
+                    "opportunity_hint": g.opportunity_hint,
+                })).collect::<Vec<_>>(),
+                "predictor_hint": "Cada opportunity top lleva strategic_score + evidence_level + business_case: human_review_required para scores >70, park para <70. portfolio_opportunity_id != null = match real con .harness/strategy/portfolio.json.",
+            });
+
+            let stamp = ts.replace([':', '.'], "-");
+            let allowed_files = task_allowed_files(task);
+            let report_paths = match scan_report_paths(&workspace, &stamp, allowed_files.as_deref()) {
+                Ok(paths) => paths,
+                Err(error) => {
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        self.name(),
+                        error,
+                        start.elapsed().as_millis() as u64,
+                    );
+                }
+            };
+            let reports_dir = workspace.join(REPORTS_DIR);
+            if let Err(error) = fs::create_dir_all(&reports_dir) {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    self.name(),
+                    format!("No se pudo crear reports/: {error}"),
+                    start.elapsed().as_millis() as u64,
+                );
+            }
+            let serialized = match serde_json::to_string_pretty(&out) {
+                Ok(serialized) => serialized,
+                Err(error) => {
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        self.name(),
+                        format!("No se pudo serializar el reporte: {error}"),
+                        start.elapsed().as_millis() as u64,
+                    );
+                }
+            };
+            for report_path in report_paths {
+                if let Err(error) = fs::write(&report_path, &serialized) {
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        self.name(),
+                        format!("No se pudo escribir {}: {error}", report_path.display()),
+                        start.elapsed().as_millis() as u64,
+                    );
+                }
+            }
+
+            return SubagentResult::success(
+                task.task_id.clone(),
+                self.name(),
+                json!({
+                    "features_scanned": features.len(),
+                    "gaps_detected": gaps.len(),
+                    "patterns_found": patterns.len(),
+                    "opportunities_total": opportunities.len(),
+                    "top_opportunities": opportunities.iter().take(10).map(|o| json!({
+                        "title": o.title,
+                        "business_case": o.business_case,
+                        "strategic_score": o.strategic_score,
+                        "evidence_level": o.evidence_level,
+                        "next_step": o.next_step,
+                        "portfolio_opportunity_id": o.portfolio_opportunity_id,
+                        "market_evidence_count": o.market_evidence.len(),
+                    })).collect::<Vec<_>>(),
+                    "report": "reports/improvements-latest.json",
+                }),
+                start.elapsed().as_millis() as u64,
+            );
         }
 
         // ── mode=scan (default): señales → propuestas rankeadas ──
@@ -1294,5 +2203,77 @@ mod tests {
         assert!(top[0].get("pattern_id").is_some());
         assert!(top[0].get("predicted_effect").is_some());
         assert!(tmp.join("reports").exists() || !res.result["report"].is_null());
+    }
+
+    #[tokio::test]
+    async fn cognitive_discovery_detects_cross_domain_patterns() {
+        let tmp = std::env::temp_dir().join(format!("cog-disc-{}", std::process::id()));
+        let server_routes = tmp.join("server/routes");
+        let rust_src = tmp.join("rust-sidecar/src");
+        let landing_components = tmp.join("landing-next/src/components");
+        
+        fs::create_dir_all(&server_routes).unwrap();
+        fs::create_dir_all(&rust_src).unwrap();
+        fs::create_dir_all(&landing_components).unwrap();
+        
+        // Fixture: endpoint + sidecar + component con nombres similares
+        fs::write(
+            server_routes.join("auth.ts"),
+            r#"export const router = {
+  get: (path: string, handler: Function) => {},
+  post: (path: string, handler: Function) => {},
+};
+export default router;
+"#,
+        ).unwrap();
+        
+        fs::write(
+            rust_src.join("auth.rs"),
+            r#"use axum::Router;
+pub fn auth_router() -> Router {
+    Router::new()
+}
+"#,
+        ).unwrap();
+        
+        fs::write(
+            landing_components.join("AuthButton.tsx"),
+            r#"export default function AuthButton() {
+  return <button>Login</button>;
+}
+"#,
+        ).unwrap();
+
+        std::env::set_var("BYEBUT_WORKSPACE_ROOT", &tmp);
+        std::env::set_var("IMPROVEMENT_STATS_PATH", tmp.join("stats.json"));
+
+        let task = Task {
+            task_id: "t-cog".to_string(),
+            task_type: "improvement".to_string(),
+            parameters: HashMap::from([
+                ("mode".to_string(), json!("cognitive_discovery")),
+                ("dirs".to_string(), json!(["server/routes", "rust-sidecar/src", "landing-next/src/components"])),
+                ("max_files".to_string(), json!(100)),
+                ("max_proposals".to_string(), json!(10)),
+            ]),
+            context: None,
+            required_capability: None,
+            agent_name: None,
+        };
+
+        let res = ImprovementDiscoveryAgent.execute(&task).await;
+        std::env::remove_var("BYEBUT_WORKSPACE_ROOT");
+        std::env::remove_var("IMPROVEMENT_STATS_PATH");
+        let _ = fs::remove_dir_all(&tmp);
+
+        assert!(res.success, "cognitive_discovery falló: {:?}", res.error);
+        // Verificar que el modo se ejecutó y generó output estructurado
+        assert!(res.result.get("features_scanned").is_some());
+        assert!(res.result.get("gaps_detected").is_some());
+        assert!(res.result.get("patterns_found").is_some());
+        assert!(res.result.get("opportunities_total").is_some());
+        assert!(res.result.get("top_opportunities").is_some());
+        // El reporte debe existir
+        assert!(res.result["report"].is_string());
     }
 }

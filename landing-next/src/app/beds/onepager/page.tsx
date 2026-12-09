@@ -29,7 +29,7 @@ const INCLUDES = [
   'Piloto de 30 días sobre una zona o piso — sin compromiso de flota completa',
   'Reporte ESRS mensual exportable por organización',
   'Badge "Powered by BEDS" para tu sitio (ver /beds/badge)',
-  'Precio por pantalla/mes según vertical: casinos $12.5 · DOOH $8 · hotelería $3.5 · escuelas $1.5',
+  'Precio por pantalla/mes según vertical: salas de entretenimiento $12.5 · DOOH $8 · hotelería $3.5 · escuelas $1.5',
 ];
 
 export default function BedsOnepagerPage() {
@@ -103,7 +103,7 @@ export default function BedsOnepagerPage() {
             Sus números — ejemplo estimado
           </h2>
           <p className="mt-2 text-xs text-zinc-500 print:text-neutral-500">
-            Casino con 1,500 pantallas · 8 h idle/día · tarifa $0.18/kWh · modelo
+            Sala de entretenimiento con 1,500 pantallas · 8 h idle/día · tarifa $0.18/kWh · modelo
             calculateCommercialROI (estimado, no medido).
           </p>
           <div className="mt-3 grid grid-cols-3 gap-3 text-center">

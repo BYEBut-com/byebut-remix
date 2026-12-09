@@ -414,7 +414,9 @@ export default function SmartTvControlPanel({ tenantId }: SmartTvControlPanelPro
       {/* ROI Callout */}
       <div className="p-5 rounded-2xl bg-gradient-to-r from-amber-950/30 to-slate-900 border border-amber-500/30 flex items-center justify-between">
         <div>
-          <p className="text-xs text-amber-300 font-bold mb-0.5">MODO CASINO / COMERCIAL ACTIVO</p>
+          <p className="text-xs text-amber-300 font-bold mb-0.5">
+            MODO ECO TIMING / COMERCIAL ACTIVO
+          </p>
           <p className="text-lg font-black text-white">
             Control parental y ahorro de energía en tiempo real para hogares y empresas
           </p>

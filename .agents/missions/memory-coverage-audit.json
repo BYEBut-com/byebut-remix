@@ -1,0 +1,72 @@
+{
+  "name": "memory-coverage-audit",
+  "description": "Auditoría de cobertura de memoria/persistencia en toda la plataforma: qué estado de usuario se pierde (solo React state), qué persiste en localStorage vs backend, y qué features tienen backend de memoria sin consumidor. Solo lectura — produce inventario para priorizar 'dar memoria a todo lo que la necesita'.",
+  "goal": "audit memory and persistence coverage across the whole platform: what user state is lost on reload, what persists only in localStorage, and which memory backends have no consumers",
+  "domain": "memory persistence audit frontend backend",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "synthesize": false,
+  "step_parameters": { "repo": "byebut-remix" },
+  "acceptance": [
+    "inventario de persistencia client-side (localStorage/sessionStorage) con archivos concretos",
+    "inventario de endpoints/servicios de memoria en server que podrían tener consumidores",
+    "inventario de hooks/módulos de memoria en landing-next y quién los usa",
+    "ningún step escribe archivos — solo lectura y reporte"
+  ],
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "localStorage|sessionStorage",
+        "paths": ["landing-next/src"],
+        "max_results": 200,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "adaptive_memory|hash_chain|learning_engine|knowledge_graph|memory_store|remember|learnings",
+        "paths": ["server"],
+        "max_results": 150,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "adaptive_memory|hash_chain|learning|memory|learnings|knowledge",
+        "paths": ["landing-next/src"],
+        "max_results": 150,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "router\\.(get|post|put|delete|patch)\\(",
+        "paths": ["server/routes"],
+        "max_results": 400,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "AssetDiscoveryAgent",
+      "task_type": "asset_discovery",
+      "parameters": {
+        "scan_dirs": [
+          "landing-next/src/components/dashboard",
+          "landing-next/src/hooks",
+          "landing-next/src/lib"
+        ],
+        "max_files": 500
+      }
+    }
+  ]
+}

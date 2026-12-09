@@ -161,7 +161,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   schools: 'Escuelas',
   government: 'Gobierno',
   healthcare: 'Salud',
-  casino: 'Casino / Gaming',
+  casino: 'Salas de entretenimiento',
   retail: 'Retail',
   office: 'Oficina',
   enterprise: 'Empresa',

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import FactCheckLanding from './FactCheckLanding';
+import { serializeJsonLd } from '@/lib/structured-data';
 
 export const metadata: Metadata = {
   title: 'FACtCHEC | Verificación factual soberana por API — fuentes oficiales, no Google',
@@ -92,11 +93,11 @@ export default function FactCheckPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(SOFTWARE_JSON_LD) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(SOFTWARE_JSON_LD) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(FAQ_JSON_LD) }}
       />
       <FactCheckLanding />
     </>

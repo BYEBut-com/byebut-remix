@@ -7,7 +7,7 @@ import { BadgeIssuer } from './BadgeIssuer';
 export const metadata = {
   title: 'Badge Powered by BEDS-2026 | ByeBut',
   description:
-    'Badge oficial del estándar BEDS-2026 de ByeBut: señal de adopción para casinos, hoteles y empresas con eficiencia energética verificada — telemetría + evidencia MRV.',
+    'Badge oficial del estándar BEDS-2026 de ByeBut: señal de adopción para salas de entretenimiento, hoteles y empresas con eficiencia energética verificada — telemetría + evidencia MRV.',
 };
 
 export default function BedsBadgePage() {

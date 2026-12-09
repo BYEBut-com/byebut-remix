@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-09T18:56:30.223Z",
+  "generated_at": "2026-12-09T20:06:34.178Z",
   "summary": {
-    "express_routes": 3676,
+    "express_routes": 3696,
     "next_api_routes": 80,
-    "frontend_api_calls": 422,
+    "frontend_api_calls": 425,
     "frontend_calls_missing_backend": 0,
     "express_routes_uncalled_by_frontend": 14,
     "express_routes_uncalled_anywhere": 12,
@@ -11,9 +11,9 @@
     "express_routes_uncalled_review": 3,
     "infra_api_call_sites": 899,
     "express_routes_by_surface": {
-      "public": 1346,
-      "admin": 1537,
-      "user": 772,
+      "public": 1356,
+      "admin": 1543,
+      "user": 776,
       "unknown": 21
     },
     "express_routes_uncalled_by_surface": {
@@ -22,7 +22,7 @@
       "unknown": 7
     },
     "env_vars_missing": 0,
-    "env_vars_default_only": 163,
+    "env_vars_default_only": 164,
     "rust_orphan_items_total": 731
   },
   "express_routes": [
@@ -13156,6 +13156,90 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/family-chat/conversations",
+      "file": "server/routes/familyChat.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/family-chat/conversations",
+      "file": "server/routes/familyChat.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/family-chat/conversations/:id/messages",
+      "file": "server/routes/familyChat.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/family-chat/conversations/:id/messages",
+      "file": "server/routes/familyChat.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/family-chat/conversations/:id/read",
+      "file": "server/routes/familyChat.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/family-chat/conversations",
+      "file": "server/routes/familyChat.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/family-chat/conversations",
+      "file": "server/routes/familyChat.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/family-chat/conversations/:id/messages",
+      "file": "server/routes/familyChat.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/family-chat/conversations/:id/messages",
+      "file": "server/routes/familyChat.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/family-chat/conversations/:id/read",
+      "file": "server/routes/familyChat.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/casino-limits",
+      "file": "server/routes/casinoLimits.ts",
+      "surface": "user"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/casino-limits",
+      "file": "server/routes/casinoLimits.ts",
+      "surface": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/casino-limits",
+      "file": "server/routes/casinoLimits.ts",
+      "surface": "user"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/casino-limits",
+      "file": "server/routes/casinoLimits.ts",
+      "surface": "user"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/verticals/status",
       "file": "server/routes/verticalStatus.ts",
       "surface": "public"
@@ -20992,6 +21076,42 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/family-chat/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/family-chat/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/family-chat/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/family-chat/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/family-chat/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/family-chat/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/verticals/api/dashboard",
       "file": "server/middleware/auth.ts",
       "surface": "admin"
@@ -22658,6 +22778,31 @@
     {
       "method": "REWRITE",
       "path": "/dashboard/org-admin/:path*",
+      "file": "landing-next/next.config.mjs"
+    },
+    {
+      "method": "REWRITE",
+      "path": "/casino",
+      "file": "landing-next/next.config.mjs"
+    },
+    {
+      "method": "REWRITE",
+      "path": "/dashboard/casino",
+      "file": "landing-next/next.config.mjs"
+    },
+    {
+      "method": "REWRITE",
+      "path": "/dashboard/casino/:path*",
+      "file": "landing-next/next.config.mjs"
+    },
+    {
+      "method": "REWRITE",
+      "path": "/onboarding/casino",
+      "file": "landing-next/next.config.mjs"
+    },
+    {
+      "method": "REWRITE",
+      "path": "/onboarding/casino/:path*",
       "file": "landing-next/next.config.mjs"
     },
     {
@@ -27910,6 +28055,16 @@
         ]
       },
       {
+        "name": "BYEBUT_COGNITIVE_VC",
+        "defined_in": null,
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/improvement_discovery_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
         "name": "BYEBUT_DEV_OUTCOMES_PATH",
         "defined_in": null,
         "files": [
@@ -29671,8 +29826,8 @@
           "rust-sidecar/src/modules/unified_prediction_engine.rs",
           "rust-autonomous-sidecar/src/main.rs",
           "rust-autonomous-sidecar/src/subagents/context_agent.rs",
-          "rust-autonomous-sidecar/src/subagents/mod.rs",
-          "rust-autonomous-sidecar/src/subagents/predictions.rs"
+          "rust-autonomous-sidecar/src/subagents/improvement_discovery_agent.rs",
+          "rust-autonomous-sidecar/src/subagents/mod.rs"
         ],
         "kinds": [
           "node",
@@ -29872,7 +30027,7 @@
         "name": "NEXT_PUBLIC_RUST_SIDECAR_URL",
         "defined_in": ".env.example",
         "files": [
-          "landing-next/src/app/dashboard/casino/page.tsx",
+          "landing-next/src/app/dashboard/eco-timing/page.tsx",
           "landing-next/src/app/dashboard/esg/hooks/useEsgData.ts",
           "landing-next/src/components/agent/ChatBuildPanel.tsx",
           "landing-next/src/components/ide/IDEDashboard.tsx",
@@ -30590,10 +30745,12 @@
         "files": [
           "scripts/improvement-loop/driver.mjs",
           "scripts/improvement-loop/expire-approvals.mjs",
-          "scripts/mission-bridge.mjs"
+          "scripts/mission-bridge.mjs",
+          "rust-autonomous-sidecar/src/subagents/improvement_discovery_agent.rs"
         ],
         "kinds": [
-          "node"
+          "node",
+          "rust"
         ]
       },
       {
@@ -32069,6 +32226,7 @@
         "files": [
           "rust-autonomous-sidecar/src/bin/context_bench.rs",
           "rust-autonomous-sidecar/src/subagents/context_agent.rs",
+          "rust-autonomous-sidecar/src/subagents/improvement_discovery_agent.rs",
           "rust-autonomous-sidecar/src/subagents/mod.rs",
           "rust-autonomous-sidecar/src/subagents/predictions.rs",
           "rust-prediction-sidecar/src/prediction_modules/strategic.rs"
@@ -34024,7 +34182,7 @@
         ]
       }
     ],
-    "total_refs": 719,
+    "total_refs": 720,
     "total_defined": 698
   }
 }

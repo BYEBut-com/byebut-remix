@@ -191,7 +191,7 @@ export const VERTICAL_SUITES: Record<string, VerticalSuiteMeta> = {
     suite: 'media-gaming',
     suiteLabel: 'Media & Gaming',
     monetization: 'included-corporate',
-    monetizationLabel: 'Floor & Juego Responsable',
+    monetizationLabel: 'Eco-Dimming & Gestión Energética',
   },
   sports: {
     vertical: 'sports',

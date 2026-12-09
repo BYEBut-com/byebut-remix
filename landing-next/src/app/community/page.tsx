@@ -98,17 +98,18 @@ const SEGMENT_COMMUNITY: Record<
     ],
   },
   casino: {
-    title: 'Comunidad Casino',
-    description: 'Espacio para equipos de gaming responsable y cumplimiento con bienestar digital.',
+    title: 'Comunidad Eco Timing',
+    description:
+      'Espacio para equipos de salas de entretenimiento y gestión energética de displays.',
     features: [
-      'Compartir prácticas responsables de operación',
-      'Discutir métricas de juego responsable',
+      'Compartir prácticas de eficiencia energética',
+      'Discutir métricas de eco-dimming y ahorro',
       'Acceder a materiales regulatorios',
       'Participar en consejos de sector',
     ],
     alternativeActions: [
       { label: 'Ver recursos del sector', href: '/resources' },
-      { label: 'Explorar contenido de casino', href: '/blog' },
+      { label: 'Explorar contenido de Eco Timing', href: '/blog' },
       { label: 'Contactar especialistas', href: '/contact' },
     ],
   },

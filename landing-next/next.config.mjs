@@ -308,6 +308,12 @@ const nextConfig = {
       { source: '/dashboard/settings/:path*', destination: '/admin/internal/settings/:path*', permanent: false },
       { source: '/dashboard/devices/:path*', destination: '/admin/internal/devices/:path*', permanent: false },
       { source: '/dashboard/org-admin/:path*', destination: '/admin/internal/org-admin/:path*', permanent: false },
+      // Vertical "casino" renombrado a Eco Timing (2026-12) — redirects 307.
+      { source: '/casino', destination: '/eco-timing', permanent: false },
+      { source: '/dashboard/casino', destination: '/dashboard/eco-timing', permanent: false },
+      { source: '/dashboard/casino/:path*', destination: '/dashboard/eco-timing/:path*', permanent: false },
+      { source: '/onboarding/casino', destination: '/onboarding/eco-timing', permanent: false },
+      { source: '/onboarding/casino/:path*', destination: '/onboarding/eco-timing/:path*', permanent: false },
       // Duplicados de verticales → canonical (las landings bespoke son las
       // linkeadas por nav/sitemap; las de template quedan como alias 308).
       { source: '/family', destination: '/families', permanent: true },

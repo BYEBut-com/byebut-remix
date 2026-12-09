@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useOrg } from '@/lib/OrgContext';
 import { useResolvedAccountId } from '@/hooks/useResolvedAccountId';
 import { authenticatedFetch } from '@/lib/api';
-import CasinoFloor from '@/components/dashboard/casino/CasinoFloor';
+import EcoTimingFloor from '@/components/dashboard/eco-timing/EcoTimingFloor';
 import {
   Zap,
   Clock,
@@ -21,7 +21,7 @@ import {
   Gauge,
 } from 'lucide-react';
 
-interface CasinoMetrics {
+interface EcoTimingMetrics {
   energy: { kwh_saved: number; co2_avoided: number; cost_savings: number };
   eco_dimming: { current_level: number; schedule_status: string; compliance_status: string };
   regulatory: { compliance_score: number; audit_logs: number; certificate_status: string };
@@ -163,8 +163,8 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export default function CasinoDashboard() {
-  const [data, setData] = useState<CasinoMetrics | null>(null);
+export default function EcoTimingDashboard() {
+  const [data, setData] = useState<EcoTimingMetrics | null>(null);
   const [src, setSrc] = useState<DataSource>('local');
   const [loading, setLoading] = useState(true);
   const [updated, setUpdated] = useState<Date | null>(null);
@@ -238,7 +238,7 @@ export default function CasinoDashboard() {
     } catch {}
     setData(null);
     setSrc('local');
-    setErr('No se pudieron obtener los datos del casino — el servicio no está disponible');
+    setErr('No se pudieron obtener los datos de Eco Timing — el servicio no está disponible');
   }, [casinoId, rustUrl, expressUrl]);
 
   useEffect(() => {
@@ -302,7 +302,7 @@ export default function CasinoDashboard() {
               <Sparkles size={20} />
             </div>
             <div>
-              <h1 className="text-xl font-bold tracking-tight">Casino Dashboard</h1>
+              <h1 className="text-xl font-bold tracking-tight">Eco Timing</h1>
               <p className="text-xs text-white/40">
                 Energy · Eco-Dimming · Compliance · Player Experience
               </p>
@@ -322,7 +322,7 @@ export default function CasinoDashboard() {
               </span>
             )}
             <button
-              id="casino-refresh-btn"
+              id="eco-timing-refresh-btn"
               onClick={refresh}
               disabled={spinning}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/10 hover:border-white/25 transition-all"
@@ -344,7 +344,7 @@ export default function CasinoDashboard() {
       </header>
 
       <main className="max-w-7xl mx-auto px-6 py-8 relative">
-        <CasinoFloor />
+        <EcoTimingFloor />
         {!data ? (
           <GlassCard accent="#818cf8" className="text-center py-16">
             <Monitor size={40} className="mx-auto mb-4 text-white/30" />
@@ -352,8 +352,8 @@ export default function CasinoDashboard() {
               Sin métricas de energía y compliance
             </h2>
             <p className="text-sm text-white/40 max-w-md mx-auto mb-6">
-              No hay métricas disponibles para este casino. Cuando el servicio de monitoreo
-              responda, vas a ver acá energía, eco-dimming, cumplimiento y más.
+              No hay métricas disponibles para esta sala. Cuando el servicio de monitoreo responda,
+              vas a ver acá energía, eco-dimming, cumplimiento y más.
             </p>
             <button
               onClick={refresh}
@@ -544,7 +544,7 @@ export default function CasinoDashboard() {
                     <h2 className="text-sm font-semibold text-white/80">Máquinas</h2>
                   </div>
                   <p className="text-sm text-white/40">
-                    Sin instrumentar — se requiere integración con el sistema de gestión del casino.
+                    Sin instrumentar — se requiere integración con el sistema de gestión de la sala.
                   </p>
                 </GlassCard>
               ) : (

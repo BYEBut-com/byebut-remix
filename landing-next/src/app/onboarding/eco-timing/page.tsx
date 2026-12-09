@@ -5,14 +5,14 @@ import { useRouter } from 'next/navigation';
 import { Check } from 'lucide-react';
 import { markOnboardingCompleted } from '@/lib/onboarding';
 
-type Step = 'welcome' | 'casino' | 'ecoDimming' | 'energyTracking' | 'features' | 'complete';
+type Step = 'welcome' | 'venue' | 'ecoDimming' | 'energyTracking' | 'features' | 'complete';
 
-export default function CasinoOnboardingWizard() {
+export default function EcoTimingOnboardingWizard() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState<Step>('welcome');
   const [onboardingData, setOnboardingData] = useState({
     priority: 'energy',
-    casino: { name: '', machines: 500, floorSize: 50000, jurisdiction: 'nevada' },
+    casino: { name: '', machines: 500, floorSize: 50000, jurisdiction: 'uruguay' },
     ecoDimming: { schedule: '00:00-06:00', dimmingLevel: 50, automation: true },
     energyTracking: { deviceEnrollment: true, meterIntegration: true, baselineCalibration: true },
     features: {
@@ -25,7 +25,7 @@ export default function CasinoOnboardingWizard() {
 
   const steps: Step[] = [
     'welcome',
-    'casino',
+    'venue',
     'ecoDimming',
     'energyTracking',
     'features',
@@ -40,12 +40,12 @@ export default function CasinoOnboardingWizard() {
     if (currentStepIndex > 0) setCurrentStep(steps[currentStepIndex - 1]);
   };
   const handleComplete = async () => {
-    await markOnboardingCompleted();
-    router.push('/dashboard/casino');
+    await markOnboardingCompleted(onboardingData);
+    router.push('/dashboard/eco-timing');
   };
   const handleSkip = async () => {
-    await markOnboardingCompleted();
-    router.push('/dashboard/casino');
+    await markOnboardingCompleted(onboardingData);
+    router.push('/dashboard/eco-timing');
   };
 
   return (
@@ -78,8 +78,8 @@ export default function CasinoOnboardingWizard() {
           {currentStep === 'welcome' && (
             <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />
           )}
-          {currentStep === 'casino' && (
-            <CasinoStep
+          {currentStep === 'venue' && (
+            <VenueStep
               data={onboardingData}
               setData={setOnboardingData}
               onNext={handleNext}
@@ -126,7 +126,7 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
         Optimiza Energía y Compliance de Eco-Dimming
       </h1>
       <p className="text-lg text-zinc-400 mb-8">
-        Configura ByeBut Casino para cumplir regulaciones y reducir costos energéticos.
+        Configura ByeBut Eco Timing para gestionar la energía de tu sala de entretenimiento.
       </p>
 
       <div className="mb-8">
@@ -137,7 +137,7 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
           {[
             { value: 'energy', label: 'Energy Efficiency', desc: '30-40% reduction' },
             { value: 'compliance', label: 'Regulatory Compliance', desc: 'Auto eco-dimming' },
-            { value: 'player', label: 'Player Experience', desc: 'Optimized lighting' },
+            { value: 'player', label: 'Experiencia del cliente', desc: 'Iluminación optimizada' },
           ].map((option) => (
             <button
               key={option.value}
@@ -161,7 +161,7 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
   );
 }
 
-function CasinoStep({
+function VenueStep({
   data,
   setData,
   onNext,
@@ -174,19 +174,21 @@ function CasinoStep({
 }) {
   return (
     <div>
-      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Configura tu Casino</h1>
-      <p className="text-lg text-zinc-400 mb-8">Ingresa los datos básicos de tu casino.</p>
+      <h1 className="text-3xl font-bold text-zinc-100 mb-4">Configura tu Sala</h1>
+      <p className="text-lg text-zinc-400 mb-8">
+        Ingresa los datos básicos de tu sala de entretenimiento.
+      </p>
 
       <div className="space-y-6">
         <div>
           <label
             className="block text-sm font-medium text-gray-700 mb-2"
-            htmlFor="fld-nombre-del-casino"
+            htmlFor="fld-nombre-de-la-sala"
           >
-            Nombre del casino
+            Nombre de la sala
           </label>
           <input
-            id="fld-nombre-del-casino"
+            id="fld-nombre-de-la-sala"
             type="text"
             value={data.casino.name}
             onChange={(e) => setData({ ...data, casino: { ...data.casino, name: e.target.value } })}
@@ -196,12 +198,12 @@ function CasinoStep({
         <div>
           <label
             className="block text-sm font-medium text-gray-700 mb-2"
-            htmlFor="fld-cantidad-de-machines"
+            htmlFor="fld-cantidad-de-displays"
           >
-            Cantidad de machines
+            Cantidad de displays
           </label>
           <input
-            id="fld-cantidad-de-machines"
+            id="fld-cantidad-de-displays"
             type="number"
             value={data.casino.machines}
             onChange={(e) =>
@@ -355,7 +357,7 @@ function EnergyTrackingStep({
 
       <div className="space-y-4">
         {[
-          { key: 'deviceEnrollment', label: 'Device Enrollment (Machines)' },
+          { key: 'deviceEnrollment', label: 'Device Enrollment (Displays)' },
           { key: 'meterIntegration', label: 'Meter Integration' },
           { key: 'baselineCalibration', label: 'Baseline Calibration' },
         ].map((feature) => (
@@ -423,7 +425,7 @@ function FeaturesStep({
           { key: 'ecoDimmingAutomation', label: 'Eco-Dimming Automation' },
           { key: 'energyTracking', label: 'Energy Tracking' },
           { key: 'complianceReporting', label: 'Compliance Reporting' },
-          { key: 'playerExperience', label: 'Player Experience Optimization' },
+          { key: 'playerExperience', label: 'Optimización de experiencia' },
         ].map((feature) => (
           <div
             key={feature.key}
@@ -480,9 +482,11 @@ function CompleteStep({
         <div className="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
           <Check className="w-10 h-10 text-yellow-600" />
         </div>
-        <h1 className="text-3xl font-bold text-zinc-100 mb-4">¡Configuración Casino Completada!</h1>
+        <h1 className="text-3xl font-bold text-zinc-100 mb-4">
+          ¡Configuración Eco Timing Completada!
+        </h1>
         <p className="text-lg text-zinc-400">
-          Tu casino está listo para optimizar energía y compliance.
+          Tu sala está lista para optimizar energía y compliance.
         </p>
       </div>
 
@@ -490,11 +494,11 @@ function CompleteStep({
         <h2 className="text-lg font-semibold text-zinc-100 mb-4">Resumen</h2>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
-            <span className="text-zinc-400">Casino:</span>
+            <span className="text-zinc-400">Sala:</span>
             <span className="text-zinc-100 font-medium">{data.casino.name}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-zinc-400">Machines:</span>
+            <span className="text-zinc-400">Displays:</span>
             <span className="text-zinc-100 font-medium">{data.casino.machines}</span>
           </div>
         </div>
@@ -510,7 +514,7 @@ function CompleteStep({
         onClick={onComplete}
         className="w-full bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700"
       >
-        Ir al Dashboard Casino
+        Ir al Dashboard Eco Timing
       </button>
       {onSkip && (
         <button

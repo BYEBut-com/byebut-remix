@@ -1,6 +1,8 @@
 import { PERFORMANCE_PRICING, formatPrice } from '@byebut/pricing';
 
-const CASINO = PERFORMANCE_PRICING.casino;
+// PERFORMANCE_PRICING.casino es la key interna del pricing (contrato con
+// packages/pricing) — se mantiene 'casino' aunque el vertical se llama Eco Timing.
+const ECO_TIMING = PERFORMANCE_PRICING.casino;
 
 type Segment =
   | 'families'
@@ -12,30 +14,32 @@ type Segment =
   | 'retail'
   | 'office';
 
-export const casinoConfig = {
+export const ecoTimingConfig = {
+  // 'casino' es el identificador interno del segmento (keys de diseño,
+  // pricing y contratos) — el nombre público del vertical es Eco Timing.
   segment: 'casino' as Segment,
   hero: {
-    title: 'Casino Eco-Dimming',
+    title: 'Eco Timing',
     subtitle:
-      'Gestión energética inteligente de displays 4K con ahorro sustancial. Reducción de huella de carbono sin comprometer la experiencia del cliente.',
-    ctaText: 'Solicitar Demo Casino',
-    ctaLink: '/contact?type=casino&plan=casino-custom',
+      'Gestión energética inteligente de displays 4K en salas de entretenimiento. Ahorro sustancial de energía y reducción de huella de carbono sin comprometer la experiencia del cliente.',
+    ctaText: 'Solicitar Demo Eco Timing',
+    ctaLink: '/contact?type=eco-timing&plan=eco-timing-custom',
     gradient: 'from-amber-900 via-yellow-900 to-slate-900',
   },
   problem: {
-    title: 'El Desafío Energético en Casinos',
+    title: 'El Desafío Energético en Salas de Entretenimiento',
     subtitle:
-      'Los displays 4K en casinos consumen enormes cantidades de energía. Eco-dimming inteligente reduce costos y huella de carbono sin afectar la experiencia.',
+      'Los displays 4K en salas de entretenimiento consumen enormes cantidades de energía. Eco-dimming inteligente reduce costos y huella de carbono sin afectar la experiencia.',
     points: [
       {
         title: 'Costos Energéticos Altos',
         description:
-          'Los displays 4K en casinos consumen 150-200W cada uno, generando facturas energéticas masivas para operadores.',
+          'Los displays 4K en salas de entretenimiento consumen 150-200W cada uno, generando facturas energéticas masivas para operadores.',
       },
       {
         title: 'Huella de Carbono',
         description:
-          'La operación 24/7 de casinos genera emisiones de CO2 significativas, afectando objetivos de sostenibilidad.',
+          'La operación 24/7 de salas de entretenimiento genera emisiones de CO2 significativas, afectando objetivos de sostenibilidad.',
       },
       {
         title: 'Mantenimiento de Displays',
@@ -45,7 +49,7 @@ export const casinoConfig = {
     ],
   },
   solution: {
-    title: 'ByeBut: Eco-Dimming Inteligente para Casinos',
+    title: 'ByeBut Eco Timing: Eco-Dimming Inteligente',
     subtitle:
       'Gestión energética automática de displays con eco-dimming adaptativo basado en condiciones ambientales.',
     features: [
@@ -82,22 +86,22 @@ export const casinoConfig = {
       {
         name: 'Eco-Dimming para Displays',
         description: 'Modelo pay-per-savings: pagás según la energía medida como ahorrada',
-        price: formatPrice(CASINO.monthlyBaseUSD, 'USD'),
+        price: formatPrice(ECO_TIMING.monthlyBaseUSD, 'USD'),
         period: '/mes',
         popular: true,
         features: [
-          `Instalación única: ${formatPrice(CASINO.setupFeeUSD, 'USD')}`,
-          `+ ${formatPrice(CASINO.perUnitUSD, 'USD')} por kWh ahorrado`,
+          `Instalación única: ${formatPrice(ECO_TIMING.setupFeeUSD, 'USD')}`,
+          `+ ${formatPrice(ECO_TIMING.perUnitUSD, 'USD')} por kWh ahorrado`,
           'Eco-dimming adaptativo por display',
           'Monitoreo energético y carbon tracking',
         ],
         ctaText: 'Solicitar Cotización',
-        ctaLink: '/contact?type=casino&plan=base',
+        ctaLink: '/contact?type=eco-timing&plan=base',
       },
       {
         name: 'Certificación ESG',
         description: 'Reporte de impacto verificable emitido por ByeBut',
-        price: formatPrice(CASINO.esgCertificationUSD ?? 0, 'USD'),
+        price: formatPrice(ECO_TIMING.esgCertificationUSD ?? 0, 'USD'),
         period: 'única',
         features: [
           'Certificación de ahorro energético',
@@ -105,7 +109,7 @@ export const casinoConfig = {
           'Acompañamiento en la medición',
         ],
         ctaText: 'Consultar',
-        ctaLink: '/contact?type=casino&plan=esg',
+        ctaLink: '/contact?type=eco-timing&plan=esg',
       },
       {
         name: 'Multi-sitio / Enterprise',
@@ -117,7 +121,7 @@ export const casinoConfig = {
           'Acompañamiento dedicado',
         ],
         ctaText: 'Contactar Ventas',
-        ctaLink: '/contact?type=casino&plan=enterprise',
+        ctaLink: '/contact?type=eco-timing&plan=enterprise',
       },
     ],
   },
@@ -126,10 +130,10 @@ export const casinoConfig = {
     onPrem: false,
   },
   ctaFinal: {
-    title: '¿Listo para Reducir Costos Energéticos en tu Casino?',
+    title: '¿Listo para Reducir Costos Energéticos en tu Sala?',
     subtitle:
-      'Comienza hoy con una demo personalizada de nuestra plataforma de eco-dimming inteligente para casinos.',
+      'Comienza hoy con una demo personalizada de nuestra plataforma Eco Timing de eco-dimming inteligente.',
     ctaText: 'Solicitar Demo',
-    ctaLink: '/contact?type=casino&plan=casino-custom',
+    ctaLink: '/contact?type=eco-timing&plan=eco-timing-custom',
   },
 };

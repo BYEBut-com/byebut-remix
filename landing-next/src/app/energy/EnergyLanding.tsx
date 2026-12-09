@@ -68,7 +68,7 @@ const VERTICALS = [
   {
     icon: MonitorPlay,
     title: 'Pantallas y TVs comerciales',
-    desc: 'Casinos, hoteles, DOOH, cartelería digital y signage.',
+    desc: 'Salas de entretenimiento, hoteles, DOOH, cartelería digital y signage.',
     saving: '~306 kWh/año por pantalla (105W × 8h idle/día) — estimación de modelo',
   },
   {
@@ -352,7 +352,10 @@ export default function EnergyLanding() {
           <div className="mt-8 grid sm:grid-cols-3 gap-4 max-w-4xl">
             {[
               { k: 'USD 8–12.5', v: 'ancla de precio por pantalla/mes en flotas de signage' },
-              { k: '< 6 meses', v: 'payback estimado para casinos con tarifa típica' },
+              {
+                k: '< 6 meses',
+                v: 'payback estimado para salas de entretenimiento con tarifa típica',
+              },
               { k: '30 días', v: 'piloto medido antes de cualquier contrato' },
             ].map((s) => (
               <div
@@ -413,8 +416,9 @@ export default function EnergyLanding() {
               </Badge>
               <CardTitle className="text-2xl sm:text-3xl">El marketing es bidireccional</CardTitle>
               <CardDescription className="text-white/70 text-base font-light">
-                Si tu empresa ya opera pantallas o flotas — casinos, hoteles, DOOH, cartelería,
-                flotas industriales — el ahorro verificado también es tu caso de éxito publicable.
+                Si tu empresa ya opera pantallas o flotas — salas de entretenimiento, hoteles, DOOH,
+                cartelería, flotas industriales — el ahorro verificado también es tu caso de éxito
+                publicable.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

@@ -3,6 +3,7 @@ import { Header } from '@/components/sections/Header';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import fs from 'fs';
 import path from 'path';
+import { escapeHtml } from '@/lib/security';
 
 export const dynamic = 'force-static';
 
@@ -68,8 +69,7 @@ function parseMarkdown(markdown: string): React.ReactNode[] {
       );
     } else if (line.startsWith('- ')) {
       inList = true;
-      const content = line
-        .substring(2)
+      const content = escapeHtml(line.substring(2))
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
         .replace(/\*(.*?)\*/g, '<em>$1</em>')
         .replace(/`(.*?)`/g, '<code class="bg-zinc-900 px-1 py-0.5 rounded text-sm">$1</code>');
@@ -116,7 +116,7 @@ function parseMarkdown(markdown: string): React.ReactNode[] {
         currentList = [];
         inList = false;
       }
-      const content = line
+      const content = escapeHtml(line)
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
         .replace(/\*(.*?)\*/g, '<em>$1</em>')
         .replace(/`(.*?)`/g, '<code class="bg-zinc-900 px-1 py-0.5 rounded text-sm">$1</code>');

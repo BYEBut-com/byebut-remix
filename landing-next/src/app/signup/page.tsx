@@ -57,7 +57,7 @@ const USERTYPE_OPTIONS = [
   { type: 'family', icon: Users, label: 'Familia', desc: 'Hogar & TV' },
   { type: 'school', icon: GraduationCap, label: 'Escuela', desc: 'Aulas & Foco' },
   { type: 'enterprise', icon: Building2, label: 'Empresa', desc: 'Productividad' },
-  { type: 'casino', icon: Tv, label: 'Comercial', desc: 'Eco-Dimming' },
+  { type: 'casino', icon: Tv, label: 'Eco Timing', desc: 'Eco-Dimming' },
 ] as const;
 
 function SignupContent() {

@@ -129,7 +129,7 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
       ],
     },
     casino: {
-      title: '✓ Confianza Casino',
+      title: '✓ Confianza Eco Timing',
       subtitle: 'Gestión energética inteligente para operaciones sostenibles',
       items: [
         {

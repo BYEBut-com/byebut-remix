@@ -4,15 +4,15 @@
 
 | Métrica | Valor |
 |---|---|
-| Rutas Express relevadas | 3676 |
-| Llamadas API desde frontend | 422 |
+| Rutas Express relevadas | 3696 |
+| Llamadas API desde frontend | 425 |
 | **Frontend → backend FALTANTE** | **0** |
 | Rutas Express sin caller frontend | 14 |
 | Rutas Express sin caller en NINGÚN código | 12 |
 | ↳ de esas: infra conocida (health/metrics/mounts) | 9 |
 | ↳ candidatas a revisión (posible dead code) | 3 |
 | **Env vars referenciadas sin definir** | **0** |
-| Env vars solo con default | 163 |
+| Env vars solo con default | 164 |
 | Items Rust públicos huérfanos (no vistos en main/lib) | 731 |
 
 ## 1. Frontend llama endpoints que NO existen en Express
@@ -172,7 +172,7 @@ _Ninguno._
 ### Referenciadas SIN definir y SIN default (0)
 
 
-### Con default (informativo, 163)
+### Con default (informativo, 164)
 
 - `RUST_WS_URL` — server/config/sidecar.ts, server/routes/broadcast.test.ts
 - `RECONCILIATION_SCHEDULE` — server/cron/paymentReconciliation.ts

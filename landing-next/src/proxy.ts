@@ -11,6 +11,7 @@ const SUBDOMAIN_TO_PRODUCT: Record<string, string> = {
   government: 'government_public',
   healthcare: 'healthcare_hospital',
   casino: 'casino_eco_dimming',
+  ecotiming: 'casino_eco_dimming',
   retail: 'retail_commerce',
   office: 'office_productivity',
 };
@@ -22,7 +23,8 @@ const SUBDOMAIN_TO_ROUTE: Record<string, string> = {
   enterprise: '/enterprise',
   government: '/government',
   healthcare: '/healthcare',
-  casino: '/casino',
+  casino: '/eco-timing',
+  ecotiming: '/eco-timing',
   retail: '/retail',
   office: '/office',
 };

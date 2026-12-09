@@ -68,7 +68,7 @@ function GameTypeIcon({ type }: { type: string }) {
   return <Icon className="w-4 h-4" />;
 }
 
-export default function CasinoMarketplacePage() {
+export default function EcoTimingMarketplacePage() {
   const { user } = useAuth();
   const [games, setGames] = useState<GameSummary[]>([]);
   const [loading, setLoading] = useState(true);

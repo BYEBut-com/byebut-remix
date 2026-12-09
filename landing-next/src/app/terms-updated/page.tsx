@@ -27,8 +27,8 @@ export default function TermsPage() {
               <li>Screen time tracking and management</li>
               <li>Digital wellness insights and recommendations</li>
               <li>
-                Device management for families, enterprises, schools, government, healthcare,
-                casino, retail, office, video studio, tech startups, Web3, and ESG
+                Device management for families, enterprises, schools, government, healthcare, eco
+                timing, retail, office, video studio, tech startups, Web3, and ESG
               </li>
               <li>Aggregated analytics and benchmarking (with consent)</li>
             </ul>

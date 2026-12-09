@@ -36,8 +36,8 @@ const SEGMENT_INFO: Record<Segment, { label: string; description: string }> = {
     description: 'Entornos de salud y bienestar digital responsable',
   },
   casino: {
-    label: 'Juego responsable',
-    description: 'Prácticas de juego responsable, métricas y cumplimiento',
+    label: 'Eco Timing',
+    description: 'Gestión energética de displays y sostenibilidad para salas de entretenimiento',
   },
   retail: {
     label: 'Comercio',

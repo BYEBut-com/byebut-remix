@@ -73,11 +73,11 @@ export const SEGMENT_METADATA: Record<
     icon: 'heart-pulse',
   },
   casino: {
-    label: 'Juego responsable',
-    description: 'Opciones para prácticas de juego responsable.',
+    label: 'Eco Timing',
+    description: 'Gestión energética de displays para salas de entretenimiento.',
     color: '#22D3EE',
     gradient: 'from-cyan-500 to-sky-600',
-    icon: 'shield-alert',
+    icon: 'zap',
   },
   retail: {
     label: 'Comercio',

@@ -28,7 +28,7 @@ const DEFAULT_ROUTES = [
   '/healthcare',
   '/government',
   '/retail',
-  '/casino',
+  '/eco-timing',
   '/video-studio',
   '/tech-startups',
   '/office',

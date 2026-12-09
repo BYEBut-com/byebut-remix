@@ -46,7 +46,7 @@ const menuItems: MenuItem[] = [
       { label: 'Empresas', description: 'Productividad y bienestar laboral', href: '/enterprise' },
       { label: 'Salud', description: 'Compliance sanitario', href: '/healthcare' },
       { label: 'Retail', description: 'Experiencia en punto de venta', href: '/retail' },
-      { label: 'Casino', description: 'Gaming responsable', href: '/casino' },
+      { label: 'Eco Timing', description: 'Gestión energética de displays', href: '/eco-timing' },
       { label: 'Gobierno', description: 'Despliegue institucional', href: '/government' },
     ],
   },

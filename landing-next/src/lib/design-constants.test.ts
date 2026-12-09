@@ -36,7 +36,7 @@ describe('Design Constants', () => {
       expect(GRADIENTS.families.light).toContain('emerald');
     });
 
-    it('should have casino gradient with cyan energy colors', () => {
+    it('should have eco timing gradient with cyan energy colors', () => {
       expect(GRADIENTS.casino.hero).toContain('cyan');
       expect(GRADIENTS.casino.hero).toContain('sky');
     });
@@ -69,7 +69,7 @@ describe('Design Constants', () => {
       expect(COLORS.families.button).toBe('#10b981');
     });
 
-    it('should have casino colors with orange palette', () => {
+    it('should have eco timing colors with orange palette', () => {
       expect(COLORS.casino.primary).toBe('#EA580C');
       expect(COLORS.casino.button).toBe('#f97316');
     });

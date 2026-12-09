@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 
 type ConnectionStatus = 'connecting' | 'online' | 'paired' | 'offline';
-type CommercialMode = 'residential' | 'casino';
+type CommercialMode = 'residential' | 'casino'; // 'casino' = modo comercial Eco Timing (id interno)
 type SessionMode = 'active' | 'ambient' | 'locked' | 'eco_dimmed';
 
 interface TvCommand {
@@ -70,7 +70,7 @@ export default function SmartTVAmbientPage() {
   const [toast, setToast] = useState<ToastMsg | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
 
-  // Comercial / Casino Eco-Dimming State
+  // Comercial / Eco Timing State
   const [commercialMode, setCommercialMode] = useState<CommercialMode>('casino');
   const [idleSeconds, setIdleSeconds] = useState(0);
   const [isEcoDimmed, setIsEcoDimmed] = useState(false);
@@ -114,7 +114,7 @@ export default function SmartTVAmbientPage() {
   }, []);
 
   // Modo de sesión que reporta el backend. Prioridad: apagado/lockdown > eco >
-  // contenido activo (casino) > ambient (hogar en pantalla ambiente).
+  // contenido activo (modo comercial) > ambient (hogar en pantalla ambiente).
   const currentSessionMode = useCallback((): SessionMode => {
     if (isPoweredOff || isLocked) return 'locked';
     if (isEcoDimmed) return 'eco_dimmed';
@@ -164,7 +164,7 @@ export default function SmartTVAmbientPage() {
     }
   }, []);
 
-  // 1. Idle Detection for Casino / Commercial Eco-Dimming (10s for live interactive demo, 180s prod)
+  // 1. Idle Detection for Eco Timing / Commercial Eco-Dimming (10s for live interactive demo, 180s prod)
   useEffect(() => {
     const handleActivity = () => {
       setIdleSeconds(0);
@@ -211,11 +211,11 @@ export default function SmartTVAmbientPage() {
           body: JSON.stringify({
             deviceName:
               commercialMode === 'casino'
-                ? 'Slot Terminal #142 (Casino Central)'
+                ? 'Display Terminal #142 (Sala de Entretenimiento)'
                 : 'Smart TV Salón Principal',
             brand: 'Samsung',
             osType: 'Tizen',
-            model: commercialMode === 'casino' ? 'Commercial Gaming Display 4K' : 'Smart TV 55" 4K',
+            model: commercialMode === 'casino' ? 'Commercial Display 4K' : 'Smart TV 55" 4K',
             commercialConfig:
               commercialMode === 'casino'
                 ? {
@@ -317,7 +317,7 @@ export default function SmartTVAmbientPage() {
             showToast('Desbloqueo remoto aplicado por el panel familiar');
             break;
           case 'ambient':
-            // En modo hogar la vista desbloqueada YA es ambient; en casino
+            // En modo hogar la vista desbloqueada YA es ambient; en modo comercial
             // baja el eco-dimming para mostrar el modo ambiente.
             setIsLocked(false);
             if (commercialMode === 'casino') setIsEcoDimmed(true);
@@ -708,14 +708,14 @@ export default function SmartTVAmbientPage() {
 
           {/* Main Center Stage */}
           {commercialMode === 'casino' ? (
-            /* CASINO & COMMERCIAL FLEET ECO-DASHBOARD */
+            /* ECO TIMING & COMMERCIAL FLEET ECO-DASHBOARD */
             <div className="my-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center max-w-7xl mx-auto w-full">
               {/* Left Hero Card */}
               <div className="lg:col-span-7 flex flex-col items-center">
                 <div className="w-full max-w-lg h-84 md:h-96 rounded-xl relative overflow-hidden border-2 border-emerald-500/40 bg-zinc-950 group flex flex-col justify-between p-6">
                   <div className="flex items-center justify-between">
                     <span className="px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-500/50 text-amber-300 text-xs font-mono font-bold">
-                      ESTÁNDAR CASINO BEDS-2026
+                      ESTÁNDAR ECO TIMING BEDS-2026
                     </span>
                     <span className="text-xs font-mono text-zinc-400 flex items-center gap-1.5">
                       <Clock className="w-4 h-4 text-emerald-400" /> Inactividad: {idleSeconds}s{' '}

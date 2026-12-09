@@ -4,7 +4,7 @@ const EXPRESS_API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3102';
 
 /**
  * POST /api/v1/smart-tv/commercial-roi
- * Calcula el ROI empresarial para Casino / Hotels / DOOH con el modelo ByeBut.
+ * Calcula el ROI empresarial para salas de entretenimiento / Hotels / DOOH con el modelo ByeBut.
  *
  * Body: { screenCount, idleHoursPerDay, electricityTariffKWhUSD?, billingModel?, pricePerScreenMonthlyUSD? }
  */

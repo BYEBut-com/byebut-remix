@@ -220,7 +220,7 @@ export default function AuthenticationForm() {
     { type: 'family' as UserType, icon: Users, label: 'Familia', desc: 'Hogar & TV' },
     { type: 'school' as UserType, icon: GraduationCap, label: 'Escuela', desc: 'Aulas & Foco' },
     { type: 'enterprise' as UserType, icon: Building2, label: 'Empresa', desc: 'Productividad' },
-    { type: 'casino' as UserType, icon: Tv, label: 'Comercial', desc: 'Eco-Dimming' },
+    { type: 'casino' as UserType, icon: Tv, label: 'Eco Timing', desc: 'Eco-Dimming' },
   ];
 
   return (

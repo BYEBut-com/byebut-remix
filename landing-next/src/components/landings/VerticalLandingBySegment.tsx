@@ -1,7 +1,7 @@
 'use client';
 
 import VerticalLandingTemplate from './VerticalLandingTemplate';
-import { casinoConfig } from '@/config/landings/casino-config';
+import { ecoTimingConfig } from '@/config/landings/eco-timing-config';
 import { enterpriseConfig } from '@/config/landings/enterprise-config';
 import { familyConfig } from '@/config/landings/family-config';
 import { governmentConfig } from '@/config/landings/government-config';
@@ -11,7 +11,7 @@ import { retailConfig } from '@/config/landings/retail-config';
 import { schoolConfig } from '@/config/landings/school-config';
 
 const CONFIGS = {
-  casino: casinoConfig,
+  'eco-timing': ecoTimingConfig,
   enterprise: enterpriseConfig,
   family: familyConfig,
   government: governmentConfig,

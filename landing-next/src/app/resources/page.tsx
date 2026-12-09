@@ -208,14 +208,14 @@ const SEGMENT_RESOURCES: Record<
     ],
   },
   casino: {
-    title: 'Recursos para Juego Responsable',
-    description: 'Materiales para prácticas de juego responsable y cumplimiento',
+    title: 'Recursos Eco Timing',
+    description: 'Materiales para gestión energética de displays y sostenibilidad',
     cards: [
       {
-        href: '/casino',
+        href: '/eco-timing',
         icon: Shield,
-        title: 'Solución para Casino',
-        description: 'Juego responsable con métricas y herramientas claras.',
+        title: 'Solución Eco Timing',
+        description: 'Eco-dimming y métricas energéticas para salas de entretenimiento.',
       },
       {
         href: '/security',

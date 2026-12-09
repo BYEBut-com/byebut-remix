@@ -20,11 +20,11 @@ describe('active PWA manifest', () => {
     expect(existsSync(resolve(landingNextRoot, 'public', icon.src.slice(1)))).toBe(true);
   });
 
-  it('keeps dashboard casino internal while /casino is public', () => {
+  it('keeps dashboard eco-timing internal while /eco-timing is public', () => {
     const sitemapPaths = sitemap().map(({ url }) => new URL(url).pathname);
 
-    expect(NAV_ITEMS.map(({ href }) => href)).not.toContain('/dashboard/casino');
-    expect(sitemapPaths).not.toContain('/dashboard/casino');
-    expect(sitemapPaths).toContain('/casino');
+    expect(NAV_ITEMS.map(({ href }) => href)).not.toContain('/dashboard/eco-timing');
+    expect(sitemapPaths).not.toContain('/dashboard/eco-timing');
+    expect(sitemapPaths).toContain('/eco-timing');
   });
 });

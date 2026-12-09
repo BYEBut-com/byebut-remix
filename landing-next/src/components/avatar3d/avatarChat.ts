@@ -491,7 +491,11 @@ const NAV_DESTINATIONS: NavDestination[] = [
   { re: /salud|health|m[eé]dic|doctor/i, path: '/dashboard/healthcare', label: 'Salud' },
   { re: /gobierno|government|municipal/i, path: '/dashboard/government', label: 'Gobierno' },
   { re: /retail|tienda|comercio/i, path: '/dashboard/retail', label: 'Retail' },
-  { re: /casino|tragamonedas|blackjack|ruleta/i, path: '/dashboard/casino', label: 'el Casino' },
+  {
+    re: /casino|tragamonedas|blackjack|ruleta|eco.?timing/i,
+    path: '/dashboard/eco-timing',
+    label: 'Eco Timing',
+  },
   { re: /video|studio/i, path: '/dashboard/video-studio', label: 'Video Studio' },
   { re: /esg|sostenibilidad/i, path: '/dashboard/esg', label: 'ESG' },
   {

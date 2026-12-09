@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import CarbonApiDocs from './CarbonApiDocs';
+import { serializeJsonLd } from '@/lib/structured-data';
 
 export const metadata: Metadata = {
   title: 'Carbon API + MediaForge API — Documentación | APIs públicas B2B de ByeBut',
@@ -86,11 +87,11 @@ export default function DevelopersPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(TECH_ARTICLE_JSON_LD) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(TECH_ARTICLE_JSON_LD) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(FAQ_JSON_LD) }}
       />
       <CarbonApiDocs />
     </>
