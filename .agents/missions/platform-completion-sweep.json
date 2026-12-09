@@ -1,0 +1,118 @@
+{
+  "name": "platform-completion-sweep",
+  "description": "Sweep autónomo full-platform: inventario de verticales, flujos, landings, dashboard, onboarding, assets, microinteracciones e inconsistencias en landing-next + server. Solo lectura + síntesis — produce backlog priorizado de 'qué falta para completar la plataforma'.",
+  "goal": "audit the whole platform for incomplete verticals flows landings dashboard onboarding assets microinteractions and inconsistencies and produce a prioritized completion backlog",
+  "domain": "platform completeness frontend backend audit",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": true,
+  "synthesize": true,
+  "synthesis_query": "Con toda la evidencia recolectada, armá el BACKLOG DE COMPLETITUD priorizado de la plataforma ByeBut: (1) verticales incompletas o pasivas (dashboard/*, onboarding/*), (2) flujos rotos o sin cierre (register→onboarding→dashboard→billing), (3) landings con claims que no matchean implementación, (4) microinteracciones/animaciones inconsistentes o rotas (precedente: colisión de clases CSS .fade-in), (5) lógica inconsistente (estados, redirects, fallbacks), (6) assets/imágenes rotas o placeholders. Para cada ítem: severidad (bloquea-usuario / degrada-UX / cosmético), esfuerzo estimado (S/M/L) y el path concreto a tocar. Cerrá con TOP 10 ordenado por impacto/esfuerzo y qué puede delegarse al swarm vs qué requiere humano.",
+  "step_parameters": { "repo": "byebut-remix" },
+  "acceptance": [
+    "cada vertical dashboard/* y onboarding/* queda clasificada (completa / parcial / pasiva) con evidencia",
+    "los hallazgos de BrowserAgent incluyen console errors reales de las páginas navegadas",
+    "el backlog priorizado nombra paths concretos, no generalidades",
+    "ningún step escribe archivos — solo lectura y reporte"
+  ],
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "TODO|FIXME|HACK|XXX|placeholder|mock|simulated|SIMULATED|coming soon|próximamente|not implemented|no implementado",
+        "paths": ["landing-next/src/app", "landing-next/src/components"],
+        "max_results": 150,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "TODO|FIXME|mock|fake|dummy|hardcoded|placeholder|simulated|not implemented",
+        "paths": ["server/routes", "server/services"],
+        "max_results": 120,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "AssetDiscoveryAgent",
+      "task_type": "asset_discovery",
+      "parameters": {
+        "scan_dirs": [
+          "landing-next/src/app/dashboard",
+          "landing-next/src/app/onboarding",
+          "landing-next/src/app/(auth)",
+          "landing-next/src/components/onboarding"
+        ],
+        "max_files": 400
+      }
+    },
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "improvement",
+      "parameters": {
+        "mode": "scan",
+        "include_reports": true,
+        "max_proposals": 40,
+        "dirs": ["landing-next/src", "server/routes", "server/services"]
+      }
+    },
+    {
+      "agent_name": "BrowserAgent",
+      "task_type": "browser",
+      "parameters": {
+        "url": "http://127.0.0.1:3100/",
+        "action": "navigate",
+        "full_page": true,
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "agent_name": "BrowserAgent",
+      "task_type": "browser",
+      "parameters": {
+        "url": "http://127.0.0.1:3100/signup",
+        "action": "navigate",
+        "full_page": true,
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "agent_name": "BrowserAgent",
+      "task_type": "browser",
+      "parameters": {
+        "url": "http://127.0.0.1:3100/dashboard",
+        "action": "navigate",
+        "full_page": true,
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "semantic_review",
+      "parameters": {
+        "scope": "landing-consistency",
+        "query": "Revisá la superficie pública de landing-next (src/app/page.tsx, src/components/landing, src/components/sections, src/app/signup): detectá inconsistencias de lógica y claims — textos que prometen features no implementadas, CTAs que llevan a rutas rotas o placeholders, estados de auth contradictorios (register vs login vs signup), copy en español vs strings en inglés residuales, y microinteracciones rotas (clases CSS que no existen, animaciones que dependen de JS que puede fallar). Devolvé hallazgos concretos con path:línea."
+      }
+    },
+    {
+      "agent_name": "RevenueValidatorAgent",
+      "task_type": "revenue_validation",
+      "parameters": {
+        "scope": "monetization",
+        "query": "Validá readiness de monetización end-to-end: billing endpoints, pricing config (@byebut/pricing), checkout, webhooks Mercado Pago, plans trial-7/family-basic/family-premium, y qué tan honesto es el flujo signup→billing→dashboard. Reportá qué está cableado de verdad y qué es mock."
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Estado de completitud de la plataforma ByeBut según la battery de aprendizaje: ¿qué dominios tienen más deuda de ejecución (agent success rates, incidentes, fixes recurrentes) y qué features quedaron a medias según los session learnings recientes?",
+        "k": 10
+      }
+    }
+  ]
+}

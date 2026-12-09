@@ -16,6 +16,9 @@ import {
 import { authenticatedFetch } from '@/lib/api';
 import { ForecastPanel } from '@/components/tasacion/ForecastPanel';
 import { AgroUruguayPanel } from '@/components/agro/AgroUruguayPanel';
+import { AgroAlertsPanel } from '@/components/agro/AgroAlertsPanel';
+import { AgroYieldPanel } from '@/components/agro/AgroYieldPanel';
+import { AgroScoutingPanel } from '@/components/agro/AgroScoutingPanel';
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -858,6 +861,17 @@ export function AgroHubDashboard() {
           </form>
         </div>
       </section>
+
+      {/* Alertas + Rinde + Scouting (sub-routers /api/v1/agro/{alerts,yield,scouts}) */}
+      {organizationId && (
+        <section className="space-y-4">
+          <AgroAlertsPanel orgId={organizationId} />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <AgroYieldPanel orgId={organizationId} fields={fields} />
+            <AgroScoutingPanel orgId={organizationId} fields={fields} />
+          </div>
+        </section>
+      )}
 
       {/* Open Data Uruguay — solo si la org es uruguaya o no tiene país cargado */}
       {(!overview?.org?.country ||
