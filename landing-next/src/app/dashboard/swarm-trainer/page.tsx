@@ -23,8 +23,10 @@ export const metadata: Metadata = {
   description: 'Gamificación del enjambre - Leaderboard, niveles y logros de agentes',
 };
 
-// ISR: revalidate every 30 seconds
-export const revalidate = 30;
+// Datos vivos del trainer: nunca prerender en build — el fetch a
+// /api/swarm-trainer pega contra :3100 y durante `next build` el dev
+// server puede estar caído/wedged → page-data timeout y build fallido.
+export const dynamic = 'force-dynamic';
 
 interface LeaderboardEntry {
   rank: number;

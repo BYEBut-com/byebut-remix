@@ -1,5 +1,16 @@
 # STATE — Estado actual del sistema
 
+## ✅ Landing en modo producción + standby autonomous apagado (sesión 2026-12-09 ~19:45 UTC)
+
+**RAM era el cuello real**: host 25.6GB al ~94-98% — `next dev` (Turbopack) no podía ni compilar `/` y moría en loop (pm2 ↺16). Fix durable:
+
+- **`ecosystem.config.cjs` auto-switch**: `byebut-landing` corre `next start` si existe `landing-next/.next/BUILD_ID`, si no `next dev`. Build hecho (`npm run build` en landing-next, ~7min bajo presión) → 256 rutas generadas, `/dashboard/swarm-trainer` quedó `ƒ dynamic`.
+- **`swarm-trainer/page.tsx`**: `revalidate=30` → `force-dynamic`. Era la única página que se auto-fetcheaba a `:3100/api/swarm-trainer` en build → page-data timeout ×3 cuando el dev server estaba caído. **Regla**: páginas que fetchean su propia API en SSG/ISR deben ser `force-dynamic`.
+- **Slot standby autonomous DETENIDO** (`pm2 stop byebut-autonomous-sidecar`, el :8084 silent ~500MB): el blue-green NO lo necesita vivo — `rebuild-sidecar.mjs` hace `pm2 delete`+`start` del slot standby en cada deploy (verificado en código). Activo sigue siendo :9084 (green) con trainer corriendo. Para rollback manual: `pm2 start` del slot.
+- **Verificado**: :3100 → 200 en ~1s (antes: timeout 30-120s o crash), RAM libre 0.8→3.6GB, 9/9 sidecars healthy, :3102 api 200, wiring-gate OK.
+- **OJO**: `rust-analyzer` del IDE respawnea solo y come 3.8-5.2GB re-analizando el workspace — fue la causa del segundo colapso de RAM. Si la landing vuelve a caer, revisar `Get-Process rust-analyzer` primero.
+- **Para volver a dev mode**: borrar `landing-next/.next/BUILD_ID` + `pm2 delete byebut-landing && pm2 start ecosystem.config.cjs --only byebut-landing`.
+
 ## ✅ Fix-session auditoría — críticos atacados (sesión 2026-12-09 ~19:30 UTC)
 
 **Seguridad**:
@@ -21,37 +32,27 @@
 
 **Pendiente honesto**: telemetría de producto (DAU/funnels/revenue) sigue en cero — es el gap #1 del audit, requiere decisión de stack; empty states y WCAG contrast audit sin hacer; estado volátil del enjambre (`.agents/data`, `.nervio`) sin backup; `byebut-multiverse-blockchain-split` sigue siendo duplicado sin git (borrable); landing :3100.
 
-## ✅ Cognitive Mesh — descubrimiento autónomo de oportunidades (sesión 2026-12-09 ~19:00 UTC)
+## ✅ Cognitive Mesh v2 — portfolio real + business signals + market research (sesión 2026-12-09 ~19:50 UTC)
 
-**Implementado**: `ImprovementDiscoveryAgent` ahora tiene modo `cognitive_discovery` que escanea features/endpoints/sidecars/componentes, detecta gaps (feature sin consumer, sin tests), identifica patrones cross-domain (correlaciones entre dominios distintos), y genera opportunity candidates con `strategic_score` según portfolio.json (revenue×30 + traction×25 + funding×25 + debt×20)/5.
+**Implementado**: `ImprovementDiscoveryAgent` modo `cognitive_discovery` evolucionó de heurística simple a pipeline con señales de negocio reales:
 
-**Corrida manual (2026-12-09 ~19:20 UTC)**: 348 features escaneadas, 190 gaps detectados, 30 patrones cross-domain, 10 opportunities generadas. Resultado: opportunities genéricas ("agent ↔ agent Integration", "auth ↔ auth Integration") con scores 65-69 → todas `park`. La heurística de similarity por nombre (Jaccard de tokens) es muy simple — no hay análisis semántico ni contexto de negocio real.
+- **Business signals por feature**: tags `monetization:*`/`traction:*`/`cost:*`/`risk:*` inferidos por keywords (billing, auth, redis, kyc...) sobre nombre+path+contenido.
+- **Similarity compuesta**: `name×0.4 + path×0.3 + signals×0.3` + bonus kinds complementarios (sidecar↔endpoint↔component). Con `semantic_embeddings:true` mezcla 60% léxico + 40% coseno nomic-embed-text (:8092, batch, `embed_timeout_secs` default 60, degrada a léxico si cuelga).
+- **Portfolio real**: `StrategyGate::load()` → `.harness/strategy/portfolio.json`; cada par evalúa `gate.assess()` (match_terms) → axes 0-5 y `weighted_score` REALES del portfolio cuando hay match. `portfolio_opportunity_id` identifica la oportunidad.
+- **Business cases concretos**: título `"{portfolio_title}: {f1} ↔ {f2}"`, `business_case` describe qué habilita.
+- **Dedup** por `portfolio_opportunity_id` (muchos pares → misma oportunidad).
+- **Market research**: `market_research:true` → self-call best-effort a ContextBrokerAgent, extrae snippets de `canonical.examples[]`+`assembled_context`. Nunca falla — degrada a `market_research_queries`.
 
-**Limitaciones detectadas**:
-- Similarity solo por nombre (no embeddings semánticos)
-- Scores fijos por tipo de correlación (no análisis de negocio)
-- No carga portfolio.json real para scoring
-- No integra ContextBrokerAgent para web research
-- Opportunities genéricas sin caso de negocio concreto
+**Corrida verificada (:8184 debug, 2026-12-09 ~19:47 UTC)**: 349 features, 190 gaps, 30 patterns → **3 opportunities únicas** (dedup). Top: `mediaforge-api` (score 54, axes reales 5/3/1/1, observed), `secure-rust-agent-gateway` (43), IDE orchestration (35). Scores ahora son weighted_score reales del portfolio (más conservadores que los 65-69 inflados de v1).
 
-**Mejoras propuestas** (próxima iteración):
-1. Usar embeddings del RAG battery para similarity semántica
-2. Cargar portfolio.json real y mapear a opportunities existentes
-3. Agregar contexto de negocio (monetización, tracción, costos)
-4. Integrar ContextBrokerAgent para market research
-5. Generar business cases concretos, no solo "X ↔ Y Integration"
+**Notas operativas**:
+- `nervio_intent:"read"` requerido en parameters (agente es workspace_write; gate fail-closed rechaza sin intent declarado).
+- Market research en prod (:8084, VC enforce) degrada a queries — self-call necesita VC de servicio (pendiente).
+- `semantic_embeddings` implementado pero `/api/embed` de :8092 colgó 120s+ en la prueba → usar `embed_timeout_secs` bajo; el código degrada graceful.
 
-**Archivos**:
-- `rust-autonomous-sidecar/src/subagents/improvement_discovery_agent.rs` — modo `cognitive_discovery` + structs `CognitiveFeature`, `CognitiveGap`, `CognitivePattern`, `CognitiveOpportunity` + test `cognitive_discovery_detects_cross_domain_patterns` ✅
-- `.agents/missions/cognitive-discovery-sweep.json` — mission recurrente (no-mutante, auto-ejecuta)
-- `.agents/loop/queue.jsonl` — item `c-cognitive-discovery` agregado (diario, `recurring_ms:86400000`)
-- `docs/COGNITIVE_MESH_ARCHITECTURE.md` — arquitectura completa (6 motores cognitivos)
-- `docs/COGNITIVE_MESH_IMPLEMENTATION.md` — implementación con agentes existentes (extensión, no nuevos)
-- `reports/improvements-latest.json` — output de la corrida manual
+**Archivos**: `improvement_discovery_agent.rs` (+~600 líneas v2) · `.agents/missions/cognitive-discovery-sweep.json` (params v2) · `docs/COGNITIVE_MESH_IMPLEMENTATION.md` §9 · `reports/improvements-latest.json` (schema `cognitive-discovery/v1` con business_case/portfolio_opportunity_id/market_evidence/gaps_summary).
 
-**Verificación**: `cargo check` ✅ · `cargo test cognitive_discovery` ✅ (1 test passed) · ejecución manual via `/api/v1/subagents/execute` ✅ (14.8s, 348 features)
-
-**Próximos pasos**: El discovery sweep corre cada 24h vía improvement-loop. Output va a `reports/improvements-latest.json` con schema `cognitive-discovery/v1`. Opportunities con score >70 requieren `human_review`. **Nota**: la heurística actual es básica — las opportunities generadas son placeholders que necesitan refinamiento con embeddings + portfolio real.
+**Verificación**: `cargo check` ✅ · `cargo test cognitive_discovery` ✅ · corrida manual :8184 ✅ (market_research con evidencia real del canonical dataset).
 
 ## ✅ Auditoría exhaustiva multi-agente + heals de infra (sesión 2026-12-09 ~17:20 UTC)
 

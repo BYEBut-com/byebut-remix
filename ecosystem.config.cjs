@@ -65,7 +65,14 @@ module.exports = {
       name: 'byebut-landing',
       cwd: path.join(ROOT, 'landing-next'),
       script: 'C:\\Program Files\\nodejs\\node.exe',
-      args: 'node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3100',
+      // Auto-switch dev/prod: si existe .next/BUILD_ID (salida de `next build`)
+      // sirve el bundle de producción (~400MB RAM) en vez de `next dev`
+      // (~1.5-2GB + compiles on-demand que OOM-ean con el host al ~95% RAM).
+      // Sin BUILD_ID cae a dev — el modo de trabajo normal no cambia.
+      // Para volver a dev: borrar landing-next/.next/BUILD_ID.
+      args: fs.existsSync(path.join(ROOT, 'landing-next', '.next', 'BUILD_ID'))
+        ? 'node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100'
+        : 'node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3100',
       interpreter: 'none',
       env: {
         ...cleanProxyEnv,
