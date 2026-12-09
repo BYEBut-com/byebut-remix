@@ -1,6 +1,6 @@
 {
   "schema": "improvement-ledger/v1",
-  "updated": "2026-12-03",
+  "updated": "2026-12-05",
   "note": "Mejoras de código detectadas por cualquier agente. Antes de tocar un módulo, leer entradas open que matcheen. Después de trabajar, registrar las detectadas y cerrar las propias. Protocolo: .agents/rules/three-lenses-verification.md",
   "entries": [
     {
@@ -90,6 +90,50 @@
       "suggested_fix": "Retry único con backoff en wiring_audit_agent.rs ante RequestFailed",
       "found_by": "devin",
       "created": "2026-12-03"
+    },
+    {
+      "id": "agent-contracts-stale-ollama-text",
+      "module": "rust-autonomous-sidecar/src/agent_contracts.rs",
+      "finding": "5 contratos (CreativityAgent, InsightsAgent, MarketAgent, TechnologyAgent, WorkflowAgent) todavía mencionan 'Ollama local' en limits[] aunque el routing apunta a :8092 (providers remotos Gemini/Groq).",
+      "severity": "low",
+      "status": "open",
+      "evidence": "agent_contracts.rs líneas 213, 358, 396, 603, 676",
+      "suggested_fix": "Actualizar texto de limits[] a :8092 / Gemini-Groq en la próxima edición de rust-autonomous-sidecar",
+      "found_by": "antigravity",
+      "created": "2026-12-05"
+    },
+    {
+      "id": "adaptive-memory-shadow-empty",
+      "module": "rust-prediction-sidecar (:8087)",
+      "finding": "Adaptive Memory (cache semántico vectorial) sigue en mode='shadow' con records_total=0.",
+      "severity": "low",
+      "status": "open",
+      "evidence": "GET :8087/api/v1/predictions/overview → adaptive_memory.mode='shadow', records_total=0",
+      "suggested_fix": "Indexar entradas verificadas y evaluar activación de semantic cache cuando haya cobertura suficiente",
+      "found_by": "antigravity",
+      "created": "2026-12-05"
+    },
+    {
+      "id": "observability-alertmanager-external",
+      "module": "rust-autonomous-sidecar/src/subagents/observability_agent.rs",
+      "finding": "Alertmanager (:9093) no corre localmente en dev; ObservabilityAgent degrada fail-open consumiendo event_hub::capacity_snapshot() para detectar agentes degradados.",
+      "severity": "low",
+      "status": "open",
+      "evidence": "Obs /api/v2/alerts unreachable en dev local; telemetry interna de event_hub activa",
+      "suggested_fix": "Desplegar Alertmanager/Prometheus si se requieren alertas externas de host",
+      "found_by": "antigravity",
+      "created": "2026-12-05"
+    },
+    {
+      "id": "billing-mp-token-unset",
+      "module": "rust-llm-sidecar (:8092)",
+      "finding": "BYEBUT_MP_ACCESS_TOKEN no configurado en entorno local (billing_configured=false).",
+      "severity": "low",
+      "status": "open",
+      "evidence": "GET :8092/api/v1/billing/plans → billing_configured: false",
+      "suggested_fix": "Setear BYEBUT_MP_ACCESS_TOKEN en prod/staging antes de habilitar cobro real",
+      "found_by": "antigravity",
+      "created": "2026-12-05"
     }
   ]
 }
