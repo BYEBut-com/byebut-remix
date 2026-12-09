@@ -71,7 +71,7 @@ seguridad-por-diseño (executor/verifier), avatares procedurales.
   existe un espacio navegable donde cada agente tenga presencia física
   persistente, rol visible y comportamiento de "estar en la sala".
 - Los chatbots con avatar (ANAM, Tavus, HeyGen) animan un único
-  avatar reactivo; no representan un *consejo* de agentes con
+  avatar reactivo; no representan un _consejo_ de agentes con
   identidades, dominios y capacidades heterogéneas coexistiendo en un
   mismo espacio con división executor/validador.
 - Los entornos virtuales tipo "reunión" (Gather, Virbela, Horizon
@@ -192,7 +192,7 @@ seguridad-por-diseño (executor/verifier), avatares procedurales.
   inyectada en estado del LLM con regla anti-invención; (b) marcador
   estructurado de delegación con confirmación dual UI/frase;
   (c) consulta cruzada agente-a-agente registrada en event bus;
-  (d) separación ejecutor/validador *visible en el espacio*;
+  (d) separación ejecutor/validador _visible en el espacio_;
   (e) coreografía de entrada con mirada procedural por agente.
 - **Modo de protección**: candidata a patente de utilidad (método +
   sistema) y/o modelo de utilidad si se implementa como diseño
@@ -203,4 +203,4 @@ seguridad-por-diseño (executor/verifier), avatares procedurales.
   `IP_REGISTRATION_GOAL_PIPELINE_RS_...` (consulta cruzada en
   pipelines) y `IP_REGISTRATION_REBUILD_SIDECAR_MJS_NERVIO` (infra de
   ejecución). Esta invención cubre la **capa de presentación inmersiva
-  + interacción**, no la ejecución en sí.
+  - interacción**, no la ejecución en sí.

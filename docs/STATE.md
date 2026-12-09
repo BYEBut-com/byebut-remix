@@ -7,6 +7,7 @@
 **Rearmado** (`.agents/loop/queue.jsonl`, 39 items): 11 recurrentes + 4 one-shots → `scheduled` con `not_before` escalonado (evita thundering herd). `i-llm-probe` timeout 600s→1200s (su misión tarda >10min). `m-swarm-health` `probe_timeout_ms:20000` (nuevo campo soportado).
 
 **3 missions de consulta nuevas** (`.agents/missions/`, no-mutantes, auto-ejecutan):
+
 - `consult-code-efficiency` → `c-code-efficiency`, diario — ranking de peso/eficiencia con file:line (objetivo tech_debt).
 - `consult-tech-radar` → `c-tech-radar`, semanal — radar tecnológico/prior art desde conocimiento canónico (sin scraping, safe-public-research=parked).
 - `consult-capability-ideation` → `c-capability-ideation`, cada 3 días — capacidades creables × portfolio score.
@@ -22,14 +23,14 @@
 
 Corridos `patent-forge scan` (crate `rust-patent-forge`, binario `target/debug/patent-forge.exe`) sobre el monorepo con `--focus` por invención, `--offline` (excepto el primero que usó `--llm`), `--registration-doc` y `--battery`. Todos: novelty delta **0.985**, 4105 archivos.
 
-| Invención | Focus | Output | Registration doc |
-|---|---|---|---|
-| Consejo chat (persona+avatar) | `api/agent.rs,chat_interface.rs,dialogue_gate.rs,ByeButAgentConsole,ChatAvatar3D,avatar3d` | `.patent-forge/council-chat/` | `IP_REGISTRATION_API_AGENT_RS_CHAT_INTERFACE_RS_DIALOGUE_GATE_RS__2026-12-09.md` |
-| Blue-green deploy + Nervio lease | `rebuild-sidecar.mjs,nervio` | `.patent-forge/bluegreen-nervio-lease/` | `IP_REGISTRATION_REBUILD_SIDECAR_MJS_NERVIO_2026-12-09.md` |
-| $BYE pagos circuito cerrado | `byeTopup,mercadoPago.ts,layer2Wallet,byePricing,tokens.ts` | `.patent-forge/bye-closed-circuit-payments/` | `IP_REGISTRATION_BYETOPUP_MERCADOPAGO_TS_LAYER2WALLET_BYEPRICING__2026-12-09.md` |
-| Router LLM UCB1 (:8092) | `llm/ollama.rs,rust-llm-sidecar` | `.patent-forge/llm-ucb1-router/` | `IP_REGISTRATION_LLM_OLLAMA_RS_RUST_LLM_SIDECAR_2026-12-09.md` |
-| Consulta cruzada agentes | `goal_pipeline.rs,planning_agent.rs,predictions.rs` | `.patent-forge/cross-agent-consultation/` | `IP_REGISTRATION_GOAL_PIPELINE_RS_PLANNING_AGENT_RS_PREDICTIONS_R_2026-12-09.md` |
-| LiveTranslator | `LiveTranslator,i18nLive` | `.patent-forge/live-translator/` | `IP_REGISTRATION_LIVETRANSLATOR_I18NLIVE_2026-12-09.md` |
+| Invención                        | Focus                                                                                      | Output                                       | Registration doc                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------- | -------------------------------------------------------------------------------- |
+| Consejo chat (persona+avatar)    | `api/agent.rs,chat_interface.rs,dialogue_gate.rs,ByeButAgentConsole,ChatAvatar3D,avatar3d` | `.patent-forge/council-chat/`                | `IP_REGISTRATION_API_AGENT_RS_CHAT_INTERFACE_RS_DIALOGUE_GATE_RS__2026-12-09.md` |
+| Blue-green deploy + Nervio lease | `rebuild-sidecar.mjs,nervio`                                                               | `.patent-forge/bluegreen-nervio-lease/`      | `IP_REGISTRATION_REBUILD_SIDECAR_MJS_NERVIO_2026-12-09.md`                       |
+| $BYE pagos circuito cerrado      | `byeTopup,mercadoPago.ts,layer2Wallet,byePricing,tokens.ts`                                | `.patent-forge/bye-closed-circuit-payments/` | `IP_REGISTRATION_BYETOPUP_MERCADOPAGO_TS_LAYER2WALLET_BYEPRICING__2026-12-09.md` |
+| Router LLM UCB1 (:8092)          | `llm/ollama.rs,rust-llm-sidecar`                                                           | `.patent-forge/llm-ucb1-router/`             | `IP_REGISTRATION_LLM_OLLAMA_RS_RUST_LLM_SIDECAR_2026-12-09.md`                   |
+| Consulta cruzada agentes         | `goal_pipeline.rs,planning_agent.rs,predictions.rs`                                        | `.patent-forge/cross-agent-consultation/`    | `IP_REGISTRATION_GOAL_PIPELINE_RS_PLANNING_AGENT_RS_PREDICTIONS_R_2026-12-09.md` |
+| LiveTranslator                   | `LiveTranslator,i18nLive`                                                                  | `.patent-forge/live-translator/`             | `IP_REGISTRATION_LIVETRANSLATOR_I18NLIVE_2026-12-09.md`                          |
 
 **Consejo VR (idea, sin código aún)**: divulgación provisional escrita en `docs/PATENTE_PROVISIONAL_CONSEJO_VR_3D.md` — sala de reunión 3D en primera persona con los 5 agentes del Consejo embodied, persona persistente por agente, marcador `[DELEGAR?]` + confirmación dual, consulta cruzada agente-a-agente, separación ejecutor/validador visible. SHA-256 del doc: `d97cbe7d…41db55e`. **OJO**: `patent-forge vault` solo sella archivos de código (no .md) — la prioridad de los docs queda por fecha git + battery records.
 
@@ -40,10 +41,12 @@ Corridos `patent-forge scan` (crate `rust-patent-forge`, binario `target/debug/p
 ## ✅ Avatar 3D + chat con agente del Panteón — cableado real (sesión 2026-12-09)
 
 **Chat con agente específico del Panteón**: `ByeButAgentConsole` tiene:
+
 - **Selector de agente** con grupo "⭐ Consejo" (5 elegidos por el usuario): El Oráculo (OracleScribeAgent/Toth), El Predictor (PredictionsAgent/Apolo), Andrés (GuardianBriefingAgent/Iris), Diana (SecurityAgent/Ares), Atenea (PlanningAgent). El resto de agentes en grupos Staff/Subagents/Especializados.
 - **Avatar 3D chiquito** en el header (`ChatAvatar3D.tsx` → `Avatar3D` compacto). Animaciones: workingState→emotes (thinking/executing/speaking/idle). `figure` del agente elegido cambia el character.
 
 **Cableado `agent_name` end-to-end (2026-12-09, antes era decorativo)**:
+
 - Front: `ByeButAgentConsole` manda `agent_name` en `POST /api/agent/chat`.
 - Express: `server/routes/agent.ts` lo valida y pasa a `rustBridge.sendAgentChat` (5º parámetro).
 - `rustBridge.ts` lo incluye en el body hacia `rust-sidecar:8080`.
@@ -75,6 +78,7 @@ Corridos `patent-forge scan` (crate `rust-patent-forge`, binario `target/debug/p
 **Incidente que lo motivó**: dos agentes rebuildaron `rust-autonomous-sidecar` en paralelo (~06:36 UTC) → `pm2` recreado (id 5→26) + `AddrInUse` en loop hasta que el puerto se liberó. Mientras tanto el otro agente corrió un goal pipeline de auditoría salida-a-mercado (8 steps → `docs/audits/salida-mercado/01-03`) en el mismo sidecar — el sistema aguantó la concurrencia pero el deploy no.
 
 **Implementado en `scripts/setup/rebuild-sidecar.mjs`** (cero cambios en Rust):
+
 - **Lock local por sidecar** `.local-runtime/rebuild-<name>.lock`: cubre TODA la secuencia stop→build→restart→health (el `cargo-build.lock` global solo cubría `cargo build`). Stale-aware por PID (huérfano → se roba), `--force-rebuild-lock` rompe uno vivo.
 - **Lease distribuido Nervio**: antes del `pm2 stop` postea `write_intent` con `paths:["svc:<sidecar>"]` y `from:"hook:rebuild"` a `POST :8080/api/swarm/nervio/event`. La médula rechaza el segundo lease ("commitment layer blocked the write"), mismo task = idempotente, `implement` libera, TTL 3h expira huérfanos. Retry cada 5s hasta 10min; **fail-open con WARN si Nervio está caído** (un dev tool no se bloquea por el sistema nervioso). Kill-switch: `BYEBUT_REBUILD_LEASE=off`.
 - **Verificado EN VIVO**: admit → reject por conflicto → admit idempotente → release, todo contra :8080 real.
@@ -88,12 +92,14 @@ Corridos `patent-forge scan` (crate `rust-patent-forge`, binario `target/debug/p
 **Diseño aprobado** (oráculo + predictor consultados): $BYE es token de circuito cerrado — se carga UNA vez con Mercado Pago y después paga suscripciones sin comisión recurrente. Los BYE cobrados van a treasury `000...001` (quemados). Tasa SSOT = tabla `bye_token_pricing` (ahora **0.10 USD/BYE = 10 BYE/USD**, fila nueva effective 2026-12-09; la de 1.0 quedó cerrada).
 
 **DB** (`supabase/migrations/20261210000001_bye_topup.sql`, APLICADA al remoto vía pooler + `migration repair`):
+
 - CHECK de `bye_token_transactions.reason` ahora acepta `'purchase'` (bloqueaba el crédito).
 - Tabla `bye_topup_orders` (pack, monto USD/BYE, mp ids, status pending|credited|failed|refunded; `mp_payment_id` UNIQUE = idempotencia; RLS: usuario lee las suyas, writes solo service_role).
 - RPC `wallet_topup_credit_atomic(order_id, mp_payment_id, amount_usd, currency)` — atómica, verifica monto/moneda contra la orden (nunca confía solo en el webhook), idempotente.
 - NOTA: el CLI `supabase` no tenía token válido en `.env` pero sí en `.env.local` (`SUPABASE_ACCESS_TOKEN`); hay **8 migraciones locales pendientes ajenas** (agro/ads/nft — trabajo en curso del usuario) que NO se pushearon.
 
 **Server**:
+
 - `server/services/byePricing.ts` — `getByePriceUsd()`/`getByeRatePerUsd()` leen `get_current_bye_price()` con fallback env. `layer2Wallet.ts` ya NO usa `BYE_TOKEN_RATE_PER_USD` directo.
 - `server/services/byeTopup.ts` — packs server-side: small $10→100 BYE, medium $50→550 (+10%), large $100→1200 (+20%). Cap diario `BYE_TOPUP_DAILY_CAP_USD` (default $200) + rate limit 10/h en el endpoint.
 - `tokens.ts`: `GET /topup/packs`, `POST /topup` (crea orden + preference MP con `external_reference=byetop_<orderId>`), `GET /topup/orders`.
@@ -136,6 +142,7 @@ Corridos `patent-forge scan` (crate `rust-patent-forge`, binario `target/debug/p
 **Code archive — Software Heritage** (`api/code_archive.rs`, rutas `/api/v1/code-archive/*`): lectura de código real del archivo universal SWH para agentes (RepoInspectorAgent/CodeAnalysisAgent). `ping`, `resolve?url=` (origin→visits→snapshot→HEAD revision/directory sha), `tree?url=&path=` (listado de directorio), `file?url=&path=` (contenido UTF-8, cap 256KB). Flujo verificado en vivo contra tokio-rs/tokio: `resolve` → revision `854013a8`, `file Cargo.toml` → contenido real, `tree tokio/src` → entries. OJO SWH API actual: `/origin/{url}/get/` devuelve origin, NO snapshot — el flujo correcto es `/origin/{url}/visits/?per_page=1` → `snapshot_url` → `/snapshot/{id}/`; content endpoint exige SWHID `sha1_git:<sha>` (el `target_url` del entry ya lo trae). Override upstream: `BYEBUT_SWH_API`.
 
 **Oráculos ola 4** (24 total, DomainType::SoftwareEngineering salvo indicado):
+
 - `code_stackexchange`: delta `total_questions` por site en 7d (`api.stackexchange.com/2.3/info`, 300 req/día sin key; `BYEBUT_STACKEXCHANGE_KEY` → 10k). `BYEBUT_SE_SITES` (stackoverflow).
 - `code_hackernews`: nbHits de stories por topic en ventana predict→resolve (Algolia HN API `hitsPerPage=0`, gratis). `BYEBUT_HN_TOPICS` (rust,typescript,ai,llm), delay 7d, meta.predict_ts.
 - `tech_endoflife`: días hasta EOL del ciclo vigente por producto (`endoflife.date/api/{product}.json`, sin key). Oráculo de calendario — drift casi determinístico pero detecta cambios de ciclo/EOL. `BYEBUT_EOL_PRODUCTS` (rust,nodejs,python,postgresql,kubernetes,django), delay 30d.

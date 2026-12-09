@@ -15,14 +15,14 @@
 - [ ] **Corporate seats / Escuelas / performance pricing**: explicar en español llano.
 - [ ] Rehacer tabla general de productos en español llano.
 - [x] **Traductor en vivo (LiveTranslator)** — IMPLEMENTADO 2026-12-08:
-  widget flotante + `POST /api/v1/i18n/translate` (batch, cache, gemini-3.1-flash-lite
-  vía :8092). Red de seguridad i18n para toda la UI.
+      widget flotante + `POST /api/v1/i18n/translate` (batch, cache, gemini-3.1-flash-lite
+      vía :8092). Red de seguridad i18n para toda la UI.
 - [ ] **Visión futura — TRADUCTOR PROPIO universal** (directiva del usuario):
-  sistema propio que absorba TODOS los idiomas del planeta/culturas, sin
-  depender de providers externos. El endpoint `/api/v1/i18n/translate` es el
-  contrato — el frontend no cambia cuando se reemplace el motor por el
-  traductor propio. Monetizable: "la plataforma que se adapta a tu idioma
-  sola". Evaluar como wedge propio más adelante.
+      sistema propio que absorba TODOS los idiomas del planeta/culturas, sin
+      depender de providers externos. El endpoint `/api/v1/i18n/translate` es el
+      contrato — el frontend no cambia cuando se reemplace el motor por el
+      traductor propio. Monetizable: "la plataforma que se adapta a tu idioma
+      sola". Evaluar como wedge propio más adelante.
 
 ## Hallazgos verificados en disco (2026-12-08)
 
@@ -52,11 +52,11 @@
 
 **Lo que yo dije antes estaba desactualizado**: mi tabla mezcló números de un documento viejo (`MONETIZATION_MODEL_2026-11-19.md`) que listaba $19/$35/$75 — ese catálogo ("starter/premium/enterprise familiar") **fue eliminado** porque nunca tuvo pasarela de pago. Los precios reales hoy (fuente única `packages/pricing/src/constants.ts`):
 
-| Plan | Precio mensual | Precio anual | Equivalente mensual anual | En pesos uruguayos |
-|------|---------------|--------------|---------------------------|--------------------|
-| Gratis | $0 | $0 | $0 | $0 |
-| Básico | **$6,99 USD** | $69,99 USD | $5,83/mes (ahorro 17%) | $U 290/mes · $U 2.900/año |
-| Premium Familiar | **$9,99 USD** | $99,99 USD | $8,33/mes (ahorro 17%) | $U 390/mes · $U 3.900/año |
+| Plan             | Precio mensual | Precio anual | Equivalente mensual anual | En pesos uruguayos        |
+| ---------------- | -------------- | ------------ | ------------------------- | ------------------------- |
+| Gratis           | $0             | $0           | $0                        | $0                        |
+| Básico           | **$6,99 USD**  | $69,99 USD   | $5,83/mes (ahorro 17%)    | $U 290/mes · $U 2.900/año |
+| Premium Familiar | **$9,99 USD**  | $99,99 USD   | $8,33/mes (ahorro 17%)    | $U 390/mes · $U 3.900/año |
 
 **El problema REAL que el usuario intuyó (verificado en código)**:
 

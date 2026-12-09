@@ -623,7 +623,6 @@ Este roadmap permite a ByeBut:
 >
 > Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
 
-
 ---
 
 ## Auditoría de frescura — 2026-12-08 (DocFreshnessAgent)
@@ -636,7 +635,6 @@ Este roadmap permite a ByeBut:
 > - Reporte completo: `C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-08T18-46-41Z.json`
 >
 > Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
-
 
 ---
 

@@ -78,7 +78,7 @@
     }
   ],
   "files_reviewed": 30,
-  "generated_at": "2026-12-08T10:18:03.091779700+00:00",
+  "generated_at": "2026-12-09T12:34:32.963584200+00:00",
   "method": "header heuristics sobre orphan-analysis dead buckets — determinista, sin LLM",
   "schema": "semantic-review/v1",
   "source_analysis": "orphan-analysis-latest.json",

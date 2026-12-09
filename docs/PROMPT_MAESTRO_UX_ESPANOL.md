@@ -78,7 +78,7 @@ Antes de cambiar una línea, producir el inventario real:
    Guardar el inventario en `docs/audits/english-strings-YYYY-MM-DD.md`.
 3. **Mapa del flujo de usuario nuevo**: documentar el camino real
    `landing → signup → onboarding → dashboard → primer uso → paywall →
-   billing`, con capturas o descripción de cada pantalla.
+billing`, con capturas o descripción de cada pantalla.
 
 **Entregable Fase 0**: los dos documentos de inventario + plan de ataque
 ordenado por impacto.

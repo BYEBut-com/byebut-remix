@@ -71,14 +71,14 @@ Cobro "/dashboard/billing" → POST /api/payments/family-subscription
 
 ## 3. Plan de ataque priorizado (impacto × esfuerzo)
 
-| # | Frente | Qué | Impacto | Esfuerzo |
-|---|--------|-----|---------|----------|
-| 1 | Checkout plan Básico | Habilitar `family-basic` en `/api/payments/family-subscription` + `/api/checkout` (precio ya existe en `packages/pricing`) | Cierra promesa rota → 2º producto vendible | Chico |
-| 2 | Purga inglés — superficie pública | Landing, pricing, signup, login, checkout, páginas de producto (`/tasacion`, `/factcheck`, `/carbon`, `/code-clone-army`, `/developers`, legales, FAQ) | Primera impresión + conversión | Medio |
-| 3 | Purga inglés — onboarding + dashboards core | Los 8 wizards + dashboards de ingreso (family, school, enterprise, billing, carbon) | Lo que el cliente paga | Medio-grande |
-| 4 | Flujo signup→onboarding | Guiar al wizard del vertical elegido post-registro; persistir progreso | Activación real | Medio |
-| 5 | Purga inglés — resto de verticales + admin + emails + errores API | Todo lo demás | Completeness | Grande (continuo) |
-| 6 | Detector en CI | `audit-english-strings.mjs` como chequeo recurrente (ratchet: no subir) | No retroceder | Chico |
+| #   | Frente                                                            | Qué                                                                                                                                                    | Impacto                                    | Esfuerzo          |
+| --- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ | ----------------- |
+| 1   | Checkout plan Básico                                              | Habilitar `family-basic` en `/api/payments/family-subscription` + `/api/checkout` (precio ya existe en `packages/pricing`)                             | Cierra promesa rota → 2º producto vendible | Chico             |
+| 2   | Purga inglés — superficie pública                                 | Landing, pricing, signup, login, checkout, páginas de producto (`/tasacion`, `/factcheck`, `/carbon`, `/code-clone-army`, `/developers`, legales, FAQ) | Primera impresión + conversión             | Medio             |
+| 3   | Purga inglés — onboarding + dashboards core                       | Los 8 wizards + dashboards de ingreso (family, school, enterprise, billing, carbon)                                                                    | Lo que el cliente paga                     | Medio-grande      |
+| 4   | Flujo signup→onboarding                                           | Guiar al wizard del vertical elegido post-registro; persistir progreso                                                                                 | Activación real                            | Medio             |
+| 5   | Purga inglés — resto de verticales + admin + emails + errores API | Todo lo demás                                                                                                                                          | Completeness                               | Grande (continuo) |
+| 6   | Detector en CI                                                    | `audit-english-strings.mjs` como chequeo recurrente (ratchet: no subir)                                                                                | No retroceder                              | Chico             |
 
 ## 4. Criterios de "hecho" por fase
 

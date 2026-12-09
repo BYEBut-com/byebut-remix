@@ -29,12 +29,12 @@ Las plataformas multi-producto que funcionan no hacen ni "una página para todo"
 
 Para productos B2B complejos, cuatro páginas por producto alineadas al viaje de decisión:
 
-| Página | Audiencia | Objetivo |
-|---|---|---|
-| Overview | Tráfico frío de la categoría | Explicar problema + diferenciación + un CTA |
-| Caso de uso | Visitante con dolor concreto | Mostrar el producto resolviendo SU problema |
-| Persona/equipo | Decisor vs usuario | Responder "¿esto es para mí o para mi equipo?" |
-| Precios | Intención alta | Precio claro, qué incluye, CTA de compra |
+| Página         | Audiencia                    | Objetivo                                       |
+| -------------- | ---------------------------- | ---------------------------------------------- |
+| Overview       | Tráfico frío de la categoría | Explicar problema + diferenciación + un CTA    |
+| Caso de uso    | Visitante con dolor concreto | Mostrar el producto resolviendo SU problema    |
+| Persona/equipo | Decisor vs usuario           | Responder "¿esto es para mí o para mi equipo?" |
+| Precios        | Intención alta               | Precio claro, qué incluye, CTA de compra       |
 
 No hace falta las 4 siempre — pero la **overview + precios** son el mínimo.
 
@@ -54,12 +54,12 @@ Si dos productos tienen **audiencias no relacionadas y compras independientes**,
 
 ### 3.2 Los 4 productos y sus audiencias
 
-| Producto | Audiencia | Tipo de compra | Landing actual |
-|---|---|---|---|
-| Familia / bienestar digital | Consumidor/hogar (B2C-ish) | Suscripción $6,99–$9,99/mes self-serve | `/families` existe — auditar conversión |
-| Huella de carbono / ESG | Empresa que reporta emisiones (B2B) | API B2B + suscripción | `/carbon` + `/energy` existen |
-| FactCheck API | Medios/periodistas/devs (B2B API) | $49/$299 por mes self-serve | `/factcheck` + `/developers` existen |
-| Motor de tasación | Empresas con series de datos (B2B API) | API pay-per-use | `/tasacion` existe — faltan casos de uso y demo |
+| Producto                    | Audiencia                              | Tipo de compra                         | Landing actual                                  |
+| --------------------------- | -------------------------------------- | -------------------------------------- | ----------------------------------------------- |
+| Familia / bienestar digital | Consumidor/hogar (B2C-ish)             | Suscripción $6,99–$9,99/mes self-serve | `/families` existe — auditar conversión         |
+| Huella de carbono / ESG     | Empresa que reporta emisiones (B2B)    | API B2B + suscripción                  | `/carbon` + `/energy` existen                   |
+| FactCheck API               | Medios/periodistas/devs (B2B API)      | $49/$299 por mes self-serve            | `/factcheck` + `/developers` existen            |
+| Motor de tasación           | Empresas con series de datos (B2B API) | API pay-per-use                        | `/tasacion` existe — faltan casos de uso y demo |
 
 ### 3.3 Estado real (verificado en disco)
 
@@ -77,6 +77,7 @@ Toda landing de producto debe tener, en orden:
 6. **CTA → `/signup?type=<vertical>&plan=<plan>`** (ya cableado en Fase 1).
 
 Casos pendientes detectados en auditoría previa:
+
 - **Tasación**: faltan casos de uso concretos (distribuidora→stock, flota→consumo, estudio→precios) y demo pública con datos de ejemplo.
 - **FactCheck**: falta landing de "piloto" más CTA self-serve fuerte.
 - **Carbono**: el texto debe hablar de plata/norma (CSRD), no de tecnología.
@@ -112,7 +113,7 @@ Consultado con el brief de los 4 productos. Propuso (resumen fiel):
 - **Carbono**: promesa "dejá de inventar números para el reporte anual". Secreto: la API **audita en tiempo real** (anti-greenwashing). Estructura: **simulador "Costo de Mentir"** — ponés el rubro y te tira multa proyectada/pérdida de valor. CTA: "auditá tu reporte en 30 segundos". Experimento: auditoría gratis de un mes → sello **"ByeBut Verified"**.
 - **FactCheck**: promesa "tu redacción ya no publica humo". Secreto: detecta **intencionalidad** de la noticia, no solo hechos — vende protección de reputación. Estructura: **semáforo de credibilidad en vivo** — pegás un link → "% probabilidad de fake". Experimento: "Fact-Check Challenge" — si el sistema falla, pagan ellos.
 - **Tasación**: promesa "predecí el futuro de tus activos mejor que el mercado". Secreto: el motor **aprende de sus propias fallas** (error-correction loop). Estructura: **demo técnica pura** — gráfico interactivo, movés la línea de tiempo y ves la predicción vs mercado pasado. Experimento: "desafío de los genios" — analistas intentan ganarle a la API; si pierden, pagan triple.
-- **Regla de oro del oráculo**: *matar el formulario de contacto* — todo self-serve o API-first; si no se entiende en 5 segundos, el producto es tibio.
+- **Regla de oro del oráculo**: _matar el formulario de contacto_ — todo self-serve o API-first; si no se entiende en 5 segundos, el producto es tibio.
 
 ### Síntesis: la disrupción real que nadie más puede copiar
 
@@ -125,13 +126,13 @@ Los gigantes pagan por CRO estático (paginas fijas + tests A/B lentos). Nosotro
 
 ## 5. Plan de acción sugerido
 
-| # | Trabajo | Esfuerzo |
-|---|---|---|
-| 1 | Auditoría de calidad de las ~6 landings prioritarias (familia, carbono, factcheck, tasación, enterprise, schools) contra la plantilla §3.4 | Medio |
-| 2 | Completar los gaps detectados (casos de uso tasación, demo pública, accuracy publicado, textos de plata en carbono) | Medio |
-| 3 | Segmentar analytics/checkout-intent por producto | Chico |
-| 4 | Alimentar predictor por vertical + primer ciclo de variantes | Mediano |
-| 5 | Cadencia mensual de experimentos por producto | Continuo |
+| #   | Trabajo                                                                                                                                    | Esfuerzo |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| 1   | Auditoría de calidad de las ~6 landings prioritarias (familia, carbono, factcheck, tasación, enterprise, schools) contra la plantilla §3.4 | Medio    |
+| 2   | Completar los gaps detectados (casos de uso tasación, demo pública, accuracy publicado, textos de plata en carbono)                        | Medio    |
+| 3   | Segmentar analytics/checkout-intent por producto                                                                                           | Chico    |
+| 4   | Alimentar predictor por vertical + primer ciclo de variantes                                                                               | Mediano  |
+| 5   | Cadencia mensual de experimentos por producto                                                                                              | Continuo |
 
 ## 6. Reglas duras
 

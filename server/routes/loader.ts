@@ -534,7 +534,17 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/retail', verticalSpecificsRoutes);
   apiV1Router.use('/government', verticalSpecificsRoutes);
   apiV1Router.use('/healthcare', verticalSpecificsRoutes);
-  for (const v of ['hospitality', 'nonprofit', 'revenue', 'ads', 'marketing', 'api', 'data', 'content', 'pricing-intelligence']) {
+  for (const v of [
+    'hospitality',
+    'nonprofit',
+    'revenue',
+    'ads',
+    'marketing',
+    'api',
+    'data',
+    'content',
+    'pricing-intelligence',
+  ]) {
     apiV1Router.use(`/${v}`, verticalSpecificsRoutes);
   }
   // Nuevos verticales (2026-12-01) — dashboards B2B por industria

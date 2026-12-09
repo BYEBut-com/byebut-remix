@@ -179,8 +179,7 @@ router.post('/calculate', demoLimiter, (req: Request, res: Response) => {
       net_tco2e: Math.round(net_tco2e * 100) / 100,
       cbam_cost_eur: Math.round(cost_eur),
       cbam_cost_usd: Math.round(cost_usd),
-      cbam_cost_usd_per_unit:
-        qty > 0 ? Math.round((cost_usd / qty) * 100) / 100 : 0,
+      cbam_cost_usd_per_unit: qty > 0 ? Math.round((cost_usd / qty) * 100) / 100 : 0,
       references: {
         eu_ets_price_eur_per_tco2: EU_ETS_PRICE_EUR_PER_TCO2,
         eur_usd_reference: EUR_USD_REFERENCE,

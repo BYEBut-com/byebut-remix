@@ -13,6 +13,7 @@ El sistema de monitorización del swarm se basa en el **ObservabilityAgent** (At
 **Función**: Consume alertas de Prometheus/Alertmanager y las convierte en tareas para los agentes.
 
 **Características**:
+
 - Lee alertas de `GET {ALERTMANAGER_URL}/api/v2/alerts`
 - Clasifica alertas por severidad
 - Mapea alertas a agentes específicos del registry
@@ -20,11 +21,13 @@ El sistema de monitorización del swarm se basa en el **ObservabilityAgent** (At
 - Cooldown por fingerprint de alerta para evitar loops
 
 **Configuración**:
+
 - `ALERTMANAGER_URL` (default: http://127.0.0.1:9093)
 - `SELF_URL` (default: http://127.0.0.1:8084)
 - `BYEBUT_OBSERVABILITY_AUTODISPATCH` - Habilita auto-dispatch
 
 **Niveles de autonomía**:
+
 - **Nivel 1** (actual): Solo auto-ejecuta diagnósticos READ-ONLY
 - **Nivel 2** (futuro): Remediaciones reversibles con allowlist
 
@@ -35,6 +38,7 @@ El sistema de monitorización del swarm se basa en el **ObservabilityAgent** (At
 **Función**: Auto-entrenamiento continuo con gamificación.
 
 **Características**:
+
 - Scheduler automático cada X segundos
 - Generador de tareas sintéticas
 - Evaluación cruzada (proposer ↔ verifier)
@@ -42,9 +46,11 @@ El sistema de monitorización del swarm se basa en el **ObservabilityAgent** (At
 - Valores monetarios para XP (USD, BTC, oro)
 
 **Configuración**:
+
 - `BYEBUT_SWARM_TRAINER_INTERVAL_SECS` (default: 3600 = 1 hora)
 
 **Endpoints**:
+
 - `GET /api/v1/subagents/trainer/status`
 - `GET /api/v1/subagents/trainer/history`
 - `GET /api/v1/subagents/trainer/gamification`
@@ -59,6 +65,7 @@ El sistema de monitorización del swarm se basa en el **ObservabilityAgent** (At
 **Función**: Generación automática de planes estratégicos.
 
 **Características**:
+
 - Análisis de metas de alto nivel
 - Descomposición de tareas
 - Asignación de agentes
@@ -72,6 +79,7 @@ El sistema de monitorización del swarm se basa en el **ObservabilityAgent** (At
 **Función**: Registra eventos de aprendizaje y aprende patrones.
 
 **Características**:
+
 - Registra eventos de ejecución
 - Aprende patrones por dominio
 - Métricas por agente
@@ -112,6 +120,7 @@ Los XP se convierten a valores monetarios (simulación):
 **URL**: http://localhost:3100/dashboard/swarm-trainer
 
 **Características**:
+
 - Leaderboard de agentes por XP
 - Niveles y progreso
 - Valores monetarios (USD, BTC, oro)
@@ -139,21 +148,25 @@ SIDECAR_API_KEY=<tu-api-key>
 ## Uso
 
 ### Ver estado del trainer
+
 ```bash
 curl -H "X-Sidecar-Key: <key>" http://127.0.0.1:8084/api/v1/subagents/trainer/status
 ```
 
 ### Ver leaderboard
+
 ```bash
 curl -H "X-Sidecar-Key: <key>" http://127.0.0.1:8084/api/v1/subagents/trainer/gamification
 ```
 
 ### Ejecutar entrenamiento manual
+
 ```bash
 curl -X POST -H "X-Sidecar-Key: <key>" http://127.0.0.1:8084/api/v1/subagents/trainer/run
 ```
 
 ### Ver dashboard
+
 ```
 http://localhost:3100/dashboard/swarm-trainer
 ```
@@ -161,16 +174,19 @@ http://localhost:3100/dashboard/swarm-trainer
 ## Troubleshooting
 
 ### Trainer no se inicia
+
 - Verificar `BYEBUT_SWARM_TRAINER_INTERVAL_SECS` > 0
 - Revisar logs: `pm2 logs byebut-autonomous-sidecar`
 - Verificar que el puerto 8084 esté disponible
 
 ### Dashboard no muestra datos
+
 - Verificar que el sidecar esté corriendo
 - Verificar autenticación (X-Sidecar-Key)
 - Revisar consola del navegador para errores
 
 ### Valores monetarios incorrectos
+
 - Las tasas son simuladas, ajustar en `swarm_trainer.rs`
 - En producción, implementar integración con APIs reales
 

@@ -124,8 +124,10 @@ const DEMO_API = `${API_BASE}/api/v1/carbon/demo`;
 
 function fmtNum(n: number): string {
   if (!Number.isFinite(n)) return '—';
-  if (Math.abs(n) >= 1_000_000) return `${(n / 1_000_000).toLocaleString('es-UY', { maximumFractionDigits: 1 })}M`;
-  if (Math.abs(n) >= 10_000) return `${(n / 1_000).toLocaleString('es-UY', { maximumFractionDigits: 0 })}k`;
+  if (Math.abs(n) >= 1_000_000)
+    return `${(n / 1_000_000).toLocaleString('es-UY', { maximumFractionDigits: 1 })}M`;
+  if (Math.abs(n) >= 10_000)
+    return `${(n / 1_000).toLocaleString('es-UY', { maximumFractionDigits: 0 })}k`;
   return n.toLocaleString('es-UY', { maximumFractionDigits: 0 });
 }
 
@@ -199,7 +201,8 @@ function CbamDemo() {
     <Card className="bg-white/5 border-white/10 overflow-hidden">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg">
-          <Leaf className="w-5 h-5 text-emerald-400" /> Calculadora CBAM — ¿cuánto te cuesta el carbono?
+          <Leaf className="w-5 h-5 text-emerald-400" /> Calculadora CBAM — ¿cuánto te cuesta el
+          carbono?
         </CardTitle>
         <CardDescription className="text-white/60">
           La UE cobra aranceles de carbono a las importaciones. Poné tu producción y mirá la
@@ -228,7 +231,9 @@ function CbamDemo() {
             </select>
           </div>
           <div>
-            <label className="text-xs text-white/50 block mb-1">Producción anual ({sector?.unit_label ?? 't'})</label>
+            <label className="text-xs text-white/50 block mb-1">
+              Producción anual ({sector?.unit_label ?? 't'})
+            </label>
             <input
               type="number"
               min={sector?.min_qty}
@@ -273,14 +278,16 @@ function CbamDemo() {
         {result && (
           <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-5 space-y-4">
             <p className="text-xs font-semibold text-emerald-300 uppercase tracking-wide">
-              {result.sector_label} — {fmtNum(result.quantity)} {result.quantity_unit}/año exportados a la UE
+              {result.sector_label} — {fmtNum(result.quantity)} {result.quantity_unit}/año
+              exportados a la UE
             </p>
             <div className="grid sm:grid-cols-3 gap-3">
               <div className="rounded-lg bg-black/30 border border-white/10 p-3">
                 <p className="text-xs text-white/50">Emisiones embebidas</p>
                 <p className="text-2xl font-bold text-white">{fmtNum(result.net_tco2e)} tCO₂e</p>
                 <p className="text-[11px] text-white/40">
-                  bruto {fmtNum(result.gross_tco2e)} · intensidad {result.intensity_tco2e_per_unit} tCO₂e/{result.quantity_unit === 'MWh' ? 'MWh' : 't'}
+                  bruto {fmtNum(result.gross_tco2e)} · intensidad {result.intensity_tco2e_per_unit}{' '}
+                  tCO₂e/{result.quantity_unit === 'MWh' ? 'MWh' : 't'}
                 </p>
               </div>
               <div className="rounded-lg bg-black/30 border border-white/10 p-3">
@@ -288,12 +295,17 @@ function CbamDemo() {
                 <p className="text-2xl font-bold text-amber-300">
                   USD {fmtNum(result.cbam_cost_usd)}
                 </p>
-                <p className="text-[11px] text-white/40">al año · EUR {fmtNum(result.cbam_cost_eur)}</p>
+                <p className="text-[11px] text-white/40">
+                  al año · EUR {fmtNum(result.cbam_cost_eur)}
+                </p>
               </div>
               <div className="rounded-lg bg-black/30 border border-white/10 p-3">
                 <p className="text-xs text-white/50">Por unidad exportada</p>
                 <p className="text-2xl font-bold text-white">
-                  USD {result.cbam_cost_usd_per_unit.toLocaleString('es-UY', { maximumFractionDigits: 2 })}
+                  USD{' '}
+                  {result.cbam_cost_usd_per_unit.toLocaleString('es-UY', {
+                    maximumFractionDigits: 2,
+                  })}
                 </p>
                 <p className="text-[11px] text-white/40">por {result.quantity_unit}</p>
               </div>
@@ -307,8 +319,8 @@ function CbamDemo() {
         )}
 
         <p className="text-xs text-white/40">
-          Calculadora limitada a 30 consultas por hora. El producto completo mide tu huella real
-          con factores trazables —{' '}
+          Calculadora limitada a 30 consultas por hora. El producto completo mide tu huella real con
+          factores trazables —{' '}
           <Link href="/signup?type=enterprise" className="text-emerald-400 hover:underline">
             creá tu cuenta
           </Link>

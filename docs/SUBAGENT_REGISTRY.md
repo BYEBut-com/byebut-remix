@@ -9,20 +9,20 @@ archivos: `subagents/staff_analysts.rs` (read_only, analistas) y
 **dev-outcome stream** (`dev_outcomes.jsonl` vía PredictionBridge) como fuente
 de datos — son la primera generación de agentes "data-driven" del swarm.
 
-| Agente | Figura | Archivo | Rol en una línea |
-|---|---|---|---|
-| `ChiefOfStaffAgent` | Néstor | staff_ops.rs | Propone trabajo priorizado → `.agents/staff/proposals-latest.json` (NO ejecuta) |
-| `CoachAgent` | Quirón | staff_analysts.rs | Dónde se atasca el dev work: fallos/latencia por agente + stuck_points |
-| `DataAnalystAgent` | Babbage | staff_analysts.rs | Queries sobre dev_outcomes (`summary\|query\|top` + filtros) |
-| `CiDoctorAgent` | Galeno | staff_analysts.rs | Salud CI: tests flaky/broken + builds lentas por agente\|lenguaje |
-| `PerfOptimizerAgent` | Tesla | staff_analysts.rs | p50/p95 por agente y event_type + sugerencias de optimización |
-| `ComplianceAgent` | Ma'at | staff_analysts.rs | Controles con evidencia: `controls[]` status evidence\|gap + score_pct |
-| `CodeHealthAgent` | Esculapio | staff_ops.rs | `npm outdated` + `cargo outdated` (fail-open). Reporta, no actualiza |
-| `WorkflowImporterAgent` | Orfeo | staff_ops.rs | Releva/scaffold para importar agentes y workflows externos |
-| `InternalToolsAgent` | Hefesto | staff_ops.rs | Scaffolds `.mjs` deterministas de herramientas internas (dirs allowlisteados) |
-| `MigrationEngineerAgent` | Hermes | staff_ops.rs | Plan/valida/scaffold migraciones SQL; `apply` doble-gated (`confirm_apply` + `BYEBUT_MIGRATION_APPLY=on`) |
-| `PrShepherdAgent` | Belerofonte | staff_ops.rs | PRs vía `gh` CLI; merge de aprobados, `dry_run` default, kill-switch `BYEBUT_PR_SHEPHERD=off` |
-| `ReleaseTesterAgent` | Jano | staff_ops.rs | Regresión E2E: ejecuta agentes reales vía `POST :8084` (preset `quick\|full`) — único `delegates_http` del batch, tiene smoke probe |
+| Agente                   | Figura      | Archivo           | Rol en una línea                                                                                                                    |
+| ------------------------ | ----------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `ChiefOfStaffAgent`      | Néstor      | staff_ops.rs      | Propone trabajo priorizado → `.agents/staff/proposals-latest.json` (NO ejecuta)                                                     |
+| `CoachAgent`             | Quirón      | staff_analysts.rs | Dónde se atasca el dev work: fallos/latencia por agente + stuck_points                                                              |
+| `DataAnalystAgent`       | Babbage     | staff_analysts.rs | Queries sobre dev_outcomes (`summary\|query\|top` + filtros)                                                                        |
+| `CiDoctorAgent`          | Galeno      | staff_analysts.rs | Salud CI: tests flaky/broken + builds lentas por agente\|lenguaje                                                                   |
+| `PerfOptimizerAgent`     | Tesla       | staff_analysts.rs | p50/p95 por agente y event_type + sugerencias de optimización                                                                       |
+| `ComplianceAgent`        | Ma'at       | staff_analysts.rs | Controles con evidencia: `controls[]` status evidence\|gap + score_pct                                                              |
+| `CodeHealthAgent`        | Esculapio   | staff_ops.rs      | `npm outdated` + `cargo outdated` (fail-open). Reporta, no actualiza                                                                |
+| `WorkflowImporterAgent`  | Orfeo       | staff_ops.rs      | Releva/scaffold para importar agentes y workflows externos                                                                          |
+| `InternalToolsAgent`     | Hefesto     | staff_ops.rs      | Scaffolds `.mjs` deterministas de herramientas internas (dirs allowlisteados)                                                       |
+| `MigrationEngineerAgent` | Hermes      | staff_ops.rs      | Plan/valida/scaffold migraciones SQL; `apply` doble-gated (`confirm_apply` + `BYEBUT_MIGRATION_APPLY=on`)                           |
+| `PrShepherdAgent`        | Belerofonte | staff_ops.rs      | PRs vía `gh` CLI; merge de aprobados, `dry_run` default, kill-switch `BYEBUT_PR_SHEPHERD=off`                                       |
+| `ReleaseTesterAgent`     | Jano        | staff_ops.rs      | Regresión E2E: ejecuta agentes reales vía `POST :8084` (preset `quick\|full`) — único `delegates_http` del batch, tiene smoke probe |
 
 - **Routing**: keywords propios en `AgentRegistry` + reglas tempranas en
   `resolve_agent_rule_based` (antes de las genéricas — p.ej. "flaky" →

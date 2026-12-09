@@ -42,12 +42,12 @@ agentes/código → BYEBUT_LLM_URL (:8092 rust-llm-sidecar)
 
 ## 3. Quién usa qué env (`ecosystem.config.cjs`)
 
-| Consumidor                        | Env                                                                 | Valor vigente              |
-| --------------------------------- | ------------------------------------------------------------------- | -------------------------- |
-| `:8084` Planning/Codegen/Review   | `BYEBUT_PLANNING_MODEL`, `BYEBUT_CODEGEN_MODEL`, `BYEBUT_REVIEW_MODEL`, `BYEBUT_LLM_MODEL`, `BYEBUT_FAST_MODEL` | `gemini-flash-lite-latest` |
-| `:8084` / `:8087` Embeddings      | `BYEBUT_EMBED_MODEL`                                                | `nomic-embed-text:latest`  |
-| `:8092` Fusion                    | `BYEBUT_FUSION_MAIN_MODEL` / `BYEBUT_FUSION_SIDEKICK_MODEL`         | `gemini-3.6-flash` / `gemini-flash-lite-latest` |
-| `:8092` Runner local              | `BYEBUT_LLM_DISABLE_LOCAL=0`, `BYEBUT_LLM_PARALLEL=4`               | Activo solo para embeddings / GGUFs en `./models` |
+| Consumidor                      | Env                                                                                                             | Valor vigente                                     |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `:8084` Planning/Codegen/Review | `BYEBUT_PLANNING_MODEL`, `BYEBUT_CODEGEN_MODEL`, `BYEBUT_REVIEW_MODEL`, `BYEBUT_LLM_MODEL`, `BYEBUT_FAST_MODEL` | `gemini-flash-lite-latest`                        |
+| `:8084` / `:8087` Embeddings    | `BYEBUT_EMBED_MODEL`                                                                                            | `nomic-embed-text:latest`                         |
+| `:8092` Fusion                  | `BYEBUT_FUSION_MAIN_MODEL` / `BYEBUT_FUSION_SIDEKICK_MODEL`                                                     | `gemini-3.6-flash` / `gemini-flash-lite-latest`   |
+| `:8092` Runner local            | `BYEBUT_LLM_DISABLE_LOCAL=0`, `BYEBUT_LLM_PARALLEL=4`                                                           | Activo solo para embeddings / GGUFs en `./models` |
 
 ## 4. Reglas operativas
 

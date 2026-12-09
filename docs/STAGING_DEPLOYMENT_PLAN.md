@@ -379,7 +379,6 @@ docker-compose up -d --no-build # Use previous image
 >
 > Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
 
-
 ---
 
 ## Auditoría de frescura — 2026-12-09 (DocFreshnessAgent)

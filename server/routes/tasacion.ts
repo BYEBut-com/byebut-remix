@@ -837,7 +837,10 @@ router.post('/demo/forecast', demoLimiter, async (req: Request, res: Response) =
       ...body,
       user_base_metrics: {
         total_users: Math.round(
-          Math.min(DEMO_LIMITS.total_users.max, Math.max(DEMO_LIMITS.total_users.min, m.total_users))
+          Math.min(
+            DEMO_LIMITS.total_users.max,
+            Math.max(DEMO_LIMITS.total_users.min, m.total_users)
+          )
         ),
         active_users_30d: Math.round(
           Math.min(

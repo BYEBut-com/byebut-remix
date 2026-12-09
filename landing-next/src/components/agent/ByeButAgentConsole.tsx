@@ -863,8 +863,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         const payload = (await res.json().catch(() => ({}))) as Record<string, unknown>;
         const taskId = typeof payload?.task_id === 'string' ? payload.task_id : null;
         if (!res.ok || !taskId) {
-          const detail =
-            typeof payload?.error === 'string' ? payload.error : `HTTP ${res.status}`;
+          const detail = typeof payload?.error === 'string' ? payload.error : `HTTP ${res.status}`;
           throw new Error(detail);
         }
 
@@ -883,14 +882,11 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         let record: Record<string, unknown> | null = null;
         while (Date.now() < deadline) {
           await new Promise((r) => setTimeout(r, 3000));
-          const pr = await fetch(
-            `/api/v1/subagents/tasks/${encodeURIComponent(taskId)}`
-          ).catch(() => null);
+          const pr = await fetch(`/api/v1/subagents/tasks/${encodeURIComponent(taskId)}`).catch(
+            () => null
+          );
           if (!pr || !pr.ok) continue;
-          record = (await pr.json().catch(() => null)) as Record<
-            string,
-            unknown
-          > | null;
+          record = (await pr.json().catch(() => null)) as Record<string, unknown> | null;
           const st = record?.status;
           if (st === 'Completed' || st === 'Failed' || st === 'Cancelled') break;
         }
@@ -917,8 +913,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           },
         ]);
       } catch (error: unknown) {
-        const message =
-          error instanceof Error ? error.message : 'Error inesperado al delegar.';
+        const message = error instanceof Error ? error.message : 'Error inesperado al delegar.';
         setMessages((prev) => [
           ...prev,
           {
@@ -944,8 +939,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       // Confirmación/cancelación de una delegación pendiente
       if (pendingDelegation) {
         const normalized = trimmed.toLowerCase().replace(/[\s!.]+$/g, '');
-        const cancelRe =
-          /^(no|cancelar|cancela|mejor no|olvidalo|olvidate|nah|nop)[\s!.]*$/;
+        const cancelRe = /^(no|cancelar|cancela|mejor no|olvidalo|olvidate|nah|nop)[\s!.]*$/;
         const confirmRe =
           /^(dale|confirmo|confirmado|confirmar|hacelo|hacele|mandale|delegalo|delegá|adelante|ok|okay|oka|si|sí|yes|va|bueno|listo|perfecto|aprobado|autorizo|autorizado)[\s!.]*$/;
         if (cancelRe.test(normalized)) {
@@ -1019,9 +1013,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               task: markerMatch[1].trim(),
               userRequest: trimmed,
             };
-            agentText = agentText
-              .replace(/\s*\[DELEGAR\?\][^\n]*/gi, '')
-              .trimEnd();
+            agentText = agentText.replace(/\s*\[DELEGAR\?\][^\n]*/gi, '').trimEnd();
           }
         }
 
@@ -1157,9 +1149,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               task: markerMatch[1].trim(),
               userRequest: text,
             };
-            agentText = agentText
-              .replace(/\s*\[DELEGAR\?\][^\n]*/gi, '')
-              .trimEnd();
+            agentText = agentText.replace(/\s*\[DELEGAR\?\][^\n]*/gi, '').trimEnd();
           }
         }
 
@@ -2814,8 +2804,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               }}
             >
               <span className="flex-1 text-sm text-amber-200/90">
-                ⚡ <strong>{pendingDelegation.agentName}</strong> propone:{' '}
-                {pendingDelegation.task}
+                ⚡ <strong>{pendingDelegation.agentName}</strong> propone: {pendingDelegation.task}
               </span>
               <button
                 onClick={() =>

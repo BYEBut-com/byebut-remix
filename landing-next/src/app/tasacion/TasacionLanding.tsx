@@ -455,7 +455,9 @@ function TasacionDemo() {
                       </Badge>
                     )}
                   </div>
-                  <p className="text-xs text-white/55 mt-1 leading-relaxed">{it.description ?? ''}</p>
+                  <p className="text-xs text-white/55 mt-1 leading-relaxed">
+                    {it.description ?? ''}
+                  </p>
                 </div>
                 <div className="flex gap-4 text-xs text-white/60 shrink-0 sm:text-right">
                   {typeof it.estimated_cost_usd === 'number' && it.estimated_cost_usd > 0 && (
@@ -886,8 +888,8 @@ export default function TasacionLanding() {
               La tasación es la demo
             </h2>
             <p className="mt-4 text-white/70 font-light">
-              No te contamos qué hace el motor: te dejamos usarlo. Mismos datos, misma fusión,
-              misma honestidad.
+              No te contamos qué hace el motor: te dejamos usarlo. Mismos datos, misma fusión, misma
+              honestidad.
             </p>
           </div>
           <TasacionDemo />
