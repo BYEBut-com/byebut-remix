@@ -1,12 +1,39 @@
 # STATE — Estado actual del sistema
 
+## ✅ Sweep de verticales + memoria + hygiene (sesión 2026-12-09 ~22:30 UTC)
+
+- **Bug estructural #2 (mismo patrón que Tier-B)**: energy/fintech/logistics/manufacturing/real-estate tenían HubDashboard propio con contrato nuevo (`title/category/value`) pero routers clonados con schema viejo (`name` NOT NULL) → POST siempre falló desde la UI. Fix `ddb1e8d2`: `HUB_CONTRACT_VERTICALS` en `verticalHub.ts` + mounts en loader antes de los clones (shadowed, mismo criterio Tier-B). `verticalHub` ahora acepta `metadata`/`data` → JSONB `data`. **E2E real verificado en los 5** (POST 201, stats, GET, DELETE). `/energy/discoveries`+`/analyze-molecular` (energy_discovery, mount previo) siguen vivos. `sports` ya funcionaba (zod flexible).
+- **Marketplace fake → Puntos Eco real** (`903e71ac`): `/dashboard/marketplace` consumía ledger real `/api/v1/eco-points/*`.
+- **ResponsibleGamingPanel** (`118891e6`): UI de límites self-exclusion/cool-off/deposit/loss/session sobre `/api/v1/casino-limits` (backend ya existía con enforcement 403 en game_dev).
+- **Memory audit**: misión 5/5 OK — tablas `avatar_memories`, `eco_points_transactions`, `family_chat_*`, `casino_responsible_limits` verificadas en prod; sync localStorage→Supabase ya existía. localStorage restante = legítimo (prefs/dispositivo).
+- **e2e hygiene** (`d965bb29`): `e2e/global-teardown.ts` purga usuarios efímeros `e2e-*/dbg-*/probe-*/test-user-*` post-suite (preserva seeded `e2e-test-user@`). **Pendiente**: purge único de ~85 usuarios ya acumulados (decisión usuario).
+- **wssectest borrado** de Supabase auth prod (admin API).
+- **Rename casino→eco-timing del swarm commiteado** (`264a6709`, ~133 archivos); churn de loops commiteado como snapshot.
+- **Síntesis backlog LLM falló 3ra vez** (Ollama 502 vía route-table llm-sidecar, provider gemini-3.6-flash flaky) — triage manual viene rindiendo más; datos crudos en `.agents/data/mission-*-result.json`.
+- **Infra**: 9/9 sidecars healthy tras `pm2 resurrect` + start manual de media-sidecar/sidecar-core/dev-gateway (RAM ~96%); `byebut-autonomous-sidecar-green` (:9084) quedó stopped a propósito (slot secundario; swarm corre en :8084 sano). byebut-api corre tsx (no watch) → restart manual tras cambios en `server/`.
+- **Deploy pendiente** (sin cambios desde la sesión anterior): push a origin/main + `vercel deploy --prod` para que Railway tenga agro/vertical-hub routes y Vercel los paneles nuevos.
+
+## ✅ Billing MediaForge + sync de suscripciones (sesión 2026-12-09 ~21:30 UTC)
+
+**Opp 2 del cognitive discovery (MediaForge API billable) — MVP implementado**:
+
+- **`server/services/mediaforgeEntitlements.ts`** (nuevo): `mediaforgeCreditLimitForOrg(orgId)` → plan `pro` de MEDIAFORGE_PRICING (1.500 créditos/mes) si la org tiene `data_analytics_subscriptions` service_type `'api'` activa, si no `MEDIAFORGE_FREE_CREDITS = 50` (trial). `syncOrgMediaforgeCreditLimits(orgId)` reescribe `monthly_credit_limit` de todas las keys activas de la org.
+- **`server/services/apiKeys.js`**: `createApiKey` acepta `monthlyCreditLimit` (5º param, NULL = ilimitado como antes); `rotateApiKey` ahora PRESERVA `monthly_request_limit` + `monthly_credit_limit` de la key vieja (antes la rotación regeneraba la key sin cuotas = ilimitado, bug); `listApiKeys` expone `monthlyCreditLimit`/`creditsUsedThisMonth`.
+- **Wiring**: `tasacionKeys.ts` POST `/` emite keys con el crédito según suscripción; `POST /subscription/cancel` y webhook MP (`mercadoPago.ts` rama `tasub_` cancelled) → sync a cuota free; `activateDataAnalyticsSubscription` (dataAnalyticsService) → sync a cuota pro (cubre webhook Y activate manual).
+- **Backfill prod**: única key activa (`billing-bridge-e2e`, org 2de84e80) tenía `monthly_credit_limit NULL` = créditos ilimitados → seteado a 50. Las otras 8 keys están inactivas.
+- **Verificado**: `tsc --noEmit -p tsconfig.core.json` limpio, `pm2 restart byebut-api` → :3102 health 200, catálogo `/api/v1/mediaforge/` live.
+- **Planes standalone implementados (mismo bloque, ~21:45 UTC)**: checkout propio para starter $29/pro $99/studio $299 — `createMediaforgePlanSubscription` en mercadoPago.ts (preapproval_plan MP, USD/mes desde MEDIAFORGE_PRICING); rutas `POST/GET /api/v1/tasacion-keys/mediaforge/checkout|subscription|cancel`; plan activo persiste en `organizations.settings.mediaforge` (sin migración — reusa CHECK de plan_type con 'data_analytics' + billing_model 'mediaforge' + external_reference `mfsub_<orgId>_<plan>_<rand>`); webhook `handlePreapprovalEvent` rama `mfsub_` activa/limpia plan + sync de créditos; `mediaforgeCreditLimitForOrg` prioriza plan MediaForge > apiAccess > free.
+- **Verificado**: `tsc --noEmit -p tsconfig.core.json` limpio, `pm2 restart byebut-api` → :3102 health 200, rutas `/mediaforge/*` responden (auth+org-gate OK).
+
+**Opp 1 (paywall→checkout→revenue)**: `webhookPaymentProcessor.ts` + `payments.ts` — sync de metadata de suscripción en activación (webhook) y espejo en `POST /cancel-subscription`. Typecheck limpio (misma sesión, antes de este bloque).
+
 ## ✅ Landing en modo producción + standby autonomous apagado (sesión 2026-12-09 ~19:45 UTC)
 
 **RAM era el cuello real**: host 25.6GB al ~94-98% — `next dev` (Turbopack) no podía ni compilar `/` y moría en loop (pm2 ↺16). Fix durable:
 
 - **`ecosystem.config.cjs` auto-switch**: `byebut-landing` corre `next start` si existe `landing-next/.next/BUILD_ID`, si no `next dev`. Build hecho (`npm run build` en landing-next, ~7min bajo presión) → 256 rutas generadas, `/dashboard/swarm-trainer` quedó `ƒ dynamic`.
 - **`swarm-trainer/page.tsx`**: `revalidate=30` → `force-dynamic`. Era la única página que se auto-fetcheaba a `:3100/api/swarm-trainer` en build → page-data timeout ×3 cuando el dev server estaba caído. **Regla**: páginas que fetchean su propia API en SSG/ISR deben ser `force-dynamic`.
-- **Slot standby autonomous DETENIDO** (`pm2 stop byebut-autonomous-sidecar`, el :8084 silent ~500MB): el blue-green NO lo necesita vivo — `rebuild-sidecar.mjs` hace `pm2 delete`+`start` del slot standby en cada deploy (verificado en código). Activo sigue siendo :9084 (green) con trainer corriendo. Para rollback manual: `pm2 start` del slot.
+- **Slot standby autonomous DETENIDO** (`pm2 stop byebut-autonomous-sidecar`, el :8084 silent ~500MB): el blue-green NO lo necesita vivo — `rebuild-sidecar.mjs` hace `pm2 delete`+`start` del slot standby en cada deploy (verificado en código). **Update ~21:00 UTC**: el slot activo volvió a ser :8084 (blue) tras rebuilds posteriores — `subagent-active.json` es la fuente de verdad, no asumir slot fijo. Para rollback manual: `pm2 start` del slot standby.
 - **Verificado**: :3100 → 200 en ~1s (antes: timeout 30-120s o crash), RAM libre 0.8→3.6GB, 9/9 sidecars healthy, :3102 api 200, wiring-gate OK.
 - **`rust-analyzer` domado** (la causa #1 de los colapsos de RAM): `.vscode/settings.json` ahora tiene `procMacro.enable:false` + `cargo.buildScripts.enable:false` + `semanticTokens.enable:false` + `cargo.autoreload:false` + watcherExclude de `target/`/`reports/`/`.local-runtime/`. Resultado: 5.2GB → **298MB estable** (era el proceso que renacía solo y comía 3.8-5.2GB). Trade-off: macros derivadas pueden subrayar como error en el IDE; la navegación/hover/diagnósticos siguen. Si hace falta reactivar: sacar esas keys del settings.
 - **Para volver a dev mode**: borrar `landing-next/.next/BUILD_ID` + `pm2 delete byebut-landing && pm2 start ecosystem.config.cjs --only byebut-landing`.
