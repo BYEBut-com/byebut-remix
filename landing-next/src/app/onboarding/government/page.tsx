@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check } from 'lucide-react';
+import { markOnboardingCompleted } from '@/lib/onboarding';
 
 type Step = 'welcome' | 'organization' | 'publicDashboard' | 'programs' | 'features' | 'complete';
 
@@ -56,7 +57,13 @@ export default function GovernmentOnboardingWizard() {
     }
   };
 
-  const handleComplete = () => {
+  const handleComplete = async () => {
+    await markOnboardingCompleted();
+    router.push('/dashboard/government');
+  };
+
+  const handleSkip = async () => {
+    await markOnboardingCompleted();
     router.push('/dashboard/government');
   };
 
@@ -129,7 +136,7 @@ export default function GovernmentOnboardingWizard() {
             />
           )}
           {currentStep === 'complete' && (
-            <CompleteStep data={onboardingData} onComplete={handleComplete} />
+            <CompleteStep data={onboardingData} onComplete={handleComplete} onSkip={handleSkip} />
           )}
         </div>
       </div>
@@ -492,7 +499,15 @@ function FeaturesStep({
   );
 }
 
-function CompleteStep({ data, onComplete }: { data: any; onComplete: () => void }) {
+function CompleteStep({
+  data,
+  onComplete,
+  onSkip,
+}: {
+  data: any;
+  onComplete: () => void;
+  onSkip?: () => void;
+}) {
   return (
     <div>
       <div className="text-center mb-8">
@@ -537,6 +552,14 @@ function CompleteStep({ data, onComplete }: { data: any; onComplete: () => void 
       >
         Ir al Dashboard Government
       </button>
+      {onSkip && (
+        <button
+          onClick={onSkip}
+          className="mt-3 w-full text-sm text-zinc-400 hover:text-zinc-200 transition-colors"
+        >
+          Omitir por ahora — ir al dashboard
+        </button>
+      )}
     </div>
   );
 }

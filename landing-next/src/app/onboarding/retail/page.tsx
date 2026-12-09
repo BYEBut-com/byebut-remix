@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check } from 'lucide-react';
+import { markOnboardingCompleted } from '@/lib/onboarding';
 
 type Step = 'welcome' | 'store' | 'staffPolicies' | 'energyTracking' | 'features' | 'complete';
 
@@ -75,7 +76,14 @@ export default function RetailOnboardingWizard() {
   const handleBack = () => {
     if (currentStepIndex > 0) setCurrentStep(steps[currentStepIndex - 1]);
   };
-  const handleComplete = () => router.push('/dashboard/retail');
+  const handleComplete = async () => {
+    await markOnboardingCompleted();
+    router.push('/dashboard/retail');
+  };
+  const handleSkip = async () => {
+    await markOnboardingCompleted();
+    router.push('/dashboard/retail');
+  };
 
   return (
     <div className="min-h-screen bg-zinc-900 from-orange-50 to-red-100 py-12 px-4">
@@ -140,7 +148,7 @@ export default function RetailOnboardingWizard() {
             />
           )}
           {currentStep === 'complete' && (
-            <CompleteStep data={onboardingData} onComplete={handleComplete} />
+            <CompleteStep data={onboardingData} onComplete={handleComplete} onSkip={handleSkip} />
           )}
         </div>
       </div>
@@ -452,9 +460,11 @@ function FeaturesStep({ data, setData, onNext, onBack }: RetailStepProps) {
 function CompleteStep({
   data,
   onComplete,
+  onSkip,
 }: {
   data: RetailOnboardingData;
   onComplete: () => void;
+  onSkip?: () => void;
 }) {
   return (
     <div>
@@ -494,6 +504,14 @@ function CompleteStep({
       >
         Ir al Dashboard Retail
       </button>
+      {onSkip && (
+        <button
+          onClick={onSkip}
+          className="mt-3 w-full text-sm text-zinc-400 hover:text-zinc-200 transition-colors"
+        >
+          Omitir por ahora — ir al dashboard
+        </button>
+      )}
     </div>
   );
 }

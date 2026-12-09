@@ -67,7 +67,8 @@
 - [x] ~~**rust-llm-sidecar :8092 caído**~~ — reiniciado vía pm2, health OK (desbloquea InsightsAgent/LLM synthesis).
 - [ ] **Orphans reales del semantic-review** (verificado 2026-12-09, los otros 24 verdicts eran falsos positivos — módulos ya wired): `rust-sidecar/src/autonomous/self_reflection.rs` (tipos exportados sin consumidores), `byebut-lab/src/predictive_debugger.rs` + `sentinel_security.rs` (sin consumidores fuera del crate — revisar si lib.rs los expone intencionalmente como API), `rust-dev-core-gateway/src/inspector/` (directorio NO existe — Phase 2 declarada en lib.rs: layers 2/4/5/6 sin cablear al runtime).
 - [ ] **Ensemble yield Agro** — necesita endpoint nuevo en prediction-sidecar; `agroYield.ts` hoy sirve yield-estimate determinista.
-- [ ] **Backlog del sweep** — misión `platform-completion-sweep` (9/11 OK) + `platform-gap-sweep-2` (en curso): procesar TOP 10 cuando termine la síntesis LLM.
+- [x] ~~**Flujo onboarding sin cierre**~~ — `needs_onboarding`/`onboarding_completed` existían en backend pero nadie los consumía: usuarios no-family nunca eran ruteados al wizard y ningún wizard marcaba el flag (habrían loopeado). Fix 2026-12-09: gate server-side en `dashboard/layout.tsx` (redirect a `/onboarding/{tipo}` para enterprise/school/government/healthcare sin flag; family excluido igual que `userProfile.ts`), helper `lib/onboarding.ts` (`markOnboardingCompleted` → PUT `/api/v1/user/profile`), los 8 wizards marcan el flag al completar y tienen botón "Omitir por ahora".
+- [ ] **Backlog del sweep** — misión `platform-completion-sweep` (9/11 OK) + `platform-gap-sweep-2` (corrida: GapAnalyzer 582 "sin auth" = falso positivo masivo, browsers limpios, InsightsAgent 502 transitorio de provider) + `platform-backlog-synthesis` (pendiente retry — circuit breaker abierto): procesar TOP 10 cuando la síntesis LLM funcione.
 
 ### Sesión 2026-12-08 (tarde) — media E2E + R2 + resiliencia swarm
 

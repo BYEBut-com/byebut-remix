@@ -51,6 +51,22 @@ export default async function DashboardRouteLayout({ children }: { children: Rea
     // Admins internos bypassean (gestionan todos los verticales).
     const appRole = user.app_metadata?.role as string | undefined;
     const isInternalAdmin = appRole === 'admin' || appRole === 'super_admin';
+
+    // Gateo de onboarding: usuarios con tipo de cuenta no-family que nunca
+    // completaron el wizard (/onboarding/{tipo}) se redirigen una vez.
+    // 'family' queda excluido (mismo criterio que GET /api/v1/user/onboarding-status);
+    // los 4 tipos restantes tienen wizard propio en /onboarding/*.
+    const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+    const accountType = resolveAccountType(meta);
+    if (
+      !isInternalAdmin &&
+      accountType &&
+      accountType !== 'family' &&
+      meta.onboarding_completed !== true
+    ) {
+      redirect(`/onboarding/${accountType}`);
+    }
+
     if (!isInternalAdmin) {
       const pathname = (await headers()).get('x-pathname') || '';
       const segment = pathname.split('/')[2] ?? '';

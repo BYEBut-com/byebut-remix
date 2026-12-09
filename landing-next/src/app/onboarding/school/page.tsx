@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronRight, ChevronLeft } from 'lucide-react';
+import { markOnboardingCompleted } from '@/lib/onboarding';
 
 type Step =
   'welcome' | 'institution' | 'teachers' | 'rules' | 'parentPortal' | 'features' | 'complete';
@@ -130,6 +131,12 @@ export default function SchoolOnboardingWizard() {
     } catch (err) {
       console.warn('[SchoolOnboarding] account creation error:', err);
     }
+    await markOnboardingCompleted();
+    router.push('/dashboard/school');
+  };
+
+  const handleSkip = async () => {
+    await markOnboardingCompleted();
     router.push('/dashboard/school');
   };
 
@@ -210,7 +217,7 @@ export default function SchoolOnboardingWizard() {
             />
           )}
           {currentStep === 'complete' && (
-            <CompleteStep data={onboardingData} onComplete={handleComplete} />
+            <CompleteStep data={onboardingData} onComplete={handleComplete} onSkip={handleSkip} />
           )}
         </div>
       </div>
@@ -682,9 +689,11 @@ function FeaturesStep({ data, setData, onNext, onBack }: StepProps) {
 function CompleteStep({
   data,
   onComplete,
+  onSkip,
 }: {
   data: SchoolOnboardingData;
   onComplete: () => void;
+  onSkip?: () => void;
 }) {
   return (
     <div>
@@ -750,6 +759,14 @@ function CompleteStep({
       >
         Ir al Dashboard Schools
       </button>
+      {onSkip && (
+        <button
+          onClick={onSkip}
+          className="mt-3 w-full text-sm text-zinc-400 hover:text-zinc-200 transition-colors"
+        >
+          Omitir por ahora — ir al dashboard
+        </button>
+      )}
     </div>
   );
 }

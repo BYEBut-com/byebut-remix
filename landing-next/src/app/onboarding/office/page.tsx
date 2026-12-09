@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check } from 'lucide-react';
+import { markOnboardingCompleted } from '@/lib/onboarding';
 
 type Step = 'welcome' | 'office' | 'staffPolicies' | 'energyTracking' | 'features' | 'complete';
 
@@ -75,7 +76,14 @@ export default function OfficeOnboardingWizard() {
   const handleBack = () => {
     if (currentStepIndex > 0) setCurrentStep(steps[currentStepIndex - 1]);
   };
-  const handleComplete = () => router.push('/dashboard/office');
+  const handleComplete = async () => {
+    await markOnboardingCompleted();
+    router.push('/dashboard/office');
+  };
+  const handleSkip = async () => {
+    await markOnboardingCompleted();
+    router.push('/dashboard/office');
+  };
 
   return (
     <div className="min-h-screen bg-zinc-900 from-indigo-50 to-purple-100 py-12 px-4">
@@ -140,7 +148,7 @@ export default function OfficeOnboardingWizard() {
             />
           )}
           {currentStep === 'complete' && (
-            <CompleteStep data={onboardingData} onComplete={handleComplete} />
+            <CompleteStep data={onboardingData} onComplete={handleComplete} onSkip={handleSkip} />
           )}
         </div>
       </div>
@@ -472,9 +480,11 @@ function FeaturesStep({ data, setData, onNext, onBack }: OfficeStepProps) {
 function CompleteStep({
   data,
   onComplete,
+  onSkip,
 }: {
   data: OfficeOnboardingData;
   onComplete: () => void;
+  onSkip?: () => void;
 }) {
   return (
     <div>
@@ -514,6 +524,14 @@ function CompleteStep({
       >
         Ir al Dashboard Office
       </button>
+      {onSkip && (
+        <button
+          onClick={onSkip}
+          className="mt-3 w-full text-sm text-zinc-400 hover:text-zinc-200 transition-colors"
+        >
+          Omitir por ahora — ir al dashboard
+        </button>
+      )}
     </div>
   );
 }

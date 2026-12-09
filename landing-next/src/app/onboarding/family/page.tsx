@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronRight, ChevronLeft } from 'lucide-react';
+import { markOnboardingCompleted } from '@/lib/onboarding';
 
 type Step = 'welcome' | 'devices' | 'rules' | 'features' | 'complete';
 
@@ -103,11 +104,18 @@ export default function FamilyOnboardingWizard() {
         setIsLoading(false);
         return;
       }
+      await markOnboardingCompleted();
       router.push('/dashboard/family');
     } catch (err) {
       setError('Hubo un error al guardar la configuración. Por favor intenta nuevamente.');
       setIsLoading(false);
     }
+  };
+
+  const handleSkip = async () => {
+    setIsLoading(true);
+    await markOnboardingCompleted();
+    router.push('/dashboard/family');
   };
 
   return (
@@ -204,7 +212,12 @@ export default function FamilyOnboardingWizard() {
             />
           )}
           {currentStep === 'complete' && (
-            <CompleteStep data={onboardingData} onComplete={handleComplete} isLoading={isLoading} />
+            <CompleteStep
+              data={onboardingData}
+              onComplete={handleComplete}
+              onSkip={handleSkip}
+              isLoading={isLoading}
+            />
           )}
         </div>
       </div>
@@ -522,10 +535,12 @@ function FeaturesStep({
 function CompleteStep({
   data,
   onComplete,
+  onSkip,
   isLoading,
 }: {
   data: any;
   onComplete: () => void;
+  onSkip?: () => void;
   isLoading: boolean;
 }) {
   return (
@@ -623,6 +638,15 @@ function CompleteStep({
           'Ir al Dashboard Familiar'
         )}
       </button>
+      {onSkip && (
+        <button
+          onClick={onSkip}
+          disabled={isLoading}
+          className="mt-3 w-full text-sm text-zinc-400 hover:text-zinc-200 transition-colors disabled:opacity-50"
+        >
+          Omitir por ahora — ir al dashboard
+        </button>
+      )}
     </div>
   );
 }

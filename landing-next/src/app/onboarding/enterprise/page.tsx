@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronRight, ChevronLeft } from 'lucide-react';
+import { markOnboardingCompleted } from '@/lib/onboarding';
 
 type Step =
   'welcome' | 'company' | 'employees' | 'policies' | 'features' | 'integrations' | 'complete';
@@ -82,6 +83,12 @@ export default function EnterpriseOnboardingWizard() {
     } catch (err) {
       console.warn('[EnterpriseOnboarding] organization creation error:', err);
     }
+    await markOnboardingCompleted();
+    router.push('/dashboard/enterprise');
+  };
+
+  const handleSkip = async () => {
+    await markOnboardingCompleted();
     router.push('/dashboard/enterprise');
   };
 
@@ -164,7 +171,7 @@ export default function EnterpriseOnboardingWizard() {
             />
           )}
           {currentStep === 'complete' && (
-            <CompleteStep data={onboardingData} onComplete={handleComplete} />
+            <CompleteStep data={onboardingData} onComplete={handleComplete} onSkip={handleSkip} />
           )}
         </div>
       </div>
@@ -681,7 +688,15 @@ function IntegrationsStep({
   );
 }
 
-function CompleteStep({ data, onComplete }: { data: any; onComplete: () => void }) {
+function CompleteStep({
+  data,
+  onComplete,
+  onSkip,
+}: {
+  data: any;
+  onComplete: () => void;
+  onSkip?: () => void;
+}) {
   return (
     <div>
       <div className="text-center mb-8">
@@ -746,6 +761,14 @@ function CompleteStep({ data, onComplete }: { data: any; onComplete: () => void 
       >
         Ir al Dashboard Enterprise
       </button>
+      {onSkip && (
+        <button
+          onClick={onSkip}
+          className="mt-3 w-full text-sm text-zinc-400 hover:text-zinc-200 transition-colors"
+        >
+          Omitir por ahora — ir al dashboard
+        </button>
+      )}
     </div>
   );
 }

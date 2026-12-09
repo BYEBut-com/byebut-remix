@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check } from 'lucide-react';
+import { markOnboardingCompleted } from '@/lib/onboarding';
 
 type Step =
   'welcome' | 'hospital' | 'patientEnvironment' | 'staffWellbeing' | 'features' | 'complete';
@@ -58,7 +59,13 @@ export default function HealthcareOnboardingWizard() {
     }
   };
 
-  const handleComplete = () => {
+  const handleComplete = async () => {
+    await markOnboardingCompleted();
+    router.push('/dashboard/healthcare');
+  };
+
+  const handleSkip = async () => {
+    await markOnboardingCompleted();
     router.push('/dashboard/healthcare');
   };
 
@@ -129,7 +136,7 @@ export default function HealthcareOnboardingWizard() {
             />
           )}
           {currentStep === 'complete' && (
-            <CompleteStep data={onboardingData} onComplete={handleComplete} />
+            <CompleteStep data={onboardingData} onComplete={handleComplete} onSkip={handleSkip} />
           )}
         </div>
       </div>
@@ -469,7 +476,15 @@ function FeaturesStep({
   );
 }
 
-function CompleteStep({ data, onComplete }: { data: any; onComplete: () => void }) {
+function CompleteStep({
+  data,
+  onComplete,
+  onSkip,
+}: {
+  data: any;
+  onComplete: () => void;
+  onSkip?: () => void;
+}) {
   return (
     <div>
       <div className="text-center mb-8">
@@ -514,6 +529,14 @@ function CompleteStep({ data, onComplete }: { data: any; onComplete: () => void 
       >
         Ir al Dashboard Healthcare
       </button>
+      {onSkip && (
+        <button
+          onClick={onSkip}
+          className="mt-3 w-full text-sm text-zinc-400 hover:text-zinc-200 transition-colors"
+        >
+          Omitir por ahora — ir al dashboard
+        </button>
+      )}
     </div>
   );
 }

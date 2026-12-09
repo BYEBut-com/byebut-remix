@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check } from 'lucide-react';
+import { markOnboardingCompleted } from '@/lib/onboarding';
 
 type Step = 'welcome' | 'casino' | 'ecoDimming' | 'energyTracking' | 'features' | 'complete';
 
@@ -38,7 +39,14 @@ export default function CasinoOnboardingWizard() {
   const handleBack = () => {
     if (currentStepIndex > 0) setCurrentStep(steps[currentStepIndex - 1]);
   };
-  const handleComplete = () => router.push('/dashboard/casino');
+  const handleComplete = async () => {
+    await markOnboardingCompleted();
+    router.push('/dashboard/casino');
+  };
+  const handleSkip = async () => {
+    await markOnboardingCompleted();
+    router.push('/dashboard/casino');
+  };
 
   return (
     <div className="min-h-screen bg-zinc-900 from-yellow-50 to-orange-100 py-12 px-4">
@@ -103,7 +111,7 @@ export default function CasinoOnboardingWizard() {
             />
           )}
           {currentStep === 'complete' && (
-            <CompleteStep data={onboardingData} onComplete={handleComplete} />
+            <CompleteStep data={onboardingData} onComplete={handleComplete} onSkip={handleSkip} />
           )}
         </div>
       </div>
@@ -457,7 +465,15 @@ function FeaturesStep({
   );
 }
 
-function CompleteStep({ data, onComplete }: { data: any; onComplete: () => void }) {
+function CompleteStep({
+  data,
+  onComplete,
+  onSkip,
+}: {
+  data: any;
+  onComplete: () => void;
+  onSkip?: () => void;
+}) {
   return (
     <div>
       <div className="text-center mb-8">
@@ -496,6 +512,14 @@ function CompleteStep({ data, onComplete }: { data: any; onComplete: () => void 
       >
         Ir al Dashboard Casino
       </button>
+      {onSkip && (
+        <button
+          onClick={onSkip}
+          className="mt-3 w-full text-sm text-zinc-400 hover:text-zinc-200 transition-colors"
+        >
+          Omitir por ahora — ir al dashboard
+        </button>
+      )}
     </div>
   );
 }
