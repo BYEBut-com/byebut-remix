@@ -1,12 +1,5 @@
-import { VerticalItemsDashboard } from '@/components/dashboard/VerticalItemsDashboard';
+import { LogisticsHubDashboard } from '@/components/logistics/LogisticsHubDashboard';
 
-export default function LogisticsDashboardPage() {
-  return (
-    <VerticalItemsDashboard
-      endpoint="logistics"
-      title="Logística"
-      description="Administrá registros logísticos persistidos por organización."
-      forecastDomain="Transportation"
-    />
-  );
+export default function LogisticsPage() {
+  return <LogisticsHubDashboard />;
 }

@@ -1,12 +1,21 @@
-import { VerticalItemsDashboard } from '@/components/dashboard/VerticalItemsDashboard';
+'use client';
+import { TierBHubDashboard } from '@/components/verticals/TierBHubDashboard';
 
-export default function ServiceDashboardPage() {
+export default function ServicePage() {
   return (
-    <VerticalItemsDashboard
-      endpoint="service"
-      title="Servicios"
-      description="Administrá registros de servicio persistidos por organización."
-      forecastDomain="WorkCareer"
+    <TierBHubDashboard
+      config={{
+        verticalKey: 'service',
+        title: 'Hub Atención & Soporte',
+        subtitle: 'Tickets de servicio, SLAs internos y seguimiento de resoluciones.',
+        itemLabel: 'Tickets & Casos',
+        categories: [
+          { value: 'soporte', label: 'Soporte técnico' },
+          { value: 'consulta', label: 'Consulta general' },
+          { value: 'incidente', label: 'Incidente' },
+        ],
+        monetizationNote: 'Mesa de ayuda avanzada en preparación. Consultá planes en /pricing.',
+      }}
     />
   );
 }

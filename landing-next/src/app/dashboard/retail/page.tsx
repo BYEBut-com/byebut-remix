@@ -1,35 +1,24 @@
 'use client';
+import { TierBHubDashboard } from '@/components/verticals/TierBHubDashboard';
 
-import { Store } from 'lucide-react';
-import { OrgVerticalDashboard } from '@/components/dashboard/OrgVerticalDashboard';
-import { VerticalMetricsPanel } from '@/components/dashboard/OfficeMetricsPanel';
-import { VerticalSpecificsPanel } from '@/components/dashboard/VerticalSpecificsPanel';
-import { DashboardAvatar } from '@/components/avatar3d/DashboardAvatar';
-
-export default function RetailDashboard() {
+export default function RetailPage() {
   return (
-    <div className="space-y-6">
-      <div>
-        <div className="flex items-center gap-2">
-          <Store className="w-6 h-6 text-orange-400" />
-          <h1 className="text-3xl font-bold tracking-tight text-white">Dashboard Retail</h1>
-        </div>
-        <p className="text-slate-400 mt-1">
-          Puntos de venta, dispositivos en tienda y métricas de sostenibilidad
-        </p>
-      </div>
-
-      <VerticalMetricsPanel
-        endpoint="/api/v1/retail/metrics"
-        title="Métricas del punto de venta"
-        subtitle="Datos reales de tu organización — pantalla, carbono, flota"
-      />
-
-      <VerticalSpecificsPanel vertical="retail" />
-
-      <OrgVerticalDashboard verticalLabel="retail" />
-
-      <DashboardAvatar vertical="retail" />
-    </div>
+    <TierBHubDashboard
+      config={{
+        verticalKey: 'retail',
+        title: 'Hub Retail & Comercio',
+        subtitle: 'Sucursales, inventario, punto de venta y eficiencia en locales comerciales.',
+        itemLabel: 'Sucursales & Catálogo',
+        categories: [
+          { value: 'sucursal', label: 'Sucursal' },
+          { value: 'producto', label: 'Producto / SKU' },
+          { value: 'campana', label: 'Campaña en tienda' },
+        ],
+        forecastDomain: 'Retail',
+        forecastTitle: 'Proyección de Demanda Retail',
+        forecastFeatures: { tickets_dia: 150, ticket_promedio: 45, stock_rotacion: 4 },
+        monetizationNote: 'Planes para comercios y cadenas disponibles en /pricing.',
+      }}
+    />
   );
 }

@@ -1,35 +1,21 @@
 'use client';
+import { TierBHubDashboard } from '@/components/verticals/TierBHubDashboard';
 
-import { Landmark } from 'lucide-react';
-import { OrgVerticalDashboard } from '@/components/dashboard/OrgVerticalDashboard';
-import { VerticalMetricsPanel } from '@/components/dashboard/OfficeMetricsPanel';
-import { VerticalSpecificsPanel } from '@/components/dashboard/VerticalSpecificsPanel';
-import { DashboardAvatar } from '@/components/avatar3d/DashboardAvatar';
-
-export default function GovernmentDashboard() {
+export default function GovernmentPage() {
   return (
-    <div className="space-y-6">
-      <div>
-        <div className="flex items-center gap-2">
-          <Landmark className="w-6 h-6 text-cyan-400" />
-          <h1 className="text-3xl font-bold tracking-tight text-white">Dashboard Gobierno</h1>
-        </div>
-        <p className="text-slate-400 mt-1">
-          Salud pública, impacto comunitario y reportes de transparencia
-        </p>
-      </div>
-
-      <VerticalMetricsPanel
-        endpoint="/api/v1/government/metrics"
-        title="Métricas del programa público"
-        subtitle="Datos reales de tu organización — impacto, pantalla, carbono"
-      />
-
-      <VerticalSpecificsPanel vertical="government" />
-
-      <OrgVerticalDashboard verticalLabel="de gobierno" />
-
-      <DashboardAvatar vertical="government" />
-    </div>
+    <TierBHubDashboard
+      config={{
+        verticalKey: 'government',
+        title: 'Hub Gobierno & Sector Público',
+        subtitle: 'Programas públicos, transparencia, infraestructura cívica y reportes ESG.',
+        itemLabel: 'Programas & Expedientes',
+        categories: [
+          { value: 'programa', label: 'Programa público' },
+          { value: 'infraestructura', label: 'Infraestructura' },
+          { value: 'transparencia', label: 'Reporte de transparencia' },
+        ],
+        monetizationNote: 'Licenciamiento institucional para organismos públicos en preparación. Ver /pricing.',
+      }}
+    />
   );
 }

@@ -137,6 +137,18 @@ Deuda conocida del metering: **resuelta 2026-11-26/27** — incremento atómico 
 3. **Retiro registry-grade**: para que la compra compense de verdad, los créditos del listing deberían mapear a retiros Verra/GS vía `carbonProviderCredentials` + `carbonCredits.ts::retireCredit` — hoy ese flujo es solo para `carbon_purchases` (orgs), no para órdenes del marketplace P2P.
 4. **Backfill**: órdenes `completed` anteriores a esta iteración quedan `delivery_status='pending_onchain'` (default de la migración) — el endpoint `/delivery` refleja el estado real contra la L1; no hay job de re-entrega.
 
+## 4d. Hub frontend `/dashboard/carbon` (séptima iteración, 2026-12-08)
+
+La página pasó de ser un solo panel enterprise a un **hub end-to-end** al estilo de Agro — mismo patrón de tabs con selector de org. Todo consume endpoints YA existentes; cero cambios de backend.
+
+- **`CarbonHubDashboard.tsx`** (`components/carbon/`): shell con selector de organización (`GET /api/v1/organizations` + `memberOrgsForUser` vía API), tabs Resumen / Organización / Productos / Mercado / API y B2B. Bajo el `ModulePaywall` + `useSubscription` existente (bypass admin preservado).
+- **Resumen**: KPIs de `GET /api/v1/carbon/organization/:id` (métricas planas), `OrgEmissionsPanel` completo (inventario Scope 1/2/3, EACs, atestaciones, API keys, forecast `ForecastPanel` domain EnergySystems) y quick-links a las subpáginas (`/activities`, `/consumer`).
+- **Organización**: reutiliza `OrgEmissionsPanel` embebido con `key` por org (remount → reload limpio al cambiar de org).
+- **Productos** (`CarbonProductsPanel.tsx`): `GET /api/v1/carbon/org/:id/products` → footprint por producto (`GET .../footprint`), items (`.../items`), atestación `POST .../attest` → `carbon_verifications` + anclaje L1 (§4a).
+- **Mercado** (`CarbonMarketplacePanel.tsx`): balance `GET /carbon-marketplace/balance` (SUM `carbon_orders` completed), listings del prediction-sidecar :8087 (proxy Express `/api/v1/carbon-marketplace/*`), compra con Checkout Pro MP (`POST /buy` → orden pending), búsqueda de créditos registry `GET /api/v1/carbon-credits/credits/search` (credenciales de org priorizan sobre env vars, §4a), y offset personal con eco-points `POST /api/carbon/offset/purchase` (100 pts/kg → NFT `carbon_credit` + mint on-chain L1, §dashboard/carbon-offset).
+- **API y B2B** (`CarbonCredentialsPanel.tsx`): `provider-credentials` CRUD (AES-256-GCM, secretos nunca salen) + links a `/developers` (Carbon API B2B, §4b) y emisión de api-keys `bb_*`.
+- **Verificación**: `tsc --noEmit` limpio, eslint limpio en `components/carbon` y `app/dashboard/carbon`; live :3102 — `org/factors` 200, `marketplace/listings` 200 (4 listings `unverified_demo`), `marketplace/stats` 200, endpoints autenticados 401 correcto (sin JWT en curl). Fix post-review: abrir "Buscar créditos" ahora dispara `loadRegistryCredits` (antes quedaba skeleton eterno). `CarbonEnterpriseDashboard` quedó solo referenciado por su `.stories.tsx` (componente viejo, candidato a poda o reuso).
+
 ## 5. Cómo se gana el mercado (síntesis)
 
 El diferencial real de ByeBut no es vender offsets — es **medir el ahorro de pantalla a escala hogareña con telemetría de dispositivo verificada criptográficamente**. Eso produce un flujo único de datos (actividad real → kWh evitado → kg CO2 evitado → crédito pending → atestación → anclaje L1 → retiro/offset). Para capitalizarlo:

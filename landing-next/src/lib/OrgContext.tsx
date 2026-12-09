@@ -46,13 +46,11 @@ const MULTI_TENANT_ENABLED = process.env.NEXT_PUBLIC_ENABLE_MULTI_TENANT === 'tr
 export function OrgProvider({ children }: OrgProviderProps) {
   const [currentOrg, setCurrentOrgState] = useState<Org | null>(null);
   const [orgs, setOrgs] = useState<Org[]>([]);
-  const [loading, setLoading] = useState(!MULTI_TENANT_ENABLED); // Skip loading if disabled
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   // ── Fetch organizations on mount ──────────────────────────────────────
   useEffect(() => {
-    if (!MULTI_TENANT_ENABLED) return;
-
     const fetchOrgs = async () => {
       try {
         setLoading(true);

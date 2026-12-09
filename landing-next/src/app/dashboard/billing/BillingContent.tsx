@@ -3,7 +3,16 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/contexts/auth-store';
 import { authenticatedFetch } from '@/lib/api';
-import { CreditCard, Check, AlertCircle, ArrowRight, FileText, Calendar, X } from 'lucide-react';
+import {
+  CreditCard,
+  Check,
+  AlertCircle,
+  ArrowRight,
+  FileText,
+  Calendar,
+  X,
+  Coins,
+} from 'lucide-react';
 import { Button } from '@/components/ui';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -29,14 +38,55 @@ export default function BillingContent() {
   const [subscriptionLoading, setSubscriptionLoading] = useState(true);
   const [subscriptionStatus, setSubscriptionStatus] = useState<SubscriptionStatus | null>(null);
 
+  // Pago con $BYE (circuito cerrado — sin comisión de pasarela)
+  const [byeAvailable, setByeAvailable] = useState<number | null>(null);
+  const [byeTier, setByeTier] = useState<'basic' | 'premium'>('premium');
+  const [byeCycle, setByeCycle] = useState<'monthly' | 'annual'>('monthly');
+  const [byeQuote, setByeQuote] = useState<{
+    amount_bye: number;
+    cost_usd: number;
+    bye_per_usd: number;
+  } | null>(null);
+  const [payingBye, setPayingBye] = useState(false);
+
   const autoCheckout = searchParams?.get('autoCheckout') === 'true';
+  // Plan a cobrar en el checkout: 'family-basic' o 'family-premium' (default premium).
+  const checkoutPlanId =
+    searchParams?.get('plan') === 'family-basic' ? 'family-basic' : 'family-premium';
 
   // Fetch subscription status from backend
   useEffect(() => {
     if (isAuthenticated) {
       fetchSubscriptionStatus();
+      // Balance $BYE disponible (best effort — si falla, el panel muestra "—")
+      authenticatedFetch('/api/v1/tokens/balance', { method: 'GET' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (typeof data?.available_bye === 'number') setByeAvailable(data.available_bye);
+        })
+        .catch(() => {});
     }
   }, [isAuthenticated]);
+
+  // Preseleccionar tier según ?plan= de la URL
+  useEffect(() => {
+    setByeTier(checkoutPlanId === 'family-basic' ? 'basic' : 'premium');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkoutPlanId]);
+
+  // Cotización $BYE para el tier/ciclo elegidos
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    authenticatedFetch(
+      `/api/v1/layer2/subscription/quote?plan_tier=${byeTier}&billing_cycle=${byeCycle}`,
+      { method: 'GET' }
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && typeof data.amount_bye === 'number') setByeQuote(data);
+      })
+      .catch(() => {});
+  }, [isAuthenticated, byeTier, byeCycle]);
 
   const fetchSubscriptionStatus = async () => {
     setSubscriptionLoading(true);
@@ -71,7 +121,7 @@ export default function BillingContent() {
         },
         credentials: 'include',
         body: JSON.stringify({
-          planId: 'family-premium',
+          planId: checkoutPlanId,
           billingCycle,
           currency: 'USD',
         }),
@@ -118,6 +168,58 @@ export default function BillingContent() {
         variant: 'destructive',
       });
       setLoading(false);
+    }
+  };
+
+  const handlePayWithBye = async () => {
+    setPayingBye(true);
+    try {
+      const res = await authenticatedFetch('/api/v1/layer2/subscription/pay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan_tier: byeTier, billing_cycle: byeCycle }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        if (data?.error === 'INSUFFICIENT_BALANCE' || res.status === 400) {
+          toast({
+            title: 'Saldo $BYE insuficiente',
+            description: `Necesitás ${data?.required ?? byeQuote?.amount_bye ?? '?'} $BYE. Cargá en tu billetera.`,
+            variant: 'destructive',
+          });
+        } else {
+          toast({
+            title: 'Error al pagar con $BYE',
+            description: data?.message || data?.error || `HTTP ${res.status}`,
+            variant: 'destructive',
+          });
+        }
+        setPayingBye(false);
+        return;
+      }
+
+      toast({
+        title: '¡Plan pagado con $BYE!',
+        description: `Se debitaron ${data.amount_bye} $BYE. Tu plan está activo.`,
+      });
+      await fetchSubscriptionStatus();
+      // Refrescar balance
+      authenticatedFetch('/api/v1/tokens/balance', { method: 'GET' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (typeof d?.available_bye === 'number') setByeAvailable(d.available_bye);
+        })
+        .catch(() => {});
+    } catch (error) {
+      console.error('BYE payment error:', error);
+      toast({
+        title: 'Error de conexión',
+        description: 'Verificá tu conexión a internet',
+        variant: 'destructive',
+      });
+    } finally {
+      setPayingBye(false);
     }
   };
 
@@ -246,9 +348,11 @@ export default function BillingContent() {
 
   useEffect(() => {
     if (autoCheckout && isAuthenticated) {
-      handleUpgrade('annual');
+      // Básico arranca en ciclo mensual (precio anunciado $/mes); Premium mantiene anual.
+      handleUpgrade(checkoutPlanId === 'family-basic' ? 'monthly' : 'annual');
     }
-  }, [autoCheckout, isAuthenticated]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoCheckout, isAuthenticated, checkoutPlanId]);
 
   if (!isAuthenticated) {
     return (
@@ -454,6 +558,75 @@ export default function BillingContent() {
               </Button>
             </div>
           )}
+        </div>
+
+        {/* Pagar con $BYE — circuito cerrado, sin comisión de pasarela */}
+        <div className="bg-[#151B2E] rounded-xl shadow-sm p-6 mb-6 border border-cyan-500/30">
+          <div className="flex items-center gap-2 mb-1">
+            <Coins className="w-5 h-5 text-cyan-400" />
+            <h2 className="text-xl font-semibold text-slate-100">Pagar con $BYE</h2>
+          </div>
+          <p className="text-sm text-slate-400 mb-4">
+            Usá tus $BYE para pagar el plan sin comisión de Mercado Pago. Tu saldo disponible:{' '}
+            <span className="font-mono text-cyan-300">
+              {byeAvailable != null ? `${byeAvailable.toLocaleString()} $BYE` : '—'}
+            </span>
+            {byeAvailable == null && (
+              <>
+                {' '}
+                <Link href="/dashboard/wallet" className="text-cyan-400 hover:underline">
+                  Cargar $BYE
+                </Link>
+              </>
+            )}
+          </p>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+            <select
+              value={byeTier}
+              onChange={(e) => setByeTier(e.target.value as 'basic' | 'premium')}
+              className="bg-[#0B0F19] border border-white/[0.12] rounded-lg px-3 py-2.5 text-sm text-slate-200"
+              aria-label="Plan"
+            >
+              <option value="basic">Básico</option>
+              <option value="premium">Premium</option>
+            </select>
+            <select
+              value={byeCycle}
+              onChange={(e) => setByeCycle(e.target.value as 'monthly' | 'annual')}
+              className="bg-[#0B0F19] border border-white/[0.12] rounded-lg px-3 py-2.5 text-sm text-slate-200"
+              aria-label="Ciclo de facturación"
+            >
+              <option value="monthly">Mensual</option>
+              <option value="annual">Anual</option>
+            </select>
+            <div className="col-span-2 flex items-center justify-between rounded-lg bg-[#0B0F19] border border-white/[0.08] px-3 py-2.5">
+              <span className="text-xs text-slate-400">Costo</span>
+              <span className="text-sm font-mono text-slate-200">
+                {byeQuote ? `${byeQuote.amount_bye.toLocaleString()} $BYE` : '…'}
+                {byeQuote && (
+                  <span className="text-slate-500 text-xs"> (USD {byeQuote.cost_usd})</span>
+                )}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <Button
+              className="flex-1"
+              variant="glow"
+              onClick={handlePayWithBye}
+              disabled={payingBye || byeQuote == null}
+            >
+              {payingBye ? 'Procesando…' : 'Pagar suscripción con $BYE'}
+            </Button>
+            <Link
+              href="/dashboard/wallet"
+              className="text-center text-xs text-cyan-400 hover:underline px-2 py-2"
+            >
+              ¿Sin saldo? Cargá $BYE
+            </Link>
+          </div>
         </div>
 
         {/* Cancel Subscription */}

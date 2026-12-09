@@ -116,7 +116,7 @@ export default function SchoolDashboard() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-3xl font-bold tracking-tight text-white">
-              {institution?.name ?? 'Dashboard Educativo'}
+              {institution?.name ?? 'Panel Escolar'}
             </h1>
             <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400 border border-cyan-800/40">
               Sector: Escuelas

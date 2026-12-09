@@ -1,12 +1,5 @@
-import { VerticalItemsDashboard } from '@/components/dashboard/VerticalItemsDashboard';
+import { RealEstateHubDashboard } from '@/components/real-estate/RealEstateHubDashboard';
 
-export default function RealEstateDashboardPage() {
-  return (
-    <VerticalItemsDashboard
-      endpoint="real-estate"
-      title="Real Estate"
-      description="Administrá registros inmobiliarios persistidos por organización."
-      forecastDomain="Economics"
-    />
-  );
+export default function RealEstatePage() {
+  return <RealEstateHubDashboard />;
 }

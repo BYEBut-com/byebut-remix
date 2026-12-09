@@ -37,8 +37,16 @@ interface StatusResponse {
 }
 
 const COLORS = [
-  '#a855f7', '#3b82f6', '#22c55e', '#eab308', '#ef4444',
-  '#06b6d4', '#f97316', '#ec4899', '#84cc16', '#8b5cf6',
+  '#a855f7',
+  '#3b82f6',
+  '#22c55e',
+  '#eab308',
+  '#ef4444',
+  '#06b6d4',
+  '#f97316',
+  '#ec4899',
+  '#84cc16',
+  '#8b5cf6',
 ];
 
 const POLL_MS = 10_000;
@@ -69,22 +77,25 @@ export default function SwarmTrainerLive() {
     return () => clearInterval(id);
   }, [fetchData]);
 
-  const post = useCallback(async (endpoint: string, body?: object) => {
-    setBusy(endpoint);
-    try {
-      const res = await fetch(`/api/swarm-trainer?endpoint=${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: body ? JSON.stringify(body) : undefined,
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      await fetchData();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Acción falló');
-    } finally {
-      setBusy(null);
-    }
-  }, [fetchData]);
+  const post = useCallback(
+    async (endpoint: string, body?: object) => {
+      setBusy(endpoint);
+      try {
+        const res = await fetch(`/api/swarm-trainer?endpoint=${endpoint}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await fetchData();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Acción falló');
+      } finally {
+        setBusy(null);
+      }
+    },
+    [fetchData]
+  );
 
   // XP total acumulado por agente en el tiempo (una línea por agente)
   const xpSeries = useMemo(() => {
@@ -122,7 +133,11 @@ export default function SwarmTrainerLive() {
     Object.values(metrics.agents).forEach((pts) => {
       pts.forEach((p) => {
         rows.push({
-          time: new Date(p.ts).toLocaleTimeString('es-UY', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+          time: new Date(p.ts).toLocaleTimeString('es-UY', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          }),
           gained: p.xp_gained,
           success: p.success ? 1 : 0,
         });
@@ -131,10 +146,7 @@ export default function SwarmTrainerLive() {
     return rows.sort((a, b) => a.time.localeCompare(b.time)).slice(-30);
   }, [metrics]);
 
-  const agentNames = useMemo(
-    () => Object.keys(metrics?.agents ?? {}),
-    [metrics]
-  );
+  const agentNames = useMemo(() => Object.keys(metrics?.agents ?? {}), [metrics]);
 
   return (
     <div className="space-y-6">
@@ -229,7 +241,12 @@ export default function SwarmTrainerLive() {
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={gainedSeries}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-              <XAxis dataKey="time" stroke="rgba(255,255,255,0.5)" fontSize={10} interval="preserveStartEnd" />
+              <XAxis
+                dataKey="time"
+                stroke="rgba(255,255,255,0.5)"
+                fontSize={10}
+                interval="preserveStartEnd"
+              />
               <YAxis stroke="rgba(255,255,255,0.5)" fontSize={11} />
               <Tooltip
                 contentStyle={{

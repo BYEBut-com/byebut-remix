@@ -18,6 +18,7 @@ import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { COLORS } from '@/lib/design-system-v2';
+import { ACCOUNT_TYPE_HOME, resolveAccountType } from '@/lib/account-type';
 import { AntiBurnsRadarCard } from '@/components/dashboard/AntiBurnsRadarCard';
 import { CompassSummaryCard } from '@/components/dashboard/CompassSummaryCard';
 import { CommandHub } from '@/components/dashboard/CommandHub';
@@ -369,20 +370,11 @@ export default async function DashboardPage() {
       } = await supabase.auth.getUser();
 
       if (user) {
-        // Mapping: account_type → dedicated sub-dashboard route
-        const accountTypeRoutes: Record<string, string> = {
-          family: '/dashboard/family',
-          enterprise: '/dashboard/enterprise',
-          school: '/dashboard/school',
-          government: '/dashboard/government',
-          healthcare: '/dashboard/healthcare',
-        };
-
-        const accountType = user.user_metadata?.account_type as string | undefined;
+        const accountType = resolveAccountType(user.user_metadata);
         userAccountType = accountType;
         const role = user.app_metadata?.role as string | undefined;
         isInternalAdmin = role === 'admin' || role === 'super_admin';
-        const targetRoute = accountType ? accountTypeRoutes[accountType] : undefined;
+        const targetRoute = accountType ? ACCOUNT_TYPE_HOME[accountType] : undefined;
 
         if (targetRoute) {
           redirect(targetRoute);

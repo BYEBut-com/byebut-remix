@@ -7,8 +7,9 @@
  */
 
 import type { ModuleId } from './modules';
+import type { AccountType } from './account-type';
 
-export type AccountType = 'family' | 'enterprise' | 'school' | 'government' | 'healthcare';
+export type { AccountType } from './account-type';
 export type Role =
   'owner' | 'admin' | 'manager' | 'parent' | 'teacher' | 'staff' | 'employee' | 'professional';
 
@@ -62,7 +63,9 @@ export const NAV_ITEMS: NavItem[] = [
     href: '/dashboard/carbon',
     label: 'navigation.carbon',
     icon: 'Leaf',
-    accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
+    // Reporte de emisiones = vertical organizacional (no aplica a familia;
+    // la familia tiene su propio widget de huella en /dashboard/family).
+    accountTypes: ['enterprise', 'school', 'government', 'healthcare'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
     requiredModule: 'carbon_esg',
   },
@@ -70,7 +73,7 @@ export const NAV_ITEMS: NavItem[] = [
     href: '/dashboard/esg',
     label: 'navigation.esg',
     icon: 'BarChart3',
-    accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
+    accountTypes: ['enterprise', 'school', 'government', 'healthcare'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
     requiredModule: 'carbon_esg',
   },
@@ -96,6 +99,9 @@ export const NAV_ITEMS: NavItem[] = [
     icon: 'Wallet',
     accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
+    // Add-on pago del ecosistema — visible solo con suscripción activa.
+    // TODO(fase-3): mover a entitlement por producto cuando exista el catálogo.
+    requiresSubscription: true,
   },
   {
     href: '/dashboard/nft',
@@ -103,6 +109,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: 'Gem',
     accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
+    requiresSubscription: true,
   },
   {
     href: '/dashboard/zkp',
@@ -110,6 +117,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: 'ShieldCheck',
     accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
+    requiresSubscription: true,
   },
   {
     href: '/dashboard/identity',
@@ -117,13 +125,15 @@ export const NAV_ITEMS: NavItem[] = [
     icon: 'Fingerprint',
     accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
+    requiresSubscription: true,
   },
   {
     href: '/dashboard/tv-fleet',
     label: 'navigation.tvFleet',
     icon: 'Tv',
-    accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],
-    roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee', 'professional'],
+    // Flotas de TV = vertical B2B (energía/ESG para empresas).
+    accountTypes: ['enterprise'],
+    roles: ['owner', 'admin', 'manager'],
   },
 
   // ── Family only ───────────────────────────────────────────────────────────

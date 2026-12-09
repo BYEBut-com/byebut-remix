@@ -1,12 +1,5 @@
-import { VerticalItemsDashboard } from '@/components/dashboard/VerticalItemsDashboard';
+import { ManufacturingHubDashboard } from '@/components/manufacturing/ManufacturingHubDashboard';
 
-export default function ManufacturingDashboardPage() {
-  return (
-    <VerticalItemsDashboard
-      endpoint="manufacturing"
-      title="Manufactura"
-      description="Administrá activos y registros industriales persistidos por organización."
-      forecastDomain="IndustrialEngineering"
-    />
-  );
+export default function ManufacturingPage() {
+  return <ManufacturingHubDashboard />;
 }

@@ -11,6 +11,8 @@ import {
   Sparkles,
   ArrowDownLeft,
   ArrowUpRight,
+  CreditCard,
+  Loader2,
 } from 'lucide-react';
 import { MetricCard } from '@/components/dashboard/widgets/MetricCard';
 import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
@@ -62,12 +64,21 @@ type ActivityItem =
       created_at: string;
     };
 
+interface TopupPack {
+  id: string;
+  label: string;
+  amount_usd: number;
+  bonus_pct: number;
+  amount_bye: number;
+}
+
 const REASON_LABELS: Record<string, string> = {
   data_opt_in: 'Recompensa por datos',
   wellness_achievement: 'Logro de bienestar',
   staking_reward: 'Recompensa de staking',
   referral: 'Referido',
   b2b_distribution: 'Distribución B2B',
+  purchase: 'Compra de $BYE',
 };
 
 const ADDR_RE = /^[0-9a-f]{64}$/;
@@ -87,6 +98,9 @@ export default function WalletDashboardPage() {
   const [stakeAmount, setStakeAmount] = useState('');
   const [sending, setSending] = useState(false);
   const [staking, setStaking] = useState(false);
+  const [packs, setPacks] = useState<TopupPack[]>([]);
+  const [byePerUsd, setByePerUsd] = useState<number | null>(null);
+  const [topupLoading, setTopupLoading] = useState<string | null>(null);
 
   const loadWallet = useCallback(async () => {
     setLoading(true);
@@ -142,6 +156,38 @@ export default function WalletDashboardPage() {
   useEffect(() => {
     void loadWallet();
   }, [loadWallet]);
+
+  // Packs de carga + feedback del redirect post-pago de Mercado Pago
+  useEffect(() => {
+    authenticatedFetch('/api/v1/tokens/topup/packs', { method: 'GET' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.packs) setPacks(data.packs as TopupPack[]);
+        if (typeof data?.bye_per_usd === 'number') setByePerUsd(data.bye_per_usd);
+      })
+      .catch(() => {});
+
+    const params = new URLSearchParams(window.location.search);
+    const topup = params.get('topup');
+    if (topup === 'success') {
+      toast({
+        title: 'Pago recibido',
+        description: 'Tus $BYE se acreditan en unos segundos. Recargá la página si no aparecen.',
+      });
+    } else if (topup === 'failure') {
+      toast({
+        title: 'Pago no completado',
+        description: 'El pago no se procesó. Podés intentar de nuevo.',
+        variant: 'destructive',
+      });
+    } else if (topup === 'pending') {
+      toast({
+        title: 'Pago pendiente',
+        description: 'Mercado Pago está procesando tu pago. Los $BYE se acreditan al confirmarse.',
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleCopy = () => {
     if (!wallet?.address) return;
@@ -230,6 +276,37 @@ export default function WalletDashboardPage() {
       });
     } finally {
       setStaking(false);
+    }
+  };
+
+  const handleTopup = async (packId: string) => {
+    setTopupLoading(packId);
+    try {
+      const res = await authenticatedFetch('/api/v1/tokens/topup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pack_id: packId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg =
+          data?.error === 'DAILY_CAP_EXCEEDED'
+            ? 'Llegaste al límite diario de carga. Probá mañana.'
+            : data?.message || data?.error || `HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+      if (data?.checkout_url) {
+        window.location.href = data.checkout_url as string;
+        return;
+      }
+      throw new Error('No se recibió URL de checkout');
+    } catch (err) {
+      toast({
+        title: 'No se pudo iniciar la carga',
+        description: err instanceof Error ? err.message : 'Intentá de nuevo.',
+        variant: 'destructive',
+      });
+      setTopupLoading(null);
     }
   };
 
@@ -369,6 +446,61 @@ export default function WalletDashboardPage() {
           subtitle={lastTxAt ? new Date(lastTxAt).toLocaleTimeString() : 'Sin movimientos todavía'}
         />
       </div>
+
+      {/* ── Cargar $BYE ───────────────────────────────────────── */}
+      {packs.length > 0 && (
+        <div className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card} space-y-4`}>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-white font-bold text-sm">
+              <CreditCard className="w-4 h-4 text-cyan-400" />
+              Cargar $BYE
+            </div>
+            {byePerUsd != null && (
+              <span className="text-[11px] text-slate-400">
+                1 USD = {byePerUsd.toLocaleString()} $BYE
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-slate-400">
+            Pagás una vez con Mercado Pago y tus $BYE quedan disponibles para pagar tu plan sin
+            comisiones recurrentes.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {packs.map((pack) => (
+              <div
+                key={pack.id}
+                className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 flex flex-col gap-2"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold text-white">${pack.amount_usd} USD</span>
+                  {pack.bonus_pct > 0 && (
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">
+                      +{pack.bonus_pct}%
+                    </span>
+                  )}
+                </div>
+                <span className="text-xs text-cyan-300 font-mono">
+                  {pack.amount_bye.toLocaleString()} $BYE
+                </span>
+                <button
+                  onClick={() => void handleTopup(pack.id)}
+                  disabled={topupLoading !== null}
+                  className="mt-1 w-full py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2"
+                >
+                  {topupLoading === pack.id ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Redirigiendo…
+                    </>
+                  ) : (
+                    'Cargar'
+                  )}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── Actions ───────────────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

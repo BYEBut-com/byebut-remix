@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { createServerClient } from '@supabase/ssr';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { OrgProvider } from '@/lib/OrgContext';
+import { ACCOUNT_TYPE_HOME, VERTICAL_ROUTE_TYPES, resolveAccountType } from '@/lib/account-type';
 
 export default async function DashboardRouteLayout({ children }: { children: ReactNode }) {
   // Auth guard: si Supabase está configurado y no hay sesión → /login.
@@ -43,6 +44,23 @@ export default async function DashboardRouteLayout({ children }: { children: Rea
       // middleware.ts forwardea el pathname como header `x-pathname`.
       const pathname = (await headers()).get('x-pathname') || '/dashboard';
       redirect(`/auth?mode=login&next=${encodeURIComponent(pathname)}`);
+    }
+
+    // Gateo por vertical: /dashboard/<vertical> solo para su tipo de cuenta.
+    // Sin esto, el menú ocultaba items pero la URL directa seguía abierta.
+    // Admins internos bypassean (gestionan todos los verticales).
+    const appRole = user.app_metadata?.role as string | undefined;
+    const isInternalAdmin = appRole === 'admin' || appRole === 'super_admin';
+    if (!isInternalAdmin) {
+      const pathname = (await headers()).get('x-pathname') || '';
+      const segment = pathname.split('/')[2] ?? '';
+      const requiredType = VERTICAL_ROUTE_TYPES[segment];
+      if (requiredType) {
+        const accountType = resolveAccountType(user.user_metadata) ?? 'family';
+        if (accountType !== requiredType) {
+          redirect(ACCOUNT_TYPE_HOME[accountType]);
+        }
+      }
     }
   }
 

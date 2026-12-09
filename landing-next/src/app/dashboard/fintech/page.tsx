@@ -1,12 +1,5 @@
-import { VerticalItemsDashboard } from '@/components/dashboard/VerticalItemsDashboard';
+import { FintechHubDashboard } from '@/components/fintech/FintechHubDashboard';
 
 export default function FintechDashboardPage() {
-  return (
-    <VerticalItemsDashboard
-      endpoint="fintech"
-      title="Fintech"
-      description="Administrá registros financieros persistidos por organización."
-      forecastDomain="Finance"
-    />
-  );
+  return <FintechHubDashboard />;
 }

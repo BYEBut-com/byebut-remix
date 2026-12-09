@@ -40,6 +40,7 @@ import {
   type Role,
 } from '@/lib/navigation-config';
 import { isInternalAdminRole, resolveModules } from '@/lib/modules';
+import { resolveAccountType } from '@/lib/account-type';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSubscription } from '@/hooks/useSubscription';
 import { OrgSelector } from '@/components/OrgSelector';
@@ -147,13 +148,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   // TODO(@byebu/platform) 2026-11-30: migrar a tabla `accounts` (account_type, role)
   //   una vez que exista la migración — leer desde /api/accounts/me en lugar de user_metadata.
   //   Acción: crear migración + endpoint GET /api/v1/accounts/me, actualizar DashboardShell.
-  const VALID_ACCOUNT_TYPES: AccountType[] = [
-    'family',
-    'enterprise',
-    'school',
-    'government',
-    'healthcare',
-  ];
   const VALID_ROLES: Role[] = [
     'owner',
     'admin',
@@ -165,13 +159,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     'professional',
   ];
 
-  const rawAccountType = user?.user_metadata?.account_type as string | undefined;
+  // Tipo de cuenta canónico: user_metadata.user_type (fallback account_type).
+  const resolvedAccountType = resolveAccountType(user?.user_metadata);
   const rawRole = user?.user_metadata?.role as string | undefined;
 
-  const accountType: AccountType =
-    rawAccountType && VALID_ACCOUNT_TYPES.includes(rawAccountType as AccountType)
-      ? (rawAccountType as AccountType)
-      : 'family'; // default: family dashboard
+  const accountType: AccountType = resolvedAccountType ?? 'family'; // default: family dashboard
 
   const role: Role = rawRole && VALID_ROLES.includes(rawRole as Role) ? (rawRole as Role) : 'owner'; // default: owner role
 
@@ -198,7 +190,17 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     : t('header.account');
 
   return (
-    <div className="min-h-screen bg-[#070A12]">
+    <div
+      className="min-h-screen bg-[#070A12]"
+      style={{
+        // Imagen de fondo sutil: overlay oscuro ~92% sobre quantum-hand-atom
+        backgroundImage:
+          "linear-gradient(rgba(7,10,18,0.92), rgba(7,10,18,0.96)), url('/images/brand/quantum-hand-atom.jpg')",
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundAttachment: 'fixed',
+      }}
+    >
       {/* ── Top Navigation Bar ──────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 w-full border-b border-white/[0.08] bg-[#0A0E18]/95 backdrop-blur supports-[backdrop-filter]:bg-[#0A0E18]/60">
         <div className="container flex h-14 items-center">

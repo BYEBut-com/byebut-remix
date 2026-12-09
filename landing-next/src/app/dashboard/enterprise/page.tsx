@@ -22,6 +22,7 @@ type LoadState = 'loading' | 'ready' | 'no-org' | 'error';
 export default function EnterpriseDashboard() {
   const [state, setState] = useState<LoadState>('loading');
   const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [activeTab, setActiveTab] = useState<'overview' | 'teams' | 'esg' | 'analytics'>('overview');
 
   const load = useCallback(async () => {
     setState('loading');
@@ -67,14 +68,14 @@ export default function EnterpriseDashboard() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-3xl font-bold tracking-tight text-white">
-              {organizations[0]?.name ?? 'Dashboard Enterprise'}
+              {organizations[0]?.name ?? 'Panel de Empresas'}
             </h1>
             <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400 border border-cyan-800/40">
               Sector: Corporativo
             </span>
           </div>
           <p className="text-sm text-slate-400 mt-1">
-            Mitigación de burnout, automatización ESG y eficiencia en puestos de trabajo
+            Bienestar digital de equipos, prevención del desgaste laboral y gestión de puestos de trabajo
           </p>
         </div>
 

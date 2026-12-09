@@ -1,12 +1,5 @@
-import { VerticalItemsDashboard } from '@/components/dashboard/VerticalItemsDashboard';
+import { EnergyHubDashboard } from '@/components/energy/EnergyHubDashboard';
 
 export default function EnergyDashboardPage() {
-  return (
-    <VerticalItemsDashboard
-      endpoint="energy"
-      title="Energía"
-      description="Administrá registros energéticos persistidos por organización."
-      forecastDomain="EnergySystems"
-    />
-  );
+  return <EnergyHubDashboard />;
 }

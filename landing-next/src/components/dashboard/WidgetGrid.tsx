@@ -9,6 +9,7 @@ import { ScreenTimeWidget } from './widgets/ScreenTimeWidget';
 import { CarbonFootprintWidget } from './widgets/CarbonFootprintWidget';
 import { useAuth } from '@/contexts/AuthContext';
 import { authenticatedFetch } from '@/lib/api';
+import { resolveAccountType } from '@/lib/account-type';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -93,7 +94,7 @@ export function WidgetGrid({ initialWidgets = [], onLayoutChange, accountId }: W
   const [showAddPanel, setShowAddPanel] = useState(false);
   const dragSourceId = useRef<string | null>(null);
   const { user } = useAuth();
-  const accountType = user?.user_metadata?.account_type as string | undefined;
+  const accountType = resolveAccountType(user?.user_metadata);
 
   // ── Persistencia server-side (/api/v1/dashboard/config/widgets) ──────────
   // localStorage sigue siendo la capa instantánea; el servidor sincroniza el

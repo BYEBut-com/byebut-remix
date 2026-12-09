@@ -83,8 +83,11 @@ interface DashboardAccountsResponse {
   accounts?: DashboardAccount[];
 }
 
+type FamilyTab = 'today' | 'children' | 'agreements' | 'calendar-chat';
+
 export default function FamilyDashboard() {
   const { session } = useAuth();
+  const [activeTab, setActiveTab] = useState<FamilyTab>('today');
   // /admin/internal/devices es solo para admins internos — ocultar el link al resto.
   const isInternalAdmin =
     (session?.user?.app_metadata?.role as string | undefined) === 'admin' ||
@@ -245,39 +248,103 @@ export default function FamilyDashboard() {
         />
       </div>
 
-      {/* ── Inactive Rewards & DRP Status ─────────────────────── */}
-      <InactiveRewardsPanel />
-
-      {/* ── Gamificación y Hábitos ────────────────────────────── */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card}`}>
-          <GamificationPanel />
-        </div>
-        <div className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card}`}>
-          <HabitsProgressVisual />
-        </div>
+      {/* ── Navegación por Tabs (UX limpia vs sábana larga) ─────── */}
+      <div
+        role="tablist"
+        aria-label="Secciones del Hub Familiar"
+        className="flex flex-wrap gap-2 border-b border-slate-800 pb-1"
+      >
+        {[
+          { id: 'today' as FamilyTab, label: 'Hoy (Resumen)' },
+          { id: 'children' as FamilyTab, label: 'Hijos y Modos' },
+          { id: 'agreements' as FamilyTab, label: 'Acuerdos y Hábitos' },
+          { id: 'calendar-chat' as FamilyTab, label: 'Calendario y Chat' },
+        ].map((tab) => {
+          const selected = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              role="tab"
+              type="button"
+              id={`family-tab-${tab.id}`}
+              aria-selected={selected}
+              aria-controls={`family-panel-${tab.id}`}
+              onClick={() => setActiveTab(tab.id)}
+              className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
+                selected
+                  ? 'border-cyan-400 text-cyan-300'
+                  : 'border-transparent text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+        <Link
+          href="/pricing"
+          className="ml-auto self-center text-xs font-medium text-slate-400 hover:text-cyan-300"
+        >
+          Plan Familia →
+        </Link>
       </div>
 
-      {/* ── Acuerdos y Permisos ───────────────────────────────── */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <FamilyAgreementsSystem />
-        <PermissionRequestSystem />
-      </div>
+      {activeTab === 'today' && (
+        <section
+          id="family-panel-today"
+          role="tabpanel"
+          aria-labelledby="family-tab-today"
+          className="space-y-6"
+        >
+          <PermissionRequestSystem />
+        </section>
+      )}
 
-      {/* ── Modos Especiales y Perfiles ───────────────────────── */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <SpecialModesManager />
-        <ChildProfileManager />
-      </div>
+      {activeTab === 'agreements' && (
+        <section
+          id="family-panel-agreements"
+          role="tabpanel"
+          aria-labelledby="family-tab-agreements"
+          className="space-y-6"
+        >
+          <InactiveRewardsPanel />
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <div className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card}`}>
+              <GamificationPanel />
+            </div>
+            <div className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card}`}>
+              <HabitsProgressVisual />
+            </div>
+          </div>
+          <FamilyAgreementsSystem />
+        </section>
+      )}
 
-      {/* ── Calendario Familiar ───────────────────────────────── */}
-      <FamilyCalendarManager />
+      {activeTab === 'children' && (
+        <section
+          id="family-panel-children"
+          role="tabpanel"
+          aria-labelledby="family-tab-children"
+          className="grid grid-cols-1 xl:grid-cols-2 gap-6"
+        >
+          <SpecialModesManager />
+          <ChildProfileManager />
+        </section>
+      )}
 
-      {/* ── Chat Familiar ─────────────────────────────────────── */}
-      <div>
-        <h2 className="text-lg font-semibold text-white mb-3">Mensajería Familiar</h2>
-        <FamilyChatSystem userId={session?.user?.id} />
-      </div>
+      {activeTab === 'calendar-chat' && (
+        <section
+          id="family-panel-calendar-chat"
+          role="tabpanel"
+          aria-labelledby="family-tab-calendar-chat"
+          className="space-y-6"
+        >
+          <FamilyCalendarManager />
+          <div>
+            <h2 className="text-lg font-semibold text-white mb-3">Mensajería Familiar</h2>
+            <FamilyChatSystem userId={session?.user?.id} />
+          </div>
+        </section>
+      )}
 
       {/* ── Device Control Section ────────────────────────────── */}
       <div className={`p-6 rounded-3xl ${DASHBOARD_TOKENS.surfaces.card}`}>
