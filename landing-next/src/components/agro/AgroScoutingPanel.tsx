@@ -119,6 +119,13 @@ export function AgroScoutingPanel({ orgId, fields }: AgroScoutingPanelProps) {
   const [scoutLng, setScoutLng] = useState('');
   const [scoutNotes, setScoutNotes] = useState('');
 
+  const [pointFormOpen, setPointFormOpen] = useState(false);
+  const [pointFieldId, setPointFieldId] = useState('');
+  const [pointName, setPointName] = useState('');
+  const [pointKind, setPointKind] = useState<MonitoringKind>('pheromone_trap');
+  const [pointLat, setPointLat] = useState('');
+  const [pointLng, setPointLng] = useState('');
+
   const orgQuery = `org_id=${encodeURIComponent(orgId)}`;
 
   const load = useCallback(async () => {
@@ -180,6 +187,44 @@ export function AgroScoutingPanel({ orgId, fields }: AgroScoutingPanelProps) {
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo registrar el monitoreo');
+    }
+  };
+
+  const submitPoint = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (
+      !orgId ||
+      !pointFieldId ||
+      !pointName.trim() ||
+      pointLat.trim() === '' ||
+      pointLng.trim() === ''
+    ) {
+      return;
+    }
+    try {
+      const res = await authenticatedFetch(`/api/v1/agro/monitoring-points?${orgQuery}`, {
+        method: 'POST',
+        body: JSON.stringify({
+          fieldId: pointFieldId,
+          name: pointName.trim(),
+          kind: pointKind,
+          gpsLat: Number(pointLat),
+          gpsLng: Number(pointLng),
+        }),
+      });
+      if (!res.ok) {
+        const payload = await res.json().catch(() => null);
+        throw new Error(payload?.error || 'No se pudo crear el punto de monitoreo');
+      }
+      setPointName('');
+      setPointLat('');
+      setPointLng('');
+      setPointFormOpen(false);
+      setNotice('Punto de monitoreo creado');
+      setTimeout(() => setNotice(null), 3000);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo crear el punto de monitoreo');
     }
   };
 
@@ -409,12 +454,85 @@ export function AgroScoutingPanel({ orgId, fields }: AgroScoutingPanelProps) {
 
         {/* Puntos de monitoreo */}
         <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-4">
-          <h4 className="mb-3 text-xs font-semibold text-slate-300">Puntos de monitoreo</h4>
+          <div className="mb-3 flex items-center justify-between">
+            <h4 className="text-xs font-semibold text-slate-300">Puntos de monitoreo</h4>
+            <button
+              type="button"
+              onClick={() => setPointFormOpen((v) => !v)}
+              className="rounded-md border border-slate-700 px-2 py-1 text-[10px] text-slate-300 hover:bg-slate-800"
+            >
+              {pointFormOpen ? 'Cancelar' : '+ Punto'}
+            </button>
+          </div>
+          {pointFormOpen && (
+            <form
+              onSubmit={submitPoint}
+              className="mb-3 grid gap-2 rounded-md border border-slate-800 bg-slate-900 p-3"
+            >
+              <select
+                required
+                value={pointFieldId}
+                onChange={(e) => setPointFieldId(e.target.value)}
+                className={inputCls}
+              >
+                <option value="">Campo *</option>
+                {fields.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                required
+                placeholder="Nombre (ej: Trampa lote norte) *"
+                value={pointName}
+                onChange={(e) => setPointName(e.target.value)}
+                className={inputCls}
+              />
+              <select
+                value={pointKind}
+                onChange={(e) => setPointKind(e.target.value as MonitoringKind)}
+                className={inputCls}
+              >
+                {Object.entries(KIND_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  required
+                  type="number"
+                  step="any"
+                  placeholder="Latitud *"
+                  value={pointLat}
+                  onChange={(e) => setPointLat(e.target.value)}
+                  className={inputCls}
+                />
+                <input
+                  required
+                  type="number"
+                  step="any"
+                  placeholder="Longitud *"
+                  value={pointLng}
+                  onChange={(e) => setPointLng(e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+              <button
+                type="submit"
+                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500"
+              >
+                Crear punto
+              </button>
+            </form>
+          )}
           {loading ? (
             <p className="text-xs text-slate-500">Cargando…</p>
           ) : points.length === 0 ? (
             <p className="text-xs text-slate-500">
-              Sin puntos cargados — se crean desde la app móvil o la API.
+              Sin puntos cargados — usá &quot;+ Punto&quot; para crear el primero.
             </p>
           ) : (
             <ul className="space-y-2">
