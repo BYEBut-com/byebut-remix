@@ -8,7 +8,7 @@
 - **`swarm-trainer/page.tsx`**: `revalidate=30` → `force-dynamic`. Era la única página que se auto-fetcheaba a `:3100/api/swarm-trainer` en build → page-data timeout ×3 cuando el dev server estaba caído. **Regla**: páginas que fetchean su propia API en SSG/ISR deben ser `force-dynamic`.
 - **Slot standby autonomous DETENIDO** (`pm2 stop byebut-autonomous-sidecar`, el :8084 silent ~500MB): el blue-green NO lo necesita vivo — `rebuild-sidecar.mjs` hace `pm2 delete`+`start` del slot standby en cada deploy (verificado en código). Activo sigue siendo :9084 (green) con trainer corriendo. Para rollback manual: `pm2 start` del slot.
 - **Verificado**: :3100 → 200 en ~1s (antes: timeout 30-120s o crash), RAM libre 0.8→3.6GB, 9/9 sidecars healthy, :3102 api 200, wiring-gate OK.
-- **OJO**: `rust-analyzer` del IDE respawnea solo y come 3.8-5.2GB re-analizando el workspace — fue la causa del segundo colapso de RAM. Si la landing vuelve a caer, revisar `Get-Process rust-analyzer` primero.
+- **`rust-analyzer` domado** (la causa #1 de los colapsos de RAM): `.vscode/settings.json` ahora tiene `procMacro.enable:false` + `cargo.buildScripts.enable:false` + `semanticTokens.enable:false` + `cargo.autoreload:false` + watcherExclude de `target/`/`reports/`/`.local-runtime/`. Resultado: 5.2GB → **298MB estable** (era el proceso que renacía solo y comía 3.8-5.2GB). Trade-off: macros derivadas pueden subrayar como error en el IDE; la navegación/hover/diagnósticos siguen. Si hace falta reactivar: sacar esas keys del settings.
 - **Para volver a dev mode**: borrar `landing-next/.next/BUILD_ID` + `pm2 delete byebut-landing && pm2 start ecosystem.config.cjs --only byebut-landing`.
 
 ## ✅ Fix-session auditoría — críticos atacados (sesión 2026-12-09 ~19:30 UTC)
