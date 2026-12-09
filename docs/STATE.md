@@ -1,5 +1,58 @@
 # STATE — Estado actual del sistema
 
+## ✅ Fix-session auditoría — críticos atacados (sesión 2026-12-09 ~19:30 UTC)
+
+**Seguridad**:
+- XSS en páginas legales/SEO: `escapeHtml` (`src/lib/security.ts`) aplicado ANTES de la conversión markdown→HTML en terms, privacy, legal/* (8 páginas), carbon, developers, energy, factcheck, tasacion. JSON-LD ahora serializa con `serializeJsonLd` (`src/lib/structured-data.tsx`, escapa `<` → `\u003c`) en `StructuredData.tsx` y páginas que emiten schema.
+- `server/routes/subagents.ts`: `/execute` ahora valida tamaño de body (≤100KB → 413) y tipos/largo de `agent_name`/`task_type` (→400). El router ya estaba detrás de `extractJWT()+authenticateUser()` + admin gate en loader.ts (el hallazgo "sin auth" era parcial).
+- `server/routes/zkp.ts`: `POST /relay-auth` ahora exige `extractJWT()+authenticateUser()` (antes público con solo rate-limit).
+- `robots.ts`: fix `' anthropic-ai'` → `'anthropic-ai'` (leading space rompía el grupo).
+
+**Rename vertical casino → Eco Timing** (subagente): `/casino`→`/eco-timing`, `/dashboard/casino`→`/dashboard/eco-timing`, `/onboarding/casino`→`/onboarding/eco-timing` + redirects 307 en next.config. ~50 archivos: config `eco-timing-config.ts`, `EcoTimingFloor`, strings "salas de entretenimiento". Keys internas `casino` (Segment, PERFORMANCE_PRICING.casino, APIs `/api/casino/*`, `casino_id`) intactas — son contrato backend. Lo que quedó "casino" a propósito: `components/ide/casino/**`, `/games/casino`, `casinoAudio.ts`, globals.css `casino-*` (todo eso es el producto de gambling real, no el vertical).
+
+**Infra**:
+- **:8091 degraded → HEALTHY**: causa real = `rust-sidecar-core/.env` `DATABASE_URL` apuntaba a `localhost:5432/byebut` (Postgres 18 nativo, servicio stopped, ~10 `postgres.exe` huérfanos reseteando conexiones). Fix aplicado: `DATABASE_URL` → Supabase local `127.0.0.1:54322/postgres` (mismo DB que el resto del stack). Sidecar-core crea sus tablas `swarm_*` con IF NOT EXISTS — seguro. El Postgres nativo :5432 sigue con huérfanos (acción admin pendiente) pero **ya no bloquea nada**.
+- **Root cause extra encontrada**: el port-forward de Docker para 54322 estaba wedged (wslrelay+com.docker.backend escuchando, TCP aceptaba y reseteaba) → `docker restart supabase_db_ByeBut_Remix` lo liberó. Si la DB vuelve a dar "connection terminated", ese es el primer sospechoso.
+- `session:check` final: **9/9 sidecars healthy + web :3100/:3102 OK**. `byebut-landing` :3100 tardó ~25min pero se recuperó solo (compiló "/" cuando la RAM bajó tras terminar el rename); `rust-llm-sidecar` :8092 se wedged spawneando llama-server bajo presión de RAM → `pm2 restart` lo curó. RAM ~95% sigue siendo el cuello de botella estructural.
+
+**npm audit**: `npm audit fix` aplicado → prod 19→15 vulns (crítica eliminada). Restantes: cadena `@reown/appkit`/`ethers`/`viem`/`ws` (wallet web3) — requieren `--force` con breaking changes (reclaimprotocol js-sdk); decisión de producto pendiente. Dev deps: npm bundled tar/glob (no fixable, riesgo dev-only).
+
+**Verificación**: `npm run type-check` (tsconfig.core.json) → solo 4 errores PRE-EXISTENTES en `server/cron/byeSnapshotAnchorCron.ts` y `server/routes/video.ts` (archivos no tocados). `tsc --noEmit` en landing-next → 0 errores tras el rename.
+
+**Pendiente honesto**: telemetría de producto (DAU/funnels/revenue) sigue en cero — es el gap #1 del audit, requiere decisión de stack; empty states y WCAG contrast audit sin hacer; estado volátil del enjambre (`.agents/data`, `.nervio`) sin backup; `byebut-multiverse-blockchain-split` sigue siendo duplicado sin git (borrable); landing :3100.
+
+## ✅ Cognitive Mesh — descubrimiento autónomo de oportunidades (sesión 2026-12-09 ~19:00 UTC)
+
+**Implementado**: `ImprovementDiscoveryAgent` ahora tiene modo `cognitive_discovery` que escanea features/endpoints/sidecars/componentes, detecta gaps (feature sin consumer, sin tests), identifica patrones cross-domain (correlaciones entre dominios distintos), y genera opportunity candidates con `strategic_score` según portfolio.json (revenue×30 + traction×25 + funding×25 + debt×20)/5.
+
+**Corrida manual (2026-12-09 ~19:20 UTC)**: 348 features escaneadas, 190 gaps detectados, 30 patrones cross-domain, 10 opportunities generadas. Resultado: opportunities genéricas ("agent ↔ agent Integration", "auth ↔ auth Integration") con scores 65-69 → todas `park`. La heurística de similarity por nombre (Jaccard de tokens) es muy simple — no hay análisis semántico ni contexto de negocio real.
+
+**Limitaciones detectadas**:
+- Similarity solo por nombre (no embeddings semánticos)
+- Scores fijos por tipo de correlación (no análisis de negocio)
+- No carga portfolio.json real para scoring
+- No integra ContextBrokerAgent para web research
+- Opportunities genéricas sin caso de negocio concreto
+
+**Mejoras propuestas** (próxima iteración):
+1. Usar embeddings del RAG battery para similarity semántica
+2. Cargar portfolio.json real y mapear a opportunities existentes
+3. Agregar contexto de negocio (monetización, tracción, costos)
+4. Integrar ContextBrokerAgent para market research
+5. Generar business cases concretos, no solo "X ↔ Y Integration"
+
+**Archivos**:
+- `rust-autonomous-sidecar/src/subagents/improvement_discovery_agent.rs` — modo `cognitive_discovery` + structs `CognitiveFeature`, `CognitiveGap`, `CognitivePattern`, `CognitiveOpportunity` + test `cognitive_discovery_detects_cross_domain_patterns` ✅
+- `.agents/missions/cognitive-discovery-sweep.json` — mission recurrente (no-mutante, auto-ejecuta)
+- `.agents/loop/queue.jsonl` — item `c-cognitive-discovery` agregado (diario, `recurring_ms:86400000`)
+- `docs/COGNITIVE_MESH_ARCHITECTURE.md` — arquitectura completa (6 motores cognitivos)
+- `docs/COGNITIVE_MESH_IMPLEMENTATION.md` — implementación con agentes existentes (extensión, no nuevos)
+- `reports/improvements-latest.json` — output de la corrida manual
+
+**Verificación**: `cargo check` ✅ · `cargo test cognitive_discovery` ✅ (1 test passed) · ejecución manual via `/api/v1/subagents/execute` ✅ (14.8s, 348 features)
+
+**Próximos pasos**: El discovery sweep corre cada 24h vía improvement-loop. Output va a `reports/improvements-latest.json` con schema `cognitive-discovery/v1`. Opportunities con score >70 requieren `human_review`. **Nota**: la heurística actual es básica — las opportunities generadas son placeholders que necesitan refinamiento con embeddings + portfolio real.
+
 ## ✅ Auditoría exhaustiva multi-agente + heals de infra (sesión 2026-12-09 ~17:20 UTC)
 
 **Informe completo**: `docs/audits/AUDITORIA_EXHAUSTIVA_2026-12-09.md` — 6 auditorías en paralelo (verticales, monetización, enjambre/predicción, observabilidad, blockchain/ops, wiring/tests, seguridad/UX) + estudio de mercado con fuentes + verificación en vivo. Hallazgos top: 68 agentes vivos, 17.619 ejecuciones en agent_audit, 21 oráculos con resolución real (BTC 1392/1378), 10 verticales funcionales de 20, CERO telemetría de producto, repo `byebut-multiverse-blockchain-split` = copia duplicada sin git (recomendado eliminar), XSS en páginas legales (~40 dangerouslySetInnerHTML), sin `.env.example` raíz.
@@ -324,6 +377,7 @@ El goal se re-despachó dos veces más y cada run destapó un bug nuevo — todo
 - **Verificación**: `session:check` exit 0 (9/9 sidecars, web :3100/:3102, wiring-gate OK). `GET /api/v1/agro/alerts` → `NO_ORGANIZATION` sin sesión (correcto); `GET /api/v1/agro/public/lot/<uuid>/<lot>` público.
 - **Pendiente**: ~~paneles agro huérfanos~~ **CERRADO 2026-12-09**: `AgroAlertsPanel`/`AgroYieldPanel` reescritos contra la API real (`authenticatedFetch` → `/api/v1/agro/*` con `?org_id=`, theme dark slate — antes llamaban a `/api/agro/*` inexistente y en tema claro) y `AgroScoutingPanel` nuevo (presión por categoría, monitoreos recientes + form, puntos de monitoreo con toggle). Los 3 montados en `AgroHubDashboard` tras el grid clima/mercado/sensores, gated por `organizationId`. `tsc --noEmit` limpio. Pendientes agro que siguen: ensemble de rinde (endpoint nuevo en prediction sidecar), ~~migraciones agro sin aplicar~~ **RESUELTO 2026-12-09**: `agro_alerts`/`agro_scoutings`/`agro_monitoring_points` aplicadas a Supabase remoto vía MCP (fix previo: policies de `agro_alerts` usaban `organization_id` → corregido a `org_id` que es la columna real de `organization_members`), `AgroScoutingPanel` con formulario "+ Punto" para crear monitoring-points (POST `/api/v1/agro/monitoring-points`). **Deploy pendiente**: el backend Express en Railway no tiene las rutas agro (prod `/api/v1/agro/*` → 404) — requiere push a origin/main (hoy 36 commits adelante, sin pushear) + redeploy del server; el frontend en Vercel tampoco tiene los paneles nuevos hasta el próximo `vercel deploy --prod`.
 - **Fix cosmético auth (2026-12-09)**: `useRustAuth.validatePassword` (stub "unavailable") devolvía una sugerencia EN INGLÉS que `/signup` renderizaba bajo el medidor de fuerza → `suggestions: []` (el medidor cae al estimado local igual).
+- **Sweep de memoria/persistencia (2026-12-09)**: (a) `updateUserById` merge fix en `userProfile.ts` + `ssoProvider.ts` (PUTs parciales borraban `user_metadata` entero → `user_type`/onboarding flags); (b) `onboarding_data` — los 9 wizards persisten respuestas completas en `user_metadata` vía `markOnboardingCompleted(data)` → `PUT /api/v1/user/profile`; (c) **family chat real**: tablas `family_chat_conversations`/`family_chat_messages` (OJO: `family_messages` ya existía con otro schema — notas de aliento de `messages.ts`), rutas `/api/v1/family-chat/*` con read_marks→unread_count, `FamilyChatSystem` wired (fetch/send/create/mark-read); (d) **casino juego responsable**: `casino_responsible_limits` + `/api/v1/casino-limits` GET/PUT + enforcement en `game_dev.ts` (POST `casino/*/play` → 403 `RESPONSIBLE_GAMING_BLOCKED` si self-excluded/cool-off, fail-open). Migraciones `20261209020000`+`20261209030000` aplicadas a remoto vía `scripts/apply-migrations-remote.mjs` (pooler; `supabase db push` no usable por versión duplicada `20261208000001`). **Verificado E2E con usuario real** (create→message→read→unread 0; limits PUT→blocked→403 path). `tsc` landing+server limpio. Commits `c427f7d3`, `15eef172`, +churn `670ea5cc`.
 
 ## Upgrade integral del swarm + sidecars + superpoderes (2026-12-04/05)
 
