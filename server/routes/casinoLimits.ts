@@ -153,4 +153,24 @@ router.put('/', requireAuthDevBypass, async (req: AuthenticatedRequest, res: Res
   }
 });
 
+/**
+ * true si el usuario tiene auto-exclusión o cool-off activo AHORA.
+ * Lo usa game_dev.ts para bloquear plays de casino (enforcement real,
+ * no solo persistencia).
+ */
+export async function isResponsibleGamingBlocked(userId: string): Promise<boolean> {
+  if (!UUID_RE.test(userId)) return false;
+  const { data } = await supabaseAdmin
+    .from('casino_responsible_limits')
+    .select('self_excluded_until, cool_off_until')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (!data) return false;
+  const now = Date.now();
+  return (
+    (data.self_excluded_until !== null && Date.parse(data.self_excluded_until) > now) ||
+    (data.cool_off_until !== null && Date.parse(data.cool_off_until) > now)
+  );
+}
+
 export const casinoLimitsRoutes = router;

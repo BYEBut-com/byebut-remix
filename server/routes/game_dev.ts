@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { RustSidecarBridge } from '../services/rustBridge.js';
 import { extractJWTDevBypass, authenticateUserDevBypass } from '../middleware/auth.js';
+import { isResponsibleGamingBlocked } from './casinoLimits.js';
 
 // ============================================================================
 // GAME DEV SIDECAR PROXY
@@ -72,6 +73,25 @@ router.all(
     }
     try {
       const splat = (req.params as Record<string, string>)[0] ?? '';
+      // Juego responsable: auto-exclusión/cool-off activos bloquean los plays
+      // de casino (POST .../play). Fail-open si la query falla — el limits
+      // service es best-effort, no debe tirar el juego abajo.
+      if (req.method === 'POST' && /^casino\/.*\/play$/.test(splat)) {
+        const uid = (req as Request & { user?: { id?: string } }).user?.id;
+        if (uid) {
+          try {
+            if (await isResponsibleGamingBlocked(uid)) {
+              return res.status(403).json({
+                error: 'RESPONSIBLE_GAMING_BLOCKED',
+                message:
+                  'Tu cuenta está en auto-exclusión o período de pausa. No se pueden jugar partidas.',
+              });
+            }
+          } catch {
+            // fail-open: si no se puede verificar, no bloquear el juego
+          }
+        }
+      }
       // req.params no incluye el query string — hay que reenviarlo a mano
       // o el sidecar nunca ve ?config=1 / ?reveal=true (casino fairness).
       const qsIndex = req.originalUrl.indexOf('?');
