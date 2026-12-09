@@ -166,6 +166,13 @@ async fn chat_once(
     if model.kind == ModelKind::Embed {
         return Err(format!("model '{}' is an embedding model", model.name));
     }
+    // Modelos remotos (gemini-*, groq, etc.) NO pasan por llama-server:
+    // ensure() spawnearía un runner con gguf_path="remote://..." que nunca
+    // carga y termina en churn evict/spawn que ahoga el health del sidecar.
+    if crate::remote::is_remote(&model.source) {
+        return chat_once_remote(state, auth, &model, messages, max_tokens, endpoint, task_type)
+            .await;
+    }
     let port = state
         .pool
         .ensure(&model)
@@ -247,6 +254,80 @@ async fn chat_once(
     );
     Ok(ChatOutcome {
         content,
+        prompt_tokens: pt,
+        completion_tokens: ct,
+    })
+}
+
+/// Camino remoto de chat_once: misma firma de ChatOutcome pero hablando
+/// con el provider OpenAI-compatible (Gemini/Groq/xAI/OpenAI/Mistral)
+/// en vez de un runner llama.cpp local.
+async fn chat_once_remote(
+    state: &AppState,
+    auth: &AuthCtx,
+    model: &crate::models::ModelEntry,
+    messages: &[Value],
+    max_tokens: u32,
+    endpoint: &str,
+    task_type: &str,
+) -> Result<ChatOutcome, String> {
+    let start = Instant::now();
+    let Some(rcfg) = crate::remote::provider_of(&model.source).and_then(crate::remote::config_for)
+    else {
+        return Err(format!(
+            "remote model '{}' has no API key configured",
+            model.name
+        ));
+    };
+    let payload = crate::remote::openai_payload(
+        &model.name,
+        messages.to_vec(),
+        false,
+        max_tokens as u64,
+        0.6,
+        0.9,
+        None,
+    );
+    let resp = crate::remote::chat_completion(&state.http, &rcfg, &payload)
+        .await
+        .map_err(|e| format!("remote chat failed: {e}"))?;
+    if !resp.status().is_success() {
+        let status = resp.status();
+        let text = resp.text().await.unwrap_or_default();
+        store::log_request_typed(
+            &auth.key,
+            &model.name,
+            endpoint,
+            0,
+            0,
+            start.elapsed().as_millis() as i64,
+            "remote_error",
+            Some(task_type),
+        );
+        return Err(format!(
+            "remote {}: {}",
+            status,
+            &text[..text.len().min(300)]
+        ));
+    }
+    let v: Value = resp
+        .json()
+        .await
+        .map_err(|e| format!("bad remote JSON: {}", e))?;
+    let (pt, ct) = crate::remote::extract_usage(&v);
+    store::bump_usage(&auth.key, pt, ct);
+    store::log_request_typed(
+        &auth.key,
+        &model.name,
+        endpoint,
+        pt,
+        ct,
+        start.elapsed().as_millis() as i64,
+        "ok",
+        Some(task_type),
+    );
+    Ok(ChatOutcome {
+        content: crate::remote::extract_content(&v),
         prompt_tokens: pt,
         completion_tokens: ct,
     })
