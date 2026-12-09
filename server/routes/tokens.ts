@@ -21,6 +21,14 @@ import {
 } from '../services/byeTokenService.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { manualStakingDistribution } from '../cron/stakingApyCron.js';
+import { getByeRatePerUsd } from '../services/byePricing.js';
+import {
+  BYE_TOPUP_PACKS,
+  getTopupPack,
+  createTopupCheckout,
+  packByeAmount,
+} from '../services/byeTopup.js';
+import { createLimiter, rateLimitService } from '../middleware/rate-limit.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -296,6 +304,118 @@ router.post(
     });
 
     res.status(200).json(response);
+  })
+);
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TOP-UP DE $BYE (Modelo A — carga única vía Mercado Pago)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/** 10 top-ups por hora por usuario — el cap diario en USD es el límite real. */
+const topupLimiter = createLimiter(
+  10,
+  60,
+  rateLimitService.keyGenerators.user(),
+  'Too many top-up attempts. Please try again later.'
+);
+
+/**
+ * GET /api/v1/tokens/topup/packs
+ * Catálogo de packs de carga con la tasa BYE/USD vigente.
+ */
+router.get(
+  '/topup/packs',
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    const rate = await getByeRatePerUsd();
+    const packs = await Promise.all(
+      BYE_TOPUP_PACKS.map(async (p) => ({
+        id: p.id,
+        label: p.label,
+        amount_usd: p.amountUsd,
+        bonus_pct: p.bonusPct,
+        amount_bye: await packByeAmount(p),
+      }))
+    );
+    res.status(200).json({ packs, bye_per_usd: rate });
+  })
+);
+
+/**
+ * POST /api/v1/tokens/topup
+ * Body: { "pack_id": "small" | "medium" | "large" }
+ * Crea la orden y devuelve la URL de checkout de Mercado Pago.
+ * El crédito se confirma por webhook (wallet_topup_credit_atomic).
+ */
+router.post(
+  '/topup',
+  topupLimiter,
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const userId = req.user?.id;
+    if (!userId) {
+      throw new UnauthorizedError('No user authenticated', 'MISSING_USER_ID');
+    }
+
+    const packId = typeof req.body?.pack_id === 'string' ? req.body.pack_id : '';
+    if (!getTopupPack(packId)) {
+      throw new BadRequestError(
+        `Invalid pack_id. Valid: ${BYE_TOPUP_PACKS.map((p) => p.id).join(', ')}`,
+        'INVALID_PACK'
+      );
+    }
+
+    try {
+      const result = await createTopupCheckout(userId, packId, req.user?.email || '');
+      res.status(201).json({
+        success: true,
+        order_id: result.orderId,
+        checkout_url: result.checkoutUrl,
+        amount_bye: result.amountBye,
+        amount_usd: result.amountUsd,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.startsWith('DAILY_CAP_EXCEEDED')) {
+        throw new BadRequestError(
+          'Daily top-up limit reached. Try again tomorrow.',
+          'DAILY_CAP_EXCEEDED'
+        );
+      }
+      if (msg === 'TOPUP_CHECK_FAILED' || msg === 'ORDER_CREATE_FAILED') {
+        throw new Error('Failed to create top-up order');
+      }
+      throw err;
+    }
+  })
+);
+
+/**
+ * GET /api/v1/tokens/topup/orders
+ * Historial de órdenes de carga del usuario (para estado post-redirect).
+ */
+router.get(
+  '/topup/orders',
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const userId = req.user?.id;
+    if (!userId) {
+      throw new UnauthorizedError('No user authenticated', 'MISSING_USER_ID');
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('bye_topup_orders')
+      .select('id, pack_id, amount_bye, amount_usd, status, created_at, credited_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(20);
+
+    if (error) {
+      logger.error('[TokensRouter] topup orders query failed', {
+        userId,
+        error: error.message,
+      });
+      throw new Error('Failed to fetch top-up orders');
+    }
+
+    res.status(200).json({ orders: data || [] });
   })
 );
 

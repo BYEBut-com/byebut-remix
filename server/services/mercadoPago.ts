@@ -980,6 +980,8 @@ export async function createFamilySubscription(params: {
    * períodos gratis.
    */
   trialDays?: number;
+  /** Plan familiar a cobrar. Default: 'family-premium' (compatibilidad). */
+  planId?: 'family-basic' | 'family-premium';
 }): Promise<SubscriptionPlanResponse> {
   if (!mpAccessToken) {
     const msg = '[MercadoPago] ❌ PAYMENT ERROR: MERCADOPAGO_ACCESS_TOKEN not configured.';
@@ -987,19 +989,20 @@ export async function createFamilySubscription(params: {
     throw new Error(msg);
   }
 
-  const premium = FAMILY_PRICING.premium;
+  const planConfig =
+    params.planId === FAMILY_PRICING.basic.id ? FAMILY_PRICING.basic : FAMILY_PRICING.premium;
   const requestedCurrency = (params.currency || 'UYU').toUpperCase();
   const { amount: totalAmount, currency: selectedCurrency } = getFamilyPlanPrice(
-    premium,
+    planConfig,
     params.billingCycle,
     requestedCurrency
   );
   const frequency = params.billingCycle === 'annual' ? 12 : 1;
   const planReason =
     selectedCurrency === 'UYU'
-      ? premium.mpPlanReasonUYU || 'Suscripción ByeBut Premium Familiar (Uruguay)'
-      : premium.mpPlanReason;
-  const trialDays = params.trialDays ?? premium.trialDays;
+      ? planConfig.mpPlanReasonUYU || 'Suscripción ByeBut Familiar (Uruguay)'
+      : planConfig.mpPlanReason;
+  const trialDays = params.trialDays ?? planConfig.trialDays;
 
   if (FORCE_SIMULATION) {
     console.log('[MercadoPago] Simulation mode - creating fake family subscription');
@@ -1022,6 +1025,7 @@ export async function createFamilySubscription(params: {
       billingCycle: params.billingCycle,
       amount: totalAmount,
       currency: selectedCurrency,
+      planId: params.planId,
     });
 
     // NOTA external_reference: este body crea un preapproval_PLAN, no un
@@ -1104,6 +1108,8 @@ export async function linkFamilySubscriptionToUser(params: {
   billingCycle: 'monthly' | 'annual';
   amount: number;
   currency: string;
+  /** Plan familiar contratado — define plan_type ('family' premium / 'family-monthly' basic). */
+  planId?: 'family-basic' | 'family-premium';
 }): Promise<void> {
   const { data: existing, error: lookupError } = await supabaseAdmin
     .from('subscriptions')
@@ -1124,6 +1130,7 @@ export async function linkFamilySubscriptionToUser(params: {
     currency: params.currency,
     payer_email: params.payerEmail,
     auto_renew: true,
+    plan_type: params.planId === FAMILY_PRICING.basic.id ? 'family-monthly' : 'family',
     updated_at: new Date().toISOString(),
   };
 
@@ -1142,7 +1149,6 @@ export async function linkFamilySubscriptionToUser(params: {
   const { error: insertError } = await supabaseAdmin.from('subscriptions').insert({
     ...checkoutFields,
     user_id: params.userId,
-    plan_type: 'family',
     status: 'pending',
   });
 
@@ -1345,6 +1351,8 @@ export async function createFamilySubscriptionWithCardToken(params: {
    * (ver createFamilySubscription).
    */
   trialDays?: number;
+  /** Plan familiar a cobrar. Default: 'family-premium' (compatibilidad). */
+  planId?: 'family-basic' | 'family-premium';
 }): Promise<SubscriptionPlanResponse> {
   if (!mpAccessToken) {
     const msg = '[MercadoPago] ❌ PAYMENT ERROR: MERCADOPAGO_ACCESS_TOKEN not configured.';
@@ -1359,19 +1367,20 @@ export async function createFamilySubscriptionWithCardToken(params: {
     throw new Error(msg);
   }
 
-  const premium = FAMILY_PRICING.premium;
+  const planConfig =
+    params.planId === FAMILY_PRICING.basic.id ? FAMILY_PRICING.basic : FAMILY_PRICING.premium;
   const requestedCurrency = (params.currency || 'UYU').toUpperCase();
   const { amount: totalAmount, currency: selectedCurrency } = getFamilyPlanPrice(
-    premium,
+    planConfig,
     params.billingCycle,
     requestedCurrency
   );
   const frequency = params.billingCycle === 'annual' ? 12 : 1;
   const planReason =
     selectedCurrency === 'UYU'
-      ? premium.mpPlanReasonUYU || 'Suscripción ByeBut Premium Familiar (Uruguay)'
-      : premium.mpPlanReason;
-  const trialDays = params.trialDays ?? premium.trialDays;
+      ? planConfig.mpPlanReasonUYU || 'Suscripción ByeBut Familiar (Uruguay)'
+      : planConfig.mpPlanReason;
+  const trialDays = params.trialDays ?? planConfig.trialDays;
 
   if (FORCE_SIMULATION) {
     console.log(
@@ -1429,7 +1438,7 @@ export async function createFamilySubscriptionWithCardToken(params: {
       preapprovalPlanId: result.id || `MP-FAM-${Date.now()}`,
       initPoint: result.init_point || '',
       status: result.status || 'authorized',
-      reason: premium.mpPlanReason,
+      reason: planConfig.mpPlanReason,
       externalReference: (result as any).external_reference || params.externalReference,
       createdAt: new Date().toISOString(),
     };
@@ -2624,6 +2633,55 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
         console.error('[MercadoPago] nft order processing error:', cnftError);
       }
       return { handled: true, action: 'cnft_payment_processed', payment: record };
+    }
+
+    // $BYE top-up orders ("byetop_<orderId>") — carga única de tokens:
+    // approved → RPC wallet_topup_credit_atomic acredita el ledger
+    // (idempotente por mp_payment_id UNIQUE + estado de la orden).
+    // La orden se crea en POST /api/v1/tokens/topup (server/routes/tokens.ts).
+    const byetopRef = /^byetop_([0-9a-f-]{36})$/i.exec(record.externalReference || '');
+    if (byetopRef?.[1]) {
+      const topupOrderId = byetopRef[1];
+      try {
+        if (record.status === 'approved') {
+          const { data: creditResult, error: creditError } = await supabaseAdmin.rpc(
+            'wallet_topup_credit_atomic',
+            {
+              p_order_id: topupOrderId,
+              p_mp_payment_id: record.id,
+              p_amount_usd: record.transactionAmount,
+              p_currency: record.currency,
+            }
+          );
+          if (creditError) {
+            console.error('[MercadoPago] ❌ BYE topup credit RPC error:', creditError.message);
+          } else {
+            const cr = creditResult as { ok?: boolean; error?: string; already_credited?: boolean };
+            if (cr?.ok) {
+              console.log(
+                `[MercadoPago] ✅ BYE topup ${cr.already_credited ? 'already credited' : 'credited'} order=${topupOrderId} payment=${record.id}`
+              );
+            } else {
+              // Monto/moneda mismatch u orden no pending: NO se acredita.
+              // Queda logueado para revisión manual (posible manipulación).
+              console.error(
+                `[MercadoPago] ❌ BYE topup credit rejected order=${topupOrderId} reason=${cr?.error} — NO acreditado`
+              );
+            }
+          }
+        } else if (record.status === 'refunded' || record.status === 'cancelled') {
+          // Marcar la orden como no-acreditable; el débito de BYE ya
+          // acreditados queda para proceso manual (refund flow Fase 3).
+          await supabaseAdmin
+            .from('bye_topup_orders')
+            .update({ status: 'refunded' })
+            .eq('id', topupOrderId)
+            .eq('status', 'pending');
+        }
+      } catch (topupError) {
+        console.error('[MercadoPago] BYE topup processing error:', topupError);
+      }
+      return { handled: true, action: 'byetop_payment_processed', payment: record };
     }
 
     // Handle different payment statuses

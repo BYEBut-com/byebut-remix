@@ -78,6 +78,11 @@ const CONFIG_ENDPOINT = '/config';
 const NOT_FOUND_STATUS = 404;
 const NOT_FOUND_ERROR = 'NOT_FOUND';
 const FAMILY_PREMIUM_PLAN_ID = FAMILY_PRICING.premium.id;
+const FAMILY_BASIC_PLAN_ID = FAMILY_PRICING.basic.id;
+const FAMILY_PAYABLE_PLAN_IDS: ReadonlySet<string> = new Set([
+  FAMILY_PREMIUM_PLAN_ID,
+  FAMILY_BASIC_PLAN_ID,
+]);
 const SUPPORTED_BILLING_CYCLES = new Set(['monthly', 'annual']);
 import { webhookRateLimiter } from '../middleware/rateLimiter.js';
 import { validateWebhookSecurity } from '../middleware/webhookSecurity.js';
@@ -317,14 +322,17 @@ router.post('/family-subscription', requireAuth, async (req: Request, res: Respo
 
     const { planId, payerEmail, billingCycle, currency, externalReference } = parsed.data;
 
-    // Validar que el plan sea el permitido
-    if (planId !== FAMILY_PREMIUM_PLAN_ID) {
+    // Validar que el plan sea uno de los planes familiares pagables
+    if (!FAMILY_PAYABLE_PLAN_IDS.has(planId)) {
       res.status(400).json({
         error: 'CHECKOUT_NOT_AVAILABLE',
-        message: 'Solo el plan Premium Familiar puede iniciar checkout.',
+        message: 'Solo los planes Familiar Básico y Premium pueden iniciar checkout.',
       });
       return;
     }
+
+    const familyPlan = planId === FAMILY_BASIC_PLAN_ID ? FAMILY_PRICING.basic : FAMILY_PRICING.premium;
+    const familyPlanId = familyPlan.id as 'family-basic' | 'family-premium';
 
     const ref = externalReference || `BB-FAM-${Date.now().toString().slice(-10)}`;
 
@@ -348,9 +356,10 @@ router.post('/family-subscription', requireAuth, async (req: Request, res: Respo
       currency,
       externalReference: ref,
       trialDays: alreadyHadTrial ? 0 : undefined,
+      planId: familyPlanId,
     });
 
-    const planPricing = getFamilyPlanPrice(FAMILY_PRICING.premium, billingCycle, currency);
+    const planPricing = getFamilyPlanPrice(familyPlan, billingCycle, currency);
 
     // Retornar con estructura de checkout_url al top level
     res.status(201).json({
@@ -359,19 +368,17 @@ router.post('/family-subscription', requireAuth, async (req: Request, res: Respo
       preference_id: plan.id,
       plan,
       pricing: {
-        planId: FAMILY_PREMIUM_PLAN_ID,
+        planId: familyPlanId,
         billingCycle,
         currency: planPricing.currency,
         amount: planPricing.amount,
         amountUSD:
-          billingCycle === 'annual'
-            ? FAMILY_PRICING.premium.annualUSD
-            : FAMILY_PRICING.premium.monthlyUSD,
-        monthlyUSD: FAMILY_PRICING.premium.monthlyUSD,
-        annualUSD: FAMILY_PRICING.premium.annualUSD,
-        monthlyUYU: FAMILY_PRICING.premium.monthlyUYU,
-        annualUYU: FAMILY_PRICING.premium.annualUYU,
-        trialDays: FAMILY_PRICING.premium.trialDays,
+          billingCycle === 'annual' ? familyPlan.annualUSD : familyPlan.monthlyUSD,
+        monthlyUSD: familyPlan.monthlyUSD,
+        annualUSD: familyPlan.annualUSD,
+        monthlyUYU: familyPlan.monthlyUYU,
+        annualUYU: familyPlan.annualUYU,
+        trialDays: familyPlan.trialDays,
       },
     });
   } catch (error) {
@@ -1281,7 +1288,8 @@ router.post('/cancel-expired', requireAuth, async (req: Request, res: Response) 
  */
 router.post('/family-subscription-with-card', requireAuth, async (req: Request, res: Response) => {
   try {
-    const { payerEmail, billingCycle, currency, externalReference, cardTokenId } = req.body;
+    const { payerEmail, billingCycle, currency, externalReference, cardTokenId, planId } =
+      req.body;
 
     if (!payerEmail || !cardTokenId) {
       return res.status(400).json({
@@ -1289,6 +1297,9 @@ router.post('/family-subscription-with-card', requireAuth, async (req: Request, 
         message: 'payerEmail and cardTokenId are required',
       });
     }
+
+    const familyPlan =
+      planId === FAMILY_BASIC_PLAN_ID ? FAMILY_PRICING.basic : FAMILY_PRICING.premium;
 
     if (req.user?.email && payerEmail.toLowerCase() !== req.user.email.toLowerCase()) {
       return res.status(403).json({
@@ -1327,15 +1338,17 @@ router.post('/family-subscription-with-card', requireAuth, async (req: Request, 
       externalReference: ref,
       cardTokenId,
       trialDays: alreadyHadTrial ? 0 : undefined,
+      planId: familyPlan.id as 'family-basic' | 'family-premium',
     });
 
     res.status(201).json({
       success: true,
       plan,
       pricing: {
-        monthlyUSD: FAMILY_PRICING.premium.monthlyUSD,
-        annualUSD: FAMILY_PRICING.premium.annualUSD,
-        trialDays: FAMILY_PRICING.premium.trialDays,
+        planId: familyPlan.id,
+        monthlyUSD: familyPlan.monthlyUSD,
+        annualUSD: familyPlan.annualUSD,
+        trialDays: familyPlan.trialDays,
       },
     });
   } catch (error) {

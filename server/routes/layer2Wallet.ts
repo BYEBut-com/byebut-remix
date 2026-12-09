@@ -26,6 +26,7 @@ import logger from '../services/logger.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { FAMILY_PRICING } from '../config/pricing.js';
 import { getUserTokenBalance } from '../services/byeTokenService.js';
+import { getByeRatePerUsd } from '../services/byePricing.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -696,6 +697,62 @@ router.post(
  * - 404: Billetera L2 no encontrada
  * - 500: Fallo al actualizar suscripción o en Layer 2
  */
+/**
+ * GET /api/v1/layer2/subscription/quote?plan_tier=premium&billing_cycle=monthly
+ * Cotización del costo en BYE antes de pagar — misma lógica de precio que
+ * POST /subscription/pay (FAMILY_PRICING + tasa vigente de bye_token_pricing).
+ *
+ * Respuesta (200):
+ * {
+ *   "plan_tier": "premium",
+ *   "billing_cycle": "monthly",
+ *   "cost_usd": 9.99,
+ *   "amount_bye": 99.90,
+ *   "bye_per_usd": 10,
+ *   "plan_type": "family"
+ * }
+ */
+router.get(
+  '/subscription/quote',
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const userId = req.user?.id;
+    if (!userId) {
+      throw new UnauthorizedError('No user authenticated', 'MISSING_USER_ID');
+    }
+
+    const planTier = typeof req.query.plan_tier === 'string' ? req.query.plan_tier : '';
+    const billingCycle =
+      typeof req.query.billing_cycle === 'string' ? req.query.billing_cycle : 'monthly';
+
+    if (planTier !== 'basic' && planTier !== 'premium') {
+      throw new BadRequestError('plan_tier must be basic or premium', 'INVALID_PLAN_TIER');
+    }
+    if (billingCycle !== 'monthly' && billingCycle !== 'annual') {
+      throw new BadRequestError('billing_cycle must be monthly or annual', 'INVALID_BILLING_CYCLE');
+    }
+
+    const tierConfig = FAMILY_PRICING[planTier as 'basic' | 'premium'];
+    const costUsd =
+      billingCycle === 'annual' ? tierConfig.annualUSD : tierConfig.monthlyUSD;
+    if (!costUsd || costUsd <= 0) {
+      throw new BadRequestError('Plan price must be greater than zero', 'INVALID_PRICE');
+    }
+
+    const byeRatePerUsd = await getByeRatePerUsd();
+    const amountBye = Math.round(costUsd * byeRatePerUsd * 100) / 100;
+    const planType = planTier === 'premium' ? 'family' : 'family-monthly';
+
+    res.status(200).json({
+      plan_tier: planTier,
+      billing_cycle: billingCycle,
+      cost_usd: costUsd,
+      amount_bye: amountBye,
+      bye_per_usd: byeRatePerUsd,
+      plan_type: planType,
+    });
+  })
+);
+
 router.post(
   '/subscription/pay',
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
@@ -729,8 +786,9 @@ router.post(
       throw new BadRequestError('Plan price must be greater than zero', 'INVALID_PRICE');
     }
 
-    // Tasa de conversión: default 10 $BYE = 1 USD (o definida por env)
-    const byeRatePerUsd = parseFloat(process.env.BYE_TOKEN_RATE_PER_USD || '10');
+    // Tasa de conversión desde bye_token_pricing (SSOT; fallback env).
+    // Devuelve BYE por 1 USD (default 10 BYE = 1 USD).
+    const byeRatePerUsd = await getByeRatePerUsd();
     const amountByeRequired = Math.round(costUsd * byeRatePerUsd * 100) / 100;
 
     // Obtener o crear billetera off-chain del usuario (el RPC la requiere)
