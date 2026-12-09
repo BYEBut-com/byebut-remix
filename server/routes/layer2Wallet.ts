@@ -732,8 +732,7 @@ router.get(
     }
 
     const tierConfig = FAMILY_PRICING[planTier as 'basic' | 'premium'];
-    const costUsd =
-      billingCycle === 'annual' ? tierConfig.annualUSD : tierConfig.monthlyUSD;
+    const costUsd = billingCycle === 'annual' ? tierConfig.annualUSD : tierConfig.monthlyUSD;
     if (!costUsd || costUsd <= 0) {
       throw new BadRequestError('Plan price must be greater than zero', 'INVALID_PRICE');
     }

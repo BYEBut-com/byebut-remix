@@ -96,7 +96,12 @@ export async function recordPoints(points: OpenDataPoint[]): Promise<number> {
 // ─── World Bank: serie anual completa ────────────────────────────────────────
 
 const WB_HISTORY_INDICATORS: Array<{ code: string; metric: string; unit: string; name: string }> = [
-  { code: 'NV.AGR.TOTL.ZS', metric: 'agro_gdp_pct', unit: '%', name: 'Agro: valor agregado (% del PBI)' },
+  {
+    code: 'NV.AGR.TOTL.ZS',
+    metric: 'agro_gdp_pct',
+    unit: '%',
+    name: 'Agro: valor agregado (% del PBI)',
+  },
   { code: 'NV.AGR.TOTL.KD', metric: 'agro_gdp_usd', unit: 'US$ current', name: 'PIB agro (US$)' },
   { code: 'AG.YLD.CREL.KG', metric: 'cereal_yield', unit: 'kg/ha', name: 'Rinde de cereales' },
 ];
@@ -115,7 +120,9 @@ export async function syncWorldBankAgro(country?: string | null): Promise<number
         `https://api.worldbank.org/v2/country/${iso3}/indicator/${ind.code}`,
         { params: { format: 'json', per_page: 100 }, timeout: 30000 }
       );
-      const rows = (Array.isArray(res.data) && Array.isArray(res.data[1]) ? res.data[1] : []) as WbRow[];
+      const rows = (
+        Array.isArray(res.data) && Array.isArray(res.data[1]) ? res.data[1] : []
+      ) as WbRow[];
       for (const r of rows) {
         if (!r.date || r.value === null || r.value === undefined) continue;
         points.push({
@@ -221,13 +228,37 @@ export async function syncIniaStations(): Promise<number> {
       const iso = d.fecha.split('/').reverse().join('-'); // dd/mm/yyyy → yyyy-mm-dd
       const dims = { station: st.key, name: st.name };
       if (d.precip_mm !== null) {
-        points.push({ source: 'inia_station', metric: 'precip_mm', dims, value: d.precip_mm, unit: 'mm', period_start: iso, period_end: iso });
+        points.push({
+          source: 'inia_station',
+          metric: 'precip_mm',
+          dims,
+          value: d.precip_mm,
+          unit: 'mm',
+          period_start: iso,
+          period_end: iso,
+        });
       }
       if (d.tmax !== null) {
-        points.push({ source: 'inia_station', metric: 'tmax', dims, value: d.tmax, unit: '°C', period_start: iso, period_end: iso });
+        points.push({
+          source: 'inia_station',
+          metric: 'tmax',
+          dims,
+          value: d.tmax,
+          unit: '°C',
+          period_start: iso,
+          period_end: iso,
+        });
       }
       if (d.tmin !== null) {
-        points.push({ source: 'inia_station', metric: 'tmin', dims, value: d.tmin, unit: '°C', period_start: iso, period_end: iso });
+        points.push({
+          source: 'inia_station',
+          metric: 'tmin',
+          dims,
+          value: d.tmin,
+          unit: '°C',
+          period_start: iso,
+          period_end: iso,
+        });
       }
     }
   }
@@ -244,7 +275,13 @@ function iniaPeriodToDate(period: string): string | null {
   const m = period.match(/^(\d{4})-(\d{2})/);
   if (!m) return null;
   if (period.includes('mensual')) return `${m[1]}-${m[2]}-01`;
-  const decade = period.includes('década 1') ? '05' : period.includes('década 2') ? '15' : period.includes('década 3') ? '25' : '15';
+  const decade = period.includes('década 1')
+    ? '05'
+    : period.includes('década 2')
+      ? '15'
+      : period.includes('década 3')
+        ? '25'
+        : '15';
   return `${m[1]}-${m[2]}-${decade}`;
 }
 
@@ -335,7 +372,9 @@ export async function syncDicose(): Promise<number> {
 
 const DU_BASE = 'https://datosuruguay.com/api/v1';
 
-async function fetchDatosUruguay(path: string): Promise<Array<{ date: string; series: string; value: number | null }>> {
+async function fetchDatosUruguay(
+  path: string
+): Promise<Array<{ date: string; series: string; value: number | null }>> {
   const res = await axios.get(`${DU_BASE}${path}`, { timeout: 30000 });
   const data = res.data?.data;
   return Array.isArray(data) ? data : [];
@@ -553,13 +592,28 @@ export async function listHistorySeries() {
     all.push(...(data ?? []));
     if (!data || data.length < PAGE) break;
   }
-  const seen = new Map<string, { source: string; metric: string; dims: Record<string, unknown>; unit: string | null; count: number }>();
+  const seen = new Map<
+    string,
+    {
+      source: string;
+      metric: string;
+      dims: Record<string, unknown>;
+      unit: string | null;
+      count: number;
+    }
+  >();
   for (const row of all) {
     const dims = (row.dims ?? {}) as Record<string, unknown>;
-    const key = `${row.source}|${row.metric}|${JSON.stringify(Object.keys(dims).sort().reduce((o, k) => ({ ...o, [k]: dims[k] }), {}))}`;
+    const key = `${row.source}|${row.metric}|${JSON.stringify(
+      Object.keys(dims)
+        .sort()
+        .reduce((o, k) => ({ ...o, [k]: dims[k] }), {})
+    )}`;
     const cur = seen.get(key);
     if (cur) cur.count++;
     else seen.set(key, { source: row.source, metric: row.metric, dims, unit: row.unit, count: 1 });
   }
-  return [...seen.values()].sort((a, b) => a.source.localeCompare(b.source) || a.metric.localeCompare(b.metric));
+  return [...seen.values()].sort(
+    (a, b) => a.source.localeCompare(b.source) || a.metric.localeCompare(b.metric)
+  );
 }

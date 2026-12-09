@@ -775,6 +775,16 @@ async function startServer() {
       }
 
       try {
+        const { startByeAnchorCron } = await import('./cron/byeSnapshotAnchorCron.js');
+        startByeAnchorCron();
+        logger.info('🔗 Wallet snapshot anchor cron job initialized (daily L1 checkpoint)');
+      } catch (anchorError) {
+        logger.warn(
+          '⚠️  Wallet anchor cron initialization failed - continuing without L1 checkpoints'
+        );
+      }
+
+      try {
         const { startHeartbeatSyncCron } = await import('./cron/heartbeatSync.js');
         startHeartbeatSyncCron();
         logger.info('💓 Heartbeat sync cron job initialized (Redis → Postgres)');

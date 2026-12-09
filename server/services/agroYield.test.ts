@@ -152,9 +152,7 @@ describe('agroYield service', () => {
       }),
     };
     const mockSupabase = {
-      from: vi.fn((table: string) =>
-        table === 'agro_fields' ? fieldQuery : readingsQuery
-      ),
+      from: vi.fn((table: string) => (table === 'agro_fields' ? fieldQuery : readingsQuery)),
     } as unknown as SupabaseClient;
 
     const result = await estimateYield(mockSupabase, 'org-1', 'f-1');

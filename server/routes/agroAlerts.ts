@@ -3,15 +3,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { AuthenticatedRequest } from '../middleware/auth.js';
 import { evaluateOrgAlerts, ackAlert } from '../services/agroAlerts.js';
 
-type ResolveOrg = (
-  req: AuthenticatedRequest,
-  res: Response
-) => Promise<{ id: string } | null>;
+type ResolveOrg = (req: AuthenticatedRequest, res: Response) => Promise<{ id: string } | null>;
 
-export function createAgroAlertsRouter(
-  supabase: SupabaseClient,
-  resolveOrg: ResolveOrg
-): Router {
+export function createAgroAlertsRouter(supabase: SupabaseClient, resolveOrg: ResolveOrg): Router {
   const router = Router();
 
   router.get('/alerts', async (req: AuthenticatedRequest, res: Response) => {

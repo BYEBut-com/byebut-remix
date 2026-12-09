@@ -5,10 +5,7 @@ import { estimateYield, loadFieldContext } from '../services/agroYield.js';
 import { queryHistory } from '../services/agroHistory.js';
 import { toIso3 } from '../services/agroService.js';
 
-type ResolveOrg = (
-  req: AuthenticatedRequest,
-  res: Response
-) => Promise<{ id: string } | null>;
+type ResolveOrg = (req: AuthenticatedRequest, res: Response) => Promise<{ id: string } | null>;
 
 export function createAgroYieldRouter(
   supabaseAdmin: SupabaseClient,
@@ -70,7 +67,9 @@ export function createAgroYieldRouter(
         checked_at: new Date().toISOString(),
       });
     } catch (error: any) {
-      return res.status(500).json({ error: error.message || 'Error al consultar estado del modelo' });
+      return res
+        .status(500)
+        .json({ error: error.message || 'Error al consultar estado del modelo' });
     }
   });
 

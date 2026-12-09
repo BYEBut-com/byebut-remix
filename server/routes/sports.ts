@@ -34,7 +34,7 @@ const sportItemBase = z.object({
   data: z.record(z.string(), z.unknown()).optional(),
 });
 
-const sportItemSchema = sportItemBase.refine(data => data.name || data.title, {
+const sportItemSchema = sportItemBase.refine((data) => data.name || data.title, {
   message: 'Se requiere un nombre o título para el elemento deportivo',
   path: ['name'],
 });
@@ -144,8 +144,8 @@ router.get('/dashboard', async (req: OrgScopedRequest, res: Response) => {
 
     const items = data ?? [];
     const totalItems = count ?? items.length;
-    const activeItems = items.filter((item: { status: string }) =>
-      item.status === 'activo' || item.status === 'active'
+    const activeItems = items.filter(
+      (item: { status: string }) => item.status === 'activo' || item.status === 'active'
     ).length;
 
     const totalRevenue = items.reduce(

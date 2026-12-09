@@ -15,6 +15,7 @@ import co2Routes from './co2.js';
 import carbonRoutes from './carbon.js';
 import carbonOrgRoutes from './carbonOrg.js';
 import carbonLogRoutes from './carbon-log.js';
+import carbonDemoRoutes from './carbonDemo.js';
 import agentRoutes from './agent.js';
 import agentLearningRoutes from './agent_learning.js';
 import organizationRoutes from './organizations.js';
@@ -168,6 +169,7 @@ import mediaLibraryRoutes from './mediaLibrary.js';
 import mediaForgeRoutes from './mediaForge.js';
 import tasacionRoutes from './tasacion.js';
 import tasacionKeysRoutes from './tasacionKeys.js';
+import i18nLiveRoutes from './i18nLive.js';
 import aiOrchestratorRoutes from './ai_orchestrator.js';
 import subagentsRoutes from './subagents.js';
 import autorouterRoutes from './autorouter.js';
@@ -384,6 +386,10 @@ export function loadRoutes(app: Express) {
   // Motor de Tasación — keys self-service (JWT; emite/revona api_keys bb_*).
   // La auth va dentro del router (requireAuthDevBypass, igual que carbonOrg).
   apiV1Router.use('/tasacion-keys', tasacionKeysRoutes);
+  // i18n Live — traducción en vivo de strings de UI (widget flotante).
+  // Público a propósito: lo usa cualquier visitante; caps anti-abuso en el
+  // router (máx 40 textos × 300 chars por request, cache en memoria).
+  apiV1Router.use('/i18n', i18nLiveRoutes);
   // Market Data — observaciones de mercado UY + tasador de comparables
   // (proxy a :8087 /api/v1/market-data/*). Auth JWT dentro del router.
   apiV1Router.use('/market-data', marketDataRoutes);
@@ -412,6 +418,9 @@ export function loadRoutes(app: Express) {
   //  4. /carbon/offset    — marketplace de offsets (mount separado, más abajo).
   // Un path que matchea en el router 1 nunca llega a 2/3; si ninguno matchea,
   // el request cae al siguiente use() de Express.
+  // Demo pública CBAM para la landing /carbon — ANTES de los routers /carbon
+  // (que aplican requireAuthDevBypass a todo el prefijo).
+  apiV1Router.use('/carbon/demo', carbonDemoRoutes);
   apiV1Router.use('/carbon', carbonLogRoutes);
   apiV1Router.use('/carbon', carbonRoutes);
   // Org-level carbon reporting (School/Enterprise): scopes, EACs, forecast
@@ -516,13 +525,18 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/family-calendar', familyCalendarRoutes);
   apiV1Router.use('/family-agreements', familyAgreementsRoutes);
   apiV1Router.use('/verticals', verticalStatusRoutes);
+  apiV1Router.use('/verticals/:vertical', verticalSpecificsRoutes);
   apiV1Router.use('/office', officeMetricsRoutes);
+  apiV1Router.use('/office', verticalSpecificsRoutes);
   apiV1Router.use('/retail', officeMetricsRoutes);
   apiV1Router.use('/government', officeMetricsRoutes);
   apiV1Router.use('/healthcare', officeMetricsRoutes);
   apiV1Router.use('/retail', verticalSpecificsRoutes);
   apiV1Router.use('/government', verticalSpecificsRoutes);
   apiV1Router.use('/healthcare', verticalSpecificsRoutes);
+  for (const v of ['hospitality', 'nonprofit', 'revenue', 'ads', 'marketing', 'api', 'data', 'content', 'pricing-intelligence']) {
+    apiV1Router.use(`/${v}`, verticalSpecificsRoutes);
+  }
   // Nuevos verticales (2026-12-01) — dashboards B2B por industria
   apiV1Router.use('/real-estate', realEstateRoutes);
   apiV1Router.use('/fintech', fintechRoutes);

@@ -248,9 +248,8 @@ export async function buildFeatures(
 
     const keywords = CROP_GRAIN_KEYWORDS[ctx.crop] ?? [ctx.crop];
     // queryHistory ordena period_start ascendente → el último match es el más reciente.
-    const match = [...grainRows]
-      .reverse()
-      .find((r) => {
+    const match =
+      [...grainRows].reverse().find((r) => {
         const name = String(r.dims?.grain ?? '').toLowerCase();
         return keywords.some((k) => name.includes(k));
       }) ?? grainRows[grainRows.length - 1];
@@ -286,9 +285,7 @@ export function fallbackYield(
 ): { yield_kg_ha: number; confidence: number } {
   const base = BASE_YIELDS_KG_HA[ctx.crop] || 3000;
   const padFactor =
-    features.pad_mean_30d > 0
-      ? Math.min(Math.max(features.pad_mean_30d / 50, 0.5), 1.2)
-      : 1.0;
+    features.pad_mean_30d > 0 ? Math.min(Math.max(features.pad_mean_30d / 50, 0.5), 1.2) : 1.0;
   const precipFactor = 1 + Math.min(Math.max(features.precip_anomaly / 200, -0.2), 0.2);
   const tempFactor = features.temp_max_7d_mean > 32 ? 0.85 : 1.0;
 

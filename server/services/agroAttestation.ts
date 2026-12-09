@@ -33,7 +33,10 @@ const KEY_FILE = path.join(KEY_DIR, 'agro-attest-key.json');
  * Si existe la variable de entorno AGRO_ATTEST_PRIVATE_KEY, se usa.
  * Si no, intenta leer de .agents/data/agro-attest-key.json o lo genera y persiste (solo en dev/local).
  */
-export function getOrCreateKeyPair(): { privateKey: crypto.KeyObject; publicKey: crypto.KeyObject } {
+export function getOrCreateKeyPair(): {
+  privateKey: crypto.KeyObject;
+  publicKey: crypto.KeyObject;
+} {
   const envKey = process.env.AGRO_ATTEST_PRIVATE_KEY;
   if (envKey) {
     try {
@@ -108,7 +111,11 @@ function sortObjectKeys(obj: unknown): unknown {
 /**
  * Genera un resumen canónico determinista del lote y calcula su SHA-256 (lot_hash).
  */
-export function buildLotSummary(events: AgroEvent[], lotCode: string, orgId: string): { summaryJson: string; lotHash: string } {
+export function buildLotSummary(
+  events: AgroEvent[],
+  lotCode: string,
+  orgId: string
+): { summaryJson: string; lotHash: string } {
   if (!events || events.length === 0) {
     throw new Error('No se pueden construir eventos vacíos para el lote.');
   }
@@ -145,8 +152,15 @@ export function buildLotSummary(events: AgroEvent[], lotCode: string, orgId: str
 /**
  * Firma el hash del lote utilizando la clave privada Ed25519.
  */
-export function attestLot(events: AgroEvent[], lotCode: string, orgId: string, privateKey?: crypto.KeyObject): AgroAttestation {
-  const keys = privateKey ? { privateKey, publicKey: crypto.createPublicKey(privateKey) } : getOrCreateKeyPair();
+export function attestLot(
+  events: AgroEvent[],
+  lotCode: string,
+  orgId: string,
+  privateKey?: crypto.KeyObject
+): AgroAttestation {
+  const keys = privateKey
+    ? { privateKey, publicKey: crypto.createPublicKey(privateKey) }
+    : getOrCreateKeyPair();
   const { lotHash } = buildLotSummary(events, lotCode, orgId);
 
   const signature = crypto.sign(null, Buffer.from(lotHash, 'hex'), keys.privateKey);
@@ -165,7 +179,13 @@ export function attestLot(events: AgroEvent[], lotCode: string, orgId: string, p
 /**
  * Verifica una atestación contra los eventos del lote y la clave pública provista.
  */
-export function verifyAttestation(events: AgroEvent[], lotCode: string, orgId: string, attestation: AgroAttestation, pubkeyB64?: string): boolean {
+export function verifyAttestation(
+  events: AgroEvent[],
+  lotCode: string,
+  orgId: string,
+  attestation: AgroAttestation,
+  pubkeyB64?: string
+): boolean {
   try {
     const { lotHash } = buildLotSummary(events, lotCode, orgId);
     if (lotHash !== attestation.lot_hash) {
@@ -192,7 +212,11 @@ export function verifyAttestation(events: AgroEvent[], lotCode: string, orgId: s
 /**
  * Consulta los eventos de un lote desde Supabase usando cliente administrativo.
  */
-export async function fetchLotEvents(supabaseAdmin: any, orgId: string, lotCode: string): Promise<AgroEvent[]> {
+export async function fetchLotEvents(
+  supabaseAdmin: any,
+  orgId: string,
+  lotCode: string
+): Promise<AgroEvent[]> {
   const { data, error } = await supabaseAdmin
     .from('agro_trace_events')
     .select('id, event_type, occurred_at, notes, data')

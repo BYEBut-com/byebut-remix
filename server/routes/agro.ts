@@ -954,50 +954,58 @@ const ENSURE_GATE_MS = 10 * 60 * 1000;
 
 // GET /api/v1/agro/uy/history?source=&metric=&dims=&from=&to=&limit=
 // dims: JSON string {"grain":"Soja"} o pares k=v separados por coma
-router.get('/uy/history', requireAuthDevBypass, async (req: AuthenticatedRequest, res: Response) => {
-  try {
-    const dims: Record<string, string> = {};
-    if (typeof req.query.dims === 'string' && req.query.dims) {
-      try {
-        const parsed = JSON.parse(req.query.dims);
-        if (parsed && typeof parsed === 'object') Object.assign(dims, parsed);
-      } catch {
-        for (const pair of req.query.dims.split(',')) {
-          const [k, v] = pair.split('=');
-          if (k && v) dims[k.trim()] = v.trim();
+router.get(
+  '/uy/history',
+  requireAuthDevBypass,
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const dims: Record<string, string> = {};
+      if (typeof req.query.dims === 'string' && req.query.dims) {
+        try {
+          const parsed = JSON.parse(req.query.dims);
+          if (parsed && typeof parsed === 'object') Object.assign(dims, parsed);
+        } catch {
+          for (const pair of req.query.dims.split(',')) {
+            const [k, v] = pair.split('=');
+            if (k && v) dims[k.trim()] = v.trim();
+          }
         }
       }
-    }
 
-    // Sync en background si alguna fuente está stale (no bloquea la respuesta)
-    if (Date.now() - lastEnsureAt > ENSURE_GATE_MS) {
-      lastEnsureAt = Date.now();
-      void ensureHistorySynced().catch(() => {});
-    }
+      // Sync en background si alguna fuente está stale (no bloquea la respuesta)
+      if (Date.now() - lastEnsureAt > ENSURE_GATE_MS) {
+        lastEnsureAt = Date.now();
+        void ensureHistorySynced().catch(() => {});
+      }
 
-    const points = await queryHistory({
-      source: typeof req.query.source === 'string' ? req.query.source : undefined,
-      metric: typeof req.query.metric === 'string' ? req.query.metric : undefined,
-      dims: Object.keys(dims).length > 0 ? dims : undefined,
-      from: typeof req.query.from === 'string' ? req.query.from : undefined,
-      to: typeof req.query.to === 'string' ? req.query.to : undefined,
-      limit: typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined,
-    });
-    res.json({ success: true, count: points.length, points });
-  } catch (err: any) {
-    handleError(res, err);
+      const points = await queryHistory({
+        source: typeof req.query.source === 'string' ? req.query.source : undefined,
+        metric: typeof req.query.metric === 'string' ? req.query.metric : undefined,
+        dims: Object.keys(dims).length > 0 ? dims : undefined,
+        from: typeof req.query.from === 'string' ? req.query.from : undefined,
+        to: typeof req.query.to === 'string' ? req.query.to : undefined,
+        limit: typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined,
+      });
+      res.json({ success: true, count: points.length, points });
+    } catch (err: any) {
+      handleError(res, err);
+    }
   }
-});
+);
 
 // GET /api/v1/agro/uy/history/series — series disponibles para gráficos
-router.get('/uy/history/series', requireAuthDevBypass, async (_req: AuthenticatedRequest, res: Response) => {
-  try {
-    const series = await listHistorySeries();
-    res.json({ success: true, count: series.length, series });
-  } catch (err: any) {
-    handleError(res, err);
+router.get(
+  '/uy/history/series',
+  requireAuthDevBypass,
+  async (_req: AuthenticatedRequest, res: Response) => {
+    try {
+      const series = await listHistorySeries();
+      res.json({ success: true, count: series.length, series });
+    } catch (err: any) {
+      handleError(res, err);
+    }
   }
-});
+);
 
 // POST /api/v1/agro/uy/sync — fuerza sincronización (body opcional {sources:[...]})
 router.post('/uy/sync', requireAuthDevBypass, async (req: AuthenticatedRequest, res: Response) => {
@@ -1014,11 +1022,7 @@ router.post('/uy/sync', requireAuthDevBypass, async (req: AuthenticatedRequest, 
 // Auth dual: X-API-Key (org-scoped, devices/edge) o sesión JWT.
 // Body: objeto único, {readings:[...]}, o array — mismos campos que POST /readings.
 
-const ingestAuth = (
-  req: AuthenticatedRequest,
-  res: Response,
-  next: NextFunction
-): void => {
+const ingestAuth = (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
   if (req.headers['x-api-key']) {
     next();
     return;
@@ -1035,10 +1039,13 @@ router.post('/ingest', ingestAuth, async (req: AuthenticatedRequest, res: Respon
     if (typeof apiKey === 'string' && apiKey) {
       const validation = await validateApiKey(apiKey);
       if (!validation.valid || !validation.organizationId) {
-        res.status(401).json({ error: 'UNAUTHORIZED', message: 'API key inválida o cuota excedida' });
+        res
+          .status(401)
+          .json({ error: 'UNAUTHORIZED', message: 'API key inválida o cuota excedida' });
         return;
       }
-      const orgRow = validation.organization as { id?: string; name?: string; country?: string } | undefined;
+      const orgRow = validation.organization as
+        { id?: string; name?: string; country?: string } | undefined;
       org = {
         id: validation.organizationId,
         name: orgRow?.name ?? null,
@@ -1077,7 +1084,9 @@ router.post('/ingest', ingestAuth, async (req: AuthenticatedRequest, res: Respon
       if (fieldsError) throw fieldsError;
       const valid = new Set((fields ?? []).map((f: any) => f.id));
       if (fieldIds.some((id) => !valid.has(id))) {
-        res.status(403).json({ error: 'FORBIDDEN', message: 'field_id no pertenece a la organización' });
+        res
+          .status(403)
+          .json({ error: 'FORBIDDEN', message: 'field_id no pertenece a la organización' });
         return;
       }
     }

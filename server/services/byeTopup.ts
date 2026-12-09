@@ -94,9 +94,7 @@ export async function createTopupCheckout(
 
   const spentToday = (todayOrders || []).reduce((s, o) => s + Number(o.amount_usd || 0), 0);
   if (spentToday + pack.amountUsd > dailyCapUsd()) {
-    throw new Error(
-      `DAILY_CAP_EXCEEDED:spent=${spentToday.toFixed(2)}:cap=${dailyCapUsd()}`
-    );
+    throw new Error(`DAILY_CAP_EXCEEDED:spent=${spentToday.toFixed(2)}:cap=${dailyCapUsd()}`);
   }
 
   const { data: order, error: insertError } = await supabaseAdmin

@@ -16,9 +16,7 @@ import { logger } from '../services/logger.js';
 const router = Router();
 
 const LLM_SIDECAR_URL =
-  process.env.BYEBUT_LLM_SIDECAR_URL ||
-  process.env.RUST_LLM_SIDECAR_URL ||
-  'http://127.0.0.1:8092';
+  process.env.BYEBUT_LLM_SIDECAR_URL || process.env.RUST_LLM_SIDECAR_URL || 'http://127.0.0.1:8092';
 const TRANSLATE_MODEL = process.env.I18N_LIVE_MODEL || 'gemini-3.1-flash-lite';
 const MAX_TEXTS = 40;
 const MAX_TEXT_LEN = 300;
@@ -98,16 +96,12 @@ router.post('/translate', async (req: Request, res: Response) => {
     if (texts.length > MAX_TEXTS) {
       return res.status(400).json({ error: 'too_many_texts', max: MAX_TEXTS });
     }
-    const clean = texts.map((t) =>
-      typeof t === 'string' ? t.slice(0, MAX_TEXT_LEN) : ''
-    );
+    const clean = texts.map((t) => (typeof t === 'string' ? t.slice(0, MAX_TEXT_LEN) : ''));
     if (clean.some((t) => t.trim().length === 0)) {
       return res.status(400).json({ error: 'empty_text' });
     }
     const target =
-      typeof body.target === 'string' && ALLOWED_TARGETS.has(body.target)
-        ? body.target
-        : 'es';
+      typeof body.target === 'string' && ALLOWED_TARGETS.has(body.target) ? body.target : 'es';
 
     // Resolver desde cache; solo lo que falta va al LLM.
     const result: string[] = new Array(clean.length);

@@ -1,6 +1,6 @@
-import { Router, Response } from "express";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { AuthenticatedRequest } from "../middleware/auth.js";
+import { Router, Response } from 'express';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { AuthenticatedRequest } from '../middleware/auth.js';
 import {
   createScouting,
   listScouts,
@@ -8,29 +8,24 @@ import {
   listMonitoringPoints,
   createMonitoringPoint,
   toggleMonitoringPoint,
-} from "../services/agroScouting";
+} from '../services/agroScouting';
 
-type ResolveOrg = (
-  req: AuthenticatedRequest,
-  res: Response
-) => Promise<{ id: string } | null>;
+type ResolveOrg = (req: AuthenticatedRequest, res: Response) => Promise<{ id: string } | null>;
 
-export function createAgroScoutingRouter(
-  supabase: SupabaseClient,
-  resolveOrg: ResolveOrg
-): Router {
+export function createAgroScoutingRouter(supabase: SupabaseClient, resolveOrg: ResolveOrg): Router {
   const router = Router();
 
-  router.get("/scouts", async (req: AuthenticatedRequest, res: Response) => {
+  router.get('/scouts', async (req: AuthenticatedRequest, res: Response) => {
     try {
       const org = await resolveOrg(req, res);
       if (!org) return;
 
-      const fieldId = typeof req.query.field_id === "string" ? req.query.field_id : undefined;
-      const type = typeof req.query.type === "string" ? (req.query.type as any) : undefined;
-      const from = typeof req.query.from === "string" ? req.query.from : undefined;
-      const to = typeof req.query.to === "string" ? req.query.to : undefined;
-      const limitStr = typeof req.query.limit === "string" ? parseInt(req.query.limit, 10) : undefined;
+      const fieldId = typeof req.query.field_id === 'string' ? req.query.field_id : undefined;
+      const type = typeof req.query.type === 'string' ? (req.query.type as any) : undefined;
+      const from = typeof req.query.from === 'string' ? req.query.from : undefined;
+      const to = typeof req.query.to === 'string' ? req.query.to : undefined;
+      const limitStr =
+        typeof req.query.limit === 'string' ? parseInt(req.query.limit, 10) : undefined;
 
       const scouts = await listScouts(supabase, org.id, {
         fieldId,
@@ -46,7 +41,7 @@ export function createAgroScoutingRouter(
     }
   });
 
-  router.post("/scouts", async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/scouts', async (req: AuthenticatedRequest, res: Response) => {
     try {
       const org = await resolveOrg(req, res);
       if (!org) return;
@@ -58,12 +53,12 @@ export function createAgroScoutingRouter(
     }
   });
 
-  router.get("/scouts/pressure", async (req: AuthenticatedRequest, res: Response) => {
+  router.get('/scouts/pressure', async (req: AuthenticatedRequest, res: Response) => {
     try {
       const org = await resolveOrg(req, res);
       if (!org) return;
 
-      const fieldId = typeof req.query.field_id === "string" ? req.query.field_id : undefined;
+      const fieldId = typeof req.query.field_id === 'string' ? req.query.field_id : undefined;
 
       const pressure = await pestPressureMap(supabase, org.id, fieldId);
       return res.json({ success: true, data: pressure });
@@ -72,12 +67,12 @@ export function createAgroScoutingRouter(
     }
   });
 
-  router.get("/monitoring-points", async (req: AuthenticatedRequest, res: Response) => {
+  router.get('/monitoring-points', async (req: AuthenticatedRequest, res: Response) => {
     try {
       const org = await resolveOrg(req, res);
       if (!org) return;
 
-      const fieldId = typeof req.query.field_id === "string" ? req.query.field_id : undefined;
+      const fieldId = typeof req.query.field_id === 'string' ? req.query.field_id : undefined;
 
       const points = await listMonitoringPoints(supabase, org.id, fieldId);
       return res.json({ success: true, data: points });
@@ -86,7 +81,7 @@ export function createAgroScoutingRouter(
     }
   });
 
-  router.post("/monitoring-points", async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/monitoring-points', async (req: AuthenticatedRequest, res: Response) => {
     try {
       const org = await resolveOrg(req, res);
       if (!org) return;
@@ -98,7 +93,7 @@ export function createAgroScoutingRouter(
     }
   });
 
-  router.patch("/monitoring-points/:id", async (req: AuthenticatedRequest, res: Response) => {
+  router.patch('/monitoring-points/:id', async (req: AuthenticatedRequest, res: Response) => {
     try {
       const org = await resolveOrg(req, res);
       if (!org) return;
@@ -106,7 +101,7 @@ export function createAgroScoutingRouter(
       const pointId = String(req.params.id);
       const { active } = req.body;
 
-      if (typeof active !== "boolean") {
+      if (typeof active !== 'boolean') {
         throw new Error("El campo 'active' debe ser booleano");
       }
 

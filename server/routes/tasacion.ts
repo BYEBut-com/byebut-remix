@@ -751,6 +751,131 @@ router.get(
   }
 );
 
+// ─── Demo pública (sin auth, para la landing /tasacion) ─────────────────────
+// Anti-abuso en dos capas: rate limit por IP (15 req/hora) + escenarios
+// allowlisteados server-side. El cliente NO elige domain/features libres:
+// manda {scenario, values} y el server mapea a features canónicos, así no
+// se puede usar la demo como proxy abierto del ensemble.
+
+const DEMO_LIMITS = {
+  total_users: { min: 10, max: 10_000_000 },
+  active_users_30d: { min: 1, max: 10_000_000 },
+  churn_rate_pct: { min: 0, max: 100 },
+  ltv_usd: { min: 0, max: 1_000_000 },
+  cac_usd: { min: 0, max: 1_000_000 },
+  current_mrr_usd: { min: 0, max: 100_000_000 },
+  growth_target_pct: { min: 0, max: 1000 },
+} as const;
+
+const demoLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => ipKeyGenerator(req as any),
+  message: { error: 'DEMO_LIMIT', message: 'Demostración limitada a 15 consultas por hora.' },
+  handler: (_req, res) => {
+    res.status(429).json({
+      error: 'DEMO_LIMIT',
+      message: 'Demostración limitada a 15 consultas por hora. Registrate para API completa.',
+    });
+  },
+});
+
+const DemoForecastSchema = z
+  .object({
+    segment: BusinessSegmentSchema,
+    market_tier: MarketTierSchema,
+    revenue_model: RevenueModelSchema,
+    regulatory_requirements: z.array(RegulatoryFrameworkSchema).max(7).default([]),
+    user_base_metrics: z
+      .object({
+        total_users: z.number(),
+        active_users_30d: z.number(),
+        churn_rate_pct: z.number(),
+        ltv_usd: z.number(),
+        cac_usd: z.number(),
+      })
+      .strict(),
+    current_mrr_usd: z.number(),
+    growth_target_pct: z.number(),
+  })
+  .strict();
+
+router.get('/demo/options', (_req: Request, res: Response): void => {
+  res.json({
+    success: true,
+    segments: BusinessSegmentSchema.options,
+    market_tiers: MarketTierSchema.options,
+    revenue_models: RevenueModelSchema.options,
+    regulatory_frameworks: RegulatoryFrameworkSchema.options,
+    limits: DEMO_LIMITS,
+    defaults: {
+      segment: 'retail',
+      market_tier: 'SMB',
+      revenue_model: 'Subscription',
+      regulatory_requirements: [],
+      user_base_metrics: {
+        total_users: 5000,
+        active_users_30d: 3200,
+        churn_rate_pct: 4.5,
+        ltv_usd: 240,
+        cac_usd: 35,
+      },
+      current_mrr_usd: 12000,
+      growth_target_pct: 25,
+    },
+  });
+});
+
+router.post('/demo/forecast', demoLimiter, async (req: Request, res: Response) => {
+  try {
+    const body = DemoForecastSchema.parse(req.body ?? {});
+    // Clamp de métricas numéricas a rangos sanos — la demo no es proxy abierto.
+    const m = body.user_base_metrics;
+    const context = {
+      ...body,
+      user_base_metrics: {
+        total_users: Math.round(
+          Math.min(DEMO_LIMITS.total_users.max, Math.max(DEMO_LIMITS.total_users.min, m.total_users))
+        ),
+        active_users_30d: Math.round(
+          Math.min(
+            DEMO_LIMITS.active_users_30d.max,
+            Math.max(DEMO_LIMITS.active_users_30d.min, m.active_users_30d)
+          )
+        ),
+        churn_rate_pct: Math.min(
+          DEMO_LIMITS.churn_rate_pct.max,
+          Math.max(DEMO_LIMITS.churn_rate_pct.min, m.churn_rate_pct)
+        ),
+        ltv_usd: Math.min(DEMO_LIMITS.ltv_usd.max, Math.max(DEMO_LIMITS.ltv_usd.min, m.ltv_usd)),
+        cac_usd: Math.min(DEMO_LIMITS.cac_usd.max, Math.max(DEMO_LIMITS.cac_usd.min, m.cac_usd)),
+      },
+      current_mrr_usd: Math.min(
+        DEMO_LIMITS.current_mrr_usd.max,
+        Math.max(DEMO_LIMITS.current_mrr_usd.min, body.current_mrr_usd)
+      ),
+      growth_target_pct: Math.min(
+        DEMO_LIMITS.growth_target_pct.max,
+        Math.max(DEMO_LIMITS.growth_target_pct.min, body.growth_target_pct)
+      ),
+    };
+    const upstream = await rustBridge.proxyRequest<Record<string, unknown>>(
+      'POST',
+      '/api/v1/predictions/unified/predict',
+      { scope: 'Comprehensive', context },
+      60_000
+    );
+    res.json({
+      success: true,
+      forecast: stripInternalKeys(upstream),
+    });
+  } catch (error) {
+    handleEngineError(res, error);
+  }
+});
+
 // ─── Rutas autenticadas por API key ─────────────────────────────────────────
 
 router.use(requireApiKey);

@@ -42,21 +42,13 @@ interface UserBalance {
  */
 async function fetchUserBalances(): Promise<UserBalance[]> {
   const [rewards, sent, received, staked] = await Promise.all([
-    supabaseAdmin
-      .from('bye_token_transactions')
-      .select('user_id, amount_bye'),
-    supabaseAdmin
-      .from('wallet_transfers')
-      .select('user_id, amount_bye')
-      .eq('status', 'completed'),
+    supabaseAdmin.from('bye_token_transactions').select('user_id, amount_bye'),
+    supabaseAdmin.from('wallet_transfers').select('user_id, amount_bye').eq('status', 'completed'),
     supabaseAdmin
       .from('wallet_transfers')
       .select('to_user_id, amount_bye')
       .eq('status', 'completed'),
-    supabaseAdmin
-      .from('staking_positions')
-      .select('user_id, staked_amount')
-      .eq('is_active', true),
+    supabaseAdmin.from('staking_positions').select('user_id, staked_amount').eq('is_active', true),
   ]);
 
   for (const r of [rewards, sent, received, staked]) {
@@ -109,9 +101,7 @@ export async function runWalletSnapshotAnchor(): Promise<{
   const totalBye = balances.reduce((s, b) => s + b.balance, 0);
   const stakedTotal = await getStakedTotal();
 
-  const leaves = balances.map(
-    (b) => `${b.user_id}:${b.balance.toFixed(6)}`
-  );
+  const leaves = balances.map((b) => `${b.user_id}:${b.balance.toFixed(6)}`);
   const root = merkleRoot(leaves);
   const date = new Date().toISOString().slice(0, 10);
 

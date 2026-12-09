@@ -511,7 +511,7 @@ router.get('/health', async (_req: Request, res: Response) => {
  */
 router.post('/chat', async (req: Request, res: Response) => {
   try {
-    const { message, tier, session_id, audio_seconds } = req.body || {};
+    const { message, tier, session_id, audio_seconds, agent_name } = req.body || {};
 
     if (!message || typeof message !== 'string' || message.trim().length === 0) {
       return res.status(400).json({
@@ -521,11 +521,16 @@ router.post('/chat', async (req: Request, res: Response) => {
     }
 
     const validTier = tier === 'enterprise' || tier === 'internal' ? tier : 'consumer';
+    const validAgent =
+      typeof agent_name === 'string' && agent_name.trim().length > 0
+        ? agent_name.trim()
+        : undefined;
     const response = await rustBridge.sendAgentChat(
       message.trim(),
       validTier,
       session_id,
-      audio_seconds
+      audio_seconds,
+      validAgent
     );
 
     return res.status(200).json(response);

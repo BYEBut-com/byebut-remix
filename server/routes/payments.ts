@@ -331,7 +331,8 @@ router.post('/family-subscription', requireAuth, async (req: Request, res: Respo
       return;
     }
 
-    const familyPlan = planId === FAMILY_BASIC_PLAN_ID ? FAMILY_PRICING.basic : FAMILY_PRICING.premium;
+    const familyPlan =
+      planId === FAMILY_BASIC_PLAN_ID ? FAMILY_PRICING.basic : FAMILY_PRICING.premium;
     const familyPlanId = familyPlan.id as 'family-basic' | 'family-premium';
 
     const ref = externalReference || `BB-FAM-${Date.now().toString().slice(-10)}`;
@@ -372,8 +373,7 @@ router.post('/family-subscription', requireAuth, async (req: Request, res: Respo
         billingCycle,
         currency: planPricing.currency,
         amount: planPricing.amount,
-        amountUSD:
-          billingCycle === 'annual' ? familyPlan.annualUSD : familyPlan.monthlyUSD,
+        amountUSD: billingCycle === 'annual' ? familyPlan.annualUSD : familyPlan.monthlyUSD,
         monthlyUSD: familyPlan.monthlyUSD,
         annualUSD: familyPlan.annualUSD,
         monthlyUYU: familyPlan.monthlyUYU,
@@ -1288,8 +1288,7 @@ router.post('/cancel-expired', requireAuth, async (req: Request, res: Response) 
  */
 router.post('/family-subscription-with-card', requireAuth, async (req: Request, res: Response) => {
   try {
-    const { payerEmail, billingCycle, currency, externalReference, cardTokenId, planId } =
-      req.body;
+    const { payerEmail, billingCycle, currency, externalReference, cardTokenId, planId } = req.body;
 
     if (!payerEmail || !cardTokenId) {
       return res.status(400).json({

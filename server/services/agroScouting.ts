@@ -1,9 +1,10 @@
-import { SupabaseClient } from "@supabase/supabase-js";
+import { SupabaseClient } from '@supabase/supabase-js';
 
-export type ScoutType = "pest" | "disease" | "weed" | "phenology" | "soil" | "other";
-export type SeverityLevel = "low" | "medium" | "high" | "critical";
-export type MonitoringKind = "rain_gauge" | "pheromone_trap" | "sticky_trap" | "weather" | "min_soil" | "other";
-export type TrendDirection = "rising" | "stable" | "falling";
+export type ScoutType = 'pest' | 'disease' | 'weed' | 'phenology' | 'soil' | 'other';
+export type SeverityLevel = 'low' | 'medium' | 'high' | 'critical';
+export type MonitoringKind =
+  'rain_gauge' | 'pheromone_trap' | 'sticky_trap' | 'weather' | 'min_soil' | 'other';
+export type TrendDirection = 'rising' | 'stable' | 'falling';
 
 export interface AgroScoutingInput {
   fieldId?: string;
@@ -57,7 +58,9 @@ function polygonCentroid(ring: LonLat[]): { lat: number; lng: number } | null {
   if (ring.length === 0) return null;
   // GeoJSON cierra el anillo repitiendo el primer punto → no promediarlo dos veces.
   const pts =
-    ring.length > 1 && ring[0]![0] === ring[ring.length - 1]![0] && ring[0]![1] === ring[ring.length - 1]![1]
+    ring.length > 1 &&
+    ring[0]![0] === ring[ring.length - 1]![0] &&
+    ring[0]![1] === ring[ring.length - 1]![1]
       ? ring.slice(0, -1)
       : ring;
   let sumLng = 0;
@@ -81,11 +84,20 @@ function pointInRing(lat: number, lng: number, ring: LonLat[]): boolean {
   return inside;
 }
 
-export function distanceToField(field: { gps_lat?: number; gps_lng?: number; bounds?: any; boundary?: any }, lat: number, lng: number): number | null {
+export function distanceToField(
+  field: { gps_lat?: number; gps_lng?: number; bounds?: any; boundary?: any },
+  lat: number,
+  lng: number
+): number | null {
   let targetLat = field.gps_lat;
   let targetLng = field.gps_lng;
 
-  if ((targetLat === undefined || targetLng === undefined) && field.bounds && Array.isArray(field.bounds) && field.bounds.length > 0) {
+  if (
+    (targetLat === undefined || targetLng === undefined) &&
+    field.bounds &&
+    Array.isArray(field.bounds) &&
+    field.bounds.length > 0
+  ) {
     targetLat = field.bounds[0].lat;
     targetLng = field.bounds[0].lng;
   }
@@ -119,7 +131,12 @@ export function distanceToField(field: { gps_lat?: number; gps_lng?: number; bou
     return null;
   }
 
-  if (targetLat === undefined || targetLng === undefined || targetLat === null || targetLng === null) {
+  if (
+    targetLat === undefined ||
+    targetLng === undefined ||
+    targetLat === null ||
+    targetLng === null
+  ) {
     return null;
   }
 
@@ -132,22 +149,22 @@ export async function createScouting(
   input: AgroScoutingInput
 ): Promise<AgroScoutingRecord> {
   if (input.gpsLat < -90 || input.gpsLat > 90 || input.gpsLng < -180 || input.gpsLng > 180) {
-    throw new Error("Coordenadas GPS fuera de rango válido (-90..90, -180..180).");
+    throw new Error('Coordenadas GPS fuera de rango válido (-90..90, -180..180).');
   }
 
   if (input.fieldId) {
     const { data: fieldData, error: fieldError } = await supabase
-      .from("agro_fields")
-      .select("id, org_id")
-      .eq("id", input.fieldId)
+      .from('agro_fields')
+      .select('id, org_id')
+      .eq('id', input.fieldId)
       .single();
 
     if (fieldError || !fieldData) {
-      throw new Error("El lote o establecimiento especificado no existe.");
+      throw new Error('El lote o establecimiento especificado no existe.');
     }
 
     if (fieldData.org_id !== orgId) {
-      throw new Error("El establecimiento pertenece a otra organización.");
+      throw new Error('El establecimiento pertenece a otra organización.');
     }
   }
 
@@ -169,13 +186,15 @@ export async function createScouting(
   };
 
   const { data, error } = await supabase
-    .from("agro_scoutings")
+    .from('agro_scoutings')
     .insert([payload])
-    .select("*, agro_fields(name)")
+    .select('*, agro_fields(name)')
     .single();
 
   if (error || !data) {
-    throw new Error(`Error al registrar el monitoreo agronómico: ${error?.message || "Desconocido"}`);
+    throw new Error(
+      `Error al registrar el monitoreo agronómico: ${error?.message || 'Desconocido'}`
+    );
   }
 
   return {
@@ -211,25 +230,25 @@ export async function listScouts(
   } = {}
 ): Promise<AgroScoutingRecord[]> {
   let query = supabase
-    .from("agro_scoutings")
-    .select("*, agro_fields(name)")
-    .eq("org_id", orgId)
-    .order("recorded_at", { ascending: false });
+    .from('agro_scoutings')
+    .select('*, agro_fields(name)')
+    .eq('org_id', orgId)
+    .order('recorded_at', { ascending: false });
 
   if (options.fieldId) {
-    query = query.eq("field_id", options.fieldId);
+    query = query.eq('field_id', options.fieldId);
   }
 
   if (options.type) {
-    query = query.eq("scout_type", options.type);
+    query = query.eq('scout_type', options.type);
   }
 
   if (options.from) {
-    query = query.gte("recorded_at", options.from);
+    query = query.gte('recorded_at', options.from);
   }
 
   if (options.to) {
-    query = query.lte("recorded_at", options.to);
+    query = query.lte('recorded_at', options.to);
   }
 
   if (options.limit && options.limit > 0) {
@@ -272,13 +291,13 @@ export async function pestPressureMap(
   const fifteenDaysAgo = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString();
 
   let query = supabase
-    .from("agro_scoutings")
-    .select("category, severity, recorded_at")
-    .eq("org_id", orgId)
-    .gte("recorded_at", thirtyDaysAgo);
+    .from('agro_scoutings')
+    .select('category, severity, recorded_at')
+    .eq('org_id', orgId)
+    .gte('recorded_at', thirtyDaysAgo);
 
   if (fieldId) {
-    query = query.eq("field_id", fieldId);
+    query = query.eq('field_id', fieldId);
   }
 
   const { data, error } = await query;
@@ -342,13 +361,16 @@ export async function pestPressureMap(
   const result: PestPressureItem[] = [];
 
   for (const [category, group] of Object.entries(categoryGroups)) {
-    const avgSeverity = group.severityCount > 0 ? Number((group.totalSeverityScore / group.severityCount).toFixed(2)) : 0;
+    const avgSeverity =
+      group.severityCount > 0
+        ? Number((group.totalSeverityScore / group.severityCount).toFixed(2))
+        : 0;
 
-    let trend: TrendDirection = "stable";
+    let trend: TrendDirection = 'stable';
     if (group.recentCount > group.previousCount * 1.2) {
-      trend = "rising";
+      trend = 'rising';
     } else if (group.recentCount < group.previousCount * 0.8) {
-      trend = "falling";
+      trend = 'falling';
     }
 
     result.push({
@@ -369,13 +391,13 @@ export async function listMonitoringPoints(
   fieldId?: string
 ): Promise<MonitoringPointRecord[]> {
   let query = supabase
-    .from("agro_monitoring_points")
-    .select("*")
-    .eq("org_id", orgId)
-    .order("created_at", { ascending: false });
+    .from('agro_monitoring_points')
+    .select('*')
+    .eq('org_id', orgId)
+    .order('created_at', { ascending: false });
 
   if (fieldId) {
-    query = query.eq("field_id", fieldId);
+    query = query.eq('field_id', fieldId);
   }
 
   const { data, error } = await query;
@@ -403,21 +425,21 @@ export async function createMonitoringPoint(
   input: MonitoringPointInput
 ): Promise<MonitoringPointRecord> {
   if (input.gpsLat < -90 || input.gpsLat > 90 || input.gpsLng < -180 || input.gpsLng > 180) {
-    throw new Error("Coordenadas GPS fuera de rango válido.");
+    throw new Error('Coordenadas GPS fuera de rango válido.');
   }
 
   const { data: fieldData, error: fieldError } = await supabase
-    .from("agro_fields")
-    .select("id, org_id")
-    .eq("id", input.fieldId)
+    .from('agro_fields')
+    .select('id, org_id')
+    .eq('id', input.fieldId)
     .single();
 
   if (fieldError || !fieldData) {
-    throw new Error("El establecimiento asociado no existe.");
+    throw new Error('El establecimiento asociado no existe.');
   }
 
   if (fieldData.org_id !== orgId) {
-    throw new Error("El establecimiento pertenece a otra organización.");
+    throw new Error('El establecimiento pertenece a otra organización.');
   }
 
   const payload = {
@@ -431,13 +453,13 @@ export async function createMonitoringPoint(
   };
 
   const { data, error } = await supabase
-    .from("agro_monitoring_points")
+    .from('agro_monitoring_points')
     .insert([payload])
-    .select("*")
+    .select('*')
     .single();
 
   if (error || !data) {
-    throw new Error(`Error al crear punto de monitoreo: ${error?.message || "Desconocido"}`);
+    throw new Error(`Error al crear punto de monitoreo: ${error?.message || 'Desconocido'}`);
   }
 
   return {
@@ -460,15 +482,17 @@ export async function toggleMonitoringPoint(
   active: boolean
 ): Promise<MonitoringPointRecord> {
   const { data, error } = await supabase
-    .from("agro_monitoring_points")
+    .from('agro_monitoring_points')
     .update({ active })
-    .eq("id", pointId)
-    .eq("org_id", orgId)
-    .select("*")
+    .eq('id', pointId)
+    .eq('org_id', orgId)
+    .select('*')
     .single();
 
   if (error || !data) {
-    throw new Error(`Error al actualizar estado del punto de monitoreo: ${error?.message || "No encontrado"}`);
+    throw new Error(
+      `Error al actualizar estado del punto de monitoreo: ${error?.message || 'No encontrado'}`
+    );
   }
 
   return {

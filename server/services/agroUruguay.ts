@@ -223,9 +223,7 @@ export async function getIniaGrid(
   year?: number
 ): Promise<{ header: string[]; rows: Map<string, number[]> } | null> {
   const cfg = INIA_DATASETS[metric];
-  const pattern = year
-    ? new RegExp(`inia_gras_${metric}${year}\\.csv`, 'i')
-    : cfg.pattern;
+  const pattern = year ? new RegExp(`inia_gras_${metric}${year}\\.csv`, 'i') : cfg.pattern;
   const cacheKey = year ? `uy:inia:grid:${metric}:${year}` : `uy:inia:grid:${metric}`;
   return cached(cacheKey, TTL_DAY, async () => {
     const pkg = await ckanPackageShow(cfg.dataset);
@@ -405,9 +403,7 @@ export async function getIniaStationDaily(
   const y = year ?? new Date().getFullYear();
   return cached(`uy:inia:station-daily:${station.key}:${y}`, TTL_HOUR, async () => {
     const pkg = await ckanPackageShow(station.dataset);
-    const res = pkg
-      ? latestCsvResource(pkg, new RegExp(`${station.key}_${y}\\.csv$`, 'i'))
-      : null;
+    const res = pkg ? latestCsvResource(pkg, new RegExp(`${station.key}_${y}\\.csv$`, 'i')) : null;
     if (!res) return null;
     const rows = await fetchCsvRows(res.url);
     const header = rows[0]?.map((h) => h.trim().toLowerCase());
@@ -659,7 +655,8 @@ export async function getLandPriceSeriesUY(): Promise<LandPricePoint[] | null> {
       const monto = Number(parts[2]) + Number(parts[3] ?? 0) / 100;
       const sup = Number(parts[4]) + Number(parts[5] ?? 0) / 100;
       const ops = Number(parts[6]);
-      if (!Number.isFinite(year) || !semester || !Number.isFinite(monto) || !Number.isFinite(sup)) continue;
+      if (!Number.isFinite(year) || !semester || !Number.isFinite(monto) || !Number.isFinite(sup))
+        continue;
       const key = `${year}|${semester}`;
       const cur = bySemester.get(key) ?? { monto: 0, sup: 0, ops: 0, deptRows: 0 };
       cur.monto += monto;
@@ -682,7 +679,10 @@ export async function getLandPriceSeriesUY(): Promise<LandPricePoint[] | null> {
           price_per_ha_uyu: a.sup > 0 ? Math.round(a.monto / a.sup) : null,
         };
       })
-      .sort((a, b) => a.year - b.year || a.semester.localeCompare(b.semester, undefined, { numeric: true }));
+      .sort(
+        (a, b) =>
+          a.year - b.year || a.semester.localeCompare(b.semester, undefined, { numeric: true })
+      );
 
     return points.length > 0 ? points : null;
   });
