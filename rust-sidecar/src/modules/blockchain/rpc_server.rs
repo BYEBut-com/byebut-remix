@@ -984,11 +984,20 @@ pub async fn get_token_tx_history(
     HttpResponse::Ok().json(history)
 }
 
-/// Configure Actix-Web routes for ByeBut Chain L1 RPC
+/// Configure Actix-Web routes for ByeBut Chain L1 RPC.
+///
+/// Scope relativo "/v1/blockchain": este configure corre DENTRO de
+/// scope("/api") en main.rs → path final /api/v1/blockchain/*.
+/// (Antes era "/api/v1/blockchain" absoluto → caía en /api/api/v1/*,
+/// mount muerto: los endpoints de token/mainnet eran inalcanzables.)
+/// `/status` y `/impact/{validator_id}` son alias del mount manual
+/// histórico en main.rs — se conservan para no romper consumidores.
 pub fn configure_blockchain_rpc_routes(cfg: &mut web::ServiceConfig) {
     cfg.service(
-        web::scope("/api/v1/blockchain")
+        web::scope("/v1/blockchain")
             .route("/health", web::get().to(health))
+            .route("/status", web::get().to(get_network_stats))
+            .route("/impact/{validator_id}", web::get().to(get_impact_score))
             .route("/chain-id", web::get().to(get_chain_id))
             .route("/network-stats", web::get().to(get_network_stats))
             .route("/validators", web::get().to(get_validators))

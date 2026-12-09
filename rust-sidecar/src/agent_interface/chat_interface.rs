@@ -271,6 +271,12 @@ impl ChatInterface {
         self.conversation_state.mode = mode;
     }
 
+    /// Set/clear the swarm agent persona injected into `{state_json}`.
+    /// `None` vuelve al agente genérico.
+    pub fn set_agent_persona(&mut self, persona: Option<String>) {
+        self.conversation_state.agent_persona = persona;
+    }
+
     /// Get current dialogue mode
     pub fn get_dialogue_mode(&self) -> ConversationMode {
         self.dialogue_gate.get_mode()

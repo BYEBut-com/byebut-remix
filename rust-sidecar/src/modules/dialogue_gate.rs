@@ -166,6 +166,11 @@ pub struct ConversationState {
     pub last_tool: Option<String>,
     pub last_tool_ok: bool,
     pub repair_count: u32,
+    /// Persona del agente del Panteón activo en esta conversación.
+    /// Se serializa dentro de `{state_json}` del system prompt — el LLM
+    /// la lee como estado y responde en personaje.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent_persona: Option<String>,
 }
 
 impl Default for ConversationState {
@@ -181,6 +186,7 @@ impl Default for ConversationState {
             last_tool: None,
             last_tool_ok: false,
             repair_count: 0,
+            agent_persona: None,
         }
     }
 }
@@ -200,6 +206,7 @@ impl From<AgentState> for ConversationState {
             last_tool: state.last_tool,
             last_tool_ok: state.last_tool_ok,
             repair_count: 0,
+            agent_persona: None,
         }
     }
 }

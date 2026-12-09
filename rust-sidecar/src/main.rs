@@ -2597,16 +2597,16 @@ async fn main() -> std::io::Result<()> {
             .route("/ws/relay", web::get().to(blind_relay::ws_connect))
             .service(
                 web::scope("/api")
-                    .service(
-                        web::scope("/v1/blockchain")
-                            .route("/health", web::get().to(byebut_sidecar::modules::blockchain::rpc_server::health))
-                            .route("/block/{number}", web::get().to(byebut_sidecar::modules::blockchain::rpc_server::get_block_by_number))
-                            .route("/block/hash/{hash}", web::get().to(byebut_sidecar::modules::blockchain::rpc_server::get_block_by_hash))
-                            .route("/status", web::get().to(byebut_sidecar::modules::blockchain::rpc_server::get_network_stats))
-                            .route("/validators", web::get().to(byebut_sidecar::modules::blockchain::rpc_server::get_validators))
-                            .route("/impact/{validator_id}", web::get().to(byebut_sidecar::modules::blockchain::rpc_server::get_impact_score))
-                            .route("/chain-id", web::get().to(byebut_sidecar::modules::blockchain::rpc_server::get_chain_id)),
-                    )
+                    // ByeBut Chain L1 RPC API (Proof-of-Impact, Blocks,
+                    // Validators, ESG, token $BYE, mainnet RPC).
+                    // IMPORTANTE: montado ACÁ, antes del scope("/v1") greedy
+                    // del final — si queda después, el greedy lo sombrea y
+                    // toda la superficie /api/v1/blockchain/* da 404
+                    // (bug histórico: el configure estaba al final y además
+                    // su scope interno era "/api/v1/blockchain" absoluto →
+                    // doble /api → mount muerto; fix 2026-12-09).
+                    .app_data(rpc_state.clone())
+                    .configure(byebut_sidecar::modules::blockchain::configure_blockchain_rpc_routes)
                     // ESG on-chain surface (2026-11-11): carbon credits, ESG
                     // report hashes/Merkle proofs, impact verification, ZK stats.
                     // ZK proof endpoints return "simulated": true (see module docs).
@@ -3034,9 +3034,6 @@ async fn main() -> std::io::Result<()> {
                             .app_data(multiverse_state.clone())
                             .configure(api::multiverse::configure),
                     )
-                    // ByeBut Chain L1 RPC API (Proof-of-Impact, Blocks, Validators, ESG)
-                    .app_data(rpc_state.clone())
-                    .configure(byebut_sidecar::modules::blockchain::configure_blockchain_rpc_routes),
             );
         app
     })

@@ -55,6 +55,7 @@ pub struct AgentChatRequest {
     pub mode: Option<String>,      // Explicit mode setting from chips
     pub gate: Option<String>,      // For chips: explicit gate, for text: null (sidecar classifies)
     pub action_id: Option<String>, // For chips: explicit action_id
+    pub agent_name: Option<String>, // Agente del Panteón (persona del enjambre)
 }
 
 /// Agent chat response with updated contract
@@ -67,6 +68,117 @@ pub struct AgentChatResponse {
     pub suggest: Option<serde_json::Value>, // Suggested action
     pub trace_ms: u64,                      // Processing time in milliseconds
     pub session_id: Option<String>,         // Session identifier
+}
+
+/// Espejo de `rust-autonomous-sidecar/src/pantheon.rs` (agente → figura,
+/// dominio). Si el agente no está en la tabla, se usa persona genérica.
+const AGENT_PANTHEON: &[(&str, &str, &str)] = &[
+    ("PlanningAgent", "Atenea", "estrategia"),
+    ("PredictionsAgent", "Apolo", "prediccion"),
+    ("PredictionValidationAgent", "Némesis", "prediccion"),
+    ("ObservabilityAgent", "Atlas", "observabilidad"),
+    ("GuardianBriefingAgent", "Iris", "gobernanza"),
+    ("NexusAgent", "Hermes", "comunicacion"),
+    ("CompassAgent", "Ariadna", "navegacion"),
+    ("WorkflowAgent", "Dédalo", "orquestacion"),
+    ("SecurityAgent", "Ares", "seguridad"),
+    ("SecurityTestAgent", "Cerbero", "seguridad"),
+    ("UptimeSentryAgent", "Horus", "seguridad"),
+    ("ServiceGuardianAgent", "Hestia", "seguridad"),
+    ("ContextBrokerAgent", "Hermes", "comunicacion"),
+    ("WebSearchAgent", "Hermes", "comunicacion"),
+    ("AccessibilityTestAgent", "Hermes", "comunicacion"),
+    ("CodeGenerationAgent", "Lovelace", "forja"),
+    ("CompilerFixAgent", "Turing", "forja"),
+    ("PatchAgent", "Hefesto", "forja"),
+    ("PluginBuilderAgent", "Hefesto", "forja"),
+    ("ChronosAgent", "Hefesto", "forja"),
+    ("TechnologyAgent", "Hefesto", "forja"),
+    ("OutputTransformerAgent", "Proteo", "forja"),
+    ("DiffReviewAgent", "Artemisa", "revision"),
+    ("DocsVerifierAgent", "Descartes", "revision"),
+    ("GroundTruthAgent", "Temis", "revision"),
+    ("WiringAuditAgent", "Aristóteles", "revision"),
+    ("ContextAgent", "Mnemosine", "memoria"),
+    ("DocumentationAgent", "Clío", "docs"),
+    ("DocFreshnessAgent", "Astrea", "docs"),
+    ("AutoDiscoveryAgent", "Ícaro", "descubrimiento"),
+    ("AssetDiscoveryAgent", "Odiseo", "descubrimiento"),
+    ("GapAnalyzerAgent", "Tales de Mileto", "analisis"),
+    ("CodeAnalysisAgent", "Hipatia", "analisis"),
+    ("SemanticReviewAgent", "Demócrito", "analisis"),
+    ("RepoInspectorAgent", "Perseo", "analisis"),
+    ("InsightsAgent", "Metis", "analisis"),
+    ("UnitTestAgent", "Gauss", "testing"),
+    ("IntegrationTestAgent", "Arquímedes", "testing"),
+    ("E2ETestAgent", "Galileo", "testing"),
+    ("PerformanceTestAgent", "Talos", "testing"),
+    ("TestExecutionAgent", "Hércules", "testing"),
+    ("AutoRepairAgent", "Imhotep", "sanacion"),
+    ("WarningCleanerAgent", "Higieia", "sanacion"),
+    ("DebtTrackerAgent", "Sísifo", "sanacion"),
+    ("ImprovementDiscoveryAgent", "Darwin", "evolucion"),
+    ("CreativityAgent", "Dionisio", "creatividad"),
+    ("EnvMeshAgent", "Gaia", "infraestructura"),
+    ("WorkspaceWriterAgent", "Prometeo", "infraestructura"),
+    ("MigrationValidatorAgent", "Teseo", "infraestructura"),
+    ("MarketAgent", "Cleopatra", "producto"),
+    ("RevenueValidatorAgent", "Tutankamón", "producto"),
+    ("CasinoGameAgent", "Anubis", "gaming"),
+    ("AssetGeneratorAgent", "Pigmalión", "gaming"),
+    ("BrowserAgent", "Argos", "qa"),
+    ("ChiefOfStaffAgent", "Néstor", "gobernanza"),
+    ("CoachAgent", "Quirón", "evolucion"),
+    ("DataAnalystAgent", "Babbage", "analisis"),
+    ("CiDoctorAgent", "Galeno", "testing"),
+    ("PerfOptimizerAgent", "Tesla", "infraestructura"),
+    ("ComplianceAgent", "Ma'at", "revision"),
+    ("CodeHealthAgent", "Esculapio", "sanacion"),
+    ("WorkflowImporterAgent", "Orfeo", "descubrimiento"),
+    ("InternalToolsAgent", "Hefesto", "forja"),
+    ("MigrationEngineerAgent", "Hermes", "infraestructura"),
+    ("PrShepherdAgent", "Belerofonte", "gobernanza"),
+    ("ReleaseTesterAgent", "Jano", "testing"),
+    ("FusionDelegateAgent", "Einstein", "ia"),
+    ("OracleScribeAgent", "Toth", "docs"),
+    ("DuoEngineAgent", "Sócrates", "analisis"),
+];
+
+/// Construye la instrucción de persona que se inyecta en `{state_json}`.
+/// El LLM la lee como estado del sistema y responde en personaje.
+fn agent_persona_prompt(agent_name: &str) -> String {
+    let name = agent_name.trim();
+    match AGENT_PANTHEON.iter().find(|(a, _, _)| *a == name) {
+        Some((_, figure, domain)) => format!(
+            "PERSONA ACTIVA — Estás hablando con {figure}, agente del enjambre ByeBut \
+             (nombre técnico: {name}, dominio: {domain}). Respondé en personaje como {figure}: \
+             tu figura mitológica es tu guía de estilo, sos el especialista del swarm en \
+             {domain}. Hablá en español rioplatense con voseo, directo y concreto. \
+             Si te preguntan quién sos, presentate como {figure} ({name}). \
+             Prioridad: ser útil y verdadero por encima de la actuación — si no sabés, \
+             decilo en personaje en vez de inventar.\n\
+             DELEGACIÓN: cuando el usuario pida trabajo real ejecutable (planificar, \
+             implementar, analizar código, predecir, auditar, escribir docs), primero \
+             proponé brevemente el plan en personaje y cerrá con una línea que diga \
+             exactamente qué haría tu agente real. Si el pedido es claro y accionable, \
+             terminá tu respuesta con la línea [DELEGAR?] seguida de una frase corta \
+             en infinitivo que describa la tarea (ej: [DELEGAR?] planificar roadmap \
+             de migración a Rust). El sistema le mostrará al usuario un botón para \
+             confirmar y delegar la tarea al agente real {name} del enjambre. \
+             Si falta información crítica para ejecutar, preguntá antes en vez de \
+             proponer delegación. No uses [DELEGAR?] para preguntas ni charla."
+        ),
+        None => format!(
+            "PERSONA ACTIVA — Estás hablando con {name}, agente del enjambre ByeBut. \
+             Respondé en personaje como ese agente, en español rioplatense con voseo, \
+             directo y concreto. Si no sabés algo, decilo en vez de inventar.\n\
+             DELEGACIÓN: cuando el usuario pida trabajo real ejecutable, proponé el \
+             plan brevemente en personaje y, si el pedido es claro, terminá con la línea \
+             [DELEGAR?] seguida de una frase corta en infinitivo describiendo la tarea. \
+             El sistema mostrará un botón de confirmación para delegar al agente real. \
+             No uses [DELEGAR?] para preguntas ni charla."
+        ),
+    }
 }
 
 /// Set conversation mode request
@@ -724,6 +836,11 @@ pub async fn chat_handler(
     if let Some(ref session_id) = req.session_id {
         chat.set_current_session(session_id.clone());
     }
+
+    // Persona del enjambre: si el cliente eligió un agente del Panteón,
+    // se inyecta su identidad en el state_json del system prompt.
+    // `None` limpia la persona y vuelve al agente genérico.
+    chat.set_agent_persona(req.agent_name.as_deref().map(agent_persona_prompt));
 
     let start_time = std::time::Instant::now();
 
