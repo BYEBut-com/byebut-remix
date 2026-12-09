@@ -5,7 +5,7 @@
 | Métrica | Valor |
 |---|---|
 | Rutas Express relevadas | 3696 |
-| Llamadas API desde frontend | 425 |
+| Llamadas API desde frontend | 426 |
 | **Frontend → backend FALTANTE** | **0** |
 | Rutas Express sin caller frontend | 14 |
 | Rutas Express sin caller en NINGÚN código | 12 |
