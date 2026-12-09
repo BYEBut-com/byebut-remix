@@ -82,7 +82,11 @@ import { casinoLimitsRoutes } from './casinoLimits.js';
 import verticalStatusRoutes from './verticalStatus.js';
 import officeMetricsRoutes from './officeMetrics.js';
 import verticalSpecificsRoutes from './verticalSpecifics.js';
-import { createVerticalHubRouter, TIER_B_VERTICALS } from './verticalHub.js';
+import {
+  createVerticalHubRouter,
+  TIER_B_VERTICALS,
+  HUB_CONTRACT_VERTICALS,
+} from './verticalHub.js';
 import realEstateRoutes from './real-estate.js';
 import fintechRoutes from './fintech.js';
 import energyRoutes from './energy.js';
@@ -561,7 +565,17 @@ export function loadRoutes(app: Express) {
   for (const v of TIER_B_VERTICALS) {
     apiV1Router.use(`/${v}`, createVerticalHubRouter(v));
   }
-  // Nuevos verticales (2026-12-01) — dashboards B2B por industria
+  // Verticales con HubDashboard propio y mismo contrato items — antes
+  // tenían routers clonados con schema viejo (name/data/revenue) que la
+  // UI nunca pudo usar. energy_discovery sigue montado en /energy más
+  // arriba para los endpoints de laboratorio.
+  for (const v of HUB_CONTRACT_VERTICALS) {
+    apiV1Router.use(`/${v}`, createVerticalHubRouter(v));
+  }
+  // Nuevos verticales (2026-12-01) — dashboards B2B por industria.
+  // real-estate/fintech/energy/logistics/manufacturing quedan shadowed por
+  // el factory de arriba (mismo criterio que los Tier-B: el router dedicado
+  // se conserva montado por si expone rutas extra en el futuro).
   apiV1Router.use('/real-estate', realEstateRoutes);
   apiV1Router.use('/fintech', fintechRoutes);
   apiV1Router.use('/energy', energyRoutes);

@@ -172,11 +172,18 @@ export function createVerticalHubRouter(vertical: string) {
       const org = await resolveSessionOrg(req, res);
       if (!org) return;
 
-      const { title, category, status, value, description } = req.body ?? {};
+      const { title, category, status, value, description, metadata, data } = req.body ?? {};
       if (typeof title !== 'string' || !title.trim()) {
         res.status(400).json({ error: 'BAD_REQUEST', message: 'title es requerido' });
         return;
       }
+
+      const extra =
+        metadata && typeof metadata === 'object' && !Array.isArray(metadata)
+          ? { metadata }
+          : data && typeof data === 'object' && !Array.isArray(data)
+            ? data
+            : {};
 
       const { data: item, error } = await supabaseAdmin
         .from(TABLE)
@@ -189,6 +196,7 @@ export function createVerticalHubRouter(vertical: string) {
           value: cleanNumber(value),
           description:
             typeof description === 'string' && description.trim() ? description.trim() : null,
+          data: extra,
           created_by: req.user?.id ?? null,
         })
         .select()
@@ -211,7 +219,7 @@ export function createVerticalHubRouter(vertical: string) {
         if (!org) return;
 
         const { id } = req.params;
-        const { title, category, status, value, description } = req.body ?? {};
+        const { title, category, status, value, description, metadata, data } = req.body ?? {};
 
         const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
         if (title !== undefined) {
@@ -227,6 +235,15 @@ export function createVerticalHubRouter(vertical: string) {
         if (description !== undefined)
           patch.description =
             typeof description === 'string' && description.trim() ? description.trim() : null;
+        if (
+          metadata !== undefined &&
+          metadata &&
+          typeof metadata === 'object' &&
+          !Array.isArray(metadata)
+        )
+          patch.data = { metadata };
+        else if (data !== undefined && data && typeof data === 'object' && !Array.isArray(data))
+          patch.data = data;
 
         const { data: item, error } = await supabaseAdmin
           .from(TABLE)
@@ -297,6 +314,23 @@ export const TIER_B_VERTICALS = [
   'revenue',
   'sales',
   'service',
+] as const;
+
+/**
+ * Verticales con HubDashboard propio en landing-next que usan el MISMO
+ * contrato items (title/category/status/value/description) pero que
+ * históricamente tenían routers clonados con schema viejo (name/data/
+ * revenue) — sus POST violaban NOT NULL de `name` y nunca funcionaron
+ * desde la UI. Se sirven por este factory sobre `vertical_hub_items`.
+ * Sus routers dedicados quedan montados después solo por endpoints
+ * extra (p.ej. energy_discovery en /energy).
+ */
+export const HUB_CONTRACT_VERTICALS = [
+  'energy',
+  'fintech',
+  'logistics',
+  'manufacturing',
+  'real-estate',
 ] as const;
 
 export default createVerticalHubRouter;
