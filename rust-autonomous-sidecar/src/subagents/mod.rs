@@ -48,6 +48,7 @@ pub mod migration_validator_agent;
 pub mod mission_deducer;
 pub mod nexus_agent;
 pub mod observability_agent;
+pub mod oracle_scribe_agent;
 pub mod output_transformer_agent;
 pub mod patch_agent;
 pub mod planning_agent;
@@ -64,7 +65,10 @@ pub mod search_agents;
 pub mod security_agent;
 pub mod semantic_review_agent;
 pub mod self_training;
+pub mod staff_analysts;
+pub mod staff_ops;
 pub mod strategy_gate;
+pub mod swarm_trainer;
 pub mod test_execution_agent;
 pub mod testing;
 pub mod uptime_sentry_agent;
@@ -363,6 +367,60 @@ impl AgentRegistry {
             "RevenueValidatorAgent".to_string(),
             vec!["revenue_validation".to_string(), "monetization_check".to_string(), "billing_readiness".to_string()],
         );
+        // ── Staff agents (docs/AGENT_ROLES.md §capa organizativa) ──────
+        agents.insert(
+            "CoachAgent".to_string(),
+            vec!["coach".to_string(), "dev_coach".to_string(), "where_stuck".to_string(), "friction_analysis".to_string(), "stuck_points".to_string()],
+        );
+        agents.insert(
+            "DataAnalystAgent".to_string(),
+            vec!["data_analyst".to_string(), "data_query".to_string(), "outcomes_query".to_string(), "dev_metrics".to_string()],
+        );
+        agents.insert(
+            "CiDoctorAgent".to_string(),
+            vec!["ci_doctor".to_string(), "flaky_tests".to_string(), "ci_health".to_string(), "build_health".to_string()],
+        );
+        agents.insert(
+            "PerfOptimizerAgent".to_string(),
+            vec!["perf_optimizer".to_string(), "latency_optimizer".to_string(), "metric_optimizer".to_string(), "slow_agents".to_string()],
+        );
+        agents.insert(
+            "ComplianceAgent".to_string(),
+            vec!["compliance".to_string(), "compliance_engineer".to_string(), "control_evidence".to_string(), "audit_evidence".to_string()],
+        );
+        agents.insert(
+            "ChiefOfStaffAgent".to_string(),
+            vec!["chief_of_staff".to_string(), "staff_chief".to_string(), "work_proposals".to_string(), "prioritize_work".to_string()],
+        );
+        agents.insert(
+            "CodeHealthAgent".to_string(),
+            vec!["code_health".to_string(), "deps_health".to_string(), "dependency_health".to_string(), "outdated_deps".to_string()],
+        );
+        agents.insert(
+            "WorkflowImporterAgent".to_string(),
+            vec!["workflow_importer".to_string(), "import_workflow".to_string(), "agent_import".to_string(), "relevamiento".to_string()],
+        );
+        agents.insert(
+            "InternalToolsAgent".to_string(),
+            vec!["internal_tools".to_string(), "tool_smith".to_string(), "internal_tool".to_string(), "scaffold_tool".to_string()],
+        );
+        agents.insert(
+            "MigrationEngineerAgent".to_string(),
+            vec!["migration_engineer".to_string(), "migration_exec".to_string(), "db_migration".to_string(), "apply_migration".to_string()],
+        );
+        agents.insert(
+            "PrShepherdAgent".to_string(),
+            vec!["pr_shepherd".to_string(), "pr_status".to_string(), "merge_pr".to_string(), "pull_request".to_string()],
+        );
+        agents.insert(
+            "ReleaseTesterAgent".to_string(),
+            vec!["release_tester".to_string(), "release_test".to_string(), "regression_suite".to_string(), "release_check".to_string()],
+        );
+        agents.insert(
+            "OracleScribeAgent".to_string(),
+            vec!["scribe_notes".to_string(), "decision_log".to_string()],
+        );
+
         Self { agents }
     }
 
@@ -401,6 +459,79 @@ impl AgentRegistry {
             || normalized.contains("output_transform") || normalized.contains("shit_to_cake")
         {
             return Some("OutputTransformerAgent".to_string());
+        }
+
+        // ── Staff agents (docs/AGENT_ROLES.md §capa organizativa) ──────
+        // ANTES de TODOS los branches genéricos: keywords namespaced que
+        // colisionan con genéricos ("build_health"→build/Chronos,
+        // "dependency_health"→dependency/Technology, "bottleneck"→
+        // WorkflowAgent, "audit_evidence"→audit/Security, "migration_*"→
+        // MigrationValidator, "regression_suite"→regression/Predictions,
+        // "release_test"→test/TestExecution, "perf_*"→perf/PerformanceTest).
+        if normalized.contains("chief_of_staff") || normalized.contains("staff_chief")
+            || normalized.contains("work_proposals") || normalized.contains("prioritize_work")
+        {
+            return Some("ChiefOfStaffAgent".to_string());
+        }
+        if normalized.contains("coach") || normalized.contains("where_stuck")
+            || normalized.contains("friction_analysis") || normalized.contains("stuck_points")
+        {
+            return Some("CoachAgent".to_string());
+        }
+        if normalized.contains("data_analyst") || normalized.contains("data_query")
+            || normalized.contains("outcomes_query") || normalized.contains("dev_metrics")
+        {
+            return Some("DataAnalystAgent".to_string());
+        }
+        if normalized.contains("ci_doctor") || normalized.contains("flaky_tests")
+            || normalized.contains("ci_health") || normalized.contains("build_health")
+        {
+            return Some("CiDoctorAgent".to_string());
+        }
+        if normalized.contains("perf_optimizer") || normalized.contains("latency_optimizer")
+            || normalized.contains("metric_optimizer") || normalized.contains("slow_agents")
+        {
+            return Some("PerfOptimizerAgent".to_string());
+        }
+        if normalized.contains("compliance") || normalized.contains("control_evidence")
+            || normalized.contains("audit_evidence")
+        {
+            return Some("ComplianceAgent".to_string());
+        }
+        if normalized.contains("code_health") || normalized.contains("deps_health")
+            || normalized.contains("dependency_health") || normalized.contains("outdated_deps")
+        {
+            return Some("CodeHealthAgent".to_string());
+        }
+        if normalized.contains("workflow_importer") || normalized.contains("import_workflow")
+            || normalized.contains("agent_import") || normalized == "relevamiento"
+        {
+            return Some("WorkflowImporterAgent".to_string());
+        }
+        if normalized.contains("internal_tool") || normalized.contains("tool_smith")
+            || normalized.contains("scaffold_tool")
+        {
+            return Some("InternalToolsAgent".to_string());
+        }
+        if normalized.contains("migration_engineer") || normalized.contains("migration_exec")
+            || normalized.contains("db_migration") || normalized.contains("apply_migration")
+        {
+            return Some("MigrationEngineerAgent".to_string());
+        }
+        if normalized.contains("pr_shepherd") || normalized.contains("pr_status")
+            || normalized.contains("merge_pr") || normalized.contains("pull_request")
+        {
+            return Some("PrShepherdAgent".to_string());
+        }
+        if normalized.contains("release_tester") || normalized.contains("release_test")
+            || normalized.contains("regression_suite") || normalized.contains("release_check")
+        {
+            return Some("ReleaseTesterAgent".to_string());
+        }
+
+        // OracleScribeAgent (forge 2026-12-09)
+        if normalized.contains("scribe_notes") {
+            return Some("OracleScribeAgent".to_string());
         }
 
         // Fase 1: Prioridad alta para agentes críticos
@@ -1128,6 +1259,24 @@ impl SubagentOrchestrator {
             "RevenueValidatorAgent".to_string(),
             Box::new(revenue_validator_agent::RevenueValidatorAgent::new()),
         );
+
+        // ── Staff agents (capa organizativa, docs/AGENT_ROLES.md) ──────
+        // Analistas read_only: leen dev_outcomes + reports + filesystem.
+        agents.insert("CoachAgent".to_string(), Box::new(staff_analysts::CoachAgent::new()));
+        agents.insert("DataAnalystAgent".to_string(), Box::new(staff_analysts::DataAnalystAgent::new()));
+        agents.insert("CiDoctorAgent".to_string(), Box::new(staff_analysts::CiDoctorAgent::new()));
+        agents.insert("PerfOptimizerAgent".to_string(), Box::new(staff_analysts::PerfOptimizerAgent::new()));
+        agents.insert("ComplianceAgent".to_string(), Box::new(staff_analysts::ComplianceAgent::new()));
+        // Ops: escriben reportes, spawnean comandos, delegan HTTP/gh/DB.
+        agents.insert("ChiefOfStaffAgent".to_string(), Box::new(staff_ops::ChiefOfStaffAgent::new()));
+        agents.insert("CodeHealthAgent".to_string(), Box::new(staff_ops::CodeHealthAgent::new()));
+        agents.insert("WorkflowImporterAgent".to_string(), Box::new(staff_ops::WorkflowImporterAgent::new()));
+        agents.insert("InternalToolsAgent".to_string(), Box::new(staff_ops::InternalToolsAgent::new()));
+        agents.insert("MigrationEngineerAgent".to_string(), Box::new(staff_ops::MigrationEngineerAgent::new()));
+        agents.insert("PrShepherdAgent".to_string(), Box::new(staff_ops::PrShepherdAgent::new()));
+        agents.insert("ReleaseTesterAgent".to_string(), Box::new(staff_ops::ReleaseTesterAgent::new()));
+
+        agents.insert("OracleScribeAgent".to_string(), Box::new(oracle_scribe_agent::OracleScribeAgent::new()));
 
         // Alloy 3e: validar el grafo de deps agente→agente una vez por
         // proceso (topo_order sin ciclos ni deps faltantes; warn-only,

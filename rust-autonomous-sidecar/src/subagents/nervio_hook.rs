@@ -100,7 +100,6 @@ fn write_paths(task: &Task, agent_name: &str) -> Vec<String> {
             "write_path",
             "files",
             "targets",
-            "target_path",
             "allowed_files",
         ],
     );
@@ -311,6 +310,13 @@ fn cell_for(task: &Task) -> String {
     if let Some(c) = task.parameters.get("nervio_cell").and_then(|v| v.as_str()) {
         return c.to_string();
     }
+    // Multi-célula: si los paths declarados mapean a MÁS de una célula
+    // dueña (p.ej. docs/audits + landing-next en la misma misión), ninguna
+    // célula única posee todo → `hook:autonomous` (bypassea ownership,
+    // mantiene el chequeo de conflictos). Antes devolvía la primera celda
+    // que matcheaba y la médula rechazaba los paths de las demás
+    // (goal cbb3bdfa, 2026-12-09).
+    let mut matched: Vec<&'static str> = Vec::new();
     for p in declared_paths(task) {
         let seg = p
             .trim_start_matches(['/', '\\'])
@@ -336,8 +342,13 @@ fn cell_for(task: &Task) -> String {
             _ => None,
         };
         if let Some(c) = cell {
-            return c.to_string();
+            if !matched.contains(&c) {
+                matched.push(c);
+            }
         }
+    }
+    if matched.len() == 1 {
+        return matched[0].to_string();
     }
     "hook:autonomous".to_string()
 }

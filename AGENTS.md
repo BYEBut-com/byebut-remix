@@ -17,6 +17,8 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | Opciones de deployment (Vercel/Render/Hetzner/Railway)              | `docs/DEPLOYMENT.md`                                                       |
 | Registro detallado de subagentes                                    | `docs/SUBAGENT_REGISTRY.md`                                                |
 | Contratos por agente (propósito, I/O, límites)                      | `docs/AGENT_CONTRACTS.md`                                                  |
+| Fichas de rol del swarm (figura + dominio + qué hace, en español)   | `docs/AGENT_ROLES.md`                                                      |
+| Generador de subagentes nuevos (spec JSON → 3 capas + wiring)       | `scripts/agent-forge.mjs` + `docs/FRACTAL_PANTEON.md` §5                  |
 | API del servicio de investigación web                               | `docs/RESEARCH_API.md`                                                     |
 | API del fact-checker                                                | `docs/FACTCHECK_API.md`                                                    |
 | BEDS-2026 (eficiencia energética de dispositivos / Smart TV)        | `docs/TV_ENGINE_STRATEGY.md`                                               |
@@ -136,7 +138,8 @@ Las antiguas sub-rutas de herramientas salieron de `/ide` (2026-12-02): casino �
 2. **No bloquees por dependencias innecesarias**: implementá directamente cuando el usuario autorizó y no hay agente apropiado disponible.
 3. **Arranque de servicios bajo demanda**: inicia solo el runtime necesario para la verificación. No levantes los tres servicios por defecto. **Preflight de sesión**: antes de iterar, corré `npm run session:check` (`scripts/setup/session-check.mjs`) — un solo comando reporta pm2, health de los 9 sidecars, stack web, Postgres/Redis y el último estado Compass/Escuadra. Exit 1 = hay críticos caídos; el propio output dice cómo levantarlos (`dev.mjs up`, `pm2 resurrect`). Además hay hooks automáticos en `.devin/hooks.v1.json`: `SessionStart` inyecta este recordatorio solo, y `Stop` bloquea una vez por sesión con el checklist de postflight (test/typecheck, STATE.md, knowledge-distill) — si no aplica nada, se responde breve y se frena.
 4. **Verificación**: quien implementa ejecuta el test/typecheck/lint más específico disponible y reporta qué no pudo ejecutar.
-5. **Idioma 100% Español**: preguntas, opciones y resúmenes al usuario en español.
+5. **Idioma 100% Español rioplatense**: preguntas, opciones y resúmenes al usuario en español, con voseo.
+   - **CONTEXTO DEL USUARIO (invariante)**: el usuario es uruguayo y trabaja desde Montevideo, Uruguay (zona horaria `America/Montevideo`, UTC-3). Asumir contexto uruguayo por defecto en todo el trabajo: mercado Uruguay/LatAm, moneda UYU (pesos uruguayos), cobros vía Mercado Pago (operación UY), regulaciones y datos locales (BCU — Banco Central del Uruguay, DGI — Dirección General Impositiva, Agesic, datos.gub.uy), español rioplatense con vocabulario local. Solo preguntar si hay ambigüedad real de país/región destino.
 6. **IDE es interno**: `/ide` no se expone al usuario final.
 7. **Tres lentes obligatorio (KeepHonest)**: todo agente que toque wiring, métricas, docs, configs, endpoints o reportes verifica con los tres lentes — wiring (¿conectado?), freshness (¿valor de fuente declarada y actual?), claims (¿la afirmación es cierta contra disco/endpoint vivo?). Doctrina completa: `.agents/rules/three-lenses-verification.md` · spec: `docs/KEEP_HONEST.md` · ejecución: `npm run keep:honest`.
 
@@ -414,10 +417,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY
 JWT_SECRET
 DEVICE_JWT_SECRET          # Device token signing (32+ bytes hex)
 
-# Pagos
-STRIPE_SECRET_KEY
-STRIPE_PUBLISHABLE_KEY
-STRIPE_WEBHOOK_SECRET
+# Pagos — pasarela activa: Mercado Pago + $BYE (ver §8.9, veto permanente).
+# `.env.example` conserva vars de una pasarela legacy por compatibilidad de deploy;
+# no las uses en código nuevo ni las nombres en artefactos.
 MERCADOPAGO_ACCESS_TOKEN
 MERCADOPAGO_PUBLIC_KEY
 MERCADOPAGO_WEBHOOK_SECRET
@@ -429,23 +431,11 @@ NEXT_PUBLIC_RUST_SIDECAR_URL
 # Redis (opcional)
 REDIS_URL
 
-# Feature flags de verticales
-VERTICAL_FAMILY_ENABLED
-VERTICAL_SCHOOLS_ENABLED
-VERTICAL_ENTERPRISE_ENABLED
-VERTICAL_HEALTHCARE_ENABLED
-VERTICAL_GOVERNMENT_ENABLED
-VERTICAL_RETAIL_ENABLED
-VERTICAL_CASINO_ENABLED
-VERTICAL_VIDEO_STUDIO_ENABLED
-VERTICAL_ESG_ENABLED
-VERTICAL_TECH_STARTUPS_ENABLED
-VERTICAL_WEB3_ENABLED
-
-# Módulos Rust opcionales
-MODULE_RUST_INTELLIGENCE_ENABLED
-MODULE_RUST_ML_ENABLED
+# IDE interno (gate de acceso — landing-next/src/lib/ide-access.ts)
 ENABLE_INTERNAL_IDE
+# Nota: las viejas flags VERTICAL_*_ENABLED y MODULE_RUST_*_ENABLED no existen en
+# `.env.example` ni en el código — fueron removidas de esta lista el 2026-12-08
+# por drift. Las verticales se habilitan por ruta/mount, no por env var.
 ```
 
 Para la lista completa (100+ variables), consultar `.env.example` directamente.
@@ -1079,8 +1069,6 @@ Predicción → Ejecución → Verificación → Learning → Pattern Mining →
 
 ---
 
----
-
 ## 18. PROTOCOLO DE EXCEPCIÓN TEMPORAL
 
 ### Cuándo aplicar
@@ -1299,3 +1287,4 @@ Si el agente no puede calcular riesgo con confianza:
 _Manual operativo — no roadmap. Actualizar solo cuando cambia una invariante._
 _Revisión factual: 2026-10-13. El estado de producto debe confirmarse contra código, schema, manifests y tests vigentes._
 _Refactor flexibilidad: 2026-10-19 — añadidas secciones 18-21 para elasticidad dinámica._
+_2026-12-08: contexto de usuario fijado (uruguayo, Montevideo); §4.6 depurada — removidas vars muertas VERTICAL_*/MODULE_RUST_*_ENABLED y alineado bloque de pagos con §8.9._

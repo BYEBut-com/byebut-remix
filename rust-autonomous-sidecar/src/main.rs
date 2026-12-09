@@ -19,7 +19,7 @@ use uuid::Uuid;
 
 use rust_autonomous_sidecar::agents::{TaskStatus as UXTaskStatus, UXMasterOrchestrator};
 use rust_autonomous_sidecar::carbon::CarbonEngine;
-use rust_autonomous_sidecar::subagents::{SubagentOrchestrator, Task};
+use rust_autonomous_sidecar::subagents::{swarm_trainer::SwarmTrainer, SubagentOrchestrator, Task};
 use rust_shared_modules::common::{GenerationalHandle, GenerationalSlab, SpecMachine};
 
 // Constants
@@ -46,6 +46,7 @@ static TOTAL_EXECUTION_TIME_MS: AtomicU64 = AtomicU64::new(0);
 static CACHE_HITS: AtomicU64 = AtomicU64::new(0);
 static CACHE_MISSES: AtomicU64 = AtomicU64::new(0);
 static START_TIME: OnceLock<i64> = OnceLock::new();
+static SWARM_TRAINER: OnceLock<Arc<SwarmTrainer>> = OnceLock::new();
 
 #[derive(Serialize)]
 struct PerformanceMetrics {
@@ -1392,6 +1393,14 @@ async fn agent_contracts() -> HttpResponse {
             if !deps.is_empty() {
                 obj["depends_on"] = serde_json::json!(deps);
             }
+            // Panteón (docs/FRACTAL_PANTEON.md): figura + dominio del
+            // agente. Aditivo — el ID técnico no cambia.
+            if let Some(p) = rust_autonomous_sidecar::pantheon::pantheon_for(c.agent) {
+                obj["pantheon"] = serde_json::json!({
+                    "figure": p.figure,
+                    "domain": p.domain,
+                });
+            }
             if let Some(stats) = stats_by_agent.get(c.agent) {
                 let audit = audit_stats_json(audit_by_agent.get(c.agent));
                 let success_rate = if audit["audit_available"].as_bool() == Some(true) {
@@ -1436,6 +1445,18 @@ async fn agent_contracts() -> HttpResponse {
     HttpResponse::Ok().json(serde_json::json!({
         "count": contracts.len(),
         "contracts": contracts,
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+/// GET /api/v1/subagents/pantheon — índice liviano del panteón
+/// (docs/FRACTAL_PANTEON.md): agent + figure + domain + task_types.
+/// Es el "mapa" que un router carga para enrutar sin bajar a los cuerpos.
+async fn pantheon_index() -> HttpResponse {
+    let entries = rust_autonomous_sidecar::pantheon::index_json();
+    HttpResponse::Ok().json(serde_json::json!({
+        "count": entries.len(),
+        "pantheon": entries,
         "timestamp": chrono::Utc::now().to_rfc3339(),
     }))
 }
@@ -1818,10 +1839,27 @@ struct ComposeStep {
 struct ComposeRequest {
     #[serde(default)]
     preset: Option<String>,
+    /// Compuesto declarativo del registro `composites.rs` (Fase 3,
+    /// docs/FRACTAL_PANTEON.md): se resuelve a steps hoja con depth cap
+    /// y budget_share por nivel. Tiene prioridad sobre `preset`.
+    #[serde(default)]
+    composite: Option<String>,
     #[serde(default)]
     steps: Vec<ComposeStep>,
     #[serde(default)]
     repo: Option<String>,
+}
+
+/// GET /api/v1/subagents/composites — registro de compuestos
+/// declarativos (nombre, figura, dominio, miembros, leaf_steps).
+async fn composites_index() -> HttpResponse {
+    let entries = rust_autonomous_sidecar::composites::index_json();
+    HttpResponse::Ok().json(serde_json::json!({
+        "count": entries.len(),
+        "max_depth": rust_autonomous_sidecar::composites::MAX_DEPTH,
+        "composites": entries,
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
 }
 
 /// POST /api/v1/subagents/compose — ejecuta un pipeline compuesto multi-agente
@@ -1839,6 +1877,46 @@ async fn compose_agents(req: HttpRequest, payload: web::Json<ComposeRequest>) ->
     }
     let body = payload.into_inner();
     let mut steps = body.steps;
+    // Compuesto declarativo (Fase 3): `composite` resuelve el árbol a
+    // pasos hoja — tiene prioridad sobre preset/steps implícitos.
+    if steps.is_empty() {
+        if let Some(name) = body.composite.as_deref() {
+            match rust_autonomous_sidecar::composites::resolve_steps(name) {
+                Ok(resolved) => {
+                    steps = resolved
+                        .into_iter()
+                        .map(|s| {
+                            let mut params = serde_json::Map::new();
+                            params.insert(
+                                "composite_depth".to_string(),
+                                serde_json::json!(s.composite_depth),
+                            );
+                            params.insert(
+                                "composite_path".to_string(),
+                                serde_json::json!(s.composite_path),
+                            );
+                            params.insert(
+                                "budget_share".to_string(),
+                                serde_json::json!(s.budget_share),
+                            );
+                            ComposeStep {
+                                agent_name: Some(s.agent_name),
+                                task_type: Some(s.task_type),
+                                parameters: Some(params),
+                                context: None,
+                            }
+                        })
+                        .collect();
+                }
+                Err(e) => {
+                    return HttpResponse::BadRequest().json(serde_json::json!({
+                        "success": false,
+                        "error": format!("composite resolve failed: {e}"),
+                    }));
+                }
+            }
+        }
+    }
     if steps.is_empty() {
         let preset = body.preset.as_deref().unwrap_or("health_audit");
         steps = match preset {
@@ -2317,6 +2395,138 @@ async fn maintenance_sweep() -> HttpResponse {
     let report = run_maintenance_report().await;
     publish_maintenance_report(&report);
     HttpResponse::Ok().json(report)
+}
+
+/// GET /api/v1/subagents/trainer/status — estado del Swarm Trainer
+async fn trainer_status() -> HttpResponse {
+    if let Some(trainer) = SWARM_TRAINER.get() {
+        let status = trainer.get_status().await;
+        HttpResponse::Ok().json(status)
+    } else {
+        HttpResponse::Ok().json(serde_json::json!({
+            "is_running": false,
+            "error": "Swarm Trainer not initialized",
+        }))
+    }
+}
+
+/// GET /api/v1/subagents/trainer/history — historial de entrenamiento
+async fn trainer_history() -> HttpResponse {
+    if let Some(trainer) = SWARM_TRAINER.get() {
+        let history = trainer.get_training_history().await;
+        HttpResponse::Ok().json(serde_json::json!({
+            "count": history.len(),
+            "sessions": history,
+        }))
+    } else {
+        HttpResponse::Ok().json(serde_json::json!({
+            "count": 0,
+            "sessions": [],
+            "error": "Swarm Trainer not initialized",
+        }))
+    }
+}
+
+/// GET /api/v1/subagents/trainer/gamification — leaderboard y niveles
+async fn trainer_gamification() -> HttpResponse {
+    if let Some(trainer) = SWARM_TRAINER.get() {
+        let gamification = trainer.get_gamification().await;
+        HttpResponse::Ok().json(gamification)
+    } else {
+        HttpResponse::Ok().json(serde_json::json!({
+            "leaderboard": [],
+            "agent_levels": [],
+            "error": "Swarm Trainer not initialized",
+        }))
+    }
+}
+
+/// POST /api/v1/subagents/trainer/start — iniciar trainer manualmente
+async fn trainer_start() -> HttpResponse {
+    if let Some(trainer) = SWARM_TRAINER.get() {
+        trainer.start().await;
+        HttpResponse::Ok().json(serde_json::json!({
+            "success": true,
+            "message": "Swarm Trainer started",
+        }))
+    } else {
+        HttpResponse::BadRequest().json(serde_json::json!({
+            "success": false,
+            "error": "Swarm Trainer not initialized",
+        }))
+    }
+}
+
+/// POST /api/v1/subagents/trainer/stop — detener trainer
+async fn trainer_stop() -> HttpResponse {
+    if let Some(trainer) = SWARM_TRAINER.get() {
+        trainer.stop().await;
+        HttpResponse::Ok().json(serde_json::json!({
+            "success": true,
+            "message": "Swarm Trainer stop requested",
+        }))
+    } else {
+        HttpResponse::BadRequest().json(serde_json::json!({
+            "success": false,
+            "error": "Swarm Trainer not initialized",
+        }))
+    }
+}
+
+/// GET /api/v1/subagents/trainer/metrics — series de rendimiento por agente
+/// (para gráficas en tiempo real del dashboard)
+async fn trainer_metrics() -> HttpResponse {
+    if let Some(trainer) = SWARM_TRAINER.get() {
+        HttpResponse::Ok().json(trainer.get_metrics().await)
+    } else {
+        HttpResponse::Ok().json(serde_json::json!({
+            "agents": {},
+            "error": "Swarm Trainer not initialized",
+        }))
+    }
+}
+
+/// POST /api/v1/subagents/trainer/config — configurar trainer en caliente.
+/// Body: {"interval_secs": 300} — 0 pausa el loop sin detenerlo.
+async fn trainer_config(body: web::Json<serde_json::Value>) -> HttpResponse {
+    if let Some(trainer) = SWARM_TRAINER.get() {
+        if let Some(secs) = body.get("interval_secs").and_then(|v| v.as_u64()) {
+            trainer.set_interval(secs);
+            return HttpResponse::Ok().json(serde_json::json!({
+                "success": true,
+                "training_interval_secs": trainer.interval_secs(),
+            }));
+        }
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "success": false,
+            "error": "missing interval_secs (u64)",
+        }));
+    }
+    HttpResponse::BadRequest().json(serde_json::json!({
+        "success": false,
+        "error": "Swarm Trainer not initialized",
+    }))
+}
+
+/// POST /api/v1/subagents/trainer/run — ejecutar entrenamiento manual
+async fn trainer_run() -> HttpResponse {
+    if let Some(trainer) = SWARM_TRAINER.get() {
+        match trainer.run_manual_training().await {
+            Ok(session) => HttpResponse::Ok().json(serde_json::json!({
+                "success": true,
+                "session": session,
+            })),
+            Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+                "success": false,
+                "error": e.to_string(),
+            })),
+        }
+    } else {
+        HttpResponse::BadRequest().json(serde_json::json!({
+            "success": false,
+            "error": "Swarm Trainer not initialized",
+        }))
+    }
 }
 
 /// GET /api/v1/subagents/maintenance/last — último reporte del sweep.
@@ -3769,6 +3979,270 @@ fn spawn_guardian_briefing() {
         }
     });
     tracing::info!("[GuardianBriefing] activo: cada {}s", secs);
+}
+
+// ── Observador de fallos (Lynceus) ────────────────────────────────────
+//
+// docs/FRACTAL_PANTEON.md — el "observador en tiempo real" del swarm:
+// el análogo al observador que mira esta sesión, pero adentro del código.
+// Se suscribe al event hub y cuando un agente falla (`agent.failed`) o
+// una verificación es rechazada (`verification.rejected`), clasifica el
+// dominio del agente caído (capa panteón) y despacha la reparación al
+// agente que corresponde — fire-and-forget, sin esperar devolución.
+//
+// Guards anti-loop (la delegación también publica agent.* y volvería a
+// entrar por esta puerta):
+//   - nunca delega al mismo agente que falló,
+//   - cooldown por (agente, firma-de-error),
+//   - cap global por minuto y cap por agente por hora,
+//   - kill-switch BYEBUT_OBSERVER=off.
+
+struct ObserverState {
+    /// Delegaciones de los últimos 60s (rate limit global).
+    window: std::collections::VecDeque<std::time::Instant>,
+    /// Delegaciones por agente-fallido en la última hora.
+    per_agent: std::collections::HashMap<String, std::collections::VecDeque<std::time::Instant>>,
+    /// Última delegación por (agente, firma de error) — cooldown.
+    cooldowns: std::collections::HashMap<(String, String), std::time::Instant>,
+}
+
+static OBSERVER_STATE: std::sync::OnceLock<std::sync::Mutex<ObserverState>> =
+    std::sync::OnceLock::new();
+
+fn observer_state() -> &'static std::sync::Mutex<ObserverState> {
+    OBSERVER_STATE.get_or_init(|| {
+        std::sync::Mutex::new(ObserverState {
+            window: std::collections::VecDeque::new(),
+            per_agent: std::collections::HashMap::new(),
+            cooldowns: std::collections::HashMap::new(),
+        })
+    })
+}
+
+fn observer_env_flag(name: &str) -> bool {
+    env::var(name)
+        .map(|v| {
+            matches!(
+                v.trim().to_lowercase().as_str(),
+                "off" | "0" | "false" | "no"
+            )
+        })
+        .unwrap_or(false)
+}
+
+fn observer_env_usize(name: &str, default: usize) -> usize {
+    env::var(name)
+        .ok()
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or(default)
+}
+
+/// Firma estable del error para dedup/cooldown: lowercase, espacios
+/// colapsados, truncado — dos fallos "iguales" comparten cooldown.
+fn observer_error_sig(error: &str) -> String {
+    let collapsed = error
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase();
+    collapsed.chars().take(160).collect()
+}
+
+/// Elige el agente reparador según el dominio panteón del agente caído
+/// y la pinta del error. Devuelve None si no hay delegación sensata
+/// (p.ej. el único candidato razonable es el mismo agente que falló).
+fn observer_fixer_for(agent: &str, error: &str) -> Option<&'static str> {
+    let domain = rust_autonomous_sidecar::pantheon::pantheon_for(agent)
+        .map(|p| p.domain)
+        .unwrap_or("general");
+    let e = error.to_lowercase();
+    let compileish = e.contains("rustc")
+        || e.contains("error[")
+        || e.contains("compile")
+        || e.contains("cargo")
+        || e.contains("build failed")
+        || e.contains("cannot find");
+    let primary: &'static str = match domain {
+        "forja" => {
+            if compileish {
+                "CompilerFixAgent"
+            } else {
+                "AutoRepairAgent"
+            }
+        }
+        "seguridad" => "SecurityAgent",
+        "docs" => "DocFreshnessAgent",
+        "infraestructura" => "EnvMeshAgent",
+        "testing" | "sanacion" => "AutoRepairAgent",
+        "analisis" => "RepoInspectorAgent",
+        "prediccion" | "evolucion" => "ImprovementDiscoveryAgent",
+        "memoria" | "comunicacion" | "observabilidad" | "navegacion" => {
+            "ContextBrokerAgent"
+        }
+        _ => "AutoRepairAgent",
+    };
+    if primary != agent {
+        return Some(primary);
+    }
+    // El primario es el que acaba de fallar → fallback a Imhotep si puede.
+    if agent != "AutoRepairAgent" {
+        return Some("AutoRepairAgent");
+    }
+    None
+}
+
+/// Decide si la falla observada pasa los guards y registra la delegación.
+/// Devuelve Some(fixer) solo si corresponde disparar.
+fn observer_should_delegate(agent: &str, error: &str) -> Option<&'static str> {
+    let fixer = observer_fixer_for(agent, error)?;
+    let max_per_min = observer_env_usize("BYEBUT_OBSERVER_MAX_PER_MIN", 6).max(1);
+    let cooldown_secs = observer_env_usize("BYEBUT_OBSERVER_COOLDOWN_SECS", 120) as u64;
+    let max_per_agent = observer_env_usize("BYEBUT_OBSERVER_MAX_PER_AGENT_HOUR", 3).max(1);
+
+    let mut st = observer_state().lock().unwrap_or_else(|e| e.into_inner());
+    let now = std::time::Instant::now();
+
+    // Rate limit global: ventana de 60s.
+    while st
+        .window
+        .front()
+        .is_some_and(|t| now.duration_since(*t) > std::time::Duration::from_secs(60))
+    {
+        st.window.pop_front();
+    }
+    if st.window.len() >= max_per_min {
+        return None;
+    }
+
+    // Cap por agente-fallido en la última hora.
+    let hour_ago = now - std::time::Duration::from_secs(3600);
+    {
+        let counts = st.per_agent.entry(agent.to_string()).or_default();
+        while counts.front().is_some_and(|t| *t < hour_ago) {
+            counts.pop_front();
+        }
+        if counts.len() >= max_per_agent {
+            return None;
+        }
+    }
+
+    // Cooldown por (agente, firma de error).
+    let key = (agent.to_string(), observer_error_sig(error));
+    if st
+        .cooldowns
+        .get(&key)
+        .is_some_and(|t| now.duration_since(*t) < std::time::Duration::from_secs(cooldown_secs))
+    {
+        return None;
+    }
+
+    st.window.push_back(now);
+    st.per_agent
+        .entry(agent.to_string())
+        .or_default()
+        .push_back(now);
+    st.cooldowns.insert(key, now);
+    Some(fixer)
+}
+
+/// Handler del event hub — barato: clasifica, decide y spawnea el trabajo
+/// pesado (orchestrator.execute_for_agent) en una task aparte.
+fn observer_on_event(event: &rust_shared_modules::events::AgentEvent) {
+    let agent = match event.agent_name.as_deref() {
+        Some(a) if !a.is_empty() => a.to_string(),
+        _ => return,
+    };
+    let error = event
+        .payload
+        .get("error")
+        .or_else(|| event.payload.get("reason"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("fallo sin detalle")
+        .to_string();
+    let task_id = event.task_id.clone().unwrap_or_default();
+    let repo = event.repo.clone();
+
+    let Some(fixer) = observer_should_delegate(&agent, &error) else {
+        return;
+    };
+
+    tracing::warn!(
+        "[Lynceus] agent.failed de {} → delegando reparación a {} (error: {:.120})",
+        agent,
+        fixer,
+        error
+    );
+
+    let fixer = fixer.to_string();
+    tokio::spawn(async move {
+        let orchestrator = build_orchestrator().await;
+        let delegate_task_id = Uuid::new_v4().to_string();
+        let mut parameters = std::collections::HashMap::new();
+        parameters.insert(
+            "observer_delegated".to_string(),
+            serde_json::Value::Bool(true),
+        );
+        parameters.insert(
+            "source_agent".to_string(),
+            serde_json::Value::String(agent.clone()),
+        );
+        parameters.insert(
+            "source_error".to_string(),
+            serde_json::Value::String(error.clone()),
+        );
+        parameters.insert(
+            "source_task_id".to_string(),
+            serde_json::Value::String(task_id.clone()),
+        );
+        if let Some(repo) = repo {
+            parameters.insert("repo".to_string(), serde_json::Value::String(repo));
+        }
+        let task = Task {
+            task_id: delegate_task_id.clone(),
+            task_type: "repair".to_string(),
+            parameters,
+            context: None,
+            required_capability: None,
+            agent_name: Some(fixer.clone()),
+        };
+        let res = orchestrator.execute_for_agent(&task, Some(&fixer)).await;
+        publish_agent_event(
+            &delegate_task_id,
+            &fixer,
+            "observer_repair",
+            res.success,
+            res.error.as_deref(),
+            res.execution_time_ms,
+            None,
+            None,
+            agent_prediction_payload(&res.result),
+        );
+        tracing::info!(
+            "[Lynceus] delegación {} → {} terminó: success={} ({}ms)",
+            agent,
+            fixer,
+            res.success,
+            res.execution_time_ms
+        );
+    });
+}
+
+/// Suscribe el observador a `agent.failed` y `verification.rejected`.
+/// Idempotente por proceso (main lo llama una vez al boot).
+fn spawn_failure_observer() {
+    if observer_env_flag("BYEBUT_OBSERVER") {
+        tracing::info!("[Lynceus] observador de fallos desactivado vía BYEBUT_OBSERVER");
+        return;
+    }
+    let events = rust_autonomous_sidecar::event_hub::init();
+    for name in ["agent.failed", "verification.rejected"] {
+        let handler: rust_shared_modules::events::EventHandler =
+            std::sync::Arc::new(|event| observer_on_event(event));
+        events.hub.subscribe(name, handler);
+    }
+    tracing::info!(
+        "[Lynceus] observador de fallos activo (agent.failed + verification.rejected → delegación automática)"
+    );
 }
 
 // ─── Innovation Engines Endpoint ─────────────────────────────────────
@@ -5699,6 +6173,7 @@ async fn main() -> std::io::Result<()> {
     spawn_envmesh_drift();
     spawn_doc_freshness_drift();
     spawn_guardian_briefing();
+    spawn_failure_observer();
     // Smoke runner periódico: wiring agente→sidecar cada
     // BYEBUT_SMOKE_INTERVAL_SECS (default 15min) → evento smoke.completed.
     spawn_smoke_scheduler();
@@ -5731,6 +6206,27 @@ async fn main() -> std::io::Result<()> {
     // del pipeline SCRIBE (backlog de specs + detección de sesiones
     // que están fallando). Suscriptores del hub — ver event_reactor.rs.
     rust_autonomous_sidecar::event_reactor::init();
+
+    // Swarm Trainer: auto-entrenamiento continuo con gamificación
+    // BYEBUT_SWARM_TRAINER_INTERVAL_SECS (default 300=5min, 0=off)
+    let trainer_interval = env::var("BYEBUT_SWARM_TRAINER_INTERVAL_SECS")
+        .ok()
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(300);
+    if trainer_interval > 0 {
+        let orchestrator = build_orchestrator().await;
+        let learning_engine = Arc::new(rust_autonomous_sidecar::learning::AutonomousLearningEngine::new());
+        let trainer = Arc::new(SwarmTrainer::new(
+            Arc::new(orchestrator),
+            learning_engine,
+            trainer_interval,
+        ));
+        SWARM_TRAINER.set(trainer.clone()).ok();
+        trainer.start().await;
+        tracing::info!("Swarm Trainer started with interval {}s", trainer_interval);
+    } else {
+        tracing::info!("Swarm Trainer disabled (BYEBUT_SWARM_TRAINER_INTERVAL_SECS=0)");
+    }
 
     HttpServer::new(|| {
         let cors = Cors::permissive();
@@ -5813,6 +6309,14 @@ async fn main() -> std::io::Result<()> {
             .route(
                 "/api/v1/subagents/contracts",
                 web::get().to(agent_contracts),
+            )
+            .route(
+                "/api/v1/subagents/pantheon",
+                web::get().to(pantheon_index),
+            )
+            .route(
+                "/api/v1/subagents/composites",
+                web::get().to(composites_index),
             )
             .route(
                 "/api/v1/subagents/overview",
@@ -5899,6 +6403,15 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/subagents/duo/trace/{task_id}",
                 web::get().to(duo_trace),
             )
+            // Swarm Trainer endpoints
+            .route("/api/v1/subagents/trainer/status", web::get().to(trainer_status))
+            .route("/api/v1/subagents/trainer/history", web::get().to(trainer_history))
+            .route("/api/v1/subagents/trainer/gamification", web::get().to(trainer_gamification))
+            .route("/api/v1/subagents/trainer/metrics", web::get().to(trainer_metrics))
+            .route("/api/v1/subagents/trainer/config", web::post().to(trainer_config))
+            .route("/api/v1/subagents/trainer/start", web::post().to(trainer_start))
+            .route("/api/v1/subagents/trainer/stop", web::post().to(trainer_stop))
+            .route("/api/v1/subagents/trainer/run", web::post().to(trainer_run))
             // Evolution Ledger — propuestas de auto-mejora gobernadas
             // (subagents/evolution/mod.rs). Debate vía Duo Engine real;
             // decisión siempre humana; auditoría en Nervio + jsonl.
@@ -6033,6 +6546,38 @@ mod tests {
     use super::*;
     use actix_web::body::to_bytes;
     use actix_web::{http::StatusCode, test, App};
+
+    // ── Observador de fallos (Lynceus) ──────────────────────────────
+
+    #[actix_web::test]
+    async fn observer_fixer_routes_by_domain() {
+        // forja + error de compilación → CompilerFixAgent
+        assert_eq!(
+            observer_fixer_for("CodeGenerationAgent", "rustc error[E0308]: mismatched types"),
+            Some("CompilerFixAgent")
+        );
+        // forja + error genérico → AutoRepairAgent
+        assert_eq!(
+            observer_fixer_for("PatchAgent", "timeout esperando respuesta"),
+            Some("AutoRepairAgent")
+        );
+        // seguridad: el primario sería él mismo → cae al fallback Imhotep
+        assert_eq!(
+            observer_fixer_for("SecurityAgent", "cualquier error"),
+            Some("AutoRepairAgent")
+        );
+        assert_eq!(
+            observer_fixer_for("WiringAuditAgent", "scan falló"),
+            Some("AutoRepairAgent")
+        );
+    }
+
+    #[actix_web::test]
+    async fn observer_error_sig_is_stable() {
+        let a = observer_error_sig("Error   FAILED\n  at line 3");
+        let b = observer_error_sig("error failed at line 3");
+        assert_eq!(a, b);
+    }
 
     #[actix_web::test]
     async fn contracts_endpoint_includes_machine_readable_delegate_schemas() {

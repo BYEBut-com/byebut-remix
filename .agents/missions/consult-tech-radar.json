@@ -1,0 +1,60 @@
+{
+  "name": "consult-tech-radar",
+  "description": "Consulta recurrente de radar tecnológico (pregunta del usuario: 'qué tecnologías existen'). Escaneo read-only del conocimiento canónico del repo (ORACLE_CATALOG, INNOVACIONES_DISRUPTIVAS_50, research_learnings, canonical RAG battery) + estado real del stack para responder: qué tecnologías/patrones existen afuera que nosotros no usamos, cuáles ya evaluamos y descartamos, y cuáles son adoptables con el stack actual (Next.js+Express+Rust+Python, Supabase, pm2). Output: lista adopt/watch/ignore con rationale y prior art honesto. NO scrapea URLs arbitrarias (opportunity safe-public-research está parked por SSRF) y NO escribe código.",
+  "goal": "technology radar scan canonical knowledge oracle catalog innovations prior art adopt watch ignore stack fit honest",
+  "domain": "research",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Sintetizá el radar: (1) top-5 tecnologías/patrones adoptables con el stack actual y el caso de uso ByeBut concreto, (2) top-5 en 'watch' (prometedoras pero inmaduras o costo alto), (3) lista 'ignore' de lo ya evaluado y descartado con razón, (4) prior art honesto: qué existe afuera parecido a nuestros primitivos únicos (attestations Ed25519, Proof-of-Uptime, capability gate, canonical RAG).",
+  "step_parameters": {
+    "repo": "byebut-remix",
+    "opportunity_context": "insumo del portfolio .harness/strategy/portfolio.json — prior art y opciones de las opportunities proposed/candidate; respeta safe-public-research=parked (sin scraping de URLs arbitrarias)"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "tecnolog|framework|library|patron|patrón|prior art|oracle|radar",
+        "regex_mode": true,
+        "paths": ["docs/ORACLE_CATALOG.md", "docs/INNOVACIONES_DISRUPTIVAS_50_2026-11-11.md", "docs/RESEARCH_API.md", "docs/FRACTAL_PANTEON.md"],
+        "max_results": 60
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": ".",
+        "paths": [".agents/training/canonical/self_generated/research_learnings.jsonl", ".agents/training/canonical/self_generated/strategic_learnings.jsonl", ".harness/strategy/innovations.jsonl"],
+        "max_results": 40
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Radar tecnológico ByeBut. Stack real: Next.js App Router + Express + 9 sidecars Rust + Python + Supabase + pm2, todo local-first, presupuesto <USD5/mes, contexto Uruguay/LatAm. Con el conocimiento canónico disponible: (1) qué tecnologías/patrones existen que resolverían debilidades conocidas del stack (realtime, colas, observabilidad, edge, agentes) y son adoptables sin romper contratos, (2) qué ya se evaluó y descartó (buscar en research/strategic learnings), (3) 2-3 apuestas 'watch' con señal de madurez, (4) honestidad: si el conocimiento canónico no alcanza para opinar de una tecnología, decirlo explícitamente en vez de inventar. NO inventes features de librerías — prior art solo si está en las fuentes.",
+        "k": 12
+      }
+    },
+    {
+      "agent_name": "InsightsAgent",
+      "task_type": "insight",
+      "parameters": {
+        "domain": "technology",
+        "focus": "qué tecnología existente maximizaría el valor del portfolio ByeBut (revenue/traction/funding_anii/tech_debt) sin aumentar deuda"
+      }
+    }
+  ],
+  "acceptance": [
+    "Top-5 adoptables con stack-fit y caso de uso concreto",
+    "Top-5 watch con señal de madurez",
+    "Lista ignore/evaluado-descartado con razón",
+    "Declaración explícita de incertidumbre donde el conocimiento canónico no alcanza",
+    "Ningún step scrapea URLs ni escribe código"
+  ]
+}

@@ -250,10 +250,20 @@ impl DocumentWriterAgent {
                     Ok(path) => path,
                     Err(_) => return false,
                 };
+                // Excepción acotada: supabase/migrations/*.sql son schema
+                // del producto (source-of-truth), no secretos — mismo criterio
+                // que el exception de code_generation_agent.
+                let is_supabase_migration = {
+                    let comps: Vec<String> = relative_path
+                        .components()
+                        .map(|c| c.as_os_str().to_string_lossy().to_ascii_lowercase())
+                        .collect();
+                    comps.windows(2).any(|w| w[0] == "supabase" && w[1] == "migrations")
+                };
                 if relative_path.components().any(|component| {
                     let component = component.as_os_str().to_string_lossy();
                     let component = component.to_ascii_lowercase();
-                    PROTECTED_COMPONENTS.contains(&component.as_str())
+                    (!is_supabase_migration && PROTECTED_COMPONENTS.contains(&component.as_str()))
                         || component.starts_with(".env")
                         || component.contains("secret")
                         || component.contains("credential")
@@ -320,6 +330,23 @@ impl DocumentWriterAgent {
                 ),
             );
         }
+
+        // Normalización pre-gate: recorta trailing whitespace por línea.
+        // El post_write_gate rechaza whitespace final y el LLM lo emite
+        // seguido — sanitizar antes es mejor que escribir y hacer rollback.
+        // Preserva newline final si el contenido original lo tenía.
+        let mut task = task;
+        let had_trailing_newline = task.content.ends_with('\n');
+        let mut normalized = task
+            .content
+            .lines()
+            .map(str::trim_end)
+            .collect::<Vec<_>>()
+            .join("\n");
+        if had_trailing_newline && !normalized.is_empty() {
+            normalized.push('\n');
+        }
+        task.content = normalized;
 
         info!(
             task_id = %task.task_id,

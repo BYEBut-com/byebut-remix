@@ -1,0 +1,77 @@
+{
+  "name": "consult-code-efficiency",
+  "description": "Consulta recurrente de eficiencia de código (pregunta del usuario: 'cómo aumentar la eficiencia de código, cómo optimizar este código porque está muy pesado'). Auditoría read-only que rankea oportunidades de eficiencia/peso en el monorepo: módulos calientes, hot paths del swarm, queries N+1, awaits secuenciales paralelizables, bundles pesados, clones/serialización redundante. Cada hallazgo debe citar file:line, severidad, esfuerzo estimado y si existe ya un asset verificado que lo resuelva. Output: ranking por impacto-esfuerzo que alimente el objetivo tech_debt del portfolio (.harness/strategy/portfolio.json). NO escribe código.",
+  "goal": "rank code efficiency weight optimization opportunities hot paths n plus one sequential awaits heavy modules bundle size file line evidence impact effort tech_debt",
+  "domain": "performance",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Rankeá las oportunidades de eficiencia por (impacto × verificabilidad / esfuerzo). Para cada una: file:line de evidencia, por qué es pesada hoy, fix concreto recomendado, y si sirve al objetivo tech_debt del portfolio. Descarta hallazgos sin evidencia de disco.",
+  "step_parameters": {
+    "repo": "byebut-remix",
+    "opportunity_context": "sirve al objetivo tech_debt (peso 20) de .harness/strategy/portfolio.json — 0 incidentes P0, deploy estable; no matchea una opportunity.id específica, queda justificado como mantenimiento de deuda"
+  },
+  "steps": [
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "improvement",
+      "parameters": {
+        "mode": "scan",
+        "include_reports": true,
+        "max_proposals": 30,
+        "dirs": ["rust-sidecar/src", "rust-autonomous-sidecar/src", "server/services", "server/routes", "landing-next/src"]
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "TODO|FIXME|HACK|XXX|slow|perf|bottleneck|N\\+1|await.*await",
+        "regex_mode": true,
+        "file_glob": "*.{rs,ts,tsx}",
+        "paths": ["server", "rust-sidecar/src/modules", "rust-autonomous-sidecar/src"],
+        "max_results": 60
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "setInterval|setTimeout|unref|spawn|execSync|readFileSync.*for|JSON\\.parse.*JSON\\.stringify",
+        "regex_mode": true,
+        "paths": ["server", "scripts", "rust-autonomous-sidecar/src"],
+        "max_results": 50
+      }
+    },
+    {
+      "agent_name": "CodeAnalysisAgent",
+      "task_type": "analyze",
+      "parameters": { "target_path": "rust-sidecar" }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Consulta de eficiencia de código ByeBut (recurrente). Con la evidencia de improvement_scan, repo_inspect y code_analysis: (1) rankea top-6 oportunidades de eficiencia/peso por impacto-esfuerzo con file:line, (2) identifica el módulo más pesado del monorepo con evidencia (líneas, complejidad, frecuencia de llamada si se puede inferir), (3) lista 2-3 'menos es más': candidatas a borrado/fusión que ganen velocidad o claridad, (4) para cada una indica si existe asset verificado que ya lo resuelva parcialmente. Criterio: evidencia de disco > inferencia; nada de claims sin path.",
+        "k": 12
+      }
+    },
+    {
+      "agent_name": "PredictionsAgent",
+      "task_type": "predict",
+      "parameters": {
+        "domain": "dev:code_efficiency",
+        "question": "Si se ejecutan los top-3 fixes de eficiencia rankeados, ¿cuánto mejora medible (ms, memoria, bundle) esperarías y con qué confianza?"
+      }
+    }
+  ],
+  "acceptance": [
+    "Ranking top-6 de oportunidades de eficiencia con file:line por hallazgo",
+    "Identificación del módulo más pesado con evidencia cuantitativa",
+    "Al menos 2 candidatos de simplificación 'menos es más'",
+    "Predicción de mejora con confianza para los top-3",
+    "Ningún step escribe código"
+  ]
+}

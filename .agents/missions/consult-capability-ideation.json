@@ -1,0 +1,62 @@
+{
+  "name": "consult-capability-ideation",
+  "description": "Consulta recurrente de ideación de capacidades (pregunta del usuario: 'qué capacidades tenemos nosotros de poder crear'). Cruza assets VERIFICADOS en el repo (sidecars healthy, endpoints vivos, primitivos criptográficos, RAG battery, prediction mesh, game-dev, media) contra las opportunities candidate/proposed del portfolio (.harness/strategy/portfolio.json) para proponer capacidades nuevas o completables: qué % ya existe, qué falta para E2E verificable, qué opportunity del portfolio alimenta. Output: candidatos rankeados por score del portfolio (revenue 30 / traction 25 / funding_anii 25 / tech_debt 20) con evidence_level honesto. NO escribe código ni promueve opportunities — propone, el humano decide.",
+  "goal": "capability ideation verified assets portfolio opportunities cross rank score evidence level e2e gap create",
+  "domain": "strategy",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Rankeá los candidatos a capacidad nueva/completable por score ponderado del portfolio (revenue×30 + traction×25 + funding×25 + debt×20)/5. Para cada uno: % de asset ya verificado en código con path, gap exacto para E2E, opportunity.id que alimenta (o 'unmapped' justificado), y evidence_level (observed/inferred/proposed — validated solo con test reproducible).",
+  "step_parameters": {
+    "repo": "byebut-remix",
+    "opportunity_context": "portfolio .harness/strategy/portfolio.json — opportunities: mediaforge-api, games-b2b-esg, community-engine-ui, efficiency-badge (candidate); paywall-conversion-wiring, social-marketing-connectors, anii-milestone-pack, production-hardening, capability-evidence-catalog (proposed). Proponer ≠ promover: status changes requieren humano."
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "mediaforge|games-b2b|community_|efficiency|badge|bed|commit-reveal|provably",
+        "regex_mode": true,
+        "paths": ["server/routes", "rust-game-dev-sidecar/src", "rust-media-sidecar/src", "landing-next/src/app", "docs"],
+        "max_results": 60
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "attestation|ed25519|anchor|checkpoint|canonical_rag|PredictionBridge|capability_gate|repair_approvals",
+        "regex_mode": true,
+        "file_glob": "*.rs",
+        "paths": ["rust-sidecar/src", "rust-prediction-sidecar/src", "rust-autonomous-sidecar/src", "rust-shared-modules/src"],
+        "max_results": 50
+      }
+    },
+    {
+      "agent_name": "ContextBrokerAgent",
+      "task_type": "broker",
+      "parameters": {
+        "query": "Ideación de capacidades ByeBut. Assets verificados: attestations SHA-256/Ed25519 ancladas en L1, Proof-of-Uptime checkpoints firmados, capability gate con aprobaciones idempotentes, canonical RAG battery jsonl, PredictionBridge :8084↔:8087, mesh de 68 agentes, Neural Media Studio (imagen/video real), game-dev sidecar con 7 juegos provably-fair, Carbon API B2B vendible E2E (metering+quota+docs), BEDS-2026 efficiency engine. Opportunities del portfolio: mediaforge-api, games-b2b-esg, community-engine-ui, efficiency-badge, paywall-conversion-wiring, anii-milestone-pack. Con la evidencia: (1) propone top-5 capacidades NUEVAS o completables que crucen assets existentes con oportunidades del portfolio, (2) para cada una: % construido con path, gap E2E exacto, opportunity que alimenta, score estimado con los 4 ejes, (3) marca las que son 'menos es más' (alta capacidad con baja complejidad), (4) NO propongas capacidades que requieran credenciales/gasto nuevo sin marcarlo.",
+        "k": 12
+      }
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "semantic_review",
+      "parameters": {
+        "scope": "portfolio-candidates",
+        "query": "Revisá los candidatos de capability-ideation contra .harness/strategy/portfolio.json: ¿alguno ya existe como opportunity? ¿alguno contradice un invariante (datos de menores local-first, sin claims sin evidencia, sin gasto nuevo sin aprobación)? Devolvé lista de conflictos y confirmaciones."
+      }
+    }
+  ],
+  "acceptance": [
+    "Top-5 candidatos a capacidad rankeados por score ponderado del portfolio",
+    "Por candidato: % asset verificado con path + gap E2E + opportunity.id",
+    "Conflictos con invariantes del portfolio detectados por semantic_review",
+    "Evidence_level honesto por candidato",
+    "Ningún step escribe código ni promueve status de opportunities"
+  ]
+}

@@ -145,6 +145,21 @@ pub const CONTRACTS: &[AgentContract] = &[
         references: &[REGISTRY_DOC, "docs/GAME_DEV_SIDECAR.md"],
     },
     AgentContract {
+        agent: "ChiefOfStaffAgent",
+        purpose: "Propone trabajo priorizado al swarm agregando briefing + improvements + doc-freshness + outcomes. Escribe .agents/staff/proposals-latest.json. NO ejecuta — solo propone.",
+        task_types: &["chief_of_staff", "staff_chief", "work_proposals", "prioritize_work"],
+        inputs: &["max_proposals"],
+        outputs: &["proposals", "sources", "report_path", "write_error"],
+        limits: &[
+            "lee .agents/guardian/briefing-latest.json, reports/*-latest.json y dev_outcomes.jsonl (fail-open si no existen)",
+            "escribe solo .agents/staff/proposals-latest.json",
+            "las propuestas quedan a cargo del orquestador/humano — este agente no las ejecuta",
+        ],
+        write_scope: "workspace_write",
+        fallback: Some("GuardianBriefingAgent"),
+        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md"],
+    },
+    AgentContract {
         agent: "ChronosAgent",
         purpose: "Orquestación de builds: resolución de dependencias, predicción de conflictos, DAG y manifiesto BICC (default auto_workspace si no se pasan inputs manuales).",
         task_types: &["chronos", "build", "dag", "dependency_resolution", "orchestrate_build"],
@@ -154,6 +169,36 @@ pub const CONTRACTS: &[AgentContract] = &[
         write_scope: "read_only",
         fallback: Some("cargo check manual / CompilerFixAgent"),
         references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "CiDoctorAgent",
+        purpose: "Salud de CI desde el dev-outcome stream: tests flaky/broken y builds lentas agrupados por agente|lenguaje, con propuestas de fix.",
+        task_types: &["ci_doctor", "flaky_tests", "ci_health", "build_health"],
+        inputs: &["limit", "slow_build_ms", "slow_test_ms"],
+        outputs: &["test_health", "build_health", "proposals", "events_read"],
+        limits: &[
+            "fuente única: rust-prediction-sidecar/data/dev_outcomes.jsonl (override BYEBUT_DEV_OUTCOMES_PATH)",
+            "sin nombres de test individuales — flaky se infiere por fail_rate intermedio con runs>=4",
+            "read_only total: solo lee el stream",
+        ],
+        write_scope: "read_only",
+        fallback: Some("TestExecutionAgent"),
+        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md"],
+    },
+    AgentContract {
+        agent: "CoachAgent",
+        purpose: "Detecta dónde se atasca el trabajo de desarrollo: fallos y latencia por agente desde dev_outcomes + top failure_kinds + stuck_points heurísticos.",
+        task_types: &["coach", "dev_coach", "where_stuck", "friction_analysis", "stuck_points"],
+        inputs: &["limit"],
+        outputs: &["agents", "top_failure_kinds", "stuck_points", "events_read", "signals"],
+        limits: &[
+            "fuente única: dev_outcomes.jsonl (fail-open si no existe → events_read=0)",
+            "stuck_points son heurísticas (fail_rate>=30% con runs>=5, p95>=120s) — no telemetría de fricción del operador humano",
+            "read_only total",
+        ],
+        write_scope: "read_only",
+        fallback: None,
+        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md"],
     },
     AgentContract {
         agent: "CodeAnalysisAgent",
@@ -194,6 +239,21 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
     },
     AgentContract {
+        agent: "CodeHealthAgent",
+        purpose: "Deriva de dependencias: npm outdated por package.json del monorepo + cargo outdated (fail-open si no está instalado). Reporta — no actualiza.",
+        task_types: &["code_health", "deps_health", "dependency_health", "outdated_deps"],
+        inputs: &["max_dirs", "include_audit"],
+        outputs: &["npm", "cargo", "total_outdated_npm"],
+        limits: &[
+            "spawnea npm outdated --json (timeout 90s) y cargo outdated --depth 1 (timeout 120s) — solo lectura",
+            "npm outdated sale con exit 1 cuando HAY outdated — se parsea stdout igual",
+            "outdated ≠ vulnerable: seguridad de deps es SecurityTestAgent (Cerbero)",
+        ],
+        write_scope: "read_only",
+        fallback: None,
+        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md"],
+    },
+    AgentContract {
         agent: "CompassAgent",
         purpose: "Delegate del ByeBut Compass (Express /api/v1/compass/*): sentido direccional del swarm — estado, sweep, gaps, estrategia, acciones. Auth service-to-service x-sidecar-key.",
         task_types: &["compass", "compass_state", "compass_sweep", "network_compass", "strategic_heading", "swarm_compass", "network_health", "gap_detection"],
@@ -222,6 +282,21 @@ pub const CONTRACTS: &[AgentContract] = &[
         write_scope: "read_only",
         fallback: Some("PatchAgent para aplicar el fix sugerido"),
         references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "ComplianceAgent",
+        purpose: "Evidencia estructural de controles: docs/schema/telemetría/tests del repo → controls[] con status evidence|gap + score_pct. NO es auditoría ISO/SOC2.",
+        task_types: &["compliance", "compliance_engineer", "control_evidence", "audit_evidence"],
+        inputs: &[],
+        outputs: &["controls", "score_pct", "evidence", "gaps", "controls_total"],
+        limits: &[
+            "checks deterministas sobre filesystem: AGENTS.md, docs/STATE.md, envs/envs.json, supabase/migrations, dev_outcomes.jsonl, .agents/*",
+            "evidencia de tests = success rate de eventos test_result en el stream (gap si no hay datos)",
+            "read_only total",
+        ],
+        write_scope: "read_only",
+        fallback: None,
+        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md"],
     },
     AgentContract {
         agent: "ContextAgent",
@@ -261,6 +336,21 @@ pub const CONTRACTS: &[AgentContract] = &[
         write_scope: "llm_generate",
         fallback: Some("PlanningAgent para planear la implementación"),
         references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "DataAnalystAgent",
+        purpose: "Responde preguntas sobre datos del swarm: mode summary|query|top sobre dev_outcomes con filtros agent_name/event_type/success/since.",
+        task_types: &["data_analyst", "data_query", "outcomes_query", "dev_metrics"],
+        inputs: &["mode", "agent_name", "event_type", "success", "since", "limit", "cap", "n", "sort"],
+        outputs: &["mode", "matched", "events", "by_event_type", "by_agent", "filters", "success", "failed"],
+        limits: &[
+            "fuente única: dev_outcomes.jsonl (fail-open → matched=0)",
+            "query cap default 100 máx 1000; summary/top devuelven agregados",
+            "read_only total",
+        ],
+        write_scope: "read_only",
+        fallback: None,
+        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md"],
     },
     AgentContract {
         agent: "DebtTrackerAgent",
@@ -435,6 +525,21 @@ pub const CONTRACTS: &[AgentContract] = &[
         references: &[REGISTRY_DOC],
     },
     AgentContract {
+        agent: "InternalToolsAgent",
+        purpose: "Genera scaffolds deterministas de herramientas internas (.mjs) en dirs allowlisteados — el punto de partida que después escribe CodeGenerationAgent/PatchAgent.",
+        task_types: &["internal_tools", "tool_smith", "internal_tool", "scaffold_tool"],
+        inputs: &["name", "kind", "target_dir", "description", "overwrite"],
+        outputs: &["written", "write_error", "path", "kind", "reason"],
+        limits: &[
+            "name sanitizado [a-z0-9-_] máx 48 chars; kind ∈ script|check|cli",
+            "target_dir allowlist: scripts | tools | .agents/scripts — nunca fuera de dirs de tooling",
+            "si el archivo existe y overwrite=false → written=false reason=exists (no destructivo)",
+        ],
+        write_scope: "workspace_write",
+        fallback: Some("CodeGenerationAgent"),
+        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md"],
+    },
+    AgentContract {
         agent: "MarketAgent",
         purpose: "Análisis de mercado: tendencias, benchmarking y oportunidades citando solo el corpus canónico (PanelRag).",
         task_types: &["market", "market_analysis", "trend", "benchmark", "tam"],
@@ -444,6 +549,22 @@ pub const CONTRACTS: &[AgentContract] = &[
         write_scope: "llm_generate",
         fallback: Some("WebSearchAgent para datos web actuales"),
         references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "MigrationEngineerAgent",
+        purpose: "Planifica/valida/scaffold migraciones SQL en supabase/migrations/. apply existe pero está doble-gated: confirm_apply=true Y BYEBUT_MIGRATION_APPLY=on — nunca auto-aplica.",
+        task_types: &["migration_engineer", "migration_exec", "db_migration", "apply_migration"],
+        inputs: &["mode", "sql", "file", "name", "confirm_apply"],
+        outputs: &["validation", "plan", "written", "path", "applied", "gated", "reason"],
+        limits: &[
+            "mode ∈ plan|validate|scaffold|apply (default plan)",
+            "validate es sintáctico LIVIANO — la validación completa es MigrationValidatorAgent (Teseo)",
+            "apply requiere AMBOS gates; sin ellos devuelve applied=false gated=true",
+            "apply ejecuta `npx supabase db push` (timeout 300s) solo con doble confirmación",
+        ],
+        write_scope: "service_control",
+        fallback: Some("MigrationValidatorAgent"),
+        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md"],
     },
     AgentContract {
         agent: "MigrationValidatorAgent",
@@ -513,6 +634,21 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
     },
     AgentContract {
+        agent: "PerfOptimizerAgent",
+        purpose: "Cuellos de botella de latencia: p50/p95 por agente y por event_type desde dev_outcomes, con sugerencias heurísticas de optimización.",
+        task_types: &["perf_optimizer", "latency_optimizer", "metric_optimizer", "slow_agents"],
+        inputs: &["limit", "min_runs"],
+        outputs: &["by_agent", "by_event_type", "events_read"],
+        limits: &[
+            "fuente única: dev_outcomes.jsonl (fail-open → listas vacías)",
+            "solo reporta cuellos de botella — la optimización real se delega al agente correspondiente",
+            "read_only total",
+        ],
+        write_scope: "read_only",
+        fallback: Some("PerformanceTestAgent"),
+        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md"],
+    },
+    AgentContract {
         agent: "PerformanceTestAgent",
         purpose: "Tests de performance/load con runners reales (k6, artillery).",
         task_types: &["performance", "perf", "load_test", "k6", "artillery"],
@@ -560,6 +696,22 @@ pub const CONTRACTS: &[AgentContract] = &[
         references: &[REGISTRY_DOC],
     },
     AgentContract {
+        agent: "PrShepherdAgent",
+        purpose: "Estado de PRs vía gh CLI (aprobados+verdes, needs-review por antigüedad) y merge de aprobados — dry_run por default, confirm=true mergea. Kill-switch BYEBUT_PR_SHEPHERD=off.",
+        task_types: &["pr_shepherd", "pr_status", "merge_pr", "pull_request"],
+        inputs: &["mode", "limit", "confirm", "method"],
+        outputs: &["open_prs", "approved_green", "needs_review_oldest_first", "merges", "available"],
+        limits: &[
+            "requiere GitHub CLI (gh) autenticado — si no está, devuelve available=false",
+            "mode=status|triage|shepherd; shepherd sin confirm=true es dry_run",
+            "merge real solo en PRs APPROVED + mergeStateStatus CLEAN",
+            "kill-switch: BYEBUT_PR_SHEPHERD=off",
+        ],
+        write_scope: "service_control",
+        fallback: None,
+        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md"],
+    },
+    AgentContract {
         agent: "RepoInspectorAgent",
         purpose: "Grep determinista del workspace: verificación real de endpoints, env vars y patrones para wiring audit.",
         task_types: &["repo_inspect", "grep", "code_verification", "inspect"],
@@ -569,6 +721,21 @@ pub const CONTRACTS: &[AgentContract] = &[
         write_scope: "read_only",
         fallback: None,
         references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "ReleaseTesterAgent",
+        purpose: "Pipeline de regresión: ejecuta agentes reales del swarm vía POST :8084/api/v1/subagents/execute (steps explícitos o preset quick|full) y agrega pass/fail.",
+        task_types: &["release_tester", "release_test", "regression_suite", "release_check"],
+        inputs: &["steps", "preset", "base_url", "timeout_ms"],
+        outputs: &["steps", "all_passed", "total_ms"],
+        limits: &[
+            "cada step es una ejecución COMPLETA del agente target con sus propios gates",
+            "timeout por step default 600s (cap 1800s); preset quick=[UnitTestAgent], full=[Unit+Integration+E2E+Performance]",
+            "self-call HTTP a :8084 — en modo VC enforce puede requerir x-agent-vc (audit es default)",
+        ],
+        write_scope: "delegates_http",
+        fallback: Some("UnitTestAgent"),
+        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md"],
     },
     AgentContract {
         agent: "RevenueValidatorAgent",
@@ -731,6 +898,21 @@ pub const CONTRACTS: &[AgentContract] = &[
         references: &[REGISTRY_DOC],
     },
     AgentContract {
+        agent: "WorkflowImporterAgent",
+        purpose: "Releva un agente existente (archivo + contrato + panteón + keywords) o genera el scaffold de registro para importar workflows/agentes externos.",
+        task_types: &["workflow_importer", "import_workflow", "agent_import", "relevamiento"],
+        inputs: &["agent_name", "source_agent", "source_path", "mode", "write"],
+        outputs: &["analysis", "coverage", "scaffold", "written", "output_path"],
+        limits: &[
+            "mode=analyze (default) solo lee; mode=scaffold genera checklist de registro",
+            "write=true persiste en docs/imports/<agent>_import.md (crea el dir)",
+            "cobertura consultada contra CONTRACTS y PANTHEON reales del crate",
+        ],
+        write_scope: "workspace_write",
+        fallback: None,
+        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md", "docs/FRACTAL_PANTEON.md"],
+    },
+    AgentContract {
         agent: "WorkspaceWriterAgent",
         purpose: "Escritura real de documentos/docs acotada al workspace (WriteScope::Workspace excluye archivos sensibles).",
         task_types: &["document", "docs", "writeup", "write_docs", "document_write", "write_document", "documentation_write"],
@@ -757,6 +939,19 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
         write_scope: "delegates_http",
         fallback: Some("PanelRagAgent para consultas LLM locales sin sesión"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "OracleScribeAgent",
+        purpose: "Agente de prueba del forge — escribe actas de decisiones.",
+        task_types: &["scribe_notes", "decision_log"],
+        inputs: &["decision","context"],
+        outputs: &["note_path","summary"],
+        limits: &[
+            "Solo escribe en docs/decisions/",
+        ],
+        write_scope: "workspace_write",
+        fallback: Some("DocumentationAgent"),
         references: &[REGISTRY_DOC],
     },
 ];
@@ -920,6 +1115,13 @@ pub const SMOKE_PROBES: &[SmokeProbe] = &[
         task_type: "wiring_audit",
         parameters: r#"{"section":"summary"}"#,
     },
+    SmokeProbe {
+        agent: "ReleaseTesterAgent",
+        task_type: "release_test",
+        // Step mínimo: ContextAgent es el agente más liviano del swarm
+        // (~ms, determinista, sin servicios) — self-call HTTP barato.
+        parameters: r#"{"steps":["ContextAgent"],"timeout_ms":30000}"#,
+    },
 ];
 
 /// Sonda de un agente, si existe.
@@ -1004,6 +1206,17 @@ pub const ENERGY_BUDGETS: &[EnergyBudget] = &[
     EnergyBudget {
         agent: "DiffReviewAgent",
         wall_budget_ms: 320_000,
+    },
+    // UnitTestAgent/IntegrationTestAgent: vitest/cargo test en frío
+    // exceden los 120s del default read_only — medido en missions agro
+    // 2026-12-08 ("wall_budget exceeded: 120000ms" tras codegen OK).
+    EnergyBudget {
+        agent: "UnitTestAgent",
+        wall_budget_ms: 300_000,
+    },
+    EnergyBudget {
+        agent: "IntegrationTestAgent",
+        wall_budget_ms: 300_000,
     },
 ];
 
@@ -1409,19 +1622,34 @@ const REPORT_DEPENDENCIES: &[(&str, &[&str])] = &[
 /// deduplicadas). Vacío si el agente no consume output de otro.
 pub fn agent_dependencies(agent: &str) -> Vec<&'static str> {
     let mut deps: Vec<&'static str> = Vec::new();
-    // Aristas duo: `agent` como verifier depende del proposer del par.
+    deps.extend(duo_dependencies(agent));
+    deps.extend(report_dependencies(agent));
+    let mut seen = std::collections::HashSet::new();
+    deps.retain(|d| seen.insert(*d));
+    deps
+}
+
+/// Aristas duo: `agent` como verifier depende del proposer del par
+/// (orden de ejecución intra-tarea).
+fn duo_dependencies(agent: &str) -> Vec<&'static str> {
+    let mut deps: Vec<&'static str> = Vec::new();
     for pair in DUO_PAIRS {
         if pair.verifiers.contains(&agent) {
             deps.push(pair.proposer);
         }
     }
+    deps
+}
+
+/// Aristas de reportes persistidos: `agent` consume `reports/*.json`
+/// que otro agente escribe (dependencia de datos entre ejecuciones).
+fn report_dependencies(agent: &str) -> Vec<&'static str> {
+    let mut deps: Vec<&'static str> = Vec::new();
     for (a, ds) in REPORT_DEPENDENCIES {
         if *a == agent {
             deps.extend_from_slice(ds);
         }
     }
-    let mut seen = std::collections::HashSet::new();
-    deps.retain(|d| seen.insert(*d));
     deps
 }
 
@@ -1429,17 +1657,59 @@ pub fn agent_dependencies(agent: &str) -> Vec<&'static str> {
 /// las aristas declaradas. `topo_order()` da el orden de "arranque"
 /// conceptual (deps primero) — hoy es declarativo: los agentes se
 /// registran todos juntos, las deps documentan quién consume a quién.
+///
+/// Las deps de reportes persistidos se cargan primero y tienen prioridad:
+/// son consumo de datos real entre ejecuciones. Las aristas duo
+/// (verifier→proposer) solo ordenan la ejecución dentro de una misma
+/// tarea, así que se descartan cuando cerrarían un ciclo con las deps de
+/// reportes (p.ej. ImprovementDiscoveryAgent↔SemanticReviewAgent: uno
+/// consume el reporte del otro y además se verifican mutuamente en el
+/// dúo `improvement-verify` — ambas relaciones son reales, pero el grafo
+/// topo necesita una jerarquía y gana la dependencia de datos).
 pub fn agent_dependency_graph() -> DependencyGraph<String> {
     let mut g = DependencyGraph::new();
     for c in CONTRACTS {
         g.add_node(c.agent.to_string());
     }
+    // Adjacencia propia (agent → deps) para el chequeo de ciclos duo.
+    let mut adj: std::collections::HashMap<String, Vec<String>> =
+        std::collections::HashMap::new();
     for c in CONTRACTS {
-        let deps: Vec<String> = agent_dependencies(c.agent)
+        let deps: Vec<String> = report_dependencies(c.agent)
             .iter()
             .map(|d| d.to_string())
             .collect();
+        adj.insert(c.agent.to_string(), deps.clone());
         g.depends_on(&c.agent.to_string(), deps);
+    }
+    // DFS: ¿`from` alcanza a `to` siguiendo aristas de dependencia?
+    fn reaches(adj: &std::collections::HashMap<String, Vec<String>>, from: &str, to: &str) -> bool {
+        let mut seen = std::collections::HashSet::new();
+        let mut stack = vec![from.to_string()];
+        while let Some(n) = stack.pop() {
+            if n == to {
+                return true;
+            }
+            if !seen.insert(n.clone()) {
+                continue;
+            }
+            if let Some(ds) = adj.get(&n) {
+                stack.extend(ds.iter().cloned());
+            }
+        }
+        false
+    }
+    for c in CONTRACTS {
+        for dep in duo_dependencies(c.agent) {
+            let dep = dep.to_string();
+            // Agregar c.agent → dep cerraría ciclo si dep ya alcanza a c.agent.
+            if !reaches(&adj, &dep, c.agent) {
+                adj.entry(c.agent.to_string())
+                    .or_default()
+                    .push(dep.clone());
+                g.depends_on(&c.agent.to_string(), vec![dep]);
+            }
+        }
     }
     g
 }

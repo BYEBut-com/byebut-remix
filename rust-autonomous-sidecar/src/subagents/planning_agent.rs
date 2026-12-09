@@ -103,7 +103,7 @@ impl PlanningAgent {
 
         // Keywords críticos - requieren LLM completo
         const CRITICAL_KEYWORDS: &[&str] = &[
-            "security", "deploy", "production", "auth", "authentication",
+            "security", "deploy", "production", "auth",
             "vulnerability", "penetration", "audit", "compliance",
             "payment", "billing", "wallet", "identity", "key",
             "migrate", "database", "schema", "migration",
@@ -116,9 +116,25 @@ impl PlanningAgent {
             "rename", "move", "organize", "cleanup",
         ];
 
-        if CRITICAL_KEYWORDS.iter().any(|k| t.contains(k)) {
+        // Match por token completo con stems simples: "auth" crítico pero
+        // "authentication" no (substring bug — goals estándar de auth
+        // module caían en FullLLM); "comments"/"docs"/"migrated" sí
+        // matchean "comment"/"doc"/"migrate".
+        const STEM_SUFFIXES: &[&str] = &["ing", "ed", "es", "s", "d"];
+        fn contains_keyword(text: &str, kw: &str) -> bool {
+            text.split(|c: char| !c.is_ascii_alphanumeric())
+                .filter(|tok| !tok.is_empty())
+                .any(|tok| {
+                    tok == kw
+                        || STEM_SUFFIXES
+                            .iter()
+                            .any(|s| tok.strip_suffix(s).is_some_and(|stem| stem == kw))
+                })
+        }
+
+        if CRITICAL_KEYWORDS.iter().any(|k| contains_keyword(&t, k)) {
             PlanningPrecision::FullLLM
-        } else if TRIVIAL_KEYWORDS.iter().any(|k| t.contains(k)) {
+        } else if TRIVIAL_KEYWORDS.iter().any(|k| contains_keyword(&t, k)) {
             PlanningPrecision::Heuristic
         } else {
             PlanningPrecision::Template
@@ -419,15 +435,26 @@ Goal: {goal}"
     /// Inferencia determinista del ejecutor según el contenido del step.
     /// El LLM propone, pero los keywords mandan: un step de implementación
     /// no puede terminar asignado a un agente de testing.
+    /// OJO keywords: "verif"/"validat" NO son test — en goals de auditoría
+    /// ("verificar contra código", "validar hallazgos") matcheaban TEST y
+    /// mandaban steps de análisis a UnitTestAgent → timeouts de 300s
+    /// (goal cbb3bdfa, 2026-12-09). Verificar/comprobar en contexto de
+    /// auditoría es ANÁLISIS, no ejecución de tests.
     fn infer_step_agent(text: &str) -> Option<String> {
         let t = text.to_lowercase();
-        const TEST: &[&str] = &["test", "verif", "validat", "qa "];
+        const TEST: &[&str] = &[
+            "unit test", "integration test", "test suite", "pytest", "jest",
+            "cargo test", "npm test", "run tests", "qa ",
+        ];
         const CODE: &[&str] = &[
             "implement", "creat", "writ", "add ", "build", "endpoint",
             "function", "module", " code", "integrat", "refactor", "fix ",
         ];
-        const ANALYZE: &[&str] = &["analy", "research", "predict", "assess", "audit"];
-        const DOCS: &[&str] = &["document", "readme"];
+        const ANALYZE: &[&str] = &[
+            "analy", "research", "predict", "assess", "audit", "verif",
+            "validat", "check", "inspect", "investig", "revis",
+        ];
+        const DOCS: &[&str] = &["document", "readme", "informe", "report"];
         if TEST.iter().any(|k| t.contains(k)) {
             return Some("UnitTestAgent".to_string());
         }

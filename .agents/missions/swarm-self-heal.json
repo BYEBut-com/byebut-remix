@@ -1,0 +1,88 @@
+{
+  "name": "swarm-self-heal",
+  "description": "Autorreparación del swarm: 5 parches quirúrgicos en rust-autonomous-sidecar vía PatchAgent (determinista, sin LLM). Fix: (1) health check codegen 3s→10s×3 reintentos, (2) auto-sanitize trailing whitespace pre-write, (3)+(4) excepción supabase/migrations en blocklists de writers, (5) ENERGY_BUDGETS UnitTest/IntegrationTest 300s. NO compilar — eso lo hace Devin después.",
+  "goal": "fix swarm bottlenecks: resilient LLM health check, whitespace auto-normalization, supabase/migrations write exception, test agent wall budgets",
+  "domain": "rust autonomous sidecar patch agent",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "repo": "byebut-remix"
+  },
+  "steps": [
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "patch",
+      "parameters": {
+        "file_path": "rust-autonomous-sidecar/src/subagents/code_generation_agent.rs",
+        "edits": [
+          {
+            "search": "        if llm_mode != \"force\" {\n            let healthy = tokio::time::timeout(\n                std::time::Duration::from_secs(3),\n                self.ollama.health_check(),\n            )\n            .await;\n            match healthy {\n                Ok(Ok(true)) => {}\n                _ => {\n                    return Err(\"CODEGEN_LLM_UNREACHABLE: el motor de generación local no \\\n                         responde (health check 3s). No se intentó generar para \\\n                         no quemar el budget. Opciones: levantar el LLM sidecar \\\n                         (:8092/:11434), usar PatchAgent para edits quirúrgicos, \\\n                         o BYEBUT_CODEGEN_LLM=off para desactivarlo explícito.\"\n                        .to_string());\n                }\n            }\n        }",
+            "replace": "        if llm_mode != \"force\" {\n            // Health check resiliente: el LLM sidecar (:8092) tiene ventanas\n            // de restart/carga donde /api/tags tarda >3s. Reintentar 3 veces\n            // con timeout de 10s antes de declarar unreachable — un fallo\n            // transitorio no debe matar la generación.\n            let mut healthy = false;\n            for attempt in 0..3u8 {\n                let probe = tokio::time::timeout(\n                    std::time::Duration::from_secs(10),\n                    self.ollama.health_check(),\n                )\n                .await;\n                if matches!(probe, Ok(Ok(true))) {\n                    healthy = true;\n                    break;\n                }\n                if attempt < 2 {\n                    tokio::time::sleep(std::time::Duration::from_millis(1500)).await;\n                }\n            }\n            if !healthy {\n                return Err(\"CODEGEN_LLM_UNREACHABLE: el motor de generación local no \\\n                     responde (health check 10s x3). No se intentó generar para \\\n                     no quemar el budget. Opciones: levantar el LLM sidecar \\\n                     (:8092/:11434), usar PatchAgent para edits quirúrgicos, \\\n                     o BYEBUT_CODEGEN_LLM=off para desactivarlo explícito.\"\n                    .to_string());\n            }\n        }"
+          },
+          {
+            "search": "    for component in requested.components() {\n        let Component::Normal(component) = component else {\n            return Err(format!(\"Componente de ruta no permitido: {path}\"));\n        };\n        let component = component.to_string_lossy().to_ascii_lowercase();",
+            "replace": "    // Excepción acotada: supabase/migrations/*.sql son migraciones\n    // de producto (schema source-of-truth del repo), no secretos — los\n    // agentes las escriben vía codegen y MigrationValidatorAgent las\n    // revisa después. Solo aplica a ese prefijo exacto.\n    let comps_lower: Vec<String> = requested\n        .components()\n        .filter_map(|c| match c {\n            Component::Normal(s) => Some(s.to_string_lossy().to_ascii_lowercase()),\n            _ => None,\n        })\n        .collect();\n    let allow_supabase_migrations = comps_lower\n        .windows(2)\n        .any(|w| w[0] == \"supabase\" && w[1] == \"migrations\");\n\n    for component in requested.components() {\n        let Component::Normal(component) = component else {\n            return Err(format!(\"Componente de ruta no permitido: {path}\"));\n        };\n        let component = component.to_string_lossy().to_ascii_lowercase();"
+          },
+          {
+            "search": "            || SENSITIVE_COMPONENTS.contains(&component.as_str())\n        {\n            return Err(format!(\"La ruta contiene un componente sensible: {path}\"));",
+            "replace": "            || (SENSITIVE_COMPONENTS.contains(&component.as_str())\n                && !(allow_supabase_migrations && component == \"migrations\"))\n        {\n            return Err(format!(\"La ruta contiene un componente sensible: {path}\"));"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "patch",
+      "parameters": {
+        "file_path": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs",
+        "edits": [
+          {
+            "search": "                if relative_path.components().any(|component| {\n                    let component = component.as_os_str().to_string_lossy();\n                    let component = component.to_ascii_lowercase();\n                    PROTECTED_COMPONENTS.contains(&component.as_str())\n                        || component.starts_with(\".env\")\n                        || component.contains(\"secret\")\n                        || component.contains(\"credential\")\n                }) {\n                    return false;\n                }",
+            "replace": "                // Excepción acotada: supabase/migrations/*.sql son schema\n                // del producto (source-of-truth), no secretos — mismo criterio\n                // que el exception de code_generation_agent.\n                let is_supabase_migration = {\n                    let comps: Vec<String> = relative_path\n                        .components()\n                        .map(|c| c.as_os_str().to_string_lossy().to_ascii_lowercase())\n                        .collect();\n                    comps.windows(2).any(|w| w[0] == \"supabase\" && w[1] == \"migrations\")\n                };\n                if relative_path.components().any(|component| {\n                    let component = component.as_os_str().to_string_lossy();\n                    let component = component.to_ascii_lowercase();\n                    (!is_supabase_migration && PROTECTED_COMPONENTS.contains(&component.as_str()))\n                        || component.starts_with(\".env\")\n                        || component.contains(\"secret\")\n                        || component.contains(\"credential\")\n                }) {\n                    return false;\n                }"
+          },
+          {
+            "search": "        info!(\n            task_id = %task.task_id,\n            file_path = %task.file_path,\n            mode = ?task.mode,",
+            "replace": "        // Normalización pre-gate: recorta trailing whitespace por línea.\n        // El post_write_gate rechaza whitespace final y el LLM lo emite\n        // seguido — sanitizar antes es mejor que escribir y hacer rollback.\n        // Preserva newline final si el contenido original lo tenía.\n        let mut task = task;\n        let had_trailing_newline = task.content.ends_with('\\n');\n        let mut normalized = task\n            .content\n            .lines()\n            .map(str::trim_end)\n            .collect::<Vec<_>>()\n            .join(\"\\n\");\n        if had_trailing_newline && !normalized.is_empty() {\n            normalized.push('\\n');\n        }\n        task.content = normalized;\n\n        info!(\n            task_id = %task.task_id,\n            file_path = %task.file_path,\n            mode = ?task.mode,"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "patch",
+      "parameters": {
+        "file_path": "rust-autonomous-sidecar/src/agent_contracts.rs",
+        "edits": [
+          {
+            "search": "    EnergyBudget {\n        agent: \"DiffReviewAgent\",\n        wall_budget_ms: 320_000,\n    },\n];",
+            "replace": "    EnergyBudget {\n        agent: \"DiffReviewAgent\",\n        wall_budget_ms: 320_000,\n    },\n    // UnitTestAgent/IntegrationTestAgent: vitest/cargo test en frío\n    // exceden los 120s del default read_only — medido en missions agro\n    // 2026-12-08 (\"wall_budget exceeded: 120000ms\" tras codegen OK).\n    EnergyBudget {\n        agent: \"UnitTestAgent\",\n        wall_budget_ms: 300_000,\n    },\n    EnergyBudget {\n        agent: \"IntegrationTestAgent\",\n        wall_budget_ms: 300_000,\n    },\n];"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit_test",
+      "parameters": {
+        "target_path": "rust-autonomous-sidecar",
+        "test_target": "agent_contracts"
+      }
+    },
+    {
+      "agent_name": "CompilerFixAgent",
+      "task_type": "compiler_fix",
+      "parameters": {
+        "instruction": "Correr cargo check --manifest-path rust-autonomous-sidecar/Cargo.toml y arreglar SOLO errores de sintaxis/type introducidos por los parches recientes en code_generation_agent.rs, document_writer_agent.rs y agent_contracts.rs (variables allow_supabase_migrations/is_supabase_migrations/comps_lower, loop de retry del health check, shadowing de task). NO tocar otros errores preexistentes. Reportar qué se arregló."
+      }
+    }
+  ],
+  "acceptance": [
+    "health check codegen reintenta 3×10s antes de declarar unreachable",
+    "trailing whitespace se normaliza pre-write en vez de rechazarse post-write",
+    "supabase/migrations/*.sql escribible por codegen y document writer",
+    "UnitTestAgent/IntegrationTestAgent con wall_budget 300s",
+    "cargo check compila sin errores nuevos"
+  ]
+}

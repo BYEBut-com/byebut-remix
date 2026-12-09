@@ -170,6 +170,16 @@ impl CodeGenerationAgent {
             if permission.mode != WriteMode::Overwrite {
                 continue;
             }
+            // Los DOCUMENTOS (.md/.txt…) no se embeben como "contenido
+            // existente a preservar": esa semántica es para código
+            // (exports, firmas) — en un doc ancla al modelo a la versión
+            // anterior y el entregable sale idéntico aunque llegue
+            // evidencia nueva (goal 9c70dde3: 3 docs byte-idénticos a la
+            // corrida previa). Un doc Overwrite se autora completo; el
+            // contexto va por evidence_files + instruction.
+            if is_doc_output_path(&permission.path) {
+                continue;
+            }
             let abs = root.join(&permission.path);
             let Ok(meta) = std::fs::metadata(&abs) else {
                 continue;
@@ -221,21 +231,32 @@ impl CodeGenerationAgent {
             );
         }
         if llm_mode != "force" {
-            let healthy = tokio::time::timeout(
-                std::time::Duration::from_secs(3),
-                self.ollama.health_check(),
-            )
-            .await;
-            match healthy {
-                Ok(Ok(true)) => {}
-                _ => {
-                    return Err("CODEGEN_LLM_UNREACHABLE: el motor de generación local no \
-                         responde (health check 3s). No se intentó generar para \
-                         no quemar el budget. Opciones: levantar el LLM sidecar \
-                         (:8092/:11434), usar PatchAgent para edits quirúrgicos, \
-                         o BYEBUT_CODEGEN_LLM=off para desactivarlo explícito."
-                        .to_string());
+            // Health check resiliente: el LLM sidecar (:8092) tiene ventanas
+            // de restart/carga donde /api/tags tarda >3s. Reintentar 3 veces
+            // con timeout de 10s antes de declarar unreachable — un fallo
+            // transitorio no debe matar la generación.
+            let mut healthy = false;
+            for attempt in 0..3u8 {
+                let probe = tokio::time::timeout(
+                    std::time::Duration::from_secs(10),
+                    self.ollama.health_check(),
+                )
+                .await;
+                if matches!(probe, Ok(Ok(true))) {
+                    healthy = true;
+                    break;
                 }
+                if attempt < 2 {
+                    tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+                }
+            }
+            if !healthy {
+                return Err("CODEGEN_LLM_UNREACHABLE: el motor de generación local no \
+                     responde (health check 10s x3). No se intentó generar para \
+                     no quemar el budget. Opciones: levantar el LLM sidecar \
+                     (:8092/:11434), usar PatchAgent para edits quirúrgicos, \
+                     o BYEBUT_CODEGEN_LLM=off para desactivarlo explícito."
+                    .to_string());
             }
         }
 
@@ -502,6 +523,17 @@ impl Subagent for CodeGenerationAgent {
     fn clone_box(&self) -> Box<dyn Subagent> {
         Box::new(self.clone())
     }
+}
+
+/// ¿El path de salida es un documento (.md/.markdown/.txt/.rst/.adoc)?
+/// Los docs no llevan la semántica "preservá exports/firmas" del
+/// context-injection de código — ver el skip en generate_and_write.
+fn is_doc_output_path(path: &str) -> bool {
+    const DOC_EXTS: &[&str] = &["md", "markdown", "txt", "rst", "adoc"];
+    path.rsplit('.')
+        .next()
+        .map(|e| DOC_EXTS.contains(&e.to_ascii_lowercase().as_str()))
+        .unwrap_or(false)
 }
 
 /// Normaliza la respuesta del modelo: recorta whitespace y elimina fences
@@ -787,6 +819,21 @@ fn validate_relative_path(path: &str) -> Result<(), String> {
         "cer", "crt", "der", "jks", "keystore", "key", "p12", "pem", "pfx",
     ];
 
+    // Excepción acotada: supabase/migrations/*.sql son migraciones
+    // de producto (schema source-of-truth del repo), no secretos — los
+    // agentes las escriben vía codegen y MigrationValidatorAgent las
+    // revisa después. Solo aplica a ese prefijo exacto.
+    let comps_lower: Vec<String> = requested
+        .components()
+        .filter_map(|c| match c {
+            Component::Normal(s) => Some(s.to_string_lossy().to_ascii_lowercase()),
+            _ => None,
+        })
+        .collect();
+    let allow_supabase_migrations = comps_lower
+        .windows(2)
+        .any(|w| w[0] == "supabase" && w[1] == "migrations");
+
     for component in requested.components() {
         let Component::Normal(component) = component else {
             return Err(format!("Componente de ruta no permitido: {path}"));
@@ -808,7 +855,8 @@ fn validate_relative_path(path: &str) -> Result<(), String> {
             || component.contains("publickey")
             || component.contains("signingkey")
             || contains_key_or_certificate_token
-            || SENSITIVE_COMPONENTS.contains(&component.as_str())
+            || (SENSITIVE_COMPONENTS.contains(&component.as_str())
+                && !(allow_supabase_migrations && component == "migrations"))
         {
             return Err(format!("La ruta contiene un componente sensible: {path}"));
         }

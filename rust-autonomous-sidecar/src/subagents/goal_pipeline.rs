@@ -144,7 +144,12 @@ pub fn plan_to_pipeline_steps(
     )
     .unwrap_or_else(|_| std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."));
 
-    steps
+    // Paths que cada step reclama como entregable propio (paths en su
+    // título+descripción) — la pasada de cobertura
+    // (ensure_deliverable_coverage) la usa para no anexar writers
+    // sintéticos sobre docs que un agente escritor ya tiene asignados.
+    let mut claimed_by_step: Vec<Vec<String>> = Vec::with_capacity(steps.len());
+    let mut requests: Vec<PipelineStepRequest> = steps
         .iter()
         .enumerate()
         .map(|(i, step)| {
@@ -165,10 +170,110 @@ pub fn plan_to_pipeline_steps(
                 .get("step_id")
                 .and_then(|v| v.as_str())
                 .map(|id| format!("{base_id}-{id}"));
-            let agent_name = step
+            let mut agent_name = step
                 .get("assigned_agent")
                 .and_then(|v| v.as_str())
                 .map(str::to_string);
+            let title_text = step.get("title").and_then(|v| v.as_str()).unwrap_or("");
+            let desc_text = step
+                .get("description")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            // Solo título+descripción del step: el goal completo
+            // contamina (un goal que menciona "tabla" marcaría
+            // TODOS sus steps de análisis como productores).
+            let step_text = format!("{} {}", title_text, desc_text).to_lowercase();
+            let goal_text = plan
+                .get("goal")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            // Reasignación productor: un step que pide CREAR/ESCRIBIR un
+            // entregable no puede ejecutarse en un agente read-only — el
+            // planner a veces asigna CodeAnalysisAgent a "analizar y
+            // documentar" y el step "completa" sin producir nada (goal
+            // 253b95b5: 2 de 3 steps sin entregable propio, 2026-12-09).
+            // Se reasigna a CodeGenerationAgent, que genera el contenido
+            // vía LLM dentro de allowed_files. Solo si hay un path de
+            // archivo concreto inferible — sin destino real no hay
+            // entregable que producir.
+            // EXCEPCIÓN: step compuesto exploratorio+productor cuya
+            // entregable es un DOCUMENTO ("inspeccionar el repo y
+            // documentar X en doc.md") — reasignarlo a codegen PIERDE la
+            // mitad investigativa y el doc sale sin evidencia (goal
+            // 9069e160: el único step de inspección fue reasignado y los
+            // 3 docs se escribieron sin leer el repo). Esos steps quedan
+            // con su analista y la pasada de cobertura
+            // (ensure_deliverable_coverage) anexa el writer que falta.
+            // Si el entregable es código (.rs/.ts) sí se reasigna: ahí
+            // la cobertura documental no aplica.
+            let step_files = infer_allowed_files(
+                goal_text,
+                &format!("{} {}", title_text, desc_text),
+            );
+            let doc_deliverable = step_files
+                .as_ref()
+                .and_then(|v| v.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|it| it.get("path").and_then(|p| p.as_str()))
+                        .any(|p| {
+                            const DOC_EXTS: &[&str] =
+                                &["md", "markdown", "txt", "rst", "adoc"];
+                            DOC_EXTS.contains(&p.rsplit('.').next().unwrap_or(""))
+                        })
+                })
+                .unwrap_or(false);
+            if let Some(name) = agent_name.as_deref() {
+                if agent_is_read_only(name)
+                    && step_requests_production(&step_text)
+                    && !(step_is_exploratory(&step_text) && doc_deliverable)
+                    && step_files.is_some()
+                {
+                    tracing::info!(
+                        "goal step {i}: '{name}' es read-only pero el step pide producir un entregable — reasignado a CodeGenerationAgent"
+                    );
+                    agent_name = Some("CodeGenerationAgent".to_string());
+                }
+            }
+            // Reasignación inversa: step puramente explorador/analítico
+            // asignado a un agente ESCRITOR (workspace_write) quema
+            // budget generando archivos que nadie pidió (goal acc324f8:
+            // "Explorar el repositorio" fue a CodeGenerationAgent y
+            // reescribió los 3 docs). Va a RepoInspectorAgent si hay
+            // patrón de búsqueda inferible; si no, a CodeAnalysisAgent
+            // (sin params requeridos, siempre ejecuta).
+            if let Some(name) = agent_name.as_deref() {
+                if agent_is_writer(name)
+                    && !step_requests_production(&step_text)
+                    && step_is_exploratory(&step_text)
+                {
+                    // Patrón de exploración: keywords del STEP (no del
+                    // goal — los paths .md del goal hacían que el grep
+                    // buscara el entregable mismo y devolviera
+                    // auto-referencias en async_tasks.json, goal
+                    // 8367132f). regex_mode con alternancia de keywords.
+                    let keywords = infer_exploration_keywords(&step_text);
+                    let target = if keywords.is_some() {
+                        "RepoInspectorAgent"
+                    } else {
+                        "CodeAnalysisAgent"
+                    };
+                    tracing::info!(
+                        "goal step {i}: '{name}' es escritor pero el step es exploratorio — reasignado a {target}"
+                    );
+                    agent_name = Some(target.to_string());
+                    if target == "RepoInspectorAgent" {
+                        if let Some(kw) = keywords {
+                            parameters
+                                .entry("pattern".to_string())
+                                .or_insert_with(|| serde_json::json!(kw));
+                            parameters
+                                .entry("regex_mode".to_string())
+                                .or_insert_with(|| serde_json::json!(true));
+                        }
+                    }
+                }
+            }
             // Propagar required_capability: CodeGenerationAgent la exige en
             // execute() y sin ella el step del plan siempre falla.
             let required_capability = match agent_name.as_deref() {
@@ -212,11 +317,12 @@ pub fn plan_to_pipeline_steps(
                     .or_insert(serde_json::json!(600));
             }
             // RepoInspectorAgent exige parameters.pattern — sin él falla
-            // en 0ms (visto en goal d2d11ca8, 2026-11-19). Se infiere del
-            // goal/step: primero strings entre comillas/backticks, después
-            // tokens con pinta de archivo (contienen '.'), que es lo que
-            // un goal de auditoría normalmente nombra ("llms.txt",
-            // "sitemap.ts").
+            // en 0ms (visto en goal d2d11ca8, 2026-11-19). PRIORIDAD:
+            // regex de keywords del STEP (infer_exploration_keywords) —
+            // buscar el path del entregable (.md) devuelve
+            // auto-referencias en async_tasks.json, no evidencia (goal
+            // 8367132f). Fallback: infer_inspector_pattern (strings
+            // entre comillas / tokens con pinta de archivo).
             if agent_name.as_deref() == Some("RepoInspectorAgent")
                 && !parameters.contains_key("pattern")
             {
@@ -228,7 +334,17 @@ pub fn plan_to_pipeline_steps(
                     .get("description")
                     .and_then(|v| v.as_str())
                     .unwrap_or("");
-                if let Some(pat) = infer_inspector_pattern(goal_text, desc_text) {
+                let step_own = format!(
+                    "{} {}",
+                    step.get("title").and_then(|v| v.as_str()).unwrap_or(""),
+                    desc_text
+                );
+                if let Some(kw) = infer_exploration_keywords(&step_own) {
+                    parameters.insert("pattern".to_string(), serde_json::json!(kw));
+                    parameters
+                        .entry("regex_mode".to_string())
+                        .or_insert_with(|| serde_json::json!(true));
+                } else if let Some(pat) = infer_inspector_pattern(goal_text, desc_text) {
                     parameters.insert("pattern".to_string(), serde_json::json!(pat));
                 }
             }
@@ -242,7 +358,13 @@ pub fn plan_to_pipeline_steps(
                             .map(|d| serde_json::json!(d))
                     })
                     .unwrap_or_else(|| serde_json::json!("Implement the solution"));
-                // allowed_files: del caller o inferido del goal/step.
+                // allowed_files: del caller o inferido. PRIORIDAD: los
+                // paths del STEP (title+description) — los paths del
+                // goal son de TODOS los entregables de la misión y sin
+                // prioridad por step cada agente reescribe los N docs
+                // (goal acc324f8: 4 steps escribieron los mismos 3
+                // archivos, 2026-12-09). Goal completo solo como
+                // fallback cuando el step no nombra ningún archivo.
                 // Además se agregan los paths a la instrucción — si el
                 // modelo inventa otro nombre de archivo, la allowlist lo
                 // rechaza y el step falla (visto en goal-fast-e2e-2).
@@ -254,11 +376,13 @@ pub fn plan_to_pipeline_steps(
                             .get("goal")
                             .and_then(|v| v.as_str())
                             .unwrap_or("");
-                        let desc_text = step
-                            .get("description")
-                            .and_then(|v| v.as_str())
-                            .unwrap_or("");
-                        infer_allowed_files(goal_text, desc_text)
+                        let step_own = format!(
+                            "{} {}",
+                            step.get("title").and_then(|v| v.as_str()).unwrap_or(""),
+                            step.get("description").and_then(|v| v.as_str()).unwrap_or("")
+                        );
+                        infer_allowed_files("", &step_own)
+                            .or_else(|| infer_allowed_files(goal_text, &step_own))
                     });
                 let mut instruction_text = instruction
                     .as_str()
@@ -475,6 +599,19 @@ pub fn plan_to_pipeline_steps(
                     }
                 }
             }
+            // Paths que el step reclama en su propio texto — señal de
+            // cobertura (NO parameters.allowed_files: cuando el step no
+            // nombra archivo el fallback infiere TODOS los del goal y
+            // "reclamaría" docs que en realidad escribe otro step).
+            let mut claimed: Vec<String> = Vec::new();
+            if let Some(v) = infer_allowed_files("", &step_text) {
+                if let Some(arr) = v.as_array() {
+                    claimed.extend(arr.iter().filter_map(|it| {
+                        it.get("path").and_then(|p| p.as_str()).map(str::to_string)
+                    }));
+                }
+            }
+            claimed_by_step.push(claimed);
             PipelineStepRequest {
                 task_id: step_id.or_else(|| Some(format!("{base_id}-step-{i}"))),
                 agent_name,
@@ -484,10 +621,274 @@ pub fn plan_to_pipeline_steps(
                 context: None,
                 required_capability,
                 depends_on: None,
-                context_from_results: false,
+                // Todo step del plan ve los resultados de los anteriores:
+                // sin esto cada agente corre aislado y el que escribe el
+                // entregable N no tiene el conocimiento del que inspeccionó
+                // el repo en el paso N-1 (goal 253b95b5, 2026-12-09).
+                context_from_results: true,
             }
         })
-        .collect()
+        .collect();
+    ensure_deliverable_coverage(&mut requests, plan, base_id, &claimed_by_step, &repo_root);
+    requests
+}
+
+/// Pasada de cobertura de entregables: todo path de DOCUMENTO que el
+/// goal pide crear debe quedar reclamado por un step con agente
+/// escritor (agent_contracts.write_scope == workspace_write). Si el
+/// planner los asignó a read-only o los absorbió un solo step, se
+/// anexan steps sintéticos de CodeGenerationAgent AL FINAL — corren
+/// después de todo el análisis y escriben con la evidencia acumulada
+/// vía context_from_results + propagate_results_to_instruction.
+///
+/// Guardas conservadoras:
+/// - Solo paths con extensión documental (.md/.txt…): un .rs/.ts en el
+///   goal suele ser INPUT a verificar, no entregable — un writer
+///   sintético sobre código fuente sería destructivo.
+/// - Solo corre si el goal pide producción con verbo explícito
+///   (crear/escribir/documentar/entregable…): "arreglá docs/x.md" sin
+///   verbo de creación no dispara writers que pisen archivos.
+/// - Nunca anexa un writer sobre un path que un step escritor ya
+///   reclama (por texto propio o file_path).
+fn ensure_deliverable_coverage(
+    requests: &mut Vec<PipelineStepRequest>,
+    plan: &serde_json::Value,
+    base_id: &str,
+    claimed_by_step: &[Vec<String>],
+    _repo_root: &std::path::Path,
+) {
+    const DOC_EXTS: &[&str] = &["md", "markdown", "txt", "rst", "adoc"];
+    // Verbos de producción — excluye ".md"/"docs/" a secas: mencionar un
+    // archivo markdown no significa pedir crearlo.
+    const PRODUCE_VERBS: &[&str] = &[
+        "crear", "generar", "escribir", "redactar", "documentar",
+        "producir", "entregable", "informe",
+    ];
+    let is_doc = |p: &str| DOC_EXTS.contains(&p.rsplit('.').next().unwrap_or(""));
+    let Some(goal) = plan.get("goal").and_then(|v| v.as_str()) else {
+        return;
+    };
+    let goal_lower = goal.to_lowercase();
+    if !PRODUCE_VERBS.iter().any(|k| goal_lower.contains(k)) {
+        return;
+    }
+    let Some(allowed) = infer_allowed_files(goal, "") else {
+        return;
+    };
+    let goal_docs: Vec<String> = allowed
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|it| it.get("path").and_then(|p| p.as_str()).map(str::to_string))
+                .filter(|p| is_doc(p))
+                .collect()
+        })
+        .unwrap_or_default();
+    if goal_docs.is_empty() {
+        return;
+    }
+    // El goal suele listar el directorio y los archivos por separado
+    // ("en docs/audits/salida-mercado/: 01-x.md, 02-y.md") —
+    // infer_allowed_files captura solo el basename y el writer caía en la
+    // raíz del repo (goal c9ceb3e9, 2026-12-09). Cada basename se resuelve
+    // contra el directorio mencionado MÁS CERCA antes de él en el texto
+    // ("server/routes/, landing-next/... , docs/audits/x/: 01.md" → el
+    // dir correcto es el último, no el primero que exista en disco).
+    let goal_lower = goal.to_lowercase();
+    let goal_dirs: Vec<(String, usize)> = goal_lower
+        .split(|c: char| c.is_whitespace() || c == ',' || c == ';' || c == '(' || c == ')' || c == ':')
+        .scan(0usize, |pos, t| {
+            let start = *pos;
+            *pos += t.len() + 1; // +1 por el delimitador (aprox, solo para orden)
+            Some((t, start))
+        })
+        .filter_map(|(t, _)| {
+            let t = t.trim_matches(|c: char| c == '"' || c == '\'' || c == '`' || c == '.');
+            if t.contains('/')
+                && !t.starts_with('/')
+                && !t.contains("..")
+                && !DOC_EXTS.contains(&t.rsplit('.').next().unwrap_or(""))
+            {
+                let dir = t.trim_end_matches('/').to_string();
+                let real_pos = goal_lower.find(&dir).unwrap_or(usize::MAX);
+                Some((dir, real_pos))
+            } else {
+                None
+            }
+        })
+        .collect();
+    let resolve_doc_path = |path: &str| -> String {
+        if path.contains('/') || goal_dirs.is_empty() {
+            return path.to_string();
+        }
+        let base_lower = path.to_lowercase();
+        let file_pos = goal_lower.find(&base_lower).unwrap_or(usize::MAX);
+        // Directorio más cercano que precede al nombre de archivo.
+        let best = goal_dirs
+            .iter()
+            .filter(|(_, pos)| *pos < file_pos)
+            .max_by_key(|(_, pos)| *pos)
+            .or_else(|| goal_dirs.first());
+        match best {
+            Some((dir, _)) => format!("{dir}/{path}"),
+            None => path.to_string(),
+        }
+    };
+    let goal_docs: Vec<String> = goal_docs.iter().map(|p| resolve_doc_path(p)).collect();
+    // Paths reclamados por steps con agente escritor. La comparación es
+    // por basename también: un step puede reclamar "docs/x/01.md" mientras
+    // el goal lo lista como "01.md" — sin esto se anexaría un writer
+    // duplicado (o pisaría) sobre el mismo entregable.
+    let basename = |p: &str| p.rsplit('/').next().unwrap_or(p).to_string();
+    let mut covered: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for (idx, req) in requests.iter().enumerate() {
+        let is_writer = req
+            .agent_name
+            .as_deref()
+            .map(agent_is_writer)
+            .unwrap_or(false);
+        if !is_writer {
+            continue;
+        }
+        if let Some(paths) = claimed_by_step.get(idx) {
+            for p in paths {
+                covered.insert(p.clone());
+                covered.insert(basename(p));
+            }
+        }
+        if let Some(fp) = req
+            .parameters
+            .as_ref()
+            .and_then(|p| p.get("file_path"))
+            .and_then(|v| v.as_str())
+        {
+            covered.insert(fp.to_string());
+            covered.insert(basename(fp));
+        }
+    }
+    let mut n = 0usize;
+    for path in goal_docs {
+        if covered.contains(&path) || covered.contains(&basename(&path)) {
+            continue;
+        }
+        n += 1;
+        let goal_short: String = goal.chars().take(800).collect();
+        let instruction = format!(
+            "Redactá el entregable `{path}` de la misión en español rioplatense. \
+             Los archivos de evidencia relevantes del repo vienen adjuntos como \
+             contexto de solo lectura — usalos como fuente principal junto con el \
+             digest de pasos anteriores. NO inventes features, precios ni \
+             afirmaciones; si un dato no está verificado en el repo, declaralo como \
+             pendiente. Citá rutas de archivo reales como evidencia. \
+             Objetivo de la misión: {goal_short}"
+        );
+        let mut params = serde_json::Map::new();
+        params.insert("instruction".to_string(), serde_json::json!(instruction));
+        params.insert(
+            "allowed_files".to_string(),
+            serde_json::json!([{ "path": path, "mode": "Overwrite" }]),
+        );
+        tracing::info!(
+            "goal coverage: entregable '{path}' sin step escritor — anexado CodeGenerationAgent sintético"
+        );
+        requests.push(PipelineStepRequest {
+            task_id: Some(format!("{base_id}-deliverable-{n}")),
+            agent_name: Some("CodeGenerationAgent".to_string()),
+            task_type: Some("plan_step".to_string()),
+            task: None,
+            parameters: Some(params),
+            context: None,
+            required_capability: Some("local_code_generation".to_string()),
+            depends_on: None,
+            context_from_results: true,
+        });
+    }
+}
+
+/// ¿El agente es read-only según su contrato? Misma fuente de verdad
+/// que `nervio_hook::is_read_only` (agent_contracts.write_scope).
+fn agent_is_read_only(agent_name: &str) -> bool {
+    crate::agent_contracts::contract_for(agent_name)
+        .is_some_and(|c| c.write_scope == "read_only")
+}
+
+/// ¿El agente escribe archivos del workspace? Misma fuente de verdad
+/// que agent_contracts.write_scope — `workspace_write` cubre
+/// CodeGenerationAgent, PatchAgent, Workspace/DocumentWriterAgent.
+fn agent_is_writer(agent_name: &str) -> bool {
+    crate::agent_contracts::contract_for(agent_name)
+        .is_some_and(|c| c.write_scope == "workspace_write")
+}
+
+/// ¿El texto del step es exploración/análisis sin producción de
+/// artefactos? Solo se usa en la reasignación inversa (writer →
+/// inspector), que además exige !step_requests_production.
+fn step_is_exploratory(text: &str) -> bool {
+    const EXPLORE: &[&str] = &[
+        "explorar", "inspeccionar", "verificar", "analizar", "revisar",
+        "auditar", "investigar", "leer", "detectar", "relevar",
+        "descubrir", "scan", "inspect", "analy", "audit", "review",
+        "verify", "check", "research", "explor",
+    ];
+    EXPLORE.iter().any(|k| text.contains(k))
+}
+
+/// Keywords de exploración para RepoInspectorAgent: tokens con contenido
+/// del título+descripción del step, sin stopwords ni paths. Devuelve un
+/// patrón regex `kw1|kw2|...` (regex_mode) o None si no hay material.
+/// Sin esto el inspector grep-ea el path del entregable y devuelve
+/// auto-referencias en vez de evidencia del repo (goal 8367132f).
+fn infer_exploration_keywords(text: &str) -> Option<String> {
+    const STOP: &[&str] = &[
+        "para", "como", "cada", "todos", "todas", "entre", "sobre", "desde",
+        "estado", "real", "contra", "codigo", "rutas", "archivo", "archivos",
+        "verificar", "verificada", "documentando", "utilizando", "evidencia",
+        "estricta", "repositorio", "explorar", "inspeccion", "analizar",
+        "productos", "producto", "vertical", "verticales", "mercado",
+        "salida", "hola", "mundo", "este", "esta", "estos", "estas",
+        "que", "los", "las", "del", "con", "por", "una", "uno", "unos",
+        "unas", "muy", "mas", "pero", "sin", "sus", "sus", "the", "and",
+    ];
+    let mut seen = std::collections::HashSet::new();
+    let mut kws: Vec<String> = Vec::new();
+    for tok in text.split(|c: char| !c.is_alphanumeric()) {
+        let t = tok.trim().to_lowercase();
+        if t.len() < 4 || t.chars().any(|c| c.is_ascii_digit()) {
+            continue;
+        }
+        if STOP.contains(&t.as_str()) || seen.contains(&t) {
+            continue;
+        }
+        // Tokens que son paths/archivos no son keywords de contenido.
+        if t.contains('.') || t.contains('_') {
+            continue;
+        }
+        seen.insert(t.clone());
+        kws.push(t);
+        if kws.len() >= 6 {
+            break;
+        }
+    }
+    if kws.len() < 2 {
+        return None;
+    }
+    Some(kws.join("|"))
+}
+
+/// ¿El texto del step pide PRODUCIR un artefacto (archivo/doc/informe)?
+/// Verbos de escritura/creación + sustantivos de entregable. Excluye
+/// "reportar/resumir/listar" a secas — reportar un resultado en la
+/// respuesta no requiere escribir archivos (goal de humo 2026-12-09:
+/// "reportar su fecha" no debe convertirse en step de escritura).
+fn step_requests_production(text: &str) -> bool {
+    // OJO: "archivo" NO está — "rutas de archivo"/"archivo de config"
+    // aparecen en steps de solo lectura (goal b6939153 step1).
+    // Los paths concretos ya los cubren ".md"/"docs/" y los verbos.
+    const PRODUCE: &[&str] = &[
+        "crear", "generar", "escribir", "redactar", "documentar",
+        "producir", "entregable", "informe", "tabla", ".md", "docs/",
+    ];
+    PRODUCE.iter().any(|k| text.contains(k))
 }
 
 /// Infiere `allowed_files` para CodeGenerationAgent desde paths mencionados
@@ -911,6 +1312,226 @@ pub(crate) fn inject_results_context(
     }
 }
 
+/// Consulta estratégica al oráculo (:8092 ByeBut Engine) antes de
+/// ejecutar un goal: devuelve un briefing corto (enfoque, qué verificar,
+/// riesgo principal) que se inyecta como contexto compartido de la
+/// misión. Fail-open — cualquier error/timeout devuelve None y el goal
+/// corre igual que antes.
+async fn oracle_briefing(goal: &str, domain: Option<&str>) -> Option<String> {
+    use crate::modules::ollama_client::{OllamaClient, OllamaConfig};
+    let client = OllamaClient::new(OllamaConfig {
+        model: std::env::var("BYEBUT_ORACLE_MODEL")
+            .ok()
+            .filter(|m| !m.trim().is_empty())
+            .unwrap_or_else(|| "gemini-flash-lite-latest".to_string()),
+        timeout: std::time::Duration::from_secs(25),
+        ..OllamaConfig::default()
+    });
+    let system = "Sos el oráculo del swarm ByeBut (plataforma SaaS multi-vertical uruguaya, \
+        cobros por Mercado Pago, español rioplatense). Te pasan un goal de misión y respondés \
+        en máximo 120 palabras, en español, SIN markdown ni encabezados: (1) el enfoque correcto, \
+        (2) qué verificar contra el código real antes de afirmar nada, (3) el mayor riesgo del approach. \
+        Sé concreto, escéptico y práctico.";
+    let prompt = format!(
+        "Goal: {goal}\nDominio: {}",
+        domain.unwrap_or("general")
+    );
+    let out = tokio::time::timeout(
+        std::time::Duration::from_secs(30),
+        client.generate_with_system(system, &prompt, 400),
+    )
+    .await
+    .ok()?
+    .ok()?;
+    let out = out.trim();
+    if out.is_empty() {
+        None
+    } else {
+        Some(out.chars().take(2_000).collect())
+    }
+}
+
+/// Los agentes productores (CodeGenerationAgent y cualquier contrato con
+/// `parameters.instruction`) NO leen `task.context` — su prompt se arma
+/// solo desde la instrucción. Sin esta propagación el step que escribe el
+/// entregable ignora el conocimiento de los pasos anteriores aunque
+/// `context_from_results` lo haya inyectado en context. Se agrega un
+/// bloque acotado (~8k chars) al final de `instruction` — el codegen
+/// trunca por presupuesto de prompt si no entra.
+fn propagate_results_to_instruction(step: &mut PipelineStepRequest) {
+    const MAX_CHARS: usize = 12_000;
+    // Digest de evidencia curado: assembled_context es un dump JSON
+    // crudo con metadata de predicción (agent_performance_prediction,
+    // stage_timings…) — el escritor LLM se pierde en el ruido. Se
+    // extraen solo los campos con sustancia de cada resultado.
+    let Some(ctx) = step.context.as_ref() else { return };
+    let Some(prev) = ctx.get("previous_results").and_then(|v| v.as_array()) else {
+        return;
+    };
+    if prev.is_empty() {
+        return;
+    }
+    let mut digest = String::new();
+    for entry in prev {
+        let agent = entry.get("agent_name").and_then(|v| v.as_str()).unwrap_or("?");
+        let success = entry.get("success").and_then(|v| v.as_bool()).unwrap_or(false);
+        let result = entry.get("result").cloned().unwrap_or(serde_json::Value::Null);
+        digest.push_str(&format!("=== {agent} (success={success}) ===\n"));
+        if let serde_json::Value::Object(map) = &result {
+            // Quitar claves de metadata/predicción — no son evidencia.
+            const NOISE: &[&str] = &[
+                "agent_performance_prediction", "agent_selection_mode",
+                "stage_timings_ms", "prediction_metadata", "next_steps",
+                "context_lines", "inspection",
+            ];
+            let clean: serde_json::Map<String, serde_json::Value> = map
+                .iter()
+                .filter(|(k, _)| !NOISE.contains(&k.as_str()))
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect();
+            let s = serde_json::to_string(&serde_json::Value::Object(clean))
+                .unwrap_or_default();
+            digest.extend(s.chars().take(4_000));
+        } else {
+            digest.extend(serde_json::to_string(&result).unwrap_or_default().chars().take(4_000));
+        }
+        digest.push_str("\n\n");
+        if digest.chars().count() > MAX_CHARS {
+            break;
+        }
+    }
+    let truncated: String = digest.chars().take(MAX_CHARS).collect();
+    if let Some(params) = step.parameters.as_mut() {
+        if let Some(serde_json::Value::String(inst)) = params.get_mut("instruction") {
+            // El task_id (único por misión+step) actúa como nonce: sin él
+            // el LLM sidecar (:8092) sirve respuestas cacheadas de
+            // misiones anteriores con prompts casi idénticos — los docs
+            // salían byte-idénticos (goal 9c70dde3). Los retries del
+            // repair loop conservan el mismo task_id → siguen pegando
+            // cache (ahorra tokens en reintentos idénticos).
+            let nonce = step.task_id.as_deref().unwrap_or("step");
+            inst.push_str(&format!(
+                "\n\n--- EVIDENCIA DE PASOS ANTERIORES (usar como fuente, citar archivos) [misión {nonce}] ---\n"
+            ));
+            inst.push_str(&truncated);
+        }
+        // Evidence files REALES: el digest solo cita rutas que el
+        // escritor no puede abrir — sin evidencia adjunta rellena con
+        // conocimiento genérico del modelo (goal 9c70dde3: docs
+        // byte-idénticos a la corrida anterior por cache hit del LLM
+        // sidecar). Se extraen paths existentes del repo desde los
+        // resultados previos y se pasan como `evidence_files` del
+        // request — el codegen los embebe como contexto read-only.
+        if step.agent_name.as_deref() == Some("CodeGenerationAgent")
+            && !params.contains_key("evidence_files")
+        {
+            let allowed: Vec<String> = params
+                .get("allowed_files")
+                .and_then(|v| v.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|it| it.get("path").and_then(|p| p.as_str()).map(str::to_string))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let paths = collect_evidence_paths(prev, &allowed);
+            if !paths.is_empty() {
+                params.insert("evidence_files".to_string(), serde_json::json!(paths));
+            }
+        }
+    }
+}
+
+/// Extrae rutas de archivo reales mencionadas en los resultados de
+/// pasos anteriores (matches del inspector, análisis, etc.) y las
+/// devuelve como candidatas a `evidence_files` del codegen: rutas
+/// relativas al repo root, existentes en disco, extensión conocida y
+/// tamaño acotado (presupuesto del prompt de 64KB). Excluye los paths
+/// que el step mismo va a escribir y deduplica.
+fn collect_evidence_paths(
+    prev: &[serde_json::Value],
+    allowed: &[String],
+) -> Vec<String> {
+    const EXTS: &[&str] = &[
+        "rs", "ts", "tsx", "js", "jsx", "py", "md", "json", "toml",
+        "yaml", "yml", "sql", "html", "css",
+    ];
+    const MAX_FILE: u64 = 6 * 1024;
+    const MAX_FILES: usize = 4;
+    let repo_root = std::fs::canonicalize(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."),
+    )
+    .unwrap_or_else(|_| std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."));
+    let root_str = repo_root.to_string_lossy().replace('\\', "/");
+    let root_str = root_str.strip_prefix("//?/").unwrap_or(&root_str).to_string();
+    let root_lower = root_str.trim_end_matches('/').to_lowercase();
+
+    let normalize = |s: &str| -> Option<String> {
+        let t = s
+            .trim()
+            .trim_matches(|c| c == '"' || c == '\'' || c == '`')
+            .replace('\\', "/");
+        if t.is_empty() || t.len() > 180 || t.contains(char::is_whitespace) {
+            return None;
+        }
+        // Absoluta dentro del repo → relativizar; absoluta fuera o URL → fuera.
+        let lower = t.to_lowercase();
+        let rel = if lower.starts_with(&(root_lower.clone() + "/")) {
+            t[root_str.trim_end_matches('/').len() + 1..].to_string()
+        } else if t.starts_with('/') || t.contains("://") || t.starts_with("~") {
+            return None;
+        } else {
+            t
+        };
+        if rel.contains("..") {
+            return None;
+        }
+        let last = rel.rsplit('/').next()?;
+        let ext = last.rsplit('.').next()?;
+        if !EXTS.contains(&ext) {
+            return None;
+        }
+        // Nombre tipo "foo.bar.baz" sin nombre real → no es path.
+        if last.rsplit('.').nth(1).map(|n| n.is_empty()).unwrap_or(true) {
+            return None;
+        }
+        Some(rel)
+    };
+
+    let mut seen = std::collections::HashSet::new();
+    let mut out: Vec<String> = Vec::new();
+    let mut stack: Vec<&serde_json::Value> = prev.iter().collect();
+    'outer: while let Some(v) = stack.pop() {
+        match v {
+            serde_json::Value::String(s) => {
+                // Un path es corto y sin caracteres de prosa/json.
+                if s.len() > 200 || s.contains(['{', '}', '"', '\n']) {
+                    continue;
+                }
+                let Some(rel) = normalize(s) else { continue };
+                if allowed.iter().any(|a| a == &rel) || seen.contains(&rel) {
+                    continue;
+                }
+                let Ok(meta) = std::fs::metadata(repo_root.join(&rel)) else {
+                    continue;
+                };
+                if !meta.is_file() || meta.len() > MAX_FILE {
+                    continue;
+                }
+                seen.insert(rel.clone());
+                out.push(rel);
+                if out.len() >= MAX_FILES {
+                    break 'outer;
+                }
+            }
+            serde_json::Value::Array(a) => stack.extend(a.iter()),
+            serde_json::Value::Object(m) => stack.extend(m.values()),
+            _ => {}
+        }
+    }
+    out
+}
+
 /// Resumen agregado de una corrida de pipeline.
 fn pipeline_summary(results: &[SubagentResult], elapsed_ms: u128) -> serde_json::Value {
     let total = results.len();
@@ -958,6 +1579,7 @@ impl SubagentOrchestrator {
                     .enumerate()
                     .collect();
                 inject_results_context(&mut step, &completed);
+                propagate_results_to_instruction(&mut step);
             }
             tracing::info!(
                 "pipeline step {}/{} → agent={:?} type={:?}",
@@ -1106,6 +1728,48 @@ impl SubagentOrchestrator {
                 let ctx = step.context.get_or_insert_with(serde_json::Map::new);
                 for (k, v) in gc.iter() {
                     ctx.entry(k.clone()).or_insert_with(|| v.clone());
+                }
+            }
+        }
+
+        // Briefing del oráculo (:8092 ByeBut Engine): una consulta
+        // estratégica única por goal — el oráculo sabe qué enfoque
+        // conviene y qué verificar contra el código real. Entra al
+        // context de TODOS los steps y a la instruction de los
+        // productores. Fail-open: si el motor no responde, los steps
+        // corren sin briefing. BYEBUT_ORACLE_BRIEFING=off lo apaga.
+        let oracle_on = std::env::var("BYEBUT_ORACLE_BRIEFING")
+            .map(|v| !matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"))
+            .unwrap_or(true);
+        if oracle_on {
+            if let Some(briefing) =
+                oracle_briefing(&request.goal, request.domain.as_deref()).await
+            {
+                for step in steps.iter_mut() {
+                    step.context
+                        .get_or_insert_with(serde_json::Map::new)
+                        .insert("oracle_briefing".to_string(), serde_json::json!(briefing));
+                    let is_generator = step
+                        .agent_name
+                        .as_deref()
+                        .map(|a| {
+                            a.contains("CodeGeneration")
+                                || a.contains("Writer")
+                                || a.contains("Documentation")
+                        })
+                        .unwrap_or(false);
+                    if !is_generator {
+                        continue;
+                    }
+                    if let Some(params) = step.parameters.as_mut() {
+                        if let Some(serde_json::Value::String(instr)) =
+                            params.get_mut("instruction")
+                        {
+                            instr.push_str(&format!(
+                                "\n\nBRIEFING DEL ORÁCULO (:8092 — enfoque recomendado, verificar antes de afirmar):\n{briefing}"
+                            ));
+                        }
+                    }
                 }
             }
         }

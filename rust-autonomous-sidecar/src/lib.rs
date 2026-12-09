@@ -53,6 +53,8 @@ pub mod mobile_patterns;
 pub mod networking_patterns;
 pub mod performance_optimization;
 pub mod performance_patterns;
+pub mod composites; // Compuestos declarativos — composición fractal (2026-12-09)
+pub mod pantheon; // Panteón — identidad/figura por agente (2026-12-09)
 pub mod power; // Power Governor — sleep/wake por demanda (2026-11-24)
 pub mod repair_policy;
 pub mod security_patterns;

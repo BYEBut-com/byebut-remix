@@ -274,6 +274,39 @@ mod tests {
 
     // ── Integración: chain con deadline ──────────────────────────
 
+    /// El chain orchestrator llama `nervio_hook::handoff`, que por default
+    /// pega HTTP real a :8080 — los mocks no deben depender del sidecar.
+    /// Mismo patrón que `DuoTestGuard`: hook off + lock para no pisar
+    /// tests paralelos que toggleen la misma env var.
+    static NERVIO_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    struct NervioOffGuard {
+        _lock: std::sync::MutexGuard<'static, ()>,
+        previous: Option<std::ffi::OsString>,
+    }
+
+    impl NervioOffGuard {
+        fn new() -> Self {
+            let lock = NERVIO_TEST_LOCK.lock().unwrap();
+            let previous = std::env::var_os("BYEBUT_NERVIO_HOOK");
+            std::env::set_var("BYEBUT_NERVIO_HOOK", "off");
+            Self {
+                _lock: lock,
+                previous,
+            }
+        }
+    }
+
+    impl Drop for NervioOffGuard {
+        fn drop(&mut self) {
+            if let Some(value) = self.previous.take() {
+                std::env::set_var("BYEBUT_NERVIO_HOOK", value);
+            } else {
+                std::env::remove_var("BYEBUT_NERVIO_HOOK");
+            }
+        }
+    }
+
     /// Agente mock: duerme `sleep_ms` o retorna ok; cuenta invocaciones.
     struct MockAgent {
         name: String,
@@ -361,6 +394,7 @@ mod tests {
         // por step (selección + events + learning) superaba el budget en
         // máquinas cargadas y Sleepy veía deadline_exceeded en vez de
         // wall_budget exceeded.
+        let _nervio_off = NervioOffGuard::new();
         let res = orch.execute(&chain_task(2_000)).await;
         assert!(!res.success);
         let steps = res.result["chain_results"].as_array().unwrap();
@@ -388,6 +422,7 @@ mod tests {
             ("SleepyAgent", 1),
             ("TailAgent", 0),
         ]);
+        let _nervio_off = NervioOffGuard::new();
         let res = orch.execute(&chain_task(30_000)).await;
         assert!(res.success, "chain debería converger: {:?}", res.error);
         for c in &counters {
