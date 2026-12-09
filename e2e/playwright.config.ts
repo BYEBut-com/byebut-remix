@@ -57,6 +57,8 @@ export default defineConfig({
 
   /* Global setup for test user seeding */
   globalSetup: path.resolve(__dirname, 'global-setup.ts'),
+  /* Limpieza de usuarios efímeros e2e-* en Supabase auth (post-suite) */
+  globalTeardown: path.resolve(__dirname, 'global-teardown.ts'),
 
   /* Web servers: levanta frontend y backend automáticamente antes de los tests */
   /* NOTA: Estos servicios se inician localmente SIN Docker */
