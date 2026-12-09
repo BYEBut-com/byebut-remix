@@ -668,6 +668,45 @@ function parseProxies() {
 
 // ─── C) Rust module orphans ──────────────────────────────────────────────────
 
+// Quita bloques `#[cfg(test)]` antes de buscar pub items: los tests
+// contienen fixtures con `pub fn ...` dentro de strings raw (p.ej.
+// improvement_discovery_agent.rs) que el regex contaba como items
+// huérfanos reales. Brace-matching simple — los strings de test suelen
+// tener llaves balanceadas; si no, el balanceo igual corta en el primer
+// `}` que cierre el módulo.
+function stripCfgTest(src) {
+  let out = src;
+  for (;;) {
+    const idx = out.indexOf('#[cfg(test)]');
+    if (idx === -1) return out;
+    const brace = out.indexOf('{', idx);
+    const semi = out.indexOf(';', idx);
+    const eol = out.indexOf('\n', idx);
+    if (brace === -1 || (semi !== -1 && semi < brace)) {
+      // #[cfg(test)] sobre ítem sin cuerpo de bloque (fn/const/use):
+      // puede venir seguido de otro atributo — cortar hasta el próximo
+      // `#[` o fin de línea, lo que ocurra primero.
+      const nextAttr = out.indexOf('#[', idx + 4);
+      const cut = [eol === -1 ? out.length : eol, nextAttr === -1 ? out.length : nextAttr]
+        .filter((n) => n > idx)
+        .sort((a, b) => a - b)[0];
+      out = out.slice(0, idx) + out.slice(cut);
+      continue;
+    }
+    let depth = 0;
+    let end = -1;
+    for (let i = brace; i < out.length; i++) {
+      if (out[i] === '{') depth++;
+      else if (out[i] === '}') {
+        depth--;
+        if (depth === 0) { end = i + 1; break; }
+      }
+    }
+    if (end === -1) return out.slice(0, idx);
+    out = out.slice(0, idx) + ' '.repeat(end - idx) + out.slice(end);
+  }
+}
+
 function parseRustOrphans() {
   const report = {};
   for (const sc of SIDECARS) {
@@ -683,14 +722,15 @@ function parseRustOrphans() {
     const fileTexts = []; // {file, idents:Set, counts:Map} — una pasada, lookup O(1)
     const IDENT_RE = /\b[A-Za-z_]\w{3,}\b/g;
     for (const f of allRs) {
-      const src = read(f);
+      const srcRaw = read(f);
+      const src = stripCfgTest(srcRaw);
       const relF = rel(f);
       for (const m of src.matchAll(/pub\s+(?:async\s+)?(?:struct|enum|fn|trait|type)\s+(\w+)/g)) {
         items.push({ name: m[1], file: relF });
       }
       const idents = new Set();
       const counts = new Map();
-      for (const m of src.matchAll(IDENT_RE)) {
+      for (const m of srcRaw.matchAll(IDENT_RE)) {
         idents.add(m[0]);
         counts.set(m[0], (counts.get(m[0]) || 0) + 1);
       }
@@ -728,6 +768,16 @@ function parseRustOrphans() {
 
 // ─── D) Env vars ─────────────────────────────────────────────────────────────
 
+// Quita comentarios de código fuente (// línea y /* bloque */) sin tocar
+// strings: el guard exige que el char previo a `//` no sea :, comilla,
+// backtick ni backslash — así `http://` dentro de un string no se come
+// el resto de la línea.
+function stripComments(src) {
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/(^|[^:"'`\\])\/\/[^\n]*/g, '$1');
+}
+
 function parseEnvVars() {
   const refs = new Map(); // NAME -> {where:Set, hasDefault:bool, kind}
   const add = (name, file, kind, hasDefault = false) => {
@@ -747,16 +797,20 @@ function parseEnvVars() {
   ];
   for (const f of jsFiles) {
     const src = read(f);
+    // Strip de comentarios antes de matchear: un comentario como
+    // `// Match process.env.VAR_NAME` generaba un env_vars_missing falso.
+    // El guard `[^:"'`\\]` evita comer `://` de URLs dentro de strings.
+    const code = stripComments(src);
     // Un solo match por ocurrencia: el default es un grupo opcional.
     // OJO: no separar en dos regex (uno con `|| default` y otro con
     // `(?!\s*\|\|)`): el lookahead negativo hace backtracking sobre el
     // nombre greedily capturado y produce fantasma truncados
     // (`RUST_SIDECAR_URL` → `RUST_SIDECAR_UR`) que inflan env_vars_missing.
-    for (const m of src.matchAll(/process\.env\.([A-Z][A-Z0-9_]+)(\s*\|\|\s*[^\s,;)]+)?/g)) {
+    for (const m of code.matchAll(/process\.env\.([A-Z][A-Z0-9_]+)(\s*\|\|\s*[^\s,;)]+)?/g)) {
       add(m[1], f, 'node', m[2] !== undefined);
     }
-    for (const m of src.matchAll(/process\.env\[['"]([A-Z][A-Z0-9_]+)['"]\]/g)) add(m[1], f, 'node', false);
-    for (const m of src.matchAll(/import\.meta\.env\.([A-Z][A-Z0-9_]+)(\s*\|\|\s*[^\s,;)]+)?/g)) {
+    for (const m of code.matchAll(/process\.env\[['"]([A-Z][A-Z0-9_]+)['"]\]/g)) add(m[1], f, 'node', false);
+    for (const m of code.matchAll(/import\.meta\.env\.([A-Z][A-Z0-9_]+)(\s*\|\|\s*[^\s,;)]+)?/g)) {
       add(m[1], f, 'vite', m[2] !== undefined);
     }
   }
@@ -764,7 +818,7 @@ function parseEnvVars() {
   // rust env::var / var_os
   const rustFiles = SIDECARS.flatMap((sc) => walk(path.join(ROOT, sc, 'src'), ['.rs']));
   for (const f of rustFiles) {
-    const src = read(f);
+    const src = stripComments(read(f));
     for (const m of src.matchAll(/(?:env::var|var_os|std::env::var)\(\s*"([A-Z][A-Z0-9_]+)"/g)) {
       const hasDefault = /unwrap_or/.test(src.slice(m.index, m.index + 200));
       add(m[1], f, 'rust', hasDefault);

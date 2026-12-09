@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-09T16:26:12.507Z",
+  "generated_at": "2026-12-09T18:56:30.223Z",
   "summary": {
     "express_routes": 3676,
     "next_api_routes": 80,
-    "frontend_api_calls": 421,
+    "frontend_api_calls": 422,
     "frontend_calls_missing_backend": 0,
     "express_routes_uncalled_by_frontend": 14,
     "express_routes_uncalled_anywhere": 12,
@@ -11,9 +11,9 @@
     "express_routes_uncalled_review": 3,
     "infra_api_call_sites": 899,
     "express_routes_by_surface": {
-      "public": 1354,
+      "public": 1346,
       "admin": 1537,
-      "user": 764,
+      "user": 772,
       "unknown": 21
     },
     "express_routes_uncalled_by_surface": {
@@ -23,7 +23,7 @@
     },
     "env_vars_missing": 0,
     "env_vars_default_only": 163,
-    "rust_orphan_items_total": 732
+    "rust_orphan_items_total": 731
   },
   "express_routes": [
     {
@@ -7554,49 +7554,49 @@
       "method": "POST",
       "path": "/api/v1/zkp/verify",
       "file": "server/routes/zkp.ts",
-      "surface": "public"
+      "surface": "user"
     },
     {
       "method": "POST",
       "path": "/api/v1/zkp/relay-auth",
       "file": "server/routes/zkp.ts",
-      "surface": "public"
+      "surface": "user"
     },
     {
       "method": "GET",
       "path": "/api/v1/zkp/relay-auth/health",
       "file": "server/routes/zkp.ts",
-      "surface": "public"
+      "surface": "user"
     },
     {
       "method": "GET",
       "path": "/api/v1/zkp/health",
       "file": "server/routes/zkp.ts",
-      "surface": "public"
+      "surface": "user"
     },
     {
       "method": "POST",
       "path": "/api/zkp/verify",
       "file": "server/routes/zkp.ts",
-      "surface": "public"
+      "surface": "user"
     },
     {
       "method": "POST",
       "path": "/api/zkp/relay-auth",
       "file": "server/routes/zkp.ts",
-      "surface": "public"
+      "surface": "user"
     },
     {
       "method": "GET",
       "path": "/api/zkp/relay-auth/health",
       "file": "server/routes/zkp.ts",
-      "surface": "public"
+      "surface": "user"
     },
     {
       "method": "GET",
       "path": "/api/zkp/health",
       "file": "server/routes/zkp.ts",
-      "surface": "public"
+      "surface": "user"
     },
     {
       "method": "POST",
@@ -24487,8 +24487,8 @@
   },
   "rust_orphans": {
     "rust-sidecar": {
-      "total_public_items": 7982,
-      "wired_in_main_or_lib": 5624,
+      "total_public_items": 7976,
+      "wired_in_main_or_lib": 5622,
       "orphans": [
         {
           "name": "learn_stream",
@@ -25291,7 +25291,7 @@
           "file": "rust-sidecar/src/modules/biological/prediction_engine.rs"
         }
       ],
-      "orphan_count": 498
+      "orphan_count": 497
     },
     "rust-sidecar-core": {
       "total_public_items": 719,
@@ -25637,8 +25637,8 @@
       "orphan_count": 84
     },
     "rust-autonomous-sidecar": {
-      "total_public_items": 1300,
-      "wired_in_main_or_lib": 898,
+      "total_public_items": 1294,
+      "wired_in_main_or_lib": 896,
       "orphans": [
         {
           "name": "adapt_plan",
@@ -26523,8 +26523,7 @@
         "files": [
           "server/routes/image-generation.ts",
           "server/routes/mediaForge.test.ts",
-          "server/routes/mediaForge.ts",
-          "server/routes/video.ts"
+          "server/routes/mediaForge.ts"
         ],
         "kinds": [
           "node"
@@ -28153,7 +28152,6 @@
         "defined_in": ".env.example",
         "files": [
           "server/index.ts",
-          "server/routes/autonomous.ts",
           "server/scripts/secure-config.ts",
           "server/services/secretManager.ts",
           "rust-sidecar/src/bin/ws-server.rs",
@@ -28988,26 +28986,6 @@
         ]
       },
       {
-        "name": "STUDIO_GENERATIONS_PER_MONTH",
-        "defined_in": ".env.example",
-        "files": [
-          "server/routes/studio.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "STUDIO_QUOTA_DISABLED",
-        "defined_in": ".env.example",
-        "files": [
-          "server/routes/studio.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
         "name": "RUST_AUTONOMOUS_SIDECAR_URL_2",
         "defined_in": ".env.example",
         "files": [
@@ -29366,26 +29344,6 @@
       },
       {
         "name": "BYEBUT_COMPASS_SWEEP_INTERVAL_MIN",
-        "defined_in": ".env.example",
-        "files": [
-          "server/services/compass/scheduler.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "BYEBUT_SQUARE_PRODUCER_REFRESH_MIN",
-        "defined_in": ".env.example",
-        "files": [
-          "server/services/compass/scheduler.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "BYEBUT_SQUARE_HEAVY_REFRESH_HOURS",
         "defined_in": ".env.example",
         "files": [
           "server/services/compass/scheduler.ts"
@@ -29805,19 +29763,6 @@
         ]
       },
       {
-        "name": "NEXT_PUBLIC_BACKEND_URL",
-        "defined_in": ".env.example",
-        "files": [
-          "landing-next/src/app/admin/internal/devices/[id]/page.tsx",
-          "landing-next/src/app/dashboard/family/hooks/useInactiveRewards.ts",
-          "landing-next/src/app/verify/agro/[org]/[lot]/page.tsx",
-          "landing-next/src/hooks/dashboard/useDashboardData.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
         "name": "NEXT_PUBLIC_ENABLE_MULTI_TENANT",
         "defined_in": ".env.example",
         "files": [
@@ -29933,6 +29878,18 @@
           "landing-next/src/components/ide/IDEDashboard.tsx",
           "landing-next/src/hooks/useBiologicalWebSocket.ts",
           "landing-next/src/proxy.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "NEXT_PUBLIC_BACKEND_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "landing-next/src/app/dashboard/family/hooks/useInactiveRewards.ts",
+          "landing-next/src/app/verify/agro/[org]/[lot]/page.tsx",
+          "landing-next/src/hooks/dashboard/useDashboardData.ts"
         ],
         "kinds": [
           "node"
@@ -30191,25 +30148,12 @@
         ]
       },
       {
-        "name": "NEXT_PUBLIC_WS_URL",
-        "defined_in": ".env.example",
-        "files": [
-          "landing-next/src/hooks/useWebSocket.ts",
-          "landing-next/src/lib/wsUrl.ts",
-          "landing-next/src/proxy.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
         "name": "ENABLE_INTERNAL_IDE",
         "defined_in": ".env.example",
         "files": [
           "landing-next/src/lib/admin-access.ts",
           "landing-next/src/lib/ide-access.test.ts",
-          "landing-next/src/lib/ide-access.ts",
-          "landing-next/src/proxy.ts"
+          "landing-next/src/lib/ide-access.ts"
         ],
         "kinds": [
           "node"
@@ -30433,31 +30377,20 @@
         ]
       },
       {
+        "name": "NEXT_PUBLIC_WS_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "landing-next/src/lib/wsUrl.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
         "name": "NEXT_PUBLIC_RUST_SIDECAR_WS_URL",
         "defined_in": ".env.example",
         "files": [
-          "landing-next/src/lib/wsUrl.ts",
-          "landing-next/src/proxy.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "ENABLE_ADMIN_DASHBOARD",
-        "defined_in": ".env.example",
-        "files": [
-          "landing-next/src/proxy.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "NEXT_PUBLIC_BACKEND_WS_URL",
-        "defined_in": ".env.example",
-        "files": [
-          "landing-next/src/proxy.ts"
+          "landing-next/src/lib/wsUrl.ts"
         ],
         "kinds": [
           "node"
@@ -32107,7 +32040,6 @@
         "defined_in": ".env.example",
         "files": [
           "rust-autonomous-sidecar/src/bin/context_bench.rs",
-          "rust-autonomous-sidecar/src/main.rs",
           "rust-autonomous-sidecar/src/subagents/context_agent.rs",
           "rust-autonomous-sidecar/src/subagents/mod.rs",
           "rust-autonomous-sidecar/src/subagents/predictions.rs",
@@ -32122,7 +32054,6 @@
         "defined_in": ".env.example",
         "files": [
           "rust-autonomous-sidecar/src/bin/context_bench.rs",
-          "rust-autonomous-sidecar/src/main.rs",
           "rust-autonomous-sidecar/src/subagents/context_agent.rs",
           "rust-autonomous-sidecar/src/subagents/mod.rs",
           "rust-autonomous-sidecar/src/subagents/predictions.rs",
@@ -32137,7 +32068,6 @@
         "defined_in": ".env.example",
         "files": [
           "rust-autonomous-sidecar/src/bin/context_bench.rs",
-          "rust-autonomous-sidecar/src/main.rs",
           "rust-autonomous-sidecar/src/subagents/context_agent.rs",
           "rust-autonomous-sidecar/src/subagents/mod.rs",
           "rust-autonomous-sidecar/src/subagents/predictions.rs",
@@ -32295,106 +32225,6 @@
       },
       {
         "name": "TOKIO_BLOCKING_THREADS",
-        "defined_in": ".env.example",
-        "files": [
-          "rust-autonomous-sidecar/src/main.rs"
-        ],
-        "kinds": [
-          "rust"
-        ]
-      },
-      {
-        "name": "BYEBUT_SMOKE_AUTODISPATCH",
-        "defined_in": ".env.example",
-        "files": [
-          "rust-autonomous-sidecar/src/main.rs"
-        ],
-        "kinds": [
-          "rust"
-        ]
-      },
-      {
-        "name": "BYEBUT_POWER_WAKE_SMOKE",
-        "defined_in": ".env.example",
-        "files": [
-          "rust-autonomous-sidecar/src/main.rs"
-        ],
-        "kinds": [
-          "rust"
-        ]
-      },
-      {
-        "name": "BYEBUT_SCHEDULER_JITTER_PCT",
-        "defined_in": ".env.example",
-        "files": [
-          "rust-autonomous-sidecar/src/main.rs"
-        ],
-        "kinds": [
-          "rust"
-        ]
-      },
-      {
-        "name": "BYEBUT_SCHEDULER_MISFIRE",
-        "defined_in": ".env.example",
-        "files": [
-          "rust-autonomous-sidecar/src/main.rs"
-        ],
-        "kinds": [
-          "rust"
-        ]
-      },
-      {
-        "name": "BYEBUT_SMOKE_INTERVAL_SECS",
-        "defined_in": ".env.example",
-        "files": [
-          "rust-autonomous-sidecar/src/main.rs"
-        ],
-        "kinds": [
-          "rust"
-        ]
-      },
-      {
-        "name": "BYEBUT_RAG_EVAL_INTERVAL_SECS",
-        "defined_in": ".env.example",
-        "files": [
-          "rust-autonomous-sidecar/src/main.rs"
-        ],
-        "kinds": [
-          "rust"
-        ]
-      },
-      {
-        "name": "BYEBUT_MISSION_SCHEDULE",
-        "defined_in": ".env.example",
-        "files": [
-          "rust-autonomous-sidecar/src/main.rs"
-        ],
-        "kinds": [
-          "rust"
-        ]
-      },
-      {
-        "name": "BYEBUT_MAINTENANCE_CONCURRENCY",
-        "defined_in": ".env.example",
-        "files": [
-          "rust-autonomous-sidecar/src/main.rs"
-        ],
-        "kinds": [
-          "rust"
-        ]
-      },
-      {
-        "name": "BYEBUT_MAINTENANCE_INTERVAL_SECS",
-        "defined_in": ".env.example",
-        "files": [
-          "rust-autonomous-sidecar/src/main.rs"
-        ],
-        "kinds": [
-          "rust"
-        ]
-      },
-      {
-        "name": "BYEBUT_SELF_AUDIT_SECS",
         "defined_in": ".env.example",
         "files": [
           "rust-autonomous-sidecar/src/main.rs"
@@ -33904,16 +33734,6 @@
         ]
       },
       {
-        "name": "BYEBUT_REPO_ROOT",
-        "defined_in": ".env.example",
-        "files": [
-          "rust-prediction-sidecar/src/prediction_modules/repo_context.rs"
-        ],
-        "kinds": [
-          "rust"
-        ]
-      },
-      {
         "name": "BYEBUT_STRATEGIC_FAST_MODEL",
         "defined_in": ".env.example",
         "files": [
@@ -34204,7 +34024,7 @@
         ]
       }
     ],
-    "total_refs": 736,
+    "total_refs": 719,
     "total_defined": 698
   }
 }

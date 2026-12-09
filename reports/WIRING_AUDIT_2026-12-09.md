@@ -5,7 +5,7 @@
 | Métrica | Valor |
 |---|---|
 | Rutas Express relevadas | 3676 |
-| Llamadas API desde frontend | 421 |
+| Llamadas API desde frontend | 422 |
 | **Frontend → backend FALTANTE** | **0** |
 | Rutas Express sin caller frontend | 14 |
 | Rutas Express sin caller en NINGÚN código | 12 |
@@ -13,7 +13,7 @@
 | ↳ candidatas a revisión (posible dead code) | 3 |
 | **Env vars referenciadas sin definir** | **0** |
 | Env vars solo con default | 163 |
-| Items Rust públicos huérfanos (no vistos en main/lib) | 732 |
+| Items Rust públicos huérfanos (no vistos en main/lib) | 731 |
 
 ## 1. Frontend llama endpoints que NO existen en Express
 
@@ -147,13 +147,13 @@ _Ninguno._
 
 ## 3. Módulos/ítems Rust huérfanos (compilan pero no se wirean)
 
-### rust-sidecar: 498/7982 items no referenciados en main.rs/lib.rs
+### rust-sidecar: 497/7976 items no referenciados en main.rs/lib.rs
 `learn_stream` (rust-sidecar/src/agent_interface/agent_websocket.rs), `with_agent` (rust-sidecar/src/agent_interface/chat_interface.rs), `get_current_session_history` (rust-sidecar/src/agent_interface/chat_interface.rs), `clear_session_history` (rust-sidecar/src/agent_interface/chat_interface.rs), `set_context` (rust-sidecar/src/agent_interface/chat_interface.rs), `get_context` (rust-sidecar/src/agent_interface/chat_interface.rs), `ApproveExecutionRequest` (rust-sidecar/src/api/biological_healing.rs), `log_request` (rust-sidecar/src/api/common/middleware.rs), `validate_enum` (rust-sidecar/src/api/common/validation.rs), `DrpStatusResponse` (rust-sidecar/src/api/esg_drp.rs), `GenerateActivationReportResponse` (rust-sidecar/src/api/imperial_intelligence.rs), `configure_` (rust-sidecar/src/api/integrity_audit.rs), `AudioGenerationResponse` (rust-sidecar/src/api/neural_media.rs), `configure_predictions` (rust-sidecar/src/api/predictions.rs), `AutonomyLevelResponse` (rust-sidecar/src/api/swarm.rs)
 
 ### rust-sidecar-core: 84/719 items no referenciados en main.rs/lib.rs
 `is_retryable` (rust-sidecar-core/src/error.rs), `habit_tracker` (rust-sidecar-core/src/error.rs), `rate_limit` (rust-sidecar-core/src/error.rs), `initiate_password_reset` (rust-sidecar-core/src/modules/auth.rs), `confirm_password_reset` (rust-sidecar-core/src/modules/auth.rs), `setup_mfa` (rust-sidecar-core/src/modules/auth.rs), `verify_mfa_setup` (rust-sidecar-core/src/modules/auth.rs), `sso_authenticate` (rust-sidecar-core/src/modules/auth.rs), `logout` (rust-sidecar-core/src/modules/auth.rs), `validate_password_strength_detailed` (rust-sidecar-core/src/modules/auth.rs), `validate_email_format` (rust-sidecar-core/src/modules/auth.rs), `validate_token` (rust-sidecar-core/src/modules/auth.rs), `set_swarm_orchestrator` (rust-sidecar-core/src/modules/blind_relay.rs), `ws_connect` (rust-sidecar-core/src/modules/blind_relay.rs), `Co2BatchResult` (rust-sidecar-core/src/modules/co2_tracker.rs)
 
-### rust-autonomous-sidecar: 78/1300 items no referenciados en main.rs/lib.rs
+### rust-autonomous-sidecar: 78/1294 items no referenciados en main.rs/lib.rs
 `adapt_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `create_router` (rust-autonomous-sidecar/src/advanced_patterns.rs), `create_pool` (rust-autonomous-sidecar/src/advanced_patterns.rs), `invalidate` (rust-autonomous-sidecar/src/advanced_patterns.rs), `generate_token` (rust-autonomous-sidecar/src/advanced_patterns.rs), `authorize` (rust-autonomous-sidecar/src/advanced_patterns.rs), `get_techniques_by_language` (rust-autonomous-sidecar/src/advanced_techniques.rs), `record_reasoning` (rust-autonomous-sidecar/src/agentic_reasoning.rs), `get_capabilities_by_category` (rust-autonomous-sidecar/src/agent_capabilities.rs), `get_capabilities_by_framework` (rust-autonomous-sidecar/src/agent_capabilities.rs), `contract_json` (rust-autonomous-sidecar/src/agent_contracts.rs), `evaluate_policy` (rust-autonomous-sidecar/src/agent_vc.rs), `get_algorithms_by_category` (rust-autonomous-sidecar/src/algorithms.rs), `get_designs_by_category` (rust-autonomous-sidecar/src/api_design.rs), `evaluate_decision` (rust-autonomous-sidecar/src/autonomous_decision.rs)
 
 ### rust-media-sidecar: 4/109 items no referenciados en main.rs/lib.rs
