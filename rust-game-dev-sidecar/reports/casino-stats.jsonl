@@ -3789,3 +3789,5 @@
 {"game_id":"byebut-slots-respins","bet":100,"payout":0,"nonce":331,"ts":"2026-12-09T12:37:53.139036400+00:00"}
 {"game_id":"byebut-slots-cluster","bet":10,"payout":0,"nonce":327,"ts":"2026-12-09T12:40:56.025474100+00:00"}
 {"game_id":"byebut-slots-classic","bet":5,"payout":0,"nonce":322,"ts":"2026-12-09T12:55:15.657004900+00:00"}
+{"game_id":"byebut-slots-pick","bet":5,"payout":0,"nonce":339,"ts":"2026-12-09T14:50:49.911921700+00:00"}
+{"game_id":"byebut-slots-respins","bet":100,"payout":120,"nonce":332,"ts":"2026-12-09T14:54:44.905976400+00:00"}

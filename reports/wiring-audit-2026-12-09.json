@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T14:29:07.520Z",
+  "generated_at": "2026-12-09T14:55:39.280Z",
   "summary": {
     "express_routes": 3676,
     "next_api_routes": 80,
@@ -22,7 +22,7 @@
       "unknown": 7
     },
     "env_vars_missing": 0,
-    "env_vars_default_only": 160,
+    "env_vars_default_only": 163,
     "rust_orphan_items_total": 732
   },
   "express_routes": [
@@ -27669,6 +27669,36 @@
         ]
       },
       {
+        "name": "BYEBUT_AUTO_REMEDIATE_INTERVAL_SECS",
+        "defined_in": null,
+        "files": [
+          "scripts/setup/auto-remediate.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "BYEBUT_AUTO_REMEDIATE_COOLDOWN_SECS",
+        "defined_in": null,
+        "files": [
+          "scripts/setup/auto-remediate.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "BYEBUT_AUTO_REMEDIATE_MAX_ACTIONS",
+        "defined_in": null,
+        "files": [
+          "scripts/setup/auto-remediate.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
         "name": "BYEBUT_BUILD_LOCK_MS",
         "defined_in": null,
         "files": [
@@ -30723,6 +30753,16 @@
         "defined_in": "server/.env.example",
         "files": [
           "scripts/production-setup/validate-production.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "BYEBUT_AUTO_REMEDIATE",
+        "defined_in": ".env.example",
+        "files": [
+          "scripts/setup/auto-remediate.mjs"
         ],
         "kinds": [
           "node"
@@ -34164,7 +34204,7 @@
         ]
       }
     ],
-    "total_refs": 732,
-    "total_defined": 697
+    "total_refs": 736,
+    "total_defined": 698
   }
 }

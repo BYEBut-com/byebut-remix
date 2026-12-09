@@ -115,7 +115,7 @@ fs.watch src/ (sidecar-watch.mjs, pm2 byebut-sidecar-watch)
 - **Tracking**: cada detección/acción/escalation queda en `.local-runtime/remediation-ledger.jsonl` (append-only, dedup 10min). `node scripts/setup/auto-remediate.mjs --status` resume 24h; `session:check` muestra la línea `remediate`.
 - **Escalations** = la cola de "paquetes sin entregar": lo que el loop no puede resolver seguro queda registrado con razón — lo retoma un agente o el humano.
 
-**Estado inicial (primer sweep)**: 5 servicios escalated — `byebut-sidecar` (:8080, Nervio — sin lease de rebuilds), `rust-media-sidecar`, `rust-sidecar-core`, `rust-game-dev-sidecar`, `rust-dev-core-gateway` — todos pm2 `stopped` no-cron. Decisión pendiente: levantarlos (`dev.mjs up --profile sidecars`) o confirmar que su stop es intencional por RAM (~92-97%).
+**Resolución (misma sesión)**: los 5 se levantaron por pm2 restart y los 9/9 sidecars quedaron healthy — incluido **Nervio :8080** (los rebuilds volvieron a correr CON lease). Ojo: el slot activo del autonomous-sidecar había quedado en env silent por una escritura de eco desactualizada → se re-corrió el rebuild y el activo :8084 quedó full (TRAINER=300, consumer/observer ON). SwarmTrainer verificado entrenando (sesión-1 completada, intervalo 300s). Cron jobs (canonical-sync/rotate, cohesion-sweep, prediction-calibration) disparados manualmente — todos corrieron OK.
 
 **Boot-time fix (misma sesión, verificado)**: el sidecar ataba el puerto DESPUÉS de precargar el dataset (sync) y construir el orchestrator del SwarmTrainer (~15s+). Ahora `reload_canonical_dataset` corre en `spawn_blocking` y el trainer en `tokio::spawn` → **bind en ~20ms** (antes hasta ~7min bajo CPU>95%). Silent mode además setea `BYEBUT_SWARM_TRAINER_INTERVAL_SECS=0` (standby no construye orchestrator). Health-gates pasan casi instantáneo; el rebuild queda dominado solo por `cargo build`.
 
@@ -1265,9 +1265,10 @@ Los 5 bloqueos que hubo que destrabar a mano en la delegación del oráculo ahor
 
 ---
 
-## Deploy frontend a producción — byebut.com LIVE (2026-11-29)
+## Deploy frontend a producción — byebut.com LIVE (redeploy 2026-12-09)
 
-- **Estado**: `https://www.byebut.com` → 200, deployment Vercel `byebut-remix` READY (prod). `byebut.com` 308→www.
+- **Estado**: `https://www.byebut.com` → 200, deployment Vercel `byebut-remix` READY (prod). `byebut.com` 308→www. Último deploy: `dpl_ELfM2JRZgcpCu6AYGZuw3otgiBda` (2026-12-09, `vercel deploy --prod` CLI) — ~157 commits desde el deploy anterior (2026-11-29), incluye el fix del auth modal invisible (`33a66d03`, colisión `.fade-in` scroll vs Tailwind) que estaba commiteado pero sin deployar.
+- **Flujo de registro prod verificado (2026-12-09)**: `/register`→redirect `/signup`; `useAuthStore.register`→`POST /api/auth/register` same-origin en prod (hostname no-localhost → apiBase `''`)→route handler Next→Supabase `auth.admin.createUser`+`signInWithPassword`→cookie `byebut_session`→`/dashboard` (o `/dashboard/billing` si plan pago). Registro NO depende del backend Railway. Env vars Supabase confirmadas en Vercel (`vercel env ls`). OJO: `useRustAuth.validatePassword` es stub que devuelve "unavailable" → el medidor de fuerza cae al estimado local y muestra sugerencia en inglés (cosmético, no bloquea).
 - **Cómo se deployó**: `vercel deploy --prod` por CLI (root linkeado `.vercel/repo.json` → proyecto `byebut-remix`, Root Directory=`landing-next`). **La integración git Vercel↔GitHub está ROTA** desde que la cuenta de GitHub pasó de user `ByeBut` a org `BYEBut-com` — los pushes a `main` NO disparan deploys automáticos. Fix pendiente: reconectar repo en Vercel → Project Settings → Git.
 - **`.vercelignore` = whitelist** (`/*` + `!/landing-next` + `!/packages/pricing` + `!/server/types`): el upload CLI son ~67MB, no los ~11GB del monorepo. `packages/pricing` es dep `file:../packages/pricing` con `dist/` prebuilt commiteado (excepción en `.gitignore`); `server/types` hace falta porque `landing-next/src/hooks/useSwarmIntelligence.ts` importa `../../../server/types/swarmIntelligence`.
 - **Fixes de build aplicados**: `admin/internal/asset-tracker/page.tsx` exportaba `metadata` siendo `"use client"` → split a `AssetTrackerClient.tsx` (Next 16 lo rechaza).

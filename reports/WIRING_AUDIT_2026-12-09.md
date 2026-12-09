@@ -12,7 +12,7 @@
 | ↳ de esas: infra conocida (health/metrics/mounts) | 9 |
 | ↳ candidatas a revisión (posible dead code) | 3 |
 | **Env vars referenciadas sin definir** | **0** |
-| Env vars solo con default | 160 |
+| Env vars solo con default | 163 |
 | Items Rust públicos huérfanos (no vistos en main/lib) | 732 |
 
 ## 1. Frontend llama endpoints que NO existen en Express
@@ -172,7 +172,7 @@ _Ninguno._
 ### Referenciadas SIN definir y SIN default (0)
 
 
-### Con default (informativo, 160)
+### Con default (informativo, 163)
 
 - `RUST_WS_URL` — server/config/sidecar.ts, server/routes/broadcast.test.ts
 - `RECONCILIATION_SCHEDULE` — server/cron/paymentReconciliation.ts
