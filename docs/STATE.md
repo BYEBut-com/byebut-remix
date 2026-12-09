@@ -103,9 +103,23 @@ fs.watch src/ (sidecar-watch.mjs, pm2 byebut-sidecar-watch)
 5. **Fuga de env silent→full (el más serio)**: `slotEnv('full')` heredaba el env pm2 del slot que había quedado silent → el promovido conservaba `BYEBUT_EVENTS_CONSUMER=off`, `BYEBUT_OBSERVER=off` (Lynceus muerto) y schedulers a 24h **en el activo**. Fix: `SILENT_ENV_OVERRIDES` se aplica en silent y se **borra** en full. Verificado en logs: silent 14:16:55 → "[Lynceus] observador de fallos activo" 14:18:06 tras promote.
 6. **cargo build fallando por exe lockeado sin deps/ fresco** (build sin cambios): antes abortaba; ahora `resolveGreenSource` deploya el exe existente (self-copy guard si es el mismo path).
 7. **Exe-lock estructural del slot A (causa raíz del #6)**: el slot A corría `target/release/<bin>.exe` — el mismo archivo que escribe cargo → en Windows el rebuild NUNCA podía recompilar mientras el standby estaba vivo (siempre lo está) y el fallback deployaba el binario viejo silenciosamente. Fix: slot A corre `<bin>-blue.exe` (copia), `pm2FindEntry` acepta `-blue.exe`, y `deployToSlot` siembra el exe si falta (`copyExe=false` + archivo inexistente → "Script not found" en el primer deploy post-migración).
-7. **cargo-build.lock de 2min insuficiente** con cola de rebuilds → default 25min (`BYEBUT_BUILD_LOCK_MS`).
+8. **cargo-build.lock de 2min insuficiente** con cola de rebuilds → default 25min (`BYEBUT_BUILD_LOCK_MS`).
 
-**Pendiente honesto**: la latencia de boot del sidecar bajo carga extrema (hasta ~7min con CPU>95%) supera cualquier health-gate razonable — el diseño lo tolera (activo nunca se toca hasta que el standby está sano), pero el standby puede quedar "NO HEALTHY" un rato = rollback degradado temporalmente. RAM es el cuello de botella real: cada slot son ~350-800MB.
+## ✅ Auto-remediation — el "paquete de logística" (sesión 2026-12-09, noche)
+
+`scripts/setup/auto-remediate.mjs` — pm2 `byebut-auto-remediate` (id 101), sweep cada 90s (`BYEBUT_AUTO_REMEDIATE_INTERVAL_SECS`). Resuelve fallos de infra ANTES de que lleguen al humano:
+
+- **Detección**: pm2 errored/zombies, web :3100/:3102 down, sidecars `/health` down (sondea active-route + slot standby para blue-green), Postgres/Redis.
+- **Acción segura**: `pm2 restart` solo para crashes (`errored`, zombie, web down con pm2 no-online, sidecar down con pm2 `errored`). **Nunca** revive pm2 `stopped` no-cron ni sidecars con pm2 `online` pero unhealthy (boot/carga/RAM) — esos se **escalan**.
+- **Anti-flap**: cooldown 15min por target (`BYEBUT_AUTO_REMEDIATE_COOLDOWN_SECS`), máx 3 acciones/tick, kill-switch `BYEBUT_AUTO_REMEDIATE=off`.
+- **Tracking**: cada detección/acción/escalation queda en `.local-runtime/remediation-ledger.jsonl` (append-only, dedup 10min). `node scripts/setup/auto-remediate.mjs --status` resume 24h; `session:check` muestra la línea `remediate`.
+- **Escalations** = la cola de "paquetes sin entregar": lo que el loop no puede resolver seguro queda registrado con razón — lo retoma un agente o el humano.
+
+**Estado inicial (primer sweep)**: 5 servicios escalated — `byebut-sidecar` (:8080, Nervio — sin lease de rebuilds), `rust-media-sidecar`, `rust-sidecar-core`, `rust-game-dev-sidecar`, `rust-dev-core-gateway` — todos pm2 `stopped` no-cron. Decisión pendiente: levantarlos (`dev.mjs up --profile sidecars`) o confirmar que su stop es intencional por RAM (~92-97%).
+
+**Boot-time fix (misma sesión, verificado)**: el sidecar ataba el puerto DESPUÉS de precargar el dataset (sync) y construir el orchestrator del SwarmTrainer (~15s+). Ahora `reload_canonical_dataset` corre en `spawn_blocking` y el trainer en `tokio::spawn` → **bind en ~20ms** (antes hasta ~7min bajo CPU>95%). Silent mode además setea `BYEBUT_SWARM_TRAINER_INTERVAL_SECS=0` (standby no construye orchestrator). Health-gates pasan casi instantáneo; el rebuild queda dominado solo por `cargo build`.
+
+**Pendiente honesto**: RAM sigue siendo el cuello (~350-800MB por slot, prediction-sidecar ~900MB). Si la máquina está al límite, el OS puede throttlear igual — pero el boot ya no depende de eso.
 
 ## ✅ Lease de servicio en Nervio + lock de rebuild (sesión 2026-12-09)
 

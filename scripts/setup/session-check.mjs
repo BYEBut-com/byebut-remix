@@ -167,6 +167,30 @@ async function checkScribe() {
   return httpOk('http://127.0.0.1:8790/health');
 }
 
+// Auto-remediation (auto-remediate.mjs): acciones y escalations de las
+// últimas 24h según .local-runtime/remediation-ledger.jsonl.
+function checkRemediation() {
+  const p = join(ROOT, '.local-runtime', 'remediation-ledger.jsonl');
+  try {
+    const cutoff = Date.now() - 24 * 3_600_000;
+    let actions = 0;
+    let escalated = 0;
+    const pending = new Set();
+    for (const line of readFileSync(p, 'utf8').split('\n')) {
+      if (!line) continue;
+      try {
+        const e = JSON.parse(line);
+        if (Date.parse(e.at) < cutoff) continue;
+        if (e.kind === 'action') actions++;
+        if (e.kind === 'escalated') { escalated++; pending.add(e.target); }
+      } catch { /* skip */ }
+    }
+    return { actions24h: actions, escalated24h: escalated, pending: [...pending] };
+  } catch {
+    return { actions24h: 0, escalated24h: 0, pending: [] };
+  }
+}
+
 // Wiring gate (ratchet de deuda de conexiones) — warn, no crítico.
 // Compara reports/wiring-contract-latest.json contra baseline.json;
 // falla si la deuda sube. Refrescar contrato: node scripts/wiring-contract/build-contract.mjs
@@ -270,6 +294,7 @@ const [pm2, sidecars, web, data, scribe] = await Promise.all([
 ]);
 const cs = QUICK ? null : checkCompassSquare();
 const wiring = checkWiringGate();
+const remediation = checkRemediation();
 
 const sidecarsDown = sidecars.filter((s) => !s.healthy);
 const webDown = web.filter((w) => !w.url);
@@ -294,6 +319,7 @@ const report = {
   scribe,
   compassSquare: cs,
   wiring,
+  remediation,
   critical,
 };
 
@@ -321,6 +347,9 @@ if (JSON_OUT) {
 
   console.log(`datos        postgres:${data.postgres ? 'up' : 'DOWN'} redis:${data.redis ? 'up' : 'DOWN'}`);
   console.log(`scribe       :8790 ${scribe ? 'up' : 'down (hooks usan fallback capture.mjs)'}`);
+  console.log(
+    `remediate    24h: ${remediation.actions24h} acciones auto · ${remediation.escalated24h} escalations${remediation.pending.length ? ` (${remediation.pending.join(', ')})` : ''}`
+  );
   if (wiring.available) {
     console.log(
       `wiring-gate  ${wiring.ok ? '✓ sin regresión' : '⚠ DEUDA DE CONEXIONES EMPEORÓ'} (contrato hace ${wiring.contractAgeMin ?? '?'}min)`

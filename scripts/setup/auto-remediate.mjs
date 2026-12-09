@@ -1,0 +1,317 @@
+#!/usr/bin/env node
+/**
+ * auto-remediate.mjs — "paquete de logística" del stack ByeBut.
+ *
+ * Loop vigilante que DETECTA fallos de infra y los RESUELVE antes de que
+ * lleguen al humano. Cada detección es un "paquete" con tracking id en
+ * `.local-runtime/remediation-ledger.jsonl` (append-only): qué se detectó,
+ * qué acción se tomó, resultado de la verificación post-acción.
+ *
+ * Política v1 (solo acciones SEGURAS e idempotentes):
+ *   - pm2 app 'errored' o zombie (online con pid muerto) → pm2 restart
+ *   - web :3100/:3102 down y su pm2 app no-online → pm2 restart
+ *   - sidecar /health down → SOLO actúa si su pm2 está errored/stopped;
+ *     si está online pero unhealthy NO se toca (puede estar cargando
+ *     modelos o bajo presión de RAM — restart lo empeora; los watchers
+ *     blue-green ya cubren rebuilds)
+ *   - Postgres/Redis/docker caídos → se loguea escalated (no se reinicia
+ *     infraestructura que no es pm2)
+ *
+ * Anti-flap: cooldown por target (default 15min) + máx N acciones por tick.
+ * Un paquete que no se resuelve tras la acción queda 'escalated' en el
+ * ledger — esa es la cola que un agente/agente-humano retoma.
+ *
+ * Uso:
+ *   node scripts/setup/auto-remediate.mjs            # loop (pm2)
+ *   node scripts/setup/auto-remediate.mjs --once     # un solo sweep
+ *   node scripts/setup/auto-remediate.mjs --status   # resumen del ledger
+ *
+ * Env:
+ *   BYEBUT_AUTO_REMEDIATE=off        kill-switch
+ *   BYEBUT_AUTO_REMEDIATE_INTERVAL_SECS  default 90
+ *   BYEBUT_AUTO_REMEDIATE_COOLDOWN_SECS  default 900
+ *   BYEBUT_AUTO_REMEDIATE_MAX_ACTIONS   default 3 por tick
+ */
+
+import { spawnSync } from 'node:child_process';
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { request } from 'node:http';
+import { connect } from 'node:net';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { SIDECARS } from './dev.mjs';
+import { isHealthyScheduledIdle, isFailedCronRun, isCronJob } from './pm2-health.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const RUNTIME_DIR = join(ROOT, '.local-runtime');
+const LEDGER_PATH = join(RUNTIME_DIR, 'remediation-ledger.jsonl');
+const ACTIVE_ROUTES_PATH = join(RUNTIME_DIR, 'subagent-active.json');
+
+const INTERVAL_SECS = Number(process.env.BYEBUT_AUTO_REMEDIATE_INTERVAL_SECS || 90);
+const COOLDOWN_MS = Number(process.env.BYEBUT_AUTO_REMEDIATE_COOLDOWN_SECS || 900) * 1000;
+const MAX_ACTIONS = Number(process.env.BYEBUT_AUTO_REMEDIATE_MAX_ACTIONS || 3);
+const DISABLED = /^(off|0|false|no)$/i.test(process.env.BYEBUT_AUTO_REMEDIATE ?? '');
+
+const ONCE = process.argv.includes('--once');
+const STATUS = process.argv.includes('--status');
+
+// Cooldown en memoria + persistido en ledger (sobrevive restarts del loop).
+const lastActionAt = new Map();
+// Dedup de detecciones: el ledger no debe crecer con el mismo "paquete
+// abierto" cada 90s — solo se registra al cambiar de estado o tras 10min.
+const DETECT_LOG_MS = 10 * 60 * 1000;
+const lastDetectLogged = new Map();
+function shouldLogDetect(key) {
+  const t = lastDetectLogged.get(key);
+  if (t && Date.now() - t < DETECT_LOG_MS) return false;
+  lastDetectLogged.set(key, Date.now());
+  return true;
+}
+try {
+  if (existsSync(LEDGER_PATH)) {
+    for (const line of readFileSync(LEDGER_PATH, 'utf8').split('\n')) {
+      if (!line) continue;
+      try {
+        const e = JSON.parse(line);
+        if (e.action !== 'detect' && e.target) lastActionAt.set(e.target, Date.parse(e.at));
+      } catch { /* skip */ }
+    }
+  }
+} catch { /* ledger nuevo */ }
+
+function ledger(entry) {
+  mkdirSync(RUNTIME_DIR, { recursive: true });
+  appendFileSync(LEDGER_PATH, JSON.stringify({ at: new Date().toISOString(), ...entry }) + '\n');
+}
+
+function pm2(args) {
+  const isWin = process.platform === 'win32';
+  const res = isWin
+    ? spawnSync('cmd.exe', ['/d', '/s', '/c', `pm2 ${args.join(' ')}`], { encoding: 'utf8', timeout: 30000 })
+    : spawnSync('pm2', args, { encoding: 'utf8', timeout: 30000 });
+  return res;
+}
+
+function pm2JList() {
+  const res = pm2(['jlist']);
+  if (res.error || res.status !== 0) return null;
+  try { return JSON.parse(res.stdout); } catch { return null; }
+}
+
+function httpOk(url, timeoutMs = 3000) {
+  return new Promise((resolveOk) => {
+    const req = request(url, { method: 'GET', timeout: timeoutMs }, (res) => {
+      res.resume();
+      resolveOk(res.statusCode === 200);
+    });
+    req.on('timeout', () => { req.destroy(); resolveOk(false); });
+    req.on('error', () => resolveOk(false));
+    req.end();
+  });
+}
+
+function tcpOk(port, timeoutMs = 1500) {
+  return new Promise((resolveOk) => {
+    const sock = connect({ port, host: '127.0.0.1', timeout: timeoutMs });
+    const done = (ok) => { sock.destroy(); resolveOk(ok); };
+    sock.on('connect', () => done(true));
+    sock.on('timeout', () => done(false));
+    sock.on('error', () => done(false));
+  });
+}
+
+function isPidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try { process.kill(pid, 0); return true; } catch (e) { return e?.code === 'EPERM'; }
+}
+
+function readActiveRoutes() {
+  try {
+    return JSON.parse(readFileSync(ACTIVE_ROUTES_PATH, 'utf8'))?.active ?? {};
+  } catch { return {}; }
+}
+
+// URL de health efectiva de un sidecar: si es blue-green live, el activo
+// puede ser el slot B (:port+1000) — sondear el activo primero y el otro
+// como fallback antes de declarar down.
+async function sidecarHealthy(svc) {
+  const active = readActiveRoutes()[svc.name];
+  const candidates = [];
+  if (typeof active === 'string') candidates.push(`${active.replace(/\/+$/, '')}/health`);
+  candidates.push(svc.health);
+  candidates.push(svc.health.replace(/:(\d+)/, (m, p) => `:${Number(p) + 1000}`));
+  for (const url of [...new Set(candidates)]) {
+    if (await httpOk(url, 4000)) return true;
+  }
+  return false;
+}
+
+// Match por basename del exe (misma técnica que pm2FindEntry en
+// rebuild-sidecar.mjs): el nombre pm2 no es derivable por convención
+// (byebut-media-sidecar vs rust-media-sidecar, byebut-sidecar-l1, etc.).
+// Cubre <bin>.exe, <bin>-blue.exe y <bin>-green.exe (slots blue-green).
+function pm2AppsForSidecar(list, svc) {
+  const exe = process.platform === 'win32' ? '.exe' : '';
+  const names = new Set([`${svc.bin}${exe}`, `${svc.bin}-blue${exe}`, `${svc.bin}-green${exe}`]);
+  return (list ?? []).filter((p) => {
+    const execPath = p.pm2_env?.pm_exec_path;
+    if (typeof execPath !== 'string') return false;
+    return names.has(execPath.split(/[\\/]/).at(-1));
+  });
+}
+
+function inCooldown(target) {
+  const t = lastActionAt.get(target);
+  return t && Date.now() - t < COOLDOWN_MS;
+}
+
+function markAction(target, action, result, extra = {}) {
+  lastActionAt.set(target, Date.now());
+  ledger({ kind: 'action', target, action, result, ...extra });
+}
+
+function escalate(target, reason, extra = {}) {
+  ledger({ kind: 'escalated', target, reason, ...extra });
+}
+
+async function sweep() {
+  const actions = [];
+  const detections = [];
+  const list = pm2JList();
+
+  // ── 1. pm2: errored / zombies ─────────────────────────────────────
+  if (list) {
+    for (const p of list) {
+      const env = p.pm2_env ?? {};
+      const name = p.name;
+      const isSchedIdle = isHealthyScheduledIdle(p);
+      const cronFail = isFailedCronRun(p);
+      if (env.status === 'errored' || (env.status === 'online' && !isPidAlive(p.pid))) {
+        detections.push({ kind: 'pm2_bad', target: name, status: env.status, zombie: env.status === 'online' });
+        if (inCooldown(name)) continue;
+        if (cronFail || isCronJob(p)) continue; // los cron se auto-curan
+        actions.push({ target: name, run: () => pm2(['restart', name]), why: `pm2 ${env.status}${env.status === 'online' ? ' zombie' : ''}` });
+      } else if (env.status === 'stopped' && !isCronJob(p) && !isHealthyScheduledIdle(p) && !isFailedCronRun(p)) {
+        // 'stopped' no es crash: alguien/algo lo frenó a propósito
+        // (dev.mjs down, presión de RAM, perfil). No se auto-levanta —
+        // se escala para que un agente decida.
+        detections.push({ kind: 'pm2_stopped', target: name });
+        escalate(name, 'pm2 stopped (no-cron) — posible stop intencional o RAM; requiere decisión');
+      }
+    }
+  } else {
+    escalate('pm2', 'pm2 jlist no disponible — no se puede verificar ni actuar');
+  }
+
+  // ── 2. Web: :3100 landing / :3102 api ─────────────────────────────
+  const webTargets = [
+    { name: 'byebut-landing', port: 3100 },
+    { name: 'byebut-api', port: 3102 },
+  ];
+  for (const w of webTargets) {
+    if (await httpOk(`http://127.0.0.1:${w.port}/`, 3000)) continue;
+    detections.push({ kind: 'web_down', target: w.name, port: w.port });
+    const app = list?.find((p) => p.name === w.name) ?? null;
+    if (app && ['online', 'launching'].includes(app.pm2_env?.status)) {
+      // pm2 dice online pero el puerto no responde — puede ser boot lento;
+      // no tocar, solo log (el anti-flap igual lo protege).
+      escalate(w.name, `pm2 online pero :${w.port} no responde — posible boot lento o wedge`);
+      continue;
+    }
+    if (inCooldown(w.name)) continue;
+    actions.push({ target: w.name, run: () => pm2(['restart', w.name]), why: `web :${w.port} down` });
+  }
+
+  // ── 3. Sidecars: health down ──────────────────────────────────────
+  for (const svc of SIDECARS) {
+    if (await sidecarHealthy(svc)) continue;
+    const apps = pm2AppsForSidecar(list, svc);
+    const statuses = apps.map((a) => a.pm2_env?.status ?? '?');
+    detections.push({ kind: 'sidecar_down', target: svc.name, port: svc.port, pm2: statuses.join('/') || 'no_pm2' });
+    if (apps.length === 0) continue; // sin pm2 no hay acción segura
+    if (statuses.some((s) => ['online', 'launching'].includes(s))) {
+      escalate(svc.name, `health down pero pm2 online (${statuses.join('/')}) — no se reinicia (boot/carga/RAM)`);
+      continue;
+    }
+    if (apps.every((a) => isCronJob(a) || isHealthyScheduledIdle(a) || isFailedCronRun(a))) continue;
+    // Todo stopped/errored: 'errored' = crash → restart; todo 'stopped'
+    // = stop intencional probable → escalar, no revivir 5 sidecars bajo
+    // presión de RAM sin decisión.
+    if (statuses.every((s) => s === 'stopped')) {
+      escalate(svc.name, `sidecar down y pm2 stopped (${apps.map((a) => a.name).join(', ')}) — posible stop intencional/RAM`);
+      continue;
+    }
+    if (inCooldown(svc.name)) continue;
+    for (const a of apps) {
+      actions.push({ target: `${svc.name}:${a.name}`, run: () => pm2(['restart', a.name]), why: `sidecar :${svc.port} down, pm2 ${a.pm2_env?.status}` });
+    }
+  }
+
+  // ── 4. Datos: postgres/redis (solo detectar+escalar) ──────────────
+  const [pg, redis] = await Promise.all([tcpOk(54322), tcpOk(6379)]);
+  if (!pg) { detections.push({ kind: 'data_down', target: 'postgres', port: 54322 }); escalate('postgres', ':54322 sin respuesta — no es pm2, requiere Docker'); }
+  if (!redis) { detections.push({ kind: 'data_down', target: 'redis', port: 6379 }); escalate('redis', ':6379 sin respuesta — no es pm2, requiere Docker'); }
+
+  // ── Ejecutar acciones (máx MAX_ACTIONS por tick) ──────────────────
+  const ran = actions.slice(0, MAX_ACTIONS);
+  for (const a of ran) {
+    ledger({ kind: 'detect', target: a.target, why: a.why });
+    const res = a.run();
+    const ok = res.status === 0;
+    markAction(a.target, 'pm2_restart', ok ? 'issued' : 'failed', { why: a.why, stderr: (res.stderr || '').slice(-200) });
+    console.log(`[auto-remediate] ${a.target}: ${a.why} → pm2 restart ${ok ? 'emitido' : 'FALLÓ'}`);
+  }
+  if (actions.length > ran.length) {
+    for (const a of actions.slice(MAX_ACTIONS)) escalate(a.target, `detectado pero over MAX_ACTIONS=${MAX_ACTIONS} este tick`);
+  }
+  for (const d of detections) {
+    if (d.kind === 'escalated') continue;
+    if (shouldLogDetect(`${d.kind}:${d.target}`)) ledger({ kind: 'detect', ...d });
+  }
+
+  return { detections: detections.length, actions: ran.length, escalations: actions.length - ran.length };
+}
+
+// ── status: resumen del ledger ────────────────────────────────────────
+function printStatus() {
+  if (!existsSync(LEDGER_PATH)) { console.log('sin ledger todavía — el loop no corrió'); return; }
+  const cutoff = Date.now() - 24 * 3_600_000;
+  const stats = { actions: 0, escalated: 0, resolved: 0, byTarget: {} };
+  for (const line of readFileSync(LEDGER_PATH, 'utf8').split('\n')) {
+    if (!line) continue;
+    try {
+      const e = JSON.parse(line);
+      if (Date.parse(e.at) < cutoff) continue;
+      const t = (stats.byTarget[e.target] ??= { actions: 0, escalated: 0 });
+      if (e.kind === 'action') { stats.actions++; t.actions++; }
+      if (e.kind === 'escalated') { stats.escalated++; t.escalated++; }
+    } catch { /* skip */ }
+  }
+  console.log('=== auto-remediate — últimas 24h ===');
+  console.log(`acciones: ${stats.actions} · escalations: ${stats.escalated}`);
+  for (const [target, s] of Object.entries(stats.byTarget)) {
+    console.log(`  ${target}: ${s.actions} acciones, ${s.escalated} escalations`);
+  }
+  console.log(`ledger: ${LEDGER_PATH}`);
+}
+
+// ── main ──────────────────────────────────────────────────────────────
+if (STATUS) {
+  printStatus();
+  process.exit(0);
+}
+if (DISABLED) {
+  console.log('[auto-remediate] BYEBUT_AUTO_REMEDIATE=off — loop deshabilitado');
+  process.exit(0);
+}
+
+if (ONCE) {
+  const r = await sweep();
+  console.log(`[auto-remediate] sweep: ${r.detections} detections, ${r.actions} actions, ${r.escalations} deferred`);
+  process.exit(0);
+}
+
+console.log(`[auto-remediate] loop cada ${INTERVAL_SECS}s — ledger: ${LEDGER_PATH}`);
+// Sweep inicial inmediato + intervalo.
+await sweep();
+setInterval(() => { sweep().catch((e) => console.error('[auto-remediate] sweep error:', e.message)); }, INTERVAL_SECS * 1000);
