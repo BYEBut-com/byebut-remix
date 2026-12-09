@@ -172,20 +172,44 @@ function parseExpressRoutes() {
     extractRoutes(src, prefix, file, mountAdmin, mountAuthed);
     if (depth >= 3) continue;
     // imports relativos del archivo (./x.js → ./x.ts en el mismo dir)
+    // Default imports y named imports ({ a, b as c }) — las factories de
+    // sub-routers agro se importan con named import.
     const subImports = new Map();
+    const registerImport = (localName, spec, hit) => {
+      if (localName && hit) subImports.set(localName, hit);
+    };
     for (const m of src.matchAll(/import\s+(\w+)\s+from\s+'(\.[^']+)'/g)) {
       const base = path.resolve(path.dirname(file), m[2].replace(/\.js$/, '.ts'));
-      // El import puede venir sin extensión o apuntar a un index.ts del dir.
       const candidates = [base, `${base}.ts`, `${base}.tsx`, path.join(base, 'index.ts')];
       const hit = candidates.find((c) => fs.existsSync(c) && fs.statSync(c).isFile());
-      if (hit) subImports.set(m[1], hit);
+      registerImport(m[1], m[2], hit);
     }
-    for (const m of src.matchAll(/\.use\(\s*'([^']+)'\s*,([\s\S]*?)\)\s*;/g)) {
-      const sub = m[1];
+    for (const m of src.matchAll(/import\s*\{([^}]+)\}\s*from\s+'(\.[^']+)'/g)) {
+      const base = path.resolve(path.dirname(file), m[2].replace(/\.js$/, '.ts'));
+      const candidates = [base, `${base}.ts`, `${base}.tsx`, path.join(base, 'index.ts')];
+      const hit = candidates.find((c) => fs.existsSync(c) && fs.statSync(c).isFile());
+      if (!hit) continue;
+      for (const part of m[1].split(',')) {
+        const local = part.trim().split(/\s+as\s+/).pop()?.trim();
+        registerImport(local, m[2], hit);
+      }
+    }
+    for (const m of src.matchAll(/\.use\(\s*([\s\S]*?)\)\s*;/g)) {
+      const args = m[1];
+      // Prefijo opcional: router.use('/sub', subRouter)
+      let sub = '';
+      let rest = args;
+      const strMatch = args.match(/^\s*['"`]([^'"`]+)['"`]\s*,?/);
+      if (strMatch) {
+        sub = strMatch[1];
+        rest = args.slice(strMatch[0].length);
+      }
       if (sub === '/' || sub.includes('${')) continue;
-      const args = m[2];
-      const idMatch = args.match(/(\w+)\s*$/);
-      const subFile = idMatch && subImports.get(idMatch[1]);
+      // Router expr: factory call (createXRouter(...)) o identificador al final.
+      const callMatch = rest.match(/([A-Za-z_]\w*)\s*\([\s\S]*\)\s*$/);
+      const idMatch = rest.match(/([A-Za-z_]\w*)\s*$/);
+      const name = callMatch?.[1] ?? idMatch?.[1];
+      const subFile = name && subImports.get(name);
       if (subFile && fs.existsSync(subFile)) {
         queue.push({
           prefix: join(prefix, sub), file: subFile, depth: depth + 1,

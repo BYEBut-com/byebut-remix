@@ -2,33 +2,48 @@
 /**
  * rebuild-sidecar.mjs — Rebuild coordinado de sidecars Rust en Windows/POSIX.
  *
- * Resuelve dos problemas reales:
+ * Resuelve cuatro problemas reales:
  *   1. File lock (.local-runtime/cargo-build.lock) para evitar `cargo build`
  *      concurrentes compitiendo por el directorio `target/`.
- *   2. En Windows, un `.exe` en uso por pm2 bloquea la escritura con
- *      "Acceso denegado": hace `pm2 stop` → `cargo build` → `pm2 restart`
- *      → health-check `/health`.
+ *   2. Lock de ciclo de vida por sidecar (.local-runtime/rebuild-<name>.lock)
+ *      que serializa stop→build→restart→health entre procesos/agentes.
+ *   3. Lease de servicio en Nervio (`svc:<name>` vía write_intent en :8080):
+ *      serializa rebuilds del mismo servicio ENTRE máquinas/procesos, con
+ *      TTL y release por evento `implement`. `BYEBUT_REBUILD_LEASE=off` lo
+ *      desactiva; fail-open si Nervio está caído.
+ *   4. Blue-green (default en pm2+restart): `cargo build` con el servicio
+ *      UP, el binario nuevo se levanta como candidato en puerto alterno
+ *      (health-gate), y solo si pasa healthy se hace el swap pm2
+ *      (stop → copy exe → restart, gap ≈ startup). Si el candidato no
+ *      levanta, el deploy se aborta con el estable intacto; si el swap
+ *      falla, rollback automático del exe anterior. `--no-bluegreen`
+ *      fuerza el flujo clásico stop→build→restart.
  *
  * Uso:
- *   node scripts/setup/rebuild-sidecar.mjs <nombre...> [--debug] [--no-restart]
+ *   node scripts/setup/rebuild-sidecar.mjs <nombre...> [--debug] [--no-restart] [--no-bluegreen] [--no-bg-live] [--list]
  *   node scripts/setup/rebuild-sidecar.mjs --list
+ *   node scripts/setup/rebuild-sidecar.mjs autonomous --force-rebuild-lock  # rompe lock de otro proceso vivo
  *
  * Ejemplos:
  *   node scripts/setup/rebuild-sidecar.mjs prediction
  *   node scripts/setup/rebuild-sidecar.mjs autonomous llm --debug
  */
 
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
   closeSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   openSync,
   readFileSync,
+  readdirSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { request } from 'node:http';
+import { request as httpsRequest } from 'node:https';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SIDECARS } from './dev.mjs';
@@ -37,6 +52,24 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const RUNTIME_DIR = join(ROOT, '.local-runtime');
 const LOCK_PATH = join(RUNTIME_DIR, 'cargo-build.lock');
 const IS_WINDOWS = process.platform === 'win32';
+
+// Lock de ciclo de vida por sidecar: cubre stop → build → restart → health.
+// El cargo-build.lock solo serializa el `cargo build` (target/ compartido);
+// sin este, dos rebuilds del MISMO sidecar se pisan el puerto pm2
+// (AddrInUse loop — incidente 2026-12-09).
+function lifecycleLockPath(sidecarName) {
+  return join(RUNTIME_DIR, `rebuild-${sidecarName}.lock`);
+}
+
+function pidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err.code === 'EPERM'; // existe pero sin permiso → vivo
+  }
+}
 
 function loadSidecarKey() {
   const envPath = join(ROOT, '.env');
@@ -53,7 +86,9 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-async function acquireBuildLock(timeoutMs = 120_000) {
+// Default 25min: varios sidecars pueden encolar rebuilds (watcher dispara en
+// paralelo) y un build release frío dura ~3-5min; 2min original expiraba.
+async function acquireBuildLock(timeoutMs = Number(process.env.BYEBUT_BUILD_LOCK_MS || 25 * 60_000)) {
   mkdirSync(RUNTIME_DIR, { recursive: true });
   const deadline = Date.now() + timeoutMs;
   while (true) {
@@ -64,6 +99,25 @@ async function acquireBuildLock(timeoutMs = 120_000) {
       return;
     } catch (err) {
       if (err.code !== 'EEXIST') throw err;
+      // Stale-aware igual que el lifecycle lock: si el PID dueño murió,
+      // el lock es huérfano y se roba (un rebuild crasheado no puede
+      // bloquear todos los builds por 10min).
+      try {
+        const stale = JSON.parse(readFileSync(LOCK_PATH, 'utf8'));
+        if (stale?.pid && !pidAlive(stale.pid)) {
+          console.log(`[rebuild] cargo-build.lock huérfano de pid ${stale.pid} — robando`);
+          rmSync(LOCK_PATH, { force: true });
+          continue;
+        }
+      } catch {
+        // lock ilegible → se roba también
+        try {
+          rmSync(LOCK_PATH, { force: true });
+          continue;
+        } catch {
+          /* ignore */
+        }
+      }
       if (Date.now() > deadline) {
         throw new Error(`Timeout esperando lock de build (${LOCK_PATH}). Si quedó huérfano, borralo manualmente.`);
       }
@@ -78,6 +132,58 @@ function releaseBuildLock() {
     rmSync(LOCK_PATH, { force: true });
   } catch {
     // ignore
+  }
+}
+
+/**
+ * Lock de ciclo de vida por sidecar (stop→build→restart→health).
+ * Stale-aware: si el PID dueño murió, el lock se considera huérfano y se
+ * roba — un rebuild crasheado no puede bloquear el servicio para siempre.
+ * `force` (flag --force-rebuild-lock) rompe un lock de un proceso VIVO.
+ */
+async function acquireLifecycleLock(sidecarName, { timeoutMs = 600_000, force = false } = {}) {
+  const lockPath = lifecycleLockPath(sidecarName);
+  mkdirSync(RUNTIME_DIR, { recursive: true });
+  const deadline = Date.now() + timeoutMs;
+  while (true) {
+    try {
+      const fd = openSync(lockPath, 'wx');
+      writeFileSync(
+        fd,
+        JSON.stringify({ pid: process.pid, sidecar: sidecarName, startedAt: new Date().toISOString() })
+      );
+      closeSync(fd);
+      return () => {
+        try {
+          rmSync(lockPath, { force: true });
+        } catch {
+          // ignore
+        }
+      };
+    } catch (err) {
+      if (err.code !== 'EEXIST') throw err;
+      // Stale check: lock de proceso muerto → robable.
+      try {
+        const stale = JSON.parse(readFileSync(lockPath, 'utf8'));
+        if (!pidAlive(stale.pid) || force) {
+          console.log(`[rebuild] lock huérfano/forzado de pid ${stale.pid} — robando ${lockPath}`);
+          rmSync(lockPath, { force: true });
+          continue;
+        }
+        console.log(`[rebuild] ${sidecarName} en rebuild por pid ${stale.pid} desde ${stale.startedAt} — esperando...`);
+      } catch {
+        // lock ilegible → también lo robamos
+        rmSync(lockPath, { force: true });
+        continue;
+      }
+      if (Date.now() > deadline) {
+        throw new Error(
+          `Timeout esperando rebuild lock de ${sidecarName} (${lockPath}). ` +
+            `Si el otro proceso sigue vivo, esperá o usá --force-rebuild-lock.`
+        );
+      }
+      await sleep(3000);
+    }
   }
 }
 
@@ -113,7 +219,7 @@ function run(cmd, args, opts = {}) {
   return res.status === 0;
 }
 
-function pm2ProcessName(sidecar) {
+function pm2FindEntry(sidecar) {
   const res = spawnSync('pm2', ['jlist'], {
     cwd: ROOT,
     shell: IS_WINDOWS,
@@ -135,16 +241,214 @@ function pm2ProcessName(sidecar) {
 
   const expectedCwd = resolve(ROOT, sidecar.dir).toLowerCase();
   const expectedBin = `${sidecar.bin}${IS_WINDOWS ? '.exe' : ''}`.toLowerCase();
-  const process = processes.find((entry) => {
+  const byBin = processes.filter((entry) => {
     const env = entry.pm2_env;
     return (
       typeof env?.pm_exec_path === 'string' &&
-      typeof env?.pm_cwd === 'string' &&
-      env.pm_exec_path.split(/[\\/]/).at(-1).toLowerCase() === expectedBin &&
-      resolve(env.pm_cwd).toLowerCase() === expectedCwd
+      env.pm_exec_path.split(/[\\/]/).at(-1).toLowerCase() === expectedBin
     );
   });
-  return process?.name ?? null;
+  // Match exacto por cwd primero; si la app fue recreada con otro cwd
+  // (dev.mjs, pm2 start manual), el basename del exe ya es único por
+  // sidecar — se acepta como fallback.
+  return (
+    byBin.find((entry) => {
+      const env = entry.pm2_env;
+      return typeof env?.pm_cwd === 'string' && resolve(env.pm_cwd).toLowerCase() === expectedCwd;
+    }) ??
+    byBin[0] ??
+    null
+  );
+}
+
+function pm2ProcessName(sidecar) {
+  return pm2FindEntry(sidecar)?.name ?? null;
+}
+
+function pm2ProcessEnv(sidecar) {
+  return pm2FindEntry(sidecar)?.pm2_env?.env ?? {};
+}
+
+// ── Lease de servicio vía Nervio (:8080) ────────────────────────────────
+// Un rebuild es un "write" sobre un servicio: se declara como write_intent
+// sobre el path pseudo `svc:<nombre>` — la médula lo trata como cualquier
+// path (paths_overlap), rechaza si otro lease vivo lo tiene, y expira por
+// TTL (BYEBUT_NERVIO_INTENT_TTL_SECS, default 3h). Release = evento
+// `implement` con el mismo task id. Cero cambios en Rust: es convención.
+const NERVIO_URL = (process.env.BYEBUT_NERVIO_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
+const LEASE_DISABLED = /^(off|0|false|no)$/i.test(process.env.BYEBUT_REBUILD_LEASE ?? '');
+
+function nervioPost(pathname, body) {
+  return new Promise((resolveReq, rejectReq) => {
+    const u = new URL(NERVIO_URL + pathname);
+    const mod = u.protocol === 'https:' ? httpsRequest : request;
+    const req = mod(
+      {
+        hostname: u.hostname,
+        port: u.port,
+        path: u.pathname,
+        method: 'POST',
+        timeout: 5000,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(apiKeyGlobal ? { 'x-sidecar-key': apiKeyGlobal } : {}),
+        },
+      },
+      (res) => {
+        let data = '';
+        res.on('data', (c) => (data += c));
+        res.on('end', () => {
+          try {
+            resolveReq({ status: res.statusCode, body: JSON.parse(data) });
+          } catch {
+            resolveReq({ status: res.statusCode, body: null });
+          }
+        });
+      }
+    );
+    req.on('error', rejectReq);
+    req.on('timeout', () => {
+      req.destroy();
+      rejectReq(new Error('timeout'));
+    });
+    req.end(JSON.stringify(body));
+  });
+}
+
+function nervioGet(pathname) {
+  return new Promise((resolveReq, rejectReq) => {
+    const u = new URL(NERVIO_URL + pathname);
+    const mod = u.protocol === 'https:' ? httpsRequest : request;
+    const req = mod(
+      {
+        hostname: u.hostname,
+        port: u.port,
+        path: u.pathname + u.search,
+        method: 'GET',
+        timeout: 5000,
+        headers: apiKeyGlobal ? { 'x-sidecar-key': apiKeyGlobal } : {},
+      },
+      (res) => {
+        let data = '';
+        res.on('data', (c) => (data += c));
+        res.on('end', () => {
+          try {
+            resolveReq({ status: res.statusCode, body: JSON.parse(data) });
+          } catch {
+            resolveReq({ status: res.statusCode, body: null });
+          }
+        });
+      }
+    );
+    req.on('error', rejectReq);
+    req.on('timeout', () => {
+      req.destroy();
+      rejectReq(new Error('timeout'));
+    });
+    req.end();
+  });
+}
+
+/**
+ * Reaper de leases huérfanos: si un rebuild murió sin liberar su lease
+ * (crash, kill, bug), el task id lleva el PID (`rebuild-<svc>-<pid>-<ts>`)
+ * — si ese PID ya no existe, el lease es basura y se libera con un
+ * `implement` sintético. Solo toca tasks con prefijo `rebuild-`.
+ */
+async function reapStaleServiceLeases(sidecarName, ownTask) {
+  const svcPath = `svc:${sidecarName}`;
+  const res = await nervioGet('/api/swarm/nervio/audit?limit=400');
+  const events = res.body?.events ?? [];
+  const state = new Map(); // task -> { intent, released }
+  for (const ev of events) {
+    if (ev.kind !== 'write_intent' && ev.kind !== 'implement') continue;
+    if (!(ev.paths ?? []).includes(svcPath)) continue;
+    const t = ev.task;
+    if (!t || t === ownTask) continue;
+    const cur = state.get(t) ?? { intent: false, released: false };
+    if (ev.kind === 'write_intent') cur.intent = true;
+    else cur.released = true;
+    state.set(t, cur);
+  }
+  for (const [task, st] of state) {
+    if (!st.intent || st.released || !task.startsWith('rebuild-')) continue;
+    const pid = Number(task.split('-').at(-2));
+    if (!Number.isInteger(pid) || pidAlive(pid)) continue;
+    console.log(`[rebuild] lease huérfano detectado (pid ${pid} muerto, task ${task}) — liberando`);
+    await nervioPost('/api/swarm/nervio/event', {
+      from: 'hook:rebuild',
+      kind: 'implement',
+      task,
+      paths: [svcPath],
+      note: `reaped stale service lease (owner pid ${pid} dead)`,
+    });
+  }
+}
+
+let apiKeyGlobal = '';
+
+/**
+ * Pide el lease `svc:<sidecar>` a la médula. Reintenta mientras esté
+ * tomado (otro rebuild en curso). Devuelve función release() o null si
+ * el lease está desactivado/Nervio inalcanzable (fail-open con aviso —
+ * un dev tool no puede quedar bloqueado por el sistema nervioso caído).
+ */
+async function acquireServiceLease(sidecarName, timeoutMs = 600_000) {
+  if (LEASE_DISABLED) return null;
+  const task = `rebuild-${sidecarName}-${process.pid}-${Date.now().toString(36)}`;
+  const deadline = Date.now() + timeoutMs;
+  let warned = false;
+  let lastReap = 0;
+  while (true) {
+    try {
+      const res = await nervioPost('/api/swarm/nervio/event', {
+        from: 'hook:rebuild',
+        kind: 'write_intent',
+        task,
+        paths: [`svc:${sidecarName}`],
+        note: `service lease: rebuild ${sidecarName}`,
+      });
+      const decisions = res.body?.decisions ?? [];
+      const rejected = decisions.find((d) => d.kind === 'reject');
+      if (!rejected) {
+        console.log(`[rebuild] lease Nervio adquirido: svc:${sidecarName} (task ${task})`);
+        return async () => {
+          try {
+            await nervioPost('/api/swarm/nervio/event', {
+              from: 'hook:rebuild',
+              kind: 'implement',
+              task,
+              paths: [`svc:${sidecarName}`],
+              note: `service lease released: rebuild ${sidecarName}`,
+            });
+          } catch (e) {
+            // el TTL de la médula libera el lease igual — no es crítico,
+            // pero se loguea porque un lease vivo bloquea a otros rebuilds.
+            console.log(`[rebuild] WARN: no se pudo liberar lease Nervio (${e?.message ?? e}) — el reaper/TTL lo limpia`);
+          }
+        };
+      }
+      if (!warned) {
+        console.log(`[rebuild] svc:${sidecarName} tiene lease vivo (${rejected.reasons?.[0] ?? 'conflicto'}) — esperando turno...`);
+        warned = true;
+      }
+      if (Date.now() - lastReap > 30_000) {
+        lastReap = Date.now();
+        try {
+          await reapStaleServiceLeases(sidecarName, task);
+        } catch {
+          // el audit es best-effort — el TTL de la médula sigue de respaldo
+        }
+      }
+    } catch (e) {
+      console.log(`[rebuild] WARN: Nervio inalcanzable (${e.message}) — rebuild SIN lease (degradado)`);
+      return null;
+    }
+    if (Date.now() > deadline) {
+      throw new Error(`Timeout esperando lease Nervio de svc:${sidecarName} (${Math.round(timeoutMs / 60000)}min).`);
+    }
+    await sleep(5000);
+  }
 }
 
 function checkHealth(url, apiKey) {
@@ -182,10 +486,531 @@ async function waitForHealth(sidecar, apiKey, timeoutMs = 60_000) {
   return false;
 }
 
+// ── Blue-green deploy ───────────────────────────────────────────────────
+// El servicio sigue UP en el binario viejo durante TODO el build. El
+// artefacto nuevo se levanta como "candidato" en un puerto alterno con
+// schedulers/event-consumer/observer apagados; solo si pasa health se
+// hace el swap pm2 (stop → copy exe → restart, gap ~startup). Si el
+// candidato no levanta, el deploy se aborta con el estable intacto.
+
+function sidecarTargetDir(s, release) {
+  const base = s.dir === 'rust-sidecar' ? join(ROOT, 'rust-sidecar') : ROOT;
+  return join(base, 'target', release ? 'release' : 'debug');
+}
+
+/** Artefacto fresco en deps/ — cargo escribe deps/<bin>-<hash>.exe antes
+ *  del copiado final a <bin>.exe (que falla en Windows si el exe corre). */
+function findDepsArtifact(s, release, sinceMs) {
+  const depsDir = join(sidecarTargetDir(s, release), 'deps');
+  if (!existsSync(depsDir)) return null;
+  const prefix = `${s.bin.replace(/-/g, '_')}-`;
+  const exeSuffix = IS_WINDOWS ? '.exe' : '';
+  let best = null;
+  for (const f of readdirSync(depsDir)) {
+    if (!f.startsWith(prefix) || !f.endsWith(exeSuffix)) continue;
+    const p = join(depsDir, f);
+    const st = statSync(p);
+    if (st.mtimeMs < sinceMs - 10_000) continue;
+    if (!best || st.mtimeMs > best.mtimeMs) best = { path: p, mtimeMs: st.mtimeMs };
+  }
+  return best?.path ?? null;
+}
+
+function releaseExePath(s, release) {
+  return join(sidecarTargetDir(s, release), `${s.bin}${IS_WINDOWS ? '.exe' : ''}`);
+}
+
+function healthUrlForPort(healthUrl, port) {
+  const u = new URL(healthUrl);
+  u.port = String(port);
+  return u.toString();
+}
+
+/** Primer puerto candidato libre: health del sidecar + offset. */
+function candidatePort(s) {
+  for (const offset of [1000, 500, 100, 20, 7]) {
+    const p = s.port + offset;
+    try {
+      // Puerto candidato "ocupado" si ya responde HTTP sano.
+      const occupied = spawnSync('powershell', ['-NoProfile', '-Command',
+        `(Test-NetConnection -ComputerName 127.0.0.1 -Port ${p} -InformationLevel Quiet -WarningAction SilentlyContinue)`],
+        { encoding: 'utf8', timeout: 8000 });
+      if (occupied.stdout?.trim() !== 'True') return p;
+    } catch {
+      return p; // si no podemos probar, probamos igual
+    }
+  }
+  return s.port + 1000;
+}
+
+/** Detecta qué slot corre env "full" vía `pm2 jlist` (el silent tiene
+ *  BYEBUT_EVENTS_CONSUMER=off). Devuelve el slot o null siambiguo/caído. */
+function slotActiveByPm2Env(s, slotA, slotB) {
+  const res = spawnSync('pm2', ['jlist'], {
+    cwd: ROOT,
+    shell: IS_WINDOWS,
+    encoding: 'utf8',
+    timeout: 20_000,
+  });
+  if (res.status !== 0) return null;
+  let apps;
+  try {
+    apps = JSON.parse(res.stdout);
+  } catch {
+    return null;
+  }
+  const isFull = (pm2Name) => {
+    const app = apps.find((a) => a?.name === pm2Name);
+    const env = app?.pm2_env?.env ?? {};
+    return env.BYEBUT_EVENTS_CONSUMER !== 'off' && env.BYEBUT_OBSERVER !== 'off';
+  };
+  const aFull = isFull(slotA.pm2);
+  const bFull = isFull(slotB.pm2);
+  if (aFull === bFull) return null; // ambos iguales → ambiguo
+  return aFull ? slotA : slotB;
+}
+
+/** Env "silencioso" para el candidato: mismo entorno pm2 pero sin
+ *  background work — no consume el stream de eventos, no corre schedulers,
+ *  no pisa event-stats.json, no escribe intents Nervio. */
+function candidateEnv(pm2env) {
+  return {
+    ...process.env,
+    ...pm2env,
+    BYEBUT_EVENTS_CONSUMER: 'off',
+    BYEBUT_OBSERVER: 'off',
+    BYEBUT_NERVIO_HOOK: 'off',
+    BYEBUT_STATS_AUTOSAVE_SECS: '0',
+    BYEBUT_STATS_AUTORESTORE: 'off',
+    BYEBUT_STATS_FILE: join(RUNTIME_DIR, `green-stats-${Date.now()}.json`),
+    BYEBUT_SMOKE_INTERVAL_SECS: '86400',
+    BYEBUT_RAG_EVAL_INTERVAL_SECS: '86400',
+    BYEBUT_MAINTENANCE_INTERVAL_SECS: '86400',
+    BYEBUT_SELF_AUDIT_SECS: '86400',
+    BYEBUT_MISSION_SCHEDULE: '',
+  };
+}
+
+// ── Blue-green "live": slots pm2 + traffic switch ──────────────────────
+// En vez de candidate+swap (gap ~startup), el servicio tiene DOS slots
+// pm2 permanentes: A (:port, exe <bin>.exe) y B (:port+1000, exe
+// <bin>-green.exe). El deploy actualiza el slot STANDBY (silent env),
+// health-gate, promueve su URL en .local-runtime/subagent-active.json
+// (Express la pinea primera — switch instantáneo), lo refuerza con env
+// completo, y silencia al viejo activo. Estado final: activo full-env +
+// standby silent-env viejo binario = rollback instantáneo (flip de URL).
+//
+// Solo para sidecars que (a) aceptan puerto por env y (b) están en la
+// whitelist — el resto sigue con blueGreenDeploy (candidate+swap).
+
+const BG_LIVE_DISABLED_ENV = /^(off|0|false|no)$/i.test(process.env.BYEBUT_BG_LIVE ?? '');
+let BG_LIVE_DISABLED = BG_LIVE_DISABLED_ENV;
+const BG_LIVE_WHITELIST = new Set(
+  (process.env.BYEBUT_BG_LIVE_SERVICES ?? 'rust-autonomous-sidecar')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean)
+);
+const ACTIVE_ROUTES_PATH = join(RUNTIME_DIR, 'subagent-active.json');
+
+function bgLiveEligible(s, inPm2, restart, release) {
+  return inPm2 && restart && release && blueGreenFlag && !BG_LIVE_DISABLED && BG_LIVE_WHITELIST.has(s.name);
+}
+
+let blueGreenFlag = true;
+
+function slotPortEnvName(s) {
+  // portEnv declarado en dev.mjs (nombre real que lee el binario);
+  // fallback heurístico por si falta.
+  return s.portEnv ?? `${s.name.toUpperCase().replace(/-/g, '_')}_PORT`;
+}
+
+function slotDefs(s, pm2NameA) {
+  const exe = IS_WINDOWS ? '.exe' : '';
+  const targetDir = sidecarTargetDir(s, true); // release; debug usa blueGreenDeploy
+  return [
+    {
+      key: 'a',
+      pm2: pm2NameA,
+      port: s.port,
+      url: `http://127.0.0.1:${s.port}`,
+      exePath: join(targetDir, `${s.bin}${exe}`),
+      statsFile: undefined, // default del sidecar
+    },
+    {
+      key: 'b',
+      pm2: `${pm2NameA}-green`,
+      port: s.port + 1000,
+      url: `http://127.0.0.1:${s.port + 1000}`,
+      exePath: join(targetDir, `${s.bin}-green${exe}`),
+      statsFile: join(RUNTIME_DIR, `event-stats-${s.name}-b.json`),
+    },
+  ];
+}
+
+function readActiveRoute(s) {
+  try {
+    const parsed = JSON.parse(readFileSync(ACTIVE_ROUTES_PATH, 'utf8'));
+    const url = parsed?.active?.[s.name];
+    return typeof url === 'string' ? url.replace(/\/+$/, '') : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeActiveRoute(s, url) {
+  let parsed = { active: {} };
+  try {
+    parsed = JSON.parse(readFileSync(ACTIVE_ROUTES_PATH, 'utf8'));
+    if (typeof parsed?.active !== 'object' || parsed.active === null) parsed.active = {};
+  } catch {
+    /* archivo nuevo */
+  }
+  parsed.active[s.name] = url;
+  parsed.updated_at = new Date().toISOString();
+  parsed.by = 'rebuild-sidecar.mjs';
+  writeFileSync(ACTIVE_ROUTES_PATH, JSON.stringify(parsed, null, 2));
+}
+
+/** Env base del slot A (pm2_env) + overrides de slot. */
+function slotEnv(s, slot, mode /* 'silent' | 'full' */) {
+  const env = {
+    ...pm2ProcessEnv(s),
+    HOST: '127.0.0.1',
+    [slotPortEnvName(s)]: String(slot.port),
+    PORT: String(slot.port),
+  };
+  if (slot.statsFile) env.BYEBUT_STATS_FILE = slot.statsFile;
+  if (mode === 'silent') {
+    Object.assign(env, {
+      BYEBUT_EVENTS_CONSUMER: 'off',
+      BYEBUT_OBSERVER: 'off',
+      BYEBUT_NERVIO_HOOK: 'off',
+      BYEBUT_STATS_AUTOSAVE_SECS: '0',
+      BYEBUT_STATS_AUTORESTORE: 'off',
+      BYEBUT_SMOKE_INTERVAL_SECS: '86400',
+      BYEBUT_RAG_EVAL_INTERVAL_SECS: '86400',
+      BYEBUT_MAINTENANCE_INTERVAL_SECS: '86400',
+      BYEBUT_SELF_AUDIT_SECS: '86400',
+      BYEBUT_MISSION_SCHEDULE: '',
+    });
+  }
+  return env;
+}
+
+function pm2AppExists(name) {
+  const res = spawnSync('pm2', ['describe', name], {
+    cwd: ROOT,
+    shell: IS_WINDOWS,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  return res.status === 0 && !/not found|doesn't exist/i.test(res.stdout + res.stderr);
+}
+
+/** startOrReload vía ecosystem file temporal — env garantizado (pm2
+ *  guarda el env del archivo, no el del caller). OJO: pm2 solo detecta
+ *  ecosystem files por nombre (`ecosystem*.config.*`) — un `.cjs` suelto
+ *  lo ejecuta como script. Por eso el dir por app + nombre canónico. */
+function pm2DeployApp(app) {
+  const ecoDir = join(RUNTIME_DIR, 'pm2-eco', app.name);
+  mkdirSync(ecoDir, { recursive: true });
+  const ecoPath = join(ecoDir, 'ecosystem.config.cjs');
+  const eco = `module.exports = { apps: [${JSON.stringify({
+    name: app.name,
+    cwd: app.cwd,
+    script: app.script,
+    env: app.env,
+  })}] };\n`;
+  writeFileSync(ecoPath, eco);
+  // delete + start: `startOrReload` crashea en este pm2 (TypeError
+  // config.deploy al recargar apps existentes) y `restart` no actualiza
+  // env. delete+start es la única vía que garantiza env nuevo.
+  spawnSync('pm2', ['delete', app.name], {
+    cwd: ROOT,
+    shell: IS_WINDOWS,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 30_000,
+  });
+  // shell:true concatena args sin escapar — el path tiene espacio
+  // ("ByeBut Remix"), va quoteado explícito.
+  const ecoArg = IS_WINDOWS ? `"${ecoPath}"` : ecoPath;
+  const res = spawnSync('pm2', ['start', ecoArg], {
+    cwd: ROOT,
+    shell: IS_WINDOWS,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 60_000,
+  });
+  if (res.status !== 0) {
+    console.error(`[rebuild] pm2 start ${app.name} falló: ${(res.stderr || res.stdout || '').slice(-400)}`);
+    return false;
+  }
+  return true;
+}
+
+async function healthUrlOk(url, apiKey, timeoutMs = 90_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await checkHealth(url, apiKey)) return true;
+    await sleep(1000);
+  }
+  return false;
+}
+
+async function blueGreenLiveDeploy(s, apiKey, release, pm2NameA) {
+  const buildStart = Date.now();
+  const cargoArgs = ['build'];
+  if (release) cargoArgs.push('--release');
+  if (s.dir === 'rust-sidecar') {
+    cargoArgs.push('--manifest-path', 'rust-sidecar/Cargo.toml', '--bin', s.bin);
+  } else {
+    cargoArgs.push('-p', s.dir);
+  }
+
+  console.log(`[rebuild] cargo ${cargoArgs.join(' ')} (blue-green live — slots pm2)...`);
+  const cargoOk = run('cargo', cargoArgs);
+
+  let greenSource;
+  if (cargoOk) {
+    greenSource = releaseExePath(s, release);
+  } else {
+    const artifact = findDepsArtifact(s, release, buildStart);
+    if (!artifact) {
+      console.error(`[rebuild] cargo falló y no hay artefacto deps/ fresco para ${s.name} — nada que deployar`);
+      return false;
+    }
+    console.log('[rebuild] cargo reportó fallo (esperable: exe en uso) — usando artefacto deps/ fresco');
+    greenSource = artifact;
+  }
+  if (!existsSync(greenSource)) {
+    console.error(`[rebuild] No existe el binario fuente ${greenSource}`);
+    return false;
+  }
+
+  const [slotA, slotB] = slotDefs(s, pm2NameA);
+  // Sanidad del puntero: active-routes.json puede quedar apuntando a un
+  // slot muerto (promote abortado a mitad, kill manual, crash). Si el URL
+  // activo no responde, probar ambos slots y curar el archivo antes de
+  // decidir quién es activo — nunca promover "a ciegas" sobre un puntero
+  // que no verificamos.
+  let activeUrl = readActiveRoute(s);
+  if (activeUrl && activeUrl !== slotA.url && activeUrl !== slotB.url) {
+    console.log(`[rebuild] active-routes apunta a URL desconocida ${activeUrl} — ignorando`);
+    activeUrl = null;
+  }
+  if (activeUrl && !(await healthUrlOk(activeUrl, apiKey, 20_000))) {
+    // 20s y no 10s: bajo carga (RAM >90%) cada check puede tardar segundos
+    // y healthUrlOk corta por deadline wall-clock — 10s daban ~2 intentos.
+    const aOk = await healthUrlOk(slotA.url, apiKey, 20_000);
+    const bOk = aOk ? false : await healthUrlOk(slotB.url, apiKey, 20_000);
+    const healed = aOk ? slotA.url : bOk ? slotB.url : null;
+    console.log(`[rebuild] active-routes apuntaba a ${activeUrl} (dead) — heal → ${healed ?? 'ningún slot sano'}`);
+    if (healed) {
+      activeUrl = healed;
+      writeActiveRoute(s, healed);
+    } else {
+      activeUrl = null;
+    }
+  }
+  if (!activeUrl) {
+    // Último recurso: el slot "full" se distingue del "silent" por su env
+    // (BYEBUT_EVENTS_CONSUMER/OBSERVER no están en 'off'). pm2 jlist da el
+    // env real con que corre cada app — verdad sobre qué slot trabaja.
+    const envActive = slotActiveByPm2Env(s, slotA, slotB);
+    if (envActive) {
+      console.log(`[rebuild] sin ruta válida — activo detectado por env pm2: slot ${envActive.key}`);
+      activeUrl = envActive.url;
+      writeActiveRoute(s, activeUrl);
+    }
+  }
+  activeUrl = activeUrl ?? slotA.url;
+  const activeSlot = activeUrl === slotB.url ? slotB : slotA;
+  const standbySlot = activeSlot === slotA ? slotB : slotA;
+  console.log(`[rebuild] activo=${activeSlot.key}(:${activeSlot.port}) standby=${standbySlot.key}(:${standbySlot.port})`);
+
+  const cwd = join(ROOT, s.cwd ?? s.dir);
+  const deployToSlot = async (slot, mode, { copyExe = true } = {}) => {
+    // stop → copy exe → startOrReload con env del modo → health-gate.
+    // copyExe=false (silenciar al ex-activo): NO toca el exe — conserva
+    // el binario viejo para que el rollback por flip sirva código anterior.
+    if (pm2AppExists(slot.pm2)) {
+      console.log(`[rebuild] pm2 stop ${slot.pm2} (slot ${slot.key}, ${mode})...`);
+      run('pm2', ['stop', slot.pm2]);
+    }
+    if (copyExe) copyFileSync(greenSource, slot.exePath);
+    const okStart = pm2DeployApp({
+      name: slot.pm2,
+      cwd,
+      script: slot.exePath,
+      env: slotEnv(s, slot, mode),
+    });
+    if (!okStart) return false;
+    run('pm2', ['save']);
+    const healthUrl = healthUrlForPort(s.health, slot.port);
+    // 240s default: bajo presión de RAM (watcher + N sidecars) el boot del
+    // sidecar llega a ~140s; 90s/180s ya dieron timeouts prematuros.
+    const okHealth = await healthUrlOk(healthUrl, apiKey, Number(process.env.BYEBUT_BG_HEALTH_MS || 240_000));
+    console.log(`[rebuild] slot ${slot.key} (${mode}) health :${slot.port} → ${okHealth ? 'OK' : 'TIMEOUT'}`);
+    return okHealth;
+  };
+
+  // 1. Deploy al standby con env silent (candidato validado en caliente).
+  if (!(await deployToSlot(standbySlot, 'silent'))) {
+    console.error(`[rebuild] standby slot ${standbySlot.key} no levantó — deploy abortado, activo intacto`);
+    return false;
+  }
+
+  // 2. Promoción: flip del traffic-switch (instantáneo vía Express).
+  writeActiveRoute(s, standbySlot.url);
+  console.log(`[rebuild] tráfico → ${standbySlot.url} (active-routes actualizado)`);
+
+  // 3. El promovido pasa a env completo (background loops ON). Durante
+  //    su restart el failover cubre con el activo viejo.
+  console.log(`[rebuild] promoviendo slot ${standbySlot.key} a env completo...`);
+  const promoted = await deployToSlot(standbySlot, 'full');
+  if (!promoted) {
+    // Rollback: el ex-activo nunca se tocó (sigue full-env con binario
+    // viejo) — alcanza con devolver la ruta. El standby se FRENA: si el
+    // health-gate falló pero el proceso igual levantó, queda un zombie
+    // full-env duplicando background work (incidente test 3).
+    console.error('[rebuild] promoción falló — rollback de ruta + stop del standby zombie');
+    writeActiveRoute(s, activeSlot.url);
+    run('pm2', ['stop', standbySlot.pm2]);
+    return false;
+  }
+
+  // 4. Silenciar al ex-activo (ahora standby): mantiene binario viejo
+  //    sirviendo failover sin duplicar background work. SIN copyExe —
+  //    su exe sigue siendo el build anterior (rollback real por flip).
+  console.log(`[rebuild] silenciando ex-activo slot ${activeSlot.key}...`);
+  await deployToSlot(activeSlot, 'silent', { copyExe: false });
+
+  console.log(`[rebuild] ${s.name} blue-green LIVE OK — activo :${standbySlot.port} (full), standby :${activeSlot.port} (silent, rollback=flip)`);
+  return true;
+}
+
+async function blueGreenDeploy(s, apiKey, release, pm2Name) {
+  const buildStart = Date.now();
+  const cargoArgs = ['build'];
+  if (release) cargoArgs.push('--release');
+  if (s.dir === 'rust-sidecar') {
+    cargoArgs.push('--manifest-path', 'rust-sidecar/Cargo.toml', '--bin', s.bin);
+  } else {
+    cargoArgs.push('-p', s.dir);
+  }
+
+  console.log(`[rebuild] cargo ${cargoArgs.join(' ')} (sin frenar pm2 — blue-green)...`);
+  const cargoOk = run('cargo', cargoArgs);
+
+  // Fuente del binario candidato:
+  // - cargo OK → el exe de release ya es el último (cargo lo actualizó o no
+  //   había nada nuevo). Se copia leyendo el exe aunque esté en uso.
+  // - cargo falló → en Windows el copiado final a <bin>.exe falla porque el
+  //   proceso lo tiene lockeado; lo que importa es el artefacto deps/ fresco.
+  let greenSource;
+  if (cargoOk) {
+    greenSource = releaseExePath(s, release);
+  } else {
+    const artifact = findDepsArtifact(s, release, buildStart);
+    if (!artifact) {
+      console.error(`[rebuild] cargo falló y no hay artefacto deps/ fresco para ${s.name} — estable sigue corriendo`);
+      return false;
+    }
+    console.log('[rebuild] cargo reportó fallo (esperable: exe en uso) — usando artefacto deps/ fresco');
+    greenSource = artifact;
+  }
+  if (!existsSync(greenSource)) {
+    console.error(`[rebuild] No existe el binario fuente ${greenSource}`);
+    return false;
+  }
+
+  const targetDir = sidecarTargetDir(s, release);
+  const greenExe = join(targetDir, `${s.bin}-green${IS_WINDOWS ? '.exe' : ''}`);
+  copyFileSync(greenSource, greenExe);
+
+  const port = candidatePort(s);
+  const env = {
+    ...candidateEnv(pm2ProcessEnv(s)),
+    PORT: String(port),
+    [slotPortEnvName(s)]: String(port),
+  };
+  const logBase = join(RUNTIME_DIR, `${s.name}-green-${Date.now().toString(36)}`);
+  const outFd = openSync(`${logBase}.out.log`, 'a');
+  const errFd = openSync(`${logBase}.err.log`, 'a');
+  const child = spawn(greenExe, [], {
+    cwd: join(ROOT, s.cwd ?? s.dir),
+    env,
+    stdio: ['ignore', outFd, errFd],
+  });
+  console.log(`[rebuild] candidato ${s.name} en :${port} (pid ${child.pid}) — health-gate...`);
+
+  const candidateHealth = healthUrlForPort(s.health, port);
+  const deadline = Date.now() + 90_000;
+  let healthy = false;
+  while (Date.now() < deadline) {
+    if (await checkHealth(candidateHealth, apiKey)) {
+      healthy = true;
+      break;
+    }
+    if (child.exitCode !== null) break;
+    await sleep(1000);
+  }
+
+  if (!healthy) {
+    child.kill();
+    console.error(`[rebuild] candidato ${s.name} NO pasó health en :${port} — deploy abortado, estable intacto (logs: ${logBase}.*)`);
+    return false;
+  }
+  console.log(`[rebuild] candidato healthy en :${port} — swapeando...`);
+
+  // Backup del exe estable para rollback.
+  const exePath = releaseExePath(s, release);
+  const backupDir = join(RUNTIME_DIR, 'rollback');
+  mkdirSync(backupDir, { recursive: true });
+  const backupPath = join(backupDir, `${s.name}-${Date.now().toString(36)}${IS_WINDOWS ? '.exe' : ''}`);
+  try {
+    copyFileSync(exePath, backupPath);
+  } catch (e) {
+    console.log(`[rebuild] WARN: no se pudo backup del exe (${e.message}) — rollback limitado`);
+  }
+
+  child.kill();
+  console.log(`[rebuild] pm2 stop ${pm2Name}...`);
+  if (!run('pm2', ['stop', pm2Name])) {
+    console.error(`[rebuild] no se pudo detener ${pm2Name} — estable sigue con binario viejo`);
+    return false;
+  }
+  copyFileSync(greenExe, exePath);
+  if (!run('pm2', ['restart', pm2Name])) {
+    console.error(`[rebuild] pm2 restart falló — intentando rollback...`);
+    if (existsSync(backupPath)) copyFileSync(backupPath, exePath);
+    run('pm2', ['restart', pm2Name]);
+    return false;
+  }
+
+  const okHealth = await waitForHealth(s, apiKey, 90_000);
+  if (okHealth) {
+    console.log(`[rebuild] ${s.name} blue-green OK — nuevo binario sirviendo en :${s.port}`);
+    return true;
+  }
+
+  // Rollback: restaurar exe backup y reiniciar.
+  console.error(`[rebuild] ${s.name} no levantó tras el swap — rollback a ${backupPath}`);
+  if (existsSync(backupPath)) {
+    copyFileSync(backupPath, exePath);
+    run('pm2', ['restart', pm2Name]);
+    const rolledBack = await waitForHealth(s, apiKey, 60_000);
+    console.log(`[rebuild] rollback ${rolledBack ? 'OK — estable restaurado' : 'FALLÓ — revisar pm2 logs'}`);
+  }
+  return false;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   if (args.length === 0 || args.includes('--help') || args.includes('-h')) {
-    console.log('Uso: node scripts/setup/rebuild-sidecar.mjs <nombre...> [--debug] [--no-restart] [--list]');
+    console.log('Uso: node scripts/setup/rebuild-sidecar.mjs <nombre...> [--debug] [--no-restart] [--list] [--force-rebuild-lock]');
     process.exit(0);
   }
   if (args.includes('--list')) {
@@ -197,9 +1022,14 @@ async function main() {
 
   const release = !args.includes('--debug');
   const restart = !args.includes('--no-restart');
+  const blueGreen = !args.includes('--no-bluegreen');
+  blueGreenFlag = blueGreen;
+  if (args.includes('--no-bg-live')) BG_LIVE_DISABLED = true;
+  const forceLock = args.includes('--force-rebuild-lock');
   const names = args.filter((a) => !a.startsWith('--'));
   const targets = resolveSidecars(names);
   const apiKey = loadSidecarKey();
+  apiKeyGlobal = apiKey;
 
   await acquireBuildLock();
   process.on('SIGINT', () => {
@@ -209,42 +1039,69 @@ async function main() {
 
   try {
     for (const s of targets) {
-      const pm2Name = pm2ProcessName(s);
-      const inPm2 = Boolean(pm2Name);
-      if (inPm2) {
-        console.log(`[rebuild] pm2 stop ${pm2Name}...`);
-        if (!run('pm2', ['stop', pm2Name])) {
-          throw new Error(`No se pudo detener ${pm2Name} antes del build`);
+      // Lock de ciclo de vida por sidecar: serializa stop→build→restart→
+      // health entre procesos/agentes concurrentes (el cargo-build.lock
+      // global sigue cubriendo la fase cargo build dentro del try).
+      const releaseLifecycle = await acquireLifecycleLock(s.name, { force: forceLock });
+      // Lease distribuido en Nervio: serializa rebuilds del mismo servicio
+      // ENTRE máquinas/procesos (el lock local solo cubre esta máquina).
+      const releaseLease = await acquireServiceLease(s.name);
+      try {
+        const pm2Name = pm2ProcessName(s);
+        const inPm2 = Boolean(pm2Name);
+
+        // Blue-green: build con el servicio UP, candidato en puerto
+        // alterno, swap solo si pasa health. --no-bluegreen fuerza el
+        // flujo clásico (stop → build → restart). Dentro de blue-green,
+        // los servicios whitelisted usan slots pm2 + traffic-switch
+        // (zero-downtime real); el resto candidate+swap.
+        if (inPm2 && restart && blueGreen) {
+          const ok = bgLiveEligible(s, inPm2, restart, release)
+            ? await blueGreenLiveDeploy(s, apiKey, release, pm2Name)
+            : await blueGreenDeploy(s, apiKey, release, pm2Name);
+          if (!ok) process.exitCode = 1;
+          continue;
         }
-      }
 
-      const cargoArgs = ['build'];
-      if (release) cargoArgs.push('--release');
-      if (s.dir === 'rust-sidecar') {
-        cargoArgs.push('--manifest-path', 'rust-sidecar/Cargo.toml', '--bin', s.bin);
-      } else {
-        cargoArgs.push('-p', s.dir);
-      }
+        if (inPm2) {
+          console.log(`[rebuild] pm2 stop ${pm2Name}...`);
+          if (!run('pm2', ['stop', pm2Name])) {
+            throw new Error(`No se pudo detener ${pm2Name} antes del build`);
+          }
+        }
 
-      console.log(`[rebuild] cargo ${cargoArgs.join(' ')}...`);
-      const ok = run('cargo', cargoArgs);
-      if (!ok) {
-        console.error(`[rebuild] Falló cargo build para ${s.name}`);
+        const cargoArgs = ['build'];
+        if (release) cargoArgs.push('--release');
+        if (s.dir === 'rust-sidecar') {
+          cargoArgs.push('--manifest-path', 'rust-sidecar/Cargo.toml', '--bin', s.bin);
+        } else {
+          cargoArgs.push('-p', s.dir);
+        }
+
+        console.log(`[rebuild] cargo ${cargoArgs.join(' ')}...`);
+        const ok = run('cargo', cargoArgs);
+        if (!ok) {
+          console.error(`[rebuild] Falló cargo build para ${s.name}`);
+          if (inPm2 && restart) {
+            console.log(`[rebuild] Re-levantando ${pm2Name} con binario anterior...`);
+            run('pm2', ['restart', pm2Name]);
+          }
+          process.exitCode = 1;
+          continue;
+        }
+
         if (inPm2 && restart) {
-          console.log(`[rebuild] Re-levantando ${pm2Name} con binario anterior...`);
-          run('pm2', ['restart', pm2Name]);
+          console.log(`[rebuild] pm2 restart ${pm2Name}...`);
+          if (!run('pm2', ['restart', pm2Name])) {
+            throw new Error(`No se pudo reiniciar ${pm2Name} después del build`);
+          }
+          const healthy = await waitForHealth(s, apiKey);
+          console.log(`[rebuild] ${s.name} health: ${healthy ? 'OK' : 'TIMEOUT (revisar pm2 logs)'}`);
+          if (!healthy) process.exitCode = 1;
         }
-        process.exit(1);
-      }
-
-      if (inPm2 && restart) {
-        console.log(`[rebuild] pm2 restart ${pm2Name}...`);
-        if (!run('pm2', ['restart', pm2Name])) {
-          throw new Error(`No se pudo reiniciar ${pm2Name} después del build`);
-        }
-        const healthy = await waitForHealth(s, apiKey);
-        console.log(`[rebuild] ${s.name} health: ${healthy ? 'OK' : 'TIMEOUT (revisar pm2 logs)'}`);
-        if (!healthy) process.exitCode = 1;
+      } finally {
+        if (releaseLease) await releaseLease();
+        releaseLifecycle();
       }
     }
   } finally {

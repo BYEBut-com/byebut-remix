@@ -47,6 +47,7 @@ const EXE = IS_WINDOWS ? '.exe' : '';
 export const SIDECARS = [
   {
     name: 'byebut-sidecar',
+    portEnv: 'RUST_SIDECAR_PORT',
     dir: 'rust-sidecar',
     bin: 'byebut-sidecar',
     port: 8080,
@@ -65,6 +66,7 @@ export const SIDECARS = [
   },
   {
     name: 'rust-ws-server',
+    portEnv: 'WS_PORT',
     dir: 'rust-sidecar',
     bin: 'ws-server',
     port: 8085,
@@ -73,6 +75,7 @@ export const SIDECARS = [
   },
   {
     name: 'rust-media-sidecar',
+    portEnv: 'RUST_MEDIA_SIDECAR_PORT',
     dir: 'rust-media-sidecar',
     bin: 'rust-media-sidecar',
     port: 8083,
@@ -85,6 +88,7 @@ export const SIDECARS = [
   },
   {
     name: 'rust-autonomous-sidecar',
+    portEnv: 'RUST_AUTONOMOUS_SIDECAR_PORT',
     dir: 'rust-autonomous-sidecar',
     bin: 'rust-autonomous-sidecar',
     port: 8084,
@@ -97,10 +101,15 @@ export const SIDECARS = [
       // Writers (PatchAgent, WorkspaceWriterAgent, etc.) corren sin aprobación;
       // 'destructive' (disk_cleanup, etc.) siempre pide aprobación igual.
       BYEBUT_REPAIR_REQUIRE_APPROVAL: 'off',
+      // Swarm Trainer: auto-entrenamiento continuo con gamificación
+      // Intervalo en segundos (default 300=5min, 0=off)
+      // Configurable en caliente: POST /api/v1/subagents/trainer/config {"interval_secs": N}
+      BYEBUT_SWARM_TRAINER_INTERVAL_SECS: '300',
     },
   },
   {
     name: 'rust-prediction-sidecar',
+    portEnv: 'RUST_PREDICTION_SIDECAR_PORT',
     dir: 'rust-prediction-sidecar',
     bin: 'rust-prediction-sidecar',
     port: 8087,
@@ -109,6 +118,7 @@ export const SIDECARS = [
   },
   {
     name: 'rust-sidecar-core',
+    portEnv: 'RUST_SIDECAR_CORE_PORT',
     dir: 'rust-sidecar-core',
     bin: 'rust-sidecar-core',
     port: 8091,
@@ -123,6 +133,7 @@ export const SIDECARS = [
   },
   {
     name: 'rust-game-dev-sidecar',
+    portEnv: 'GAME_DEV_SIDECAR_PORT',
     dir: 'rust-game-dev-sidecar',
     bin: 'rust-game-dev-sidecar',
     port: 8090,
@@ -131,6 +142,7 @@ export const SIDECARS = [
   },
   {
     name: 'rust-dev-core-gateway',
+    portEnv: 'GATEWAY_PORT',
     dir: 'rust-dev-core-gateway',
     bin: 'rust-dev-core-gateway',
     port: 4040,
@@ -147,6 +159,7 @@ export const SIDECARS = [
   },
   {
     name: 'rust-llm-sidecar',
+    portEnv: 'BYEBUT_LLM_SIDECAR_PORT',
     dir: 'rust-llm-sidecar',
     bin: 'rust-llm-sidecar',
     port: 8092,

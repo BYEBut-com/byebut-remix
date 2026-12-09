@@ -1423,7 +1423,8 @@ export class RustSidecarBridge {
     message: string,
     tier: 'consumer' | 'enterprise' | 'internal' = 'consumer',
     sessionId?: string,
-    audioSeconds?: number
+    audioSeconds?: number,
+    agentName?: string
   ): Promise<AgentChatMessage> {
     const startTime = Date.now();
     if (!this.circuitBreaker.allowRequest()) {
@@ -1436,6 +1437,7 @@ export class RustSidecarBridge {
         user_tier: tier,
         session_id: sessionId,
         audio_seconds: audioSeconds,
+        agent_name: agentName,
       });
       this.trackSuccess(Date.now() - startTime);
       this.circuitBreaker.recordSuccess();

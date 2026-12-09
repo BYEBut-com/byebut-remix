@@ -41,7 +41,11 @@ const KEY = process.env.SIDECAR_API_KEY || env.SIDECAR_API_KEY || '';
 const headers = { 'Content-Type': 'application/json', 'X-Sidecar-Key': KEY };
 
 async function api(path, opts = {}) {
-  const res = await fetch(`${BASE}${path}`, { headers, ...opts });
+  const res = await fetch(`${BASE}${path}`, {
+    headers,
+    signal: AbortSignal.timeout(20000),
+    ...opts,
+  });
   if (!res.ok) throw new Error(`${opts.method || 'GET'} ${path} → ${res.status}`);
   return res.json();
 }

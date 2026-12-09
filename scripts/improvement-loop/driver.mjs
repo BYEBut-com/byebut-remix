@@ -272,7 +272,7 @@ async function runProbe(item) {
   for (const u of item.urls || []) {
     const t0 = Date.now();
     try {
-      const r = await fetch(u, { signal: AbortSignal.timeout(5000) });
+      const r = await fetch(u, { signal: AbortSignal.timeout(item.probe_timeout_ms || 5000) });
       out.checks.push({ url: u, status: r.status, ms: Date.now() - t0 });
     } catch (e) {
       out.checks.push({ url: u, status: 0, ms: Date.now() - t0, error: e.message });
@@ -533,7 +533,7 @@ async function tick() {
       item.result_summary = `[recurrente] ${item.result_summary || ''}`.slice(0, 500);
     }
   } else {
-    item.error = res.error || 'unknown';
+    item.error = res.error || (res.result ? `task failed: ${String(res.result).slice(0, 240)}` : 'unknown');
     if ((item.attempts || 0) >= MAX_ATTEMPTS) {
       item.status = 'failed';
     } else {

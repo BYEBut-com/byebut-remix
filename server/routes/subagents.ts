@@ -7,6 +7,8 @@
 
 import * as express from 'express';
 import axios, { AxiosError } from 'axios';
+import * as fs from 'fs';
+import * as path from 'path';
 import { requireAdmin } from '../middleware/adminAuth.js';
 import { requireAdmin as requireAdminRole } from '../middleware/auth.js';
 import { agentVcHeaders } from '../services/agentVc.js';
@@ -74,6 +76,48 @@ async function checkSidecarHealth(url: string): Promise<boolean> {
   }
 }
 
+// ── Blue-green traffic switch ──────────────────────────────────────────
+// rebuild-sidecar.mjs escribe .local-runtime/subagent-active.json al
+// promover un candidato:
+//   { "active": { "rust-autonomous-sidecar": "http://127.0.0.1:9084" } }
+// Se lee por request con cache por mtime — el switch de tráfico no
+// requiere reiniciar Express ni tocar env. Un URL activo ausente del
+// pool estático se registra dinámicamente en sidecarHealthMap.
+const ACTIVE_ROUTES_PATH = path.resolve(
+  process.cwd().endsWith('server') ? path.join(process.cwd(), '..') : process.cwd(),
+  '.local-runtime',
+  'subagent-active.json'
+);
+const AUTONOMOUS_KEY = 'rust-autonomous-sidecar';
+let activeRoutesCache: { mtimeMs: number; url?: string } | null = null;
+
+function getActiveSidecarUrl(): string | undefined {
+  try {
+    const stat = fs.statSync(ACTIVE_ROUTES_PATH);
+    if (activeRoutesCache && activeRoutesCache.mtimeMs === stat.mtimeMs) {
+      return activeRoutesCache.url;
+    }
+    const parsed = JSON.parse(fs.readFileSync(ACTIVE_ROUTES_PATH, 'utf8'));
+    const raw = parsed?.active?.[AUTONOMOUS_KEY];
+    const url = typeof raw === 'string' ? normalizeSidecarUrl(raw) : undefined;
+    activeRoutesCache = { mtimeMs: stat.mtimeMs, url };
+    return url;
+  } catch {
+    return undefined;
+  }
+}
+
+function ensureSidecarHealth(url: string) {
+  if (!sidecarHealthMap.has(url)) {
+    sidecarHealthMap.set(url, {
+      url,
+      healthy: true,
+      lastCheck: Date.now(),
+      consecutiveFailures: 0,
+    });
+  }
+}
+
 // Actualizar health status
 async function updateSidecarHealth() {
   for (const [url, health] of sidecarHealthMap.entries()) {
@@ -116,9 +160,28 @@ async function proxySubagentRequest<T = any>(
   let lastError: unknown = null;
 
   // Fase 2: Scalability - Load balancing inteligente con health checks
+  // Blue-green: si hay ruta activa en .local-runtime/subagent-active.json,
+  // ese URL va primero — el switch es instantáneo y el rollback es flip.
+  const activeUrl = getActiveSidecarUrl();
+  if (activeUrl) ensureSidecarHealth(activeUrl);
   const healthySidecars = Array.from(sidecarHealthMap.values())
     .filter((h) => h.healthy || h.consecutiveFailures < 3) // Permitir 3 fallos consecutivos antes de marcar como unhealthy
-    .sort((a, b) => a.consecutiveFailures - b.consecutiveFailures); // Priorizar sidecars con menos fallos
+    .sort((a, b) => {
+      if (activeUrl) {
+        // El activo va primero SOLO si no está fallando: si tiene fallos
+        // consecutivos (slot muerto tras un deploy abortado), se lo manda
+        // al final para no pagar un timeout en cada request.
+        const aActive = a.url === activeUrl;
+        const bActive = b.url === activeUrl;
+        if (aActive !== bActive) {
+          const aBad = aActive && a.consecutiveFailures > 0;
+          const bBad = bActive && b.consecutiveFailures > 0;
+          if (aBad !== bBad) return aBad ? 1 : -1;
+          return aActive ? -1 : 1;
+        }
+      }
+      return a.consecutiveFailures - b.consecutiveFailures; // Priorizar sidecars con menos fallos
+    });
 
   let lastResponse: { status: number; data: T } | null = null;
 
@@ -541,7 +604,6 @@ router.get('/state', (_req, res) => {
 // ────────────────────────────────────────────────────────────────────────────
 
 import { spawn, ChildProcess } from 'child_process';
-import * as path from 'path';
 
 let supervisorProcess: ChildProcess | null = null;
 let supervisorStartedAt: string | null = null;
@@ -744,6 +806,7 @@ router.get('/load-balancer/status', (_req, res) => {
   res.status(200).json({
     totalSidecars: sidecars.length,
     healthySidecars: sidecars.filter((s) => s.healthy).length,
+    activeUrl: getActiveSidecarUrl() ?? null,
     sidecars,
   });
 });
