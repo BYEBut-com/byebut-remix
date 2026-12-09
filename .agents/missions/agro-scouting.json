@@ -31,10 +31,7 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "geolocation|navigator.geolocation|latitude.*longitude|haversine|distance",
-        "paths": [
-          "landing-next/src",
-          "server"
-        ],
+        "paths": ["landing-next/src", "server"],
         "max_results": 40,
         "regex_mode": true
       }

@@ -1,15 +1,16 @@
 # Panteón Fractal — Arquitectura de Agentes con Identidad y Composición Recursiva
 
 > Estado: **Fases 1, 1b, 3 y 5 IMPLEMENTADAS** (2026-12-09) — `pantheon.rs`
-> + campo `pantheon` en `/contracts` + `GET /api/v1/subagents/pantheon` +
-> Observador de fallos "Lynceus" (`spawn_failure_observer` en main.rs) +
-> composición fractal `composites.rs` (`MAX_DEPTH=3`, budget decreciente,
-> compuestos anidados) + generador de agentes `scripts/agent-forge.mjs`
-> (emite las 3 capas: handler Rust + `AgentContract` + `PantheonEntry` +
-> wiring en `mod.rs`). Resta: **Fase 4** (frontmatter `uses:` en skills).
-> Origen: pedido del operador — agentes con nombre propio
-> (mitología/filosofía/ciencia), estructura fractal, automatización de la
-> creación de aplicaciones, preocupación por peso/latencia.
+>
+> - campo `pantheon` en `/contracts` + `GET /api/v1/subagents/pantheon` +
+>   Observador de fallos "Lynceus" (`spawn_failure_observer` en main.rs) +
+>   composición fractal `composites.rs` (`MAX_DEPTH=3`, budget decreciente,
+>   compuestos anidados) + generador de agentes `scripts/agent-forge.mjs`
+>   (emite las 3 capas: handler Rust + `AgentContract` + `PantheonEntry` +
+>   wiring en `mod.rs`). Resta: **Fase 4** (frontmatter `uses:` en skills).
+>   Origen: pedido del operador — agentes con nombre propio
+>   (mitología/filosofía/ciencia), estructura fractal, automatización de la
+>   creación de aplicaciones, preocupación por peso/latencia.
 
 ---
 
@@ -110,11 +111,11 @@ reacciona a fallos y delega en caliente, fire-and-forget.
 Sí — y es la pieza clave. El "resolver" no es solo para skills: es el mismo
 principio en los 3 niveles:
 
-| Nivel | Resolver | Qué resuelve |
-|---|---|---|
-| Skill | frontmatter `uses:` → expande skills requeridos antes de inyectar contexto | Qué SABER antes de actuar |
-| Agente | `task_type`/`agent_name` → `AgentRegistry` + `contract_for` → handler | QUIÉN ejecuta |
-| Dominio | `figure.domain` + `fallback`/`escalates_to` → siguiente nivel del mismo dominio | A QUIÉN escalar si falla |
+| Nivel   | Resolver                                                                        | Qué resuelve              |
+| ------- | ------------------------------------------------------------------------------- | ------------------------- |
+| Skill   | frontmatter `uses:` → expande skills requeridos antes de inyectar contexto      | Qué SABER antes de actuar |
+| Agente  | `task_type`/`agent_name` → `AgentRegistry` + `contract_for` → handler           | QUIÉN ejecuta             |
+| Dominio | `figure.domain` + `fallback`/`escalates_to` → siguiente nivel del mismo dominio | A QUIÉN escalar si falla  |
 
 Ejemplo concreto del flujo completo:
 
@@ -141,18 +142,18 @@ en cada contrato; el fractal la convierte en cadena por dominio:
 ## 1. Veredicto de factibilidad (honesto)
 
 **Sí es factible, y conviene.** Pero con un matiz importante: no hay que
-*inventar* la arquitectura — hay que **formalizar la que ya existe a medias**.
+_inventar_ la arquitectura — hay que **formalizar la que ya existe a medias**.
 
 Lo que YA tenés en disco:
 
-| Pieza del fractal | Ya existe como |
-|---|---|
-| Composición de agentes (agente → pipeline) | `POST /api/v1/subagents/compose` + presets (`health_audit`, `docs_cycle`, `repo_audit`, `full_quality`) |
-| Agentes que se verifican entre sí (diálogo) | Duo Engine (`DUO_PAIRS`, `task_type: duo_*`) |
-| Contrato declarativo por agente | `agent_contracts.rs::CONTRACTS` → `GET /api/v1/subagents/contracts` (53 agentes) |
-| Presupuesto de energía por ejecución | `EnergyBudget` (mismo archivo) |
-| Agentes que delegan a servicios | `write_scope=delegates_http` (BrowserAgent, CasinoGameAgent, etc.) |
-| Conocimiento liviano reutilizable | skills `.agents/skills/*/SKILL.md` + battery RAG `.agents/training/canonical/` |
+| Pieza del fractal                           | Ya existe como                                                                                          |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Composición de agentes (agente → pipeline)  | `POST /api/v1/subagents/compose` + presets (`health_audit`, `docs_cycle`, `repo_audit`, `full_quality`) |
+| Agentes que se verifican entre sí (diálogo) | Duo Engine (`DUO_PAIRS`, `task_type: duo_*`)                                                            |
+| Contrato declarativo por agente             | `agent_contracts.rs::CONTRACTS` → `GET /api/v1/subagents/contracts` (53 agentes)                        |
+| Presupuesto de energía por ejecución        | `EnergyBudget` (mismo archivo)                                                                          |
+| Agentes que delegan a servicios             | `write_scope=delegates_http` (BrowserAgent, CasinoGameAgent, etc.)                                      |
+| Conocimiento liviano reutilizable           | skills `.agents/skills/*/SKILL.md` + battery RAG `.agents/training/canonical/`                          |
 
 Lo que FALTABA para que sea fractal de verdad (estado al 2026-12-09):
 
@@ -200,7 +201,7 @@ resuelve el 90% de los casos y solo escala al pesado cuando no puede.
 carga los 53 cuerpos. Carga un índice del panteón (los ~53 nombres +
 dominios, unos pocos KB) y recién baja al cuerpo del agente elegido. Los
 agentes compuestos (fractal) son **declamaciones** (quiénes me componen),
-no código duplicado — un "Zeus" no contiene a Atenea, *referencia* a Atenea.
+no código duplicado — un "Zeus" no contiene a Atenea, _referencia_ a Atenea.
 
 ### Regla de escalado (la que describiste en el audio)
 
@@ -220,12 +221,12 @@ compuesto del dominio; si el compuesto agota su budget, escala al panteón
 
 ### 3.1 Tipos de agente
 
-| Tipo | Qué es | Ejemplo |
-|---|---|---|
-| **Celda** | Atómico, una responsabilidad, determinista o LLM acotado | `UnitTestAgent`, `RepoInspectorAgent` |
-| **Órgano** | Compone celdas del mismo dominio en un pipeline | `codegen-verify` (CodeGeneration + DiffReview + UnitTest + CompilerFix) |
-| **Sistema** | Compone órganos de dominios distintos | `full_quality` (security + docs + tests + wiring) |
-| **Panteón** | Identidad + reglas de escalado sobre un sistema | " Hefesto" (forja de código) |
+| Tipo        | Qué es                                                   | Ejemplo                                                                 |
+| ----------- | -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Celda**   | Atómico, una responsabilidad, determinista o LLM acotado | `UnitTestAgent`, `RepoInspectorAgent`                                   |
+| **Órgano**  | Compone celdas del mismo dominio en un pipeline          | `codegen-verify` (CodeGeneration + DiffReview + UnitTest + CompilerFix) |
+| **Sistema** | Compone órganos de dominios distintos                    | `full_quality` (security + docs + tests + wiring)                       |
+| **Panteón** | Identidad + reglas de escalado sobre un sistema          | " Hefesto" (forja de código)                                            |
 
 Regla fractal: **un Sistema puede invocar a otro Sistema**, hasta
 `MAX_DEPTH = 3`. A cada nivel el `EnergyBudget` se multiplica por 0.5 —
@@ -244,8 +245,8 @@ acotado de antemano.
   `COMPOSITES: &[CompositeAgent]` declarativo:
   `{ name, pantheon_name, members: &[&str], max_depth, budget_share }`.
 - **Conocimiento profundo**: NO en el agente — en la battery RAG
-  (`.agents/training/canonical/`) y skills. El agente es el *nombre*;
-  la *sabiduría* es consultable y se actualiza sin tocar código.
+  (`.agents/training/canonical/`) y skills. El agente es el _nombre_;
+  la _sabiduría_ es consultable y se actualiza sin tocar código.
   Esto responde tu punto de "documentos que se actualizan real time":
   los docs pesados nunca se cargan en el hot path; el agente consulta
   la battery (liviana, indexada) o escala a DocFreshnessAgent si el
@@ -259,7 +260,7 @@ composición nativa, pero se puede agregar **frontmatter `uses:`**:
 ```yaml
 ---
 name: byebut-excellence
-uses: [byebut-nervio, byebut-duo]   # ← nuevo, opt-in
+uses: [byebut-nervio, byebut-duo] # ← nuevo, opt-in
 ---
 ```
 
@@ -281,45 +282,45 @@ beneficio cero. La identidad se gana en la capa 3, que es la que se lee.
 
 ### Olimpo (gobernanza y orquestación)
 
-| Nombre | Dominio | Agentes que lo portan |
-|---|---|---|
-| **Zeus** | Orquestación suprema (no es agente: es el orchestrator mismo) | `SubagentOrchestrator` |
-| **Atenea** | Estrategia y planificación | `PlanningAgent` |
-| **Apolo** | Predicción y oráculos | `PredictionsAgent`, `PredictionValidationAgent` |
-| **Ares** | Guerra/defensa | `SecurityAgent`, `SecurityTestAgent`, `UptimeSentryAgent` |
-| **Hermes** | Mensajería y comercio entre agentes | `ContextBrokerAgent`, event bus, Nervio |
-| **Hefesto** | Forja (construcción de código) | `CodeGenerationAgent`, `CompilerFixAgent`, `PatchAgent` |
-| **Artemisa** | Caza/verificación precisa | `DiffReviewAgent`, `DocsVerifierAgent` |
-| **Dionisio** | Creatividad | `CreativityAgent` |
+| Nombre       | Dominio                                                       | Agentes que lo portan                                     |
+| ------------ | ------------------------------------------------------------- | --------------------------------------------------------- |
+| **Zeus**     | Orquestación suprema (no es agente: es el orchestrator mismo) | `SubagentOrchestrator`                                    |
+| **Atenea**   | Estrategia y planificación                                    | `PlanningAgent`                                           |
+| **Apolo**    | Predicción y oráculos                                         | `PredictionsAgent`, `PredictionValidationAgent`           |
+| **Ares**     | Guerra/defensa                                                | `SecurityAgent`, `SecurityTestAgent`, `UptimeSentryAgent` |
+| **Hermes**   | Mensajería y comercio entre agentes                           | `ContextBrokerAgent`, event bus, Nervio                   |
+| **Hefesto**  | Forja (construcción de código)                                | `CodeGenerationAgent`, `CompilerFixAgent`, `PatchAgent`   |
+| **Artemisa** | Caza/verificación precisa                                     | `DiffReviewAgent`, `DocsVerifierAgent`                    |
+| **Dionisio** | Creatividad                                                   | `CreativityAgent`                                         |
 
 ### Filósofos y científicos (ejecución y verdad)
 
-| Nombre | Dominio | Agentes |
-|---|---|---|
-| **Sócrates** | Diálogo y refutación (duo proposer↔verifier) | Duo Engine completo |
-| **Platón** | Contratos e ideas puras (schema) | `AgentContract` layer |
-| **Aristóteles** | Categorización y taxonomía | `task_types` routing, `AgentRegistry` |
-| **Descartes** | Duda metódica / verificación escéptica | `GroundTruthAgent`, `WiringAuditAgent` |
-| **Arquímedes** | Ingeniería y mecánica de precisión | `MigrationValidatorAgent`, `IntegrationTestAgent` |
-| **Galileo** | Observación experimental | `BrowserAgent`, `E2ETestAgent`, `PerformanceTestAgent` |
-| **Lovelace** | Primera programadora — generación de código | `CodeGenerationAgent`, `OutputTransformerAgent` |
-| **Turing** | Lógica y computación | `CompilerFixAgent`, `TestExecutionAgent` |
-| **Tesla** | Energía y potencia | `EnergyBudget`, battery RAG, `rust-prediction-sidecar` |
-| **Darwin** | Evolución y adaptación | learning hooks, `ImprovementDiscoveryAgent` |
-| **Kepler** | Órbitas y predicción de trayectorias | `PredictionsAgent`, `ChronosAgent` |
-| **Gauss** | Precisión y convergencia numérica | `UnitTestAgent`, `PerformanceTestAgent` |
-| **Einstein** | Unificación de fuerzas | `FusionDelegateAgent` (fusiona providers LLM) |
+| Nombre          | Dominio                                      | Agentes                                                |
+| --------------- | -------------------------------------------- | ------------------------------------------------------ |
+| **Sócrates**    | Diálogo y refutación (duo proposer↔verifier) | Duo Engine completo                                    |
+| **Platón**      | Contratos e ideas puras (schema)             | `AgentContract` layer                                  |
+| **Aristóteles** | Categorización y taxonomía                   | `task_types` routing, `AgentRegistry`                  |
+| **Descartes**   | Duda metódica / verificación escéptica       | `GroundTruthAgent`, `WiringAuditAgent`                 |
+| **Arquímedes**  | Ingeniería y mecánica de precisión           | `MigrationValidatorAgent`, `IntegrationTestAgent`      |
+| **Galileo**     | Observación experimental                     | `BrowserAgent`, `E2ETestAgent`, `PerformanceTestAgent` |
+| **Lovelace**    | Primera programadora — generación de código  | `CodeGenerationAgent`, `OutputTransformerAgent`        |
+| **Turing**      | Lógica y computación                         | `CompilerFixAgent`, `TestExecutionAgent`               |
+| **Tesla**       | Energía y potencia                           | `EnergyBudget`, battery RAG, `rust-prediction-sidecar` |
+| **Darwin**      | Evolución y adaptación                       | learning hooks, `ImprovementDiscoveryAgent`            |
+| **Kepler**      | Órbitas y predicción de trayectorias         | `PredictionsAgent`, `ChronosAgent`                     |
+| **Gauss**       | Precisión y convergencia numérica            | `UnitTestAgent`, `PerformanceTestAgent`                |
+| **Einstein**    | Unificación de fuerzas                       | `FusionDelegateAgent` (fusiona providers LLM)          |
 
 ### Egipcios y otros (dominios de producto)
 
-| Nombre | Dominio | Agentes |
-|---|---|---|
-| **Imhotep** | El médico-arquitecto: cura código enfermo | `AutoRepairAgent`, `WarningCleanerAgent`, `DebtTrackerAgent` |
-| **Cleopatra** | Estratega de mercados | `MarketAgent`, `InsightsAgent` |
-| **Tutankamón** | El tesoro: valor y monetización | `RevenueValidatorAgent` |
-| **Ramsés** | El constructor de monumentos: builds | `ChronosAgent`, builds BICC |
-| **Hipatia** | Astrónoma-matemática: análisis profundo | `CodeAnalysisAgent`, `SemanticReviewAgent` |
-| **Tales de Mileto** | Medición y descomposición del problema | `GapAnalyzerAgent`, `AssetDiscoveryAgent` |
+| Nombre              | Dominio                                   | Agentes                                                      |
+| ------------------- | ----------------------------------------- | ------------------------------------------------------------ |
+| **Imhotep**         | El médico-arquitecto: cura código enfermo | `AutoRepairAgent`, `WarningCleanerAgent`, `DebtTrackerAgent` |
+| **Cleopatra**       | Estratega de mercados                     | `MarketAgent`, `InsightsAgent`                               |
+| **Tutankamón**      | El tesoro: valor y monetización           | `RevenueValidatorAgent`                                      |
+| **Ramsés**          | El constructor de monumentos: builds      | `ChronosAgent`, builds BICC                                  |
+| **Hipatia**         | Astrónoma-matemática: análisis profundo   | `CodeAnalysisAgent`, `SemanticReviewAgent`                   |
+| **Tales de Mileto** | Medición y descomposición del problema    | `GapAnalyzerAgent`, `AssetDiscoveryAgent`                    |
 
 > Nombres como "Zeus"/"Sócrates" que agrupan varios agentes son **figuras
 > del panteón**, no agentes nuevos: el agente sigue teniendo su nombre
@@ -332,15 +333,15 @@ beneficio cero. La identidad se gana en la capa 3, que es la que se lee.
 
 ## 5. Plan de implementación por fases
 
-| Fase | Qué | Costo | Riesgo | Estado |
-|---|---|---|---|---|
-| **0 — Este doc** | Propuesta aprobada por el operador | hecho | — | ✅ |
-| **1 — Identidad** | `src/pantheon.rs` con tabla `PANTHEON` (agente→figura+dominio, 56 agentes); campo `pantheon{figure,domain}` en `GET /contracts`; `GET /api/v1/subagents/pantheon` (índice liviano agent+figure+domain+task_types); tests de cobertura forzada (todo contrato tiene figura, sin duplicados, sin huérfanos) | Bajo | Mínimo — aditivo | ✅ 2026-12-09 |
-| **1b — Observador** | `spawn_failure_observer()` en main.rs — subscriber del event hub que delega reparaciones en caliente (`agent.failed`/`verification.rejected` → fixer por dominio panteón). Guards: rate limit, cooldown, cap/hora, nunca auto-delega. Env: `BYEBUT_OBSERVER*` | Medio | Loops — mitigado por guards | ✅ 2026-12-09 |
-| **3 — Compuestos** | `src/composites.rs` — registro `COMPOSITES` declarativo (compuesto puede contener compuestos), `MAX_DEPTH=3`, `budget_share` decreciente por nivel, resolución a pasos hoja con `composite_depth`/`composite_path`/`budget_share` inyectados. `POST /compose {"composite":"<name>"}` + `GET /composites`. 4 compuestos semilla: saneamiento, forja_pipeline, auditoria_total, forja_con_reparacion (anidado, 7 hojas) | Medio | Recursión — mitigada por depth cap + tests de ciclos | ✅ 2026-12-09 |
-| **2 — Índice liviano** | Endpoint `GET /api/v1/subagents/pantheon` que devuelve SOLO nombre+dominio+task_types (sin bodies): el "mapa del panteón" que el router carga siempre. Cache en memoria | Bajo | Mínimo | ✅ (hecho junto a Fase 1) |
-| **4 — Skill `uses:`** | Frontmatter + resolver en skill-forge y en el loader de skills del IDE | Bajo | Bajo | ⏳ pendiente |
-| **5 — Generador** | `scripts/agent-forge.mjs` — dado un spec JSON (agent_name, figure, domain, purpose, task_types, write_scope, limits, fallback) emite: (1) `subagents/<snake>_agent.rs` con impl `Subagent` completa, (2) `AgentContract` en `agent_contracts.rs`, (3) `PantheonEntry` en `pantheon.rs`, (4) wiring en `mod.rs` (`pub mod` ordenado + registry keywords + routing + `agents.insert`). Dry-run por defecto, `--write` patchea con anchors estrictos (si un anchor no matchea, reporta y no corrompe). Verificado end-to-end: `OracleScribeAgent` generado → compila + cobertura panteón verde | Medio | El generador es la parte "fractal" visible: un agente que crea agentes | ✅ 2026-12-09 |
+| Fase                   | Qué                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Costo | Riesgo                                                                 | Estado                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---------------------------------------------------------------------- | ------------------------- |
+| **0 — Este doc**       | Propuesta aprobada por el operador                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | hecho | —                                                                      | ✅                        |
+| **1 — Identidad**      | `src/pantheon.rs` con tabla `PANTHEON` (agente→figura+dominio, 56 agentes); campo `pantheon{figure,domain}` en `GET /contracts`; `GET /api/v1/subagents/pantheon` (índice liviano agent+figure+domain+task_types); tests de cobertura forzada (todo contrato tiene figura, sin duplicados, sin huérfanos)                                                                                                                                                                                                                                                                                   | Bajo  | Mínimo — aditivo                                                       | ✅ 2026-12-09             |
+| **1b — Observador**    | `spawn_failure_observer()` en main.rs — subscriber del event hub que delega reparaciones en caliente (`agent.failed`/`verification.rejected` → fixer por dominio panteón). Guards: rate limit, cooldown, cap/hora, nunca auto-delega. Env: `BYEBUT_OBSERVER*`                                                                                                                                                                                                                                                                                                                               | Medio | Loops — mitigado por guards                                            | ✅ 2026-12-09             |
+| **3 — Compuestos**     | `src/composites.rs` — registro `COMPOSITES` declarativo (compuesto puede contener compuestos), `MAX_DEPTH=3`, `budget_share` decreciente por nivel, resolución a pasos hoja con `composite_depth`/`composite_path`/`budget_share` inyectados. `POST /compose {"composite":"<name>"}` + `GET /composites`. 4 compuestos semilla: saneamiento, forja_pipeline, auditoria_total, forja_con_reparacion (anidado, 7 hojas)                                                                                                                                                                       | Medio | Recursión — mitigada por depth cap + tests de ciclos                   | ✅ 2026-12-09             |
+| **2 — Índice liviano** | Endpoint `GET /api/v1/subagents/pantheon` que devuelve SOLO nombre+dominio+task_types (sin bodies): el "mapa del panteón" que el router carga siempre. Cache en memoria                                                                                                                                                                                                                                                                                                                                                                                                                     | Bajo  | Mínimo                                                                 | ✅ (hecho junto a Fase 1) |
+| **4 — Skill `uses:`**  | Frontmatter + resolver en skill-forge y en el loader de skills del IDE                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Bajo  | Bajo                                                                   | ⏳ pendiente              |
+| **5 — Generador**      | `scripts/agent-forge.mjs` — dado un spec JSON (agent_name, figure, domain, purpose, task_types, write_scope, limits, fallback) emite: (1) `subagents/<snake>_agent.rs` con impl `Subagent` completa, (2) `AgentContract` en `agent_contracts.rs`, (3) `PantheonEntry` en `pantheon.rs`, (4) wiring en `mod.rs` (`pub mod` ordenado + registry keywords + routing + `agents.insert`). Dry-run por defecto, `--write` patchea con anchors estrictos (si un anchor no matchea, reporta y no corrompe). Verificado end-to-end: `OracleScribeAgent` generado → compila + cobertura panteón verde | Medio | El generador es la parte "fractal" visible: un agente que crea agentes | ✅ 2026-12-09             |
 
 **Lo que NO recomiendo hacer**: renombrar los 53 IDs técnicos, meter la
 sabiduría de los agentes en prompts gigantes, o hacer recursión sin depth
@@ -369,6 +370,7 @@ masivo.
 ## 7. Decisiones tomadas y pendientes
 
 **Tomadas (2026-12-09)**:
+
 - ✅ Roster aprobado por el operador ("está espectacular").
 - ✅ `pantheon` como **tabla separada** `pantheon.rs`, NO campo en
   `AgentContract`: agregar un campo obligatorio a `AgentContract` obligaba
@@ -379,11 +381,12 @@ masivo.
 - ✅ `GET /api/v1/subagents/pantheon` = índice liviano (agent+figure+
   domain+task_types) — el "mapa" del nivel 3.
 - ✅ El mapeo real figura↔agente vive en `rust-autonomous-sidecar/src/
-  pantheon.rs` (56 agentes). La tabla de la sección 4 es el roster por
+pantheon.rs` (56 agentes). La tabla de la sección 4 es el roster por
   dominio; las asignaciones finas (qué agente lleva qué figura) pueden
   divergir — manda el código.
 
 **Pendientes**:
+
 1. Fase 4 — frontmatter `uses:` en skills + resolver (el resolver sirve
    para skills, agentes y dominios: mismo principio en 3 niveles).
 

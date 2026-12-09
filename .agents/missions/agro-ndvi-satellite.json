@@ -30,10 +30,7 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "cache|Cache|ttl|fetchJson|supabaseAdmin|createClient",
-        "paths": [
-          "server/services/agroUruguay.ts",
-          "server/services/agroService.ts"
-        ],
+        "paths": ["server/services/agroUruguay.ts", "server/services/agroService.ts"],
         "max_results": 60,
         "regex_mode": true
       }

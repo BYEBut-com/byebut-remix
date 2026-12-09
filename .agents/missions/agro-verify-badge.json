@@ -26,7 +26,11 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "ed25519|createPrivateKey|createSign|attestation|/verify",
-        "paths": ["server", "rust-sidecar/src/modules/web_attestation.rs", "landing-next/src/app/verify"],
+        "paths": [
+          "server",
+          "rust-sidecar/src/modules/web_attestation.rs",
+          "landing-next/src/app/verify"
+        ],
         "max_results": 80,
         "regex_mode": true
       }

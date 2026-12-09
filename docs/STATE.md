@@ -1,5 +1,277 @@
 # STATE — Estado actual del sistema
 
+## ✅ Improvement-loop despertado + consultas recurrentes al swarm (sesión 2026-12-09 ~11:00 UTC)
+
+**Contexto**: el driver `byebut-improvement-loop` (pm2) estaba vivo pero la cola estaba prácticamente vacía — 11 items recurrentes `failed` (muertos para siempre: el driver solo rearma recurrentes si el run tiene éxito; `MAX_ATTEMPTS=3` los mató durante las ventanas de rebuild de :8084) y `m-compass-square` trabado en `running` desde el 1/12.
+
+**Rearmado** (`.agents/loop/queue.jsonl`, 39 items): 11 recurrentes + 4 one-shots → `scheduled` con `not_before` escalonado (evita thundering herd). `i-llm-probe` timeout 600s→1200s (su misión tarda >10min). `m-swarm-health` `probe_timeout_ms:20000` (nuevo campo soportado).
+
+**3 missions de consulta nuevas** (`.agents/missions/`, no-mutantes, auto-ejecutan):
+- `consult-code-efficiency` → `c-code-efficiency`, diario — ranking de peso/eficiencia con file:line (objetivo tech_debt).
+- `consult-tech-radar` → `c-tech-radar`, semanal — radar tecnológico/prior art desde conocimiento canónico (sin scraping, safe-public-research=parked).
+- `consult-capability-ideation` → `c-capability-ideation`, cada 3 días — capacidades creables × portfolio score.
+- `v-portfolio-score` → script `validate-strategy-portfolio.mjs --report`, diario — snapshot del índice de valor (score ponderado + north star metrics) en `report.md`.
+
+**Fixes de tooling**: `driver.mjs` ahora propaga `res.result` al `error` cuando un task falla (antes quedaba `'unknown'` y el result_summary mostraba el último éxito — diagnóstico ciego); `runProbe` acepta `probe_timeout_ms` por item. `expire-approvals.mjs` `fetch` sin timeout → `AbortSignal.timeout(20000)` (causa raíz de los `script timeout` del janitor durante rebuilds).
+
+**Incidencias de la sesión**: `byebut-landing` :3100 wedged (aceptaba TCP, no respondía HTTP — RAM 98%) → `pm2 restart` + recompilación on-demand, volvió 200. Wiring-gate FAIL transitorio: mismo git sha todo el día pero métricas oscilan (env_missing 0→2→0, orphans 732→735) = **deuda de trabajo no commiteado de sesiones paralelas**, no código commiteado — NO re-baselinear hasta que el tree se estabilice. Ojo: `pm2 restart byebut-improvement-loop` es necesario tras editar `driver.mjs`.
+
+**Pendiente de la sesión**: `i-maturity-tests` sigue `pending_human` (mutating, requiere squad Devin). Las opportunities del portfolio están **todas review-overdue** desde 2026-12-04/07 — el `v-portfolio-score` lo va a hacer visible cada día.
+
+## ✅ Registro de patentes — 6 invenciones selladas (sesión 2026-12-09)
+
+Corridos `patent-forge scan` (crate `rust-patent-forge`, binario `target/debug/patent-forge.exe`) sobre el monorepo con `--focus` por invención, `--offline` (excepto el primero que usó `--llm`), `--registration-doc` y `--battery`. Todos: novelty delta **0.985**, 4105 archivos.
+
+| Invención | Focus | Output | Registration doc |
+|---|---|---|---|
+| Consejo chat (persona+avatar) | `api/agent.rs,chat_interface.rs,dialogue_gate.rs,ByeButAgentConsole,ChatAvatar3D,avatar3d` | `.patent-forge/council-chat/` | `IP_REGISTRATION_API_AGENT_RS_CHAT_INTERFACE_RS_DIALOGUE_GATE_RS__2026-12-09.md` |
+| Blue-green deploy + Nervio lease | `rebuild-sidecar.mjs,nervio` | `.patent-forge/bluegreen-nervio-lease/` | `IP_REGISTRATION_REBUILD_SIDECAR_MJS_NERVIO_2026-12-09.md` |
+| $BYE pagos circuito cerrado | `byeTopup,mercadoPago.ts,layer2Wallet,byePricing,tokens.ts` | `.patent-forge/bye-closed-circuit-payments/` | `IP_REGISTRATION_BYETOPUP_MERCADOPAGO_TS_LAYER2WALLET_BYEPRICING__2026-12-09.md` |
+| Router LLM UCB1 (:8092) | `llm/ollama.rs,rust-llm-sidecar` | `.patent-forge/llm-ucb1-router/` | `IP_REGISTRATION_LLM_OLLAMA_RS_RUST_LLM_SIDECAR_2026-12-09.md` |
+| Consulta cruzada agentes | `goal_pipeline.rs,planning_agent.rs,predictions.rs` | `.patent-forge/cross-agent-consultation/` | `IP_REGISTRATION_GOAL_PIPELINE_RS_PLANNING_AGENT_RS_PREDICTIONS_R_2026-12-09.md` |
+| LiveTranslator | `LiveTranslator,i18nLive` | `.patent-forge/live-translator/` | `IP_REGISTRATION_LIVETRANSLATOR_I18NLIVE_2026-12-09.md` |
+
+**Consejo VR (idea, sin código aún)**: divulgación provisional escrita en `docs/PATENTE_PROVISIONAL_CONSEJO_VR_3D.md` — sala de reunión 3D en primera persona con los 5 agentes del Consejo embodied, persona persistente por agente, marcador `[DELEGAR?]` + confirmación dual, consulta cruzada agente-a-agente, separación ejecutor/validador visible. SHA-256 del doc: `d97cbe7d…41db55e`. **OJO**: `patent-forge vault` solo sella archivos de código (no .md) — la prioridad de los docs queda por fecha git + battery records.
+
+**Delegación chat→enjambre IMPLEMENTADA (2026-12-09)**: persona instruida a cerrar propuestas ejecutables con `[DELEGAR? <tarea en infinitivo>]` (`agent_persona_prompt` en `api/agent.rs`); `ByeButAgentConsole.tsx` detecta el marker en ambas rutas de chat (sendMessage + action handler), lo ocirma del texto y muestra barra ámbar "⚡ {agente} propone: {tarea}" con botones **Delegar**/**No** + confirmación por frase ("dale"/"confirmo"/"hacelo"… → delega; "no"/"cancelar" → cancela y sigue chat normal). `delegateToAgent` → `POST /api/v1/subagents/execute` con `{agent_name, task_type:'workflow', parameters:{goal, user_request}, background:true}` → 202 → poll `GET /api/v1/subagents/tasks/{id}` cada 3s (máx 10min) → mensaje ✅/❌ con el resultado. Verificado: `tsc` landing-next ✅ · `cargo check` rust-sidecar ✅ · **deploy live**: rebuild `byebut-sidecar` (:8080, `pm2 stop` + `rebuild-sidecar.mjs` + `pm2 restart` — el script busca el exe en `rust-sidecar/target/` pero cargo lo pone en `target/` raíz, bug menor del script) + `pm2 restart byebut-api` (:3102, tsx sin watch) · **smoke test E2E ✅**: `POST /api/agent/chat {agent_name:"PlanningAgent"}` → "Soy Atenea, la agente de estrategia…" y con pedido ejecutable cerró con `[DELEGAR?] planificar migración a TypeScript` — persona + marker funcionando en vivo. Pendiente: consulta cruzada agente-a-agente chat-level (generalizar `consult_predictor`) sin implementar; Nervio estaba caído durante el rebuild (rebuild degradado sin lease).
+
+**Modelos (verificado)**: LLM vigente = `rust-llm-sidecar` :8092 (API compatible-Ollama) → providers remotos Gemini (`gemini-3.6-flash`, `flash-lite`, `gemini-embedding-001`), Groq (`gpt-oss-120b`), SambaNova. Router `:8092/api/v1/route` con **UCB1 aprendido** por `task_type` sobre métricas `llm_requests` (`rust-shared-modules/src/llm/ollama.rs`, kill-switch `BYEBUT_LLM_ROUTE_VIA_SIDECAR=off`). Ollama local :11434 idle con qwen2.5-coder/byebut-mistral (GGUF byebut-qwen3-4b nunca descargado).
+
+## ✅ Avatar 3D + chat con agente del Panteón — cableado real (sesión 2026-12-09)
+
+**Chat con agente específico del Panteón**: `ByeButAgentConsole` tiene:
+- **Selector de agente** con grupo "⭐ Consejo" (5 elegidos por el usuario): El Oráculo (OracleScribeAgent/Toth), El Predictor (PredictionsAgent/Apolo), Andrés (GuardianBriefingAgent/Iris), Diana (SecurityAgent/Ares), Atenea (PlanningAgent). El resto de agentes en grupos Staff/Subagents/Especializados.
+- **Avatar 3D chiquito** en el header (`ChatAvatar3D.tsx` → `Avatar3D` compacto). Animaciones: workingState→emotes (thinking/executing/speaking/idle). `figure` del agente elegido cambia el character.
+
+**Cableado `agent_name` end-to-end (2026-12-09, antes era decorativo)**:
+- Front: `ByeButAgentConsole` manda `agent_name` en `POST /api/agent/chat`.
+- Express: `server/routes/agent.ts` lo valida y pasa a `rustBridge.sendAgentChat` (5º parámetro).
+- `rustBridge.ts` lo incluye en el body hacia `rust-sidecar:8080`.
+- Rust: `AgentChatRequest.agent_name` → `chat_handler` llama `chat.set_agent_persona(agent_persona_prompt(name))` → `ConversationState.agent_persona` (nuevo campo serde) se serializa dentro de `{state_json}` del system prompt → el LLM responde en personaje (figura + dominio del Panteón).
+- Tabla `AGENT_PANTHEON` en `rust-sidecar/src/api/agent.rs` espeja `pantheon.rs` del autonomous-sidecar (~70 agentes); agente desconocido → persona genérica. `None` limpia la persona.
+
+**Honestidad**: la persona es de prompt — el LLM chat (:8080) responde en personaje pero NO ejecuta las tools reales del subagente (esas viven en :8084 vía `/api/v1/subagents/execute`). Es "hablar con" no "delegar tarea a".
+
+**Type-check**: `landing-next` ✅ · `server` tsc ✅ · `rust-sidecar` cargo check (ver resultado en sesión).
+
+## ✅ Blue-green deploy en rebuild-sidecar.mjs (sesión 2026-12-09)
+
+**Deploy sin downtime de build + rollback**: cuando el sidecar está en pm2 y se pide restart (default), el script ya no hace stop→build→restart. Ahora:
+
+1. `cargo build` **con el servicio UP** — en Windows el `.exe` corriendo no se puede pisar, así que si hay cambios el copiado final falla (esperable) y se usa el artefacto fresco de `target/*/deps/`; si no hay cambios, cargo OK y se copia el exe de release directamente.
+2. El binario nuevo se copia a `<bin>-green.exe` y se levanta como **candidato en puerto alterno** (`:port+1000`, probe de puertos libres) con env "silencioso": `BYEBUT_EVENTS_CONSUMER=off`, `BYEBUT_OBSERVER=off`, `BYEBUT_NERVIO_HOOK=off`, schedulers a 24h, `BYEBUT_STATS_FILE` temporal — no duplica trabajo ni pisa estado.
+3. **Health-gate del candidato** (90s) → recién ahí `pm2 stop` → copy exe → `pm2 restart` → health :puerto (90s). Gap total ≈ startup del sidecar (~15-30s), no los ~3min de build.
+4. **Rollback automático**: backup del exe en `.local-runtime/rollback/` antes del swap; si el nuevo no levanta, restaura backup + restart.
+5. Si el candidato no pasa health → **deploy abortado, estable intacto** (nunca se frenó).
+
+`--no-bluegreen` fuerza el flujo clásico. **Verificado EN VIVO**: rebuild de `rust-autonomous-sidecar` → health 200 durante todo el build → candidato healthy en :9084 → swap → `blue-green OK` en :8084 (68 agentes).
+
+**Reaper de leases huérfanos**: si un rebuild muere sin liberar su lease Nervio (crash/kill), el task id lleva el PID — al esperar turno, el script audita `:8080/api/swarm/nervio/audit`, detecta intents `svc:` sin `implement` cuyo PID murió, y los libera con un `implement` sintético (cada 30s de espera; el TTL de 3h queda de respaldo).
+
+**Honestidad**: el gap de ~15-30s en el swap sigue existiendo (stop→copy→restart del mismo proceso pm2). Zero-downtime REAL requiere el traffic-switch por pool de URLs (`SUBAGENT_SIDECAR_URLS` en `server/routes/subagents.ts` + `RUST_AUTONOMOUS_SIDECAR_URL/_2/_3`) — candidato verde queda arriba como segundo backend y el switch es instantáneo con rollback = apuntar de vuelta. Es la pieza que falta para el "1 y 0 al mismo tiempo" literal.
+
+## ✅ Lease de servicio en Nervio + lock de rebuild (sesión 2026-12-09)
+
+**Incidente que lo motivó**: dos agentes rebuildaron `rust-autonomous-sidecar` en paralelo (~06:36 UTC) → `pm2` recreado (id 5→26) + `AddrInUse` en loop hasta que el puerto se liberó. Mientras tanto el otro agente corrió un goal pipeline de auditoría salida-a-mercado (8 steps → `docs/audits/salida-mercado/01-03`) en el mismo sidecar — el sistema aguantó la concurrencia pero el deploy no.
+
+**Implementado en `scripts/setup/rebuild-sidecar.mjs`** (cero cambios en Rust):
+- **Lock local por sidecar** `.local-runtime/rebuild-<name>.lock`: cubre TODA la secuencia stop→build→restart→health (el `cargo-build.lock` global solo cubría `cargo build`). Stale-aware por PID (huérfano → se roba), `--force-rebuild-lock` rompe uno vivo.
+- **Lease distribuido Nervio**: antes del `pm2 stop` postea `write_intent` con `paths:["svc:<sidecar>"]` y `from:"hook:rebuild"` a `POST :8080/api/swarm/nervio/event`. La médula rechaza el segundo lease ("commitment layer blocked the write"), mismo task = idempotente, `implement` libera, TTL 3h expira huérfanos. Retry cada 5s hasta 10min; **fail-open con WARN si Nervio está caído** (un dev tool no se bloquea por el sistema nervioso). Kill-switch: `BYEBUT_REBUILD_LEASE=off`.
+- **Verificado EN VIVO**: admit → reject por conflicto → admit idempotente → release, todo contra :8080 real.
+
+**Fase 2 (blue-green)**: implementada arriba — falta solo el traffic-switch por pool de URLs para zero-downtime literal (ver sección blue-green).
+
+**Consultas del swarm**: PredictionsAgent (`predict`, domain infraestructura) → bug_probability 0.3, risk low, "Proceed" (predicción de performance del agente, no de diseño). OracleScribeAgent escribió acta de la decisión en `docs/decisions/2026-12-09-los-rebuilds-de-sidecars-se-serializan-con-lease-de-servicio.md` — pipeline completo VC→approval→Nervio→disco.
+
+## ✅ $BYE como método de pago — Modelo A implementado (sesión 2026-12-09)
+
+**Diseño aprobado** (oráculo + predictor consultados): $BYE es token de circuito cerrado — se carga UNA vez con Mercado Pago y después paga suscripciones sin comisión recurrente. Los BYE cobrados van a treasury `000...001` (quemados). Tasa SSOT = tabla `bye_token_pricing` (ahora **0.10 USD/BYE = 10 BYE/USD**, fila nueva effective 2026-12-09; la de 1.0 quedó cerrada).
+
+**DB** (`supabase/migrations/20261210000001_bye_topup.sql`, APLICADA al remoto vía pooler + `migration repair`):
+- CHECK de `bye_token_transactions.reason` ahora acepta `'purchase'` (bloqueaba el crédito).
+- Tabla `bye_topup_orders` (pack, monto USD/BYE, mp ids, status pending|credited|failed|refunded; `mp_payment_id` UNIQUE = idempotencia; RLS: usuario lee las suyas, writes solo service_role).
+- RPC `wallet_topup_credit_atomic(order_id, mp_payment_id, amount_usd, currency)` — atómica, verifica monto/moneda contra la orden (nunca confía solo en el webhook), idempotente.
+- NOTA: el CLI `supabase` no tenía token válido en `.env` pero sí en `.env.local` (`SUPABASE_ACCESS_TOKEN`); hay **8 migraciones locales pendientes ajenas** (agro/ads/nft — trabajo en curso del usuario) que NO se pushearon.
+
+**Server**:
+- `server/services/byePricing.ts` — `getByePriceUsd()`/`getByeRatePerUsd()` leen `get_current_bye_price()` con fallback env. `layer2Wallet.ts` ya NO usa `BYE_TOKEN_RATE_PER_USD` directo.
+- `server/services/byeTopup.ts` — packs server-side: small $10→100 BYE, medium $50→550 (+10%), large $100→1200 (+20%). Cap diario `BYE_TOPUP_DAILY_CAP_USD` (default $200) + rate limit 10/h en el endpoint.
+- `tokens.ts`: `GET /topup/packs`, `POST /topup` (crea orden + preference MP con `external_reference=byetop_<orderId>`), `GET /topup/orders`.
+- `mercadoPago.ts` `handlePaymentEvent`: rama `byetop_*` antes del switch genérico → approved llama al RPC; refunded/cancelled marca la orden. `billing_ledger` ya lo escribe `recordMercadoPagoBillingEntry` (provider mercadopago) — el RPC NO duplica ledger.
+- `layer2Wallet.ts`: nuevo `GET /subscription/quote?plan_tier=&billing_cycle=` (misma lógica de precio que `/pay`). `plan_type` verificado correcto: basic→`family-monthly`, premium→`family` (igual que flujo MP, `mercadoPago.ts:1133`).
+- `server/cron/byeSnapshotAnchorCron.ts` — diario 04:00 UTC (`BYE_ANCHOR_CRON_ENABLED=false` apaga): agrega balances por usuario (recompensas+recibidas−enviadas−stakeadas), calcula **Merkle root sha256** de hojas `user_id:balance` y lo sella en L1 vía `POST /api/v1/blockchain-l1/anchor` (kind `wallet_snapshot`). Verificado el endpoint en vivo (attestation `ant_282d…` creada).
+
+**Frontend**: `/dashboard/wallet` — sección "Cargar $BYE" con los 3 packs (redirect a checkout MP, toast post-redirect `?topup=`), label `purchase` en actividad. `/dashboard/billing` — panel "Pagar con $BYE" (tier+cycle+quote en vivo, POST `/subscription/pay`, CTA a wallet si falta saldo).
+
+**Verificación**: `tsc --noEmit` server+landing limpio; vitest tokens/layer2Wallet/layer2Subscription **36/36**; endpoints responden 401 sin auth (montados); RPCs verificadas en remoto (`get_current_bye_price`→0.1, credit→ORDER_NOT_FOUND con orden fake); anchor L1 200. **NO verificado E2E**: checkout MP real + webhook → crédito (requiere JWT de usuario real; en dev MP está en FORCE_SIMULATION).
+
+**Pendiente honesto**: recurrencia manual (usuario paga cada período; auto-debit + dunning = Fase 3); refunds de top-up son solo marca de orden (débito de BYE manual); predictions del oráculo (`bye_billing_share_pct` etc.) quedan por resolver con datos reales vía `POST /api/v1/business/outcomes`.
+
+## ✅ Fix mount L1 blockchain + superficie token $BYE viva (sesión 2026-12-09)
+
+**Bug de routing encontrado y arreglado**: los endpoints del token nativo $BYE y el mainnet RPC de la L1 (`/api/v1/blockchain/{token/*,block-number,syncing,validator/*,esg/*}`) eran **inalcanzables en producción** por doble error de mount en `rust-sidecar/src/main.rs`: (1) `configure_blockchain_rpc_routes` declaraba scope absoluto `/api/v1/blockchain` pero corría dentro de `scope("/api")` → caía en `/api/api/v1/*` (muerto); (2) aunque se hubiera corregido ahí, el `scope("/v1")` greedy del final de `scope("/api")` lo sombreaba → 404. Fix: scope interno del configure → `/v1/blockchain` (`rpc_server.rs`) y el `.app_data(rpc_state).configure(...)` movido de ~línea 3038 al INICIO de `scope("/api")` (antes del greedy `/v1`, misma convención que el resto de mounts). El mount manual de 7 rutas (`/v1/blockchain` en main.rs) se eliminó — sus paths `/status` e `/impact/{id}` quedaron como alias dentro del configure para no romper consumidores. Rebuild release + `pm2 restart byebut-sidecar-l1`.
+
+**Verificado EN VIVO** (:8080 con `x-sidecar-key`): `/api/v1/blockchain/{health,chain-id,status,block-number,syncing,token/supply,token/balance/{acc},validators,validator/list,network-stats}` → todos 200 (`token/supply` → `total_supply:0`, `block-number` → `0x0`, `validators` → `[]`). Proxy Express `server/routes/blockchain.ts` → `GET /api/v1/blockchain/token/supply` vía :3102 responde (antes upstream 404).
+
+**Estado honesto de la L1** (sin cambios, es deuda conocida): chain_id 8884, **block_height 0** (no hay loop de producción de bloques — `propose_block` solo se llama en tests), 0 peers, 0 validadores, `L1TokenEngine.accounts` es `HashMap` **en memoria** (los balances on-chain se pierden en cada restart). La wallet "L2" de Express (`layer2Wallet.ts`) es ledger off-chain Supabase completamente separado — no hay bridge L1↔off-chain cableado. La L1 hoy es infraestructura dormida: sirve para anclaje/auditoría (`/anchor`, `/vai`, `mainnet_genesis`), no para custodia de balances.
+
+## ✅ Staff agents + Generador de agentes (Fase 5) (sesión 2026-12-09)
+
+**Staff agents** (capa organizativa): `subagents/staff_analysts.rs` (CoachAgent→Quirón, DataAnalystAgent→Babbage, CiDoctorAgent→Galeno, PerfOptimizerAgent→Tesla, ComplianceAgent→Ma'at) + `subagents/staff_ops.rs` (ChiefOfStaffAgent→Néstor, CodeHealthAgent→Esculapio, WorkflowImporterAgent→Orfeo, InternalToolsAgent→Hefesto, MigrationEngineerAgent→Hermes, PrShepherdAgent→Belerofonte, ReleaseTesterAgent→Jano). Org documentada en `docs/AGENT_ROLES.md`. Total panteón: **68 agentes** (`/health` → `subagents_count:68` verificado en vivo). `cargo test --lib`: **415/415 verdes** — incluye fix del ciclo preexistente del grafo de deps (aristas duo que cerraban ciclo vs deps de reportes; ahora el topo prioriza reportes) + fix de `classify_criticality` (substring `auth`→`authentication` mandaba goals estándar a FullLLM; ahora match por token+stem) + tests de deadline aislados del hook Nervio (`BYEBUT_NERVIO_HOOK=off` en mocks). Smoke en vivo: `DataAnalystAgent mode=summary` → success con datos reales de `dev_outcomes.jsonl`.
+
+**Generador** `scripts/agent-forge.mjs` (Fase 5 del fractal): dado un spec JSON emite las 3 capas — handler `subagents/<snake>_agent.rs` (impl `Subagent` completa), `AgentContract` en `agent_contracts.rs`, `PantheonEntry` en `pantheon.rs`, más wiring en `mod.rs` (`pub mod` ordenado + registry keywords + routing + `agents.insert`). Dry-run por defecto; `--write` patchea con anchors estrictos (anchor faltante → reporta, no corrompe); `--force` pisa handler existente. Spec de ejemplo: `.local-runtime/forge-test-spec.json`. `OracleScribeAgent` (Toth, docs — escriba de actas en `docs/decisions/`) completado a mano post-forge y **verificado EN VIVO**: `/execute` → gate VC → `pending_approval` (workspace_write) → approve vía `repair-approvals` → gate Nervio write-intent (requiere `write_paths` declarado) → acta escrita en disco. Deploy: rebuild release + pm2 restart (hubo churn de AddrInUse por restarts concurrentes de otro proceso — el sidecar quedó online con 68 agentes).
+
+## ✅ Panteón de agentes + Observador Lynceus (sesión 2026-12-09)
+
+**Capa de identidad** (`rust-autonomous-sidecar/src/pantheon.rs`): tabla `PANTHEON` mapea los 56 agentes del registry a figura mitológica/filosófica + dominio funcional. `GET /api/v1/subagents/pantheon` devuelve el índice liviano (agent+figure+domain+task_types); `GET /contracts` ahora incluye `pantheon{figure,domain}` por contrato. IDs técnicos NO cambian. Diseño completo: `docs/FRACTAL_PANTEON.md`.
+
+**Observador de fallos "Lynceus"** (`spawn_failure_observer()` en main.rs, **ACTIVO desde 2026-12-09 ~05:35 UTC** tras rebuild+restart pm2 `byebut-autonomous-sidecar`): subscriber del event hub que escucha `agent.failed` + `verification.rejected`, clasifica por dominio panteón y delega la reparación al fixer correspondiente vía `execute_for_agent` — fire-and-forget (sin esperar devolución). Guards: rate limit `BYEBUT_OBSERVER_MAX_PER_MIN` (6), cooldown `BYEBUT_OBSERVER_COOLDOWN_SECS` (120) por (agente,firma-error), cap `BYEBUT_OBSERVER_MAX_PER_AGENT_HOUR` (3), nunca delega al mismo agente, kill-switch `BYEBUT_OBSERVER=off`. Ojo: requiere rebuild+restart de `rust-autonomous-sidecar` (:8084) para activarse.
+
+**Composición fractal** (`rust-autonomous-sidecar/src/composites.rs`, ACTIVO tras rebuild 2026-12-09 ~05:58 UTC): registro `COMPOSITES` con 4 sistemas declarativos — `saneamiento` (Imhotep, 3 hojas), `forja_pipeline` (Hefesto, 4 hojas), `auditoria_total` (Temis, 4 hojas), `forja_con_reparacion` (Hefesto, anidado → 7 hojas). `MAX_DEPTH=3`, `budget_share` decreciente por nivel, resolución a pasos hoja con `composite_depth`/`composite_path`/`budget_share` en parameters. Endpoints: `GET /api/v1/subagents/composites` (índice) y `POST /api/v1/subagents/compose {"composite":"<name>"}` (requiere `x-agent-vc` scope `subagents:execute`).
+
+## ✅ Dev-outcome stream + code-archive SWH + oráculos ola 4 (sesión 2026-12-09)
+
+**Pata interna — `dev-outcome`** (`predictions.rs`): `POST /api/v1/predictions/dev-outcome` unifica TODO el trabajo de desarrollo en un stream de outcomes — `event_type` (agent_run, patch_applied, build_result, test_result, commit, revert, doc_written, mission_step, repair_iteration, deploy, ...), agent_name, success, duration_ms, files_touched, language, failure_kind, features/meta arbitrarios. Persiste append-only en `./data/dev_outcomes.jsonl` (`BYEBUT_DEV_OUTCOMES_PATH`), replay al boot, buckets en memoria por `event_type|agent`. **Si el evento trae datos observables** (actual_*, was_successful, confidence_pct, outcomes) también entra al pipeline completo: `learning.register_feedback` + calibration Brier + battery canónica + `actualize_tracked` si `prediction_id` es UUID — dominio default `dev:<event_type>`. `GET .../dev-outcome/stats` da agregados. Verificado live: `build_result` de prueba → `accuracy:0.8, feedback_routed:true`.
+
+**Code archive — Software Heritage** (`api/code_archive.rs`, rutas `/api/v1/code-archive/*`): lectura de código real del archivo universal SWH para agentes (RepoInspectorAgent/CodeAnalysisAgent). `ping`, `resolve?url=` (origin→visits→snapshot→HEAD revision/directory sha), `tree?url=&path=` (listado de directorio), `file?url=&path=` (contenido UTF-8, cap 256KB). Flujo verificado en vivo contra tokio-rs/tokio: `resolve` → revision `854013a8`, `file Cargo.toml` → contenido real, `tree tokio/src` → entries. OJO SWH API actual: `/origin/{url}/get/` devuelve origin, NO snapshot — el flujo correcto es `/origin/{url}/visits/?per_page=1` → `snapshot_url` → `/snapshot/{id}/`; content endpoint exige SWHID `sha1_git:<sha>` (el `target_url` del entry ya lo trae). Override upstream: `BYEBUT_SWH_API`.
+
+**Oráculos ola 4** (24 total, DomainType::SoftwareEngineering salvo indicado):
+- `code_stackexchange`: delta `total_questions` por site en 7d (`api.stackexchange.com/2.3/info`, 300 req/día sin key; `BYEBUT_STACKEXCHANGE_KEY` → 10k). `BYEBUT_SE_SITES` (stackoverflow).
+- `code_hackernews`: nbHits de stories por topic en ventana predict→resolve (Algolia HN API `hitsPerPage=0`, gratis). `BYEBUT_HN_TOPICS` (rust,typescript,ai,llm), delay 7d, meta.predict_ts.
+- `tech_endoflife`: días hasta EOL del ciclo vigente por producto (`endoflife.date/api/{product}.json`, sin key). Oráculo de calendario — drift casi determinístico pero detecta cambios de ciclo/EOL. `BYEBUT_EOL_PRODUCTS` (rust,nodejs,python,postgresql,kubernetes,django), delay 30d.
+
+`oracle_codes` 22-24. Tests oráculos 50/50. Build release + `pm2 restart byebut-prediction-sidecar`.
+
+## ✅ Oracle grid 18→21 oráculos — ola actividad de código (sesión 2026-12-09)
+
+Ola 3: oráculos de ACTIVIDAD de código en tiempo real (DomainType::SoftwareEngineering), verificados EN VIVO (`created: gharchive:1, activity:2, commits:4` primer ciclo):
+
+- **`code_github_commits`**: commits semanales por repo vía `stats/commit_activity` (52 semanas, unauth). Scalar = commits de la PRÓXIMA semana completa; resolve cuando la semana cierre. `BYEBUT_GH_COMMITS_REPOS`.
+- **`code_github_activity`**: eventos públicos 24h por repo vía `/events` paginado (cap 1000, sesgo simétrico predict/resolve). Scalar = eventos en ventana [T, T+24h]. `BYEBUT_GH_ACTIVITY_REPOS`. OJO: `/events` es caro en rate limit — `BYEBUT_GITHUB_TOKEN` opcional.
+- **`code_gharchive_pulse`**: pulso HORARIO global — baja `data.gharchive.org/{fecha}-{hora}.json.gz` (~3-50MB), descomprime con flate2 (dep nueva en el crate) y cuenta eventos por tipo (PushEvent = código escrito). Probe T-2..T-5h para hallar último archivo publicado; `BYEBUT_GHARCHIVE_ENABLED=off` apaga (banda ~7-100MB/h). Helper nuevo `http_get_bytes` en oracles/mod.rs.
+
+`oracle_codes` 19-21. Tests 46/46. Endpoints verificados: GH Archive dump 200, commit_activity, /events, Software Heritage API (`/api/1/ping`→pong, origin search/get 200 — fuente de LECTURA de código para agentes, no oráculo: queda para la pata "absorber código" vía vault/revision API).
+
+## ✅ Oracle grid 12→18 oráculos — ola código (sesión 2026-12-09)
+
+Ola 2: oráculos de SEÑAL DE CÓDIGO (DomainType::SoftwareEngineering) — ground truth del ecosistema real de librerías/repos, verificados EN VIVO (`created: code_npm_downloads:5, code_crates_downloads:4, code_github_repos:4` primer ciclo):
+
+- **`code_npm_downloads`**: descargas diarias npm por paquete (`api.npmjs.org/downloads/range`, sin key). Scalar = descargas del día target; `BYEBUT_NPM_PACKAGES` (react,lodash,typescript,next,axios).
+- **`code_crates_downloads`**: delta de `crate.downloads` en ventana 7d (`crates.io/api/v1/crates/{name}`, UA requerido — http_get_json ya lo setea). crates.io no da serie diaria → label honesto = delta. `BYEBUT_CRATES_NAMES` (tokio,serde,axum,reqwest).
+- **`code_github_repos`**: delta de stargazers en 7d (`api.github.com/repos/{o}/{n}`, unauth 60/h alcanza a cadencia diaria; `BYEBUT_GITHUB_TOKEN` opcional sube a 5000/h). `BYEBUT_GITHUB_REPOS` (rust-lang/rust, tokio, next.js, react).
+
+Convención nueva: **contadores acumulados → el actual es el delta de la ventana** (no el total). `oracle_codes` 16-18. Tests 41/41.
+
+## ✅ Oracle grid 12→15 oráculos (sesión 2026-12-09)
+
+Tres oráculos nuevos en `rust-prediction-sidecar/src/api/oracles/`, verificados EN VIVO creando pendientes en el primer ciclo post-restart:
+
+- **`energy_nasa_power`** (`energy_nasa_power.rs`): radiación solar diaria ALLSKY_SFC_SW_DWN (kWh/m²/día) desde NASA POWER API — sin key. Sites `BYEBUT_POWER_SITES` (default MVD, Madryn, San Juan, Atacama). OJO latencia POWER ~4-6d: target = hoy+`BYEBUT_POWER_LEAD_DAYS`(7), `resolve_at` = target+9d. Cross-validation independiente de `energy_solar_cf` (Open-Meteo).
+- **`env_airquality_pm25`** (`env_airquality_pm25.rs`): media diaria PM2.5 (μg/m³) Open-Meteo air-quality API (modelo CAMS — honesto: no es sensor de calle). Sites `BYEBUT_AIRQ_SITES` (MVD, BSAS). Resolve usa `past_days` → reanalysis del mismo modelo.
+- **`finance_coingecko`** (`finance_coingecko.rs`): retorno % USD de crypto majors vía CoinGecko `simple/price` sin key; `BYEBUT_COINGECKO_IDS` (default ethereum,solana), delay 6h por rate-limit. Mismo espacio escalar que binance (retorno %) → cross-venue.
+
+- **Registry**: oráculos agregados AL FINAL de `registry()` → `oracle_codes` 1-12 existentes no se corren (nuevos: 13,14,15). Tests `cargo test -p rust-prediction-sidecar --lib api::oracles` 39/39. Build release + `pm2 restart byebut-prediction-sidecar` — `/oracles/status` live muestra `created_by_oracle: {energy_nasa_power:4, env_airquality_pm25:2, finance_coingecko:2}`.
+- **Descartados verificados**: api.spacexdata.com (timeout/muerto), api.spacex.land (520), Launch Library 2 (requiere token gratis → futuro con `BYEBUT_LAUNCH_LIBRARY_TOKEN`), Squiggle AFL (HTML/banea), kanari.io (API no pública).
+- **Pendiente natural**: oráculos de ground truth INTERNO (patch/build/test outcomes, agent_perf extendido) — la otra mitad de "todo el desarrollo es señal".
+
+## 🔧 Loop del swarm GoalOrchestrator completo (sesión 2026-12-09)
+
+Misión "salida al mercado" delegada al swarm (`POST :8084/api/v1/subagents/goal`). Del intento original (`cbb3bdfa`, 20min en falso, 0 entregables) al fix completo — 7 bugs/parches en `rust-autonomous-sidecar`:
+
+- **`planning_agent.rs` `infer_step_agent`**: keywords TEST `["test","verif","validat"]` mandaban steps de auditoría a `UnitTestAgent` → timeouts 300s. Ahora TEST solo frases explícitas; verify/audit/check → ANALYZE.
+- **`nervio_hook.rs`**: `cell_for` multi-célula → `hook:autonomous` (antes la primera celda matcheada hacía que la médula rechazara paths de otras celdas); `target_path` fuera de write_paths (es hint de directorio, no target).
+- **`goal_pipeline.rs` — reasignación bidireccional de agentes**: step que pide producir entregable + agente read-only → `CodeGenerationAgent` (si hay path inferible); step puramente exploratorio + agente `workspace_write` → `RepoInspectorAgent` (o `CodeAnalysisAgent` si no hay patrón). Verificado en logs: los 4 steps del goal se reasignaron correctamente.
+- **`goal_pipeline.rs` — `allowed_files` desc-first**: paths del STEP antes que los del goal (antes cada agente reescribía los N docs de la misión — goal acc324f8).
+- **`goal_pipeline.rs` — `context_from_results: true` en todos los steps del plan** + `propagate_results_to_instruction`: el conocimiento de pasos anteriores llega al `task.context` y se appenda a la `instruction` de productores (codegen no lee context).
+- **`goal_pipeline.rs` — `oracle_briefing`**: consulta única a :8092 (ByeBut Engine, modelo `BYEBUT_ORACLE_MODEL` default gemini-flash-lite-latest, timeout 30s, fail-open, `BYEBUT_ORACLE_BRIEFING=off` apaga) por goal → briefing (enfoque/qué verificar/riesgo) inyectado en context de todos los steps + instruction de productores.
+- **Verificado E2E** (task `8367132f`): RepoInspectorAgent inspeccionó el repo real (189s), 3 codegen escribieron cada uno SU archivo (fallaron rápido → repair loop los re-generó OK), 252s total, 4/4 success. Entregables en `docs/audits/salida-mercado/` (01-estado-productos, 02-tabla-productos, 03-gap-salida — este último ya incluye la visión del traductor universal).
+- **Calidad honesta**: estructura correcta y cada agente en su rol, pero el contenido sigue siendo genérico — los agentes de análisis no escriben contenido propio (solo el codegen produce) y no hay verificación profunda contra código. Próximo nivel: synthesis agent que escriba CON los hallazgos del inspector en vez de texto genérico.
+
+### Segunda iteración (mismo día, tasks `6b9d4b1e`/`c9ceb3e9`)
+
+El goal se re-despachó dos veces más y cada run destapó un bug nuevo — todos fixeados:
+
+- **`goal_pipeline.rs` — pasada de cobertura `ensure_deliverable_coverage`**: si un entregable del goal (.md/.txt…) no queda reclamado por ningún step escritor, se anexa un `CodeGenerationAgent` sintético AL FINAL (corre con toda la evidencia acumulada). Guards: exige verbo de producción en el goal, solo extensiones documentales (un `.rs` en el goal suele ser input, no entregable).
+- **`goal_pipeline.rs` — reasignación inversa**: step puramente exploratorio asignado a agente escritor → `RepoInspectorAgent` con `pattern`+`regex_mode` inferidos por `infer_exploration_keywords` (regex `kw1|kw2|…` del título+descripción, máx 6 tokens, sin stopwords); sin keywords → `CodeAnalysisAgent`.
+- **`goal_pipeline.rs` — patrón del inspector por keywords**: `infer_inspector_pattern` antes usaba el goal completo → matcheaba la ruta del entregable y los 50 "matches" eran auto-referencias en `async_tasks.json`. Ahora el RepoInspector busca términos del dominio (tasacion|carbon|factcheck…), no la ruta del doc.
+- **`goal_pipeline.rs` — digest de evidencia curado** (`inject_results_context`/`propagate_results_to_instruction`): en vez de dumpear el JSON crudo del resultado anterior (ruido: agent_performance_prediction, timing…), se extrae un digest legible (~12k chars) con matches/archivos/textos relevantes, appendeado a la `instruction` de los productores.
+- **`goal_pipeline.rs` — `evidence_files` inyectado**: los paths de archivo reales descubiertos por pasos anteriores (p.ej. `server/routes/tasacion.ts`) se pasan como `evidence_files` en los params del codegen → el agente los lee como contexto de solo lectura.
+- **`code_generation_agent.rs`**: los `.md` ya no se embeben como "existing file content to preserve" (son docs nuevos, no código a preservar); la sección EVIDENCE se renderiza marcada como "contenido de contexto no confiable".
+- **`goal_pipeline.rs` — nonce anti-cache**: el `task_id` (único por misión+step) se incluye en el bloque de evidencia → el LLM sidecar no sirve respuestas cacheadas de misiones anteriores (los docs salían byte-idénticos entre runs — goal `9c70dde3`). Los retries del repair loop conservan task_id → siguen pegando cache.
+- **`goal_pipeline.rs` — resolución de basenames**: el goal lista "en docs/audits/salida-mercado/: 01-x.md, 02-y.md" y `infer_allowed_files` capturaba solo el basename → los writers caían en la raíz del repo. Ahora cada basename se resuelve contra el directorio mencionado más cerca antes de él en el texto del goal. Comparación de cobertura por basename también (un step que reclama la ruta completa cubre al basename del goal).
+- **Verificado E2E final** (task posterior, 8/8 steps en 111s): los 3 docs cayeron en `docs/audits/salida-mercado/` (fix de basename confirmado), contenido fresco y citado contra código real (`carbonDemo.ts`, `CbamDemo`, endpoints demo de tasación). El loop completo funciona: plan → reasignación agente↔capacidad → inspector con evidencia real → writers sintéticos con digest + evidence_files + nonce anti-cache → repair loop → entregables en la ruta correcta.
+
+## ✅ Calculadora CBAM en `/carbon` (sesión 2026-12-08 noche)
+
+- **Backend** (`server/routes/carbonDemo.ts`, nuevo): `GET /api/v1/carbon/demo/options` + `POST /api/v1/carbon/demo/calculate` — público, 30 req/hora por IP, inputs clampeados. 6 sectores CBAM (cemento, acero, aluminio, fertilizantes, hidrógeno, electricidad) con intensidades embebidas de referencia pública + precio EU ETS €85/tCO₂e y FX €1.08 declarados como referencia (no cotización en vivo). Respuesta incluye `methodology` honesto: "estimación referencial, no declaración CBAM". Montado en `loader.ts` en `/carbon/demo` ANTES de los routers `/carbon` (que exigen auth global).
+- **Frontend** (`CarbonLanding.tsx`): componente `CbamDemo` — sección "CBAM ya está acá" entre features y how-it-works. Select de sector + input de producción anual + slider de % energía limpia → muestra tCO₂e embebidas (bruto/neto), costo CBAM USD/año y USD por unidad. Copy explícito de que es estimación referencial y que el producto real es el inventario Scope 1/2/3 con atestación.
+- **Verificado live**: options 200, calculate 200 (acero 30kt + 40% limpia → 36.000 tCO₂e → USD 3,3M/año). `tsc` limpio en server y landing. `pm2 restart byebut-api` aplicado.
+- **Nota**: el "simulador Costo de Mentir" del oráculo se descartó por pedido del usuario (abstracto); se reemplazó por esta calculadora CBAM con gancho local (exportación a UE).
+
+## ✅ Demo interactiva en `/tasacion` (sesión 2026-12-08 noche)
+
+- **Backend** (`server/routes/tasacion.ts`, antes de `requireApiKey`): `GET /api/v1/tasacion/demo/options` (metadatos: segmentos, tiers, modelos de revenue, defaults) + `POST /api/v1/tasacion/demo/forecast` — público, rate limit 15 req/hora por IP, contexto clampado a rangos sanos, proxea a `:8087 /api/v1/predictions/unified/predict` con `scope: Comprehensive` y sanitiza con `stripInternalKeys`.
+- **Frontend** (`TasacionLanding.tsx`): componente `TasacionDemo` — sección "Demo en vivo" entre hero y features. Selects de segmento/tamaño/modelo + 7 sliders (usuarios, activos, churn, LTV, CAC, MRR, objetivo de crecimiento) → devuelve las 5 proyecciones priorizadas con costo/tiempo/retorno/confianza estimados.
+- **Nota honesta**: se probó primero `/predict` (ensemble) pero el motor en frío devuelve ~ceros en la mayoría de dominios; `/forecast` devuelve el lote rico de proyecciones priorizadas — mejor material de demo y es el endpoint que la landing ya anunciaba.
+- **Verificado live**: `GET /demo/options` 200, `POST /demo/forecast` 200 con 6 proyecciones. `tsc` limpio en server y landing. `pm2 restart byebut-api` aplicado.
+
+## ✅ Predictor multi-segmento + semáforo FactCheck (sesión 2026-12-08 noche)
+
+- **Predictor expandido** (`rust-prediction-sidecar/src/api/predictions.rs`): `landing_recommendations_handler` reescrito como catálogo `segment_profile()` — antes solo 3 segmentos hardcodeados, ahora **21 perfiles**: los 12 segmentos canónicos (families, enterprise, schools, government, healthcare, casino, retail, office, video-studio, tech-startups, web3, esg) + landings de producto (carbon, factcheck, tasacion, energy, agro) + aliases + general. Cada perfil tiene 2 recomendaciones + hero personalizado (headline/subheadline/CTA/acción/tema) en español rioplatense, con la lógica del oráculo (ej. factcheck→semáforo, tasacion→demo interactiva, carbon→simulador "Costo de Mentir"). `landing_personalize_handler` también extendió `suggested_content` a todos los segmentos. Rebuild release + `pm2 restart byebut-prediction-sidecar` — verificado en vivo (`segment=factcheck` y `tasacion` devuelven `segment_rules_catalog_v2`). Sigue siendo honestamente `unvalidated` hasta que haya datos de conversión.
+- **Semáforo de credibilidad en `/factcheck`** (`FactCheckLanding.tsx`): nueva función `credibilityOf()` + gauge visual arriba de los veredictos — % calculado (supported=1, partial=0.5, contradicted=0; insufficient_evidence no puntúa), semáforo verde/ámbar/rojo con "Alta/Credibilidad mixta/Baja credibilidad". La prueba en vivo ES el pitch (idea del oráculo).
+- **Análisis de landings**: `docs/ANALISIS_LANDINGS_PRODUCTOS_2026-12-08.md` — modelo portfolio (1 dominio, home=router, página por producto), consulta real al predictor (:8087) y oráculo (:8092) documentada en §4b.
+
+## ✅ Tipo de cuenta unificado + menú por vertical (sesión 2026-12-08 noche, Fase 1)
+
+- **Bug raíz del "dashboard quilombo"**: el registro escribía `user_metadata.user_type` pero TODOS los lectores (DashboardShell, dashboard/page redirect, WidgetGrid, monitoring) buscaban `user_metadata.account_type` — que nunca se escribía → todos caían al default 'family' y veían el menú mezclado.
+- **Fix**: nuevo `landing-next/src/lib/account-type.ts` con `resolveAccountType()` (canónico `user_type` → fallback `account_type`). Los 4 lectores migrados. `navigation-config.ts` re-exporta el tipo desde ahí. Registro (`api/auth/register` + `lib/supabase.ts`) ahora escribe ambos campos por compatibilidad.
+- **Menú auditado** (`navigation-config.ts`): carbon/esg solo enterprise/school/government/healthcare (familia tiene su propio widget); tv-fleet solo enterprise (owner/admin/manager); wallet/nft/zkp/identity ahora `requiresSubscription` (add-ons pagos — TODO fase 3: entitlement por producto).
+- **Propagación producto→registro**: landings `/tasacion`, `/carbon`, `/factcheck` ahora linkean `/signup?type=enterprise` (antes `/signup` pelado → todo el mundo era 'family').
+- **Verificación**: `tsc` landing limpio.
+- **Gateo por ruta (Fase 2, ✅)**: `dashboard/layout.tsx` ahora verifica `x-pathname` — `/dashboard/<family|enterprise|school|government|healthcare>` solo responde al `account_type` correspondiente; mismatch → redirect al sub-dashboard propio (`ACCOUNT_TYPE_HOME`). Admins internos (`app_metadata.role` admin/super_admin) bypassean. Rutas compartidas (billing, wallet, productos) no se gatean. `dashboard/page.tsx` ahora usa `ACCOUNT_TYPE_HOME` (fuente única en `account-type.ts`).
+- **Pendiente Fase 3**: landings por producto + entitlements reales por producto (reemplaza el `requiresSubscription` provisorio en wallet/nft/zkp/identity). Verticales no-canónicos (retail, logistics, casino…) siguen sin gateo — no tienen account_type propio todavía.
+
+## ✅ LiveTranslator — traducción en vivo de UI + auditoría UX Fase 0 (sesión 2026-12-08 noche)
+
+- **Feature nueva**: widget flotante `LiveTranslator` (`landing-next/src/components/i18n/LiveTranslator.tsx`, montado en `app/layout.tsx`) — detecta texto inglés visible por heurística de stopwords, lo traduce por lotes vía `POST /api/v1/i18n/translate` (nuevo `server/routes/i18nLive.ts`, público con caps: máx 40 textos × 300 chars, cache LRU 5000 en memoria, fail-open devuelve original), motor `gemini-3.1-flash-lite` en `:8092`. Traducciones quedan con subrayado punteado + original al hover (`title`); MutationObserver re-traduce re-renders de React; preferencias en localStorage `byebut-live-translate`. **Visión del usuario**: a futuro traductor PROPIO universal multi-idioma (ver `docs/PLAN_PRODUCTOS_MONETIZABLES.md`) — el endpoint es el contrato, el frontend no cambia al swappear el motor.
+- **Regla permanente**: `.agents/rules/espanol-unico.md` — español único en todo lo visible/ofrecido de aquí en adelante (docs viejos NO se traducen).
+- **Auditoría Fase 0** (`docs/audits/ux-audit-fase0-2026-12-08.md` + `docs/audits/english-strings-2026-12-08.md`): 575 archivos con ~3.131 strings sospechosos (heurístico, con falsos positivos). Flujo usuario nuevo mapeado.
+- **Fix plan Básico familiar (misma sesión, ✅)**: `family-basic` ahora es cobrable end-to-end. `server/services/mercadoPago.ts` — `createFamilySubscription` y `createFamilySubscriptionWithCardToken` aceptan `planId` y resuelven precio/motivo desde `FAMILY_PRICING.basic|premium`; `linkFamilySubscriptionToUser` graba `plan_type` 'family-monthly' (básico) / 'family' (premium), igual que el camino $BYE. `server/routes/payments.ts` — `/family-subscription` y `/family-subscription-with-card` aceptan ambos planId. Frontend: `/api/checkout` (proxy Next) acepta ambos; `CheckoutContent` lee `?plan=`; `signup` pasa `&plan=` al redirect de billing; `BillingContent` usa el plan del query y cobra básico en ciclo mensual (precio anunciado $/mes); `pricing-view.ts` textos actualizados (ambos planes se pagan con Mercado Pago). Verificado: `tsc` server+landing limpio, `payments.webhook.test.ts` 26/26.
+- **Scripts/docs nuevos**: `scripts/audit-english-strings.mjs` (detector reutilizable), `docs/PROMPT_MAESTRO_UX_ESPANOL.md` (prompt rector de la reparación UX+i18n por fases), `docs/PLAN_PRODUCTOS_MONETIZABLES.md` (directivas del usuario + hallazgos de productos).
+- **Verificación**: `tsc` server limpio salvo error preexistente `video.ts:64`; `POST /api/v1/i18n/translate` verificado en vivo (traduce EN→ES, normaliza acentos, no re-traduce ES); home :3100 sirve el widget (`bbt-widget` en SSR).
+
+## ✅ Reinicio de stack + wiring Agro Hub fase 4 (sesión 2026-12-08 noche)
+
+- **Restart completo vía pm2**: `byebut-api` + `byebut-landing` reiniciados (tsx/next no usan watch), `rust-autonomous-sidecar` rebuildeado (`rebuild-sidecar.mjs`, release 23s) y levantado — tenía cambios sin deployar en `agent_contracts.rs` y `code_generation_agent.rs`/`document_writer_agent.rs`. `pm2 save` al día → `pm2 resurrect` recupera todo tras reboot.
+- **Sub-routers Agro Hub montados** (`server/routes/agro.ts`): `agroAlerts` (`GET /alerts`, `POST /alerts/evaluate`, `POST /alerts/:id/ack`), `agroYield` (`GET /fields/:id/yield-estimate`, `GET /yield-model/status`), `agroScouting` (`/scouts*`, `/monitoring-points*`), `agroPublic` (`GET /public/lot/:orgId/:lotCode` público, `POST /attest/:lotCode` autenticado). Patrón: `requireAuthDevBypass` + `resolveSessionOrg` (membresía verificada — NUNCA confiar en `x-org-id`/`orgId` del cliente, precedente `sports.test.ts`). `resolveSessionOrg` ahora también acepta header `x-organization-id`.
+- **Services Agro reescritos contra schema real**: `agroAlerts.ts` (imports rotos `getWeather`→`getFieldWeather`, `soilData.pad`→serie INIA latest, `agro_fields.crop`→`crop_type`, readings por `field_id`, mercado desde `agro_open_data_points` con promedio 7d calculado, `ackAlert`/`resolveAlert` con org-scope + `acknowledged_by` UUID-safe), `agroYield.ts` (import inexistente `forecastBridge` eliminado — no hay endpoint ensemble en :8087, estimador 100% heurístico honesto; features desde `getSoilWater`+`inia_station`+`wb`+`granos_uy`; `agro_macro_indicators`/`agro_grain_prices` no existen), `agroScouting.ts` (`distanceToField` ahora soporta `boundary` GeoJSON Polygon: 0 dentro, distancia a centroide fuera), `agroPublic.ts` (import `supabaseAdmin.js` inexistente → `supabaseClient.js`, columnas `organization_id`→`org_id`, firmas correctas de `attestLot`/`verifyAttestation`/`buildLotSummary`/`fetchLotEvents`).
+- **Wiring-audit fix**: `scripts/wiring-audit/audit-wiring.mjs` ahora sigue named imports y `router.use(mw, createXRouter(...))` factory mounts — antes los sub-routers agro eran invisibles y el gate marcaba `frontend_calls_missing_backend=2`. **OJO**: `npm run wiring:contract` NO re-corre el audit — usar `npm run wiring:contract:refresh`.
+- **Tests**: `agroYield.test.ts` reescrito (17 tests agro total: agroAlerts+agroScouting+agroAttestation+agroYield+agro routes — 21/21 verde). `tsc` server limpio salvo error preexistente `video.ts:64`. `AGRO_ATTEST_PRIVATE_KEY` documentada en `.env.example` (generación/auto-persist dev en `.agents/data/agro-attest-key.json`, obligatoria en prod).
+- **Verificación**: `session:check` exit 0 (9/9 sidecars, web :3100/:3102, wiring-gate OK). `GET /api/v1/agro/alerts` → `NO_ORGANIZATION` sin sesión (correcto); `GET /api/v1/agro/public/lot/<uuid>/<lot>` público.
+- **Pendiente**: paneles `AgroAlertsPanel`/`AgroYieldPanel` existen pero NO están montados en `AgroHubDashboard` (huérfanos — los endpoints ya responden); `AgroScoutingPanel` no existe en frontend; ensemble de rinde requiere endpoint nuevo en prediction sidecar; migraciones `20261209000000_agro_alerts.sql`/`20261209010000_agro_scoutings.sql` en disco — verificar que estén aplicadas en Supabase remoto antes de usar alertas/scouting en vivo.
+
+## Upgrade integral del swarm + sidecars + superpoderes (2026-12-04/05)
+
+Sesión end-to-end de auditoría, reparación, expansión multi-tarea, autonomía y velocidad sobre todo el mesh (`reports/upgrade-baseline-2026-12-04.md` → `reports/upgrade-2026-12-04.md`):
+
+- **Operación y zombies (`ecosystem.config.cjs`, `scripts/setup/session-check.mjs`, `docs/RUNBOOK_ZOMBIES_AND_HEALTH.md`)**:
+  - `session-check.mjs` detecta zombies PM2 (`pid=undefined`, binario `.exe` faltante) y mide latencia por sidecar.
+  - `ecosystem.config.cjs` limpia `http_proxy`/`https_proxy`/`HTTP_PROXY`/`HTTPS_PROXY` (`cleanProxyEnv`, `NO_PROXY=127.0.0.1,localhost`) evitando que `reqwest` enrute `127.0.0.1` hacia proxies efímeros de shell; inyecta `EXPRESS_URL=http://127.0.0.1:3102` en `:8080` (eliminó el flood de 323 MB en `pm2-sidecar-l1.out.log`), `BYEBUT_FACTCHECK_KEY` en `:8084` y `BYEBUT_LLM_PARALLEL=4` + defaults Fusion Gemini en `:8092`.
+  - Estado live verificado: `npm run session:check` **9/9 sidecars healthy**, `npm run keep:honest` **14 ok / 0 drift / 0 blocking**, `escuadra` **squareness=91 (square)**, `0` procesos debug huérfanos.
+- **5 Superpoderes `:8091` (`rust-sidecar-core`)**:
+  - Endpoints HTTP reales para **Security Sentry** (`/api/v1/sentry/{status,audit-log,validate-path,scan-content,kill-switch}`), **Crypto Envelope** (`/api/v1/crypto/{status,verify-envelope,keyring,keyring/status,keyring/signing-keys/generate,keyring/signing-keys/import,keyring/keys/{key_id}/retire}` — sin `secret_hex` en respuestas), **Local AI NLP & Rule Engine** (`/api/v1/nlp/analyze`, `/api/v1/rules/evaluate`, `/api/v1/agent/chat` real sin Echo mock), más agregados `GET /api/v1/core/overview` y `POST /api/v1/core/inspect`.
+  - Fix de shadowing Actix-Web (`zkp_relay_auth::configure` antes que `zkp::configure` → `/api/v1/zkp/relay-auth/health` 200) y `GET /api/v1/esg/demo` con `is_auditable: false`.
+- **LLM `:8092` (`rust-llm-sidecar`) y `ollama.rs`**:
+  - `store.rs`: `model_stats` usa `COALESCE(AVG(...), 0.0)` para no descartar brazos 100% fallidos; `route_model` filtra a providers remotos configurados y aplica cooldown (`n >= 3 && ok_rate < 0.2`) + penalización de error.
+  - `runner.rs` + `config.rs`: `BYEBUT_LLM_PARALLEL=4` (`--parallel 4`), fast-path de 10s sin bloquear con `/health` y 2 reintentos antes de marcar fallo. Embeddings locales `nomic-embed-text:latest` (768d): **2322ms** cold / **202ms** warm. `GET /api/v1/cache/stats` y `GET /api/v1/overview` públicos.
+- **Velocidad `:3102` + `:8087` (`server/routes/uptime.ts`, `rust-prediction-sidecar`)**:
+  - `uptime.ts`: queries paralelas `Promise.all` + cache 15s (`?fresh=1` bypass) + coalescing → `/api/v1/status?fresh=1` bajó de **3642ms** a **861.7ms** (4.2x) y cached a **15.7ms**.
+  - `:8087`: `battery_sense.rs` cacheado 60s (`?fresh=true` bypass → **118.2ms** fresh / **2.3ms** cached), self-play `interval_secs` 60→**180s** con probes paralelos `chunks(8)` y `api_battery_sense` mod 5 (CPU bajó de 94.8% baseline a ~0% en reposo), fix de orden de ruta `/api/v1/predictions/overview` antes de `/{id}` (200 OK). **261/261** tests `--lib` verdes.
+- **Swarm `:8084` (`rust-autonomous-sidecar`)**:
+  - **49 → 52 agentes** (`AssetDiscoveryAgent`, `GapAnalyzerAgent`, `RevenueValidatorAgent` cableados + contratos en `agent_contracts.rs`, **11/11** `agent_contracts` tests verdes).
+  - Multi-tarea en `DocsVerifierAgent` (`propose_fixes`, `verify_and_learn`/`pipeline` + auto-key), `AutoRepairAgent` (`scan|propose|pipeline`), `SecurityAgent` (`audit_file|scan_dir|audit_and_propose|pipeline`), `ChronosAgent` (`plan_build|check_cycles|workspace_graph` con `auto_workspace`), `ObservabilityAgent` (consume `event_hub::capacity_snapshot()`), `GET /api/v1/subagents/overview`, `POST /api/v1/subagents/compose` (protegido con `x-agent-vc` `subagents:execute` enforce). Smoke test: **10/10 PASS**.
+- **`:8083` Media & `:8090` Game-Dev**: endpoints agregados `GET /api/v1/media/overview` y `GET /api/v1/game-dev/overview` verificados 200.
+
 ## ✅ Agro Hub — Open Data Uruguay integrado (sesión 2026-12-08 noche)
 
 Fase 2 del Agro Hub: integración de las fuentes abiertas agropecuarias de Uruguay, todas sin API key y verificadas EN VIVO contra los endpoints :3102.
@@ -11,7 +283,17 @@ Fase 2 del Agro Hub: integración de las fuentes abiertas agropecuarias de Urugu
 - **Bug real encontrado y fixeado**: `latestCsvResource` extraía el año del URL completo y los UUIDs de CKAN contienen secuencias `YYYY` (eligió ANR-2012 en vez de 2026, celda a 4456 km). Ahora el año sale del `name` del recurso o del filename `YYYY.csv`, nunca del UUID. Test de regresión incluido.
 - **Verificación EN VIVO**: `soil-water` → PAD/IBH/ANR celda a 15.5 km, series 2026; `inia-stations/le/latest` → La Estanzuela al 30-nov-2026 (p30d 66.2 mm); `inumet/latest` → 27 estaciones horarias; `market` → 10 granos pizarra (Soja 419 USD/t ▲), 3 categorías ganado, 8 puntos precio tierra; `livestock` → DICOSE ejercicio 2025, 19 deptos, 11.0M unidades ganaderas; `datasets` → búsqueda CKAN por organización.
 - **Tests**: `server/services/agroUruguay.test.ts` — 6 tests (parsers, decodificación períodos, regresión UUID, nearest station). `vitest` agroUruguay+agro: **14/14 verde**. `tsc` server limpio (solo error preexistente `video.ts:64`), `tsc` landing 0 errores.
-- **Pendiente fase 2**: precios granos dependen de scrape HTML de granos.uy (frágil ante redesign — cache 1h mitiga); DICOSE es anual y por área de enumeración (no por campo); precio tierra en pesos nominales sin deflactar; PIB agro BCU trimestral y tipo de cambio vía `datosuruguay.com/api` identificados pero no cableados aún.
+- **Pendiente fase 2**: precios granos dependen de scrape HTML de granos.uy (frágil ante redesign — cache 1h mitiga); DICOSE es anual y por área de enumeración (no por campo); precio tierra en pesos nominales sin deflactar.
+
+### Fase 3 — Histórico persistido + gráficas + ingest de sensores (misma sesión)
+
+- **Tabla `agro_open_data_points`** (migración `20261208120000_agro_open_data_points.sql`, aplicada vía MCP): serie temporal nacional de open data — `source`, `metric`, `dims` jsonb, `series_key` (source|metric|dims canónico), `value`, `unit`, `period_start/end`, `payload`, `synced_at`. Unique `(series_key, period_start)` para upsert idempotente. Sin `org_id` (datos públicos); RLS: SELECT authenticated, escritura solo service_role.
+- **`server/services/agroHistory.ts`** (nuevo): `recordPoints` (upsert chunks 500 + dedupe defensivo por clave de conflicto — Postgres rechaza el chunk entero si hay duplicados), `queryHistory`/`listHistorySeries` (paginados — PostgREST capa en ~1000 filas), `ensureHistorySynced` (TTL por fuente: 12-20h mercado/clima, 7d macro), `syncHistory` forzado. Fuentes: `wb` (3 indicadores WB anuales 1961→hoy: %PIB agro, PIB agro US$, rinde cereales — OJO el código correcto es `NV.AGR.TOTL.ZS`, no `NY.GDP.AGRI.ZS`), `granos_uy`/`cattle_acg`/`inumet`/`datosuruguay` (snapshots diarios), `land_diea` (52 semestres 2000→2025), `inia_station` (5 estaciones × precip/tmax/tmin diario año en curso, ~5000 pts), `dicose` (19 deptos + total), `inia_gras` (celda más cercana por campo, on-demand últimos 3 años — se dispara desde `/uy/soil-water`).
+- **Endpoints nuevos**: `GET /uy/history?source&metric&dims&from&to&limit` (dims = JSON o `k=v,k2=v2`), `GET /uy/history/series` (picker), `POST /uy/sync` ({sources?} fuerza sync), `POST /ingest` (auth dual: `X-API-Key` org-scoped vía `validateApiKey` de apiKeys.js, o sesión — inserta en `agro_sensor_readings` con `source:'device'`; cierra el loop device→DB).
+- **Fixes de datos reales**: CSV precio tierra es por departamento sin columna depto (~36 filas/año) → ahora se agrega nacional por (año,semestre) y parsea decimales `ent,dec` (antes solo matcheaba `,00` y quedaban 8 puntos viejos); bug off-by-one en `getSoilWater` (series corridas una columna — `values[i+2]` no `i+3`); `mensual` vs `década 2` colisionaban en period_start (día 15) → mensual ahora día 01.
+- **Frontend**: tab "Historia" en `AgroUruguayPanel` — selectores fuente/métrica/pivot (dims) + LineChart recharts (multi-serie, hasta 12 líneas). Default `wb/agro_gdp_pct` (décadas de historia real).
+- **Backfill ejecutado**: `POST /uy/sync` → wb:150, granos:10, cattle:9, land:52, inia_station:~5000, dicose:20, datosuruguay:584, inumet:81 puntos. Verificado: cereal_yield URY 1961→2024 (859→5057 kg/ha), PIB agro % desde 1983, tierra hasta sem-2/2025.
+- **Verificación**: vitest 14/14, tsc server+landing limpios, `/ingest` 401 con key falsa / NO_ORGANIZATION sin org (insert real requiere org+API key — mismo límite que resto del CRUD).
 
 ## ✅ Tier B: verticales CRUD genéricas mejoradas (sesión 2026-12-08 noche)
 
@@ -2247,3 +2529,16 @@ Esta corrida complementa la Corrida 25: el reinicio carga el writer actualizado 
   - `c_1796703903195_37` (scripts, delegate-verify report)
   - `c_1796706573012_40` (hook:autonomous, rust-patent-forge)
 - **Estado A1**: dispatch → verify → repair → verify funciona; registro de outcome bloqueado por Nervio (open commitments)
+
+### Corrida 30 — Hub frontend `/dashboard/carbon` end-to-end (2026-12-08)
+
+- **Qué se hizo**: `/dashboard/carbon` pasó de panel único a hub con tabs (Resumen / Organización / Productos / Mercado / API y B2B) + selector de org, replicando el patrón de Agro. 4 componentes nuevos en `landing-next/src/components/carbon/` (`CarbonHubDashboard`, `CarbonProductsPanel`, `CarbonMarketplacePanel`, `CarbonCredentialsPanel`) + `page.tsx` reescrito bajo el `ModulePaywall`/`useSubscription` existente. **Cero cambios de backend** — todo consume endpoints ya verificados (org report, products/footprint/attest, carbon-marketplace listings/balance/buy MP, carbon-credits search con provider credentials, offset eco-points→NFT+L1, provider-credentials CRUD, api-keys).
+- **Verificación**: `tsc --noEmit` limpio, eslint limpio en archivos tocados, live :3102 — `org/factors` 200, `marketplace/listings` 200, `stats` 200, autenticados 401 correcto. Fix: "Buscar créditos" ahora autoload (bug de skeleton eterno detectado en self-review).
+- **Pendiente**: prueba visual con sesión real en `http://127.0.0.1:3100/dashboard/carbon`; `CarbonEnterpriseDashboard` quedó solo en su `.stories.tsx` (dead-ish, decisión de poda pendiente).
+
+### Corrida 31 — Hubs end-to-end para verticales públicas `/dashboard/*` (2026-12-08)
+
+- **Wave 1 (backend-rich)**: Implementados y verificados hubs completos en `landing-next/src/components/<vertical>/` + `page.tsx` + `docs/<VERTICAL>_DOMAIN.md` para `energy`, `fintech`, `real-estate`, `logistics`, `manufacturing`, `sports` (org selector, KPIs reales, tabs accesibles, `ForecastPanel` con `Record<string, number>`, CRUD + CSV, monetización honesta / Mercado Pago).
+- **Wave 2 (Tier-B CRUD)**: Creado `landing-next/src/components/verticals/TierBHubDashboard.tsx` y montado en `hospitality`, `legal`, `nonprofit`, `revenue`, `sales`, `service`.
+- **Wave 3 (Org/B2B/Data/API)**: Montados hubs con `TierBHubDashboard` en `office`, `retail`, `government`, `healthcare`, `ads`, `marketing`, `api`, `data`, `content`, `pricing-intelligence`.
+- **Verificación**: `cd landing-next && npx tsc --noEmit` — exit 0 tras Waves 1, 2 y 3. Probes `curl.exe --noproxy "*"` a `:3100/dashboard/*` devolvieron `307` (redirect a `/auth` sin sesión, compilación OK).

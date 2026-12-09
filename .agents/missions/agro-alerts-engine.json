@@ -31,10 +31,7 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "getSoilWater|getWeather|weather|forecast|open-meteo|granos|market",
-        "paths": [
-          "server/services/agroUruguay.ts",
-          "server/services/agroService.ts"
-        ],
+        "paths": ["server/services/agroUruguay.ts", "server/services/agroService.ts"],
         "max_results": 60,
         "regex_mode": true
       }

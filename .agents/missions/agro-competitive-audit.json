@@ -18,7 +18,13 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "agro",
-        "paths": ["server/routes", "server/services", "landing-next/src/components/agro", "landing-next/src/app/dashboard/agro", "supabase/migrations"],
+        "paths": [
+          "server/routes",
+          "server/services",
+          "landing-next/src/components/agro",
+          "landing-next/src/app/dashboard/agro",
+          "supabase/migrations"
+        ],
         "max_results": 80,
         "regex_mode": false
       }

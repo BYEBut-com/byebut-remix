@@ -68,6 +68,7 @@ El trainer está configurado en `scripts/setup/dev.mjs` para el sidecar `rust-au
 Obtiene el estado actual del trainer.
 
 **Response:**
+
 ```json
 {
   "is_running": true,
@@ -88,16 +89,17 @@ Obtiene el estado actual del trainer.
 Obtiene el historial de sesiones de entrenamiento.
 
 **Response:**
+
 ```json
 {
   "count": 10,
   "sessions": [
     {
       "session_id": "session-123",
-      "task": { /* TrainingTask */ },
+      "task": {/* TrainingTask */},
       "proposer_agent": "CodeAnalysisAgent",
       "verifier_agents": ["SecurityAgent", "TestExecutionAgent"],
-      "proposer_result": { /* SubagentResult */ },
+      "proposer_result": {/* SubagentResult */},
       "verifier_results": [],
       "final_verdict": "approve",
       "xp_awarded": {
@@ -119,6 +121,7 @@ Obtiene el historial de sesiones de entrenamiento.
 Obtiene datos de gamificación (leaderboard y niveles).
 
 **Response:**
+
 ```json
 {
   "leaderboard": [
@@ -152,6 +155,7 @@ Obtiene datos de gamificación (leaderboard y niveles).
 Inicia el trainer manualmente.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -164,6 +168,7 @@ Inicia el trainer manualmente.
 Detiene el trainer.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -176,15 +181,16 @@ Detiene el trainer.
 Ejecuta una sesión de entrenamiento manual (para testing).
 
 **Response:**
+
 ```json
 {
   "success": true,
   "session": {
     "session_id": "session-123",
-    "task": { /* TrainingTask */ },
+    "task": {/* TrainingTask */},
     "proposer_agent": "CodeAnalysisAgent",
     "verifier_agents": ["SecurityAgent"],
-    "proposer_result": { /* SubagentResult */ },
+    "proposer_result": {/* SubagentResult */},
     "verifier_results": [],
     "final_verdict": "approve",
     "xp_awarded": {},
@@ -207,12 +213,12 @@ Ejecuta una sesión de entrenamiento manual (para testing).
 
 ### Logros
 
-| ID | Nombre | Descripción | XP Reward |
-|----|--------|-------------|-----------|
-| `first_training` | Primera Sangre | Primer entrenamiento completado | 50 |
-| `level_5` | Aprendiz Novato | Alcanzar nivel 5 | 200 |
-| `streak_10` | Racha Imparable | 10 entrenamientos exitosos consecutivos | 300 |
-| `perfect_score` | Perfeccionista | 100% éxito en 20+ entrenamientos | 500 |
+| ID               | Nombre          | Descripción                             | XP Reward |
+| ---------------- | --------------- | --------------------------------------- | --------- |
+| `first_training` | Primera Sangre  | Primer entrenamiento completado         | 50        |
+| `level_5`        | Aprendiz Novato | Alcanzar nivel 5                        | 200       |
+| `streak_10`      | Racha Imparable | 10 entrenamientos exitosos consecutivos | 300       |
+| `perfect_score`  | Perfeccionista  | 100% éxito en 20+ entrenamientos        | 500       |
 
 ### Estadísticas por Agente
 
@@ -244,6 +250,7 @@ El dashboard de gamificación está disponible en:
 ```
 
 Muestra:
+
 - Leaderboard de agentes con valores monetarios live (USD, BTC, ETH, SOL, oro)
 - Niveles y progreso de XP
 - Estadísticas de entrenamiento
@@ -329,12 +336,14 @@ INFO Agent leveled up! agent=CodeAnalysisAgent new_level=5
 ### No hay suficientes agentes
 
 El trainer requiere al menos 2 agentes disponibles. Verificar:
+
 - `GET /api/v1/subagents/agents` - lista de agentes
 - `GET /api/v1/subagents/trainer/status` - estado del trainer
 
 ### Errores de ejecución
 
 Revisar logs del sidecar para errores específicos:
+
 ```bash
 pm2 logs rust-autonomous-sidecar --lines 100
 ```

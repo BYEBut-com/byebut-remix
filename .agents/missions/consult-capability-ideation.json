@@ -20,7 +20,13 @@
       "parameters": {
         "pattern": "mediaforge|games-b2b|community_|efficiency|badge|bed|commit-reveal|provably",
         "regex_mode": true,
-        "paths": ["server/routes", "rust-game-dev-sidecar/src", "rust-media-sidecar/src", "landing-next/src/app", "docs"],
+        "paths": [
+          "server/routes",
+          "rust-game-dev-sidecar/src",
+          "rust-media-sidecar/src",
+          "landing-next/src/app",
+          "docs"
+        ],
         "max_results": 60
       }
     },
@@ -31,7 +37,12 @@
         "pattern": "attestation|ed25519|anchor|checkpoint|canonical_rag|PredictionBridge|capability_gate|repair_approvals",
         "regex_mode": true,
         "file_glob": "*.rs",
-        "paths": ["rust-sidecar/src", "rust-prediction-sidecar/src", "rust-autonomous-sidecar/src", "rust-shared-modules/src"],
+        "paths": [
+          "rust-sidecar/src",
+          "rust-prediction-sidecar/src",
+          "rust-autonomous-sidecar/src",
+          "rust-shared-modules/src"
+        ],
         "max_results": 50
       }
     },

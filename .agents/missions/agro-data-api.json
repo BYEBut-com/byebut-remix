@@ -16,12 +16,7 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "apiKeys|api_keys|X-API-Key|monthly_request_limit|quota|usage",
-        "paths": [
-          "server/routes",
-          "server/services",
-          "server/middleware",
-          "supabase/migrations"
-        ],
+        "paths": ["server/routes", "server/services", "server/middleware", "supabase/migrations"],
         "max_results": 100,
         "regex_mode": true
       }
@@ -31,10 +26,7 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "agro_open_data_points|queryHistory|listHistorySeries|/ingest",
-        "paths": [
-          "server/services/agroHistory.ts",
-          "server/routes/agro.ts"
-        ],
+        "paths": ["server/services/agroHistory.ts", "server/routes/agro.ts"],
         "max_results": 60,
         "regex_mode": true
       }
@@ -83,10 +75,7 @@
       "task_type": "revenue_validate",
       "parameters": {
         "target": "agro-data-api",
-        "files": [
-          "server/routes/agroDataApi.ts",
-          "docs/AGRO_DATA_API.md"
-        ]
+        "files": ["server/routes/agroDataApi.ts", "docs/AGRO_DATA_API.md"]
       }
     },
     {

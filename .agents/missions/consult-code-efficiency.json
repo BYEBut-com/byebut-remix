@@ -21,7 +21,13 @@
         "mode": "scan",
         "include_reports": true,
         "max_proposals": 30,
-        "dirs": ["rust-sidecar/src", "rust-autonomous-sidecar/src", "server/services", "server/routes", "landing-next/src"]
+        "dirs": [
+          "rust-sidecar/src",
+          "rust-autonomous-sidecar/src",
+          "server/services",
+          "server/routes",
+          "landing-next/src"
+        ]
       }
     },
     {

@@ -36,7 +36,10 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "export default|function|fetch|API|params",
-        "paths": ["landing-next/src/app/verify/[kind]/[ref]/page.tsx", "landing-next/src/app/verify/page.tsx"],
+        "paths": [
+          "landing-next/src/app/verify/[kind]/[ref]/page.tsx",
+          "landing-next/src/app/verify/page.tsx"
+        ],
         "max_results": 50,
         "regex_mode": true
       }

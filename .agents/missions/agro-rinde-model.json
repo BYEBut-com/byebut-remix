@@ -29,11 +29,7 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "ensemble/predict|predictions|8087|PREDICTION_SIDECAR|domain.*Biology|feedback-scalar",
-        "paths": [
-          "server",
-          "landing-next/src/components",
-          "docs"
-        ],
+        "paths": ["server", "landing-next/src/components", "docs"],
         "max_results": 80,
         "regex_mode": true
       }

@@ -1,8 +1,42 @@
 # Subagent Registry
 
-> ⚠️ **NOTA DE ARQUITECTURA (2026-11-28)**: este documento puede referenciar Ollama / `byebut-mistral` / `:11434` / llama.cpp local, infraestructura **retirada**. El LLM vigente es `rust-llm-sidecar` en `:8092` con providers remotos gratuitos (Groq `openai/gpt-oss-120b`, Gemini `gemini-3.6-flash`/`flash-lite`, embeddings `gemini-embedding-001`), cache semántico y envs canónicos `BYEBUT_LLM_*`/`BYEBUT_EMBED_URL`. Ver `docs/LLM_ROUTING.md`.
+## Staff agents — capa organizativa DevinDash-style (2026-12-09 — registry completo: **68 agentes**)
 
-> Contratos verificados contra disco: 53 agentes ejecutables al 2026-12-04.
+Doce agentes dedicados que cubren los roles "staff" que antes eran manuales
+(mapeo completo en `docs/AGENT_ROLES.md` §Capa organizativa). Viven en dos
+archivos: `subagents/staff_analysts.rs` (read_only, analistas) y
+`subagents/staff_ops.rs` (ops con writes/delegación). Todos consumen el
+**dev-outcome stream** (`dev_outcomes.jsonl` vía PredictionBridge) como fuente
+de datos — son la primera generación de agentes "data-driven" del swarm.
+
+| Agente | Figura | Archivo | Rol en una línea |
+|---|---|---|---|
+| `ChiefOfStaffAgent` | Néstor | staff_ops.rs | Propone trabajo priorizado → `.agents/staff/proposals-latest.json` (NO ejecuta) |
+| `CoachAgent` | Quirón | staff_analysts.rs | Dónde se atasca el dev work: fallos/latencia por agente + stuck_points |
+| `DataAnalystAgent` | Babbage | staff_analysts.rs | Queries sobre dev_outcomes (`summary\|query\|top` + filtros) |
+| `CiDoctorAgent` | Galeno | staff_analysts.rs | Salud CI: tests flaky/broken + builds lentas por agente\|lenguaje |
+| `PerfOptimizerAgent` | Tesla | staff_analysts.rs | p50/p95 por agente y event_type + sugerencias de optimización |
+| `ComplianceAgent` | Ma'at | staff_analysts.rs | Controles con evidencia: `controls[]` status evidence\|gap + score_pct |
+| `CodeHealthAgent` | Esculapio | staff_ops.rs | `npm outdated` + `cargo outdated` (fail-open). Reporta, no actualiza |
+| `WorkflowImporterAgent` | Orfeo | staff_ops.rs | Releva/scaffold para importar agentes y workflows externos |
+| `InternalToolsAgent` | Hefesto | staff_ops.rs | Scaffolds `.mjs` deterministas de herramientas internas (dirs allowlisteados) |
+| `MigrationEngineerAgent` | Hermes | staff_ops.rs | Plan/valida/scaffold migraciones SQL; `apply` doble-gated (`confirm_apply` + `BYEBUT_MIGRATION_APPLY=on`) |
+| `PrShepherdAgent` | Belerofonte | staff_ops.rs | PRs vía `gh` CLI; merge de aprobados, `dry_run` default, kill-switch `BYEBUT_PR_SHEPHERD=off` |
+| `ReleaseTesterAgent` | Jano | staff_ops.rs | Regresión E2E: ejecuta agentes reales vía `POST :8084` (preset `quick\|full`) — único `delegates_http` del batch, tiene smoke probe |
+
+- **Routing**: keywords propios en `AgentRegistry` + reglas tempranas en
+  `resolve_agent_rule_based` (antes de las genéricas — p.ej. "flaky" →
+  CiDoctorAgent antes que TestExecutionAgent).
+- **Contratos**: los 12 en `agent_contracts.rs::CONTRACTS` + filas `PANTHEON`
+  (figura/dominio). Tests de cobertura verdes (`agent_contracts`, `pantheon`).
+- **Deps declaradas**: `agent_dependencies()` ahora separa aristas de
+  reportes persistidos (prioridad) de aristas duo verifier→proposer; el grafo
+  topo descarta aristas duo que cerrarían ciclo (fix del ciclo preexistente
+  ImprovementDiscoveryAgent↔SemanticReviewAgent).
+
+> ⚠️ **NOTA DE ARQUITECTURA (actualizada 2026-12-05)**: el LLM vigente corre vía `rust-llm-sidecar` en `:8092` en modo híbrido (`BYEBUT_LLM_DISABLE_LOCAL=0` + `llama-server` para embeddings `nomic-embed-text:latest` 768d y `--parallel 4`; chat/generación en providers remotos Gemini `gemini-3.6-flash`/`gemini-flash-lite-latest` y Groq `openai/gpt-oss-120b`). Referencias antiguas a Ollama `:11434` / `byebut-mistral` corresponden a infraestructura retirada. Ver `docs/LLM_ROUTING.md`.
+
+> Contratos verificados contra disco: 52 agentes ejecutables al 2026-12-05 (`10` sondas `delegates_http` en `SMOKE_PROBES`).
 > Los perfiles de agente de este documento son selectivos, no el inventario
 > exhaustivo; el catálogo canónico está en `rust-autonomous-sidecar/src/agent_contracts.rs`
 > y en `GET /api/v1/subagents/contracts`.
@@ -57,7 +91,20 @@ workspace. El éxito esperado es `converged: true` y
   `POST /api/v1/subagents/execute` (agent_name=BrowserAgent) → ok:true,
   screenshot_path generado, artifacts[] presente.
 
-## Subagent: DocsVerifierAgent (2026-12-04 — registry completo: **46 agentes**)
+## Subagent: AssetDiscoveryAgent / GapAnalyzerAgent / RevenueValidatorAgent (2026-12-05 — registry completo: **52 agentes**)
+
+- **AssetDiscoveryAgent** (`subagents/asset_discovery_agent.rs`): descubre rutas, subagentes y componentes del workspace (`asset_discovery`, `inventory`, `repo_assets`, `read_only`, determinista).
+- **GapAnalyzerAgent** (`subagents/gap_analyzer_agent.rs`): analiza gaps de tests/docs y rutas desprotegidas (`gap_analysis`, `coverage_gaps`, `doc_gaps`, `read_only`, determinista).
+- **RevenueValidatorAgent** (`subagents/revenue_validator_agent.rs`): valida readiness de monetización — billing endpoints, pricing config, checkout y webhooks (`revenue_validation`, `monetization_check`, `billing_readiness`, `read_only`, determinista).
+- **Expansiones multi-tarea y endpoints agregados (:8084)**:
+  - `AutoRepairAgent`: modos `scan|propose|pipeline` leyendo archivos del workspace.
+  - `SecurityAgent`: modos `audit_file|scan_dir|audit_and_propose|pipeline` (cap 100 archivos).
+  - `ChronosAgent`: modos `plan_build|check_cycles|workspace_graph` con `auto_workspace` por defecto.
+  - `ObservabilityAgent`: consume `event_hub::capacity_snapshot()` para detectar agentes degradados incluso con Alertmanager externo caído.
+  - `GET /api/v1/subagents/overview`: snapshot agregado de los 52 agentes, presets y event bus.
+  - `POST /api/v1/subagents/compose`: composición de pipelines (`health_audit`, `docs_cycle`, `repo_audit`, `full_quality`), protegido por `x-agent-vc` (`subagents:execute`).
+
+## Subagent: DocsVerifierAgent (2026-12-05 — actualizado con auto-key + `propose_fixes`/`verify_and_learn`)
 
 - **Archivo**: `rust-autonomous-sidecar/src/subagents/docs_verifier_agent.rs`
 - **Routing**: `doc_verify`, `docs_verify`, `claim_check`, `factcheck_docs`,
@@ -163,22 +210,16 @@ semantic-review-latest.json` (veredictos wire__/prune__),
 - **Archivo**: `rust-autonomous-sidecar/src/subagents/diff_review_agent.rs`
 - **Routing**: nombre directo `DiffReviewAgent`; task_types `code_review`,
   `diff_review`, `review_changes`, `pr_review`.
-- **Rol**: review de diffs reales vía Ollama local — cierra el gap detectado
+- **Rol**: review de diffs reales vía ByeBut LLM Engine (`:8092`, `BYEBUT_REVIEW_MODEL` → `gemini-flash-lite-latest`) — cierra el gap detectado
   el 2026-11-20: `SemanticReviewAgent` es un analizador determinista de
   código muerto (orphans/dead code), NO un reviewer de "these changes".
 - **Params**: `files` (array de paths relativos → `git diff HEAD -- files`),
   `diff` (string literal, prioridad sobre git), `range` (default `HEAD`),
   `instruction` (foco del review), `max_diff_bytes` (default 48KB, trunca
-  head+tail), `model` (override Ollama por task — usar uno liviano en CPU).
+  head+tail), `model` (override por task).
 - **Output**: `{verdict (approve|changes_requested|comment|null), issues[]
 {severity,text}, summary, raw_review, diff_bytes, diff_truncated, model}`.
-- **Límites honestos** (verificado en vivo 2026-11-20): Ollama :11434
-  requerido, timeout 300s — un diff de ~4KB tardó ~3.5min con
-  `qwen2.5-coder:7b`; diffs grandes (>40KB) pueden exceder el timeout en
-  CPU → acotar `files`/`max_diff_bytes` o `parameters.model` más rápido.
-  El 7B alucina algunos issues (reportó un falso "null check" sobre un
-  early-return existente) — tratar como segunda opinión, verificar antes
-  de actuar. `write_scope: read_only`.
+- **Límites honestos**: requiere `:8092` vivo (`BYEBUT_LLM_URL`); timeout 300s — acotar `files`/`max_diff_bytes` en diffs grandes. Tratar el output LLM como segunda opinión y verificar antes de actuar. `write_scope: read_only`.
 - **Contrato**: `agent_contracts.rs` → `GET /api/v1/subagents/contracts`.
 
 ## Subagent: CasinoGameAgent (2026-11-19 — registry completo: **42 agentes**)

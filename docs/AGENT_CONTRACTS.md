@@ -1,7 +1,7 @@
 # Agent Contracts — contratos declarativos por subagente
 
-> Estado: **implementado 2026-11-20** en `rust-autonomous-sidecar`.
-> Fuente de verdad en código: `src/agent_contracts.rs` (`CONTRACTS`).
+> Estado: **actualizado 2026-12-05** en `rust-autonomous-sidecar`.
+> Fuente de verdad en código: `src/agent_contracts.rs` (`CONTRACTS`, 52 contratos).
 
 ## Qué es
 
@@ -63,13 +63,15 @@ límites operativos) a los agentes Rust del swarm. La fricción que resuelve:
   (mismo objeto) junto a las métricas. El dashboard consume esto sin
   cambios de frontend.
 - `POST /api/v1/subagents/smoke` — corre las **smoke probes**
-  (`SMOKE_PROBES` en `agent_contracts.rs`): una ejecución mínima por cada
+  (`SMOKE_PROBES` en `agent_contracts.rs`, hoy 10 sondas): una ejecución mínima por cada
   agente `delegates_http`, en paralelo y con timeout de 50s. Responde
   `{total, passed, failed, results[]}` con `ok`, `wall_ms`, `error` y
   `result_preview` por agente. Es el diagnóstico vivo del wiring
   agente→sidecar: detecta parámetros no forwardeados, sidecars caídos o
   endpoints movidos sin adivinar qué probar. Proxy Express:
   `POST /api/v1/autonomous-rust/smoke`.
+- `GET /api/v1/subagents/overview` — snapshot agregado del orquestador (conteo de agentes, contratos, presets de `/compose`, métricas del event bus).
+- `POST /api/v1/subagents/compose` — compone pipelines multi-agente declarativos o vía presets (`health_audit`, `docs_cycle`, `repo_audit`, `full_quality`). Protegido por `x-agent-vc` (`subagents:execute`, modo `enforce`).
 
 ## Artifacts (`result.artifacts[]`)
 

@@ -16,7 +16,12 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "agroPublic|agroSatellite|agroYield|agroAlerts|agroDataApi|agroScouting|AgroSatellitePanel|AgroYieldPanel|AgroAlertsPanel|AgroScoutingPanel",
-        "paths": ["server/routes", "server/services", "landing-next/src/components/agro", "landing-next/src/app/verify"],
+        "paths": [
+          "server/routes",
+          "server/services",
+          "landing-next/src/components/agro",
+          "landing-next/src/app/verify"
+        ],
         "max_results": 60,
         "regex_mode": true
       }
@@ -36,7 +41,10 @@
       "task_type": "repo_inspect",
       "parameters": {
         "pattern": "tab|Tab|AgroUruguayPanel|activeTab|setActiveTab",
-        "paths": ["landing-next/src/components/agro/AgroHubDashboard.tsx", "landing-next/src/components/agro/AgroUruguayPanel.tsx"],
+        "paths": [
+          "landing-next/src/components/agro/AgroHubDashboard.tsx",
+          "landing-next/src/components/agro/AgroUruguayPanel.tsx"
+        ],
         "max_results": 60,
         "regex_mode": true
       }
@@ -90,7 +98,10 @@
       "agent_name": "DiffReviewAgent",
       "task_type": "diff_review",
       "parameters": {
-        "files": ["server/routes/loader.ts", "landing-next/src/components/agro/AgroHubDashboard.tsx"],
+        "files": [
+          "server/routes/loader.ts",
+          "landing-next/src/components/agro/AgroHubDashboard.tsx"
+        ],
         "instruction": "Review final: ¿los 6 routers quedaron montados sin romper rutas existentes? ¿los tabs nuevos no rompen la navegación ni el estado del dashboard? ¿imports correctos (.js extension en loader)?"
       }
     }
