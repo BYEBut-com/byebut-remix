@@ -30,6 +30,7 @@ import { PlinkoGame, type PlinkoSpinResult } from './PlinkoGame';
 import { resolveCasinoSkin } from './skins';
 import { CasinoHost, type CasinoHostEvent } from './CasinoHost';
 import { GameEmblem } from './GameEmblem';
+import ResponsibleGamingPanel from './ResponsibleGamingPanel';
 import { PACING, reducedMotion, sleep } from './gameFeel';
 
 // ─── Tipos del API casino ──────────────────────────────────────────────
@@ -1245,6 +1246,11 @@ export default function CasinoPanel() {
           {games.length === 0 && <p className="text-zinc-500">Cargando catálogo…</p>}
         </div>
       </section>
+
+      {/* Juego responsable — límites personales persistidos
+          (/api/v1/casino-limits). Visible siempre: es parte del contrato
+          de juego responsable, no un extra del lobby. */}
+      <ResponsibleGamingPanel />
 
       {/* Juego seleccionado — transición de entrada al cambiar de juego. */}
       {selected && (
