@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound } from 'next/navigation';
 
 interface PageProps {
   params: Promise<{
@@ -29,7 +29,7 @@ interface LotDetailResponse {
 }
 
 async function fetchLotAttestation(org: string, lot: string): Promise<LotDetailResponse | null> {
-  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3102";
+  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3102';
   try {
     const res = await fetch(`${backendUrl}/public/lot/${org}/${lot}`, {
       next: { revalidate: 60 },
@@ -65,11 +65,10 @@ export default async function VerifyAgroLotPage({ params }: PageProps) {
               <span className="text-xs uppercase tracking-wider text-emerald-400 font-semibold">
                 Trazabilidad Agropecuaria Verificada
               </span>
-              <h1 className="text-3xl font-bold tracking-tight mt-1">
-                Lote: {lotData.lot_code}
-              </h1>
+              <h1 className="text-3xl font-bold tracking-tight mt-1">Lote: {lotData.lot_code}</h1>
               <p className="text-neutral-400 mt-1">
-                Organización: <span className="text-neutral-200 font-medium">{lotData.org_name}</span>
+                Organización:{' '}
+                <span className="text-neutral-200 font-medium">{lotData.org_name}</span>
               </p>
             </div>
             <div className="inline-flex items-center gap-2 bg-emerald-950/60 border border-emerald-800/80 px-4 py-2 rounded-lg">
@@ -100,9 +99,7 @@ export default async function VerifyAgroLotPage({ params }: PageProps) {
                         {new Date(event.occurred_at).toLocaleString()}
                       </time>
                     </div>
-                    {event.notes && (
-                      <p className="text-sm text-neutral-300 mt-1">{event.notes}</p>
-                    )}
+                    {event.notes && <p className="text-sm text-neutral-300 mt-1">{event.notes}</p>}
                     {event.data !== undefined && event.data !== null && (
                       <div className="mt-3 bg-neutral-950 p-2.5 rounded border border-neutral-800/60 font-mono text-xs text-neutral-400 overflow-x-auto">
                         <pre>{JSON.stringify(event.data, null, 2)}</pre>
@@ -116,22 +113,30 @@ export default async function VerifyAgroLotPage({ params }: PageProps) {
         </section>
 
         <section className="bg-neutral-900/50 border border-neutral-800 rounded-xl p-6 shadow-sm">
-          <h2 className="text-xl font-semibold mb-4 text-neutral-200">Detalles Criptográficos de la Atestación</h2>
+          <h2 className="text-xl font-semibold mb-4 text-neutral-200">
+            Detalles Criptográficos de la Atestación
+          </h2>
           <div className="space-y-4 text-sm font-mono">
             <div>
-              <span className="block text-xs uppercase text-neutral-400 font-sans mb-1">Hash del Lote</span>
+              <span className="block text-xs uppercase text-neutral-400 font-sans mb-1">
+                Hash del Lote
+              </span>
               <div className="bg-neutral-950 p-3 rounded border border-neutral-800 text-emerald-400 break-all">
                 {lotData.attestation.lot_hash}
               </div>
             </div>
             <div>
-              <span className="block text-xs uppercase text-neutral-400 font-sans mb-1">Firma Digital Ed25519</span>
+              <span className="block text-xs uppercase text-neutral-400 font-sans mb-1">
+                Firma Digital Ed25519
+              </span>
               <div className="bg-neutral-950 p-3 rounded border border-neutral-800 text-neutral-300 break-all text-xs">
                 {lotData.attestation.signature}
               </div>
             </div>
             <div>
-              <span className="block text-xs uppercase text-neutral-400 font-sans mb-1">Clave Pública de Emisión</span>
+              <span className="block text-xs uppercase text-neutral-400 font-sans mb-1">
+                Clave Pública de Emisión
+              </span>
               <div className="bg-neutral-950 p-3 rounded border border-neutral-800 text-neutral-400 break-all text-xs">
                 {lotData.attestation.public_key}
               </div>

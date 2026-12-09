@@ -17,7 +17,8 @@ export default function LegalPage() {
         forecastDomain: 'Legal',
         forecastTitle: 'Proyección de Casos',
         forecastFeatures: { casos_activos: 25, complejidad: 2, plazos_dias: 30 },
-        monetizationNote: 'Planes dedicados para estudios jurídicos en preparación. Consultá los planes vigentes en /pricing.',
+        monetizationNote:
+          'Planes dedicados para estudios jurídicos en preparación. Consultá los planes vigentes en /pricing.',
       }}
     />
   );

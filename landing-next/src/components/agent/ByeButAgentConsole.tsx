@@ -65,6 +65,7 @@ import { useSpeechVoices } from '@/hooks/useSpeechVoices';
 import { ActionsPopover } from './ActionsPopover';
 import { ChatBuildPanel } from './ChatBuildPanel';
 import { VectorHandAtom } from '@/components/brand/QuantumHandAtomLogo';
+import { ChatAvatar3D, type ChatAvatar3DHandle } from './ChatAvatar3D';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -145,6 +146,7 @@ interface AgentChatRequest {
   mode?: string; // Para texto libre: mode actual del frontend
   gate?: string | null; // Para texto libre: null (sidecar clasifica)
   action_id?: string; // Para chips: action_id explícito
+  agent_name?: string; // Agente específico del Panteón
 }
 
 type VoiceState =
@@ -622,6 +624,13 @@ export function ByeButAgentConsole({ headerExtras }: { headerExtras?: ReactNode 
   const [slowMode, setSlowMode] = useState(false); // Ejecutar más lento
   const [workingState, setWorkingState] = useState<WorkingState>('idle');
   const [workingDetails, setWorkingDetails] = useState<string | null>(null);
+  const [selectedAgent, setSelectedAgent] = useState<string | null>(null); // Agente del Panteón
+  // Delegación: el agente propone trabajo real con [DELEGAR?] y el usuario confirma
+  const [pendingDelegation, setPendingDelegation] = useState<{
+    agentName: string;
+    task: string;
+    userRequest: string;
+  } | null>(null);
 
   // Hook de voces mejorado
   const {
@@ -654,6 +663,7 @@ export function ByeButAgentConsole({ headerExtras }: { headerExtras?: ReactNode 
   const voiceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const retryCountRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const chatAvatarRef = useRef<ChatAvatar3DHandle>(null);
 
   // Inject premium styles on component mount
   useEffect(() => {
@@ -713,6 +723,26 @@ export function ByeButAgentConsole({ headerExtras }: { headerExtras?: ReactNode 
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
+
+  // Avatar 3D: animaciones según estado del chat
+  useEffect(() => {
+    if (!chatAvatarRef.current) return;
+
+    // Disparar emote según workingState
+    if (workingState === 'thinking' || workingState === 'analyzing') {
+      chatAvatarRef.current.play('thinking');
+    } else if (workingState === 'executing' || workingState === 'writing') {
+      chatAvatarRef.current.play('wave');
+    } else if (isSpeaking) {
+      chatAvatarRef.current.play('happy'); // 'speaking' no existe, usar 'happy' para TTS
+    } else if (workingState === 'idle' && !isSpeaking) {
+      // Volver a idle después de 2s sin actividad
+      const timer = setTimeout(() => {
+        chatAvatarRef.current?.play('idle');
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [workingState, isSpeaking]);
 
   // Load history from localStorage
   useEffect(() => {
@@ -813,11 +843,122 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
     }
   }, []);
 
+  // Delegar una tarea real al agente del enjambre (:8084) y pollear hasta que termine
+  const delegateToAgent = useCallback(
+    async (agentName: string, task: string, userRequest: string) => {
+      setPendingDelegation(null);
+      setWorkingState('executing');
+      setShowLiveConsole(true);
+      try {
+        const res = await fetch('/api/v1/subagents/execute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            agent_name: agentName,
+            task_type: 'workflow',
+            parameters: { goal: task, user_request: userRequest },
+            background: true,
+          }),
+        });
+        const payload = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+        const taskId = typeof payload?.task_id === 'string' ? payload.task_id : null;
+        if (!res.ok || !taskId) {
+          const detail =
+            typeof payload?.error === 'string' ? payload.error : `HTTP ${res.status}`;
+          throw new Error(detail);
+        }
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `deleg-start-${Date.now()}`,
+            role: 'Agent',
+            content: `⚡ **Delegando a ${agentName}…**\n\nTarea: ${task}\n\n*En segundo plano — te aviso cuando termine.*`,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+
+        // Polling del task async hasta estado terminal (máx 10 min)
+        const deadline = Date.now() + 10 * 60 * 1000;
+        let record: Record<string, unknown> | null = null;
+        while (Date.now() < deadline) {
+          await new Promise((r) => setTimeout(r, 3000));
+          const pr = await fetch(
+            `/api/v1/subagents/tasks/${encodeURIComponent(taskId)}`
+          ).catch(() => null);
+          if (!pr || !pr.ok) continue;
+          record = (await pr.json().catch(() => null)) as Record<
+            string,
+            unknown
+          > | null;
+          const st = record?.status;
+          if (st === 'Completed' || st === 'Failed' || st === 'Cancelled') break;
+        }
+
+        const status = record?.status;
+        const response = record?.response as Record<string, unknown> | undefined;
+        if (status !== 'Completed' || !response) {
+          const errMsg =
+            (response?.error as string | undefined) ??
+            (record?.error as string | undefined) ??
+            `Estado final: ${String(status ?? 'timeout')}`;
+          throw new Error(errMsg);
+        }
+        const result = response.result;
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `deleg-done-${Date.now()}`,
+            role: 'Agent',
+            content: `✅ **${agentName} completó la tarea:**\n\n${
+              typeof result === 'string' ? result : JSON.stringify(result, null, 2)
+            }`,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+      } catch (error: unknown) {
+        const message =
+          error instanceof Error ? error.message : 'Error inesperado al delegar.';
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `deleg-err-${Date.now()}`,
+            role: 'Agent',
+            content: `❌ Error al delegar a ${agentName}: ${message}`,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+      } finally {
+        setWorkingState('idle');
+      }
+    },
+    []
+  );
+
   // Send message (texto libre - sidecar clasifica)
   const sendMessage = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
       if (!trimmed || isLoading) return;
+
+      // Confirmación/cancelación de una delegación pendiente
+      if (pendingDelegation) {
+        const normalized = trimmed.toLowerCase().replace(/[\s!.]+$/g, '');
+        const cancelRe =
+          /^(no|cancelar|cancela|mejor no|olvidalo|olvidate|nah|nop)[\s!.]*$/;
+        const confirmRe =
+          /^(dale|confirmo|confirmado|confirmar|hacelo|hacele|mandale|delegalo|delegá|adelante|ok|okay|oka|si|sí|yes|va|bueno|listo|perfecto|aprobado|autorizo|autorizado)[\s!.]*$/;
+        if (cancelRe.test(normalized)) {
+          setPendingDelegation(null);
+          // "no" sigue el flujo normal: el agente responde conversacionalmente
+        } else if (confirmRe.test(normalized)) {
+          const d = pendingDelegation;
+          await delegateToAgent(d.agentName, d.task, d.userRequest);
+          return;
+        }
+        // Mensaje nuevo mientras hay propuesta pendiente → cancela la propuesta
+        setPendingDelegation(null);
+      }
 
       setWorkingState('thinking');
       const timestamp = new Date().toLocaleTimeString('es-AR');
@@ -842,6 +983,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           user_tier: userTier,
           mode: currentMode, // Enviar modo actual
           gate: null, // Dejar que el sidecar clasifique
+          agent_name: selectedAgent ?? undefined, // Agente del Panteón si está seleccionado
         };
 
         const res = await fetch(AGENT_URL, {
@@ -862,13 +1004,34 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
 
         const response: AgentChatResponse = await res.json();
 
+        // Detectar propuesta de delegación: el agente cierra con [DELEGAR? tarea]
+        let agentText = response.text ?? '';
+        let delegation: {
+          agentName: string;
+          task: string;
+          userRequest: string;
+        } | null = null;
+        if (selectedAgent) {
+          const markerMatch = agentText.match(/\[DELEGAR\?\]\s*([^\n]+)/i);
+          if (markerMatch) {
+            delegation = {
+              agentName: selectedAgent,
+              task: markerMatch[1].trim(),
+              userRequest: trimmed,
+            };
+            agentText = agentText
+              .replace(/\s*\[DELEGAR\?\][^\n]*/gi, '')
+              .trimEnd();
+          }
+        }
+
         // setOperationLog(prev => [...prev, `[${timestamp}] Analizando: Interpretando respuesta - gate: ${response.gate}, modo: ${response.mode}`);
 
         // Convertir respuesta del nuevo contrato al formato de mensaje
         const agentMsg: AgentMessage = {
           id: `agent-${Date.now()}`,
           role: 'Agent',
-          content: response.text,
+          content: agentText,
           timestamp: new Date().toISOString(),
           metadata: {
             intent: response.gate,
@@ -892,6 +1055,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         // setOperationLog(prev => [...prev, `[${timestamp}] Completado: Respuesta generada en ${response.trace_ms}ms`]);
 
         setMessages((prev) => [...prev, agentMsg]);
+        if (delegation) setPendingDelegation(delegation);
 
         // Auto-execute code inspection if suggested
         if (response.suggest?.action_id === 'run_code_inspection') {
@@ -978,11 +1142,32 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
 
         const response: AgentChatResponse = await res.json();
 
+        // Detectar propuesta de delegación: el agente cierra con [DELEGAR? tarea]
+        let agentText = response.text ?? '';
+        let delegation: {
+          agentName: string;
+          task: string;
+          userRequest: string;
+        } | null = null;
+        if (selectedAgent) {
+          const markerMatch = agentText.match(/\[DELEGAR\?\]\s*([^\n]+)/i);
+          if (markerMatch) {
+            delegation = {
+              agentName: selectedAgent,
+              task: markerMatch[1].trim(),
+              userRequest: text,
+            };
+            agentText = agentText
+              .replace(/\s*\[DELEGAR\?\][^\n]*/gi, '')
+              .trimEnd();
+          }
+        }
+
         // Convertir respuesta del nuevo contrato al formato de mensaje
         const agentMsg: AgentMessage = {
           id: `agent-${Date.now()}`,
           role: 'Agent',
-          content: response.text,
+          content: agentText,
           timestamp: new Date().toISOString(),
           metadata: {
             intent: response.gate,
@@ -1003,6 +1188,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         setTotalSaved((prev) => prev + 10);
 
         setMessages((prev) => [...prev, agentMsg]);
+        if (delegation) setPendingDelegation(delegation);
 
         // Text-to-speech con entonación humana y natural
         if (
@@ -1058,7 +1244,16 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         setIsLoading(false);
       }
     },
-    [isLoading, isTtsEnabled, selectedVoice, userTier]
+    [
+      isLoading,
+      isTtsEnabled,
+      selectedVoice,
+      userTier,
+      selectedAgent,
+      currentMode,
+      pendingDelegation,
+      delegateToAgent,
+    ]
   );
 
   const handleScreenCapture = useCallback(async () => {
@@ -1979,6 +2174,17 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           />
         </div>
 
+        {/* Avatar 3D del agente - compacto */}
+        <div className="shrink-0 flex items-center">
+          <ChatAvatar3D
+            ref={chatAvatarRef}
+            workingState={workingState}
+            isSpeaking={isSpeaking}
+            figure={selectedAgent ?? undefined}
+            skinId="bye"
+          />
+        </div>
+
         {/* Connection status - premium glow */}
         <div
           className="w-2 h-2 rounded-full shrink-0 relative"
@@ -1999,6 +2205,61 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         </div>
 
         <span className="text-[11px] font-semibold text-zinc-300 truncate shrink-0">Agente</span>
+
+        {/* Selector de agente del Panteón */}
+        <select
+          value={selectedAgent ?? ''}
+          onChange={(e) => setSelectedAgent(e.target.value || null)}
+          className="px-2 py-1 rounded-lg text-[10px] bg-zinc-800 border border-zinc-700 text-zinc-300 hover:border-zinc-600 focus:border-emerald-500 focus:outline-none shrink-0"
+          title="Seleccionar agente específico del Panteón"
+        >
+          <option value="">Agente Genérico</option>
+          <optgroup label="⭐ Consejo (Tus 5)">
+            <option value="OracleScribeAgent">🔮 El Oráculo (Toth)</option>
+            <option value="PredictionsAgent">🔮 El Predictor (Apolo)</option>
+            <option value="GuardianBriefingAgent">🛡️ Andrés (Iris)</option>
+            <option value="SecurityAgent">🏹 Diana (Ares)</option>
+            <option value="PlanningAgent">🧠 Atenea (Planning)</option>
+          </optgroup>
+          <optgroup label="Staff Agents">
+            <option value="ChiefOfStaffAgent">👑 Néstor (Chief of Staff)</option>
+            <option value="CoachAgent">🎓 Quirón (Coach)</option>
+            <option value="DataAnalystAgent">📊 Babbage (Data Analyst)</option>
+            <option value="CiDoctorAgent">🏥 Galeno (CI Doctor)</option>
+            <option value="PerfOptimizerAgent">⚡ Tesla (Perf Optimizer)</option>
+            <option value="ComplianceAgent">⚖️ Ma'at (Compliance)</option>
+            <option value="CodeHealthAgent">🔧 Esculapio (Code Health)</option>
+            <option value="WorkflowImporterAgent">🎵 Orfeo (Workflow)</option>
+            <option value="InternalToolsAgent">🔨 Hefesto (Tools)</option>
+            <option value="MigrationEngineerAgent">🦅 Hermes (Migration)</option>
+            <option value="PrShepherdAgent">🐴 Belerofonte (PR)</option>
+            <option value="ReleaseTesterAgent">🔮 Jano (Testing)</option>
+          </optgroup>
+          <optgroup label="Subagents Principales">
+            <option value="PlanningAgent">🧠 Atenea (Planning)</option>
+            <option value="CodeGenerationAgent">🔨 Hefesto (CodeGen)</option>
+            <option value="DiffReviewAgent">🏹 Artemisa (Review)</option>
+            <option value="UnitTestAgent">📐 Gauss (Testing)</option>
+            <option value="AutoRepairAgent">🏛️ Imhotep (Repair)</option>
+            <option value="RepoInspectorAgent">⚔️ Perseo (Inspector)</option>
+            <option value="AutoDiscoveryAgent">🦅 Ícaro (Discovery)</option>
+            <option value="DuoEngineAgent">🤝 Sócrates (Duo)</option>
+            <option value="GuardianBriefingAgent">👼 Iris (Briefing)</option>
+            <option value="WorkflowAgent">🕸️ Dédalo (Workflow)</option>
+            <option value="PredictionsAgent">🌞 Apollonio (Predictions)</option>
+            <option value="PredictionValidationAgent">⚡ Némesesis (Validation)</option>
+          </optgroup>
+          <optgroup label="Especializados">
+            <option value="BrowserAgent">🌐 Argos (Browser)</option>
+            <option value="CasinoGameAgent">🎰 Anubis (Casino)</option>
+            <option value="FusionDelegateAgent">🧬 Einstein (Fusion)</option>
+            <option value="ContextBrokerAgent">📡 Hermes (Context)</option>
+            <option value="SecurityAgent">🛡️ GUARDIAN (Security)</option>
+            <option value="CodeAnalysisAgent">🔍 OMNI (Analysis)</option>
+            <option value="DocumentationAgent">📝 Scribe (Docs)</option>
+            <option value="ErrorPatternAgent">🐛 Inspector (Errors)</option>
+          </optgroup>
+        </select>
 
         {/* Actions button with badge - premium */}
         <button
@@ -2541,6 +2802,44 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               <span className="relative z-10">
                 ⚠️ Micrófono bloqueado. Podés seguir escribiendo sin problema.
               </span>
+            </div>
+          )}
+
+          {pendingDelegation && (
+            <div
+              className="flex items-center gap-3 rounded-2xl px-4 py-3 mb-2 relative z-10"
+              style={{
+                background: 'linear-gradient(135deg, rgba(245,158,11,0.12), rgba(245,158,11,0.04))',
+                border: '1px solid rgba(245, 158, 11, 0.4)',
+              }}
+            >
+              <span className="flex-1 text-sm text-amber-200/90">
+                ⚡ <strong>{pendingDelegation.agentName}</strong> propone:{' '}
+                {pendingDelegation.task}
+              </span>
+              <button
+                onClick={() =>
+                  delegateToAgent(
+                    pendingDelegation.agentName,
+                    pendingDelegation.task,
+                    pendingDelegation.userRequest
+                  )
+                }
+                className="flex-shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold text-black"
+                style={{
+                  background: 'linear-gradient(135deg, #F59E0B, #F97316)',
+                  boxShadow: '0 0 15px rgba(245, 158, 11, 0.4)',
+                }}
+              >
+                Delegar
+              </button>
+              <button
+                onClick={() => setPendingDelegation(null)}
+                className="flex-shrink-0 rounded-full px-3 py-1.5 text-sm text-zinc-400 hover:text-zinc-200"
+                style={{ border: '1px solid #30363D' }}
+              >
+                No
+              </button>
             </div>
           )}
 

@@ -92,6 +92,7 @@ export async function signUpWithEmail(
         full_name: displayName || email.split('@')[0],
         displayName: displayName || email.split('@')[0],
         user_type: userType || 'family',
+        account_type: userType || 'family',
         country: 'UY',
         onboarding_completed: false,
       },

@@ -139,6 +139,32 @@ const VERDICT_META: Record<
   },
 };
 
+/**
+ * Semáforo de credibilidad: % de afirmaciones verificadas como verdaderas
+ * (supported=1, partially_supported=0.5, contradicted=0).
+ * Los claims sin evidencia suficiente no puntúan ni penalizan.
+ */
+function credibilityOf(claims: FactCheckClaim[]): {
+  pct: number;
+  label: string;
+  tone: 'good' | 'warn' | 'bad';
+  checked: number;
+} {
+  const checked = claims.filter((c) => c.verdict !== 'insufficient_evidence');
+  if (checked.length === 0) {
+    return { pct: 0, label: 'Sin evidencia suficiente', tone: 'warn', checked: 0 };
+  }
+  const score = checked.reduce(
+    (acc, c) =>
+      acc + (c.verdict === 'supported' ? 1 : c.verdict === 'partially_supported' ? 0.5 : 0),
+    0
+  );
+  const pct = Math.round((score / checked.length) * 100);
+  if (pct >= 70) return { pct, label: 'Alta credibilidad', tone: 'good', checked: checked.length };
+  if (pct >= 40) return { pct, label: 'Credibilidad mixta', tone: 'warn', checked: checked.length };
+  return { pct, label: 'Baja credibilidad', tone: 'bad', checked: checked.length };
+}
+
 const COUNTRIES = [
   { code: 'auto', label: 'Automático (~110+ países)' },
   { code: 'uy', label: 'Uruguay (INE vía datosUruguay)' },
@@ -527,7 +553,7 @@ export default function FactCheckLanding() {
     if (planId === 'pro' || planId === 'business') {
       void startCheckout(planId);
     } else if (planId === 'free') {
-      window.location.href = '/signup';
+      window.location.href = '/signup?type=enterprise';
     } else {
       window.location.href = 'mailto:enterprise@byebut.com?subject=FACtCHEC%20Enterprise';
     }
@@ -1104,6 +1130,54 @@ export default function FactCheckLanding() {
                   </pre>
                 ) : demoResult?.claims && demoResult.claims.length > 0 ? (
                   <div className="space-y-4">
+                    {/* Semáforo de credibilidad — el número que se muestra primero */}
+                    {(() => {
+                      const cred = credibilityOf(demoResult.claims ?? []);
+                      const tone =
+                        cred.tone === 'good'
+                          ? 'border-emerald-500/40 bg-emerald-500/10'
+                          : cred.tone === 'warn'
+                            ? 'border-amber-500/40 bg-amber-500/10'
+                            : 'border-rose-500/40 bg-rose-500/10';
+                      const bar =
+                        cred.tone === 'good'
+                          ? 'bg-emerald-400'
+                          : cred.tone === 'warn'
+                            ? 'bg-amber-400'
+                            : 'bg-rose-400';
+                      const text =
+                        cred.tone === 'good'
+                          ? 'text-emerald-300'
+                          : cred.tone === 'warn'
+                            ? 'text-amber-300'
+                            : 'text-rose-300';
+                      return (
+                        <div className={`rounded-xl border p-5 ${tone}`}>
+                          <div className="flex items-center justify-between gap-4">
+                            <div>
+                              <p className="text-xs font-semibold uppercase tracking-widest text-zinc-400">
+                                Semáforo de credibilidad
+                              </p>
+                              <p className={`text-3xl font-bold ${text}`}>{cred.pct}%</p>
+                              <p className="text-sm text-zinc-300">{cred.label}</p>
+                            </div>
+                            <div className="text-right text-xs text-zinc-400 space-y-1">
+                              <p>
+                                {cred.checked} afirmación{cred.checked === 1 ? '' : 'es'} verificada
+                                {cred.checked === 1 ? '' : 's'}
+                              </p>
+                              <p>Verdadero = 1 · Parcial = 0.5 · Falso = 0</p>
+                            </div>
+                          </div>
+                          <div className="mt-4 h-2.5 rounded-full bg-zinc-800 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all ${bar}`}
+                              style={{ width: `${Math.max(cred.pct, 2)}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })()}
                     {demoResult.claims.map((c, i) => {
                       const meta = VERDICT_META[c.verdict] ?? VERDICT_META.insufficient_evidence;
                       return (

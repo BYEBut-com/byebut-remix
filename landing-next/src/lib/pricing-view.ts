@@ -112,7 +112,7 @@ interface FamilyPlanCard {
 
 /**
  * Precio de un plan familiar cobrable. En UYU se usan los precios nativos
- * (monthlyUYU/annualUYU) que son los que cobra Mercado Pago / el pago con $BYE;
+ * (monthlyUYU/annualUYU) que son los que cobra Mercado Pago;
  * en USD, monthlyUSD/annualUSD.
  */
 function familyPlanPrice(
@@ -131,8 +131,8 @@ function familyPlanPrice(
 
 function familyPlans(currency: CurrencyCode): PricingPlanCard[] {
   // Solo se muestran los planes que realmente se pueden cobrar hoy:
-  //   - Premium: suscripción Mercado Pago (planId 'family-premium').
-  //   - Básico: pago con token $BYE (POST /api/v1/layer2/subscription/pay).
+  //   - Premium y Básico: suscripción Mercado Pago
+  //     (planId 'family-premium' / 'family-basic').
   // El antiguo catálogo multi (starter $19 / premium $35 / enterprise $75)
   // nunca tuvo pasarela de pago y fue eliminado del SSOT.
   const defs: Array<{
@@ -170,7 +170,7 @@ function familyPlans(currency: CurrencyCode): PricingPlanCard[] {
         'Límites de tiempo y horarios flexibles',
         `Prueba de ${FAMILY_PRICING.basic.trialDays} días`,
         'Reporte semanal de hábitos',
-        'Pago con Mercado Pago, tarjeta o token $BYE',
+        'Pago con Mercado Pago o tarjeta',
       ],
       cta: 'Elegir plan Básico',
       ctaHref: '/signup?plan=family-basic',
@@ -437,7 +437,7 @@ export function getPricingTables(
     subtitle: 'Bienestar digital para el hogar, con privacidad por diseño.',
     plans: familyPlans(currency),
     footnote:
-      '7 días de prueba en todos los planes pagos. El plan Premium se paga con tarjeta (Mercado Pago); el plan Básico se paga con el token $BYE del ecosistema o coordinando por contacto. Cancelás cuando quieras.',
+      '7 días de prueba en todos los planes pagos. Ambos planes se pagan con tarjeta (Mercado Pago). Cancelás cuando quieras.',
   });
 
   tables.push({

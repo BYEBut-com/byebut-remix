@@ -127,7 +127,12 @@ export default function CarbonCredentialsPanel({ orgId }: { orgId: string }) {
   };
 
   const revoke = async (cred: ProviderCredential) => {
-    if (!window.confirm(`¿Revocar la credencial ${PROVIDER_LABELS[cred.provider] ?? cred.provider} (${cred.label})?`)) return;
+    if (
+      !window.confirm(
+        `¿Revocar la credencial ${PROVIDER_LABELS[cred.provider] ?? cred.provider} (${cred.label})?`
+      )
+    )
+      return;
     setRevokingId(cred.id);
     setError(null);
     try {
@@ -195,7 +200,9 @@ export default function CarbonCredentialsPanel({ orgId }: { orgId: string }) {
             className="mt-4 grid gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4 sm:grid-cols-2"
           >
             <div>
-              <label className={labelCls} htmlFor="cred-provider">Registry *</label>
+              <label className={labelCls} htmlFor="cred-provider">
+                Registry *
+              </label>
               <select
                 id="cred-provider"
                 className={inputCls}
@@ -203,12 +210,16 @@ export default function CarbonCredentialsPanel({ orgId }: { orgId: string }) {
                 onChange={(e) => setProvider(e.target.value)}
               >
                 {PROVIDERS.map((p) => (
-                  <option key={p.value} value={p.value}>{p.label}</option>
+                  <option key={p.value} value={p.value}>
+                    {p.label}
+                  </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className={labelCls} htmlFor="cred-label">Etiqueta</label>
+              <label className={labelCls} htmlFor="cred-label">
+                Etiqueta
+              </label>
               <input
                 id="cred-label"
                 className={inputCls}
@@ -218,7 +229,9 @@ export default function CarbonCredentialsPanel({ orgId }: { orgId: string }) {
               />
             </div>
             <div>
-              <label className={labelCls} htmlFor="cred-key">API key *</label>
+              <label className={labelCls} htmlFor="cred-key">
+                API key *
+              </label>
               <input
                 id="cred-key"
                 className={inputCls}
@@ -230,7 +243,9 @@ export default function CarbonCredentialsPanel({ orgId }: { orgId: string }) {
               />
             </div>
             <div>
-              <label className={labelCls} htmlFor="cred-secret">API secret (opcional)</label>
+              <label className={labelCls} htmlFor="cred-secret">
+                API secret (opcional)
+              </label>
               <input
                 id="cred-secret"
                 className={inputCls}
@@ -317,9 +332,9 @@ export default function CarbonCredentialsPanel({ orgId }: { orgId: string }) {
           Productos y monetización
         </h3>
         <p className="mt-1 text-xs leading-snug text-slate-500">
-          La Carbon API expone el reporte Scope 1/2/3 de tu organización a sistemas externos
-          (ERP, consultoras, reguladores) con API keys <code>bb_*</code>, metering mensual y
-          facturación por uso.
+          La Carbon API expone el reporte Scope 1/2/3 de tu organización a sistemas externos (ERP,
+          consultoras, reguladores) con API keys <code>bb_*</code>, metering mensual y facturación
+          por uso.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Link

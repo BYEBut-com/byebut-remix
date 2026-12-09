@@ -146,7 +146,9 @@ export function FintechHubDashboard() {
     const controller = new AbortController();
     (async () => {
       try {
-        const res = await authenticatedFetch('/api/v1/organizations', { signal: controller.signal });
+        const res = await authenticatedFetch('/api/v1/organizations', {
+          signal: controller.signal,
+        });
         if (!res.ok) throw new Error(await apiError(res));
         const payload: unknown = await res.json();
         const raw = isRecord(payload)
@@ -222,7 +224,9 @@ export function FintechHubDashboard() {
     if (!organizationId) return;
     const [keysRes, subRes] = await Promise.allSettled([
       authenticatedFetch(`/api/v1/tasacion-keys?org_id=${encodeURIComponent(organizationId)}`),
-      authenticatedFetch(`/api/v1/tasacion-keys/subscription?org_id=${encodeURIComponent(organizationId)}`),
+      authenticatedFetch(
+        `/api/v1/tasacion-keys/subscription?org_id=${encodeURIComponent(organizationId)}`
+      ),
     ]);
 
     if (keysRes.status === 'fulfilled' && keysRes.value.ok) {
@@ -265,7 +269,9 @@ export function FintechHubDashboard() {
       if (!Number.isFinite(rev) || rev < 0) throw new Error('Valor inválido.');
 
       const res = await authenticatedFetch(
-        editingItem ? `/api/v1/fintech/items/${encodeURIComponent(editingItem.id)}` : '/api/v1/fintech/items',
+        editingItem
+          ? `/api/v1/fintech/items/${encodeURIComponent(editingItem.id)}`
+          : '/api/v1/fintech/items',
         {
           method: editingItem ? 'PUT' : 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -486,7 +492,10 @@ export function FintechHubDashboard() {
           <p className="mx-auto max-w-md text-sm text-slate-400">
             Creá o vinculá una organización para operar registros financieros y emitir claves API.
           </p>
-          <Link href="/onboarding/enterprise" className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500">
+          <Link
+            href="/onboarding/enterprise"
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500"
+          >
             Configurar organización <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -499,12 +508,18 @@ export function FintechHubDashboard() {
       )}
 
       {error && (
-        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+        <div
+          role="alert"
+          className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300"
+        >
           {error}
         </div>
       )}
       {notice && (
-        <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300"
+        >
           {notice}
         </div>
       )}
@@ -540,37 +555,68 @@ export function FintechHubDashboard() {
           </div>
 
           {tab === 'resumen' && (
-            <div role="tabpanel" aria-labelledby="fintech-tab-resumen" tabIndex={0} className="space-y-6">
+            <div
+              role="tabpanel"
+              aria-labelledby="fintech-tab-resumen"
+              tabIndex={0}
+              className="space-y-6"
+            >
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
                   <p className="text-xs text-slate-400">Operaciones</p>
-                  <p className="mt-2 text-2xl font-bold text-white">{activeItems}/{items.length}</p>
+                  <p className="mt-2 text-2xl font-bold text-white">
+                    {activeItems}/{items.length}
+                  </p>
                 </div>
                 <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
                   <p className="text-xs text-slate-400">Volumen registrado</p>
-                  <p className="mt-2 text-2xl font-bold text-white">USD {totalRevenue.toLocaleString('es-UY')}</p>
-                </div>
-                <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-                  <p className="flex items-center gap-1 text-xs text-slate-400"><Wallet className="h-3.5 w-3.5" /> Balance $BYE</p>
-                  <p className="mt-2 text-2xl font-bold text-emerald-400">
-                    {tokenBalance?.balance_bye != null ? tokenBalance.balance_bye.toLocaleString('es-UY') : '—'}
+                  <p className="mt-2 text-2xl font-bold text-white">
+                    USD {totalRevenue.toLocaleString('es-UY')}
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-                  <p className="flex items-center gap-1 text-xs text-slate-400"><ShieldCheck className="h-3.5 w-3.5" /> Salud Cripto / dLocal</p>
+                  <p className="flex items-center gap-1 text-xs text-slate-400">
+                    <Wallet className="h-3.5 w-3.5" /> Balance $BYE
+                  </p>
+                  <p className="mt-2 text-2xl font-bold text-emerald-400">
+                    {tokenBalance?.balance_bye != null
+                      ? tokenBalance.balance_bye.toLocaleString('es-UY')
+                      : '—'}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+                  <p className="flex items-center gap-1 text-xs text-slate-400">
+                    <ShieldCheck className="h-3.5 w-3.5" /> Salud Cripto / dLocal
+                  </p>
                   <p className="mt-2 text-sm font-semibold text-slate-200">
-                    {cryptoScore != null ? `Score ${cryptoScore}` : '—'} · {dlocalConfigured ? 'dLocal activo' : 'dLocal sin config'}
+                    {cryptoScore != null ? `Score ${cryptoScore}` : '—'} ·{' '}
+                    {dlocalConfigured ? 'dLocal activo' : 'dLocal sin config'}
                   </p>
                 </div>
               </div>
-              <ForecastPanel domain="Finance" title="Proyección · Finance" features={forecastFeatures} orgId={organizationId} />
+              <ForecastPanel
+                domain="Finance"
+                title="Proyección · Finance"
+                features={forecastFeatures}
+                orgId={organizationId}
+              />
             </div>
           )}
 
           {tab === 'operaciones' && (
-            <div role="tabpanel" aria-labelledby="fintech-tab-operaciones" tabIndex={0} className="space-y-4">
+            <div
+              role="tabpanel"
+              aria-labelledby="fintech-tab-operaciones"
+              tabIndex={0}
+              className="space-y-4"
+            >
               <div className="flex flex-wrap justify-between gap-2">
-                <button type="button" onClick={exportCsv} disabled={items.length === 0} className={btnGhost}>
+                <button
+                  type="button"
+                  onClick={exportCsv}
+                  disabled={items.length === 0}
+                  className={btnGhost}
+                >
                   <Download className="h-4 w-4" /> Exportar CSV
                 </button>
                 <button
@@ -590,14 +636,32 @@ export function FintechHubDashboard() {
               </div>
 
               {formOpen && (
-                <form onSubmit={saveItem} className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-4 sm:grid-cols-2">
+                <form
+                  onSubmit={saveItem}
+                  className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-4 sm:grid-cols-2"
+                >
                   <div>
-                    <label className={labelCls} htmlFor="fin-name">Nombre *</label>
-                    <input id="fin-name" required value={itemName} onChange={(e) => setItemName(e.target.value)} className={inputCls} />
+                    <label className={labelCls} htmlFor="fin-name">
+                      Nombre *
+                    </label>
+                    <input
+                      id="fin-name"
+                      required
+                      value={itemName}
+                      onChange={(e) => setItemName(e.target.value)}
+                      className={inputCls}
+                    />
                   </div>
                   <div>
-                    <label className={labelCls} htmlFor="fin-status">Estado</label>
-                    <select id="fin-status" value={itemStatus} onChange={(e) => setItemStatus(e.target.value)} className={inputCls}>
+                    <label className={labelCls} htmlFor="fin-status">
+                      Estado
+                    </label>
+                    <select
+                      id="fin-status"
+                      value={itemStatus}
+                      onChange={(e) => setItemStatus(e.target.value)}
+                      className={inputCls}
+                    >
                       <option value="active">Activo</option>
                       <option value="paused">Pausado</option>
                       <option value="inactive">Inactivo</option>
@@ -605,40 +669,81 @@ export function FintechHubDashboard() {
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls} htmlFor="fin-rev">Monto (USD)</label>
-                    <input id="fin-rev" type="number" min="0" step="any" value={itemRevenue} onChange={(e) => setItemRevenue(e.target.value)} className={inputCls} />
+                    <label className={labelCls} htmlFor="fin-rev">
+                      Monto (USD)
+                    </label>
+                    <input
+                      id="fin-rev"
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={itemRevenue}
+                      onChange={(e) => setItemRevenue(e.target.value)}
+                      className={inputCls}
+                    />
                   </div>
                   <div>
-                    <label className={labelCls} htmlFor="fin-data">Metadatos (JSON)</label>
-                    <input id="fin-data" value={itemDataJson} onChange={(e) => setItemDataJson(e.target.value)} placeholder='{"moneda": "UYU"}' className={inputCls} />
+                    <label className={labelCls} htmlFor="fin-data">
+                      Metadatos (JSON)
+                    </label>
+                    <input
+                      id="fin-data"
+                      value={itemDataJson}
+                      onChange={(e) => setItemDataJson(e.target.value)}
+                      placeholder='{"moneda": "UYU"}'
+                      className={inputCls}
+                    />
                   </div>
                   <div className="flex gap-2 sm:col-span-2">
-                    <button type="submit" disabled={saving} className={btnPrimary}>{saving ? 'Guardando…' : 'Guardar'}</button>
-                    <button type="button" onClick={() => setFormOpen(false)} className={btnGhost}>Cancelar</button>
+                    <button type="submit" disabled={saving} className={btnPrimary}>
+                      {saving ? 'Guardando…' : 'Guardar'}
+                    </button>
+                    <button type="button" onClick={() => setFormOpen(false)} className={btnGhost}>
+                      Cancelar
+                    </button>
                   </div>
                 </form>
               )}
 
-              <div tabIndex={0} role="region" aria-label="Tabla de operaciones fintech" className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Tabla de operaciones fintech"
+                className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60"
+              >
                 <table className="w-full text-left text-sm">
                   <caption className="sr-only">Operaciones financieras de la organización</caption>
                   <thead className="bg-slate-950/60 text-xs uppercase text-slate-400">
                     <tr>
-                      <th scope="col" className="px-4 py-3">Nombre</th>
-                      <th scope="col" className="px-4 py-3">Estado</th>
-                      <th scope="col" className="px-4 py-3">Monto</th>
-                      <th scope="col" className="px-4 py-3 text-right">Acciones</th>
+                      <th scope="col" className="px-4 py-3">
+                        Nombre
+                      </th>
+                      <th scope="col" className="px-4 py-3">
+                        Estado
+                      </th>
+                      <th scope="col" className="px-4 py-3">
+                        Monto
+                      </th>
+                      <th scope="col" className="px-4 py-3 text-right">
+                        Acciones
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800">
                     {items.length === 0 ? (
-                      <tr><td colSpan={4} className="px-4 py-8 text-center text-slate-500">Sin operaciones registradas.</td></tr>
+                      <tr>
+                        <td colSpan={4} className="px-4 py-8 text-center text-slate-500">
+                          Sin operaciones registradas.
+                        </td>
+                      </tr>
                     ) : (
                       items.map((item) => (
                         <tr key={item.id} className="text-slate-300">
                           <td className="px-4 py-3 font-medium text-white">{item.name}</td>
                           <td className="px-4 py-3 capitalize">{item.status}</td>
-                          <td className="px-4 py-3">USD {Number(item.revenue || 0).toLocaleString('es-UY')}</td>
+                          <td className="px-4 py-3">
+                            USD {Number(item.revenue || 0).toLocaleString('es-UY')}
+                          </td>
                           <td className="px-4 py-3 text-right">
                             <button
                               type="button"
@@ -674,23 +779,58 @@ export function FintechHubDashboard() {
           )}
 
           {tab === 'mercado' && (
-            <div role="tabpanel" aria-labelledby="fintech-tab-mercado" tabIndex={0} className="space-y-6">
+            <div
+              role="tabpanel"
+              aria-labelledby="fintech-tab-mercado"
+              tabIndex={0}
+              className="space-y-6"
+            >
               <TasadorPanel />
-              <form onSubmit={pushObservation} className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-5 sm:grid-cols-4">
+              <form
+                onSubmit={pushObservation}
+                className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-5 sm:grid-cols-4"
+              >
                 <div className="sm:col-span-4">
-                  <h2 className="text-sm font-semibold text-white">Ingestar observación de mercado (client_push)</h2>
+                  <h2 className="text-sm font-semibold text-white">
+                    Ingestar observación de mercado (client_push)
+                  </h2>
                 </div>
                 <div>
-                  <label className={labelCls} htmlFor="obs-key">Dataset key</label>
-                  <input id="obs-key" required value={obsKey} onChange={(e) => setObsKey(e.target.value)} className={inputCls} />
+                  <label className={labelCls} htmlFor="obs-key">
+                    Dataset key
+                  </label>
+                  <input
+                    id="obs-key"
+                    required
+                    value={obsKey}
+                    onChange={(e) => setObsKey(e.target.value)}
+                    className={inputCls}
+                  />
                 </div>
                 <div>
-                  <label className={labelCls} htmlFor="obs-val">Valor *</label>
-                  <input id="obs-val" type="number" step="any" required value={obsValue} onChange={(e) => setObsValue(e.target.value)} className={inputCls} />
+                  <label className={labelCls} htmlFor="obs-val">
+                    Valor *
+                  </label>
+                  <input
+                    id="obs-val"
+                    type="number"
+                    step="any"
+                    required
+                    value={obsValue}
+                    onChange={(e) => setObsValue(e.target.value)}
+                    className={inputCls}
+                  />
                 </div>
                 <div>
-                  <label className={labelCls} htmlFor="obs-cur">Moneda</label>
-                  <select id="obs-cur" value={obsCurrency} onChange={(e) => setObsCurrency(e.target.value)} className={inputCls}>
+                  <label className={labelCls} htmlFor="obs-cur">
+                    Moneda
+                  </label>
+                  <select
+                    id="obs-cur"
+                    value={obsCurrency}
+                    onChange={(e) => setObsCurrency(e.target.value)}
+                    className={inputCls}
+                  >
                     <option value="UYU">UYU</option>
                     <option value="USD">USD</option>
                   </select>
@@ -705,7 +845,12 @@ export function FintechHubDashboard() {
           )}
 
           {tab === 'api' && (
-            <div role="tabpanel" aria-labelledby="fintech-tab-api" tabIndex={0} className="space-y-6">
+            <div
+              role="tabpanel"
+              aria-labelledby="fintech-tab-api"
+              tabIndex={0}
+              className="space-y-6"
+            >
               <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div>
@@ -714,7 +859,9 @@ export function FintechHubDashboard() {
                       Plan API de Tasación y Datos
                     </h2>
                     <p className="mt-1 text-xs text-slate-400">
-                      USD {DATA_PRICING.apiAccess.monthlyFeeUSD}/mes · {DATA_PRICING.apiAccess.apiCallsIncluded?.toLocaleString('es-UY')} llamadas incluidas · Overage USD {DATA_PRICING.apiAccess.overagePerCallUSD}/llamada.
+                      USD {DATA_PRICING.apiAccess.monthlyFeeUSD}/mes ·{' '}
+                      {DATA_PRICING.apiAccess.apiCallsIncluded?.toLocaleString('es-UY')} llamadas
+                      incluidas · Overage USD {DATA_PRICING.apiAccess.overagePerCallUSD}/llamada.
                     </p>
                   </div>
                   {sub?.status === 'active' ? (
@@ -722,7 +869,12 @@ export function FintechHubDashboard() {
                       Suscripción activa ({sub.api_calls_used ?? 0} llamadas)
                     </span>
                   ) : (
-                    <button type="button" onClick={() => void startCheckout()} disabled={checkoutBusy} className={btnPrimary}>
+                    <button
+                      type="button"
+                      onClick={() => void startCheckout()}
+                      disabled={checkoutBusy}
+                      className={btnPrimary}
+                    >
                       {checkoutBusy ? 'Redirigiendo…' : 'Suscribir con Mercado Pago'}
                     </button>
                   )}
@@ -732,7 +884,9 @@ export function FintechHubDashboard() {
               <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
                 <h2 className="text-base font-semibold text-white">Claves API (`bb_*`)</h2>
                 <form onSubmit={createKey} className="flex flex-wrap gap-2">
-                  <label htmlFor="tas-key-name" className="sr-only">Nombre de clave API</label>
+                  <label htmlFor="tas-key-name" className="sr-only">
+                    Nombre de clave API
+                  </label>
                   <input
                     id="tas-key-name"
                     value={newKeyName}
@@ -758,14 +912,20 @@ export function FintechHubDashboard() {
                       }}
                       className={btnGhost}
                     >
-                      {copiedKey ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiedKey ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
                       {copiedKey ? 'Copiada' : 'Copiar'}
                     </button>
                   </div>
                 )}
 
                 {keys.length === 0 ? (
-                  <p className="text-xs text-slate-500">Sin claves API emitidas para esta organización.</p>
+                  <p className="text-xs text-slate-500">
+                    Sin claves API emitidas para esta organización.
+                  </p>
                 ) : (
                   <ul className="divide-y divide-slate-800 text-sm">
                     {keys.map((k) => {
@@ -779,7 +939,11 @@ export function FintechHubDashboard() {
                             </p>
                           </div>
                           {active && (
-                            <button type="button" onClick={() => void revokeKey(k.id)} className="text-xs text-red-300 hover:underline">
+                            <button
+                              type="button"
+                              onClick={() => void revokeKey(k.id)}
+                              className="text-xs text-red-300 hover:underline"
+                            >
                               Revocar
                             </button>
                           )}

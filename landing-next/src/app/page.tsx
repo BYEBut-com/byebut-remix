@@ -15,7 +15,6 @@
  * 8. PricingReal       → planes
  * 9. LandingFAQ        → preguntas frecuentes
  * 10. FooterPremium    → enlaces y legal
- * 10. ConciergeLayer + Avatar3D → asistente/mascota flotante
  *
  * Structured data JSON-LD: Organization + WebSite los emite el layout raíz
  * (`src/components/seo/StructuredData.tsx`, único schema Organization del

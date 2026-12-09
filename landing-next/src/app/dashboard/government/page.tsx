@@ -14,7 +14,8 @@ export default function GovernmentPage() {
           { value: 'infraestructura', label: 'Infraestructura' },
           { value: 'transparencia', label: 'Reporte de transparencia' },
         ],
-        monetizationNote: 'Licenciamiento institucional para organismos públicos en preparación. Ver /pricing.',
+        monetizationNote:
+          'Licenciamiento institucional para organismos públicos en preparación. Ver /pricing.',
       }}
     />
   );

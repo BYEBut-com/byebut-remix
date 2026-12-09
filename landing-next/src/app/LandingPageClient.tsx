@@ -8,9 +8,6 @@ import { HeroInnovation } from '@/components/sections/HeroInnovation';
 import { useBehaviorTracking } from '@/hooks/useBehaviorTracking';
 import { useLandingAnalytics } from '@/hooks/useLandingAnalytics';
 import { useLandingContent } from '@/hooks/useLandingContent';
-import { ConciergeLayer } from '@/components/concierge/ConciergeLayer';
-import { Avatar3D } from '@/components/avatar3d/Avatar3D';
-import { avatarForSegment } from '@/components/concierge/avatars';
 import { AnnouncementSlot } from '@/components/marketing/AnnouncementSlot';
 import { SEGMENT_METADATA, type Segment } from '@/lib/segments';
 import { ProductSchema, FAQSchema, BreadcrumbSchema } from '@/components/seo/StructuredData';
@@ -267,7 +264,17 @@ export default function LandingPageClient() {
   }, []);
 
   return (
-    <main className="public-page antialiased relative bg-[#09090b] min-h-screen text-zinc-100">
+    <main
+      className="public-page antialiased relative bg-[#09090b] min-h-screen text-zinc-100"
+      style={{
+        // Imagen de fondo sutil: overlay oscuro ~94% sobre quantum-hand-atom
+        backgroundImage:
+          "linear-gradient(rgba(9,9,11,0.94), rgba(9,9,11,0.97)), url('/images/brand/quantum-hand-atom.jpg')",
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundAttachment: 'fixed',
+      }}
+    >
       {/* Structured Data for SEO — Organization/WebSite los emite el layout
           raíz (una sola vez, global). Acá solo los schemas propios de la
           landing para no duplicar JSON-LD. */}
@@ -303,13 +310,6 @@ export default function LandingPageClient() {
       </div>
       {/* FinalCTA eliminado: repetía el hero ("Tu tiempo vale oro") y
           sumaba un bloque genérico más al final del funnel. */}
-
-      {/* Landing Concierge: el "mozo" que observa la sesión y sirve la
-          acción correcta en el momento indicado (no intrusivo). */}
-      <ConciergeLayer avatarId={avatarForSegment(selectedSegment)} />
-
-      {/* Mascota 3D flotante y draggable — vive sobre toda la landing. */}
-      <Avatar3D landing />
 
       <div className="relative z-10">
         <FooterPremium segment={selectedSegment ?? undefined} />

@@ -669,8 +669,8 @@ export function EnergyExperimentalLabPanel() {
             <code className="text-slate-300">POST /api/v1/energy/code-to-energy</code> · Detecta
             patrones sintácticos (<code className="text-slate-300">for/while</code>,{' '}
             <code className="text-slate-300">async/await</code>,{' '}
-            <code className="text-slate-300">parallel/thread</code>) y devuelve una métrica
-            teórica de laboratorio.
+            <code className="text-slate-300">parallel/thread</code>) y devuelve una métrica teórica
+            de laboratorio.
           </p>
         </div>
 

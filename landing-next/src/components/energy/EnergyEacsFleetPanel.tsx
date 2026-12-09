@@ -2,15 +2,7 @@
 
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Award,
-  FileBadge,
-  Plus,
-  RefreshCw,
-  Tv,
-  Zap,
-} from 'lucide-react';
+import { ArrowRight, Award, FileBadge, Plus, RefreshCw, Tv, Zap } from 'lucide-react';
 import { authenticatedFetch } from '@/lib/api';
 import {
   apiErrorMessage,
@@ -187,7 +179,9 @@ export function EnergyEacsFleetPanel({ orgId, onMutated }: EnergyEacsFleetPanelP
       await loadAll();
       onMutated?.();
     } catch (err) {
-      setEacSubmitError(err instanceof Error ? err.message : 'No se pudo registrar el certificado.');
+      setEacSubmitError(
+        err instanceof Error ? err.message : 'No se pudo registrar el certificado.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -615,9 +609,10 @@ export function EnergyEacsFleetPanel({ orgId, onMutated }: EnergyEacsFleetPanelP
               Flota Eléctrica · Smart TV & DOOH (BEDS)
             </h3>
             <p className="mt-0.5 text-xs text-slate-400">
-              Métricas reales de <code className="text-slate-300">GET /api/v1/smart-tv/org/:orgId/fleet</code>.
-              El kWh evitado 24h es un estimado calculado a partir de sesiones reportadas y el
-              factor regional persistido.
+              Métricas reales de{' '}
+              <code className="text-slate-300">GET /api/v1/smart-tv/org/:orgId/fleet</code>. El kWh
+              evitado 24h es un estimado calculado a partir de sesiones reportadas y el factor
+              regional persistido.
             </p>
           </div>
           <Link

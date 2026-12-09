@@ -14,7 +14,8 @@ export default function NonprofitPage() {
           { value: 'donacion', label: 'Campaña de donación' },
           { value: 'voluntariado', label: 'Voluntariado' },
         ],
-        monetizationNote: 'Programa de tarifas preferenciales para ONG en preparación. Más info en /pricing.',
+        monetizationNote:
+          'Programa de tarifas preferenciales para ONG en preparación. Más info en /pricing.',
       }}
     />
   );

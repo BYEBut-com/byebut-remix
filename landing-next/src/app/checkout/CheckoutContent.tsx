@@ -16,24 +16,26 @@ export default function CheckoutContent() {
   const [userEmail, setUserEmail] = useState<string>('');
   const [paymentProvider, setPaymentProvider] = useState<'mercadopago' | 'dlocal'>('mercadopago');
 
-  // Único plan con checkout real: Premium Familiar (planId 'family-premium').
-  // El backend (POST /api/payments/family-subscription) rechaza cualquier otro
-  // planId y cobra FAMILY_PRICING.premium — mostrar exactamente eso.
-  const planId = 'family-premium';
+  // Plan familiar a cobrar: 'family-basic' o 'family-premium' (default premium).
+  // El backend (POST /api/payments/family-subscription) acepta ambos y cobra
+  // el precio de FAMILY_PRICING según el planId recibido.
+  const planParam = searchParams.get('plan');
+  const planId = planParam === 'family-basic' ? 'family-basic' : 'family-premium';
   const billingCycle = (searchParams.get('cycle') as 'monthly' | 'annual') || 'annual';
   const currency = searchParams.get('currency') || 'USD';
   const trialExpired = searchParams.get('trial_expired') === 'true';
   const reason = searchParams.get('reason');
 
-  const planConfig = FAMILY_PRICING.premium;
+  const planConfig = planId === 'family-basic' ? FAMILY_PRICING.basic : FAMILY_PRICING.premium;
+  const planDisplayName = planId === 'family-basic' ? 'Básico Familiar' : 'Premium Familiar';
 
   // En UYU se muestran los precios nativos que cobra Mercado Pago
   // (monthlyUYU/annualUYU); el resto de monedas se convierte desde USD.
   const isUYU = currency.toUpperCase() === 'UYU';
   const basePrice = isUYU
     ? billingCycle === 'annual'
-      ? (planConfig.annualUYU ?? planConfig.annualUSD)
-      : (planConfig.monthlyUYU ?? planConfig.monthlyUSD)
+      ? (planConfig.annualUYU as number)
+      : (planConfig.monthlyUYU as number)
     : billingCycle === 'annual'
       ? planConfig.annualUSD
       : planConfig.monthlyUSD;
@@ -73,7 +75,7 @@ export default function CheckoutContent() {
             email: userEmail,
           },
           orderId: `BB-FAM-${Date.now()}`,
-          description: `ByeBut Premium Family - ${billingCycle}`,
+          description: `ByeBut ${planDisplayName} - ${billingCycle}`,
         };
       } else {
         // Mercado Pago checkout (legacy)
@@ -148,8 +150,8 @@ export default function CheckoutContent() {
           </h1>
           <p className="text-zinc-400">
             {trialExpired
-              ? 'Tu trial ha expirado. Suscríbete para continuar disfrutando de ByeBut Premium'
-              : 'Completa tu suscripción a ByeBut Premium'}
+              ? 'Tu trial ha expirado. Suscríbete para continuar disfrutando de ByeBut'
+              : `Completa tu suscripción a ByeBut ${planDisplayName}`}
           </p>
         </div>
 
@@ -174,7 +176,7 @@ export default function CheckoutContent() {
             <div className="space-y-4">
               <div className="flex justify-between items-center py-3 border-b">
                 <span className="text-zinc-400">Plan</span>
-                <span className="font-semibold text-zinc-100">Premium Familiar</span>
+                <span className="font-semibold text-zinc-100">{planDisplayName}</span>
               </div>
 
               <div className="flex justify-between items-center py-3 border-b">

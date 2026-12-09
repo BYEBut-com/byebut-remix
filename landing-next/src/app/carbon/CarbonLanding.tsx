@@ -1,5 +1,6 @@
 'use client';
 
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Leaf,
@@ -95,6 +96,229 @@ const FAQS = [
   },
 ];
 
+interface CbamSector {
+  id: string;
+  label: string;
+  unit: 't' | 'mwh';
+  unit_label: string;
+  min_qty: number;
+  max_qty: number;
+  step_qty: number;
+  default_qty: number;
+}
+
+interface CbamResult {
+  sector_label: string;
+  quantity: number;
+  quantity_unit: string;
+  clean_energy_pct: number;
+  intensity_tco2e_per_unit: number;
+  gross_tco2e: number;
+  net_tco2e: number;
+  cbam_cost_eur: number;
+  cbam_cost_usd: number;
+  cbam_cost_usd_per_unit: number;
+}
+
+const DEMO_API = `${API_BASE}/api/v1/carbon/demo`;
+
+function fmtNum(n: number): string {
+  if (!Number.isFinite(n)) return '—';
+  if (Math.abs(n) >= 1_000_000) return `${(n / 1_000_000).toLocaleString('es-UY', { maximumFractionDigits: 1 })}M`;
+  if (Math.abs(n) >= 10_000) return `${(n / 1_000).toLocaleString('es-UY', { maximumFractionDigits: 0 })}k`;
+  return n.toLocaleString('es-UY', { maximumFractionDigits: 0 });
+}
+
+function CbamDemo() {
+  const [sectors, setSectors] = useState<CbamSector[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [sectorId, setSectorId] = useState('steel');
+  const [quantity, setQuantity] = useState(30000);
+  const [cleanPct, setCleanPct] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<CbamResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(`${DEMO_API}/options`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.success && Array.isArray(d.sectors)) {
+          setSectors(d.sectors);
+          const steel = d.sectors.find((s: CbamSector) => s.id === 'steel') ?? d.sectors[0];
+          if (steel) {
+            setSectorId(steel.id);
+            setQuantity(steel.default_qty);
+          }
+        } else {
+          setLoadError('No se pudo cargar la calculadora.');
+        }
+      })
+      .catch(() => setLoadError('No se pudo cargar la calculadora.'));
+  }, []);
+
+  const sector = sectors?.find((s) => s.id === sectorId) ?? sectors?.[0];
+
+  const runCalc = useCallback(async () => {
+    if (!sector) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${DEMO_API}/calculate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sector: sector.id, quantity, clean_energy_pct: cleanPct }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        setResult(data as CbamResult);
+      } else {
+        setError(data?.message ?? `Error ${res.status}`);
+      }
+    } catch {
+      setError('No se pudo conectar con el servidor.');
+    } finally {
+      setLoading(false);
+    }
+  }, [sector, quantity, cleanPct]);
+
+  if (!sectors) {
+    return (
+      <Card className="bg-white/5 border-white/10">
+        <CardContent className="pt-6 text-center text-white/50 text-sm">
+          {loadError ?? 'Cargando calculadora…'}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const selectCls =
+    'w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white focus:border-emerald-500/60 focus:outline-none';
+
+  return (
+    <Card className="bg-white/5 border-white/10 overflow-hidden">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-lg">
+          <Leaf className="w-5 h-5 text-emerald-400" /> Calculadora CBAM — ¿cuánto te cuesta el carbono?
+        </CardTitle>
+        <CardDescription className="text-white/60">
+          La UE cobra aranceles de carbono a las importaciones. Poné tu producción y mirá la
+          proyección — con energía limpia el número baja.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label className="text-xs text-white/50 block mb-1">Sector CBAM</label>
+            <select
+              className={selectCls}
+              value={sectorId}
+              onChange={(e) => {
+                const s = sectors.find((x) => x.id === e.target.value);
+                setSectorId(e.target.value);
+                if (s) setQuantity(s.default_qty);
+                setResult(null);
+              }}
+            >
+              {sectors.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs text-white/50 block mb-1">Producción anual ({sector?.unit_label ?? 't'})</label>
+            <input
+              type="number"
+              min={sector?.min_qty}
+              max={sector?.max_qty}
+              step={sector?.step_qty}
+              value={quantity}
+              onChange={(e) => setQuantity(Number(e.target.value))}
+              className={selectCls}
+            />
+          </div>
+        </div>
+
+        <div>
+          <div className="flex justify-between text-xs mb-1">
+            <span className="text-white/60">Energía limpia en tu proceso (%)</span>
+            <span className="text-emerald-300 font-mono font-semibold">{cleanPct}%</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={cleanPct}
+            onChange={(e) => setCleanPct(Number(e.target.value))}
+            className="w-full accent-emerald-500"
+          />
+          <p className="text-[11px] text-white/40 mt-1">
+            Cada punto de energía limpia reduce las emisiones embebidas — y el arancel que pagás.
+          </p>
+        </div>
+
+        <Button
+          onClick={runCalc}
+          disabled={loading || !sector}
+          className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
+        >
+          {loading ? 'Calculando…' : 'Calcular costo de carbono'}
+        </Button>
+
+        {error && <p className="text-sm text-red-400">{error}</p>}
+
+        {result && (
+          <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-5 space-y-4">
+            <p className="text-xs font-semibold text-emerald-300 uppercase tracking-wide">
+              {result.sector_label} — {fmtNum(result.quantity)} {result.quantity_unit}/año exportados a la UE
+            </p>
+            <div className="grid sm:grid-cols-3 gap-3">
+              <div className="rounded-lg bg-black/30 border border-white/10 p-3">
+                <p className="text-xs text-white/50">Emisiones embebidas</p>
+                <p className="text-2xl font-bold text-white">{fmtNum(result.net_tco2e)} tCO₂e</p>
+                <p className="text-[11px] text-white/40">
+                  bruto {fmtNum(result.gross_tco2e)} · intensidad {result.intensity_tco2e_per_unit} tCO₂e/{result.quantity_unit === 'MWh' ? 'MWh' : 't'}
+                </p>
+              </div>
+              <div className="rounded-lg bg-black/30 border border-white/10 p-3">
+                <p className="text-xs text-white/50">Costo CBAM estimado</p>
+                <p className="text-2xl font-bold text-amber-300">
+                  USD {fmtNum(result.cbam_cost_usd)}
+                </p>
+                <p className="text-[11px] text-white/40">al año · EUR {fmtNum(result.cbam_cost_eur)}</p>
+              </div>
+              <div className="rounded-lg bg-black/30 border border-white/10 p-3">
+                <p className="text-xs text-white/50">Por unidad exportada</p>
+                <p className="text-2xl font-bold text-white">
+                  USD {result.cbam_cost_usd_per_unit.toLocaleString('es-UY', { maximumFractionDigits: 2 })}
+                </p>
+                <p className="text-[11px] text-white/40">por {result.quantity_unit}</p>
+              </div>
+            </div>
+            <p className="text-[11px] text-white/40 leading-relaxed">
+              Estimación referencial con factores públicos de intensidad y precio EU ETS de
+              referencia (EUR 85/tCO₂e). No es declaración CBAM ni verificación — para datos
+              auditables por producto existe el inventario Scope 1/2/3 con atestación.
+            </p>
+          </div>
+        )}
+
+        <p className="text-xs text-white/40">
+          Calculadora limitada a 30 consultas por hora. El producto completo mide tu huella real
+          con factores trazables —{' '}
+          <Link href="/signup?type=enterprise" className="text-emerald-400 hover:underline">
+            creá tu cuenta
+          </Link>
+          .
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function CarbonLanding() {
   return (
     <div className="min-h-screen bg-[#09090b] text-white">
@@ -125,7 +349,7 @@ export default function CarbonLanding() {
                 <Code2 className="w-5 h-5 mr-2" /> Ver documentación API
               </Button>
             </Link>
-            <Link href="/signup">
+            <Link href="/signup?type=enterprise">
               <Button
                 size="lg"
                 variant="outline"
@@ -168,6 +392,25 @@ export default function CarbonLanding() {
               </Card>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Calculadora CBAM */}
+      <section className={`py-20 ${SPACING.section}`}>
+        <div className="max-w-4xl mx-auto px-6">
+          <div className="text-center mb-10">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+              El costo de exportar a Europa
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
+              CBAM ya está acá. Calculá tu exposición.
+            </h2>
+            <p className="mt-4 text-white/70 font-light">
+              Cemento, acero, aluminio, fertilizantes, hidrógeno y electricidad exportados a la UE
+              pagan arancel de carbono. Mirá el número antes de que te lo cobren.
+            </p>
+          </div>
+          <CbamDemo />
         </div>
       </section>
 

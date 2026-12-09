@@ -17,7 +17,8 @@ export default function HospitalityPage() {
         forecastDomain: 'Hospitality',
         forecastTitle: 'Proyección de Ocupación',
         forecastFeatures: { habitaciones: 40, ocupacion_pct: 72, temporada: 1 },
-        monetizationNote: 'Facturación específica de hospitalidad en preparación. Podés gestionar tu suscripción general desde /pricing.',
+        monetizationNote:
+          'Facturación específica de hospitalidad en preparación. Podés gestionar tu suscripción general desde /pricing.',
       }}
     />
   );

@@ -14,7 +14,8 @@ export default function MarketingPage() {
           { value: 'retencion', label: 'Retención' },
           { value: 'contenido', label: 'Contenido' },
         ],
-        monetizationNote: 'Herramientas de marketing incluidas en planes Growth/Corporate. Ver /pricing.',
+        monetizationNote:
+          'Herramientas de marketing incluidas en planes Growth/Corporate. Ver /pricing.',
       }}
     />
   );

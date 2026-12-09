@@ -289,11 +289,12 @@ export function EnergyAssetsPanel({ orgId, onMutated }: EnergyAssetsPanelProps) 
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" aria-hidden="true" />
         <p>
           La tabla <code className="text-slate-300">energy_items</code> almacena registros genéricos
-          con <code className="text-slate-300">name</code>, <code className="text-slate-300">status</code>,{' '}
+          con <code className="text-slate-300">name</code>,{' '}
+          <code className="text-slate-300">status</code>,{' '}
           <code className="text-slate-300">revenue</code> (numérico) y{' '}
           <code className="text-slate-300">data</code> (JSONB); todavía no posee columnas SQL
-          nativas para kWh medidos o potencia instalada. Podés guardar atributos técnicos
-          (ej. <code className="text-slate-300">kw_instalados</code>,{' '}
+          nativas para kWh medidos o potencia instalada. Podés guardar atributos técnicos (ej.{' '}
+          <code className="text-slate-300">kw_instalados</code>,{' '}
           <code className="text-slate-300">medidor</code>) dentro del objeto JSON{' '}
           <code className="text-slate-300">data</code>.
         </p>

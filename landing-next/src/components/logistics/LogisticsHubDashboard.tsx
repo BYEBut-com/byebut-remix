@@ -129,7 +129,9 @@ export function LogisticsHubDashboard() {
     if (!geoQuery.trim()) return;
     setGeoResult(null);
     try {
-      const res = await authenticatedFetch(`/api/v1/external/geocode?q=${encodeURIComponent(geoQuery.trim())}`);
+      const res = await authenticatedFetch(
+        `/api/v1/external/geocode?q=${encodeURIComponent(geoQuery.trim())}`
+      );
       if (!res.ok) {
         setGeoResult(`Geocodificación no disponible (${res.status}).`);
         return;
@@ -137,7 +139,9 @@ export function LogisticsHubDashboard() {
       const data = await res.json();
       const first = Array.isArray(data?.results) ? data.results[0] : data;
       setGeoResult(
-        first?.lat && first?.lon ? `${first.lat}, ${first.lon} — ${first.display_name || geoQuery}` : 'Sin resultados.'
+        first?.lat && first?.lon
+          ? `${first.lat}, ${first.lon} — ${first.display_name || geoQuery}`
+          : 'Sin resultados.'
       );
     } catch {
       setGeoResult('Error consultando geocodificación.');
@@ -195,7 +199,9 @@ export function LogisticsHubDashboard() {
         .map((c) => `"${String(c).replace(/"/g, '""')}"`)
         .join(',')
     );
-    const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([[headers.join(','), ...rows].join('\n')], {
+      type: 'text/csv;charset=utf-8;',
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -223,7 +229,9 @@ export function LogisticsHubDashboard() {
         <div className="flex items-center gap-3">
           {orgs.length > 0 && (
             <div className="flex items-center gap-2">
-              <label htmlFor="log-org" className="text-xs font-medium text-slate-600">Organización</label>
+              <label htmlFor="log-org" className="text-xs font-medium text-slate-600">
+                Organización
+              </label>
               <select
                 id="log-org"
                 value={organizationId}
@@ -231,7 +239,9 @@ export function LogisticsHubDashboard() {
                 className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
               >
                 {orgs.map((o) => (
-                  <option key={o.id} value={o.id}>{o.name}</option>
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
                 ))}
               </select>
             </div>
@@ -246,10 +256,25 @@ export function LogisticsHubDashboard() {
         </div>
       </header>
 
-      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
-      {notice && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
+      {error && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          {notice}
+        </div>
+      )}
 
-      <div role="tablist" aria-label="Secciones de Logística" className="flex flex-wrap gap-2 border-b border-slate-200">
+      <div
+        role="tablist"
+        aria-label="Secciones de Logística"
+        className="flex flex-wrap gap-2 border-b border-slate-200"
+      >
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -260,7 +285,9 @@ export function LogisticsHubDashboard() {
             aria-controls={`panel-${t.id}`}
             onClick={() => setActiveTab(t.id)}
             className={`border-b-2 px-4 py-2 text-sm font-medium ${
-              activeTab === t.id ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-600'
+              activeTab === t.id
+                ? 'border-emerald-600 text-emerald-700'
+                : 'border-transparent text-slate-600'
             }`}
           >
             {t.label}
@@ -269,11 +296,18 @@ export function LogisticsHubDashboard() {
       </div>
 
       {activeTab === 'overview' && (
-        <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" className="space-y-6">
+        <section
+          id="panel-overview"
+          role="tabpanel"
+          aria-labelledby="tab-overview"
+          className="space-y-6"
+        >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-200 bg-white p-4">
               <p className="text-xs font-medium text-slate-500">Operaciones registradas</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">{stats.total ?? items.length}</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900">
+                {stats.total ?? items.length}
+              </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4">
               <p className="text-xs font-medium text-slate-500">Dispositivos / Flota</p>
@@ -287,7 +321,9 @@ export function LogisticsHubDashboard() {
 
           {tradeInfo && (
             <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <h2 className="text-sm font-semibold text-slate-800">Comercio Exterior (Datos Externos)</h2>
+              <h2 className="text-sm font-semibold text-slate-800">
+                Comercio Exterior (Datos Externos)
+              </h2>
               <pre className="mt-2 max-h-40 overflow-auto rounded bg-slate-50 p-3 text-xs text-slate-700">
                 {JSON.stringify(tradeInfo, null, 2)}
               </pre>
@@ -304,9 +340,16 @@ export function LogisticsHubDashboard() {
       )}
 
       {activeTab === 'operations' && (
-        <section id="panel-operations" role="tabpanel" aria-labelledby="tab-operations" className="space-y-6">
+        <section
+          id="panel-operations"
+          role="tabpanel"
+          aria-labelledby="tab-operations"
+          className="space-y-6"
+        >
           <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <label htmlFor="log-geo" className="block text-xs font-medium text-slate-700">Geocodificar origen / destino</label>
+            <label htmlFor="log-geo" className="block text-xs font-medium text-slate-700">
+              Geocodificar origen / destino
+            </label>
             <div className="mt-1 flex gap-2">
               <input
                 id="log-geo"
@@ -315,16 +358,25 @@ export function LogisticsHubDashboard() {
                 placeholder="Puerto de Montevideo, Uruguay"
                 className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
-              <button type="button" onClick={handleGeocode} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium">
+              <button
+                type="button"
+                onClick={handleGeocode}
+                className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium"
+              >
                 Buscar
               </button>
             </div>
             {geoResult && <p className="mt-1 text-xs text-slate-600">{geoResult}</p>}
           </div>
 
-          <form onSubmit={handleSave} className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-4">
+          <form
+            onSubmit={handleSave}
+            className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-4"
+          >
             <div>
-              <label htmlFor="log-title" className="block text-xs font-medium text-slate-700">Operación / Ruta</label>
+              <label htmlFor="log-title" className="block text-xs font-medium text-slate-700">
+                Operación / Ruta
+              </label>
               <input
                 id="log-title"
                 value={title}
@@ -334,19 +386,37 @@ export function LogisticsHubDashboard() {
               />
             </div>
             <div>
-              <label htmlFor="log-cat" className="block text-xs font-medium text-slate-700">Tipo</label>
-              <select id="log-cat" value={category} onChange={(e) => setCategory(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <label htmlFor="log-cat" className="block text-xs font-medium text-slate-700">
+                Tipo
+              </label>
+              <select
+                id="log-cat"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              >
                 <option value="ruta">Ruta terrestre</option>
                 <option value="maritimo">Marítimo</option>
                 <option value="almacen">Almacén</option>
               </select>
             </div>
             <div>
-              <label htmlFor="log-val" className="block text-xs font-medium text-slate-700">Costo / Carga</label>
-              <input id="log-val" type="number" value={value} onChange={(e) => setValue(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <label htmlFor="log-val" className="block text-xs font-medium text-slate-700">
+                Costo / Carga
+              </label>
+              <input
+                id="log-val"
+                type="number"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
             </div>
             <div className="flex items-end">
-              <button type="submit" className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">
+              <button
+                type="submit"
+                className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+              >
                 {editingId ? 'Actualizar' : 'Agregar'}
               </button>
             </div>
@@ -357,18 +427,36 @@ export function LogisticsHubDashboard() {
               <caption className="sr-only">Operaciones logísticas</caption>
               <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600">
                 <tr>
-                  <th scope="col" className="px-4 py-3">Título</th>
-                  <th scope="col" className="px-4 py-3">Tipo</th>
-                  <th scope="col" className="px-4 py-3">Estado</th>
-                  <th scope="col" className="px-4 py-3">Valor</th>
-                  <th scope="col" className="px-4 py-3">Acciones</th>
+                  <th scope="col" className="px-4 py-3">
+                    Título
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Tipo
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Estado
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Valor
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Acciones
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
-                  <tr><td colSpan={5} className="px-4 py-6 text-center text-slate-500">Cargando...</td></tr>
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
+                      Cargando...
+                    </td>
+                  </tr>
                 ) : items.length === 0 ? (
-                  <tr><td colSpan={5} className="px-4 py-6 text-center text-slate-500">Sin operaciones.</td></tr>
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
+                      Sin operaciones.
+                    </td>
+                  </tr>
                 ) : (
                   items.map((i) => (
                     <tr key={i.id}>
@@ -385,13 +473,19 @@ export function LogisticsHubDashboard() {
                               setTitle(i.title);
                               setCategory(i.category || 'ruta');
                               setStatus(i.status);
-                              setValue(i.value !== null && i.value !== undefined ? String(i.value) : '');
+                              setValue(
+                                i.value !== null && i.value !== undefined ? String(i.value) : ''
+                              );
                             }}
                             className="text-xs font-medium text-emerald-700 hover:underline"
                           >
                             Editar
                           </button>
-                          <button type="button" onClick={() => handleDelete(i.id)} className="text-xs font-medium text-red-600 hover:underline">
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(i.id)}
+                            className="text-xs font-medium text-red-600 hover:underline"
+                          >
                             Eliminar
                           </button>
                         </div>
@@ -406,9 +500,16 @@ export function LogisticsHubDashboard() {
       )}
 
       {activeTab === 'fleet-carbon' && (
-        <section id="panel-fleet-carbon" role="tabpanel" aria-labelledby="tab-fleet-carbon" className="space-y-4">
+        <section
+          id="panel-fleet-carbon"
+          role="tabpanel"
+          aria-labelledby="tab-fleet-carbon"
+          className="space-y-4"
+        >
           <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <h2 className="text-sm font-semibold text-slate-800">Dispositivos conectados ({devices.length})</h2>
+            <h2 className="text-sm font-semibold text-slate-800">
+              Dispositivos conectados ({devices.length})
+            </h2>
             <ul className="mt-2 divide-y divide-slate-100 text-sm">
               {devices.length === 0 ? (
                 <li className="py-2 text-slate-500">Sin dispositivos registrados.</li>
@@ -426,12 +527,21 @@ export function LogisticsHubDashboard() {
       )}
 
       {activeTab === 'monetization' && (
-        <section id="panel-monetization" role="tabpanel" aria-labelledby="tab-monetization" className="rounded-xl border border-slate-200 bg-white p-6">
+        <section
+          id="panel-monetization"
+          role="tabpanel"
+          aria-labelledby="tab-monetization"
+          className="rounded-xl border border-slate-200 bg-white p-6"
+        >
           <h2 className="text-base font-semibold text-slate-900">Monetización Logística</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Facturación específica de rutas y telemetría en preparación. Podés gestionar tu suscripción general desde la página de planes.
+            Facturación específica de rutas y telemetría en preparación. Podés gestionar tu
+            suscripción general desde la página de planes.
           </p>
-          <Link href="/pricing" className="mt-4 inline-block rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white">
+          <Link
+            href="/pricing"
+            className="mt-4 inline-block rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+          >
             Ver planes en /pricing
           </Link>
         </section>

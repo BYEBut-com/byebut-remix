@@ -14,6 +14,7 @@ import { InitAuthProvider } from '@/contexts/InitAuthProvider';
 import { ServiceWorkerRegistration } from '@/components/ServiceWorkerRegistration';
 import { I18nProvider } from '@/components/I18nProvider';
 import { PWAInstallPromptWrapper } from '@/components/PWAInstallPromptWrapper';
+import { LiveTranslator } from '@/components/i18n/LiveTranslator';
 import { ScrollToTop } from '@/components/ScrollToTop';
 import { Toaster } from '@/components/ui/toaster';
 import { OrganizationSchema, WebsiteSchema } from '@/components/seo/StructuredData';
@@ -157,6 +158,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     <ScrollToTop />
                     <Toaster />
                     <PWAInstallPromptWrapper />
+                    <LiveTranslator />
                     <ServiceWorkerRegistration />
                     {children}
                   </InitAuthProvider>

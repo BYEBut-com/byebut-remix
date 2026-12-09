@@ -17,7 +17,8 @@ export default function PricingIntelligencePage() {
         forecastDomain: 'Finance',
         forecastTitle: 'Proyección de Precios',
         forecastFeatures: { precio_base: 100, margen_pct: 25, demanda_idx: 1 },
-        monetizationNote: 'Módulo Pricing Intelligence disponible en planes corporativos. Ver /pricing.',
+        monetizationNote:
+          'Módulo Pricing Intelligence disponible en planes corporativos. Ver /pricing.',
       }}
     />
   );

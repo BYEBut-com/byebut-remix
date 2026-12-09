@@ -164,7 +164,9 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
         .map((c) => `"${String(c).replace(/"/g, '""')}"`)
         .join(',')
     );
-    const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([[headers.join(','), ...rows].join('\n')], {
+      type: 'text/csv;charset=utf-8;',
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -198,7 +200,10 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
         <div className="flex items-center gap-3">
           {orgs.length > 0 && (
             <div className="flex items-center gap-2">
-              <label htmlFor={`${config.verticalKey}-org`} className="text-xs font-medium text-slate-600">
+              <label
+                htmlFor={`${config.verticalKey}-org`}
+                className="text-xs font-medium text-slate-600"
+              >
                 Organización
               </label>
               <select
@@ -226,7 +231,10 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
       </header>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
           {error}
         </div>
       )}
@@ -236,7 +244,11 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
         </div>
       )}
 
-      <div role="tablist" aria-label={`Secciones de ${config.title}`} className="flex flex-wrap gap-2 border-b border-slate-200">
+      <div
+        role="tablist"
+        aria-label={`Secciones de ${config.title}`}
+        className="flex flex-wrap gap-2 border-b border-slate-200"
+      >
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -247,7 +259,9 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
             aria-controls={`panel-${t.id}`}
             onClick={() => setActiveTab(t.id)}
             className={`border-b-2 px-4 py-2 text-sm font-medium ${
-              activeTab === t.id ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-600'
+              activeTab === t.id
+                ? 'border-emerald-600 text-emerald-700'
+                : 'border-transparent text-slate-600'
             }`}
           >
             {t.label}
@@ -256,11 +270,18 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
       </div>
 
       {activeTab === 'overview' && (
-        <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" className="space-y-6">
+        <section
+          id="panel-overview"
+          role="tabpanel"
+          aria-labelledby="tab-overview"
+          className="space-y-6"
+        >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-200 bg-white p-4">
               <p className="text-xs font-medium text-slate-500">Total registros</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">{stats.total ?? items.length}</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900">
+                {stats.total ?? items.length}
+              </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4">
               <p className="text-xs font-medium text-slate-500">Activos</p>
@@ -271,7 +292,9 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
             <div className="rounded-xl border border-slate-200 bg-white p-4">
               <p className="text-xs font-medium text-slate-500">Valor acumulado</p>
               <p className="mt-1 text-2xl font-bold text-slate-900">
-                {(stats.totalValue ?? items.reduce((a, b) => a + (b.value || 0), 0)).toLocaleString('es-UY')}
+                {(stats.totalValue ?? items.reduce((a, b) => a + (b.value || 0), 0)).toLocaleString(
+                  'es-UY'
+                )}
               </p>
             </div>
           </div>
@@ -289,9 +312,15 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
 
       {activeTab === 'items' && (
         <section id="panel-items" role="tabpanel" aria-labelledby="tab-items" className="space-y-6">
-          <form onSubmit={handleSave} className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-4">
+          <form
+            onSubmit={handleSave}
+            className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-4"
+          >
             <div>
-              <label htmlFor={`${config.verticalKey}-title`} className="block text-xs font-medium text-slate-700">
+              <label
+                htmlFor={`${config.verticalKey}-title`}
+                className="block text-xs font-medium text-slate-700"
+              >
                 Título
               </label>
               <input
@@ -303,7 +332,10 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
               />
             </div>
             <div>
-              <label htmlFor={`${config.verticalKey}-cat`} className="block text-xs font-medium text-slate-700">
+              <label
+                htmlFor={`${config.verticalKey}-cat`}
+                className="block text-xs font-medium text-slate-700"
+              >
                 Categoría
               </label>
               <select
@@ -320,7 +352,10 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
               </select>
             </div>
             <div>
-              <label htmlFor={`${config.verticalKey}-status`} className="block text-xs font-medium text-slate-700">
+              <label
+                htmlFor={`${config.verticalKey}-status`}
+                className="block text-xs font-medium text-slate-700"
+              >
                 Estado
               </label>
               <select
@@ -336,7 +371,10 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
               </select>
             </div>
             <div>
-              <label htmlFor={`${config.verticalKey}-val`} className="block text-xs font-medium text-slate-700">
+              <label
+                htmlFor={`${config.verticalKey}-val`}
+                className="block text-xs font-medium text-slate-700"
+              >
                 Valor numérico
               </label>
               <input
@@ -348,7 +386,10 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
               />
             </div>
             <div className="md:col-span-3">
-              <label htmlFor={`${config.verticalKey}-desc`} className="block text-xs font-medium text-slate-700">
+              <label
+                htmlFor={`${config.verticalKey}-desc`}
+                className="block text-xs font-medium text-slate-700"
+              >
                 Descripción
               </label>
               <input
@@ -388,24 +429,44 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
               <caption className="sr-only">Registros de {config.title}</caption>
               <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600">
                 <tr>
-                  <th scope="col" className="px-4 py-3">Título</th>
-                  <th scope="col" className="px-4 py-3">Categoría</th>
-                  <th scope="col" className="px-4 py-3">Estado</th>
-                  <th scope="col" className="px-4 py-3">Valor</th>
-                  <th scope="col" className="px-4 py-3">Acciones</th>
+                  <th scope="col" className="px-4 py-3">
+                    Título
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Categoría
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Estado
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Valor
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Acciones
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
-                  <tr><td colSpan={5} className="px-4 py-6 text-center text-slate-500">Cargando...</td></tr>
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
+                      Cargando...
+                    </td>
+                  </tr>
                 ) : items.length === 0 ? (
-                  <tr><td colSpan={5} className="px-4 py-6 text-center text-slate-500">Sin registros.</td></tr>
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
+                      Sin registros.
+                    </td>
+                  </tr>
                 ) : (
                   items.map((i) => (
                     <tr key={i.id}>
                       <td className="px-4 py-3 font-medium text-slate-900">{i.title}</td>
                       <td className="px-4 py-3 text-slate-600">{i.category || '—'}</td>
-                      <td className="px-4 py-3 text-slate-600">{STATUS_LABELS[i.status] || i.status}</td>
+                      <td className="px-4 py-3 text-slate-600">
+                        {STATUS_LABELS[i.status] || i.status}
+                      </td>
                       <td className="px-4 py-3 text-slate-800">{i.value ?? '—'}</td>
                       <td className="px-4 py-3">
                         <div className="flex gap-2">
@@ -416,7 +477,9 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
                               setTitle(i.title);
                               setCategory(i.category || config.categories[0]?.value || 'general');
                               setStatus(i.status);
-                              setValue(i.value !== null && i.value !== undefined ? String(i.value) : '');
+                              setValue(
+                                i.value !== null && i.value !== undefined ? String(i.value) : ''
+                              );
                               setDescription(i.description || '');
                             }}
                             className="text-xs font-medium text-emerald-700 hover:underline"
@@ -442,7 +505,12 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
       )}
 
       {activeTab === 'monetization' && (
-        <section id="panel-monetization" role="tabpanel" aria-labelledby="tab-monetization" className="rounded-xl border border-slate-200 bg-white p-6">
+        <section
+          id="panel-monetization"
+          role="tabpanel"
+          aria-labelledby="tab-monetization"
+          className="rounded-xl border border-slate-200 bg-white p-6"
+        >
           <h2 className="text-base font-semibold text-slate-900">Monetización & Planes</h2>
           {suiteMeta && (
             <p className="mt-1 text-xs font-medium text-emerald-700">
@@ -450,7 +518,10 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
             </p>
           )}
           <p className="mt-1 text-sm text-slate-600">{config.monetizationNote}</p>
-          <Link href="/pricing" className="mt-4 inline-block rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white">
+          <Link
+            href="/pricing"
+            className="mt-4 inline-block rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+          >
             Ver planes en /pricing
           </Link>
         </section>

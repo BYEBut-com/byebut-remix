@@ -4,7 +4,7 @@ import { getBackendBaseUrl } from '@/lib/backendUrl';
 import { recordCheckoutIntent } from '@/lib/metrics';
 
 const BACKEND_URL = getBackendBaseUrl();
-const FAMILY_PREMIUM_PLAN_ID = 'family-premium';
+const FAMILY_PLAN_IDS = new Set(['family-basic', 'family-premium']);
 const SUPPORTED_BILLING_CYCLES = new Set(['monthly', 'annual']);
 
 /**
@@ -23,11 +23,11 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => ({}));
     const { billingCycle, currency = 'UYU', planId } = body;
 
-    if (planId !== FAMILY_PREMIUM_PLAN_ID) {
+    if (!planId || !FAMILY_PLAN_IDS.has(planId)) {
       return NextResponse.json(
         {
           error: 'CHECKOUT_NOT_AVAILABLE',
-          message: 'Solo el plan Premium Familiar puede iniciar checkout.',
+          message: 'Solo los planes Familiar Básico y Premium pueden iniciar checkout.',
         },
         { status: 400 }
       );

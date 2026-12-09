@@ -200,9 +200,12 @@ function SignupContent() {
         plan,
       });
 
-      // Si el plan seleccionado es premium o trial, redirigir a /dashboard/billing para activar pasarela
-      const targetUrl =
-        plan && plan !== 'free'
+      // Si el plan seleccionado es pago, redirigir a /dashboard/billing para activar pasarela.
+      // Se pasa ?plan= para que el checkout cobre el plan correcto (basic o premium).
+      const payablePlan = plan === 'family-basic' || plan === 'family-premium' ? plan : null;
+      const targetUrl = payablePlan
+        ? `/dashboard/billing?newUser=true&autoCheckout=true&plan=${payablePlan}`
+        : plan && plan !== 'free'
           ? '/dashboard/billing?newUser=true&autoCheckout=true'
           : '/dashboard?newUser=true';
 

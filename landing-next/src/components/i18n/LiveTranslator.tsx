@@ -81,7 +81,12 @@ function isProbablyEnglish(text: string): boolean {
 function isSkippableNode(node: Node): boolean {
   const el = node.parentElement;
   if (!el) return true;
-  if (el.closest('script,style,noscript,textarea,input,select,option,code,pre,kbd,samp,[data-no-translate],.bbt-tx,.bbt-widget')) return true;
+  if (
+    el.closest(
+      'script,style,noscript,textarea,input,select,option,code,pre,kbd,samp,[data-no-translate],.bbt-tx,.bbt-widget'
+    )
+  )
+    return true;
   // Solo texto "visible": el elemento o un ancestro tiene layout.
   return false;
 }
@@ -137,58 +142,52 @@ export function LiveTranslator() {
     return [...texts];
   }, []);
 
-  const translateBatch = useCallback(
-    async (texts: string[]) => {
-      if (texts.length === 0) return new Map<string, string>();
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ texts, target: targetRef.current }),
-      });
-      if (!res.ok) throw new Error(`translate_${res.status}`);
-      const data = (await res.json()) as { translations?: string[] };
-      const map = new Map<string, string>();
-      texts.forEach((t, i) => {
-        const tr = data.translations?.[i];
-        if (tr && tr.trim() && tr !== t) map.set(t, tr);
-      });
-      return map;
-    },
-    []
-  );
+  const translateBatch = useCallback(async (texts: string[]) => {
+    if (texts.length === 0) return new Map<string, string>();
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ texts, target: targetRef.current }),
+    });
+    if (!res.ok) throw new Error(`translate_${res.status}`);
+    const data = (await res.json()) as { translations?: string[] };
+    const map = new Map<string, string>();
+    texts.forEach((t, i) => {
+      const tr = data.translations?.[i];
+      if (tr && tr.trim() && tr !== t) map.set(t, tr);
+    });
+    return map;
+  }, []);
 
-  const applyTranslations = useCallback(
-    (map: Map<string, string>) => {
-      if (map.size === 0) return;
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-        acceptNode(node) {
-          if (isSkippableNode(node)) return NodeFilter.FILTER_REJECT;
-          const t = (node.nodeValue ?? '').trim();
-          if (map.has(t)) return NodeFilter.FILTER_ACCEPT;
-          return NodeFilter.FILTER_REJECT;
-        },
-      });
-      const nodes: Text[] = [];
-      let n = walker.nextNode();
-      while (n) {
-        nodes.push(n as Text);
-        n = walker.nextNode();
-      }
-      for (const node of nodes) {
-        const original = (node.nodeValue ?? '').trim();
-        const translated = map.get(original);
-        if (!translated || !node.parentNode) continue;
-        const span = document.createElement('span');
-        span.className = 'bbt-tx';
-        span.dataset.bbtOriginal = original;
-        span.title = `Original: ${original}`;
-        span.textContent = translated;
-        node.parentNode.replaceChild(span, node);
-      }
-      setStats((s) => ({ ...s, translated: s.translated + nodes.length }));
-    },
-    []
-  );
+  const applyTranslations = useCallback((map: Map<string, string>) => {
+    if (map.size === 0) return;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (isSkippableNode(node)) return NodeFilter.FILTER_REJECT;
+        const t = (node.nodeValue ?? '').trim();
+        if (map.has(t)) return NodeFilter.FILTER_ACCEPT;
+        return NodeFilter.FILTER_REJECT;
+      },
+    });
+    const nodes: Text[] = [];
+    let n = walker.nextNode();
+    while (n) {
+      nodes.push(n as Text);
+      n = walker.nextNode();
+    }
+    for (const node of nodes) {
+      const original = (node.nodeValue ?? '').trim();
+      const translated = map.get(original);
+      if (!translated || !node.parentNode) continue;
+      const span = document.createElement('span');
+      span.className = 'bbt-tx';
+      span.dataset.bbtOriginal = original;
+      span.title = `Original: ${original}`;
+      span.textContent = translated;
+      node.parentNode.replaceChild(span, node);
+    }
+    setStats((s) => ({ ...s, translated: s.translated + nodes.length }));
+  }, []);
 
   const processQueue = useCallback(async () => {
     if (processingRef.current) return;
@@ -317,9 +316,8 @@ export function LiveTranslator() {
             ))}
           </div>
           <p className="text-[10px] leading-snug text-slate-400">
-            Traduce al vuelo cualquier texto en inglés que aparezca en pantalla.
-            Las palabras traducidas llevan subrayado punteado — pasá el mouse
-            para ver el original.
+            Traduce al vuelo cualquier texto en inglés que aparezca en pantalla. Las palabras
+            traducidas llevan subrayado punteado — pasá el mouse para ver el original.
           </p>
           {enabled && (
             <p className="mt-1 text-[10px] text-emerald-400">

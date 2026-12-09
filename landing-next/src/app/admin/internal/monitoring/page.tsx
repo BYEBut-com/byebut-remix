@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuthStore } from '@/contexts/auth-store';
+import { resolveAccountType } from '@/lib/account-type';
 import Link from 'next/link';
 import UnifiedMonitoringDashboard from '@/components/dashboard/UnifiedMonitoringDashboard';
 import AnalyticsReports from '@/components/dashboard/dashboard/AnalyticsReports';
@@ -27,7 +28,7 @@ export default function MonitoringPage() {
   const appRole = user?.app_metadata?.role as string | undefined;
   const isInternalAdmin = appRole === 'admin' || appRole === 'super_admin';
   const metaRole = user?.user_metadata?.role as string | undefined;
-  const metaAccountType = user?.user_metadata?.account_type as string | undefined;
+  const metaAccountType = resolveAccountType(user?.user_metadata);
   const hasB2BAccess =
     (metaRole === 'owner' || metaRole === 'admin') &&
     ['enterprise', 'government', 'healthcare'].includes(metaAccountType ?? '');

@@ -1,15 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from 'recharts';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 
 interface FieldOption {
   id: string;
@@ -145,7 +137,9 @@ export function AgroYieldPanel() {
             </div>
 
             <div className="p-4 bg-zinc-50 dark:bg-zinc-800/50 rounded-lg border dark:border-zinc-800">
-              <span className="text-xs text-zinc-500 uppercase tracking-wider">Producción Total</span>
+              <span className="text-xs text-zinc-500 uppercase tracking-wider">
+                Producción Total
+              </span>
               <div className="text-2xl font-bold text-zinc-800 dark:text-zinc-100 mt-1">
                 {estimate.yield_tons_total.toLocaleString()} tons
               </div>
@@ -176,7 +170,8 @@ export function AgroYieldPanel() {
 
           {estimate.model === 'heuristic' && (
             <div className="p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 text-amber-800 dark:text-amber-300 rounded-md text-xs">
-              Aviso: estimación heurística, no modelo predictivo directo. Sidecar estado: {estimate.sidecar_status}.
+              Aviso: estimación heurística, no modelo predictivo directo. Sidecar estado:{' '}
+              {estimate.sidecar_status}.
             </div>
           )}
 

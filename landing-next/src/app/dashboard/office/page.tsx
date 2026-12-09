@@ -7,7 +7,8 @@ export default function OfficePage() {
       config={{
         verticalKey: 'office',
         title: 'Hub Oficina & Espacios',
-        subtitle: 'Gestión de puestos de trabajo, salas, ocupación y consumo energético de oficinas.',
+        subtitle:
+          'Gestión de puestos de trabajo, salas, ocupación y consumo energético de oficinas.',
         itemLabel: 'Espacios & Activos',
         categories: [
           { value: 'sala', label: 'Sala de reuniones' },

@@ -136,8 +136,7 @@ async function apiError(res: Response): Promise<string> {
   return `HTTP ${res.status}`;
 }
 
-const fmtKg = (kg: number) =>
-  `${kg.toLocaleString('es-AR', { maximumFractionDigits: 3 })} kg CO₂e`;
+const fmtKg = (kg: number) => `${kg.toLocaleString('es-AR', { maximumFractionDigits: 3 })} kg CO₂e`;
 
 // ─── Panel ───────────────────────────────────────────────────────────────────
 
@@ -395,42 +394,105 @@ export default function CarbonProductsPanel({ orgId }: { orgId: string }) {
           className="grid gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:grid-cols-2 lg:grid-cols-3"
         >
           <div>
-            <label className={labelCls} htmlFor="p-name">Nombre *</label>
-            <input id="p-name" className={inputCls} value={pName} onChange={(e) => setPName(e.target.value)} required />
+            <label className={labelCls} htmlFor="p-name">
+              Nombre *
+            </label>
+            <input
+              id="p-name"
+              className={inputCls}
+              value={pName}
+              onChange={(e) => setPName(e.target.value)}
+              required
+            />
           </div>
           <div>
-            <label className={labelCls} htmlFor="p-sku">SKU</label>
-            <input id="p-sku" className={inputCls} value={pSku} onChange={(e) => setPSku(e.target.value)} />
+            <label className={labelCls} htmlFor="p-sku">
+              SKU
+            </label>
+            <input
+              id="p-sku"
+              className={inputCls}
+              value={pSku}
+              onChange={(e) => setPSku(e.target.value)}
+            />
           </div>
           <div>
-            <label className={labelCls} htmlFor="p-fu">Unidad funcional</label>
-            <input id="p-fu" className={inputCls} value={pFu} onChange={(e) => setPFu(e.target.value)} placeholder="unit, kg, t…" />
+            <label className={labelCls} htmlFor="p-fu">
+              Unidad funcional
+            </label>
+            <input
+              id="p-fu"
+              className={inputCls}
+              value={pFu}
+              onChange={(e) => setPFu(e.target.value)}
+              placeholder="unit, kg, t…"
+            />
           </div>
           <div>
-            <label className={labelCls} htmlFor="p-cbam">Categoría CBAM</label>
-            <select id="p-cbam" className={inputCls} value={pCbam} onChange={(e) => setPCbam(e.target.value)}>
+            <label className={labelCls} htmlFor="p-cbam">
+              Categoría CBAM
+            </label>
+            <select
+              id="p-cbam"
+              className={inputCls}
+              value={pCbam}
+              onChange={(e) => setPCbam(e.target.value)}
+            >
               {CBAM_CATEGORIES.map((c) => (
-                <option key={c.value} value={c.value}>{c.label}</option>
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
               ))}
             </select>
           </div>
           <div>
-            <label className={labelCls} htmlFor="p-country">País de producción</label>
-            <input id="p-country" className={inputCls} value={pCountry} onChange={(e) => setPCountry(e.target.value)} placeholder="UY, DE, CN…" />
+            <label className={labelCls} htmlFor="p-country">
+              País de producción
+            </label>
+            <input
+              id="p-country"
+              className={inputCls}
+              value={pCountry}
+              onChange={(e) => setPCountry(e.target.value)}
+              placeholder="UY, DE, CN…"
+            />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className={labelCls} htmlFor="p-outqty">Producción declarada</label>
-              <input id="p-outqty" className={inputCls} value={pOutQty} onChange={(e) => setPOutQty(e.target.value)} inputMode="decimal" />
+              <label className={labelCls} htmlFor="p-outqty">
+                Producción declarada
+              </label>
+              <input
+                id="p-outqty"
+                className={inputCls}
+                value={pOutQty}
+                onChange={(e) => setPOutQty(e.target.value)}
+                inputMode="decimal"
+              />
             </div>
             <div>
-              <label className={labelCls} htmlFor="p-outunit">Unidad</label>
-              <input id="p-outunit" className={inputCls} value={pOutUnit} onChange={(e) => setPOutUnit(e.target.value)} placeholder="t, units…" />
+              <label className={labelCls} htmlFor="p-outunit">
+                Unidad
+              </label>
+              <input
+                id="p-outunit"
+                className={inputCls}
+                value={pOutUnit}
+                onChange={(e) => setPOutUnit(e.target.value)}
+                placeholder="t, units…"
+              />
             </div>
           </div>
           <div className="sm:col-span-2 lg:col-span-3">
-            <label className={labelCls} htmlFor="p-notes">Notas</label>
-            <input id="p-notes" className={inputCls} value={pNotes} onChange={(e) => setPNotes(e.target.value)} />
+            <label className={labelCls} htmlFor="p-notes">
+              Notas
+            </label>
+            <input
+              id="p-notes"
+              className={inputCls}
+              value={pNotes}
+              onChange={(e) => setPNotes(e.target.value)}
+            />
           </div>
           <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
             <button type="submit" disabled={saving || !pName.trim()} className={btnPrimary}>
@@ -482,7 +544,10 @@ export default function CarbonProductsPanel({ orgId }: { orgId: string }) {
                   <div>
                     <h3 className="text-base font-semibold text-white">{selected.name}</h3>
                     <p className="mt-0.5 text-xs text-slate-500">
-                      Unidad funcional: <strong className="text-slate-300">{selected.functional_unit ?? 'unit'}</strong>
+                      Unidad funcional:{' '}
+                      <strong className="text-slate-300">
+                        {selected.functional_unit ?? 'unit'}
+                      </strong>
                       {selected.country_of_production ? ` · ${selected.country_of_production}` : ''}
                       {selected.declared_output_quantity
                         ? ` · producción declarada: ${selected.declared_output_quantity} ${selected.declared_output_unit ?? ''}`
@@ -509,7 +574,9 @@ export default function CarbonProductsPanel({ orgId }: { orgId: string }) {
                   <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200">
                     <p>
                       Hash:{' '}
-                      <code className="font-mono">{attestResult.attestation_hash.slice(0, 16)}…</code>
+                      <code className="font-mono">
+                        {attestResult.attestation_hash.slice(0, 16)}…
+                      </code>
                       {attestResult.anchored_tx_hash && (
                         <>
                           {' '}
@@ -560,7 +627,8 @@ export default function CarbonProductsPanel({ orgId }: { orgId: string }) {
                     </div>
                     <p className="text-[11px] text-slate-500 sm:col-span-3">
                       Región de red: {footprint.grid_region} ({footprint.grid_factor_source}) ·{' '}
-                      {footprint.electricity.kwh_per_functional_unit} kWh/{footprint.product.functional_unit}
+                      {footprint.electricity.kwh_per_functional_unit} kWh/
+                      {footprint.product.functional_unit}
                       {footprint.electricity.note ? ` · ${footprint.electricity.note}` : ''}
                     </p>
                   </div>
@@ -592,55 +660,103 @@ export default function CarbonProductsPanel({ orgId }: { orgId: string }) {
                 >
                   <div>
                     <label className={labelCls}>Tipo *</label>
-                    <select className={inputCls} value={iType} onChange={(e) => setIType(e.target.value)}>
+                    <select
+                      className={inputCls}
+                      value={iType}
+                      onChange={(e) => setIType(e.target.value)}
+                    >
                       {ITEM_TYPES.map((t) => (
-                        <option key={t.value} value={t.value}>{t.label}</option>
+                        <option key={t.value} value={t.value}>
+                          {t.label}
+                        </option>
                       ))}
                     </select>
                   </div>
                   <div>
                     <label className={labelCls}>Clase de scope</label>
-                    <select className={inputCls} value={iScope} onChange={(e) => setIScope(e.target.value)}>
+                    <select
+                      className={inputCls}
+                      value={iScope}
+                      onChange={(e) => setIScope(e.target.value)}
+                    >
                       {SCOPE_CLASSES.map((s) => (
-                        <option key={s.value} value={s.value}>{s.label}</option>
+                        <option key={s.value} value={s.value}>
+                          {s.label}
+                        </option>
                       ))}
                     </select>
                   </div>
                   <div>
                     <label className={labelCls}>Descripción *</label>
-                    <input className={inputCls} value={iDesc} onChange={(e) => setIDesc(e.target.value)} placeholder="Acero reciclado, diésel de planta…" required />
+                    <input
+                      className={inputCls}
+                      value={iDesc}
+                      onChange={(e) => setIDesc(e.target.value)}
+                      placeholder="Acero reciclado, diésel de planta…"
+                      required
+                    />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className={labelCls}>Cantidad / FU *</label>
-                      <input className={inputCls} value={iQty} onChange={(e) => setIQty(e.target.value)} inputMode="decimal" required />
+                      <input
+                        className={inputCls}
+                        value={iQty}
+                        onChange={(e) => setIQty(e.target.value)}
+                        inputMode="decimal"
+                        required
+                      />
                     </div>
                     <div>
                       <label className={labelCls}>Unidad *</label>
-                      <input className={inputCls} value={iUnit} onChange={(e) => setIUnit(e.target.value)} placeholder="kg, kWh, l…" required />
+                      <input
+                        className={inputCls}
+                        value={iUnit}
+                        onChange={(e) => setIUnit(e.target.value)}
+                        placeholder="kg, kWh, l…"
+                        required
+                      />
                     </div>
                   </div>
                   {iType !== 'electricity' && (
                     <>
                       <div>
                         <label className={labelCls}>Factor kg CO₂e/unidad *</label>
-                        <input className={inputCls} value={iFactor} onChange={(e) => setIFactor(e.target.value)} inputMode="decimal" placeholder="0.002" required />
+                        <input
+                          className={inputCls}
+                          value={iFactor}
+                          onChange={(e) => setIFactor(e.target.value)}
+                          inputMode="decimal"
+                          placeholder="0.002"
+                          required
+                        />
                       </div>
                       <div>
                         <label className={labelCls}>Fuente del factor *</label>
-                        <input className={inputCls} value={iFactorSource} onChange={(e) => setIFactorSource(e.target.value)} placeholder="DEFRA_2024, IPCC…" required />
+                        <input
+                          className={inputCls}
+                          value={iFactorSource}
+                          onChange={(e) => setIFactorSource(e.target.value)}
+                          placeholder="DEFRA_2024, IPCC…"
+                          required
+                        />
                       </div>
                       <div>
                         <label className={labelCls}>Metodología</label>
-                        <input className={inputCls} value={iFactorMethod} onChange={(e) => setIFactorMethod(e.target.value)} placeholder="declared_factor" />
+                        <input
+                          className={inputCls}
+                          value={iFactorMethod}
+                          onChange={(e) => setIFactorMethod(e.target.value)}
+                          placeholder="declared_factor"
+                        />
                       </div>
                     </>
                   )}
                   {iType === 'electricity' && (
                     <p className="text-[11px] leading-snug text-slate-500 sm:col-span-2 lg:col-span-3">
-                      La electricidad usa siempre el factor de red regional vigente (location-based).
-                      Completá el factor solo si querés declarar un instrumento contractual
-                      market-based (ej. 0 con RECs vigentes).
+                      La electricidad usa siempre el factor de red regional vigente
+                      (location-based). Completá el factor solo si querés declarar un instrumento
+                      contractual market-based (ej. 0 con RECs vigentes).
                     </p>
                   )}
                   <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
@@ -679,7 +795,9 @@ export default function CarbonProductsPanel({ orgId }: { orgId: string }) {
                       {footprint.items.map((it) => (
                         <tr key={it.id} className="border-b border-slate-800/60 text-slate-300">
                           <td className="py-2 pr-3 text-white">{it.description}</td>
-                          <td className="py-2 pr-3">{ITEM_TYPE_LABELS[it.item_type] ?? it.item_type}</td>
+                          <td className="py-2 pr-3">
+                            {ITEM_TYPE_LABELS[it.item_type] ?? it.item_type}
+                          </td>
                           <td className="py-2 pr-3">
                             {it.quantity_per_functional_unit} {it.unit}
                           </td>
@@ -689,9 +807,7 @@ export default function CarbonProductsPanel({ orgId }: { orgId: string }) {
                           <td className="py-2 pr-3 font-medium text-white">
                             {fmtKg(it.co2e_location_kg)}
                           </td>
-                          <td className="py-2 pr-3 text-cyan-300">
-                            {fmtKg(it.co2e_market_kg)}
-                          </td>
+                          <td className="py-2 pr-3 text-cyan-300">{fmtKg(it.co2e_market_kg)}</td>
                           <td className="py-2 text-[10px] text-slate-500">
                             {it.factor_source ?? 'red regional'}
                           </td>

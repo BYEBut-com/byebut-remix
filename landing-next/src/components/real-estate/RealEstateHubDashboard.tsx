@@ -186,7 +186,9 @@ export function RealEstateHubDashboard() {
         description: description.trim() || undefined,
         metadata: address.trim() ? { address: address.trim() } : undefined,
       };
-      const url = editingId ? `/api/v1/real-estate/items/${editingId}` : '/api/v1/real-estate/items';
+      const url = editingId
+        ? `/api/v1/real-estate/items/${editingId}`
+        : '/api/v1/real-estate/items';
       const method = editingId ? 'PUT' : 'POST';
       const res = await authenticatedFetch(url, {
         method,
@@ -234,7 +236,9 @@ export function RealEstateHubDashboard() {
         .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
         .join(',')
     );
-    const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([[headers.join(','), ...rows].join('\n')], {
+      type: 'text/csv;charset=utf-8;',
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -336,7 +340,8 @@ export function RealEstateHubDashboard() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Hub Real Estate & Tasación</h1>
           <p className="text-sm text-slate-600">
-            Cartera inmobiliaria, valuación comparable Uruguay, huella de carbono edilicia y API de tasación.
+            Cartera inmobiliaria, valuación comparable Uruguay, huella de carbono edilicia y API de
+            tasación.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -370,7 +375,10 @@ export function RealEstateHubDashboard() {
       </header>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
           {error}
         </div>
       )}
@@ -380,7 +388,11 @@ export function RealEstateHubDashboard() {
         </div>
       )}
 
-      <div role="tablist" aria-label="Secciones de Real Estate" className="flex flex-wrap gap-2 border-b border-slate-200">
+      <div
+        role="tablist"
+        aria-label="Secciones de Real Estate"
+        className="flex flex-wrap gap-2 border-b border-slate-200"
+      >
         {tabs.map((t) => {
           const selected = activeTab === t.id;
           return (
@@ -405,11 +417,18 @@ export function RealEstateHubDashboard() {
       </div>
 
       {activeTab === 'overview' && (
-        <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" className="space-y-6">
+        <section
+          id="panel-overview"
+          role="tabpanel"
+          aria-labelledby="tab-overview"
+          className="space-y-6"
+        >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-slate-200 bg-white p-4">
               <p className="text-xs font-medium text-slate-500">Propiedades registradas</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">{stats.total ?? items.length}</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900">
+                {stats.total ?? items.length}
+              </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4">
               <p className="text-xs font-medium text-slate-500">Activas</p>
@@ -420,7 +439,10 @@ export function RealEstateHubDashboard() {
             <div className="rounded-xl border border-slate-200 bg-white p-4">
               <p className="text-xs font-medium text-slate-500">Valor cartera declarado</p>
               <p className="mt-1 text-2xl font-bold text-slate-900">
-                USD {(stats.totalValue ?? items.reduce((acc, i) => acc + (i.value || 0), 0)).toLocaleString('es-UY')}
+                USD{' '}
+                {(
+                  stats.totalValue ?? items.reduce((acc, i) => acc + (i.value || 0), 0)
+                ).toLocaleString('es-UY')}
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -435,7 +457,9 @@ export function RealEstateHubDashboard() {
 
           {indicatorsUy && (
             <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <h2 className="text-sm font-semibold text-slate-800">Indicadores Macro Uruguay (BCU / INE)</h2>
+              <h2 className="text-sm font-semibold text-slate-800">
+                Indicadores Macro Uruguay (BCU / INE)
+              </h2>
               <pre className="mt-2 max-h-40 overflow-auto rounded bg-slate-50 p-3 text-xs text-slate-700">
                 {JSON.stringify(indicatorsUy, null, 2)}
               </pre>
@@ -452,8 +476,16 @@ export function RealEstateHubDashboard() {
       )}
 
       {activeTab === 'properties' && (
-        <section id="panel-properties" role="tabpanel" aria-labelledby="tab-properties" className="space-y-6">
-          <form onSubmit={handleSaveItem} className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-2">
+        <section
+          id="panel-properties"
+          role="tabpanel"
+          aria-labelledby="tab-properties"
+          className="space-y-6"
+        >
+          <form
+            onSubmit={handleSaveItem}
+            className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-2"
+          >
             <div>
               <label htmlFor="re-title" className="block text-xs font-medium text-slate-700">
                 Título / Padrón
@@ -576,30 +608,48 @@ export function RealEstateHubDashboard() {
               <caption className="sr-only">Listado de propiedades inmobiliarias</caption>
               <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600">
                 <tr>
-                  <th scope="col" className="px-4 py-3">Título</th>
-                  <th scope="col" className="px-4 py-3">Categoría</th>
-                  <th scope="col" className="px-4 py-3">Estado</th>
-                  <th scope="col" className="px-4 py-3">Valor (USD)</th>
-                  <th scope="col" className="px-4 py-3">Acciones</th>
+                  <th scope="col" className="px-4 py-3">
+                    Título
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Categoría
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Estado
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Valor (USD)
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Acciones
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-6 text-center text-slate-500">Cargando...</td>
+                    <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
+                      Cargando...
+                    </td>
                   </tr>
                 ) : items.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-6 text-center text-slate-500">Sin propiedades registradas.</td>
+                    <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
+                      Sin propiedades registradas.
+                    </td>
                   </tr>
                 ) : (
                   items.map((item) => (
                     <tr key={item.id}>
                       <td className="px-4 py-3 font-medium text-slate-900">{item.title}</td>
                       <td className="px-4 py-3 text-slate-600">{item.category || '—'}</td>
-                      <td className="px-4 py-3 text-slate-600">{STATUS_LABELS[item.status] || item.status}</td>
+                      <td className="px-4 py-3 text-slate-600">
+                        {STATUS_LABELS[item.status] || item.status}
+                      </td>
                       <td className="px-4 py-3 text-slate-800">
-                        {item.value !== null && item.value !== undefined ? item.value.toLocaleString('es-UY') : '—'}
+                        {item.value !== null && item.value !== undefined
+                          ? item.value.toLocaleString('es-UY')
+                          : '—'}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex gap-2">
@@ -610,7 +660,11 @@ export function RealEstateHubDashboard() {
                               setTitle(item.title);
                               setCategory(item.category || 'residencial');
                               setStatus(item.status);
-                              setValue(item.value !== null && item.value !== undefined ? String(item.value) : '');
+                              setValue(
+                                item.value !== null && item.value !== undefined
+                                  ? String(item.value)
+                                  : ''
+                              );
                               setDescription(item.description || '');
                             }}
                             className="text-xs font-medium text-emerald-700 hover:underline"
@@ -636,13 +690,25 @@ export function RealEstateHubDashboard() {
       )}
 
       {activeTab === 'tasador' && (
-        <section id="panel-tasador" role="tabpanel" aria-labelledby="tab-tasador" className="space-y-6">
+        <section
+          id="panel-tasador"
+          role="tabpanel"
+          aria-labelledby="tab-tasador"
+          className="space-y-6"
+        >
           <TasadorPanel />
-          <form onSubmit={handleObserveMarket} className="rounded-xl border border-slate-200 bg-white p-4">
-            <h2 className="text-sm font-semibold text-slate-800">Registrar observación de mercado</h2>
+          <form
+            onSubmit={handleObserveMarket}
+            className="rounded-xl border border-slate-200 bg-white p-4"
+          >
+            <h2 className="text-sm font-semibold text-slate-800">
+              Registrar observación de mercado
+            </h2>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label htmlFor="obs-zone" className="block text-xs font-medium text-slate-700">Zona</label>
+                <label htmlFor="obs-zone" className="block text-xs font-medium text-slate-700">
+                  Zona
+                </label>
                 <input
                   id="obs-zone"
                   value={obsZone}
@@ -651,7 +717,9 @@ export function RealEstateHubDashboard() {
                 />
               </div>
               <div>
-                <label htmlFor="obs-price" className="block text-xs font-medium text-slate-700">Precio observado (USD)</label>
+                <label htmlFor="obs-price" className="block text-xs font-medium text-slate-700">
+                  Precio observado (USD)
+                </label>
                 <input
                   id="obs-price"
                   type="number"
@@ -675,13 +743,24 @@ export function RealEstateHubDashboard() {
       )}
 
       {activeTab === 'monetization' && (
-        <section id="panel-monetization" role="tabpanel" aria-labelledby="tab-monetization" className="space-y-6">
+        <section
+          id="panel-monetization"
+          role="tabpanel"
+          aria-labelledby="tab-monetization"
+          className="space-y-6"
+        >
           <div className="rounded-xl border border-slate-200 bg-white p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-base font-semibold text-slate-900">API de Tasación & Datos Inmobiliarios</h2>
+                <h2 className="text-base font-semibold text-slate-900">
+                  API de Tasación & Datos Inmobiliarios
+                </h2>
                 <p className="text-xs text-slate-600">
-                  Acceso programático a valuación comparable y datos de mercado ({DATA_PRICING?.api_access ? `$${DATA_PRICING.api_access.monthlyFeeUSD}/mes` : 'Planes Data API'}).
+                  Acceso programático a valuación comparable y datos de mercado (
+                  {DATA_PRICING?.api_access
+                    ? `$${DATA_PRICING.api_access.monthlyFeeUSD}/mes`
+                    : 'Planes Data API'}
+                  ).
                 </p>
               </div>
               <div className="flex gap-2">
@@ -702,7 +781,9 @@ export function RealEstateHubDashboard() {
             </div>
 
             <form onSubmit={handleCreateKey} className="mt-4 flex gap-2">
-              <label htmlFor="new-key-name" className="sr-only">Nombre de API key</label>
+              <label htmlFor="new-key-name" className="sr-only">
+                Nombre de API key
+              </label>
               <input
                 id="new-key-name"
                 value={newKeyName}
@@ -723,10 +804,15 @@ export function RealEstateHubDashboard() {
                 <p className="text-xs text-slate-500">No hay API keys activas.</p>
               ) : (
                 apiKeys.map((k) => (
-                  <div key={k.id} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-sm">
+                  <div
+                    key={k.id}
+                    className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-sm"
+                  >
                     <div>
                       <span className="font-medium text-slate-800">{k.name || k.id}</span>
-                      {k.prefix && <span className="ml-2 font-mono text-xs text-slate-500">{k.prefix}***</span>}
+                      {k.prefix && (
+                        <span className="ml-2 font-mono text-xs text-slate-500">{k.prefix}***</span>
+                      )}
                     </div>
                     <button
                       type="button"

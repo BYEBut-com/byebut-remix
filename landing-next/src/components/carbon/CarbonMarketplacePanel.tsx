@@ -1,15 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import {
-  Coins,
-  ExternalLink,
-  Plus,
-  RefreshCw,
-  ShieldCheck,
-  Store,
-  Tag,
-} from 'lucide-react';
+import { Coins, ExternalLink, Plus, RefreshCw, ShieldCheck, Store, Tag } from 'lucide-react';
 import { authenticatedFetch } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 
@@ -270,7 +262,12 @@ export default function CarbonMarketplacePanel({ orgId }: { orgId: string }) {
   // ── Acciones ──
 
   const buyListing = async (listing: CarbonListing) => {
-    if (!window.confirm(`¿Comprar ${listing.credits_amount} créditos por ${fmtUsd(listing.credits_amount * listing.price_usd_per_credit)}?`)) return;
+    if (
+      !window.confirm(
+        `¿Comprar ${listing.credits_amount} créditos por ${fmtUsd(listing.credits_amount * listing.price_usd_per_credit)}?`
+      )
+    )
+      return;
     setBuyingId(listing.id);
     setError(null);
     try {
@@ -300,7 +297,14 @@ export default function CarbonMarketplacePanel({ orgId }: { orgId: string }) {
     const credits = Number(sellCredits);
     const price = Number(sellPrice);
     const co2 = Number(sellCo2);
-    if (!Number.isFinite(credits) || credits <= 0 || !Number.isFinite(price) || price <= 0 || !Number.isFinite(co2) || co2 <= 0) {
+    if (
+      !Number.isFinite(credits) ||
+      credits <= 0 ||
+      !Number.isFinite(price) ||
+      price <= 0 ||
+      !Number.isFinite(co2) ||
+      co2 <= 0
+    ) {
       setError('Completá cantidad de créditos, precio unitario y toneladas de CO₂ (todos > 0).');
       return;
     }
@@ -447,7 +451,12 @@ export default function CarbonMarketplacePanel({ orgId }: { orgId: string }) {
             Comprá y vendé créditos, compensá con eco-puntos y accedé a registros externos.
           </p>
         </div>
-        <button type="button" onClick={() => void loadAll()} className={btnGhost} disabled={loading}>
+        <button
+          type="button"
+          onClick={() => void loadAll()}
+          className={btnGhost}
+          disabled={loading}
+        >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           Actualizar
         </button>
@@ -496,9 +505,7 @@ export default function CarbonMarketplacePanel({ orgId }: { orgId: string }) {
                         <td className="py-2 pr-3 font-mono text-[10px]">{o.id.slice(0, 8)}…</td>
                         <td className="py-2 pr-3">{o.credits_purchased}</td>
                         <td className="py-2 pr-3">{fmtUsd(o.total_usd)}</td>
-                        <td className="py-2 pr-3">
-                          {ORDER_STATUS_LABELS[o.status] ?? o.status}
-                        </td>
+                        <td className="py-2 pr-3">{ORDER_STATUS_LABELS[o.status] ?? o.status}</td>
                         <td className="py-2 text-slate-500">
                           {new Date(o.created_at).toLocaleDateString('es-AR')}
                         </td>
@@ -519,11 +526,7 @@ export default function CarbonMarketplacePanel({ orgId }: { orgId: string }) {
             <Tag className="h-4 w-4 text-emerald-400" />
             Listados entre usuarios
           </h3>
-          <button
-            type="button"
-            onClick={() => setSellOpen((v) => !v)}
-            className={btnGhost}
-          >
+          <button type="button" onClick={() => setSellOpen((v) => !v)} className={btnGhost}>
             <Plus className="h-4 w-4" />
             Vender créditos
           </button>
@@ -536,15 +539,36 @@ export default function CarbonMarketplacePanel({ orgId }: { orgId: string }) {
           >
             <div>
               <label className={labelCls}>Créditos a vender *</label>
-              <input className={inputCls} value={sellCredits} onChange={(e) => setSellCredits(e.target.value)} inputMode="decimal" placeholder="100" required />
+              <input
+                className={inputCls}
+                value={sellCredits}
+                onChange={(e) => setSellCredits(e.target.value)}
+                inputMode="decimal"
+                placeholder="100"
+                required
+              />
             </div>
             <div>
               <label className={labelCls}>Precio USD/crédito *</label>
-              <input className={inputCls} value={sellPrice} onChange={(e) => setSellPrice(e.target.value)} inputMode="decimal" placeholder="12.50" required />
+              <input
+                className={inputCls}
+                value={sellPrice}
+                onChange={(e) => setSellPrice(e.target.value)}
+                inputMode="decimal"
+                placeholder="12.50"
+                required
+              />
             </div>
             <div>
               <label className={labelCls}>CO₂e compensado (toneladas) *</label>
-              <input className={inputCls} value={sellCo2} onChange={(e) => setSellCo2(e.target.value)} inputMode="decimal" placeholder="0.1" required />
+              <input
+                className={inputCls}
+                value={sellCo2}
+                onChange={(e) => setSellCo2(e.target.value)}
+                inputMode="decimal"
+                placeholder="0.1"
+                required
+              />
             </div>
             <div className="flex gap-2 sm:col-span-3">
               <button type="submit" disabled={selling} className={btnPrimary}>
@@ -725,7 +749,11 @@ export default function CarbonMarketplacePanel({ orgId }: { orgId: string }) {
               </div>
             )}
             {registryCredits === null && (
-              <button type="button" onClick={() => void loadRegistryCredits()} className={btnPrimary}>
+              <button
+                type="button"
+                onClick={() => void loadRegistryCredits()}
+                className={btnPrimary}
+              >
                 Buscar créditos
               </button>
             )}
@@ -743,8 +771,11 @@ export default function CarbonMarketplacePanel({ orgId }: { orgId: string }) {
           Canjeá eco-puntos por un certificado de offset verificable (anclaje L1 + NFT de carbono).
           {ecoBalance !== null && (
             <>
-              {' '}Tu balance:{' '}
-              <strong className="text-emerald-300">{ecoBalance.toLocaleString('es-AR')}</strong>{' '}
+              {' '}
+              Tu balance:{' '}
+              <strong className="text-emerald-300">
+                {ecoBalance.toLocaleString('es-AR')}
+              </strong>{' '}
               puntos.
             </>
           )}
@@ -752,7 +783,9 @@ export default function CarbonMarketplacePanel({ orgId }: { orgId: string }) {
 
         <form onSubmit={buyOffset} className="mt-4 flex flex-wrap items-end gap-3">
           <div>
-            <label className={labelCls} htmlFor="offset-kg">CO₂ a compensar (kg)</label>
+            <label className={labelCls} htmlFor="offset-kg">
+              CO₂ a compensar (kg)
+            </label>
             <input
               id="offset-kg"
               className={`${inputCls} w-40`}
@@ -788,8 +821,7 @@ export default function CarbonMarketplacePanel({ orgId }: { orgId: string }) {
 
         {!accountId && (
           <p className="mt-2 text-xs text-amber-400/80">
-            No se encontró una cuenta familiar activa — el canje con eco-puntos no está
-            disponible.
+            No se encontró una cuenta familiar activa — el canje con eco-puntos no está disponible.
           </p>
         )}
         {offsetError && (

@@ -93,8 +93,7 @@ async function errorMessage(response: Response): Promise<string> {
   return `La solicitud falló (HTTP ${response.status})`;
 }
 
-const fmtT = (t: number) =>
-  `${t.toLocaleString('es-AR', { maximumFractionDigits: 2 })} t CO₂e`;
+const fmtT = (t: number) => `${t.toLocaleString('es-AR', { maximumFractionDigits: 2 })} t CO₂e`;
 
 const TABS = [
   { id: 'resumen', label: 'Resumen', icon: LineChart },
@@ -252,9 +251,7 @@ export function CarbonHubDashboard() {
             ))}
           </nav>
 
-          {tab === 'resumen' && (
-            <ResumenTab key={reloadKey} orgId={organizationId} />
-          )}
+          {tab === 'resumen' && <ResumenTab key={reloadKey} orgId={organizationId} />}
           {tab === 'organizacion' && (
             <OrgEmissionsPanel key={`org-${reloadKey}`} orgId={organizationId} />
           )}
@@ -434,10 +431,7 @@ function ResumenTab({ orgId }: { orgId: string }) {
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {scopeCards.map((s) => (
-              <div
-                key={s.label}
-                className="rounded-xl border border-slate-800 bg-slate-950/60 p-4"
-              >
+              <div key={s.label} className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
                   {s.label}
                 </p>

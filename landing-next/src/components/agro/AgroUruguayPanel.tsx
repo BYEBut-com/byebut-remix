@@ -208,8 +208,16 @@ const TABS: Array<{ key: Tab; label: string }> = [
 ];
 
 const CHART_COLORS = [
-  '#34d399', '#38bdf8', '#fbbf24', '#f472b6', '#a78bfa',
-  '#fb923c', '#4ade80', '#22d3ee', '#e879f9', '#facc15',
+  '#34d399',
+  '#38bdf8',
+  '#fbbf24',
+  '#f472b6',
+  '#a78bfa',
+  '#fb923c',
+  '#4ade80',
+  '#22d3ee',
+  '#e879f9',
+  '#facc15',
 ];
 
 const fmtInt = (n: number | null | undefined) =>
@@ -367,13 +375,16 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
 
   // Datos pivotados para recharts: [{period, serie1: v, serie2: v...}]
   const histChartData = useMemo(() => {
-    if (!histPoints) return { rows: [] as Array<Record<string, number | string | null>>, series: [] as string[] };
-    const key = histPivotKeys.includes(histPivotKey) ? histPivotKey : histPivotKeys[0] ?? 'name';
+    if (!histPoints)
+      return { rows: [] as Array<Record<string, number | string | null>>, series: [] as string[] };
+    const key = histPivotKeys.includes(histPivotKey) ? histPivotKey : (histPivotKeys[0] ?? 'name');
     const byPeriod = new Map<string, Record<string, number | string | null>>();
     const names = new Set<string>();
     for (const p of histPoints) {
       if (!p.period_start || p.value === null || p.value === undefined) continue;
-      const name = String(p.dims?.[key] ?? p.dims?.name ?? p.dims?.grain ?? p.dims?.station ?? p.metric);
+      const name = String(
+        p.dims?.[key] ?? p.dims?.name ?? p.dims?.grain ?? p.dims?.station ?? p.metric
+      );
       names.add(name);
       const row = byPeriod.get(p.period_start) ?? { period: p.period_start };
       row[name] = p.value;
@@ -860,7 +871,10 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
           {histChartData.rows.length > 0 ? (
             <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-4">
               <ResponsiveContainer width="100%" height={320}>
-                <LineChart data={histChartData.rows} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
+                <LineChart
+                  data={histChartData.rows}
+                  margin={{ top: 8, right: 16, bottom: 8, left: 0 }}
+                >
                   <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" />
                   <XAxis
                     dataKey="period"
@@ -870,7 +884,11 @@ export function AgroUruguayPanel({ fields }: { fields: FieldOption[] }) {
                   />
                   <YAxis tick={{ fill: '#64748b', fontSize: 10 }} width={55} />
                   <Tooltip
-                    contentStyle={{ background: '#0f172a', border: '1px solid #334155', fontSize: 12 }}
+                    contentStyle={{
+                      background: '#0f172a',
+                      border: '1px solid #334155',
+                      fontSize: 12,
+                    }}
                     labelFormatter={(v) => String(v)}
                   />
                   <Legend wrapperStyle={{ fontSize: 11 }} />

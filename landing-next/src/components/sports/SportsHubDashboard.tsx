@@ -192,7 +192,9 @@ export function SportsHubDashboard() {
         </div>
         {orgs.length > 0 && (
           <div className="flex items-center gap-2">
-            <label htmlFor="sp-org" className="text-xs font-medium text-slate-600">Organización</label>
+            <label htmlFor="sp-org" className="text-xs font-medium text-slate-600">
+              Organización
+            </label>
             <select
               id="sp-org"
               value={organizationId}
@@ -200,17 +202,34 @@ export function SportsHubDashboard() {
               className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
             >
               {orgs.map((o) => (
-                <option key={o.id} value={o.id}>{o.name}</option>
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
               ))}
             </select>
           </div>
         )}
       </header>
 
-      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
-      {notice && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
+      {error && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          {notice}
+        </div>
+      )}
 
-      <div role="tablist" aria-label="Secciones de Deportes" className="flex flex-wrap gap-2 border-b border-slate-200">
+      <div
+        role="tablist"
+        aria-label="Secciones de Deportes"
+        className="flex flex-wrap gap-2 border-b border-slate-200"
+      >
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -221,7 +240,9 @@ export function SportsHubDashboard() {
             aria-controls={`panel-${t.id}`}
             onClick={() => setActiveTab(t.id)}
             className={`border-b-2 px-4 py-2 text-sm font-medium ${
-              activeTab === t.id ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-600'
+              activeTab === t.id
+                ? 'border-emerald-600 text-emerald-700'
+                : 'border-transparent text-slate-600'
             }`}
           >
             {t.label}
@@ -230,11 +251,18 @@ export function SportsHubDashboard() {
       </div>
 
       {activeTab === 'overview' && (
-        <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" className="space-y-6">
+        <section
+          id="panel-overview"
+          role="tabpanel"
+          aria-labelledby="tab-overview"
+          className="space-y-6"
+        >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-200 bg-white p-4">
               <p className="text-xs font-medium text-slate-500">Eventos registrados</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">{stats.total ?? items.length}</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900">
+                {stats.total ?? items.length}
+              </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4">
               <p className="text-xs font-medium text-slate-500">Desafíos activos</p>
@@ -256,34 +284,75 @@ export function SportsHubDashboard() {
       )}
 
       {activeTab === 'events' && (
-        <section id="panel-events" role="tabpanel" aria-labelledby="tab-events" className="space-y-6">
-          <form onSubmit={handleSave} className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-5">
+        <section
+          id="panel-events"
+          role="tabpanel"
+          aria-labelledby="tab-events"
+          className="space-y-6"
+        >
+          <form
+            onSubmit={handleSave}
+            className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-5"
+          >
             <div>
-              <label htmlFor="sp-title" className="block text-xs font-medium text-slate-700">Evento / Torneo</label>
-              <input id="sp-title" value={title} onChange={(e) => setTitle(e.target.value)} required className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <label htmlFor="sp-title" className="block text-xs font-medium text-slate-700">
+                Evento / Torneo
+              </label>
+              <input
+                id="sp-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
             </div>
             <div>
-              <label htmlFor="sp-cat" className="block text-xs font-medium text-slate-700">Categoría</label>
-              <select id="sp-cat" value={category} onChange={(e) => setCategory(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <label htmlFor="sp-cat" className="block text-xs font-medium text-slate-700">
+                Categoría
+              </label>
+              <select
+                id="sp-cat"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              >
                 <option value="torneo">Torneo</option>
                 <option value="liga">Liga</option>
                 <option value="entrenamiento">Entrenamiento</option>
               </select>
             </div>
             <div>
-              <label htmlFor="sp-status" className="block text-xs font-medium text-slate-700">Estado</label>
-              <select id="sp-status" value={status} onChange={(e) => setStatus(e.target.value as SportsItem['status'])} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <label htmlFor="sp-status" className="block text-xs font-medium text-slate-700">
+                Estado
+              </label>
+              <select
+                id="sp-status"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as SportsItem['status'])}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              >
                 <option value="activo">Activo</option>
                 <option value="pausado">Pausado</option>
                 <option value="finalizado">Finalizado</option>
               </select>
             </div>
             <div>
-              <label htmlFor="sp-val" className="block text-xs font-medium text-slate-700">Premio / Aforo</label>
-              <input id="sp-val" type="number" value={value} onChange={(e) => setValue(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <label htmlFor="sp-val" className="block text-xs font-medium text-slate-700">
+                Premio / Aforo
+              </label>
+              <input
+                id="sp-val"
+                type="number"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
             </div>
             <div className="flex items-end">
-              <button type="submit" className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white">
+              <button
+                type="submit"
+                className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white"
+              >
                 {editingId ? 'Actualizar' : 'Crear'}
               </button>
             </div>
@@ -294,21 +363,39 @@ export function SportsHubDashboard() {
               <caption className="sr-only">Eventos deportivos</caption>
               <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600">
                 <tr>
-                  <th scope="col" className="px-4 py-3">Título</th>
-                  <th scope="col" className="px-4 py-3">Categoría</th>
-                  <th scope="col" className="px-4 py-3">Estado</th>
-                  <th scope="col" className="px-4 py-3">Acciones</th>
+                  <th scope="col" className="px-4 py-3">
+                    Título
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Categoría
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Estado
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Acciones
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
-                  <tr><td colSpan={4} className="px-4 py-6 text-center text-slate-500">Cargando...</td></tr>
+                  <tr>
+                    <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
+                      Cargando...
+                    </td>
+                  </tr>
                 ) : items.length === 0 ? (
-                  <tr><td colSpan={4} className="px-4 py-6 text-center text-slate-500">Sin eventos.</td></tr>
+                  <tr>
+                    <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
+                      Sin eventos.
+                    </td>
+                  </tr>
                 ) : (
                   items.map((i) => (
                     <tr key={i.id}>
-                      <td className="px-4 py-3 font-medium text-slate-900">{i.title ?? i.name ?? '—'}</td>
+                      <td className="px-4 py-3 font-medium text-slate-900">
+                        {i.title ?? i.name ?? '—'}
+                      </td>
                       <td className="px-4 py-3 text-slate-600">{i.category || '—'}</td>
                       <td className="px-4 py-3 text-slate-600">{i.status}</td>
                       <td className="px-4 py-3">
@@ -321,7 +408,7 @@ export function SportsHubDashboard() {
                               setCategory(i.category || 'torneo');
                               setStatus(i.status);
                               setValue(
-                                i.value ?? i.revenue ?? i.engagement
+                                (i.value ?? i.revenue ?? i.engagement)
                                   ? String(i.value ?? i.revenue ?? i.engagement)
                                   : ''
                               );
@@ -330,7 +417,11 @@ export function SportsHubDashboard() {
                           >
                             Editar
                           </button>
-                          <button type="button" onClick={() => handleDelete(i.id)} className="text-xs font-medium text-red-600 hover:underline">
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(i.id)}
+                            className="text-xs font-medium text-red-600 hover:underline"
+                          >
                             Eliminar
                           </button>
                         </div>
@@ -345,9 +436,16 @@ export function SportsHubDashboard() {
       )}
 
       {activeTab === 'challenges-fleet' && (
-        <section id="panel-challenges-fleet" role="tabpanel" aria-labelledby="tab-challenges-fleet" className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <section
+          id="panel-challenges-fleet"
+          role="tabpanel"
+          aria-labelledby="tab-challenges-fleet"
+          className="grid grid-cols-1 gap-6 md:grid-cols-2"
+        >
           <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <h2 className="text-sm font-semibold text-slate-800">Desafíos Patrocinados ({challenges.length})</h2>
+            <h2 className="text-sm font-semibold text-slate-800">
+              Desafíos Patrocinados ({challenges.length})
+            </h2>
             <ul className="mt-2 divide-y divide-slate-100 text-sm">
               {challenges.length === 0 ? (
                 <li className="py-2 text-slate-500">Sin desafíos activos.</li>
@@ -362,14 +460,18 @@ export function SportsHubDashboard() {
             </ul>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <h2 className="text-sm font-semibold text-slate-800">Leaderboard ({leaderboard.length})</h2>
+            <h2 className="text-sm font-semibold text-slate-800">
+              Leaderboard ({leaderboard.length})
+            </h2>
             <ul className="mt-2 divide-y divide-slate-100 text-sm">
               {leaderboard.length === 0 ? (
                 <li className="py-2 text-slate-500">Sin entradas de ranking.</li>
               ) : (
                 leaderboard.slice(0, 10).map((l, idx) => (
                   <li key={l.user_id || idx} className="flex justify-between py-2">
-                    <span>#{l.rank || idx + 1} {l.name || l.user_id}</span>
+                    <span>
+                      #{l.rank || idx + 1} {l.name || l.user_id}
+                    </span>
                     <span className="font-mono text-xs">{l.points ?? 0} pts</span>
                   </li>
                 ))
@@ -380,14 +482,25 @@ export function SportsHubDashboard() {
       )}
 
       {activeTab === 'monetization' && (
-        <section id="panel-monetization" role="tabpanel" aria-labelledby="tab-monetization" className="space-y-4">
+        <section
+          id="panel-monetization"
+          role="tabpanel"
+          aria-labelledby="tab-monetization"
+          className="space-y-4"
+        >
           <form onSubmit={handleQuote} className="rounded-xl border border-slate-200 bg-white p-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-slate-900">Cotizador Pantallas DOOH / Estadios</h2>
-              <Link href="/pricing" className="text-sm text-emerald-700 hover:underline">Ver planes</Link>
+              <h2 className="text-base font-semibold text-slate-900">
+                Cotizador Pantallas DOOH / Estadios
+              </h2>
+              <Link href="/pricing" className="text-sm text-emerald-700 hover:underline">
+                Ver planes
+              </Link>
             </div>
             <div className="mt-3 flex gap-2">
-              <label htmlFor="sp-screens" className="sr-only">Cantidad de pantallas</label>
+              <label htmlFor="sp-screens" className="sr-only">
+                Cantidad de pantallas
+              </label>
               <input
                 id="sp-screens"
                 type="number"
@@ -396,7 +509,10 @@ export function SportsHubDashboard() {
                 onChange={(e) => setScreensCount(e.target.value)}
                 className="w-32 rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
-              <button type="submit" className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white">
+              <button
+                type="submit"
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white"
+              >
                 Cotizar
               </button>
             </div>

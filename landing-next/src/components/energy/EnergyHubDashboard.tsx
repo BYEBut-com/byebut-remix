@@ -169,8 +169,10 @@ export function EnergyHubDashboard() {
   const [molEnergy, setMolEnergy] = useState('240');
 
   // Cotizador TV Screen
-  const [quoteIndustry, setQuoteIndustry] = useState<keyof typeof TV_SCREEN_PRICING.industries>('corporate');
-  const [quoteModel, setQuoteModel] = useState<keyof typeof TV_SCREEN_PRICING.billingModels>('gain_share_30_percent');
+  const [quoteIndustry, setQuoteIndustry] =
+    useState<keyof typeof TV_SCREEN_PRICING.industries>('corporate');
+  const [quoteModel, setQuoteModel] =
+    useState<keyof typeof TV_SCREEN_PRICING.billingModels>('gain_share_30_percent');
   const [quote, setQuote] = useState<BillingQuote | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
 
@@ -183,7 +185,9 @@ export function EnergyHubDashboard() {
     const controller = new AbortController();
     (async () => {
       try {
-        const res = await authenticatedFetch('/api/v1/organizations', { signal: controller.signal });
+        const res = await authenticatedFetch('/api/v1/organizations', {
+          signal: controller.signal,
+        });
         if (!res.ok) throw new Error(await apiError(res));
         const payload: unknown = await res.json();
         const raw = isRecord(payload)
@@ -295,7 +299,9 @@ export function EnergyHubDashboard() {
       if (!Number.isFinite(rev) || rev < 0) throw new Error('Valor inválido.');
 
       const res = await authenticatedFetch(
-        editingItem ? `/api/v1/energy/items/${encodeURIComponent(editingItem.id)}` : '/api/v1/energy/items',
+        editingItem
+          ? `/api/v1/energy/items/${encodeURIComponent(editingItem.id)}`
+          : '/api/v1/energy/items',
         {
           method: editingItem ? 'PUT' : 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -522,12 +528,18 @@ export function EnergyHubDashboard() {
       )}
 
       {error && (
-        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+        <div
+          role="alert"
+          className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300"
+        >
           {error}
         </div>
       )}
       {notice && (
-        <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300"
+        >
           {notice}
         </div>
       )}
@@ -563,7 +575,12 @@ export function EnergyHubDashboard() {
           </div>
 
           {tab === 'resumen' && (
-            <div role="tabpanel" aria-labelledby="energy-tab-resumen" tabIndex={0} className="space-y-6">
+            <div
+              role="tabpanel"
+              aria-labelledby="energy-tab-resumen"
+              tabIndex={0}
+              className="space-y-6"
+            >
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
                   <p className="text-xs text-slate-400">Activos energéticos</p>
@@ -580,7 +597,9 @@ export function EnergyHubDashboard() {
                 <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
                   <p className="text-xs text-slate-400">EACs registrados</p>
                   <p className="mt-2 text-2xl font-bold text-emerald-400">
-                    {loading ? '—' : `${(report?.eacs?.registered_mwh ?? 0).toLocaleString('es-UY')} MWh`}
+                    {loading
+                      ? '—'
+                      : `${(report?.eacs?.registered_mwh ?? 0).toLocaleString('es-UY')} MWh`}
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
@@ -600,9 +619,19 @@ export function EnergyHubDashboard() {
           )}
 
           {tab === 'activos' && (
-            <div role="tabpanel" aria-labelledby="energy-tab-activos" tabIndex={0} className="space-y-4">
+            <div
+              role="tabpanel"
+              aria-labelledby="energy-tab-activos"
+              tabIndex={0}
+              className="space-y-4"
+            >
               <div className="flex flex-wrap justify-between gap-2">
-                <button type="button" onClick={exportCsv} disabled={items.length === 0} className={btnGhost}>
+                <button
+                  type="button"
+                  onClick={exportCsv}
+                  disabled={items.length === 0}
+                  className={btnGhost}
+                >
                   <Download className="h-4 w-4" />
                   Exportar CSV
                 </button>
@@ -624,14 +653,32 @@ export function EnergyHubDashboard() {
               </div>
 
               {formOpen && (
-                <form onSubmit={saveItem} className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-4 sm:grid-cols-2">
+                <form
+                  onSubmit={saveItem}
+                  className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-4 sm:grid-cols-2"
+                >
                   <div>
-                    <label className={labelCls} htmlFor="en-name">Nombre *</label>
-                    <input id="en-name" required value={itemName} onChange={(e) => setItemName(e.target.value)} className={inputCls} />
+                    <label className={labelCls} htmlFor="en-name">
+                      Nombre *
+                    </label>
+                    <input
+                      id="en-name"
+                      required
+                      value={itemName}
+                      onChange={(e) => setItemName(e.target.value)}
+                      className={inputCls}
+                    />
                   </div>
                   <div>
-                    <label className={labelCls} htmlFor="en-status">Estado</label>
-                    <select id="en-status" value={itemStatus} onChange={(e) => setItemStatus(e.target.value)} className={inputCls}>
+                    <label className={labelCls} htmlFor="en-status">
+                      Estado
+                    </label>
+                    <select
+                      id="en-status"
+                      value={itemStatus}
+                      onChange={(e) => setItemStatus(e.target.value)}
+                      className={inputCls}
+                    >
                       <option value="active">Activo</option>
                       <option value="paused">Pausado</option>
                       <option value="inactive">Inactivo</option>
@@ -639,29 +686,66 @@ export function EnergyHubDashboard() {
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls} htmlFor="en-rev">Valor / Ingreso (USD)</label>
-                    <input id="en-rev" type="number" min="0" step="any" value={itemRevenue} onChange={(e) => setItemRevenue(e.target.value)} className={inputCls} />
+                    <label className={labelCls} htmlFor="en-rev">
+                      Valor / Ingreso (USD)
+                    </label>
+                    <input
+                      id="en-rev"
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={itemRevenue}
+                      onChange={(e) => setItemRevenue(e.target.value)}
+                      className={inputCls}
+                    />
                   </div>
                   <div>
-                    <label className={labelCls} htmlFor="en-data">Datos técnicos (JSON)</label>
-                    <input id="en-data" value={itemDataJson} onChange={(e) => setItemDataJson(e.target.value)} placeholder='{"kwh": 1200}' className={inputCls} />
+                    <label className={labelCls} htmlFor="en-data">
+                      Datos técnicos (JSON)
+                    </label>
+                    <input
+                      id="en-data"
+                      value={itemDataJson}
+                      onChange={(e) => setItemDataJson(e.target.value)}
+                      placeholder='{"kwh": 1200}'
+                      className={inputCls}
+                    />
                   </div>
                   <div className="flex gap-2 sm:col-span-2">
-                    <button type="submit" disabled={saving} className={btnPrimary}>{saving ? 'Guardando…' : 'Guardar'}</button>
-                    <button type="button" onClick={() => setFormOpen(false)} className={btnGhost}>Cancelar</button>
+                    <button type="submit" disabled={saving} className={btnPrimary}>
+                      {saving ? 'Guardando…' : 'Guardar'}
+                    </button>
+                    <button type="button" onClick={() => setFormOpen(false)} className={btnGhost}>
+                      Cancelar
+                    </button>
                   </div>
                 </form>
               )}
 
-              <div tabIndex={0} role="region" aria-label="Tabla de activos energéticos" className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Tabla de activos energéticos"
+                className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60"
+              >
                 <table className="w-full text-left text-sm">
-                  <caption className="sr-only">Activos e ítems energéticos de la organización</caption>
+                  <caption className="sr-only">
+                    Activos e ítems energéticos de la organización
+                  </caption>
                   <thead className="bg-slate-950/60 text-xs uppercase text-slate-400">
                     <tr>
-                      <th scope="col" className="px-4 py-3">Nombre</th>
-                      <th scope="col" className="px-4 py-3">Estado</th>
-                      <th scope="col" className="px-4 py-3">Valor</th>
-                      <th scope="col" className="px-4 py-3 text-right">Acciones</th>
+                      <th scope="col" className="px-4 py-3">
+                        Nombre
+                      </th>
+                      <th scope="col" className="px-4 py-3">
+                        Estado
+                      </th>
+                      <th scope="col" className="px-4 py-3">
+                        Valor
+                      </th>
+                      <th scope="col" className="px-4 py-3 text-right">
+                        Acciones
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800">
@@ -676,7 +760,9 @@ export function EnergyHubDashboard() {
                         <tr key={item.id} className="text-slate-300">
                           <td className="px-4 py-3 font-medium text-white">{item.name}</td>
                           <td className="px-4 py-3 capitalize">{item.status}</td>
-                          <td className="px-4 py-3">USD {Number(item.revenue || 0).toLocaleString('es-UY')}</td>
+                          <td className="px-4 py-3">
+                            USD {Number(item.revenue || 0).toLocaleString('es-UY')}
+                          </td>
                           <td className="px-4 py-3 text-right">
                             <button
                               type="button"
@@ -712,7 +798,12 @@ export function EnergyHubDashboard() {
           )}
 
           {tab === 'eacs' && (
-            <div role="tabpanel" aria-labelledby="energy-tab-eacs" tabIndex={0} className="space-y-6">
+            <div
+              role="tabpanel"
+              aria-labelledby="energy-tab-eacs"
+              tabIndex={0}
+              className="space-y-6"
+            >
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-2">
                   <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
@@ -725,7 +816,8 @@ export function EnergyHubDashboard() {
                   <div className="flex justify-between text-sm">
                     <span className="text-slate-400">Location-based:</span>
                     <span className="font-semibold text-white">
-                      {(report?.scopes_gross_tCO2e?.scope_2?.location_based_tCO2e ?? 0).toFixed(3)} t CO₂e
+                      {(report?.scopes_gross_tCO2e?.scope_2?.location_based_tCO2e ?? 0).toFixed(3)}{' '}
+                      t CO₂e
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
@@ -758,26 +850,63 @@ export function EnergyHubDashboard() {
                 </div>
               </div>
 
-              <form onSubmit={createEac} className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-4 sm:grid-cols-4">
+              <form
+                onSubmit={createEac}
+                className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-4 sm:grid-cols-4"
+              >
                 <div>
-                  <label className={labelCls} htmlFor="eac-type">Tipo</label>
-                  <select id="eac-type" value={eacType} onChange={(e) => setEacType(e.target.value)} className={inputCls}>
+                  <label className={labelCls} htmlFor="eac-type">
+                    Tipo
+                  </label>
+                  <select
+                    id="eac-type"
+                    value={eacType}
+                    onChange={(e) => setEacType(e.target.value)}
+                    className={inputCls}
+                  >
                     <option value="REC">REC</option>
                     <option value="GO">GO</option>
                     <option value="I-REC">I-REC</option>
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls} htmlFor="eac-mwh">Volumen (MWh) *</label>
-                  <input id="eac-mwh" type="number" step="any" min="0.001" required value={eacMwh} onChange={(e) => setEacMwh(e.target.value)} className={inputCls} />
+                  <label className={labelCls} htmlFor="eac-mwh">
+                    Volumen (MWh) *
+                  </label>
+                  <input
+                    id="eac-mwh"
+                    type="number"
+                    step="any"
+                    min="0.001"
+                    required
+                    value={eacMwh}
+                    onChange={(e) => setEacMwh(e.target.value)}
+                    className={inputCls}
+                  />
                 </div>
                 <div>
-                  <label className={labelCls} htmlFor="eac-reg">Registro</label>
-                  <input id="eac-reg" value={eacRegistry} onChange={(e) => setEacRegistry(e.target.value)} placeholder="I-REC Standard" className={inputCls} />
+                  <label className={labelCls} htmlFor="eac-reg">
+                    Registro
+                  </label>
+                  <input
+                    id="eac-reg"
+                    value={eacRegistry}
+                    onChange={(e) => setEacRegistry(e.target.value)}
+                    placeholder="I-REC Standard"
+                    className={inputCls}
+                  />
                 </div>
                 <div>
-                  <label className={labelCls} htmlFor="eac-vin">Vintage</label>
-                  <input id="eac-vin" type="number" value={eacVintage} onChange={(e) => setEacVintage(e.target.value)} className={inputCls} />
+                  <label className={labelCls} htmlFor="eac-vin">
+                    Vintage
+                  </label>
+                  <input
+                    id="eac-vin"
+                    type="number"
+                    value={eacVintage}
+                    onChange={(e) => setEacVintage(e.target.value)}
+                    className={inputCls}
+                  />
                 </div>
                 <div className="sm:col-span-4">
                   <button type="submit" disabled={eacSaving} className={btnPrimary}>
@@ -786,25 +915,44 @@ export function EnergyHubDashboard() {
                 </div>
               </form>
 
-              <div tabIndex={0} role="region" aria-label="Certificados EAC" className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Certificados EAC"
+                className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60"
+              >
                 <table className="w-full text-left text-sm">
                   <caption className="sr-only">Certificados de atributos energéticos (EAC)</caption>
                   <thead className="bg-slate-950/60 text-xs uppercase text-slate-400">
                     <tr>
-                      <th scope="col" className="px-4 py-3">Instrumento</th>
-                      <th scope="col" className="px-4 py-3">Volumen</th>
-                      <th scope="col" className="px-4 py-3">Registro</th>
-                      <th scope="col" className="px-4 py-3">Vintage</th>
+                      <th scope="col" className="px-4 py-3">
+                        Instrumento
+                      </th>
+                      <th scope="col" className="px-4 py-3">
+                        Volumen
+                      </th>
+                      <th scope="col" className="px-4 py-3">
+                        Registro
+                      </th>
+                      <th scope="col" className="px-4 py-3">
+                        Vintage
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800">
                     {eacs.length === 0 ? (
-                      <tr><td colSpan={4} className="px-4 py-6 text-center text-slate-500">Sin EACs registrados.</td></tr>
+                      <tr>
+                        <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
+                          Sin EACs registrados.
+                        </td>
+                      </tr>
                     ) : (
                       eacs.map((e) => (
                         <tr key={e.id} className="text-slate-300">
                           <td className="px-4 py-3 font-medium text-white">{e.instrument_type}</td>
-                          <td className="px-4 py-3">{Number(e.volume_mwh).toLocaleString('es-UY')} MWh</td>
+                          <td className="px-4 py-3">
+                            {Number(e.volume_mwh).toLocaleString('es-UY')} MWh
+                          </td>
                           <td className="px-4 py-3">{e.registry ?? '—'}</td>
                           <td className="px-4 py-3">{e.vintage_year ?? '—'}</td>
                         </tr>
@@ -817,7 +965,12 @@ export function EnergyHubDashboard() {
           )}
 
           {tab === 'laboratorio' && (
-            <div role="tabpanel" aria-labelledby="energy-tab-laboratorio" tabIndex={0} className="space-y-6">
+            <div
+              role="tabpanel"
+              aria-labelledby="energy-tab-laboratorio"
+              tabIndex={0}
+              className="space-y-6"
+            >
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-200">
                 <strong>Modelo teórico / experimental (rust-sidecar :8080):</strong> los cálculos
                 moleculares y descubrimientos de esta pestaña son simulaciones deterministas de
@@ -825,27 +978,66 @@ export function EnergyHubDashboard() {
               </div>
 
               <div className="grid gap-6 lg:grid-cols-2">
-                <form onSubmit={runMolecular} className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+                <form
+                  onSubmit={runMolecular}
+                  className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 p-5"
+                >
                   <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
                     <Atom className="h-4 w-4 text-amber-400" />
                     Análisis molecular
                   </h2>
                   <div>
-                    <label className={labelCls} htmlFor="mol-name">Material</label>
-                    <input id="mol-name" value={molName} onChange={(e) => setMolName(e.target.value)} className={inputCls} required />
+                    <label className={labelCls} htmlFor="mol-name">
+                      Material
+                    </label>
+                    <input
+                      id="mol-name"
+                      value={molName}
+                      onChange={(e) => setMolName(e.target.value)}
+                      className={inputCls}
+                      required
+                    />
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     <div>
-                      <label className={labelCls} htmlFor="mol-formula">Fórmula</label>
-                      <input id="mol-formula" value={molFormula} onChange={(e) => setMolFormula(e.target.value)} className={inputCls} required />
+                      <label className={labelCls} htmlFor="mol-formula">
+                        Fórmula
+                      </label>
+                      <input
+                        id="mol-formula"
+                        value={molFormula}
+                        onChange={(e) => setMolFormula(e.target.value)}
+                        className={inputCls}
+                        required
+                      />
                     </div>
                     <div>
-                      <label className={labelCls} htmlFor="mol-atoms">Átomos</label>
-                      <input id="mol-atoms" type="number" min="1" value={molAtoms} onChange={(e) => setMolAtoms(e.target.value)} className={inputCls} required />
+                      <label className={labelCls} htmlFor="mol-atoms">
+                        Átomos
+                      </label>
+                      <input
+                        id="mol-atoms"
+                        type="number"
+                        min="1"
+                        value={molAtoms}
+                        onChange={(e) => setMolAtoms(e.target.value)}
+                        className={inputCls}
+                        required
+                      />
                     </div>
                     <div>
-                      <label className={labelCls} htmlFor="mol-en">Energía (eV)</label>
-                      <input id="mol-en" type="number" step="any" value={molEnergy} onChange={(e) => setMolEnergy(e.target.value)} className={inputCls} required />
+                      <label className={labelCls} htmlFor="mol-en">
+                        Energía (eV)
+                      </label>
+                      <input
+                        id="mol-en"
+                        type="number"
+                        step="any"
+                        value={molEnergy}
+                        onChange={(e) => setMolEnergy(e.target.value)}
+                        className={inputCls}
+                        required
+                      />
                     </div>
                   </div>
                   <button type="submit" disabled={labLoading} className={btnPrimary}>
@@ -864,7 +1056,11 @@ export function EnergyHubDashboard() {
                       <Activity className="h-4 w-4 text-cyan-400" />
                       Descubrimientos del motor (:8080)
                     </h2>
-                    <button type="button" onClick={() => void loadDiscoveries()} className={btnGhost}>
+                    <button
+                      type="button"
+                      onClick={() => void loadDiscoveries()}
+                      className={btnGhost}
+                    >
                       Refrescar
                     </button>
                   </div>
@@ -873,13 +1069,17 @@ export function EnergyHubDashboard() {
                   ) : (
                     <ul className="space-y-2">
                       {discoveries.map((d) => (
-                        <li key={d.id} className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs">
+                        <li
+                          key={d.id}
+                          className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs"
+                        >
                           <div className="flex justify-between font-medium text-white">
                             <span>{d.energy_type}</span>
                             <span>Eficiencia {(d.efficiency * 100).toFixed(0)}%</span>
                           </div>
                           <p className="mt-1 text-slate-400">
-                            Costo est.: ${d.cost_per_kwh}/kWh · Confianza {(d.confidence * 100).toFixed(0)}%
+                            Costo est.: ${d.cost_per_kwh}/kWh · Confianza{' '}
+                            {(d.confidence * 100).toFixed(0)}%
                           </p>
                         </li>
                       ))}
@@ -891,35 +1091,76 @@ export function EnergyHubDashboard() {
           )}
 
           {tab === 'monetizacion' && (
-            <div role="tabpanel" aria-labelledby="energy-tab-monetizacion" tabIndex={0} className="space-y-6">
+            <div
+              role="tabpanel"
+              aria-labelledby="energy-tab-monetizacion"
+              tabIndex={0}
+              className="space-y-6"
+            >
               <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
-                <h2 className="text-base font-semibold text-white">Cotizador comercial (Smart TV / Gain-Share)</h2>
+                <h2 className="text-base font-semibold text-white">
+                  Cotizador comercial (Smart TV / Gain-Share)
+                </h2>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div>
-                    <label className={labelCls} htmlFor="q-ind">Industria</label>
-                    <select id="q-ind" value={quoteIndustry} onChange={(e) => setQuoteIndustry(e.target.value as keyof typeof TV_SCREEN_PRICING.industries)} className={inputCls}>
+                    <label className={labelCls} htmlFor="q-ind">
+                      Industria
+                    </label>
+                    <select
+                      id="q-ind"
+                      value={quoteIndustry}
+                      onChange={(e) =>
+                        setQuoteIndustry(
+                          e.target.value as keyof typeof TV_SCREEN_PRICING.industries
+                        )
+                      }
+                      className={inputCls}
+                    >
                       {Object.keys(TV_SCREEN_PRICING.industries).map((k) => (
-                        <option key={k} value={k}>{k}</option>
+                        <option key={k} value={k}>
+                          {k}
+                        </option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls} htmlFor="q-mod">Modelo de cobro</label>
-                    <select id="q-mod" value={quoteModel} onChange={(e) => setQuoteModel(e.target.value as keyof typeof TV_SCREEN_PRICING.billingModels)} className={inputCls}>
+                    <label className={labelCls} htmlFor="q-mod">
+                      Modelo de cobro
+                    </label>
+                    <select
+                      id="q-mod"
+                      value={quoteModel}
+                      onChange={(e) =>
+                        setQuoteModel(
+                          e.target.value as keyof typeof TV_SCREEN_PRICING.billingModels
+                        )
+                      }
+                      className={inputCls}
+                    >
                       {Object.keys(TV_SCREEN_PRICING.billingModels).map((k) => (
-                        <option key={k} value={k}>{k}</option>
+                        <option key={k} value={k}>
+                          {k}
+                        </option>
                       ))}
                     </select>
                   </div>
                   <div className="flex items-end">
-                    <button type="button" onClick={() => void fetchQuote()} disabled={quoteLoading} className={btnPrimary}>
+                    <button
+                      type="button"
+                      onClick={() => void fetchQuote()}
+                      disabled={quoteLoading}
+                      className={btnPrimary}
+                    >
                       {quoteLoading ? 'Cotizando…' : 'Calcular cotización'}
                     </button>
                   </div>
                 </div>
                 {quote && (
                   <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
-                    <p>Cotización estimada ({quote.methodology ?? 'estimated'}): {quote.screens ?? 0} pantallas · Factura mensual est. USD {quote.estimatedMonthlyBillUSD ?? 0}</p>
+                    <p>
+                      Cotización estimada ({quote.methodology ?? 'estimated'}): {quote.screens ?? 0}{' '}
+                      pantallas · Factura mensual est. USD {quote.estimatedMonthlyBillUSD ?? 0}
+                    </p>
                   </div>
                 )}
               </div>
@@ -928,9 +1169,14 @@ export function EnergyHubDashboard() {
                 <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-2">
                   <h3 className="text-sm font-semibold text-white">API de Datos & Carbono</h3>
                   <p className="text-xs text-slate-400">
-                    USD {DATA_PRICING.apiAccess.monthlyFeeUSD}/mes · {DATA_PRICING.apiAccess.apiCallsIncluded?.toLocaleString('es-UY')} llamadas incluidas.
+                    USD {DATA_PRICING.apiAccess.monthlyFeeUSD}/mes ·{' '}
+                    {DATA_PRICING.apiAccess.apiCallsIncluded?.toLocaleString('es-UY')} llamadas
+                    incluidas.
                   </p>
-                  <Link href="/dashboard/api" className="inline-flex items-center gap-1 text-xs font-medium text-amber-400 hover:underline">
+                  <Link
+                    href="/dashboard/api"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-amber-400 hover:underline"
+                  >
                     Gestionar API Keys <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
@@ -940,8 +1186,12 @@ export function EnergyHubDashboard() {
                     Contratá planes corporativos o gestioná tu suscripción por Mercado Pago y $BYE.
                   </p>
                   <div className="flex gap-3 text-xs">
-                    <Link href="/for-business" className="text-amber-400 hover:underline">Planes B2B</Link>
-                    <Link href="/dashboard/billing" className="text-slate-300 hover:underline">Facturación</Link>
+                    <Link href="/for-business" className="text-amber-400 hover:underline">
+                      Planes B2B
+                    </Link>
+                    <Link href="/dashboard/billing" className="text-slate-300 hover:underline">
+                      Facturación
+                    </Link>
                   </div>
                 </div>
               </div>

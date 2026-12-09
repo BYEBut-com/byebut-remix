@@ -120,6 +120,393 @@ const FAQS = [
   },
 ];
 
+interface DemoOptions {
+  segments: string[];
+  market_tiers: string[];
+  revenue_models: string[];
+  defaults: {
+    segment: string;
+    market_tier: string;
+    revenue_model: string;
+    regulatory_requirements: string[];
+    user_base_metrics: {
+      total_users: number;
+      active_users_30d: number;
+      churn_rate_pct: number;
+      ltv_usd: number;
+      cac_usd: number;
+    };
+    current_mrr_usd: number;
+    growth_target_pct: number;
+  };
+}
+
+interface ForecastItem {
+  title?: string;
+  description?: string;
+  category?: string;
+  priority_score?: number;
+  impact_score?: number;
+  estimated_cost_usd?: number;
+  estimated_time_hours?: number;
+  roi_months?: number;
+  confidence_pct?: number;
+  validation_status?: string;
+}
+
+const DEMO_API = `${API_BASE}/api/v1/tasacion/demo`;
+
+const SEGMENT_LABELS: Record<string, string> = {
+  families: 'Familias',
+  schools: 'Escuelas',
+  government: 'Gobierno',
+  healthcare: 'Salud',
+  casino: 'Casino / Gaming',
+  retail: 'Retail',
+  office: 'Oficina',
+  enterprise: 'Empresa',
+};
+
+const TIER_LABELS: Record<string, string> = {
+  SMB: 'PyME',
+  MidMarket: 'Mercado medio',
+  Enterprise: 'Gran empresa',
+};
+const REVENUE_LABELS: Record<string, string> = {
+  Subscription: 'Suscripción',
+  Freemium: 'Freemium',
+  UsageBased: 'Por uso',
+  EnterpriseLicense: 'Licencia enterprise',
+  GovernmentContract: 'Contrato público',
+};
+
+function fmtNum(n: number): string {
+  if (!Number.isFinite(n)) return '—';
+  if (Math.abs(n) >= 1000) return n.toLocaleString('es-UY', { maximumFractionDigits: 0 });
+  return n.toLocaleString('es-UY', { maximumFractionDigits: 2 });
+}
+
+function fmtUsd(n: number): string {
+  if (!Number.isFinite(n)) return '—';
+  return `USD ${n.toLocaleString('es-UY', { maximumFractionDigits: 0 })}`;
+}
+
+interface SliderDef {
+  key: string;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  format?: (n: number) => string;
+}
+
+function TasacionDemo() {
+  const [options, setOptions] = useState<DemoOptions | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [form, setForm] = useState<Record<string, number | string | string[]>>({});
+  const [loading, setLoading] = useState(false);
+  const [items, setItems] = useState<ForecastItem[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(`${DEMO_API}/options`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.success && d.defaults) {
+          setOptions(d as DemoOptions);
+          setForm({
+            segment: d.defaults.segment,
+            market_tier: d.defaults.market_tier,
+            revenue_model: d.defaults.revenue_model,
+            regulatory_requirements: d.defaults.regulatory_requirements ?? [],
+            total_users: d.defaults.user_base_metrics.total_users,
+            active_users_30d: d.defaults.user_base_metrics.active_users_30d,
+            churn_rate_pct: d.defaults.user_base_metrics.churn_rate_pct,
+            ltv_usd: d.defaults.user_base_metrics.ltv_usd,
+            cac_usd: d.defaults.user_base_metrics.cac_usd,
+            current_mrr_usd: d.defaults.current_mrr_usd,
+            growth_target_pct: d.defaults.growth_target_pct,
+          });
+        } else {
+          setLoadError('No se pudo cargar la demo.');
+        }
+      })
+      .catch(() => setLoadError('No se pudo cargar la demo.'));
+  }, []);
+
+  const sliders: SliderDef[] = [
+    {
+      key: 'total_users',
+      label: 'Usuarios totales',
+      min: 10,
+      max: 1000000,
+      step: 10,
+      format: fmtNum,
+    },
+    {
+      key: 'active_users_30d',
+      label: 'Usuarios activos (30 días)',
+      min: 1,
+      max: 1000000,
+      step: 10,
+      format: fmtNum,
+    },
+    {
+      key: 'churn_rate_pct',
+      label: 'Baja mensual (%)',
+      min: 0,
+      max: 30,
+      step: 0.5,
+      format: (n) => `${fmtNum(n)}%`,
+    },
+    {
+      key: 'ltv_usd',
+      label: 'Valor de vida del cliente (USD)',
+      min: 0,
+      max: 10000,
+      step: 10,
+      format: fmtUsd,
+    },
+    {
+      key: 'cac_usd',
+      label: 'Costo de adquisición (USD)',
+      min: 0,
+      max: 2000,
+      step: 5,
+      format: fmtUsd,
+    },
+    {
+      key: 'current_mrr_usd',
+      label: 'Ingreso mensual recurrente (USD)',
+      min: 0,
+      max: 500000,
+      step: 100,
+      format: fmtUsd,
+    },
+    {
+      key: 'growth_target_pct',
+      label: 'Objetivo de crecimiento (%)',
+      min: 0,
+      max: 200,
+      step: 5,
+      format: (n) => `${fmtNum(n)}%`,
+    },
+  ];
+
+  const runDemo = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    setItems(null);
+    try {
+      const body = {
+        segment: form.segment,
+        market_tier: form.market_tier,
+        revenue_model: form.revenue_model,
+        regulatory_requirements: form.regulatory_requirements ?? [],
+        user_base_metrics: {
+          total_users: Number(form.total_users),
+          active_users_30d: Number(form.active_users_30d),
+          churn_rate_pct: Number(form.churn_rate_pct),
+          ltv_usd: Number(form.ltv_usd),
+          cac_usd: Number(form.cac_usd),
+        },
+        current_mrr_usd: Number(form.current_mrr_usd),
+        growth_target_pct: Number(form.growth_target_pct),
+      };
+      const res = await fetch(`${DEMO_API}/forecast`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        const preds = (data.forecast?.predictions ?? []) as ForecastItem[];
+        setItems(
+          [...preds].sort((a, b) => (b.priority_score ?? 0) - (a.priority_score ?? 0)).slice(0, 5)
+        );
+      } else {
+        setError(data?.message ?? `Error ${res.status}`);
+      }
+    } catch {
+      setError('No se pudo conectar con el motor.');
+    } finally {
+      setLoading(false);
+    }
+  }, [form]);
+
+  if (!options) {
+    return (
+      <Card className="bg-white/5 border-white/10">
+        <CardContent className="pt-6 text-center text-white/50 text-sm">
+          {loadError ?? 'Cargando demo…'}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const selectCls =
+    'w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white focus:border-emerald-500/60 focus:outline-none';
+
+  return (
+    <Card className="bg-white/5 border-white/10 overflow-hidden">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-lg">
+          <Calculator className="w-5 h-5 text-emerald-400" /> Demo en vivo — tasá tu negocio ahora
+        </CardTitle>
+        <CardDescription className="text-white/60">
+          Describí tu negocio con datos reales y el motor devuelve proyecciones priorizadas con
+          costo, tiempo y retorno estimados. Es el mismo endpoint que usa la API.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        <div className="grid sm:grid-cols-3 gap-3">
+          <div>
+            <label className="text-xs text-white/50 block mb-1">Segmento</label>
+            <select
+              className={selectCls}
+              value={String(form.segment ?? '')}
+              onChange={(e) => setForm((f) => ({ ...f, segment: e.target.value }))}
+            >
+              {options.segments.map((s) => (
+                <option key={s} value={s}>
+                  {SEGMENT_LABELS[s] ?? s}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs text-white/50 block mb-1">Tamaño</label>
+            <select
+              className={selectCls}
+              value={String(form.market_tier ?? '')}
+              onChange={(e) => setForm((f) => ({ ...f, market_tier: e.target.value }))}
+            >
+              {options.market_tiers.map((t) => (
+                <option key={t} value={t}>
+                  {TIER_LABELS[t] ?? t}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs text-white/50 block mb-1">Modelo de ingresos</label>
+            <select
+              className={selectCls}
+              value={String(form.revenue_model ?? '')}
+              onChange={(e) => setForm((f) => ({ ...f, revenue_model: e.target.value }))}
+            >
+              {options.revenue_models.map((r) => (
+                <option key={r} value={r}>
+                  {REVENUE_LABELS[r] ?? r}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-x-6 gap-y-3">
+          {sliders.map((s) => (
+            <div key={s.key}>
+              <div className="flex justify-between text-xs mb-1">
+                <span className="text-white/60">{s.label}</span>
+                <span className="text-emerald-300 font-mono font-semibold">
+                  {s.format ? s.format(Number(form[s.key] ?? 0)) : fmtNum(Number(form[s.key] ?? 0))}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={s.min}
+                max={s.max}
+                step={s.step}
+                value={Number(form[s.key] ?? s.min)}
+                onChange={(e) => setForm((f) => ({ ...f, [s.key]: Number(e.target.value) }))}
+                className="w-full accent-emerald-500"
+              />
+            </div>
+          ))}
+        </div>
+
+        <Button
+          onClick={runDemo}
+          disabled={loading}
+          className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
+        >
+          {loading ? 'Tasando…' : 'Tasá mi negocio'}
+        </Button>
+
+        {error && <p className="text-sm text-red-400">{error}</p>}
+
+        {items && items.length > 0 && (
+          <div className="space-y-3">
+            <p className="text-xs font-semibold text-emerald-300 uppercase tracking-wide">
+              Proyecciones priorizadas por el motor
+            </p>
+            {items.map((it, i) => (
+              <div
+                key={i}
+                className="rounded-lg border border-white/10 bg-black/30 p-4 flex flex-col sm:flex-row sm:items-center gap-3"
+              >
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="text-sm font-semibold text-white">{it.title ?? 'Proyección'}</p>
+                    {typeof it.priority_score === 'number' && (
+                      <Badge className="bg-emerald-500/10 text-emerald-300 border-emerald-500/30 text-[10px]">
+                        prioridad {fmtNum(it.priority_score)}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-xs text-white/55 mt-1 leading-relaxed">{it.description ?? ''}</p>
+                </div>
+                <div className="flex gap-4 text-xs text-white/60 shrink-0 sm:text-right">
+                  {typeof it.estimated_cost_usd === 'number' && it.estimated_cost_usd > 0 && (
+                    <div>
+                      <p className="text-white/40">Costo est.</p>
+                      <p className="font-mono text-white">{fmtUsd(it.estimated_cost_usd)}</p>
+                    </div>
+                  )}
+                  {typeof it.estimated_time_hours === 'number' && it.estimated_time_hours > 0 && (
+                    <div>
+                      <p className="text-white/40">Tiempo est.</p>
+                      <p className="font-mono text-white">{fmtNum(it.estimated_time_hours)} h</p>
+                    </div>
+                  )}
+                  {typeof it.roi_months === 'number' && it.roi_months > 0 && (
+                    <div>
+                      <p className="text-white/40">Retorno en</p>
+                      <p className="font-mono text-emerald-300">{fmtNum(it.roi_months)} meses</p>
+                    </div>
+                  )}
+                  {typeof it.confidence_pct === 'number' && (
+                    <div>
+                      <p className="text-white/40">Confianza</p>
+                      <p className="font-mono text-white">{fmtNum(it.confidence_pct)}%</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {items && items.length === 0 && !error && (
+          <p className="text-sm text-white/60">
+            El motor no devolvió proyecciones para este contexto — probá ajustar los valores.
+          </p>
+        )}
+
+        <p className="text-xs text-white/40">
+          Demo limitada a 15 consultas por hora. La API completa devuelve el lote entero con cuota
+          mensual por API key —{' '}
+          <Link href="/signup?type=enterprise" className="text-emerald-400 hover:underline">
+            creá tu cuenta
+          </Link>
+          .
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
 interface KeyRow {
   id: string;
   name: string;
@@ -273,7 +660,7 @@ function TasacionKeysPanel() {
           <p className="text-white/70 text-sm">
             Iniciá sesión para emitir y administrar tus API keys del Motor de Tasación.
           </p>
-          <Link href="/signup">
+          <Link href="/signup?type=enterprise">
             <Button className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold">
               Crear cuenta <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
@@ -434,7 +821,7 @@ export default function TasacionLanding() {
             real medida sobre resultados observados — no una confianza inventada.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-4">
-            <Link href="/signup">
+            <Link href="/signup?type=enterprise">
               <Button
                 size="lg"
                 className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
@@ -485,6 +872,25 @@ export default function TasacionLanding() {
               </Card>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Demo en vivo */}
+      <section className={`py-20 ${SPACING.section}`}>
+        <div className="max-w-4xl mx-auto px-6">
+          <div className="text-center mb-10">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+              Probá antes de comprar
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
+              La tasación es la demo
+            </h2>
+            <p className="mt-4 text-white/70 font-light">
+              No te contamos qué hace el motor: te dejamos usarlo. Mismos datos, misma fusión,
+              misma honestidad.
+            </p>
+          </div>
+          <TasacionDemo />
         </div>
       </section>
 
@@ -581,7 +987,7 @@ export default function TasacionLanding() {
                   quota mensual self-service
                 </li>
               </ul>
-              <Link href="/signup">
+              <Link href="/signup?type=enterprise">
                 <Button
                   size="lg"
                   className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
@@ -622,7 +1028,7 @@ export default function TasacionLanding() {
             API key en minutos. Accuracy publicado antes de que integres.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
-            <Link href="/signup">
+            <Link href="/signup?type=enterprise">
               <Button
                 size="lg"
                 className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold"

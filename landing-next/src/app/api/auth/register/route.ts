@@ -105,6 +105,9 @@ export async function POST(request: Request) {
           displayName: name,
           full_name: name,
           user_type: userType,
+          // Alias legacy: lectores viejos consultaban account_type y nunca se
+          // escribía — se mantiene espejado hasta migrar todos los lectores.
+          account_type: userType,
           country: normalizedCountry,
           onboarding_completed: false,
         },
@@ -197,6 +200,7 @@ export async function POST(request: Request) {
             displayName: name,
             full_name: name,
             user_type: userType,
+            account_type: userType,
             country: normalizedCountry,
             onboarding_completed: false,
           },

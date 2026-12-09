@@ -22,7 +22,9 @@ type LoadState = 'loading' | 'ready' | 'no-org' | 'error';
 export default function EnterpriseDashboard() {
   const [state, setState] = useState<LoadState>('loading');
   const [organizations, setOrganizations] = useState<Organization[]>([]);
-  const [activeTab, setActiveTab] = useState<'overview' | 'teams' | 'esg' | 'analytics'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'teams' | 'esg' | 'analytics'>(
+    'overview'
+  );
 
   const load = useCallback(async () => {
     setState('loading');
@@ -75,7 +77,8 @@ export default function EnterpriseDashboard() {
             </span>
           </div>
           <p className="text-sm text-slate-400 mt-1">
-            Bienestar digital de equipos, prevención del desgaste laboral y gestión de puestos de trabajo
+            Bienestar digital de equipos, prevención del desgaste laboral y gestión de puestos de
+            trabajo
           </p>
         </div>
 
