@@ -26,5 +26,6 @@ futures-util = { workspace = true }
 walkdir = { workspace = true }
 syn = { version = "2", features = ["full", "visit"] }
 proc-macro2 = "1"
+flate2 = "1"
 rust-shared-modules = { path = "../rust-shared-modules" }
 prediction_hub = { path = "prediction_hub" }

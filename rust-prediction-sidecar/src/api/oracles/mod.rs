@@ -29,14 +29,26 @@ use crate::prediction_modules::learning_engine::EnsembleMember;
 pub mod astro_donki_flares;
 pub mod astro_neows;
 pub mod binance;
+pub mod code_crates_downloads;
+pub mod code_gharchive_pulse;
+pub mod code_github_activity;
+pub mod code_github_commits;
+pub mod code_github_repos;
+pub mod code_hackernews;
+pub mod code_npm_downloads;
+pub mod code_stackexchange;
 pub mod disasters_pocketworld;
 pub mod energy_eia_price;
+pub mod energy_nasa_power;
 pub mod energy_solar_cf;
+pub mod env_airquality_pm25;
+pub mod finance_coingecko;
 pub mod fx_frankfurter;
 pub mod geo_usgs_quakes;
 pub mod indices_stooq;
 pub mod metals_xau;
 pub mod space_swpc_kp;
+pub mod tech_endoflife;
 pub mod weather_openmeteo;
 
 // ============================================================================
@@ -172,6 +184,18 @@ pub fn registry() -> &'static Vec<Box<dyn Oracle>> {
             Box::new(crate::api::oracles::disasters_pocketworld::DisastersPocketworld),
             Box::new(crate::api::oracles::energy_eia_price::EnergyEiaPrice),
             Box::new(crate::api::oracles::energy_solar_cf::EnergySolarCf),
+            Box::new(crate::api::oracles::energy_nasa_power::EnergyNasaPower),
+            Box::new(crate::api::oracles::env_airquality_pm25::EnvAirqualityPm25),
+            Box::new(crate::api::oracles::finance_coingecko::FinanceCoingecko),
+            Box::new(crate::api::oracles::code_npm_downloads::CodeNpmDownloads),
+            Box::new(crate::api::oracles::code_crates_downloads::CodeCratesDownloads),
+            Box::new(crate::api::oracles::code_github_repos::CodeGithubRepos),
+            Box::new(crate::api::oracles::code_github_commits::CodeGithubCommits),
+            Box::new(crate::api::oracles::code_github_activity::CodeGithubActivity),
+            Box::new(crate::api::oracles::code_gharchive_pulse::CodeGharchivePulse),
+            Box::new(crate::api::oracles::code_stackexchange::CodeStackexchange),
+            Box::new(crate::api::oracles::code_hackernews::CodeHackernews),
+            Box::new(crate::api::oracles::tech_endoflife::TechEndoflife),
         ]
     })
 }
@@ -333,6 +357,27 @@ pub async fn http_get_text(url: &str) -> Result<String, String> {
         return Ok(text);
     }
     Err(last_err)
+}
+
+/// GET → bytes crudos (para payloads binarios como .json.gz de GH Archive).
+/// Mismo client+semáforo que http_get_text; un solo intento por status
+/// (el retry de 429/5xx aplica solo a texto — fail-soft igual).
+pub async fn http_get_bytes(url: &str) -> Result<Vec<u8>, String> {
+    let _permit = oracle_semaphore()
+        .acquire()
+        .await
+        .map_err(|e| format!("oracle semaphore: {}", e))?;
+    let resp = oracle_client()
+        .get(url)
+        .send()
+        .await
+        .map_err(|e| format!("net: {}", e))?;
+    let status = resp.status();
+    let bytes = resp.bytes().await.map_err(|e| e.to_string())?;
+    if !status.is_success() {
+        return Err(format!("http {} — {} bytes", status, bytes.len()));
+    }
+    Ok(bytes.to_vec())
 }
 
 // ============================================================================

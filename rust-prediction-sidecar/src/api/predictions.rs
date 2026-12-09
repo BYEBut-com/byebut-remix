@@ -272,6 +272,9 @@ pub struct PredictionState {
     /// Métricas reales de ejecución de agentes reportadas por :8084.
     /// Clave: "{agent_name}|{task_type}" (minúsculas).
     agent_perf: Arc<RwLock<HashMap<String, AgentPerfBucket>>>,
+    /// Stream unificado de outcomes de desarrollo (patch/build/test/
+    /// commit/repair...). Clave: "{event_type}|{agent_name}".
+    dev_outcomes: Arc<RwLock<HashMap<String, DevOutcomeBucket>>>,
     /// Tracking system compartido con la validation API: cada predicción
     /// emitida se registra (impact/cost/time) y el feedback la actualiza.
     tracker: Arc<crate::prediction_modules::validation::PredictionTrackingSystem>,
@@ -315,6 +318,7 @@ impl PredictionState {
         Self {
             engine: Arc::new(PredictionEngine::new()),
             agent_perf: Arc::new(RwLock::new(load_agent_perf())),
+            dev_outcomes: Arc::new(RwLock::new(load_dev_outcomes())),
             tracker,
             learning: Arc::new(RwLock::new(LearningState::new())),
             // CalibrationState se siembra desde la MISMA pasada de la
@@ -345,6 +349,7 @@ impl Clone for PredictionState {
         Self {
             engine: Arc::clone(&self.engine),
             agent_perf: Arc::clone(&self.agent_perf),
+            dev_outcomes: Arc::clone(&self.dev_outcomes),
             tracker: Arc::clone(&self.tracker),
             learning: Arc::clone(&self.learning),
             calibration: Arc::clone(&self.calibration),
@@ -2973,6 +2978,320 @@ pub struct PersonalizedHero {
     pub visual_theme: String,
 }
 
+/// Perfil estático por segmento: recomendaciones + hero personalizado.
+/// Catálogo completo de segmentos canónicos (ALL_SEGMENTS en
+/// landing-next/src/lib/segments.ts) + landings de producto.
+/// Sigue siendo `segment_rules_unvalidated` hasta que haya datos reales.
+struct SegmentRec {
+    section: &'static str,
+    action: &'static str,
+    priority: &'static str,
+    reasoning: &'static str,
+}
+
+struct SegmentHero {
+    headline: &'static str,
+    subheadline: &'static str,
+    cta_text: &'static str,
+    cta_action: &'static str,
+    visual_theme: &'static str,
+}
+
+struct SegmentProfile {
+    recs: Vec<SegmentRec>,
+    hero: SegmentHero,
+}
+
+fn rec(section: &'static str, action: &'static str, reasoning: &'static str) -> SegmentRec {
+    SegmentRec {
+        section,
+        action,
+        priority: "high",
+        reasoning,
+    }
+}
+
+fn rec_med(section: &'static str, action: &'static str, reasoning: &'static str) -> SegmentRec {
+    SegmentRec {
+        section,
+        action,
+        priority: "medium",
+        reasoning,
+    }
+}
+
+fn hero(
+    headline: &'static str,
+    subheadline: &'static str,
+    cta_text: &'static str,
+    cta_action: &'static str,
+    visual_theme: &'static str,
+) -> SegmentHero {
+    SegmentHero {
+        headline,
+        subheadline,
+        cta_text,
+        cta_action,
+        visual_theme,
+    }
+}
+
+fn segment_profile(segment: &str) -> SegmentProfile {
+    match segment {
+        "family" | "families" => SegmentProfile {
+            recs: vec![
+                rec("SmartQuiz", "Presentar cuestionario de bienestar digital", "El segmento familiar puede priorizar opciones de bienestar digital"),
+                rec_med("BenefitsPremium", "Destacar beneficios de tiempo de calidad", "El tiempo compartido es un tema relevante para presentar a familias"),
+            ],
+            hero: hero(
+                "Equilibrio Digital para Tu Familia",
+                "Protege el tiempo de calidad con límites inteligentes",
+                "Comenzar Prueba Familia",
+                "start_family_trial",
+                "warm_family",
+            ),
+        },
+        "enterprise" => SegmentProfile {
+            recs: vec![
+                rec("ImpactCounter", "Mostrar métricas de productividad y ROI", "Las organizaciones pueden necesitar criterios claros para evaluar el valor"),
+                rec_med("EsgCalculatorSection", "Promover módulo ESG como diferenciador", "Algunas organizaciones pueden valorar información sobre ESG"),
+            ],
+            hero: hero(
+                "Productividad Inteligente para Tu Empresa",
+                "Explora opciones de bienestar y organización para tu equipo",
+                "Solicitar Demo Empresa",
+                "request_enterprise_demo",
+                "professional_enterprise",
+            ),
+        },
+        "school" | "schools" => SegmentProfile {
+            recs: vec![
+                rec("SmartQuiz", "Adaptar cuestionario a contexto educativo", "El contexto educativo puede requerir contenido específico para estudiantes y docentes"),
+                rec_med("PricingReal", "Destacar planes educativos con descuento", "La información de planes puede ayudar a las instituciones a evaluar opciones"),
+            ],
+            hero: hero(
+                "Bienestar Digital para Tu Escuela",
+                "Crea un entorno digital saludable para estudiantes y docentes",
+                "Explorar Planes Escuela",
+                "explore_school_plans",
+                "educational_school",
+            ),
+        },
+        "government" => SegmentProfile {
+            recs: vec![
+                rec("ImpactCounter", "Mostrar impacto en políticas públicas y transparencia", "Las instituciones públicas evalúan rendición de cuentas y evidencia de impacto"),
+                rec_med("PricingReal", "Presentar licenciamiento institucional", "El sector público requiere esquemas de contratación y volumen claros"),
+            ],
+            hero: hero(
+                "Gobierno Digital Responsable",
+                "Opciones de bienestar y gestión digital para instituciones públicas",
+                "Consultar Licencia Institucional",
+                "contact_government",
+                "institutional_blue",
+            ),
+        },
+        "healthcare" | "health" => SegmentProfile {
+            recs: vec![
+                rec("BenefitsPremium", "Destacar bienestar del personal de salud", "Los equipos clínicos enfrentan alta carga y rotación; el bienestar retiene talento"),
+                rec_med("SmartQuiz", "Evaluar madurez digital del centro", "Las organizaciones de salud necesitan un diagnóstico antes de adoptar herramientas"),
+            ],
+            hero: hero(
+                "Bienestar Digital para el Sector Salud",
+                "Cuidado del equipo que cuida a los demás",
+                "Explorar Plan Salud",
+                "explore_health_plan",
+                "calm_teal",
+            ),
+        },
+        "casino" | "gaming" => SegmentProfile {
+            recs: vec![
+                rec("ImpactCounter", "Métricas de juego responsable y floor", "Los operadores necesitan evidencia de cumplimiento y rendimiento por sala"),
+                rec_med("PricingReal", "Planes de piso y juego responsable", "La propuesta comercial debe hablar el idioma del negocio de juego"),
+            ],
+            hero: hero(
+                "Gaming Responsable con ByeBut",
+                "Piso de juego, análisis y protección en una sola plataforma",
+                "Conocer Piso de Juego",
+                "explore_casino",
+                "premium_dark",
+            ),
+        },
+        "retail" => SegmentProfile {
+            recs: vec![
+                rec("ImpactCounter", "Productividad de tienda y experiencia de cola", "El retail mide conversión por metro cuadrado y tiempos de atención"),
+                rec_med("EsgCalculatorSection", "ESG aplicable a retail", "La presión de reportes de sostenibilidad también llega al retail"),
+            ],
+            hero: hero(
+                "Retail que rinde por metro cuadrado",
+                "Operación, clientes y sostenibilidad en un solo panel",
+                "Ver Solución Retail",
+                "explore_retail",
+                "commerce_orange",
+            ),
+        },
+        "office" => SegmentProfile {
+            recs: vec![
+                rec("BenefitsPremium", "Bienestar del equipo de oficina", "La retención del talento de oficina empieza por la calidad de vida laboral"),
+                rec_med("ImpactCounter", "Productividad medible por equipo", "Los managers quieren evidencia, no intuición"),
+            ],
+            hero: hero(
+                "Oficinas que rinden y cuidan",
+                "Bienestar y organización para equipos presenciales e híbridos",
+                "Probar para tu Oficina",
+                "explore_office",
+                "modern_gray",
+            ),
+        },
+        "video-studio" | "studio" => SegmentProfile {
+            recs: vec![
+                rec("StudioSection", "Generación de video e imagen con IA", "El studio produce contenido audiovisual sin equipo de producción"),
+                rec_med("PricingReal", "Planes de producción y volumen", "Los creadores evalúan costo por pieza generada"),
+            ],
+            hero: hero(
+                "Tu Estudio de Video, Potenciado",
+                "Generá contenido audiovisual con inteligencia artificial",
+                "Entrar al Studio",
+                "enter_video_studio",
+                "creative_purple",
+            ),
+        },
+        "tech-startups" | "startups" => SegmentProfile {
+            recs: vec![
+                rec("ImpactCounter", "Métricas de tracción y quema de capital", "Las startups viven de métricas: MRR, churn, runway"),
+                rec_med("SmartQuiz", "Diagnóstico de madurez digital", "Pocos recursos: priorizar lo que mueve la aguja"),
+            ],
+            hero: hero(
+                "Bienestar Digital para Startups",
+                "Herramientas livianas que escalan con tu equipo",
+                "Activar Plan Startup",
+                "explore_startup",
+                "startup_neon",
+            ),
+        },
+        "web3" => SegmentProfile {
+            recs: vec![
+                rec("WalletSection", "Wallet y activos digitales integrados", "El ecosistema web3 necesita custodia y operación unificadas"),
+                rec_med("ZkpSection", "Pruebas sin revelar datos", "La privacidad verificable es el diferencial técnico"),
+            ],
+            hero: hero(
+                "Infraestructura Web3 con Privacidad",
+                "Activos digitales, identidad y pruebas sin exposición",
+                "Explorar Web3",
+                "explore_web3",
+                "crypto_violet",
+            ),
+        },
+        "esg" => SegmentProfile {
+            recs: vec![
+                rec("EsgCalculatorSection", "Calculadora de huella y reportes normativos", "La presión regulatoria (CSRD y pares) volvió al ESG obligatorio"),
+                rec_med("ImpactCounter", "Certificados verificables", "Un número sin prueba no vale; la verificación es el producto"),
+            ],
+            hero: hero(
+                "Reportá tu Huella sin Humo",
+                "Emisiones medidas y certificadas, no estimadas",
+                "Calcular mi Huella",
+                "start_esg_audit",
+                "eco_green",
+            ),
+        },
+        // ── Landings de producto (audiencias API/B2B específicas) ──────────
+        "carbon" => SegmentProfile {
+            recs: vec![
+                rec("CarbonSimulator", "Simulador 'Costo de Mentir': multa y pérdida proyectadas por rubro", "El miedo concreto a la multa vende más que la virtud abstracta"),
+                rec_med("CarbonAudit", "Auditoría gratis de 30 días con sello ByeBut Verified", "La prueba tangible genera confianza antes de pedir la tarjeta"),
+            ],
+            hero: hero(
+                "Dejá de Inventar Números para el Reporte",
+                "Auditoría de emisiones en tiempo real, certificable",
+                "Auditá tu Reporte en 30 Segundos",
+                "start_carbon_audit",
+                "eco_dark",
+            ),
+        },
+        "factcheck" | "fact-check" => SegmentProfile {
+            recs: vec![
+                rec("FactCheckSemaphore", "Semáforo en vivo: pegá una noticia y obtené % de probabilidad de fake", "La prueba en vivo vende mejor que cualquier descripción"),
+                rec_med("FactCheckShield", "Escudo de reputación para la redacción", "Los medios no compran verificación: compran protección de marca"),
+            ],
+            hero: hero(
+                "Tu Redacción ya no Publica Humo",
+                "Verificación de noticias con fuente y riesgo de reputación",
+                "Probar el Semáforo Gratis",
+                "try_factcheck",
+                "trust_blue",
+            ),
+        },
+        "tasacion" | "forecast" => SegmentProfile {
+            recs: vec![
+                rec("TasacionDemo", "Demo interactiva: mové la línea de tiempo y compará predicción vs mercado pasado", "La evidencia técnica es el mejor vendedor para audiencias de datos"),
+                rec_med("TasacionAccuracy", "Accuracy medido y publicado por dominio", "La honestidad del número es el argumento frente a la competencia"),
+            ],
+            hero: hero(
+                "Predecí el Futuro de tus Datos Mejor que el Mercado",
+                "Proyección de series con accuracy medido y calibración continua",
+                "Probar la Demo en Vivo",
+                "try_tasacion_demo",
+                "data_amber",
+            ),
+        },
+        "energy" => SegmentProfile {
+            recs: vec![
+                rec("EnergySavings", "Ahorro medido en energía, no estimado", "El cliente paga por resultado verificado"),
+                rec_med("TvFleet", "Flotas de TV y eficiencia BEDS-2026", "La flota de dispositivos es el caso de uso masivo"),
+            ],
+            hero: hero(
+                "Energía Medida, no Estimada",
+                "Ahorro y huella con evidencia para cada dispositivo y flota",
+                "Cotizar mi Ahorro",
+                "quote_energy",
+                "energy_yellow",
+            ),
+        },
+        "agro" => SegmentProfile {
+            recs: vec![
+                rec("AgroOpenData", "Datos abiertos de Uruguay integrados", "Fuentes oficiales en tiempo real, sin planillas"),
+                rec_med("AgroForecast", "Pronósticos de precios y condiciones", "La decisión agrícola se juega en la anticipación"),
+            ],
+            hero: hero(
+                "Agro con Datos Oficiales",
+                "Pronósticos y open data para decidir con evidencia",
+                "Ver Datos de mi Zona",
+                "explore_agro",
+                "agro_green",
+            ),
+        },
+        "general" => SegmentProfile {
+            recs: vec![rec(
+                "segmentos",
+                "Elegir una experiencia según tu contexto",
+                "Todavía no se seleccionó un segmento; primero conviene identificar el contexto",
+            )],
+            hero: hero(
+                "Bienestar Digital para Cada Espacio",
+                "Explora las soluciones disponibles y elige la que corresponde a tu contexto",
+                "Explorar Soluciones",
+                "explore_segments",
+                "innovative_general",
+            ),
+        },
+        _ => SegmentProfile {
+            recs: vec![SegmentRec {
+                section: "contacto",
+                action: "Consultar la disponibilidad para este sector",
+                priority: "medium",
+                reasoning: "No hay una regla específica validada para este segmento; corresponde consultar por el canal comercial",
+            }],
+            hero: SegmentHero {
+                headline: "Explora ByeBut para el Contexto Seleccionado",
+                subheadline: "Consulta las opciones disponibles y su alcance para tu sector",
+                cta_text: "Descubrir ByeBut",
+                cta_action: "discover_byebut",
+                visual_theme: "innovative_general",
+            },
+        },
+    }
+}
+
 async fn landing_recommendations_handler(
     req: web::Json<LandingRecommendationsRequest>,
     _state: web::Data<Arc<PredictionState>>,
@@ -2984,119 +3303,28 @@ async fn landing_recommendations_handler(
         .unwrap_or_else(|| "anonymous".to_string());
     let _page_context = &req.page_context;
 
-    // These are segment rules, not recommendations learned from analytics data.
-    let recommendations = match segment {
-        "family" | "families" => vec![
-            LandingRecommendation {
-                section: "SmartQuiz".to_string(),
-                action: "Presentar cuestionario de bienestar digital".to_string(),
-                priority: "high".to_string(),
-                confidence: None,
-                reasoning: "El segmento familiar puede priorizar opciones de bienestar digital".to_string(),
-                estimated_impact: "Hipótesis cualitativa; no validada con datos de conversión".to_string(),
-            },
-            LandingRecommendation {
-                section: "BenefitsPremium".to_string(),
-                action: "Destacar beneficios de tiempo de calidad".to_string(),
-                priority: "medium".to_string(),
-                confidence: None,
-                reasoning: "El tiempo compartido es un tema relevante para presentar a familias".to_string(),
-                estimated_impact: "Hipótesis cualitativa; no validada con datos de retención".to_string(),
-            },
-        ],
-        "enterprise" => vec![
-            LandingRecommendation {
-                section: "ImpactCounter".to_string(),
-                action: "Mostrar métricas de productividad y ROI".to_string(),
-                priority: "high".to_string(),
-                confidence: None,
-                reasoning: "Las organizaciones pueden necesitar criterios claros para evaluar el valor".to_string(),
-                estimated_impact: "Hipótesis cualitativa; requiere métricas verificadas para validarse".to_string(),
-            },
-            LandingRecommendation {
-                section: "EsgCalculatorSection".to_string(),
-                action: "Promover módulo ESG como diferenciador".to_string(),
-                priority: "medium".to_string(),
-                confidence: None,
-                reasoning: "Algunas organizaciones pueden valorar información sobre ESG".to_string(),
-                estimated_impact: "Hipótesis cualitativa; no validada con datos de solicitudes".to_string(),
-            },
-        ],
-        "school" | "schools" => vec![
-            LandingRecommendation {
-                section: "SmartQuiz".to_string(),
-                action: "Adaptar cuestionario a contexto educativo".to_string(),
-                priority: "high".to_string(),
-                confidence: None,
-                reasoning: "El contexto educativo puede requerir contenido específico para estudiantes y docentes".to_string(),
-                estimated_impact: "Hipótesis cualitativa; no validada con datos de interacción".to_string(),
-            },
-            LandingRecommendation {
-                section: "PricingReal".to_string(),
-                action: "Destacar planes educativos con descuento".to_string(),
-                priority: "medium".to_string(),
-                confidence: None,
-                reasoning: "La información de planes puede ayudar a las instituciones a evaluar opciones".to_string(),
-                estimated_impact: "Hipótesis cualitativa; no validada con datos de conversión".to_string(),
-            },
-        ],
-        "general" => vec![LandingRecommendation {
-            section: "segmentos".to_string(),
-            action: "Elegir una experiencia según tu contexto".to_string(),
-            priority: "high".to_string(),
+    // Catálogo estático de perfiles por segmento — reglas, no aprendizaje.
+    let profile = segment_profile(segment);
+
+    let recommendations: Vec<LandingRecommendation> = profile
+        .recs
+        .iter()
+        .map(|r| LandingRecommendation {
+            section: r.section.to_string(),
+            action: r.action.to_string(),
+            priority: r.priority.to_string(),
             confidence: None,
-            reasoning: "Todavía no se seleccionó un segmento; primero conviene identificar el contexto.".to_string(),
-            estimated_impact: "No se dispone de datos históricos para estimar el impacto.".to_string(),
-        }],
-        _ => vec![
-            LandingRecommendation {
-                section: "contacto".to_string(),
-                action: "Consultar la disponibilidad para este sector".to_string(),
-                priority: "medium".to_string(),
-                confidence: None,
-                reasoning: "No hay una regla específica validada para este segmento.".to_string(),
-                estimated_impact: "No se dispone de datos históricos para estimar el impacto.".to_string(),
-            },
-        ],
-    };
+            reasoning: r.reasoning.to_string(),
+            estimated_impact: "Hipótesis cualitativa; no validada con datos de conversión".to_string(),
+        })
+        .collect();
 
     let personalized_hero = Some(PersonalizedHero {
-        headline: match segment {
-            "family" | "families" => "Equilibrio Digital para Tu Familia".to_string(),
-            "enterprise" => "Productividad Inteligente para Tu Empresa".to_string(),
-            "school" | "schools" => "Bienestar Digital para Tu Escuela".to_string(),
-            _ => "Explora ByeBut para el contexto seleccionado".to_string(),
-        },
-        subheadline: match segment {
-            "family" | "families" => {
-                "Protege el tiempo de calidad con límites inteligentes".to_string()
-            }
-            "enterprise" => {
-                "Explora opciones de bienestar y organización para tu equipo".to_string()
-            }
-            "school" | "schools" => {
-                "Crea un entorno digital saludable para estudiantes y docentes".to_string()
-            }
-            _ => "Consulta las opciones disponibles y su alcance para tu sector".to_string(),
-        },
-        cta_text: match segment {
-            "family" | "families" => "Comenzar Prueba Familia".to_string(),
-            "enterprise" => "Solicitar Demo Empresa".to_string(),
-            "school" | "schools" => "Explorar Planes Escuela".to_string(),
-            _ => "Descubrir ByeBut".to_string(),
-        },
-        cta_action: match segment {
-            "family" | "families" => "start_family_trial".to_string(),
-            "enterprise" => "request_enterprise_demo".to_string(),
-            "school" | "schools" => "explore_school_plans".to_string(),
-            _ => "discover_byebut".to_string(),
-        },
-        visual_theme: match segment {
-            "family" | "families" => "warm_family".to_string(),
-            "enterprise" => "professional_enterprise".to_string(),
-            "school" | "schools" => "educational_school".to_string(),
-            _ => "innovative_general".to_string(),
-        },
+        headline: profile.hero.headline.to_string(),
+        subheadline: profile.hero.subheadline.to_string(),
+        cta_text: profile.hero.cta_text.to_string(),
+        cta_action: profile.hero.cta_action.to_string(),
+        visual_theme: profile.hero.visual_theme.to_string(),
     });
 
     let next_best_action = recommendations
@@ -3104,15 +3332,21 @@ async fn landing_recommendations_handler(
         .map(|r| r.action.clone())
         .unwrap_or_else(|| "Presentar selector de segmento".to_string());
 
+    let known_segment = matches!(
+        segment,
+        "family" | "families" | "enterprise" | "school" | "schools" | "government"
+            | "healthcare" | "health" | "casino" | "gaming" | "retail" | "office"
+            | "video-studio" | "studio" | "tech-startups" | "startups" | "web3" | "esg"
+            | "carbon" | "factcheck" | "fact-check" | "tasacion" | "forecast"
+            | "energy" | "agro" | "general"
+    );
+
     HttpResponse::Ok().json(LandingRecommendationsResponse {
         recommendations,
         personalized_hero,
         next_best_action,
-        recommendation_basis: if matches!(
-            segment,
-            "family" | "families" | "enterprise" | "school" | "schools"
-        ) {
-            "segment_rules_unvalidated".to_string()
+        recommendation_basis: if known_segment {
+            "segment_rules_catalog_v2".to_string()
         } else {
             "general_guidance_unvalidated".to_string()
         },
@@ -3163,9 +3397,23 @@ async fn landing_personalize_handler(
         "next_section": next_section,
         "hero_adjustment": hero_adjustment,
         "suggested_content": match segment {
-            "family" => vec!["Casos de éxito familiares", "Testimonios de padres"],
+            "family" | "families" => vec!["Casos de éxito familiares", "Testimonios de padres"],
             "enterprise" => vec!["ROI calculadora", "Case studies empresas"],
-            "school" => vec!["Historias de escuelas", "Beneficios para estudiantes"],
+            "school" | "schools" => vec!["Historias de escuelas", "Beneficios para estudiantes"],
+            "government" => vec!["Experiencias de instituciones públicas", "Marco de contratación estatal"],
+            "healthcare" | "health" => vec!["Bienestar del personal clínico", "Seguridad y privacidad de datos de salud"],
+            "casino" | "gaming" => vec!["Juego responsable certificado", "Analítica de floor"],
+            "retail" => vec!["Casos de retail por formato", "Métricas de conversión en tienda"],
+            "office" => vec!["Bienestar híbrido", "Productividad por equipo"],
+            "video-studio" | "studio" => vec!["Ejemplos generados", "Comparativa costo por pieza"],
+            "tech-startups" | "startups" => vec!["Métricas de tracción", "Planes que escalan"],
+            "web3" => vec!["Privacidad verificable", "Integraciones wallet"],
+            "esg" => vec!["Normativa CSRD explicada", "Certificados verificables"],
+            "carbon" => vec!["Simulador Costo de Mentir", "Sello ByeBut Verified"],
+            "factcheck" | "fact-check" => vec!["Semáforo en vivo", "Protección de reputación"],
+            "tasacion" | "forecast" => vec!["Demo interactiva", "Accuracy publicado por dominio"],
+            "energy" => vec!["Ahorro medido", "Eficiencia de flotas"],
+            "agro" => vec!["Open Data Uruguay", "Pronósticos de precios"],
             _ => vec!["Innovación", "Ecosistema"],
         },
         "confidence": 0.87,
@@ -4602,6 +4850,356 @@ mod agent_perf_tests {
     }
 }
 
+// ─── Dev-outcome stream (:8084 / agentes / hooks → :8087) ──────────────
+//
+// Unifica TODO el trabajo de desarrollo en un solo stream de outcomes:
+// agent_run, patch_applied, build_result, test_result, commit, revert,
+// doc_written, mission_step, repair_iteration, deploy. Cada evento se
+// persiste append-only en data/dev_outcomes.jsonl y actualiza buckets
+// en memoria para stats.
+//
+// Si el evento trae campos de feedback (actual_*, was_successful,
+// confidence_pct, outcomes) también entra al pipeline completo:
+// learning.register_feedback + calibration Brier + battery canónica —
+// el mismo destino que POST /feedback. Así "el patch compiló" o "los
+// tests pasaron" entrenan los mismos métricos por dominio.
+
+#[derive(Debug, Clone, Default)]
+struct DevOutcomeBucket {
+    samples: u64,
+    successes: u64,
+    total_ms: u64,
+}
+
+#[derive(Debug, Deserialize)]
+struct DevOutcomeRecord {
+    /// Tipo de evento de desarrollo. Convención snake_case; valores
+    /// sugeridos: agent_run, patch_applied, build_result, test_result,
+    /// commit, revert, doc_written, mission_step, repair_iteration,
+    /// deploy. Se acepta cualquier string — el bucket se crea on-demand.
+    pub event_type: String,
+    #[serde(default)]
+    pub agent_name: String,
+    #[serde(default)]
+    pub task_id: Option<String>,
+    #[serde(default)]
+    pub project_id: Option<String>,
+    /// Outcome binario cuando aplica (build ok, tests verdes, patch
+    /// aceptado). None = evento puramente informativo.
+    #[serde(default)]
+    pub success: Option<bool>,
+    #[serde(default)]
+    pub duration_ms: Option<u64>,
+    #[serde(default)]
+    pub files_touched: Option<u64>,
+    #[serde(default)]
+    pub language: Option<String>,
+    /// Misma taxonomía que agent-performance/record.
+    #[serde(default)]
+    pub failure_kind: Option<String>,
+    // ── Feedback opcional: si viene alguno de estos campos el evento
+    // además alimenta learning + calibration + battery (dominio
+    // default "dev:<event_type>", override con `domain`).
+    #[serde(default)]
+    pub prediction_id: Option<String>,
+    #[serde(default)]
+    pub domain: Option<String>,
+    #[serde(default)]
+    pub predicted_impact: Option<f64>,
+    #[serde(default)]
+    pub actual_impact: Option<f64>,
+    #[serde(default)]
+    pub predicted_cost: Option<f64>,
+    #[serde(default)]
+    pub actual_cost: Option<f64>,
+    #[serde(default)]
+    pub predicted_time_hours: Option<f64>,
+    #[serde(default)]
+    pub actual_time_hours: Option<f64>,
+    #[serde(default)]
+    pub outcomes: Option<std::collections::BTreeMap<String, OutcomeValue>>,
+    #[serde(default)]
+    pub confidence_pct: Option<f64>,
+    #[serde(default)]
+    pub was_successful: Option<bool>,
+    #[serde(default)]
+    pub context: Option<Value>,
+    /// Features arbitrarias numéricas (files_touched ya existe como
+    /// campo; acá van las específicas del evento: diff_lines, tests_run…).
+    #[serde(default)]
+    pub features: Option<HashMap<String, f64>>,
+    #[serde(default)]
+    pub meta: Option<Value>,
+}
+
+/// Path del JSONL de outcomes de desarrollo. Override con
+/// BYEBUT_DEV_OUTCOMES_PATH; default ./data/dev_outcomes.jsonl.
+fn dev_outcome_path() -> std::path::PathBuf {
+    std::env::var("BYEBUT_DEV_OUTCOMES_PATH")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| std::path::PathBuf::from("./data/dev_outcomes.jsonl"))
+}
+
+fn dev_outcome_key(event_type: &str, agent_name: &str) -> String {
+    format!(
+        "{}|{}",
+        event_type.trim().to_ascii_lowercase(),
+        agent_name.trim().to_ascii_lowercase()
+    )
+}
+
+fn load_dev_outcomes() -> HashMap<String, DevOutcomeBucket> {
+    let mut map: HashMap<String, DevOutcomeBucket> = HashMap::new();
+    let Ok(content) = std::fs::read_to_string(dev_outcome_path()) else {
+        return map;
+    };
+    for line in content.lines() {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
+        let Some(et) = v["event_type"].as_str() else {
+            continue;
+        };
+        let agent = v["agent_name"].as_str().unwrap_or("");
+        let b = map.entry(dev_outcome_key(et, agent)).or_default();
+        b.samples += 1;
+        if v["success"].as_bool().unwrap_or(false) {
+            b.successes += 1;
+        }
+        b.total_ms += v["duration_ms"].as_u64().unwrap_or(0);
+    }
+    map
+}
+
+fn append_dev_outcome(req: &DevOutcomeRecord) -> std::io::Result<()> {
+    let path = dev_outcome_path();
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let mut line = serde_json::json!({
+        "event_type": req.event_type,
+        "agent_name": req.agent_name,
+        "task_id": req.task_id,
+        "project_id": req.project_id,
+        "success": req.success,
+        "duration_ms": req.duration_ms,
+        "files_touched": req.files_touched,
+        "language": req.language,
+        "failure_kind": req.failure_kind,
+        "prediction_id": req.prediction_id,
+        "domain": req.domain,
+        "features": req.features,
+        "recorded_at": Utc::now().to_rfc3339(),
+    });
+    if let Some(meta) = &req.meta {
+        line["meta"] = meta.clone();
+    }
+    if let Some(context) = &req.context {
+        line["context"] = context.clone();
+    }
+    let serialized =
+        serde_json::to_string(&line).map_err(|e| std::io::Error::other(e.to_string()))?;
+    use std::io::Write;
+    let mut file = std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(&path)?;
+    writeln!(file, "{serialized}")
+}
+
+/// POST /api/v1/predictions/dev-outcome
+/// Registra un outcome de desarrollo. Siempre persiste el evento; si
+/// trae datos observables (actual_*, was_successful, confidence_pct,
+/// outcomes) además alimenta learning + calibration + battery.
+async fn dev_outcome_record(
+    req: web::Json<DevOutcomeRecord>,
+    state: web::Data<Arc<PredictionState>>,
+) -> impl Responder {
+    let event_type = req.event_type.trim();
+    if event_type.is_empty() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "event_type_required",
+            "message": "event_type es obligatorio (agent_run, patch_applied, build_result, test_result, commit, revert, doc_written, mission_step, repair_iteration, deploy, ...)",
+        }));
+    }
+
+    if let Err(error) = append_dev_outcome(&req) {
+        tracing::error!(error = %error, "dev outcome persistence failed");
+        return HttpResponse::InternalServerError()
+            .json(serde_json::json!({"error": "dev_outcome_persist_failed"}));
+    }
+
+    let key = dev_outcome_key(event_type, &req.agent_name);
+    {
+        let mut map = state.dev_outcomes.write().unwrap_or_else(|e| e.into_inner());
+        let bucket = map.entry(key.clone()).or_default();
+        bucket.samples += 1;
+        if req.success == Some(true) {
+            bucket.successes += 1;
+        }
+        bucket.total_ms += req.duration_ms.unwrap_or(0);
+    }
+
+    // ── Feedback opcional → pipeline completo ──────────────────────────
+    let has_observable = req.actual_impact.is_some()
+        || req.actual_cost.is_some()
+        || req.actual_time_hours.is_some()
+        || req.outcomes.is_some()
+        || req.was_successful.is_some()
+        || req.confidence_pct.is_some();
+
+    let mut accuracy_opt = None;
+    let domain_out = req
+        .domain
+        .clone()
+        .unwrap_or_else(|| format!("dev:{}", event_type.to_ascii_lowercase()));
+    let mut tracking_actualized = 0usize;
+
+    if has_observable {
+        let confidence_normalized = req.confidence_pct.map(|c| c / 100.0);
+        let effective_prediction_id = req.prediction_id.clone();
+        let record = FeedbackRecord {
+            prediction_id: effective_prediction_id.clone(),
+            domain: Some(domain_out.clone()),
+            predicted_impact: req.predicted_impact,
+            actual_impact: req.actual_impact,
+            predicted_cost: req.predicted_cost,
+            actual_cost: req.actual_cost,
+            predicted_time_hours: req.predicted_time_hours,
+            actual_time_hours: req.actual_time_hours,
+            outcomes: req.outcomes.clone(),
+            confidence_pct: confidence_normalized,
+            was_successful: req.was_successful,
+            context: req.context.clone(),
+            captured_at: Utc::now().to_rfc3339(),
+        };
+
+        accuracy_opt = {
+            let mut learning = state
+                .learning
+                .write()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            learning.register_feedback(record.clone())
+        };
+
+        tracking_actualized = effective_prediction_id
+            .as_deref()
+            .and_then(|s| uuid::Uuid::parse_str(s.trim()).ok())
+            .map(|pid| {
+                actualize_tracked(
+                    &state,
+                    pid,
+                    req.actual_impact,
+                    req.actual_cost,
+                    req.actual_time_hours,
+                )
+            })
+            .unwrap_or(0);
+
+        if let (Some(p), Some(y)) = (confidence_normalized, req.was_successful) {
+            let mut cal = state
+                .calibration
+                .write()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            cal.record(p, y, Some(&domain_out));
+        }
+
+        let prediction_id = effective_prediction_id.unwrap_or_default();
+        let mut entry = rust_shared_modules::learning::BatteryEntry::new(
+            "prediction_feedback.jsonl",
+            &format!("prediction:feedback:{}", domain_out),
+            &format!(
+                "¿Qué resultado real tuvo el dev-outcome {} del dominio {}?",
+                prediction_id, domain_out
+            ),
+            serde_json::json!({
+                "predicted": {
+                    "impact": req.predicted_impact,
+                    "cost": req.predicted_cost,
+                    "time_hours": req.predicted_time_hours,
+                },
+                "actual": {
+                    "impact": req.actual_impact,
+                    "cost": req.actual_cost,
+                    "time_hours": req.actual_time_hours,
+                },
+                "outcomes": req.outcomes,
+                "was_successful": req.was_successful,
+                "confidence_pct": req.confidence_pct,
+                "feedback_accuracy": accuracy_opt,
+                "dev_event_type": event_type,
+                "dev_agent_name": req.agent_name,
+            }),
+        );
+        entry.confidence = 0.8;
+        entry.source = "dev_outcome".to_string();
+        entry.dedup_key = Some(prediction_id.clone());
+        entry.metadata = serde_json::json!({
+            "type": "prediction_feedback",
+            "prediction_id": prediction_id,
+            "domain": domain_out,
+            "dev_event_type": event_type,
+            "dev_agent_name": req.agent_name,
+        });
+        tokio::task::spawn_blocking(move || {
+            if let Err(e) = rust_shared_modules::learning::BatteryRecorder::new().record(&entry) {
+                tracing::warn!("[DevOutcome] battery record failed: {}", e);
+            }
+        });
+    }
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "recorded": true,
+        "event_type": event_type,
+        "agent_name": req.agent_name,
+        "bucket": key,
+        "feedback_routed": has_observable,
+        "accuracy": accuracy_opt,
+        "domain": domain_out,
+        "tracking_actualized": tracking_actualized,
+        "timestamp": Utc::now().to_rfc3339(),
+    }))
+}
+
+/// GET /api/v1/predictions/dev-outcome/stats
+/// Agregados del stream: totales, por event_type y top agentes.
+async fn dev_outcome_stats(state: web::Data<Arc<PredictionState>>) -> impl Responder {
+    let map = state.dev_outcomes.read().unwrap_or_else(|e| e.into_inner());
+    let mut total = 0u64;
+    let mut by_event: HashMap<String, (u64, u64)> = HashMap::new();
+    let mut by_agent: HashMap<String, (u64, u64)> = HashMap::new();
+    for (k, b) in map.iter() {
+        total += b.samples;
+        let (et, agent) = k.split_once('|').unwrap_or((k.as_str(), ""));
+        let e = by_event.entry(et.to_string()).or_default();
+        e.0 += b.samples;
+        e.1 += b.successes;
+        if !agent.is_empty() {
+            let a = by_agent.entry(agent.to_string()).or_default();
+            a.0 += b.samples;
+            a.1 += b.successes;
+        }
+    }
+    let mut by_event_vec: Vec<_> = by_event.into_iter().collect();
+    by_event_vec.sort_by(|a, b| b.1 .0.cmp(&a.1 .0));
+    let mut by_agent_vec: Vec<_> = by_agent.into_iter().collect();
+    by_agent_vec.sort_by(|a, b| b.1 .0.cmp(&a.1 .0));
+    by_agent_vec.truncate(20);
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "total_outcomes": total,
+        "distinct_buckets": map.len(),
+        "by_event_type": by_event_vec.iter().map(|(k, (n, s))| serde_json::json!({
+            "event_type": k, "samples": n, "successes": s,
+            "success_rate": if *n > 0 { *s as f64 / *n as f64 } else { 0.0 },
+        })).collect::<Vec<_>>(),
+        "top_agents": by_agent_vec.iter().map(|(k, (n, s))| serde_json::json!({
+            "agent_name": k, "samples": n, "successes": s,
+            "success_rate": if *n > 0 { *s as f64 / *n as f64 } else { 0.0 },
+        })).collect::<Vec<_>>(),
+    }))
+}
+
 pub fn configure_predictions(cfg: &mut web::ServiceConfig) {
     configure_predictions_with_state(cfg, Arc::new(PredictionState::new()));
 }
@@ -4667,6 +5265,16 @@ pub fn configure_predictions_with_state(cfg: &mut web::ServiceConfig, state: Arc
         .route(
             "/api/v1/predictions/agent-performance/record",
             web::post().to(agent_performance_record),
+        )
+        // Dev-outcome stream: TODO el trabajo de desarrollo (patch/build/
+        // test/commit/repair/deploy) alimenta el mismo learning engine.
+        .route(
+            "/api/v1/predictions/dev-outcome",
+            web::post().to(dev_outcome_record),
+        )
+        .route(
+            "/api/v1/predictions/dev-outcome/stats",
+            web::get().to(dev_outcome_stats),
         )
         .route("/api/v1/predictions/metrics", web::get().to(get_metrics))
         .route(

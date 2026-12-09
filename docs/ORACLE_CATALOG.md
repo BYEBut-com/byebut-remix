@@ -155,7 +155,7 @@ existan, pero no sesga el diseño.
 
 ## ESTADO DE IMPLEMENTACIÓN — Global Oracle Grid (2026-11-19)
 
-Implementado en `rust-prediction-sidecar/src/api/oracles/` (10 oráculos,
+Implementado en `rust-prediction-sidecar/src/api/oracles/` (21 oráculos,
 trait `Oracle` + registry en `oracles/mod.rs`; engine generalizado en
 `api/outcome_oracles.rs`). Endpoints verificados EN VIVO el 2026-11-19.
 
@@ -171,6 +171,20 @@ trait `Oracle` + registry en `oracles/mod.rs`; engine generalizado en
 | `indices_stooq`          | ⚠️ implementado, **upstream caído** | retorno % diario del Close (86400s)                             | `/q/l/` devuelve "page does not exist"/HTML desde 2026-11-19 (anti-bot); `/q/d/l/` tiene challenge JS. Oráculo fail-soft: skipea hasta que Stooq responda CSV o `BYEBUT_ORACLE_STOOQ_BASE` apunte a mirror. Symbols: `^spx,^ndq,^dji,^nkx,eurusd`.                  |
 | `space_swpc_kp`          | ✅                                  | valor **Kp** del próximo slot 3h (0-9)                          | `noaa-planetary-k-index.json` (array de objetos `{time_tag,Kp,...}`). resolve = primera fila con `time_tag >` el último al predecir; si aún no publicó → retry.                                                                                                     |
 | `disasters_pocketworld`  | ✅                                  | conteo de eventos activos por categoría                         | `pocketworld.org/api/{volcanoes,storms,wildfires}` — shapes verificados: `volcanoes[]`, `storms[]`+`count`, `fires[]`. 3 specs por generación (volcanoes/storms/wildfires).                                                                                         |
+| `energy_solar_cf`        | ✅ (2026-12-01)                     | `capacity_factor` + `annual_generation_mwh` (dim extra)         | Open-Meteo `shortwave_radiation_sum` → CF = MJ/86.4. Sitios `BYEBUT_SOLAR_CF_LOCATIONS` (Madryn, San Juan, Atacama).                                                                                                                                               |
+| `energy_eia_price`       | ⚠️ no-op sin key                    | `energy_price_usd_mwh` (dim extra)                              | Requiere `BYEBUT_EIA_API_KEY` (gratis eia.gov/opendata).                                                                                                                                                                                                            |
+| `energy_nasa_power`      | ✅ (2026-12-09)                     | radiación diaria ALLSKY_SFC_SW_DWN (kWh/m²/día)                 | NASA POWER sin key; latencia ~4-6d → target = hoy+7d (`BYEBUT_POWER_LEAD_DAYS`), resolve_at = target+9d. Sitios `BYEBUT_POWER_SITES` (MVD, Madryn, San Juan, Atacama). Cross-validation independiente de `energy_solar_cf`.                                          |
+| `env_airquality_pm25`    | ✅ (2026-12-09)                     | media diaria PM2.5 (μg/m³, modelo CAMS)                         | Open-Meteo air-quality API sin key; `past_days` para resolver contra reanalysis (honesto: modelo, no sensor). Sitios `BYEBUT_AIRQ_SITES` (MVD, BSAS).                                                                                                             |
+| `finance_coingecko`      | ✅ (2026-12-09)                     | retorno % precio USD (delay 6h)                                 | CoinGecko `simple/price` sin key; ids `BYEBUT_COINGECKO_IDS` (default ethereum,solana). Mismo espacio escalar que binance → cross-venue crypto.                                                                                                                     |
+| `code_npm_downloads`     | ✅ (2026-12-09)                     | descargas del día target (f64)                                  | npm downloads API `range` sin key; `BYEBUT_NPM_PACKAGES` (react,lodash,typescript,next,axios). DomainType::SoftwareEngineering.                                                                                                                                      |
+| `code_crates_downloads`  | ✅ (2026-12-09)                     | delta downloads en ventana 7d                                   | crates.io sin serie diaria → label = delta del contador. `BYEBUT_CRATES_NAMES` (tokio,serde,axum,reqwest).                                                                                                                                                            |
+| `code_github_repos`      | ✅ (2026-12-09)                     | delta stargazers en ventana 7d                                  | GitHub REST unauth (60/h alcanza); `BYEBUT_GITHUB_TOKEN` opcional. `BYEBUT_GITHUB_REPOS` (rust, tokio, next.js, react).                                                                                                                                               |
+| `code_github_commits`    | ✅ (2026-12-09)                     | commits de la próxima semana completa                           | `stats/commit_activity` (52 semanas). `BYEBUT_GH_COMMITS_REPOS`.                                                                                                                                                                                                       |
+| `code_github_activity`   | ✅ (2026-12-09)                     | eventos públicos en ventana 24h                                 | `/repos/{o}/{n}/events` paginado, cap 1000 (sesgo simétrico). `BYEBUT_GH_ACTIVITY_REPOS`.                                                                                                                                                                              |
+| `code_gharchive_pulse`   | ✅ (2026-12-09)                     | eventos públicos globales en 1h                                 | GH Archive `data.gharchive.org/*.json.gz` + flate2; probe última hora publicada. `BYEBUT_GHARCHIVE_ENABLED=off` por banda ancha.                                                                                                                                      |
+| `code_stackexchange`     | ✅ (2026-12-09)                     | delta `total_questions` en ventana 7d                           | Stack Exchange `/2.3/info?site=X` sin key (300 req/día; `BYEBUT_STACKEXCHANGE_KEY` → 10k). `BYEBUT_SE_SITES` (stackoverflow).                                                                                                                                         |
+| `code_hackernews`        | ✅ (2026-12-09)                     | stories del topic en ventana predict→resolve                    | Algolia HN API `hitsPerPage=0` → `nbHits` exacto por `created_at_i`. `BYEBUT_HN_TOPICS` (rust,typescript,ai,llm), delay 7d.                                                                                                                                           |
+| `tech_endoflife`         | ✅ (2026-12-09)                     | días hasta EOL del ciclo vigente                               | `endoflife.date/api/{product}.json` sin key; oráculo de calendario (tech radar). `BYEBUT_EOL_PRODUCTS` (rust,nodejs,python,postgresql,kubernetes,django), delay 30d.                                                                                                  |
 
 ### Notas de diseño del grid
 
@@ -179,8 +193,9 @@ trait `Oracle` + registry en `oracles/mod.rs`; engine generalizado en
   `resolve_attempts` (cap 30 → drop). Backward-compatible: records viejos
   de binance (`oracle="binance_BTCUSDT"`, sin `oracle_id`) resuelven vía
   `matches_legacy`.
-- **`features["oracle"]`** es un **código numérico estable** (1..10, orden
-  del registry) porque `features` es `HashMap<String,f64>`; el mapa
+- **`features["oracle"]`** es un **código numérico estable** (1..21, orden
+  del registry — los códigos viejos no se reciclan: oráculos nuevos se
+  agregan al final) porque `features` es `HashMap<String,f64>`; el mapa
   id→code se expone en `GET /oracles/status` (`oracle_codes`). El id
   string completo queda en `method_id = "ensemble@{oracle_id}"` del
   `PredictionExecutionRecord` y en `meta.oracle_id` del pendiente.
