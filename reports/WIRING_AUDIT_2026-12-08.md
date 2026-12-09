@@ -4,15 +4,15 @@
 
 | Métrica | Valor |
 |---|---|
-| Rutas Express relevadas | 3091 |
-| Llamadas API desde frontend | 383 |
+| Rutas Express relevadas | 3664 |
+| Llamadas API desde frontend | 416 |
 | **Frontend → backend FALTANTE** | **0** |
 | Rutas Express sin caller frontend | 19 |
 | Rutas Express sin caller en NINGÚN código | 14 |
 | ↳ de esas: infra conocida (health/metrics/mounts) | 11 |
 | ↳ candidatas a revisión (posible dead code) | 3 |
 | **Env vars referenciadas sin definir** | **0** |
-| Env vars solo con default | 145 |
+| Env vars solo con default | 147 |
 | Items Rust públicos huérfanos (no vistos en main/lib) | 732 |
 
 ## 1. Frontend llama endpoints que NO existen en Express
@@ -172,7 +172,7 @@ _Ninguno._
 ### Referenciadas SIN definir y SIN default (0)
 
 
-### Con default (informativo, 145)
+### Con default (informativo, 147)
 
 - `RUST_WS_URL` — server/config/sidecar.ts, server/routes/broadcast.test.ts
 - `RECONCILIATION_SCHEDULE` — server/cron/paymentReconciliation.ts
@@ -196,6 +196,8 @@ _Ninguno._
 - `CLOUDFLARE_ZONE_ID` — server/routes/geoRouting.ts
 - `CLOUDFLARE_API_KEY` — server/routes/geoRouting.ts
 - `READINESS_SIDECARS` — server/routes/health.ts
+- `BYEBUT_LLM_SIDECAR_URL` — server/routes/i18nLive.ts
+- `I18N_LIVE_MODEL` — server/routes/i18nLive.ts
 - `GENERATED_MEDIA_DIR` — server/routes/image-generation.ts, server/routes/mediaForge.test.ts
 - `PUBLIC_API_URL` — server/routes/image-generation.ts
 - `COOKIE_DOMAIN` — server/routes/mfa.ts
@@ -212,5 +214,3 @@ _Ninguno._
 - `BACKUP_SCHEDULE` — server/scripts/backupCronJob.ts
 - `DB_HOST` — server/scripts/completeHealthCheck.ts, server/scripts/executeMigrationsDirectly.ts
 - `DB_PORT` — server/scripts/completeHealthCheck.ts, server/scripts/executeMigrationsDirectly.ts
-- `DB_NAME` — server/scripts/completeHealthCheck.ts, server/scripts/executeMigrationsDirectly.ts
-- `DB_USER` — server/scripts/completeHealthCheck.ts, server/scripts/executeMigrationsDirectly.ts

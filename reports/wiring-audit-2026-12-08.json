@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-08T18:25:43.698Z",
+  "generated_at": "2026-12-08T23:55:50.531Z",
   "summary": {
-    "express_routes": 3091,
+    "express_routes": 3664,
     "next_api_routes": 79,
-    "frontend_api_calls": 383,
+    "frontend_api_calls": 416,
     "frontend_calls_missing_backend": 0,
     "express_routes_uncalled_by_frontend": 19,
     "express_routes_uncalled_anywhere": 14,
@@ -11,9 +11,9 @@
     "express_routes_uncalled_review": 3,
     "infra_api_call_sites": 881,
     "express_routes_by_surface": {
-      "public": 1314,
-      "admin": 1006,
-      "user": 750,
+      "public": 1350,
+      "admin": 1531,
+      "user": 762,
       "unknown": 21
     },
     "express_routes_uncalled_by_surface": {
@@ -22,7 +22,7 @@
       "unknown": 9
     },
     "env_vars_missing": 0,
-    "env_vars_default_only": 145,
+    "env_vars_default_only": 147,
     "rust_orphan_items_total": 732
   },
   "express_routes": [
@@ -6609,6 +6609,18 @@
       "surface": "user"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/tasacion/demo/options",
+      "file": "server/routes/tasacion.ts",
+      "surface": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/tasacion/demo/forecast",
+      "file": "server/routes/tasacion.ts",
+      "surface": "user"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/tasacion/forecast",
       "file": "server/routes/tasacion.ts",
@@ -6665,6 +6677,18 @@
     {
       "method": "GET",
       "path": "/api/tasacion/session/accuracy",
+      "file": "server/routes/tasacion.ts",
+      "surface": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tasacion/demo/options",
+      "file": "server/routes/tasacion.ts",
+      "surface": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tasacion/demo/forecast",
       "file": "server/routes/tasacion.ts",
       "surface": "user"
     },
@@ -6769,6 +6793,30 @@
       "path": "/api/tasacion-keys/:keyId",
       "file": "server/routes/tasacionKeys.ts",
       "surface": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/i18n/translate",
+      "file": "server/routes/i18nLive.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/i18n/stats",
+      "file": "server/routes/i18nLive.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/i18n/translate",
+      "file": "server/routes/i18nLive.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/i18n/stats",
+      "file": "server/routes/i18nLive.ts",
+      "surface": "public"
     },
     {
       "method": "ALL",
@@ -13096,6 +13144,18 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/verticals/:vertical/specifics",
+      "file": "server/routes/verticalSpecifics.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/verticals/:vertical/specifics",
+      "file": "server/routes/verticalSpecifics.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/office/metrics",
       "file": "server/routes/officeMetrics.ts",
       "surface": "public"
@@ -13104,6 +13164,18 @@
       "method": "GET",
       "path": "/api/office/metrics",
       "file": "server/routes/officeMetrics.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/office/specifics",
+      "file": "server/routes/verticalSpecifics.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/office/specifics",
+      "file": "server/routes/verticalSpecifics.ts",
       "surface": "public"
     },
     {
@@ -13678,6 +13750,30 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/agro/uy/history",
+      "file": "server/routes/agro.ts",
+      "surface": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agro/uy/history/series",
+      "file": "server/routes/agro.ts",
+      "surface": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agro/uy/sync",
+      "file": "server/routes/agro.ts",
+      "surface": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agro/ingest",
+      "file": "server/routes/agro.ts",
+      "surface": "user"
+    },
+    {
+      "method": "GET",
       "path": "/api/agro/dashboard",
       "file": "server/routes/agro.ts",
       "surface": "user"
@@ -13811,6 +13907,30 @@
     {
       "method": "GET",
       "path": "/api/agro/uy/datasets",
+      "file": "server/routes/agro.ts",
+      "surface": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agro/uy/history",
+      "file": "server/routes/agro.ts",
+      "surface": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agro/uy/history/series",
+      "file": "server/routes/agro.ts",
+      "surface": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agro/uy/sync",
+      "file": "server/routes/agro.ts",
+      "surface": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agro/ingest",
       "file": "server/routes/agro.ts",
       "surface": "user"
     },
@@ -17943,6 +18063,750 @@
       "surface": "public"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/enterprise-sso/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/enterprise-sso/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/enterprise-sso/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/enterprise-sso/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/enterprise-sso/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/enterprise-sso/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/me/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/me/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/oauth/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/oauth/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/oauth/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/oauth/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/oauth/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/oauth/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/consent/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/consent/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/consent/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/consent/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/consent/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/consent/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/permission-requests/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/permission-requests/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/permission-requests/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/permission-requests/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/permission-requests/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/permission-requests/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/devices/enrollment/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/devices/enrollment/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/devices/enrollment/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/devices/enrollment/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/devices/enrollment/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/devices/enrollment/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/device-rules/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/device-rules/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/device-rules/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/device-rules/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/device-rules/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/device-rules/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/schedules/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/schedules/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/schedules/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/schedules/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/schedules/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/schedules/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/special-modes/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/special-modes/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/special-modes/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/special-modes/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/special-modes/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/special-modes/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/curfew/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/curfew/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/curfew/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/curfew/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/curfew/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/curfew/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agent/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agent/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agent/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/relay/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/relay/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/relay/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/relay/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/relay/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/relay/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/swarm/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/swarm/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/swarm/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/swarm/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/swarm/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/swarm/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/drp/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/drp/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/drp/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/drp/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/drp/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/drp/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/subscriptions/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/subscriptions/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/subscriptions/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/subscriptions/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/subscriptions/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subscriptions/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/performance-billing/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/performance-billing/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/performance-billing/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/performance-billing/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/performance-billing/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/performance-billing/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/esg-certifications/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/esg-certifications/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/esg-certifications/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/esg-certifications/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/esg-certifications/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/esg-certifications/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/esg-onchain/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/esg-onchain/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/esg-onchain/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/esg-onchain/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/esg-onchain/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/esg-onchain/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/data-analytics/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/data-analytics/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/data-analytics/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/data-analytics/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/data-analytics/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/data-analytics/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/consulting/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/consulting/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/consulting/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/consulting/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/consulting/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/consulting/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/dashboard/api/sensitive",
+      "file": "server/middleware/rate-limit.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/dashboard/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/dashboard/accounts",
       "file": "server/routes/dashboard/accounts.ts",
@@ -18196,6 +19060,30 @@
     },
     {
       "method": "POST",
+      "path": "/api/dashboard/api/sensitive",
+      "file": "server/middleware/rate-limit.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
       "path": "/api/dashboard/accounts",
       "file": "server/routes/dashboard/accounts.ts",
       "surface": "public"
@@ -18445,6 +19333,2556 @@
       "path": "/api/dashboard/inactive-rewards",
       "file": "server/routes/dashboard/inactive-rewards.ts",
       "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard-analytics/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard-analytics/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/dashboard-analytics/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard-analytics/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard-analytics/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard-analytics/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/monitoring/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/monitoring/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/monitoring/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/monitoring/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/monitoring/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui-optimization/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui-optimization/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ui-optimization/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ui-optimization/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ui-optimization/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ui-optimization/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/compliance/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/compliance/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/compliance/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/compliance/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/compliance/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/compliance/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/notifications/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/notifications/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/notifications/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/notifications/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/reports/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality-metrics/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quality-metrics/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/quality-metrics/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/quality-metrics/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/quality-metrics/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/quality-metrics/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/context/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/context/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/context/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/context/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/context/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/context/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ads/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ads/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ads/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ads/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ads/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ads/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tasacion-keys/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tasacion-keys/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/tasacion-keys/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tasacion-keys/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tasacion-keys/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tasacion-keys/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/market-data/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/market-data/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/market-data/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/market-data/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/market-data/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/market-data/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/autorouter/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/autorouter/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/autorouter/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autorouter/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/autorouter/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/autorouter/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ecosystem/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ecosystem/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ecosystem/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ecosystem/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ecosystem/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ecosystem/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/carbon/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/carbon/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/carbon/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/carbon/offset/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/carbon/offset/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/carbon/offset/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/offset/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/carbon/offset/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/carbon/offset/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/nft/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/nft/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/nft/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/nft/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/nft/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nft/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mobile-bridge/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mobile-bridge/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mobile-bridge/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mobile-bridge/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mobile-bridge/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mobile-bridge/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/marketplace/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/marketplace/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/marketplace/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/marketplace/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/marketplace/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/marketplace/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/simulator/challenges/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/simulator/challenges/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/simulator/challenges/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/challenges/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/challenges/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/challenges/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/challenges/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/challenges/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/challenges/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/challenges/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/challenges/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/challenges/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sponsored-challenges/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sponsored-challenges/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sponsored-challenges/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sponsored-challenges/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sponsored-challenges/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sponsored-challenges/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/simulator/habits/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/simulator/habits/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/simulator/habits/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/habits/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/habits/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/habits/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/simulator/rewards/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/simulator/rewards/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/simulator/rewards/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/rewards/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/rewards/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/rewards/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/simulator/messages/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/simulator/messages/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/simulator/messages/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/messages/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/messages/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/messages/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/simulator/quests/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/simulator/quests/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/simulator/quests/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/quests/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/quests/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/quests/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/simulator/medals/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/simulator/medals/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/simulator/medals/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/medals/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/medals/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/medals/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/simulator/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/simulator/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/simulator/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/simulator/state/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/simulator/state/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/simulator/state/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/state/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/simulator/state/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulator/state/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/factcheck-keys/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/factcheck-keys/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/factcheck-keys/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/factcheck-keys/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/factcheck-keys/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/factcheck-keys/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/factcheck/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/factcheck/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/factcheck/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/factcheck/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/factcheck/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/factcheck/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/automation/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/automation/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/automation/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/automation/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/automation/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/automation/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/biological/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/biological/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/biological/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/biological/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/biological/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/biological/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quantum/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/quantum/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/quantum/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/quantum/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/quantum/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/quantum/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/knowledge/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/knowledge/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/knowledge/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/assets/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/assets/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/assets/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assets/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assets/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/assets/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/geo-routing/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/geo-routing/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/geo-routing/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/geo-routing/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/geo-routing/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/geo-routing/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai-ml/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai-ml/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai-ml/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai-ml/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai-ml/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ai-ml/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/white-label/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/white-label/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/white-label/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/white-label/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/white-label/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/white-label/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/data/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/data/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/data/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/data/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/data/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/data/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dpa/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dpa/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/dpa/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dpa/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dpa/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dpa/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/community/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/community/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/community/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/community/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/community/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/community/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/child-profiles/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/child-profiles/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/child-profiles/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/child-profiles/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/child-profiles/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/child-profiles/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/family-calendar/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/family-calendar/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/family-calendar/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/family-calendar/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/family-calendar/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/family-calendar/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/family-agreements/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/family-agreements/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/family-agreements/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/family-agreements/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/family-agreements/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/family-agreements/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/verticals/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/verticals/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/verticals/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/verticals/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/verticals/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/verticals/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/verticals/:vertical/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/verticals/:vertical/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/verticals/:vertical/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/verticals/:vertical/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/verticals/:vertical/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/verticals/:vertical/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/office/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/office/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/office/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/office/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/office/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/office/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/retail/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/retail/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/retail/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/retail/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/retail/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/retail/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/government/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/government/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/government/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/government/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/government/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/government/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/healthcare/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/healthcare/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/healthcare/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/healthcare/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/healthcare/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/healthcare/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agro/public/lot/:orgId/:lotCode",
+      "file": "server/routes/agroPublic.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agro/attest/:lotCode",
+      "file": "server/routes/agroPublic.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agro/alerts",
+      "file": "server/routes/agroAlerts.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agro/alerts/evaluate",
+      "file": "server/routes/agroAlerts.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agro/alerts/:id/ack",
+      "file": "server/routes/agroAlerts.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agro/fields/:id/yield-estimate",
+      "file": "server/routes/agroYield.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agro/yield-model/status",
+      "file": "server/routes/agroYield.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agro/scouts",
+      "file": "server/routes/agroScouting.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agro/scouts",
+      "file": "server/routes/agroScouting.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agro/scouts/pressure",
+      "file": "server/routes/agroScouting.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agro/monitoring-points",
+      "file": "server/routes/agroScouting.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agro/monitoring-points",
+      "file": "server/routes/agroScouting.ts",
+      "surface": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/agro/monitoring-points/:id",
+      "file": "server/routes/agroScouting.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agro/public/lot/:orgId/:lotCode",
+      "file": "server/routes/agroPublic.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agro/attest/:lotCode",
+      "file": "server/routes/agroPublic.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agro/alerts",
+      "file": "server/routes/agroAlerts.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agro/alerts/evaluate",
+      "file": "server/routes/agroAlerts.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agro/alerts/:id/ack",
+      "file": "server/routes/agroAlerts.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agro/fields/:id/yield-estimate",
+      "file": "server/routes/agroYield.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agro/yield-model/status",
+      "file": "server/routes/agroYield.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agro/scouts",
+      "file": "server/routes/agroScouting.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agro/scouts",
+      "file": "server/routes/agroScouting.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agro/scouts/pressure",
+      "file": "server/routes/agroScouting.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agro/monitoring-points",
+      "file": "server/routes/agroScouting.ts",
+      "surface": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agro/monitoring-points",
+      "file": "server/routes/agroScouting.ts",
+      "surface": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/agro/monitoring-points/:id",
+      "file": "server/routes/agroScouting.ts",
+      "surface": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/storage/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/storage/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/storage/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/storage/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/storage/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/metaverse/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/metaverse/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/metaverse/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/metaverse/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/metaverse/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/metaverse/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/webhooks/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/webhooks/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/webhooks/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/webhooks/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/webhooks/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/predictions/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/predictions/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/predictions/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/predictions/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ground-truth/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ground-truth/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ground-truth/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ground-truth/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ground-truth/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ground-truth/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/audit/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/audit/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/audit/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/audit/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/audit/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/audit/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/learning/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/learning/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/learning/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/learning/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/learning/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/learning/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/analyze/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/analyze/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/analyze/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/analyze/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/analyze/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/analyze/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/avatars/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/avatars/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/avatars/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/avatars/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/avatars/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/avatars/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tokens/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tokens/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/tokens/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tokens/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tokens/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tokens/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/layer2/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/layer2/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/layer2/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/layer2/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/layer2/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/layer2/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/data-consent/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/data-consent/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/data-consent/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/data-consent/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/data-consent/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/data-consent/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/insurance/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/insurance/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/insurance/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/insurance/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/insurance/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/insurance/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/revenue/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/revenue/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/revenue/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/revenue/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/revenue/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/revenue/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/child-devices/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/child-devices/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/child-devices/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/challenges/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/challenges/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/dashboard/challenges/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/marketplace/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard/marketplace/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/dashboard/marketplace/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/challenges/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/challenges/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/challenges/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/marketplace/api/dashboard",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/marketplace/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/marketplace/api/accounts/:id",
+      "file": "server/middleware/auth.ts",
+      "surface": "admin"
     },
     {
       "method": "GET",
@@ -23026,6 +26464,26 @@
         ]
       },
       {
+        "name": "BYEBUT_LLM_SIDECAR_URL",
+        "defined_in": null,
+        "files": [
+          "server/routes/i18nLive.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "I18N_LIVE_MODEL",
+        "defined_in": null,
+        "files": [
+          "server/routes/i18nLive.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
         "name": "GENERATED_MEDIA_DIR",
         "defined_in": null,
         "files": [
@@ -25560,6 +29018,16 @@
         ]
       },
       {
+        "name": "AGRO_ATTEST_PRIVATE_KEY",
+        "defined_in": ".env.example",
+        "files": [
+          "server/services/agroAttestation.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
         "name": "APP_SECRETS_MASTER_KEY",
         "defined_in": ".env.example",
         "files": [
@@ -26127,6 +29595,7 @@
         "files": [
           "landing-next/src/app/admin/internal/devices/[id]/page.tsx",
           "landing-next/src/app/dashboard/family/hooks/useInactiveRewards.ts",
+          "landing-next/src/app/verify/agro/[org]/[lot]/page.tsx",
           "landing-next/src/hooks/dashboard/useDashboardData.ts"
         ],
         "kinds": [
@@ -26244,7 +29713,6 @@
         "files": [
           "landing-next/src/app/dashboard/casino/page.tsx",
           "landing-next/src/app/dashboard/esg/hooks/useEsgData.ts",
-          "landing-next/src/app/dashboard/healthcare/page.tsx",
           "landing-next/src/components/agent/ChatBuildPanel.tsx",
           "landing-next/src/components/ide/IDEDashboard.tsx",
           "landing-next/src/hooks/useBiologicalWebSocket.ts",
@@ -30448,7 +33916,7 @@
         ]
       }
     ],
-    "total_refs": 708,
-    "total_defined": 685
+    "total_refs": 711,
+    "total_defined": 686
   }
 }

@@ -1,14 +1,14 @@
 {
   "schema": "wiring-contract/v1",
-  "generated_at": "2026-12-08T18:26:08.104Z",
-  "git_sha": "74a850d9",
-  "audit_file": "reports/wiring-audit-2026-12-08.json",
+  "generated_at": "2026-12-09T12:20:34.288Z",
+  "git_sha": "b45c9a1a",
+  "audit_file": "reports/wiring-audit-2026-12-09.json",
   "metrics": {
-    "rust_orphans_total": 732,
+    "rust_orphans_total": 734,
     "rust_orphans_by_sidecar": {
       "rust-sidecar": {
-        "total_public_items": 7981,
-        "wired": 5623,
+        "total_public_items": 7982,
+        "wired": 5624,
         "orphans": 498,
         "orphans_listed": 200,
         "detail_capped": true
@@ -21,10 +21,10 @@
         "detail_capped": false
       },
       "rust-autonomous-sidecar": {
-        "total_public_items": 1227,
-        "wired": 846,
-        "orphans": 78,
-        "orphans_listed": 78,
+        "total_public_items": 1299,
+        "wired": 895,
+        "orphans": 80,
+        "orphans_listed": 80,
         "detail_capped": false
       },
       "rust-media-sidecar": {
@@ -35,8 +35,8 @@
         "detail_capped": false
       },
       "rust-prediction-sidecar": {
-        "total_public_items": 819,
-        "wired": 651,
+        "total_public_items": 847,
+        "wired": 679,
         "orphans": 65,
         "orphans_listed": 65,
         "detail_capped": false
@@ -56,14 +56,14 @@
         "detail_capped": false
       }
     },
-    "express_routes": 3091,
-    "express_routes_uncalled_by_frontend": 19,
-    "frontend_api_calls": 383,
+    "express_routes": 3676,
+    "express_routes_uncalled_by_frontend": 14,
+    "frontend_api_calls": 423,
     "frontend_calls_missing_backend": 0,
-    "next_api_routes": 79,
-    "env_vars_missing": 0,
-    "env_vars_default_only": 145,
-    "files_with_orphans": 179,
+    "next_api_routes": 80,
+    "env_vars_missing": 4,
+    "env_vars_default_only": 157,
+    "files_with_orphans": 180,
     "dead_file_candidates": 0,
     "prune_files_top20": [
       {
@@ -169,7 +169,7 @@
       {
         "file": "rust-sidecar/src/agent_interface/chat_interface.rs",
         "orphan_items": 5,
-        "pub_items": 33,
+        "pub_items": 34,
         "sidecars": [
           "rust-sidecar"
         ],

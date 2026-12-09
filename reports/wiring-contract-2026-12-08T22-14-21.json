@@ -1,0 +1,282 @@
+{
+  "schema": "wiring-contract/v1",
+  "generated_at": "2026-12-08T22:14:25.969Z",
+  "git_sha": "b45c9a1a",
+  "audit_file": "reports/wiring-audit-2026-12-08.json",
+  "metrics": {
+    "rust_orphans_total": 732,
+    "rust_orphans_by_sidecar": {
+      "rust-sidecar": {
+        "total_public_items": 7981,
+        "wired": 5623,
+        "orphans": 498,
+        "orphans_listed": 200,
+        "detail_capped": true
+      },
+      "rust-sidecar-core": {
+        "total_public_items": 719,
+        "wired": 553,
+        "orphans": 84,
+        "orphans_listed": 84,
+        "detail_capped": false
+      },
+      "rust-autonomous-sidecar": {
+        "total_public_items": 1227,
+        "wired": 846,
+        "orphans": 78,
+        "orphans_listed": 78,
+        "detail_capped": false
+      },
+      "rust-media-sidecar": {
+        "total_public_items": 109,
+        "wired": 95,
+        "orphans": 4,
+        "orphans_listed": 4,
+        "detail_capped": false
+      },
+      "rust-prediction-sidecar": {
+        "total_public_items": 819,
+        "wired": 651,
+        "orphans": 65,
+        "orphans_listed": 65,
+        "detail_capped": false
+      },
+      "rust-game-dev-sidecar": {
+        "total_public_items": 307,
+        "wired": 265,
+        "orphans": 0,
+        "orphans_listed": 0,
+        "detail_capped": false
+      },
+      "rust-dev-core-gateway": {
+        "total_public_items": 90,
+        "wired": 72,
+        "orphans": 3,
+        "orphans_listed": 3,
+        "detail_capped": false
+      }
+    },
+    "express_routes": 3660,
+    "express_routes_uncalled_by_frontend": 19,
+    "frontend_api_calls": 416,
+    "frontend_calls_missing_backend": 0,
+    "next_api_routes": 79,
+    "env_vars_missing": 0,
+    "env_vars_default_only": 147,
+    "files_with_orphans": 179,
+    "dead_file_candidates": 0,
+    "prune_files_top20": [
+      {
+        "file": "rust-prediction-sidecar/src/prediction_modules/neural_learning_types.rs",
+        "orphan_items": 22,
+        "pub_items": 46,
+        "sidecars": [
+          "rust-prediction-sidecar"
+        ],
+        "top_dir": "rust-prediction-sidecar/src/prediction_modules",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-sidecar-core/src/modules/co2_tracker.rs",
+        "orphan_items": 19,
+        "pub_items": 96,
+        "sidecars": [
+          "rust-sidecar-core"
+        ],
+        "top_dir": "rust-sidecar-core/src/modules",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-prediction-sidecar/src/prediction_modules/unified_engine.rs",
+        "orphan_items": 12,
+        "pub_items": 31,
+        "sidecars": [
+          "rust-prediction-sidecar"
+        ],
+        "top_dir": "rust-prediction-sidecar/src/prediction_modules",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-sidecar-core/src/modules/auth.rs",
+        "orphan_items": 9,
+        "pub_items": 28,
+        "sidecars": [
+          "rust-sidecar-core"
+        ],
+        "top_dir": "rust-sidecar-core/src/modules",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-prediction-sidecar/src/prediction_modules/prediction_types.rs",
+        "orphan_items": 9,
+        "pub_items": 27,
+        "sidecars": [
+          "rust-prediction-sidecar"
+        ],
+        "top_dir": "rust-prediction-sidecar/src/prediction_modules",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-sidecar/src/autonomous/continuous_learning.rs",
+        "orphan_items": 8,
+        "pub_items": 38,
+        "sidecars": [
+          "rust-sidecar"
+        ],
+        "top_dir": "rust-sidecar/src/autonomous",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-sidecar-core/src/modules/iaea_knowledge_scraper.rs",
+        "orphan_items": 7,
+        "pub_items": 18,
+        "sidecars": [
+          "rust-sidecar-core"
+        ],
+        "top_dir": "rust-sidecar-core/src/modules",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-sidecar-core/src/modules/iaea_data_client.rs",
+        "orphan_items": 6,
+        "pub_items": 18,
+        "sidecars": [
+          "rust-sidecar-core"
+        ],
+        "top_dir": "rust-sidecar-core/src/modules",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-sidecar-core/src/modules/system_bridge.rs",
+        "orphan_items": 6,
+        "pub_items": 41,
+        "sidecars": [
+          "rust-sidecar-core"
+        ],
+        "top_dir": "rust-sidecar-core/src/modules",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-sidecar-core/src/modules/wellness_engine.rs",
+        "orphan_items": 6,
+        "pub_items": 23,
+        "sidecars": [
+          "rust-sidecar-core"
+        ],
+        "top_dir": "rust-sidecar-core/src/modules",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-sidecar/src/agent_interface/chat_interface.rs",
+        "orphan_items": 5,
+        "pub_items": 33,
+        "sidecars": [
+          "rust-sidecar"
+        ],
+        "top_dir": "rust-sidecar/src/agent_interface",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-sidecar/src/autonomous/meta_learning.rs",
+        "orphan_items": 5,
+        "pub_items": 17,
+        "sidecars": [
+          "rust-sidecar"
+        ],
+        "top_dir": "rust-sidecar/src/autonomous",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-sidecar/src/autonomous/self_reflection.rs",
+        "orphan_items": 5,
+        "pub_items": 18,
+        "sidecars": [
+          "rust-sidecar"
+        ],
+        "top_dir": "rust-sidecar/src/autonomous",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-sidecar/src/code_evolution/code_executor.rs",
+        "orphan_items": 5,
+        "pub_items": 15,
+        "sidecars": [
+          "rust-sidecar"
+        ],
+        "top_dir": "rust-sidecar/src/code_evolution",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-sidecar/src/interactive/voice_interface.rs",
+        "orphan_items": 5,
+        "pub_items": 11,
+        "sidecars": [
+          "rust-sidecar"
+        ],
+        "top_dir": "rust-sidecar/src/interactive",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-sidecar/src/modules/ab_testing.rs",
+        "orphan_items": 5,
+        "pub_items": 20,
+        "sidecars": [
+          "rust-sidecar"
+        ],
+        "top_dir": "rust-sidecar/src/modules",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-sidecar-core/src/modules/intelligence_engine.rs",
+        "orphan_items": 5,
+        "pub_items": 41,
+        "sidecars": [
+          "rust-sidecar-core"
+        ],
+        "top_dir": "rust-sidecar-core/src/modules",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-autonomous-sidecar/src/advanced_patterns.rs",
+        "orphan_items": 5,
+        "pub_items": 29,
+        "sidecars": [
+          "rust-autonomous-sidecar"
+        ],
+        "top_dir": "rust-autonomous-sidecar/src",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-autonomous-sidecar/src/continuous_improvement.rs",
+        "orphan_items": 5,
+        "pub_items": 14,
+        "sidecars": [
+          "rust-autonomous-sidecar"
+        ],
+        "top_dir": "rust-autonomous-sidecar/src",
+        "dead_file_candidate": false
+      },
+      {
+        "file": "rust-sidecar/src/autonomous/audit_log.rs",
+        "orphan_items": 4,
+        "pub_items": 14,
+        "sidecars": [
+          "rust-sidecar"
+        ],
+        "top_dir": "rust-sidecar/src/autonomous",
+        "dead_file_candidate": false
+      }
+    ],
+    "rust_dead_items_real": 638,
+    "rust_dead_island": 13,
+    "rust_dead_undeclared": 11,
+    "rust_unreachable_items": 614,
+    "rust_false_positive_orphans": 9581,
+    "orphan_analysis_file": "reports/orphan-analysis-latest.json",
+    "orphan_analysis_at": "2026-11-28T22:50:48.762Z"
+  },
+  "prune_plan": {
+    "waves": [],
+    "note": "dead_file_candidate = heurística: todos los pub items del archivo aparecen como huérfanos. Verificar con cargo check antes de borrar."
+  }
+}
