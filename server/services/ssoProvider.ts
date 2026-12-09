@@ -132,10 +132,22 @@ export async function linkProviderToUser(
   providerEmail: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    // Store the provider linkage in user metadata
+    // Store the provider linkage in user metadata.
+    // OJO: updateUserById REEMPLAZA user_metadata entero — mergear con el
+    // actual o se borran user_type/onboarding_completed/linked_providers previos.
+    const { data: existing, error: getError } = await supabaseAdmin.auth.admin.getUserById(userId);
+    if (getError || !existing?.user) {
+      return { success: false, error: 'User not found' };
+    }
+    const existingMetadata = (existing.user.user_metadata ?? {}) as Record<string, unknown>;
+    const existingProviders =
+      (existingMetadata.linked_providers as Record<string, unknown> | undefined) ?? {};
+
     const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, {
       user_metadata: {
+        ...existingMetadata,
         linked_providers: {
+          ...existingProviders,
           [provider]: {
             provider_user_id: providerUserId,
             provider_email: providerEmail,

@@ -38,15 +38,29 @@ router.put(
       req.body;
 
     try {
-      // Update user metadata in Supabase Auth
+      // Update user metadata in Supabase Auth.
+      // OJO: updateUserById REEMPLAZA user_metadata entero (no mergea) — hay
+      // que traer el actual y mergear o un PUT parcial borra user_type,
+      // account_type, displayName, country, etc.
+      const { data: existing, error: getError } =
+        await supabaseAdmin.auth.admin.getUserById(userId);
+      if (getError || !existing?.user) {
+        return res.status(404).json({
+          success: false,
+          error: 'User not found',
+        });
+      }
+      const existingMetadata = (existing.user.user_metadata ?? {}) as Record<string, unknown>;
+
       const { error: authError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
         user_metadata: {
+          ...existingMetadata,
           ...(company_name && { company_name }),
           ...(industry && { industry }),
           ...(company_size && { company_size }),
-          ...(user_type && { user_type }),
+          ...(user_type && { user_type, account_type: user_type }),
           ...(onboarding_completed !== undefined && { onboarding_completed }),
-          ...(display_name && { display_name }),
+          ...(display_name && { display_name, displayName: display_name }),
         },
       });
 

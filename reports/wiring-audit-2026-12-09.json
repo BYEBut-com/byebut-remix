@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-09T14:55:39.280Z",
+  "generated_at": "2026-12-09T16:26:12.507Z",
   "summary": {
     "express_routes": 3676,
     "next_api_routes": 80,
-    "frontend_api_calls": 423,
+    "frontend_api_calls": 421,
     "frontend_calls_missing_backend": 0,
     "express_routes_uncalled_by_frontend": 14,
     "express_routes_uncalled_anywhere": 12,
