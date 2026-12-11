@@ -298,6 +298,62 @@ export function fallbackYield(
   };
 }
 
+const PREDICTION_SIDECAR_URL = process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
+
+interface SidecarYieldResponse {
+  status?: string;
+  model?: string;
+  yield_kg_ha?: number;
+  yield_tons_total?: number;
+  confidence?: number;
+  members?: Array<{ method: string; yield_kg_ha: number; weight: number; note: string }>;
+  coefficient_of_variation?: number;
+  missing?: string[];
+}
+
+/**
+ * Ensemble de rindes en rust-prediction-sidecar (:8087
+ * POST /api/v1/predictions/agro/yield). Devuelve null si el sidecar no
+ * responde o devuelve shape inválido — el caller cae al heurístico local.
+ */
+async function estimateYieldViaSidecar(
+  ctx: FieldContext,
+  features: YieldFeatures
+): Promise<SidecarYieldResponse | null> {
+  try {
+    const res = await fetch(`${PREDICTION_SIDECAR_URL}/api/v1/predictions/agro/yield`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(process.env.SIDECAR_API_KEY ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY } : {}),
+      },
+      body: JSON.stringify({
+        crop: ctx.crop,
+        hectares: ctx.hectares,
+        features: {
+          pad_mean_30d: features.pad_mean_30d,
+          pad_min_30d: features.pad_min_30d,
+          ibh_latest: features.ibh_latest,
+          anr_latest: features.anr_latest,
+          precip_30d: features.precip_30d,
+          precip_anomaly: features.precip_anomaly,
+          wb_agro_gdp_yoy: features.wb_agro_gdp_yoy,
+          grain_price_usd_t: features.grain_price_usd_t,
+          temp_max_7d_mean: features.temp_max_7d_mean,
+        },
+        missing: features._missing,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as SidecarYieldResponse;
+    if (data.status !== 'ok' || typeof data.yield_kg_ha !== 'number') return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 export async function estimateYield(
   supabaseAdmin: SupabaseClient,
   orgId: string,
@@ -306,8 +362,26 @@ export async function estimateYield(
   const ctx = await loadFieldContext(supabaseAdmin, orgId, fieldId);
   const features = await buildFeatures(supabaseAdmin, ctx);
 
-  // No hay endpoint de ensemble en el prediction sidecar todavía: el estimador
-  // corre siempre en modo heurístico y lo reporta honestamente.
+  // Ensemble Rust primero (4 sub-modelos + fuse ponderado); si el sidecar
+  // está caído o devuelve algo inválido, cae al heurístico local — mismo
+  // comportamiento que antes, reportado honestamente en sidecar_status.
+  const sidecar = await estimateYieldViaSidecar(ctx, features);
+
+  if (sidecar) {
+    const yieldKgHa = Math.round(sidecar.yield_kg_ha ?? 0);
+    const yieldTonsTotal = Number(((yieldKgHa * ctx.hectares) / 1000).toFixed(2));
+    return {
+      model: 'ensemble',
+      yield_kg_ha: yieldKgHa,
+      yield_tons_total: yieldTonsTotal,
+      confidence: Math.min(Math.max(sidecar.confidence ?? 0.5, 0.1), 0.99),
+      features_used: features,
+      missing: sidecar.missing ?? features._missing,
+      sidecar_status: 'ok',
+      generated_at: new Date().toISOString(),
+    };
+  }
+
   const prediction = fallbackYield(features, ctx);
 
   const yieldKgHa = prediction.yield_kg_ha;
