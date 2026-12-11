@@ -2,7 +2,7 @@
 
 **Last Updated**: 2026-10-28
 **Status**: CONFIDENTIAL — TRADE SECRET / PATENT PENDING
-**Total Innovations**: 28 Registered Innovations / 100+ Claims
+**Total Innovations**: 29 Registered Innovations / 100+ Claims
 
 ---
 
@@ -46,6 +46,7 @@ This index documents all intellectual property assets registered by ByeBut Found
 | 26  | Adversarial Game Theory Engine | 2026-10-28 | 5      | Trade Secret + Patent Pending | `IP_REGISTRATION_ADVERSARIAL_GAME_THEORY_ENGINE_2026-10-28.md` |
 | 27  | Sovereign Render Engine        | 2026-10-28 | 5      | Trade Secret + Patent Pending | `IP_REGISTRATION_SOVEREIGN_RENDER_ENGINE_2026-10-28.md`        |
 | 28  | Market Research Engine         | 2026-10-28 | 5      | Trade Secret + Patent Pending | `IP_REGISTRATION_MARKET_RESEARCH_ENGINE_2026-10-28.md`         |
+| 29  | BYEGlyph Dense Visual Credential Protocol | 2026-12-10 | 5 | Trade Secret + Patent Pending | `IP_REGISTRATION_GLYPH_DENSE_VISUAL_CREDENTIAL_2026-12-10.md` + spec `GLYPH_PROTOCOL.md` |
 
 ---
 
