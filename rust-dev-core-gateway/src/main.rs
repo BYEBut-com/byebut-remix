@@ -12,6 +12,7 @@ use rust_dev_core_gateway::{
         health::{health_handler, live_handler, ready_handler},
     },
     config::GatewayConfig,
+    debt::DebtWatcher,
     dispatcher::TaskDispatcher,
     health_monitor::{HealthMonitor, HealthMonitorConfig},
     init_logging,
@@ -43,6 +44,65 @@ async fn main() -> std::io::Result<()> {
     health_monitor.spawn_monitoring_task();
     log::info!("Health Monitor started for NEXUS mesh agents");
 
+    // Initialize Debt Watcher (DIANA engine) — periodic workspace scan.
+    // The scan is CPU/IO heavy, so it runs in spawn_blocking on an interval.
+    let debt_watcher = Arc::new(DebtWatcher::new());
+    if config.debt_watcher_enabled {
+        let watcher = debt_watcher.clone();
+        let workspace_root = config.workspace_root.clone();
+        let interval_secs = config.debt_interval_secs.max(60);
+        tokio::spawn(async move {
+            let mut ticker = tokio::time::interval(std::time::Duration::from_secs(interval_secs));
+            ticker.tick().await; // consume the immediate first tick
+            loop {
+                ticker.tick().await;
+                let diana = watcher.diana();
+                let root = workspace_root.clone();
+                let index = watcher.index();
+                let result = tokio::task::spawn_blocking(move || diana.analyze_directory(&root))
+                    .await;
+                match result {
+                    Ok(report) => {
+                        log::info!(
+                            "[DIANA] Debt scan complete: {} items, score {:.1}",
+                            report.summary.total_items,
+                            report.summary.overall_debt_score
+                        );
+                        index.update_report(&report);
+                    }
+                    Err(e) => {
+                        log::error!("[DIANA] Debt scan task failed: {}", e);
+                    }
+                }
+            }
+        });
+        // First scan at boot (non-blocking).
+        let watcher_boot = debt_watcher.clone();
+        let root_boot = config.workspace_root.clone();
+        tokio::spawn(async move {
+            let diana = watcher_boot.diana();
+            let index = watcher_boot.index();
+            match tokio::task::spawn_blocking(move || diana.analyze_directory(&root_boot)).await {
+                Ok(report) => {
+                    log::info!(
+                        "[DIANA] Initial debt scan complete: {} items, score {:.1}",
+                        report.summary.total_items,
+                        report.summary.overall_debt_score
+                    );
+                    index.update_report(&report);
+                }
+                Err(e) => log::error!("[DIANA] Initial debt scan failed: {}", e),
+            }
+        });
+        log::info!(
+            "Debt Watcher (DIANA) active — scan every {}s on {}",
+            interval_secs,
+            config.workspace_root.display()
+        );
+    } else {
+        log::info!("Debt Watcher disabled via GATEWAY_DEBT_WATCHER=0 (scan task not spawned)");
+    }
+
     // Wave 4 Task 6.5b: Initialize Meta-Orchestrator (unified orchestration hub)
     let meta_orchestrator = match MetaOrchestrator::with_all_plugins().await {
         Ok(orchestrator) => {
@@ -72,6 +132,7 @@ async fn main() -> std::io::Result<()> {
             .wrap(cors)
             .app_data(web::Data::new(proxy_state.clone()))
             .app_data(web::Data::new(task_dispatcher.clone()))
+            .app_data(web::Data::new(debt_watcher.clone()))
             .app_data(web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.5b: Meta-Orchestrator registration
             // Health checks
             .route("/health", web::get().to(health_handler))

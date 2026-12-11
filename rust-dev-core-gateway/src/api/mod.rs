@@ -11,6 +11,7 @@ use actix_web::web;
 fn gateway_scope() -> actix_web::Scope {
     web::scope("/gateway")
         .route("/summary", web::get().to(dashboard::get_dashboard_summary))
+        .route("/debt", web::get().to(dashboard::get_debt_status))
         .route("/upstreams", web::get().to(dashboard::get_upstream_status))
         .route("/ws", web::get().to(websocket::ws_handler))
         // Nested /nexus within /gateway for backward compatibility

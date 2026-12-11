@@ -38,6 +38,8 @@ pub struct GatewayConfig {
     pub sentinel_interval_secs: u64,
     /// Interval in seconds for route inspector scans
     pub inspector_interval_secs: u64,
+    /// Interval in seconds between DIANA debt scans of the workspace
+    pub debt_interval_secs: u64,
     /// Enable the DIANA debt watcher file system monitoring
     pub debt_watcher_enabled: bool,
     /// Enable the BICC response cache
@@ -141,6 +143,10 @@ impl GatewayConfig {
                 .ok()
                 .and_then(|s| s.parse().ok())
                 .unwrap_or(30),
+            debt_interval_secs: env::var("GATEWAY_DEBT_INTERVAL_SECS")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(3600),
             debt_watcher_enabled: env::var("GATEWAY_DEBT_WATCHER")
                 .map(|v| v != "0" && v.to_lowercase() != "false")
                 .unwrap_or(true),

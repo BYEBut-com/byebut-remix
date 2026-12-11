@@ -21,12 +21,19 @@
 //! - Layer 6: Response Cache (BICC prefetch)
 //! - Layer 7: Task Dispatcher (NEXUS + CHRONOS delegation)
 //!
-//! Phase-1 scaffold: Layers 2 (inspector), 4 (auditor), 5 (debt) y 6
-//! (cache) están implementadas como módulos (`inspector/`, `auditor/`,
-//! `debt/`, `cache/`) con sus flags de config (`inspector_interval_secs`,
-//! `debt_watcher_enabled`, `response_cache_enabled`,
-//! `security_scanning_enabled`), pero aún NO están cableadas al runtime
-//! en `main.rs` — wiring pendiente para Phase 2.
+//! Phase-2 wiring (2026-12-10):
+//! - Layer 4 (auditor): `TransitScanner` corre en `proxy_handler` sobre el
+//!   body de cada request cuando `security_scanning_enabled` — modo auditoría
+//!   (log + header `X-DevCore-Security-Findings`, no bloquea).
+//! - Layer 5 (debt): `DebtWatcher` (DIANA) escanea `workspace_root` al boot y
+//!   cada `debt_interval_secs` (`GATEWAY_DEBT_INTERVAL_SECS`, default 3600) en
+//!   `spawn_blocking`; resultado en `LiveDebtIndex` → `GET /api/v1/gateway/debt`.
+//! - Layer 6 (cache): `ResponseCache` sirve GETs solo de prefijos en
+//!   `GATEWAY_CACHE_PATHS` (csv, default vacío = inerte) y nunca con headers
+//!   Authorization/Cookie; hit → `X-DevCore-Cache: HIT`.
+//! - Layer 2 (inspector): el "route inspector" es el RouteMap/route_observations
+//!   del proxy — `record_observation` ahora alimenta `route_map` y
+//!   `GET /api/v1/gateway/summary` expone coverage + huérfanas.
 
 pub mod api;
 pub mod auditor;

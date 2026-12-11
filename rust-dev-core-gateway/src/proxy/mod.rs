@@ -9,6 +9,8 @@
 pub mod route_map;
 
 use self::route_map::RouteMap;
+use crate::auditor::transit_scanner::TransitScanner;
+use crate::cache::{CachedResponse, ResponseCache};
 use crate::config::GatewayConfig;
 use actix_web::{web, HttpRequest, HttpResponse};
 use chrono::Utc;
@@ -44,6 +46,10 @@ pub struct ProxyState {
     pub orphan_route_hits: Arc<std::sync::atomic::AtomicU64>,
     /// Instant when proxy started
     pub started_at: Instant,
+    /// BICC response cache (only used for whitelisted GET prefixes)
+    pub response_cache: Arc<ResponseCache>,
+    /// Path prefixes eligible for response caching (from GATEWAY_CACHE_PATHS)
+    pub cache_prefixes: Vec<String>,
 }
 
 impl ProxyState {
@@ -62,7 +68,29 @@ impl ProxyState {
             total_requests: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             orphan_route_hits: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             started_at: Instant::now(),
+            response_cache: Arc::new(ResponseCache::new()),
+            cache_prefixes: std::env::var("GATEWAY_CACHE_PATHS")
+                .unwrap_or_default()
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect(),
         }
+    }
+
+    /// A request is cache-eligible only for GETs under a configured prefix,
+    /// without credentials, so authenticated traffic is never cached.
+    fn cache_key_for(&self, method: &str, path: &str, query: Option<&str>) -> Option<String> {
+        if method != "GET" || self.cache_prefixes.is_empty() {
+            return None;
+        }
+        if !self.cache_prefixes.iter().any(|p| path.starts_with(p)) {
+            return None;
+        }
+        Some(match query {
+            Some(q) => format!("{}?{}", path, q),
+            None => path.to_string(),
+        })
     }
 
     /// Determine which upstream service should handle this request based on the path
@@ -113,7 +141,8 @@ impl ProxyState {
         self.route_observations
             .entry(obs.path.clone())
             .or_default()
-            .push(obs);
+            .push(obs.clone());
+        self.route_map.record(obs);
     }
 
     /// Get summary stats for the proxy
@@ -151,6 +180,57 @@ pub async fn proxy_handler(
     let method = req.method().to_string();
     let path = req.path().to_string();
     let request_id = uuid::Uuid::new_v4().to_string();
+
+    // GUARDIAN transit scan (audit mode: findings are logged + reported via
+    // response header, never block the request).
+    let transit_findings = if state.config.security_scanning_enabled && !body.is_empty() {
+        TransitScanner::scan_payload(&path, &body)
+    } else {
+        Vec::new()
+    };
+    if !transit_findings.is_empty() {
+        tracing::warn!(
+            path = %path,
+            findings = transit_findings.len(),
+            "[ADUANA][GUARDIAN] Transit security findings on {}",
+            path
+        );
+    }
+    let security_findings_count = transit_findings.len();
+
+    // BICC response cache: only whitelisted GET prefixes without credentials.
+    let has_credentials = req
+        .headers()
+        .contains_key("authorization")
+        || req.headers().contains_key("cookie");
+    let cache_key = if has_credentials {
+        None
+    } else {
+        state.cache_key_for(&method, &path, req.uri().query())
+    };
+    if state.config.response_cache_enabled {
+        if let Some(key) = cache_key.as_deref() {
+            if let Some(cached) = state.response_cache.get(key) {
+                let mut builder = HttpResponse::build(
+                    actix_web::http::StatusCode::from_u16(cached.status)
+                        .unwrap_or(actix_web::http::StatusCode::OK),
+                );
+                builder.insert_header(("X-DevCore-RequestId", request_id.as_str()));
+                builder.insert_header(("X-DevCore-Cache", "HIT"));
+                builder.insert_header(("X-DevCore-Upstream", "cache"));
+                if security_findings_count > 0 {
+                    builder.insert_header((
+                        "X-DevCore-Security-Findings",
+                        security_findings_count.to_string(),
+                    ));
+                }
+                for (name, value) in &cached.headers {
+                    builder.insert_header((name.as_str(), value.as_str()));
+                }
+                return builder.body(cached.body);
+            }
+        }
+    }
 
     // Resolve upstream target
     let upstream_name = match state.resolve_upstream(&path) {
@@ -274,6 +354,43 @@ pub async fn proxy_handler(
         request_id: request_id.clone(),
     });
 
+    // Collect upstream headers before consuming the body (bytes() takes self).
+    let upstream_headers: Vec<(String, String)> = response
+        .headers()
+        .iter()
+        .filter(|(name, _)| {
+            let n = name.as_str();
+            n != "transfer-encoding" && n != "connection" && n != "content-length"
+        })
+        .filter_map(|(name, value)| {
+            value
+                .to_str()
+                .ok()
+                .map(|v| (name.as_str().to_string(), v.to_string()))
+        })
+        .collect();
+
+    // Read upstream body once so it can be cached and forwarded.
+    let upstream_body = match response.bytes().await {
+        Ok(b) => b.to_vec(),
+        Err(_) => return HttpResponse::BadGateway().finish(),
+    };
+
+    // Store in BICC cache when eligible (GET + whitelisted prefix + 200).
+    if state.config.response_cache_enabled && status_code == 200 {
+        if let Some(key) = cache_key.as_deref() {
+            state.response_cache.set(
+                key.to_string(),
+                CachedResponse {
+                    status: status_code,
+                    headers: upstream_headers.clone(),
+                    body: upstream_body.clone(),
+                    created_at: std::time::Instant::now(),
+                },
+            );
+        }
+    }
+
     // Build the response with traceability headers
     let mut builder = HttpResponse::build(
         actix_web::http::StatusCode::from_u16(status_code)
@@ -284,22 +401,19 @@ pub async fn proxy_handler(
     builder.insert_header(("X-DevCore-RequestId", request_id.as_str()));
     builder.insert_header(("X-DevCore-Latency-Ms", latency_ms.to_string()));
     builder.insert_header(("X-DevCore-Upstream", upstream_name));
-
-    // Forward upstream response headers
-    for (name, value) in response.headers() {
-        let name_str = name.as_str();
-        if name_str != "transfer-encoding" && name_str != "connection" {
-            if let Ok(val) = value.to_str() {
-                builder.insert_header((name_str, val));
-            }
-        }
+    if security_findings_count > 0 {
+        builder.insert_header((
+            "X-DevCore-Security-Findings",
+            security_findings_count.to_string(),
+        ));
     }
 
-    // Forward the response body
-    match response.bytes().await {
-        Ok(body) => builder.body(body.to_vec()),
-        Err(_) => HttpResponse::BadGateway().finish(),
+    // Forward upstream response headers (collected before body consumption)
+    for (name, value) in &upstream_headers {
+        builder.insert_header((name.as_str(), value.as_str()));
     }
+
+    builder.body(upstream_body)
 }
 
 #[cfg(test)]
