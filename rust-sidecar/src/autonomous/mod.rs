@@ -38,7 +38,6 @@ pub mod long_term_memory;
 pub mod meta_learning;
 pub mod neuromarketing;
 pub mod run_orchestrator;
-pub mod self_reflection;
 pub mod speed_fusion;
 pub mod staging;
 pub mod subagents;
@@ -98,10 +97,6 @@ pub use self_healing_orchestrator::{
     HealingRequest, HealingResult, HealingStatistics, SelfHealingOrchestrator,
 };
 pub use self_questioning::SelfQuestioningSystem;
-pub use self_reflection::{
-    LearningInsights, PerformanceMetrics, ReflectionConfig, ReflectionEvent, ReflectionResult,
-    SelfAssessment, SelfReflectionEngine,
-};
 pub use speed_fusion::SpeedFusionEngine;
 pub use staging::StagingPlan;
 pub use subagents::{
