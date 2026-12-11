@@ -82,6 +82,27 @@ export async function powerEnsure(service: string): Promise<PowerEnsureResult | 
   }
 }
 
+/**
+ * Observe puro: reporta el estado del servicio SIN wake-on-demand y
+ * SIN registrar uso. Para sondas y loops de fondo — un probe no es
+ * demanda (misma regla que `skipped_asleep` del smoke del sidecar).
+ * Devuelve null si el governor no responde.
+ */
+export async function powerPeek(service: string): Promise<PowerEnsureResult | null> {
+  try {
+    const res = await fetch(`${GOVERNOR_URL}/api/v1/power/ensure`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...sidecarHeaders() },
+      body: JSON.stringify({ service, observe: true }),
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as PowerEnsureResult;
+  } catch {
+    return null;
+  }
+}
+
 /** Registra actividad observada sobre un servicio (fire-and-forget). */
 export function powerTouch(service: string): void {
   fetch(`${GOVERNOR_URL}/api/v1/power/touch`, {

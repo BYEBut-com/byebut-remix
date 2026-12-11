@@ -395,7 +395,11 @@ export async function sendMetricsToRust(metrics: {
 
     await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        // Telemetría = fondo, no demanda: no despertar :8080 si duerme.
+        'x-byebut-power-bg': '1',
+      },
       body: JSON.stringify(metrics),
       signal: controller.signal,
     });

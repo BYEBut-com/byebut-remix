@@ -30,6 +30,19 @@ import axios from 'axios';
 import { powerEnsure, powerServiceForUrl } from './powerGovernor.js';
 
 const GOVERNOR_SERVICE = 'rust-autonomous-sidecar';
+/** Header que marca tráfico de fondo/sonda: observe, no wake ni touch. */
+export const POWER_BG_HEADER = 'x-byebut-power-bg';
+
+/** true si el request se declaró background (sonda, cron, health check). */
+function isBackgroundRequest(headers: unknown): boolean {
+  if (!headers) return false;
+  const h = headers as Record<string, unknown> | Headers;
+  if (typeof (h as Headers).get === 'function') {
+    return Boolean((h as Headers).get(POWER_BG_HEADER));
+  }
+  const rec = h as Record<string, unknown>;
+  return Object.keys(rec).some((k) => k.toLowerCase() === POWER_BG_HEADER && Boolean(rec[k]));
+}
 
 declare global {
   var __byebutPowerWakePatched: boolean | undefined;
@@ -72,6 +85,9 @@ if (!globalThis.__byebutPowerWakePatched) {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const service = governedServiceForHttpUrl(url);
     if (!service) return origFetch(input, init);
+    // Tráfico de fondo declarado (x-byebut-power-bg): ni ensure ni touch —
+    // una sonda no es demanda y no debe despertar al servicio.
+    if (isBackgroundRequest(init?.headers)) return origFetch(input, init);
     return ensureAndMaybeRetry(service, () => origFetch(input, init));
   }) as typeof fetch;
 
@@ -83,7 +99,7 @@ if (!globalThis.__byebutPowerWakePatched) {
     const service = base ? governedServiceForHttpUrl(base) : null;
     if (service) {
       instance.interceptors.request.use(async (reqConfig) => {
-        await powerEnsure(service);
+        if (!isBackgroundRequest(reqConfig.headers)) await powerEnsure(service);
         return reqConfig;
       });
     }
@@ -102,7 +118,7 @@ if (!globalThis.__byebutPowerWakePatched) {
     const absolute =
       typeof config.url === 'string' && /^https?:\/\//.test(config.url) ? config.url : '';
     const service = governedServiceForHttpUrl(absolute || base);
-    if (service) await powerEnsure(service);
+    if (service && !isBackgroundRequest(config.headers)) await powerEnsure(service);
     return config;
   });
 }

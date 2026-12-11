@@ -211,6 +211,10 @@ async function probeHttp(
       headers: {
         Accept: 'application/json, text/plain, */*',
         ...(SIDECAR_KEY ? { 'x-sidecar-key': SIDECAR_KEY } : {}),
+        // El Compass es observador, no demanda: sus probes no deben
+        // despertar sidecars dormidos por el Power Governor ni contar
+        // como uso (powerWakePatch saltea ensure con este header).
+        'x-byebut-power-bg': '1',
         ...opts.headers,
       },
       signal: AbortSignal.timeout(timeoutMs),

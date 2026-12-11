@@ -41,6 +41,9 @@ async function checkSidecar(spec: {
     const timer = setTimeout(() => ctrl.abort(), SIDECAR_TIMEOUT_MS);
     const res = await fetch(`${spec.url.replace(/\/+$/, '')}/health`, {
       signal: ctrl.signal,
+      // Sonda de readiness = fondo, no demanda: si el sidecar duerme por
+      // Power Governor no hay que despertarlo para responder /ready.
+      headers: { 'x-byebut-power-bg': '1' },
     });
     clearTimeout(timer);
     if (!res.ok) {
