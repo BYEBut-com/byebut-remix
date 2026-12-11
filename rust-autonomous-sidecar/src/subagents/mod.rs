@@ -1764,6 +1764,43 @@ impl SubagentOrchestrator {
             }
         }
 
+        // Containment gate (2026-12-11): halt global + budgets de volumen
+        // + cap de profundidad de orquestación. Va ANTES del capability
+        // gate y aplica a TODO agente (incluido ServiceGuardianAgent, que
+        // se auto-excluye del gate de repair_policy). Fail-fast: un Mutex
+        // + HashMap, sin I/O en el hot path salvo trip/reset/audit.
+        match crate::containment::check(
+            &agent_name,
+            task.context.as_ref(),
+            &task.parameters,
+        ) {
+            crate::containment::Verdict::Allow => {}
+            crate::containment::Verdict::Halted { reason } => {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    agent_name.clone(),
+                    format!("CONTAINMENT HALT: {}", reason),
+                    start.elapsed().as_millis() as u64,
+                );
+            }
+            crate::containment::Verdict::Throttled => {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    agent_name.clone(),
+                    "CONTAINMENT THROTTLED: global exec budget exhausted for this window".to_string(),
+                    start.elapsed().as_millis() as u64,
+                );
+            }
+            crate::containment::Verdict::Rejected { reason } => {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    agent_name.clone(),
+                    format!("CONTAINMENT REJECTED: {}", reason),
+                    start.elapsed().as_millis() as u64,
+                );
+            }
+        }
+
         // Capability gate central: agentes cuyo contrato declara
         // write_scope `workspace_write` o `service_control` pasan por
         // repair_policy::gate — read_only/safe_write auto-pasan, el resto
@@ -2097,6 +2134,11 @@ impl SubagentOrchestrator {
         // .nervio/events.jsonl vía :8080 — telemetría del enjambre en el
         // sistema nervioso. Fire-and-forget, nunca bloquea.
         nervio_hook::maybe_report(task, &agent_name, &result);
+
+        // Containment: outcome real alimenta la racha de fallos —
+        // K fallos consecutivos del mismo (agente, task_type) auto-disparan
+        // el halt global. Un éxito resetea la racha.
+        crate::containment::record_outcome(&agent_name, &task.task_type, result.success);
         let hooks_ms = hooks_start.elapsed().as_millis() as u64;
 
         // 5. Guardar resultado en caché Redis (Fase 2: Scalability)

@@ -28,6 +28,7 @@ pub mod carbon;
 pub mod cloud_patterns;
 pub mod code_training;
 pub mod concurrency_patterns;
+pub mod containment; // Contención del enjambre: halt global, budgets, depth cap, fail-streak (2026-12-11)
 pub mod cryptography_patterns;
 pub mod data_structures;
 pub mod database_patterns;

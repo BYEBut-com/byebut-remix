@@ -525,6 +525,180 @@ async fn decide_repair_approval(
     }))
 }
 
+// ─── Containment (halt global del enjambre) ───────────────────────────
+//
+// Kill switch de RUNTIME para execute_for_agent: halt persistente,
+// budgets de volumen, cap de profundidad y fail-streak auto-trip.
+// Módulo: src/containment.rs. Estado: .agents/data/swarm_containment.json.
+
+#[derive(Deserialize)]
+struct ContainmentTripRequest {
+    reason: Option<String>,
+    by: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct ContainmentResetRequest {
+    confirm: Option<bool>,
+    by: Option<String>,
+}
+
+async fn containment_status() -> HttpResponse {
+    HttpResponse::Ok().json(rust_autonomous_sidecar::containment::status())
+}
+
+async fn containment_trip(payload: web::Json<ContainmentTripRequest>) -> HttpResponse {
+    let by = payload.by.clone().unwrap_or_else(|| "http".to_string());
+    let reason = payload
+        .reason
+        .clone()
+        .unwrap_or_else(|| "manual_trip".to_string());
+    HttpResponse::Ok().json(rust_autonomous_sidecar::containment::trip(&by, &reason))
+}
+
+async fn containment_reset(payload: web::Json<ContainmentResetRequest>) -> HttpResponse {
+    let by = payload.by.clone().unwrap_or_else(|| "human".to_string());
+    if by != "human" && by != "sentry" {
+        return HttpResponse::Forbidden().json(serde_json::json!({
+            "error": "only `human` or `sentry` can reset containment"
+        }));
+    }
+    match rust_autonomous_sidecar::containment::reset(&by, payload.confirm.unwrap_or(false)) {
+        Ok(v) => HttpResponse::Ok().json(v),
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({"error": e})),
+    }
+}
+
+async fn containment_audit(
+    query: web::Query<std::collections::HashMap<String, String>>,
+) -> HttpResponse {
+    let limit = query
+        .get("limit")
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(50);
+    HttpResponse::Ok().json(serde_json::json!({
+        "entries": rust_autonomous_sidecar::containment::audit_tail(limit.min(500)),
+    }))
+}
+
+/// El Retumbar — propagación del containment halt por TODOS los Caminos.
+///
+/// Registrado como state-hook de `containment` al boot: cada trip
+/// (manual vía POST /containment/trip o auto: rate_anomaly /
+/// failure_streak / global_overload) aborta las tasks async vivas y
+/// emite el evento al event bus + al sistema nervioso (:8080).
+///
+/// Corre dentro del lock del state de containment → TODO debe ser
+/// no-bloqueante: abort() es O(1), los publishes son fire-and-forget.
+fn containment_rumble(reason: &str) {
+    // 1) Abortar titanes en movimiento: JoinHandles de tasks async vivas.
+    let mut aborted_handles = 0usize;
+    if let Ok(mut handles) = task_handles().write() {
+        for (_, handle) in handles.drain() {
+            handle.abort();
+            aborted_handles += 1;
+        }
+    }
+
+    // 2) Marcar el store persistido: toda task Running → cancelled.
+    let interrupted = async_tasks()
+        .write()
+        .map(|mut store| {
+            let n = store.interrupt_all_running(reason);
+            persist_async_tasks(&store);
+            n
+        })
+        .unwrap_or(0);
+
+    // 3) Broadcast a los Caminos: hub local + stream Redis (fire-and-forget).
+    rust_autonomous_sidecar::event_hub::publish_custom(
+        rust_shared_modules::events::AgentEvent {
+            event: "containment.halt".to_string(),
+            source: "rust-autonomous-sidecar".to_string(),
+            task_id: None,
+            agent_name: Some("containment".to_string()),
+            task_type: Some("safety".to_string()),
+            success: Some(false),
+            execution_time_ms: None,
+            wall_time_ms: None,
+            repo: None,
+            payload: serde_json::json!({
+                "reason": reason,
+                "aborted_handles": aborted_handles,
+                "interrupted_tasks": interrupted,
+            }),
+            timestamp: chrono::Utc::now().to_rfc3339(),
+        },
+    );
+
+    // 4) Camino nervio: evento custom al sistema nervioso central
+    //    (:8080 → médula). Mismo endpoint/patrón que nervio_hook::post_event
+    //    (pub(crate) — no accesible desde el bin; se replica el POST).
+    if tokio::runtime::Handle::try_current().is_ok() {
+        let nervio_url = std::env::var("BYEBUT_NERVIO_URL")
+            .or_else(|_| std::env::var("RUST_SIDECAR_URL"))
+            .unwrap_or_else(|_| "http://127.0.0.1:8080".to_string());
+        let nervio_url = format!(
+            "{}/api/swarm/nervio/event",
+            nervio_url.trim_end_matches('/')
+        );
+        let payload = serde_json::json!({
+            "from": "hook:containment",
+            "kind": "custom:containment:halt",
+            "task": "containment",
+            "note": format!("containment halt: {}", reason),
+            "paths": [],
+        });
+        tokio::spawn(async move {
+            let _ = reqwest::Client::new()
+                .post(&nervio_url)
+                .json(&payload)
+                .timeout(std::time::Duration::from_secs(5))
+                .send()
+                .await;
+        });
+    }
+
+    tracing::error!(
+        reason = %reason,
+        aborted_handles = aborted_handles,
+        interrupted_tasks = interrupted,
+        "[Containment] EL RETUMBAR: halt propagado por todos los caminos"
+    );
+}
+
+/// Resume broadcast post-reset — solo evento. Las tasks interrumpidas
+/// quedan cancelled (se re-ejecutan a pedido; el Retumbar no revive).
+fn containment_resume(by: &str) {
+    rust_autonomous_sidecar::event_hub::publish_custom(
+        rust_shared_modules::events::AgentEvent {
+            event: "containment.reset".to_string(),
+            source: "rust-autonomous-sidecar".to_string(),
+            task_id: None,
+            agent_name: Some("containment".to_string()),
+            task_type: Some("safety".to_string()),
+            success: Some(true),
+            execution_time_ms: None,
+            wall_time_ms: None,
+            repo: None,
+            payload: serde_json::json!({"reset_by": by}),
+            timestamp: chrono::Utc::now().to_rfc3339(),
+        },
+    );
+    tracing::warn!("[Containment] halt reseteado por {} — enjambre reanudado", by);
+}
+
+/// Registra el state-hook de containment una sola vez al boot.
+fn register_containment_hook() {
+    rust_autonomous_sidecar::containment::set_state_hook(Some(Box::new(
+        |op, detail| match op {
+            "trip" => containment_rumble(detail),
+            "reset" => containment_resume(detail),
+            _ => {}
+        },
+    )));
+}
+
 // ─── Duo Engine (proposer ↔ verifier) ────────────────────────────────
 //
 // POST /api/v1/subagents/duo — mismo contrato que /execute más el spec
@@ -1818,6 +1992,7 @@ async fn subagents_overview() -> HttpResponse {
         "executions_observed": total_execs,
         "agents_with_telemetry": active_agents,
         "smoke_last": smoke,
+        "containment": rust_autonomous_sidecar::containment::status(),
         "event_bus": bus,
         "compose_presets": ["health_audit", "docs_cycle", "repo_audit", "full_quality"],
     }))
@@ -5403,6 +5578,42 @@ impl AsyncTaskStore {
         true
     }
 
+    /// El Retumbar (containment halt): marca TODA task Running como
+    /// cancelled con error_code CONTAINMENT_HALT. Devuelve cuántas
+    /// interrumpió. Las tasks quedan re-ejecutables a pedido post-reset.
+    fn interrupt_all_running(&mut self, reason: &str) -> usize {
+        let handles: Vec<GenerationalHandle> = self
+            .iter()
+            .filter(|(_, r)| matches!(r.status, AsyncTaskStatus::Running))
+            .map(|(h, _)| h)
+            .collect();
+        let mut interrupted = 0usize;
+        for h in handles {
+            if let Some(record) = self.slab.get_mut(h) {
+                record.status = AsyncTaskStatus::Cancelled;
+                if record.response.is_none() {
+                    record.response = Some(AgentExecutionResponse {
+                        success: false,
+                        task_id: record.task_id.clone(),
+                        agent_name: record.agent_name.clone().unwrap_or_default(),
+                        result: serde_json::Value::Null,
+                        execution_time_ms: 0,
+                        wall_time_ms: 0,
+                        overhead_ms: 0,
+                        error: Some(format!(
+                            "Interrumpida por containment halt: {}",
+                            reason
+                        )),
+                        error_code: Some("CONTAINMENT_HALT".to_string()),
+                    });
+                }
+                record.completed_at = Some(chrono::Utc::now().to_rfc3339());
+                interrupted += 1;
+            }
+        }
+        interrupted
+    }
+
     fn iter(&self) -> impl Iterator<Item = (GenerationalHandle, &AsyncTaskRecord)> {
         self.slab.iter()
     }
@@ -6216,6 +6427,9 @@ async fn main() -> std::io::Result<()> {
     // Event bus: hub local + stats + consumer XREAD sobre byebut:agent_events.
     // Los stats alimentan GET /api/v1/subagents/events y ObservabilityAgent.
     rust_autonomous_sidecar::event_hub::init();
+    // Containment: state-hook del Retumbar — cada trip propaga el halt
+    // por todos los caminos (abort tasks vivas + broadcast bus/nervio).
+    register_containment_hook();
     // UPTIME AUTO-HEALING: suscribir observer que escucha uptime.check y
     // despacha AutoRepairAgent cuando un sidecar cae (capacidad #3).
     // TODO: implementar subscribe_uptime_healing en event_hub.rs
@@ -6390,6 +6604,23 @@ async fn main() -> std::io::Result<()> {
             .route(
                 "/api/v1/subagents/repair-approvals/{id}/decision",
                 web::post().to(decide_repair_approval),
+            )
+            // Containment — halt global del enjambre (2026-12-11)
+            .route(
+                "/api/v1/subagents/containment/status",
+                web::get().to(containment_status),
+            )
+            .route(
+                "/api/v1/subagents/containment/trip",
+                web::post().to(containment_trip),
+            )
+            .route(
+                "/api/v1/subagents/containment/reset",
+                web::post().to(containment_reset),
+            )
+            .route(
+                "/api/v1/subagents/containment/audit",
+                web::get().to(containment_audit),
             )
             .route(
                 "/api/v1/subagents/guardian/briefing",
