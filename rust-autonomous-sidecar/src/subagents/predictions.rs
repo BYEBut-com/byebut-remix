@@ -99,7 +99,7 @@ fn llm_permits() -> usize {
 /// Permiso de generación LLM. Si el env pide más permits que el default
 /// del semáforo const no se puede agrandar en runtime — se loguea y se
 /// usa el máximo disponible.
-async fn acquire_llm_permit() -> tokio::sync::SemaphorePermit<'static> {
+pub(crate) async fn acquire_llm_permit() -> tokio::sync::SemaphorePermit<'static> {
     let wanted = llm_permits();
     if wanted > 2 {
         tracing::warn!(

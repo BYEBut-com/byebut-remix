@@ -57,6 +57,17 @@ pub struct MonitorReport {
 /// Una pasada: fetch metrics + drift, detectar predictors descalibrados,
 /// ingestar ejemplos SFT deduplicados al dataset canónico.
 pub async fn run_once(client: &reqwest::Client, base_url: &str) -> MonitorReport {
+    // Loop de fondo, no demanda de usuario: si :8087 está dormido por el
+    // Power Governor la pasada se saltea entera — un probe no despierta
+    // (misma regla que smoke skipped_asleep). Cuando haya uso real de
+    // :8087 el monitor vuelve a correr solo.
+    if crate::power::is_asleep("rust-prediction-sidecar") {
+        return MonitorReport {
+            checked: 0,
+            flagged: Vec::new(),
+            ingested: 0,
+        };
+    }
     crate::power::ensure_url(base_url).await;
     let mut report = MonitorReport {
         checked: 0,

@@ -1,0 +1,46 @@
+{
+  "agent_name": "ArgosAgent",
+  "figure": "Argos",
+  "domain": "seguridad",
+  "purpose": "Guardia contra ingeniería social: detecta tácticas de manipulación en texto y conversaciones (urgencia, suplantación de autoridad, aislamiento, sextorsión, phishing de credenciales), genera escenarios honeypot para red-team del swarm y evalúa la resistencia de un objetivo.",
+  "task_types": [
+    "argos",
+    "social_guard",
+    "detect_manipulation",
+    "honeypot",
+    "fraud_check",
+    "psychological_analysis",
+    "assess_resistance",
+    "scan_batch"
+  ],
+  "capabilities": ["detect_manipulation", "generate_honeypot", "assess_resistance", "scan_batch"],
+  "write_scope": "read_only",
+  "priority": 4,
+  "limits": [
+    "Detección heurística determinista ES+EN (sin LLM por defecto); use_llm=true es opt-in y fail-open",
+    "No ejecuta acciones: solo analiza texto y genera escenarios — no contacta objetivos reales",
+    "Honeypots son material de red-team interno: nunca usar contra personas reales sin autorización"
+  ],
+  "fallback": "SecurityAgent para auditoría de código; heurísticas propias si el LLM sidecar está caído",
+  "inputs": [
+    "mode (detect|generate_honeypot|assess|scan_batch)",
+    "text",
+    "messages[]",
+    "scenario",
+    "objective",
+    "conversation[]",
+    "responses[]",
+    "texts[]",
+    "use_llm"
+  ],
+  "outputs": [
+    "mode",
+    "tactics",
+    "risk_score",
+    "severity",
+    "resistance_score",
+    "fell_for",
+    "verdict",
+    "bait_messages"
+  ]
+}

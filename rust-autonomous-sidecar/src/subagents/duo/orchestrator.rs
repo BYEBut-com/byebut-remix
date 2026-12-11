@@ -189,6 +189,46 @@ fn verifier_param_overrides(
             out.insert("manifest_path".to_string(), json!(manifest));
             out.insert("run_cargo_check".to_string(), json!(true));
         }
+        "RepoInspectorAgent" => {
+            // Sin `pattern` el agente falla con "requires parameters.pattern"
+            // → Signal::Error y el par no puede reunir Pass (visto en vivo:
+            // analysis-duo revise_exhausted por verifier mudo). Se deriva
+            // el patrón del texto del goal/instruction/query con la misma
+            // heurística del mission deducer; si no hay target técnico
+            // reconocible se deja fallar honesto.
+            if !task.parameters.contains_key("pattern") {
+                let text = ["goal", "instruction", "query", "task"]
+                    .iter()
+                    .filter_map(|k| task.parameters.get(*k).and_then(|v| v.as_str()))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                if let Some(pat) =
+                    crate::subagents::goal_pipeline::infer_inspector_pattern(&text, "")
+                {
+                    out.insert("pattern".to_string(), json!(pat));
+                }
+            }
+            // Scope del grep: `paths` desde `target_path`/`paths` si el
+            // caller los trajo (un grep de "." en todo el repo es lento
+            // y ruidoso).
+            if !task.parameters.contains_key("paths") {
+                if let Some(tp) = task
+                    .parameters
+                    .get("target_path")
+                    .and_then(|v| v.as_str())
+                    .filter(|s| !s.is_empty() && *s != ".")
+                {
+                    out.insert("paths".to_string(), json!([tp]));
+                }
+            }
+            // Como verifier el agente tiene que emitir pass/fail: sin
+            // require_match devuelve matches pero nunca `passed` →
+            // Signal::Inconclusive eterno (mismo bug que tenía duo-loop
+            // por shape de /duo/pairs).
+            if !task.parameters.contains_key("require_match") {
+                out.insert("require_match".to_string(), json!(true));
+            }
+        }
         "UnitTestAgent" | "IntegrationTestAgent" => {
             // Solo si el task no trajo target_path explícito.
             if task.parameters.contains_key("target_path") {

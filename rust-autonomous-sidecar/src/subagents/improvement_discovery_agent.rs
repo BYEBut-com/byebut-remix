@@ -846,9 +846,14 @@ fn path_tokens(path: &str) -> HashSet<String> {
 
 fn scan_cognitive_features(workspace: &Path, dirs: &[String], max_files: usize) -> Vec<CognitiveFeature> {
     let mut features = Vec::new();
-    let files = collect_source_files(workspace, dirs, max_files);
-
-    for file in files.iter().take(500) { // limit para performance
+    // Reparto equitativo por directorio: sin esto, un dir enorme
+    // (ej. rust-sidecar/src con miles de archivos) consume todo
+    // max_files y los demás dominios nunca se escanean → 0 patrones
+    // cross-domain. Floor de 50 para dirs chicos.
+    let per_dir = (max_files / dirs.len().max(1)).max(50);
+    for dir in dirs {
+        let files = collect_source_files(workspace, &[dir.clone()], per_dir);
+        for file in files.iter().take(200) { // límite por dir para performance
         let Ok(content) = fs::read_to_string(file) else { continue };
         let rel = file.strip_prefix(workspace).unwrap_or(file).to_string_lossy().replace('\\', "/");
         // Head del contenido para signals (barato: primeros 4KB).
@@ -901,6 +906,7 @@ fn scan_cognitive_features(workspace: &Path, dirs: &[String], max_files: usize) 
                 description: format!("React component: {}", name),
                 business_signals: detect_business_signals(name, &rel, &content_head),
             });
+        }
         }
     }
 
@@ -1036,8 +1042,9 @@ fn detect_cross_domain_patterns(
             }
 
             // Similarity compuesta: name (40%) + path (30%) + business
-            // signals (30%). Con embeddings semánticos disponibles se
-            // mezcla 60% léxico + 40% coseno semántico.
+            // signals (30%). Con embeddings semánticos el coseno actúa
+            // como bonus no-destructivo: nunca diluye el score léxico,
+            // solo suma cuando la evidencia semántica lo supera.
             let name_sim = jaccard(&token_cache[i].0, &token_cache[j].0);
             let path_sim = jaccard(&token_cache[i].1, &token_cache[j].1);
             let signal_sim = jaccard(&signal_sets[i], &signal_sets[j]);
@@ -1046,7 +1053,7 @@ fn detect_cross_domain_patterns(
                 Some(embs) => {
                     let cos = cosine_sim(&embs[i], &embs[j]);
                     let cos_norm = ((cos + 1.0) / 2.0).clamp(0.0, 1.0);
-                    lexical * 0.6 + cos_norm * 0.4
+                    lexical + 0.4 * (cos_norm - lexical).max(0.0)
                 }
                 None => lexical,
             };
@@ -1329,16 +1336,45 @@ async fn enrich_with_market_research(
             if !service_vc.is_empty() {
                 req = req.header("x-agent-vc", service_vc.clone());
             }
-            let Ok(resp) = req.send().await else { continue };
-            let Ok(json) = resp.json::<Value>().await else { continue };
+            let resp = match req.send().await {
+                Ok(r) => r,
+                Err(e) => {
+                    tracing::warn!(
+                        "[cognitive] market_research request failed: {}",
+                        e
+                    );
+                    continue;
+                }
+            };
+            let status = resp.status();
+            let Ok(json) = resp.json::<Value>().await else {
+                tracing::warn!(
+                    "[cognitive] market_research non-JSON response status={}",
+                    status
+                );
+                continue;
+            };
             // Extraer snippets de evidencia del resultado del broker.
             if let Some(result) = json.get("result") {
                 let snippets = extract_broker_snippets(result);
+                tracing::info!(
+                    "[cognitive] market_research status={} success={} snippets={} keys={:?}",
+                    status,
+                    json.get("success").and_then(|v| v.as_bool()).unwrap_or(false),
+                    snippets.len(),
+                    result.as_object().map(|o| o.keys().cloned().collect::<Vec<_>>()),
+                );
                 opp.market_evidence.extend(snippets);
                 opp.market_evidence.truncate(6);
                 if !opp.market_evidence.is_empty() {
                     break; // una query con evidencia alcanza por opp
                 }
+            } else {
+                tracing::warn!(
+                    "[cognitive] market_research status={} sin result: {}",
+                    status,
+                    json.get("error").and_then(|v| v.as_str()).unwrap_or("?")
+                );
             }
         }
     }

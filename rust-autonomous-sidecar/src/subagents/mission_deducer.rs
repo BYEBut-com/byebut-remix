@@ -698,12 +698,93 @@ fn group_steps_for_parallel(steps: &[PipelineStepRequest]) -> Vec<Vec<usize>> {
 /// loop). Devuelve `(params_corregidos, razón)` o `None` si el error no
 /// tiene fix de parámetros honesto (sidecar caído, auth, etc. — reintentar
 /// ahí solo quema tiempo). Máximo 1 retry por step, aplicado por el caller.
+///
+/// `agent`/`hint` habilitan reparaciones de CONTRATO: cuando el caller no
+/// pasó un param que el agente exige, se deriva uno honesto del goal de la
+/// misión o del propio mensaje de error — nunca se inventa evidencia.
 fn repair_step_parameters(
+    agent: Option<&str>,
     params: Option<&serde_json::Map<String, serde_json::Value>>,
     error: &str,
+    hint: &str,
 ) -> Option<(serde_json::Map<String, serde_json::Value>, &'static str)> {
     let e = error.to_lowercase();
     let mut p = params.cloned().unwrap_or_default();
+
+    // --- Contrato: params que el agente exige y el caller no pasó -------
+
+    // RepoInspectorAgent: `pattern` faltante → inferir del goal (misma
+    // heurística que enrich_explicit_steps). Sin patrón inferible no hay
+    // búsqueda honesta que correr → None.
+    if e.contains("requires parameters.pattern") {
+        if agent == Some("RepoInspectorAgent") {
+            if let Some(pat) =
+                super::goal_pipeline::infer_inspector_pattern(hint, "")
+            {
+                p.insert("pattern".to_string(), serde_json::json!(pat));
+                return Some((p, "inspector_pattern_inferred"));
+            }
+        }
+        return None;
+    }
+
+    // ChronosAgent: "sin inputs" → el propio agente documenta el fallback
+    // (auto_workspace deriva manifest_deps/crates/dag_deps del Cargo.toml
+    // raíz). Si el caller pasó strict/auto_workspace=false sin inputs
+    // manuales, el retry con auto_workspace=true corre datos reales.
+    if e.contains("sin inputs") && agent == Some("ChronosAgent") {
+        p.insert("auto_workspace".to_string(), serde_json::json!(true));
+        p.remove("strict");
+        return Some((p, "chronos_auto_workspace"));
+    }
+
+    // MigrationValidatorAgent: request serde exige migration_file +
+    // db_type + dry_run. Defaults honestos: la migración más reciente de
+    // supabase/migrations (nombres timestamped ordenan cronológico),
+    // postgres (el stack real del repo) y dry_run (validación, no apply).
+    if agent == Some("MigrationValidatorAgent")
+        && (e.contains("missing field") || e.contains("parámetros inválidos"))
+    {
+        if !p.contains_key("migration_file") {
+            let dir = repo_root().join("supabase").join("migrations");
+            let newest = std::fs::read_dir(&dir)
+                .ok()
+                .into_iter()
+                .flatten()
+                .filter_map(|e| e.ok())
+                .map(|e| e.file_name().to_string_lossy().to_string())
+                .filter(|n| n.ends_with(".sql"))
+                .max();
+            let Some(name) = newest else { return None };
+            p.insert(
+                "migration_file".to_string(),
+                serde_json::json!(format!("supabase/migrations/{name}")),
+            );
+        }
+        p.entry("db_type".to_string())
+            .or_insert(serde_json::json!("postgres"));
+        p.entry("dry_run".to_string())
+            .or_insert(serde_json::json!(true));
+        return Some((p, "migration_defaults"));
+    }
+
+    // DocumentWriter/WorkspaceWriter: DocumentWriteTask exige task_id +
+    // description dentro de parameters (distinto del task_id del Task).
+    // Se inyectan defaults; si faltan file_path/content/mode el retry
+    // falla de nuevo con el campo real que falta — honesto.
+    if (agent == Some("WorkspaceWriterAgent") || agent == Some("DocumentWriterAgent"))
+        && (e.contains("missing field `task_id`")
+            || e.contains("missing field `description`"))
+    {
+        p.entry("task_id".to_string())
+            .or_insert(serde_json::json!(format!(
+                "repair-{}",
+                uuid::Uuid::new_v4()
+            )));
+        p.entry("description".to_string())
+            .or_insert(serde_json::json!("mission repair retry"));
+        return Some((p, "writer_task_defaults"));
+    }
 
     let is_timeout = ["timeout", "timed out", "deadline exceeded", "etimedout"]
         .iter()
@@ -1103,9 +1184,12 @@ impl SubagentOrchestrator {
                 let Some(err) = result.error.clone() else {
                     continue;
                 };
-                let Some((new_params, reason)) =
-                    repair_step_parameters(step.parameters.as_ref(), &err)
-                else {
+                let Some((new_params, reason)) = repair_step_parameters(
+                    step.agent_name.as_deref(),
+                    step.parameters.as_ref(),
+                    &err,
+                    &mission.goal,
+                ) else {
                     continue;
                 };
                 repair_report["attempted"] =
@@ -1215,7 +1299,7 @@ mod tests {
         let mut p = serde_json::Map::new();
         p.insert("timeout_ms".into(), serde_json::json!(60_000));
         let (np, reason) =
-            repair_step_parameters(Some(&p), "agent execution timed out after 60s")
+            repair_step_parameters(None, Some(&p), "agent execution timed out after 60s", "")
                 .expect("timeout debe ser reparable");
         assert_eq!(reason, "timeout_retry");
         assert_eq!(np["timeout_ms"], serde_json::json!(120_000));
@@ -1223,7 +1307,7 @@ mod tests {
         // Sin knob de timeout → fast=true.
         let empty = serde_json::Map::new();
         let (np2, _) =
-            repair_step_parameters(Some(&empty), "request timed out")
+            repair_step_parameters(None, Some(&empty), "request timed out", "")
                 .expect("timeout sin params también repara");
         assert_eq!(np2["fast"], serde_json::json!(true));
     }
@@ -1233,22 +1317,95 @@ mod tests {
         let mut p = serde_json::Map::new();
         p.insert("k".into(), serde_json::json!(3));
         let (np, reason) =
-            repair_step_parameters(Some(&p), "insufficient evidence: no results")
+            repair_step_parameters(None, Some(&p), "insufficient evidence: no results", "")
                 .expect("empty debe ser reparable");
         assert_eq!(reason, "broaden_retry");
         assert_eq!(np["k"], serde_json::json!(6));
 
         // Sin knobs → k=8 por defecto.
-        let (np2, _) = repair_step_parameters(None, "returned empty result")
+        let (np2, _) = repair_step_parameters(None, None, "returned empty result", "")
             .expect("empty sin params repara con k default");
         assert_eq!(np2["k"], serde_json::json!(8));
     }
 
     #[test]
+    fn repair_contract_params() {
+        // Chronos sin inputs → auto_workspace=true (fallback documentado).
+        let mut p = serde_json::Map::new();
+        p.insert("strict".into(), serde_json::json!(true));
+        let (np, reason) = repair_step_parameters(
+            Some("ChronosAgent"),
+            Some(&p),
+            "CHRONOS sin inputs: proveé manifest_deps/crates/dag_deps o auto_workspace=true",
+            "audit the build",
+        )
+        .expect("chronos sin inputs debe reparar");
+        assert_eq!(reason, "chronos_auto_workspace");
+        assert_eq!(np["auto_workspace"], serde_json::json!(true));
+        assert!(!np.contains_key("strict"));
+
+        // RepoInspector sin pattern → inferir del goal si hay token técnico.
+        let (np2, reason2) = repair_step_parameters(
+            Some("RepoInspectorAgent"),
+            None,
+            "RepoInspectorAgent requires parameters.pattern",
+            "revisar Cargo.toml del workspace",
+        )
+        .expect("pattern inferible debe reparar");
+        assert_eq!(reason2, "inspector_pattern_inferred");
+        assert!(np2["pattern"].as_str().unwrap().contains("Cargo.toml"));
+
+        // Sin token inferible → None (honesto, no inventa búsqueda).
+        assert!(repair_step_parameters(
+            Some("RepoInspectorAgent"),
+            None,
+            "RepoInspectorAgent requires parameters.pattern",
+            "mejorar el sistema",
+        )
+        .is_none());
+
+        // MigrationValidator sin migration_file → defaults honestos.
+        let (np3, reason3) = repair_step_parameters(
+            Some("MigrationValidatorAgent"),
+            None,
+            "Parámetros inválidos: missing field `migration_file`",
+            "validar migraciones",
+        )
+        .expect("migration defaults deben reparar");
+        assert_eq!(reason3, "migration_defaults");
+        assert!(np3["migration_file"]
+            .as_str()
+            .unwrap()
+            .contains("supabase/migrations/"));
+        assert_eq!(np3["db_type"], serde_json::json!("postgres"));
+        assert_eq!(np3["dry_run"], serde_json::json!(true));
+
+        // WorkspaceWriter sin task_id en parameters → defaults.
+        let (np4, reason4) = repair_step_parameters(
+            Some("WorkspaceWriterAgent"),
+            None,
+            "Error deserializando tarea: missing field `task_id`",
+            "write docs",
+        )
+        .expect("writer task_id debe reparar");
+        assert_eq!(reason4, "writer_task_defaults");
+        assert!(np4["task_id"].as_str().unwrap().starts_with("repair-"));
+
+        // Agente distinto con mismo error → no repara (contrato es por agente).
+        assert!(repair_step_parameters(
+            Some("ChronosAgent"),
+            None,
+            "RepoInspectorAgent requires parameters.pattern",
+            "x",
+        )
+        .is_none());
+    }
+
+    #[test]
     fn repair_skips_unrecoverable() {
-        assert!(repair_step_parameters(None, "connection refused: sidecar down").is_none());
-        assert!(repair_step_parameters(None, "401 unauthorized").is_none());
-        assert!(repair_step_parameters(None, "rate limit exceeded").is_none());
+        assert!(repair_step_parameters(None, None, "connection refused: sidecar down", "").is_none());
+        assert!(repair_step_parameters(None, None, "401 unauthorized", "").is_none());
+        assert!(repair_step_parameters(None, None, "rate limit exceeded", "").is_none());
     }
 
     #[test]

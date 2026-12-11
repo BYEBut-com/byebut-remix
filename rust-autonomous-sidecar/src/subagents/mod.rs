@@ -15,6 +15,7 @@ pub mod asset_discovery_agent;
 pub mod gap_analyzer_agent;
 pub mod revenue_validator_agent;
 pub mod agent_instinct;
+pub mod argos_agent;
 pub mod autodiscovery;
 pub mod auto_repair_agent;
 pub mod battery_hook;
@@ -421,6 +422,11 @@ impl AgentRegistry {
             vec!["scribe_notes".to_string(), "decision_log".to_string()],
         );
 
+        agents.insert(
+            "ArgosAgent".to_string(),
+            vec!["argos".to_string(), "social_guard".to_string(), "detect_manipulation".to_string(), "honeypot".to_string(), "fraud_check".to_string(), "psychological_analysis".to_string(), "assess_resistance".to_string(), "scan_batch".to_string()],
+        );
+
         Self { agents }
     }
 
@@ -532,6 +538,17 @@ impl AgentRegistry {
         // OracleScribeAgent (forge 2026-12-09)
         if normalized.contains("scribe_notes") {
             return Some("OracleScribeAgent".to_string());
+        }
+
+        // ArgosAgent (forge 2026-12-11) — guardia de ingeniería social.
+        // task_types namespaced: detect_manipulation, generate_honeypot,
+        // assess_resistance, scan_batch + aliases social_guard/fraud_check.
+        if normalized.contains("argos") || normalized.contains("social_guard")
+            || normalized.contains("detect_manipulation") || normalized.contains("honeypot")
+            || normalized.contains("fraud_check") || normalized.contains("psychological_analysis")
+            || normalized.contains("assess_resistance") || normalized.contains("scan_batch")
+        {
+            return Some("ArgosAgent".to_string());
         }
 
         // Fase 1: Prioridad alta para agentes críticos
@@ -1278,6 +1295,8 @@ impl SubagentOrchestrator {
 
         agents.insert("OracleScribeAgent".to_string(), Box::new(oracle_scribe_agent::OracleScribeAgent::new()));
 
+        agents.insert("ArgosAgent".to_string(), Box::new(argos_agent::ArgosAgent::new()));
+
         // Alloy 3e: validar el grafo de deps agente→agente una vez por
         // proceso (topo_order sin ciclos ni deps faltantes; warn-only,
         // las deps son declarativas y no bloquean el registro).
@@ -1883,6 +1902,29 @@ impl SubagentOrchestrator {
             t.parameters.remove("approval_id");
             stripped_task = t;
             &stripped_task
+        } else {
+            task
+        };
+
+        // CodeGenerationAgent exige opt-in explícito de capability
+        // (`local_code_generation`/`large_spec_handling`). Si el routing
+        // ya resolvió ESTE agente — por task_type del caller o por
+        // agent_name explícito — la intención de codegen es inequívoca:
+        // el campo es un formality que la mayoría de los callers internos
+        // (missions, chains, duo, probes) no conoce y morían con
+        // "debe solicitar explícitamente..." antes de siquiera parsear
+        // params. Se inyecta `local_code_generation` (el tier estándar);
+        // el capability gate de write_scope (pending_approval humano)
+        // sigue aplicando igual arriba — esto NO bypassea seguridad,
+        // solo alinea el contrato que el agente ya asume.
+        let capability_task;
+        let task = if agent_name == "CodeGenerationAgent"
+            && task.required_capability.is_none()
+        {
+            let mut t = (*task).clone();
+            t.required_capability = Some("local_code_generation".to_string());
+            capability_task = t;
+            &capability_task
         } else {
             task
         };

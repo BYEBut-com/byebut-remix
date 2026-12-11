@@ -1015,9 +1015,28 @@ impl SwarmTrainer {
         info!(task_id = task.task_id, task_type = ?task.task_type, "Generated training task");
 
         // 2. Seleccionar proposer y verifiers
-        let agents = orchestrator.list_agents();
+        // Pool restringido a agentes `llm_generate`: la tarea de training es
+        // genérica (description/expected_outcome/code_snippet) y los agentes
+        // con contratos de parámetros específicos (RepoInspectorAgent
+        // requiere `pattern`, MigrationValidatorAgent `migration_file`, etc.)
+        // fallan siempre — ~60% de las sesiones de training eran fallos
+        // garantizados que encima ensuciaban agent_metrics (auditoría
+        // 2026-12-10: 19.8K ejecuciones, fallos concentrados en agentes
+        // contrato-estrictos invocados por train-*).
+        let agents: Vec<String> = orchestrator
+            .list_agents()
+            .into_iter()
+            .filter(|a| {
+                crate::agent_contracts::contract_for(a)
+                    .map(|c| c.write_scope == "llm_generate")
+                    .unwrap_or(false)
+            })
+            .collect();
         if agents.len() < 2 {
-            return Err("Not enough agents available for training".to_string());
+            return Err(format!(
+                "Not enough llm_generate agents for training ({} found)",
+                agents.len()
+            ));
         }
 
         // Seleccionar proposer (rotativo)
@@ -1047,6 +1066,14 @@ impl SwarmTrainer {
                 let mut params = HashMap::new();
                 params.insert("description".to_string(), serde_json::Value::String(task.description.clone()));
                 params.insert("expected_outcome".to_string(), serde_json::Value::String(task.expected_outcome.clone()));
+                // Los agentes llm_generate consumen `query`/`context` —
+                // sin estas claves recibían params que no saben leer.
+                params.insert("query".to_string(), serde_json::Value::String(task.description.clone()));
+                params.insert("context".to_string(), serde_json::json!({
+                    "expected_outcome": task.expected_outcome,
+                    "code_snippet": task.code_snippet,
+                    "target_path": task.target_path,
+                }));
                 if let Some(code) = &task.code_snippet {
                     params.insert("code_snippet".to_string(), serde_json::Value::String(code.clone()));
                 }
@@ -1064,6 +1091,7 @@ impl SwarmTrainer {
 
         // 4. Ejecutar verifiers (si proposer tuvo éxito)
         let mut verifier_results = Vec::new();
+        let mut verifier_ok_count = 0usize;
         let mut final_verdict = None;
 
         if proposer_result.success {
@@ -1075,6 +1103,10 @@ impl SwarmTrainer {
                         let mut params = HashMap::new();
                         params.insert("original_task".to_string(), serde_json::to_value(&task).unwrap_or(serde_json::Value::Null));
                         params.insert("proposer_result".to_string(), serde_json::to_value(&proposer_result).unwrap_or(serde_json::Value::Null));
+                        params.insert("query".to_string(), serde_json::Value::String(format!(
+                            "Verificá la salida del proposer para la tarea: {}",
+                            task.description
+                        )));
                         params
                     },
                     context: None,
@@ -1083,11 +1115,21 @@ impl SwarmTrainer {
                 };
 
                 let verifier_result = orchestrator.execute(&verifier_task).await;
+                if verifier_result.success {
+                    verifier_ok_count += 1;
+                }
                 verifier_results.push((verifier_agent.clone(), verifier_result.result));
             }
 
-            // Determinar veredicto final (simplificado: si al menos 1 verifier aprueba)
-            final_verdict = Some("approve".to_string());
+            // Veredicto honesto: approve solo si al menos un verifier
+            // ejecutó de verdad; si todos fallaron la sesión no fue
+            // verificada → inconclusive (antes era "approve" siempre,
+            // lo que reportaba éxito sin verificación real).
+            final_verdict = Some(if verifier_ok_count > 0 {
+                "approve".to_string()
+            } else {
+                "inconclusive".to_string()
+            });
         } else {
             final_verdict = Some("reject".to_string());
         }

@@ -53,9 +53,7 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
 
 use rust_shared_modules::common::{CodeArtifact, HashChain};
 
@@ -288,20 +286,14 @@ fn load_proposal(id: &str) -> Result<EvolutionProposal, String> {
 //
 // Cada línea encadenada lleva `chain_seq`/`chain_prev`/`chain_hash`
 // (hex BLAKE3) calculados sobre el JSON de la traza SIN esos campos.
-// El estado vive en `TRACE_CHAINS` (una HashChain por path, lazy desde el
-// archivo) — append_trace es sync y los call sites no cambian.
+// La cadena se reconstruye desde el archivo en CADA append — cachearla
+// en memoria dejaba un head stale cuando el jsonl era truncado/rewound
+// por fuera del proceso (rollback, restore) y producía forks.
 
 const CHAIN_SEQ: &str = "chain_seq";
 const CHAIN_PREV: &str = "chain_prev";
 const CHAIN_HASH: &str = "chain_hash";
 const CHAIN_FIELDS: [&str; 3] = [CHAIN_SEQ, CHAIN_PREV, CHAIN_HASH];
-
-/// HashChain en memoria por archivo de traces (path → cadena).
-static TRACE_CHAINS: OnceLock<Mutex<HashMap<PathBuf, HashChain>>> = OnceLock::new();
-
-fn trace_chains() -> &'static Mutex<HashMap<PathBuf, HashChain>> {
-    TRACE_CHAINS.get_or_init(|| Mutex::new(HashMap::new()))
-}
 
 fn hex_lower(bytes: &[u8]) -> String {
     const HEX: &[u8; 16] = b"0123456789abcdef";
@@ -481,6 +473,120 @@ fn verify_traces_at(path: &Path) -> Result<(), String> {
     check_head_anchor(path, &chain)
 }
 
+/// Reencadena el ledger completo (migración/repair): mantiene el orden de
+/// las líneas y TODOS los payloads intactos, pero recalcula `chain_seq`/
+/// `chain_prev`/`chain_hash` de forma secuencial sobre una cadena nueva.
+/// Las líneas legacy (sin campos chain) se copian verbatim. Antes de
+/// escribir guarda copia en `<path>.pre-rechain-<ts>` y al final reescribe
+/// el anchor `.head`. Devuelve (líneas legacy, líneas reencadenadas).
+///
+/// Cuándo usarla: el ledger quedó con fork por escritura concurrente o
+/// restore externo (seq duplicados / prevs fantasma) y ya no verifica.
+/// NO usar para "arreglar" mutaciones de payload — eso es evidencia de
+/// tampering y debe investigarse, no recadenarse.
+pub fn rechain_traces() -> Result<(usize, usize), String> {
+    rechain_traces_at(&traces_jsonl_path())
+}
+
+fn rechain_traces_at(path: &Path) -> Result<(usize, usize), String> {
+    let body = std::fs::read_to_string(path)
+        .map_err(|e| format!("read {}: {e}", path.display()))?;
+
+    // Fase 1: parsear y separar legacy vs chained (en orden).
+    let mut legacy: usize = 0;
+    let mut chained: Vec<Value> = Vec::new();
+    for (idx, line) in body.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let v: Value = serde_json::from_str(line)
+            .map_err(|e| format!("{}:{}: JSON inválido: {e}", path.display(), idx + 1))?;
+        if is_chained_line(&v) {
+            chained.push(v);
+        } else {
+            legacy += 1;
+        }
+    }
+    if chained.is_empty() {
+        return Ok((legacy, 0));
+    }
+
+    // Fase 2: backup + reencadenar. El payload hasheado es el objeto sin
+    // campos chain — idéntico al que usó append/verify.
+    let stamp = chrono::Utc::now().format("%Y%m%dT%H%M%SZ");
+    let backup = path.with_file_name(format!(
+        "{}.pre-rechain-{}",
+        path.file_name().unwrap_or_default().to_string_lossy(),
+        stamp
+    ));
+    std::fs::copy(path, &backup)
+        .map_err(|e| format!("backup {}: {e}", backup.display()))?;
+
+    let mut chain = HashChain::new();
+    let mut out_lines: Vec<String> = Vec::new();
+    let mut inserted_marker = false;
+    for raw in body.lines() {
+        let line = raw.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let v: Value = match serde_json::from_str(line) {
+            Ok(v) => v,
+            Err(_) => continue, // líneas no-JSON: skip (verify también falla ahí)
+        };
+        if !is_chained_line(&v) {
+            out_lines.push(serde_json::to_string(&v).unwrap_or_default());
+            continue;
+        }
+        if !inserted_marker {
+            out_lines.push(
+                json!({
+                    "at": now_iso(),
+                    "event": "ledger_rechain",
+                    "note": format!(
+                        "hash-chain reencadenada (fork/restore repair). Original en {}",
+                        backup.display()
+                    ),
+                })
+                .to_string(),
+            );
+            inserted_marker = true;
+        }
+        let mut obj = v.as_object().cloned().unwrap_or_default();
+        for k in CHAIN_FIELDS {
+            obj.remove(k);
+        }
+        let payload_v = Value::Object(obj);
+        let ce = chain.append(trace_payload(&payload_v).into_bytes());
+        let mut line_v = payload_v.clone();
+        if let Some(o) = line_v.as_object_mut() {
+            o.insert(CHAIN_SEQ.to_string(), json!(ce.seq));
+            o.insert(CHAIN_PREV.to_string(), json!(hex_lower(&ce.prev_hash)));
+            o.insert(CHAIN_HASH.to_string(), json!(hex_lower(&ce.hash)));
+        }
+        out_lines.push(serde_json::to_string(&line_v).unwrap_or_default());
+    }
+
+    // Escritura atómica-ish: tmp + rename.
+    let tmp = path.with_extension("jsonl.rechain-tmp");
+    {
+        use std::io::Write;
+        let mut f = std::fs::File::create(&tmp)
+            .map_err(|e| format!("create {}: {e}", tmp.display()))?;
+        for l in &out_lines {
+            writeln!(f, "{l}").map_err(|e| format!("write {}: {e}", tmp.display()))?;
+        }
+    }
+    std::fs::rename(&tmp, path).map_err(|e| format!("rename {}: {e}", path.display()))?;
+    write_head_anchor(path, &chain);
+
+    // Verificación post-repair: debe pasar limpia.
+    verified_trace_chain(path)?;
+    check_head_anchor(path, &chain)?;
+    Ok((legacy, chained.len()))
+}
+
 /// Info del chain para status_report: verify + nº de entradas + head hex
 /// + estado del anchor externo.
 fn trace_chain_status() -> Value {
@@ -535,15 +641,11 @@ fn append_trace_at(path: &Path, entry: &Value) {
         return;
     }
     let payload = trace_payload(entry);
-    let mut guard = trace_chains().lock().unwrap_or_else(|e| e.into_inner());
-    let chain = guard
-        .entry(path.to_path_buf())
-        .or_insert_with(|| load_trace_chain(path));
-    // Staging: append sobre una copia y solo se confirma en el mapa si la
-    // escritura al archivo sale — si el disco falla, la cadena en memoria
-    // no se adelanta al archivo (no hay pop en HashChain).
-    let mut staged = chain.clone();
-    let ce = staged.append(payload.into_bytes());
+    // La cadena se relee del archivo en cada append (el archivo es la
+    // fuente de verdad). Un head cacheado quedaba stale tras un rollback
+    // o restore externo → forks con seq duplicado y prevs fantasma.
+    let mut chain = load_trace_chain(path);
+    let ce = chain.append(payload.into_bytes());
     let mut line = entry.clone();
     if let Some(obj) = line.as_object_mut() {
         obj.insert(CHAIN_SEQ.to_string(), json!(ce.seq));
@@ -551,8 +653,7 @@ fn append_trace_at(path: &Path, entry: &Value) {
         obj.insert(CHAIN_HASH.to_string(), json!(hex_lower(&ce.hash)));
     }
     if write_trace_line(path, &line) {
-        *chain = staged;
-        write_head_anchor(path, chain);
+        write_head_anchor(path, &chain);
     }
 }
 
@@ -1307,11 +1408,8 @@ mod tests {
         append_trace_at(&path, &json!({"event": "a"}));
         append_trace_at(&path, &json!({"event": "b"}));
 
-        // Simular restart: tirar la cadena en memoria y forzar rebuild
-        // desde el archivo en el próximo append.
-        if let Some(map) = TRACE_CHAINS.get() {
-            map.lock().unwrap().remove(&path);
-        }
+        // La cadena se reconstruye desde disco en cada append, así que
+        // el próximo append continúa la seq del archivo sin restart.
         append_trace_at(&path, &json!({"event": "c"}));
 
         let body = std::fs::read_to_string(&path).unwrap();

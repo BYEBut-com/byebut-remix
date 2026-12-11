@@ -208,6 +208,86 @@ pub fn assess(agent: &str, res: &SubagentResult) -> Assessment {
         }
     }
 
+    // ── Señales por agente sin veredicto genérico ────────────────────
+    // ChronosAgent devuelve {report:{conflicts:{conflicts_detected,...}}}
+    // — nunca emite passed/verdict, así que sin este mapeo era siempre
+    // Inconclusive y el par plan-verify no podía converger (ningún
+    // verifier producía Pass). Semántica del par: "factibilidad de build
+    // (DAG/conflictos CHRONOS)" — conflictos de deps detectados = Fail
+    // con severidades como objeciones; workspace sano = Pass.
+    if agent == "ChronosAgent" && fail_signals.is_empty() {
+        if let Some(report) = m.get("report") {
+            let detected = report
+                .pointer("/conflicts/conflicts_detected")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0);
+            if detected > 0 {
+                fail_signals.push(format!("chronos conflicts_detected={detected}"));
+                if let Some(conflicts) = report
+                    .pointer("/conflicts/conflicts")
+                    .and_then(|v| v.as_array())
+                {
+                    for c in conflicts.iter().take(MAX_OBJECTIONS_PER_VERIFIER) {
+                        fail_signals.push(item_text(c));
+                    }
+                }
+            } else {
+                pass_signals += 1;
+            }
+        }
+    }
+
+    // ── Señales por agente sin veredicto genérico (cont.) ────────────
+    // DebtTrackerAgent devuelve {diana_report, scan_empty} — nunca emite
+    // passed/verdict. En analysis-duo su rol es contrastar la evidencia
+    // de deuda del proposer: `scan_empty:true` significa que el
+    // target_path citado no existe o no tiene archivos escaneables —
+    // evidencia en contra → Fail. Un scan con items NO es pass/fail
+    // sobre la propuesta (mide el repo, no el análisis) → Inconclusive.
+    if agent == "DebtTrackerAgent" && fail_signals.is_empty() {
+        if m.get("scan_empty").and_then(|v| v.as_bool()) == Some(true) {
+            fail_signals.push(
+                "debt scan vacío: target_path sin items escaneables".to_string(),
+            );
+        }
+    }
+
+    // ── Señales por agente sin veredicto genérico (cont.) ────────────
+    // WiringAuditAgent proxea GET /api/v1/wiring-audit y devuelve el
+    // JSON crudo ({data:{...}}) sin passed/verdict → siempre
+    // Inconclusive. En security-duo su rol es verificar que el sistema
+    // auditado no tenga wiring roto: `frontend_calls_missing_backend>0`
+    // o `env_vars_missing>0` = endpoints que el frontend llama y no
+    // existen / env vars referenciadas y no definidas → Fail con los
+    // conteos como objeción. Ambos en 0 con `data` presente = auditoría
+    // corrió y no hay gaps críticos → Pass. Secciones que no son
+    // "summary" no traen esos campos → sigue Inconclusive (honesto).
+    // El endpoint devuelve los contadores bajo `summary` (audit completo)
+    // o bajo `data` (cuando el caller pide ?section=summary).
+    if agent == "WiringAuditAgent" && fail_signals.is_empty() {
+        let summary = m
+            .get("summary")
+            .or_else(|| m.get("data"))
+            .and_then(|v| v.as_object());
+        if let Some(data) = summary {
+            let missing_backend = data
+                .get("frontend_calls_missing_backend")
+                .and_then(|v| v.as_u64());
+            let env_missing = data
+                .get("env_vars_missing")
+                .and_then(|v| v.as_u64());
+            if let (Some(mb), Some(em)) = (missing_backend, env_missing) {
+                if mb > 0 || em > 0 {
+                    fail_signals.push(format!(
+                        "wiring audit: frontend_calls_missing_backend={mb}, env_vars_missing={em}"
+                    ));
+                } else {
+                    pass_signals += 1;
+                }
+            }
+        }
+    }
+
     let signal = if !fail_signals.is_empty() {
         Signal::Fail
     } else if pass_signals > 0 {
@@ -397,6 +477,115 @@ mod tests {
         let e1 = Assessment { agent: "A".into(), signal: Signal::Error, objections: vec!["down".into()] };
         let e2 = Assessment { agent: "B".into(), signal: Signal::Error, objections: vec!["down".into()] };
         assert_eq!(judge(&[e1, e2]).verdict, Verdict::Reject);
+    }
+
+    #[test]
+    fn chronos_conflicts_fail_clean_passes() {
+        // Sin este mapeo ChronosAgent era siempre Inconclusive → el par
+        // plan-verify nunca podía juntar un Pass.
+        let dirty = res(
+            true,
+            serde_json::json!({
+                "report": {
+                    "conflicts": {
+                        "conflicts_detected": 2,
+                        "conflicts": [
+                            {"severity": "high", "package": "serde", "message": "version conflict"}
+                        ]
+                    }
+                }
+            }),
+            None,
+        );
+        let a = assess("ChronosAgent", &dirty);
+        assert_eq!(a.signal, Signal::Fail);
+        assert!(a.objections.iter().any(|o| o.contains("conflicts_detected=2")));
+
+        let clean = res(
+            true,
+            serde_json::json!({
+                "report": {"conflicts": {"conflicts_detected": 0, "conflicts": []}}
+            }),
+            None,
+        );
+        assert_eq!(assess("ChronosAgent", &clean).signal, Signal::Pass);
+
+        // Sin report → sigue Inconclusive (no inventa señal).
+        let empty = res(true, serde_json::json!({"mode": "plan_build"}), None);
+        assert_eq!(assess("ChronosAgent", &empty).signal, Signal::Inconclusive);
+    }
+
+    #[test]
+    fn debt_tracker_empty_scan_fails_clean_scan_inconclusive() {
+        // scan_empty = el target citado no existe → evidencia en contra.
+        let empty = res(
+            true,
+            serde_json::json!({"scan_empty": true, "diana_report": {"total_scanned_items": 0}}),
+            None,
+        );
+        let a = assess("DebtTrackerAgent", &empty);
+        assert_eq!(a.signal, Signal::Fail);
+
+        // Scan con items no es pass/fail sobre la propuesta → Inconclusive.
+        let clean = res(
+            true,
+            serde_json::json!({"scan_empty": false, "diana_report": {"total_scanned_items": 42}}),
+            None,
+        );
+        assert_eq!(assess("DebtTrackerAgent", &clean).signal, Signal::Inconclusive);
+    }
+
+    #[test]
+    fn wiring_audit_summary_maps_clean_pass_broken_fail() {
+        // Respuesta real de GET /api/v1/wiring-audit?section=summary.
+        let clean = res(
+            true,
+            serde_json::json!({
+                "generated_at": "2026-12-11T00:48:11Z",
+                "section": "summary",
+                "data": {
+                    "frontend_calls_missing_backend": 0,
+                    "env_vars_missing": 0,
+                    "express_routes_uncalled_by_frontend": 14
+                }
+            }),
+            None,
+        );
+        assert_eq!(assess("WiringAuditAgent", &clean).signal, Signal::Pass);
+
+        let broken = res(
+            true,
+            serde_json::json!({
+                "data": {"frontend_calls_missing_backend": 3, "env_vars_missing": 1}
+            }),
+            None,
+        );
+        let a = assess("WiringAuditAgent", &broken);
+        assert_eq!(a.signal, Signal::Fail);
+        assert!(a.objections.iter().any(|o| o.contains("missing_backend=3")));
+
+        // Sección sin campos de summary → sigue Inconclusive.
+        let other = res(
+            true,
+            serde_json::json!({"section": "frontend", "data": {"calls": []}}),
+            None,
+        );
+        assert_eq!(assess("WiringAuditAgent", &other).signal, Signal::Inconclusive);
+
+        // Audit completo (sin ?section=) → contadores bajo `summary`.
+        let full = res(
+            true,
+            serde_json::json!({
+                "generated_at": "2026-12-11T01:00:36Z",
+                "summary": {
+                    "frontend_calls_missing_backend": 0,
+                    "env_vars_missing": 0
+                },
+                "express_routes": []
+            }),
+            None,
+        );
+        assert_eq!(assess("WiringAuditAgent", &full).signal, Signal::Pass);
     }
 
     #[test]

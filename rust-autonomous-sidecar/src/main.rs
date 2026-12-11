@@ -1727,8 +1727,17 @@ fn build_registry_probe_results(
     results
 }
 
-/// POST /smoke y el scheduler periódico.
+/// Wrapper: todo el smoke corre con demanda suprimida — las sondas
+/// verifican que los servicios activos respondan, pero no cuentan como
+/// uso ni despiertan dormidos (un probe no es demanda; si no, el smoke
+/// de 15min + post-wake mantendría despierta la flota entera).
 async fn run_smoke_report() -> serde_json::Value {
+    let _guard = rust_autonomous_sidecar::power::suppress_demand();
+    run_smoke_report_inner().await
+}
+
+/// POST /smoke y el scheduler periódico.
+async fn run_smoke_report_inner() -> serde_json::Value {
     use rust_autonomous_sidecar::agent_contracts::SMOKE_PROBES;
     const SMOKE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(50);
     let started = std::time::Instant::now();
@@ -2774,6 +2783,10 @@ struct PowerServiceBody {
     reason: Option<String>,
     #[serde(default)]
     approval_id: Option<String>,
+    /// `observe: true` → reporta el estado sin wake ni touch (sondas y
+    /// loops de fondo — un probe no es demanda).
+    #[serde(default)]
+    observe: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -2804,7 +2817,11 @@ async fn power_touch(body: web::Json<PowerServiceBody>) -> HttpResponse {
 }
 
 async fn power_ensure(body: web::Json<PowerServiceBody>) -> HttpResponse {
-    let result = rust_autonomous_sidecar::power::ensure(&body.service).await;
+    let result = if body.observe == Some(true) {
+        rust_autonomous_sidecar::power::ensure_observe(&body.service).await
+    } else {
+        rust_autonomous_sidecar::power::ensure(&body.service).await
+    };
     let status = if result["ok"].as_bool() == Some(true) {
         actix_web::http::StatusCode::OK
     } else {
@@ -4881,10 +4898,19 @@ async fn execute_workflow_endpoint(payload: web::Json<WorkflowRequest>) -> HttpR
 // POST /api/v1/acp — JSON-RPC 2.0 para embeber el swarm en
 // editores/clientes externos (Zed, JetBrains, scripts propios).
 // Métodos: initialize, session/new, session/load, session/list,
-// session/cancel, session/prompt, session/update (notification),
-// fs/read_text_file, fs/write_text_file.
+// session/cancel, session/prompt, session/request_permission,
+// session/update (notification), fs/read_text_file, fs/write_text_file,
+// terminal/create|output|wait_for_exit|release|kill.
 // session/prompt delega al orquestador existente —
 // no es un segundo motor de ejecución.
+//
+// terminal/* ejecuta procesos locales dentro del workspace (cwd resuelto
+// con el mismo guard anti-escape que fs/*) y exige header `x-agent-vc`
+// con scope `subagents:execute` — son métodos mutantes. Kill-switch:
+// BYEBUT_ACP_TERMINAL=off. session/request_permission es un puente de
+// política local (ACP asume transporte agent→client; acá HTTP es
+// client→agent, así que el swarm responde según sus reglas y deja
+// registro en el historial de la sesión).
 //
 // Las sesiones son en memoria (Map estático): session/load devuelve el
 // registro + `history` (updates recibidos) porque el transporte HTTP no
@@ -4922,7 +4948,73 @@ fn acp_sessions() -> &'static Mutex<HashMap<String, serde_json::Value>> {
     SESSIONS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-async fn acp_endpoint(payload: web::Json<AcpRequest>) -> HttpResponse {
+// ─── ACP terminal/* ───────────────────────────────────────────────────
+
+#[derive(Debug, Clone, serde::Serialize)]
+struct AcpExitStatus {
+    exit_code: Option<i32>,
+    signal: Option<String>,
+}
+
+struct AcpTerminalState {
+    output: Arc<Mutex<Vec<u8>>>,
+    truncated: Arc<Mutex<bool>>,
+    /// Emite Some(exit) cuando el proceso termina (o es kill-eado).
+    exit_tx: tokio::sync::watch::Sender<Option<AcpExitStatus>>,
+    /// Receiver keepalive: sin él watch::send falla al no haber suscriptores
+    /// y el exit nunca queda registrado.
+    _exit_rx: tokio::sync::watch::Receiver<Option<AcpExitStatus>>,
+    /// kill_tx=true → el waiter task mata al child y reporta exit.
+    kill_tx: tokio::sync::watch::Sender<bool>,
+    _kill_rx: tokio::sync::watch::Receiver<bool>,
+}
+
+fn acp_terminals() -> &'static Mutex<HashMap<String, Arc<AcpTerminalState>>> {
+    static TERMINALS: OnceLock<Mutex<HashMap<String, Arc<AcpTerminalState>>>> = OnceLock::new();
+    TERMINALS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn acp_terminal_enabled() -> bool {
+    env::var("BYEBUT_ACP_TERMINAL")
+        .map(|v| v != "0" && v.to_lowercase() != "off" && v.to_lowercase() != "false")
+        .unwrap_or(true)
+}
+
+/// cwd de la sesión (o "." → repo root) resuelto con el guard del workspace.
+fn acp_session_cwd(sid: &str) -> String {
+    acp_sessions()
+        .lock()
+        .ok()
+        .and_then(|s| {
+            s.get(sid)
+                .and_then(|v| v.get("cwd"))
+                .and_then(|c| c.as_str())
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| ".".to_string())
+}
+
+fn acp_record_history(sid: &str, update: serde_json::Value) {
+    if sid.is_empty() {
+        return;
+    }
+    if let Ok(mut s) = acp_sessions().lock() {
+        if let Some(rec) = s.get_mut(sid) {
+            if let Some(hist) = rec.get_mut("history").and_then(|h| h.as_array_mut()) {
+                hist.push(serde_json::json!({
+                    "sessionUpdate": update,
+                    "at": chrono::Utc::now().to_rfc3339(),
+                }));
+                if hist.len() > 500 {
+                    let drain = hist.len() - 500;
+                    hist.drain(0..drain);
+                }
+            }
+        }
+    }
+}
+
+async fn acp_endpoint(http_req: HttpRequest, payload: web::Json<AcpRequest>) -> HttpResponse {
     let req = payload.into_inner();
     match req.method.as_str() {
         "initialize" => acp_ok(
@@ -5154,6 +5246,91 @@ async fn acp_endpoint(payload: web::Json<AcpRequest>) -> HttpResponse {
                 })
                 .unwrap_or_else(|| ".".to_string());
             return acp_fs_file(&req.id, &req.method, path_str, &cwd, &params);
+        }
+        "session/request_permission" => {
+            // Puente de política local: ACP define esto como request
+            // agent→client, pero nuestro transporte es client→agent. El
+            // swarm decide con sus reglas (denegación de patrones
+            // peligrosos) y registra la decisión en el historial.
+            let params = req.params.clone().unwrap_or(serde_json::Value::Null);
+            let sid = params
+                .get("sessionId")
+                .and_then(|v| v.as_str())
+                .unwrap_or_default()
+                .to_string();
+            let tool_call = params.get("toolCall").cloned().unwrap_or_default();
+            let title = tool_call
+                .get("title")
+                .and_then(|v| v.as_str())
+                .unwrap_or_default()
+                .to_lowercase();
+            let raw = serde_json::to_string(&tool_call)
+                .unwrap_or_default()
+                .to_lowercase();
+            let denied_patterns = [
+                "rm -rf",
+                "format c:",
+                "drop table",
+                "private_key",
+                "private key",
+                ".env",
+                "curl | sh",
+                "curl | bash",
+                "sudo ",
+            ];
+            let denied = denied_patterns.iter().any(|p| raw.contains(p));
+            let options = params
+                .get("options")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            let outcome = if denied {
+                serde_json::json!({ "outcome": "cancelled" })
+            } else {
+                // Seleccionar la primera opción allow*; si no hay, la primera.
+                let pick = options
+                    .iter()
+                    .find(|o| {
+                        o.get("kind")
+                            .and_then(|k| k.as_str())
+                            .map(|k| k.contains("allow"))
+                            .unwrap_or(false)
+                    })
+                    .or_else(|| options.first());
+                match pick.and_then(|o| o.get("optionId")).and_then(|v| v.as_str()) {
+                    Some(option_id) => serde_json::json!({
+                        "outcome": "selected",
+                        "optionId": option_id,
+                    }),
+                    None => serde_json::json!({ "outcome": "cancelled" }),
+                }
+            };
+            acp_record_history(
+                &sid,
+                serde_json::json!({
+                    "sessionUpdate": "permission_resolved",
+                    "toolCall": tool_call.get("title"),
+                    "outcome": outcome.get("outcome"),
+                    "reason": if denied { "policy_deny_pattern" } else { "policy_allow" },
+                }),
+            );
+            return acp_ok(&req.id, serde_json::json!({ "outcome": outcome }));
+        }
+        m if m.starts_with("terminal/") => {
+            if !acp_terminal_enabled() {
+                return acp_err(&req.id, -32603, "terminal disabled (BYEBUT_ACP_TERMINAL=off)");
+            }
+            if let Err(resp) =
+                rust_autonomous_sidecar::agent_vc::check_agent_scope(&http_req, "subagents:execute")
+                    .await
+            {
+                return resp;
+            }
+            let params = match req.params.clone() {
+                Some(p) => p,
+                None => return acp_err(&req.id, -32602, "params required"),
+            };
+            return acp_terminal_method(m, &req.id, &params).await;
         }
         _ => acp_err(
             &req.id,

@@ -211,10 +211,54 @@ fn normalize_relative_path(path: &str) -> Option<String> {
     (!parts.is_empty()).then(|| parts.join("/"))
 }
 
+/// Repo root = padre del crate del sidecar (mismo ancla que
+/// `load_policy_lists` usa para `config/policy_lists.json`).
+fn repo_root_slash() -> Option<String> {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .map(|p| p.to_string_lossy().replace('\\', "/"))
+        .map(|p| p.trim_end_matches('/').to_string())
+        .filter(|p| !p.is_empty())
+}
+
+/// Convierte un path absoluto bajo la raíz del repo a relativo
+/// (`rust-*/**` style). Paths absolutos fuera del repo → `None` (deny).
+/// Acepta `C:\...` y `C:/...`; el match de prefijo es case-insensitive
+/// porque Windows es case-insensitive.
+fn relativize_absolute_path(path: &str) -> Option<String> {
+    let normalized = path
+        .trim()
+        .trim_matches('"')
+        .trim_matches('\'')
+        .replace('\\', "/");
+    let is_absolute = normalized.starts_with('/')
+        || normalized.starts_with("//")
+        || normalized.as_bytes().get(1) == Some(&b':');
+    if !is_absolute {
+        return None;
+    }
+    let root = repo_root_slash()?;
+    let needle = format!("{root}/");
+    let head = normalized.get(..needle.len())?;
+    if !head.eq_ignore_ascii_case(&needle) {
+        return None;
+    }
+    let rest = &normalized[needle.len()..];
+    if rest.is_empty() || rest.split('/').any(|p| p == "..") {
+        return None;
+    }
+    Some(rest.to_string())
+}
+
 fn evaluate_file_scope(scope: &FileScope, path: &str) -> PolicyDecision {
-    let Some(path) = normalize_relative_path(path) else {
-        return PolicyDecision::Deny;
+    let candidate = match normalize_relative_path(path) {
+        Some(rel) => rel,
+        None => match relativize_absolute_path(path) {
+            Some(rel) => rel,
+            None => return PolicyDecision::Deny,
+        },
     };
+    let path = candidate.as_str();
     if scope
         .denied
         .iter()
@@ -796,6 +840,35 @@ mod tests {
         let response = enforce_policy(&req, "subagents:execute", Some(&outside))
             .expect_err("paths fuera del allowlist deben bloquearse");
         assert_eq!(response.status(), actix_web::http::StatusCode::FORBIDDEN);
+    }
+
+    #[test]
+    fn file_scope_accepts_absolute_paths_inside_repo_root() {
+        let lists = load_policy_lists().expect("policy config should load from the repo root");
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("manifest has repo parent")
+            .to_string_lossy()
+            .replace('\\', "/");
+        // Path absoluto Windows-style dentro del repo → debe relativizarse
+        // y matchear la allowlist (`rust-*/**`), no caer en deny por absoluto.
+        let inside = format!("{}\\rust-shared-modules", root);
+        assert_eq!(
+            evaluate_file_scope(&lists.file_scope, &inside),
+            PolicyDecision::Allow,
+            "absoluto dentro del repo debe permitir: {inside}"
+        );
+        // Path absoluto FUERA del repo → deny.
+        let outside = if cfg!(windows) {
+            "C:\\Windows\\System32\\drivers\\etc\\hosts".to_string()
+        } else {
+            "/etc/passwd".to_string()
+        };
+        assert_eq!(
+            evaluate_file_scope(&lists.file_scope, &outside),
+            PolicyDecision::Deny,
+            "absoluto fuera del repo debe bloquear: {outside}"
+        );
     }
 
     #[test]

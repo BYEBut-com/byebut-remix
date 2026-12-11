@@ -954,6 +954,21 @@ pub const CONTRACTS: &[AgentContract] = &[
         fallback: Some("DocumentationAgent"),
         references: &[REGISTRY_DOC],
     },
+    AgentContract {
+        agent: "ArgosAgent",
+        purpose: "Guardia contra ingeniería social: detecta tácticas de manipulación en texto y conversaciones (urgencia, suplantación de autoridad, aislamiento, sextorsión, phishing de credenciales), genera escenarios honeypot para red-team del swarm y evalúa la resistencia de un objetivo.",
+        task_types: &["argos", "social_guard", "detect_manipulation", "honeypot", "fraud_check", "psychological_analysis", "assess_resistance", "scan_batch"],
+        inputs: &["mode (detect|generate_honeypot|assess|scan_batch)","text","messages[]","scenario","objective","conversation[]","responses[]","texts[]","use_llm"],
+        outputs: &["mode","tactics","risk_score","severity","resistance_score","fell_for","verdict","bait_messages"],
+        limits: &[
+            "Detección heurística determinista ES+EN (sin LLM por defecto); use_llm=true es opt-in y fail-open",
+            "No ejecuta acciones: solo analiza texto y genera escenarios — no contacta objetivos reales",
+            "Honeypots son material de red-team interno: nunca usar contra personas reales sin autorización",
+        ],
+        write_scope: "read_only",
+        fallback: Some("SecurityAgent para auditoría de código; heurísticas propias si el LLM sidecar está caído"),
+        references: &[REGISTRY_DOC],
+    },
 ];
 
 /// Contrato estático de un agente, si existe.

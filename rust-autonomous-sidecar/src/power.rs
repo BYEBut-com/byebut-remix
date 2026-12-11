@@ -46,7 +46,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -556,13 +556,46 @@ fn url_port(url: &str) -> Option<u16> {
     port_str.parse().ok()
 }
 
+/// Supresión de demanda para trabajo interno de fondo (smoke scheduler,
+/// post-wake smoke). Mientras el guard vive, `ensure_url` —la vía que
+/// usan los delegates internos— reporta el estado sin despertar, sin
+/// tocar `last_used` y sin registrar uso: un probe no es demanda.
+/// `ensure`/`ensure_observe` directos (endpoint HTTP, callers que
+/// declaran su intención) NO se ven afectados.
+static DEMAND_SUPPRESSED: AtomicUsize = AtomicUsize::new(0);
+
+pub struct DemandSuppression;
+
+impl Drop for DemandSuppression {
+    fn drop(&mut self) {
+        DEMAND_SUPPRESSED.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+/// Entra en modo supresión; el guard RAII restaura al salir de scope.
+/// Anidable (smoke dentro de smoke no rompe el conteo).
+pub fn suppress_demand() -> DemandSuppression {
+    DEMAND_SUPPRESSED.fetch_add(1, Ordering::SeqCst);
+    DemandSuppression
+}
+
+fn demand_suppressed() -> bool {
+    DEMAND_SUPPRESSED.load(Ordering::SeqCst) > 0
+}
+
 /// ensure por URL — punto único de wake-on-demand para agentes
 /// delegates_http: `power::ensure_url(&base).await` antes del request.
 /// Idempotente y ~1ms en caliente. En monitor/off reporta honestamente
-/// sin despertar (y nada duerme realmente en esos modos).
+/// sin despertar (y nada duerme realmente en esos modos). Bajo
+/// `suppress_demand()` (smoke y sondas de fondo) se degrada a observe:
+/// el request igual sale, pero no cuenta como uso ni despierta nada.
 pub async fn ensure_url(url: &str) {
     if let Some(port) = url_port(url) {
-        let _ = ensure(&port.to_string()).await;
+        if demand_suppressed() {
+            let _ = ensure_observe(&port.to_string()).await;
+        } else {
+            let _ = ensure(&port.to_string()).await;
+        }
     }
 }
 
@@ -744,6 +777,27 @@ pub async fn ensure(name: &str) -> Value {
             }),
         },
     }
+}
+
+/// ensure con `observe`: reporta el estado SIN tocar `last_used`, SIN
+/// despertar y SIN registrar uso. Es la respuesta correcta para sondas
+/// y loops de fondo — un probe no es demanda (misma regla que el
+/// `skipped_asleep` del smoke scheduler). Si el servicio está asleep,
+/// observe NO lo despierta: el caller decide si su trabajo justifica
+/// un `ensure` real.
+pub async fn ensure_observe(name: &str) -> Value {
+    let Some(spec) = spec_for(name) else {
+        return json!({ "ok": false, "error": "unknown_service", "service": name });
+    };
+    let state = state_of(spec.canonical).unwrap_or(PowerState::Active);
+    json!({
+        "ok": true,
+        "service": spec.canonical,
+        "state": state.as_str(),
+        "asleep": state == PowerState::Asleep,
+        "observed": true,
+        "woke": false,
+    })
 }
 
 /// Sleep manual de un servicio (el endpoint lo pasa por repair_policy).
