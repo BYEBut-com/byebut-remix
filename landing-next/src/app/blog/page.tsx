@@ -65,7 +65,7 @@ const SEGMENT_INFO: Record<Segment, { label: string; description: string }> = {
   },
   all: {
     label: 'Todos',
-    description: 'Toda la colección de bienestar digital',
+    description: 'Artículos sobre arquitectura, seguridad y soberanía de datos',
   },
 };
 

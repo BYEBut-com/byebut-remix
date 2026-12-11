@@ -15,15 +15,15 @@ import Link from 'next/link';
 const FAQS = [
   {
     q: '¿ByeBut es gratis?',
-    a: 'Hay un plan de entrada sin costo para probar la experiencia base. Los planes pagos agregan funciones avanzadas según el segmento (familia, escuela, empresa). Los precios vigentes están en la sección de planes de esta página.',
+    a: 'Hay un plan de entrada sin costo para probar la experiencia base. Los planes pagos agregan funciones avanzadas. Los precios vigentes están en la sección de planes de esta página.',
   },
   {
     q: '¿Mis datos quedan en servidores de ByeBut?',
     a: 'No para lo esencial. ByeBut está pensado para correr en tu propio dispositivo: las reglas, los hábitos y la información básica no se suben a servidores centralizados. Si usás funciones de cuenta o nube, te mostramos exactamente qué se almacena antes de activarlas.',
   },
   {
-    q: '¿Sirve para más que familias?',
-    a: 'Sí. La misma lógica de bienestar digital aplica a escuelas, empresas, organismos públicos y otros contextos. Cada segmento tiene su propia landing con casos de uso específicos.',
+    q: '¿Qué camino elijo?',
+    a: 'Tres: tu día a día (registro y uso personal), tu equipo (dashboard para organizaciones) o para construir (docs para developers). Todos conviven en el mismo ecosistema y podés cambiar cuando quieras.',
   },
   {
     q: '¿Cómo funciona el programa de referidos?',

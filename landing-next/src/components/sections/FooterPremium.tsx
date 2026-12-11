@@ -44,7 +44,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
       <div className="absolute top-0 inset-x-0 h-px bg-zinc-800" />
 
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 py-20 sm:py-24 relative z-10">
-        <div className="grid grid-cols-1 md:grid-cols-6 gap-12 mb-16">
+        <div className="grid grid-cols-1 md:grid-cols-7 gap-12 mb-16">
           {/* Brand Col */}
           <div className="md:col-span-2 space-y-4">
             <Link href="/" className="inline-block" aria-label="ByeBut">
@@ -58,8 +58,8 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               />
             </Link>
             <p className="text-sm text-zinc-400 font-light leading-relaxed max-w-sm">
-              La plataforma de bienestar y equilibrio consciente que devuelve horas reales a tu vida
-              diaria y familiar. Resultados medibles y verificables.
+              Tu ecosistema digital, tu espacio, tu decisión. Orquestación de agentes IA con
+              soberanía de datos y modo local-first.
             </p>
             <div className="pt-2 text-xs font-mono text-emerald-400">
               PRIVACIDAD LOCAL // CONTROL TOTAL DE TUS DATOS
@@ -108,15 +108,15 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             </div>
           </div>
 
-          {/* Experiencias */}
+          {/* Caminos — los 3 del narrative central, no verticales */}
           <div className="space-y-4">
             <h4 className="font-display text-xs font-medium tracking-wide text-zinc-200">
-              Experiencias
+              Elegí tu camino
             </h4>
             <ul className="space-y-2.5 text-sm text-zinc-400">
               <li>
-                <Link href="/dashboard/family" className="hover:text-emerald-400 transition-colors">
-                  Familias
+                <Link href="/signup" className="hover:text-emerald-400 transition-colors">
+                  Mi día a día
                 </Link>
               </li>
               <li>
@@ -124,28 +124,12 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                   href="/dashboard/enterprise"
                   className="hover:text-emerald-400 transition-colors"
                 >
-                  Empresas
+                  Mi equipo
                 </Link>
               </li>
               <li>
-                <Link href="/dashboard/school" className="hover:text-emerald-400 transition-colors">
-                  Instituciones
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/dashboard/healthcare"
-                  className="hover:text-emerald-400 transition-colors"
-                >
-                  Healthcare
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/dashboard/government"
-                  className="hover:text-emerald-400 transition-colors"
-                >
-                  Gobierno
+                <Link href="/developers" className="hover:text-emerald-400 transition-colors">
+                  Para construir
                 </Link>
               </li>
             </ul>
@@ -164,7 +148,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               </li>
               <li>
                 <Link href="/signup" className="hover:text-emerald-400 transition-colors">
-                  Crear cuenta gratis Probá
+                  Crear cuenta gratis
                 </Link>
               </li>
               <li>
@@ -234,6 +218,52 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             </ul>
           </div>
 
+          {/* Uso de Datos */}
+          <div className="space-y-4">
+            <h4 className="font-display text-xs font-medium tracking-wide text-zinc-200">
+              Uso de Datos
+            </h4>
+            <ul className="space-y-2.5 text-sm text-zinc-400">
+              <li>
+                <Link href="/privacy" className="hover:text-emerald-400 transition-colors">
+                  Política de Privacidad
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/legal/data-processing"
+                  className="hover:text-emerald-400 transition-colors"
+                >
+                  Procesamiento de Datos
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/legal/data-requests"
+                  className="hover:text-emerald-400 transition-colors"
+                >
+                  Solicitudes de Datos
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/legal/data-portability"
+                  className="hover:text-emerald-400 transition-colors"
+                >
+                  Portabilidad de Datos
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/legal/data-deletion"
+                  className="hover:text-emerald-400 transition-colors"
+                >
+                  Eliminación de Datos
+                </Link>
+              </li>
+            </ul>
+          </div>
+
           {/* Legal */}
           <div className="space-y-4">
             <h4 className="font-display text-xs font-medium tracking-wide text-zinc-200">Legal</h4>
@@ -244,11 +274,6 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                   className="hover:text-emerald-400 transition-colors"
                 >
                   Términos de Servicio
-                </Link>
-              </li>
-              <li>
-                <Link href="/privacy" className="hover:text-emerald-400 transition-colors">
-                  Política de Privacidad
                 </Link>
               </li>
               <li>
@@ -304,24 +329,10 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               <span>ALTA RETENCIÓN & BIENESTAR</span>
             </div>
           </div>
-          {/* Social Media Links */}
+          {/* Social Media Links — solo cuentas que existen (2026-12-11).
+              Twitter/X apuntaba a una cuenta ajena; LinkedIn, Discord y
+              YouTube no existen todavía. Re-agregar cuando se creen. */}
           <div className="flex items-center justify-center gap-6 text-sm text-zinc-400">
-            <a
-              href="https://twitter.com/byebut"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-emerald-400 transition-colors"
-            >
-              Twitter
-            </a>
-            <a
-              href="https://linkedin.com/company/byebut"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-emerald-400 transition-colors"
-            >
-              LinkedIn
-            </a>
             <a
               href="https://github.com/byebut"
               target="_blank"
@@ -329,22 +340,6 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               className="hover:text-emerald-400 transition-colors"
             >
               GitHub
-            </a>
-            <a
-              href="https://discord.gg/byebut"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-emerald-400 transition-colors"
-            >
-              Discord
-            </a>
-            <a
-              href="https://youtube.com/@byebut"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-emerald-400 transition-colors"
-            >
-              YouTube
             </a>
           </div>
         </div>

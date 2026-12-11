@@ -37,21 +37,22 @@ const jetBrainsMono = JetBrains_Mono({
 // SEO: Enhanced metadata with structured data
 const enhancedMetadata: Metadata = {
   ...siteMetadata,
-  title: 'ByeBut - Control de Uso y Bienestar Digital',
+  title: 'ByeBut - Plataforma Multiplataforma de Bienestar Digital e Innovación Inteligente',
   description:
-    'Gestiona dispositivos, límites de uso y bienestar digital en familias, empresas y escuelas. Opcional: mide impacto ambiental. Prueba gratis 7 días.',
-  keywords: 'bienestar digital, control de uso, familias, empresas, escuelas, parental control',
+    'Plataforma multiplataforma para bienestar digital, gestión de dispositivos, predicción con IA local, criptografía, rule engine, tracking de CO2 y seguridad avanzada. Escalable para familias, escuelas, empresas, gobierno, salud, comercio, gaming responsable y más. Prueba gratis 7 días.',
+  keywords:
+    'plataforma multiplataforma, bienestar digital, IA local, criptografía, rule engine, tracking CO2, seguridad, familias, escuelas, empresas, gobierno, salud, comercio, gaming, Uruguay, LatAm',
   openGraph: {
     ...siteMetadata.openGraph,
-    title: 'ByeBut - Control de Uso y Bienestar Digital',
+    title: 'ByeBut - Plataforma Multiplataforma de Bienestar Digital e Innovación Inteligente',
     description:
-      'Gestiona dispositivos, límites de uso y bienestar digital en familias, empresas y escuelas. Prueba gratis 7 días.',
+      'Plataforma multiplataforma con IA local, criptografía, rule engine, tracking de CO2 y seguridad avanzada. Para familias, escuelas, empresas, gobierno, salud, comercio y más. Prueba gratis 7 días.',
     images: [
       {
         url: '/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'ByeBut - Bienestar Digital Inteligente',
+        alt: 'ByeBut - Plataforma Multiplataforma de Bienestar Digital',
       },
     ],
     locale: 'es_ES',
@@ -60,9 +61,9 @@ const enhancedMetadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ByeBut - Control de Uso y Bienestar Digital',
+    title: 'ByeBut - Plataforma Multiplataforma de Bienestar Digital e Innovación Inteligente',
     description:
-      'Gestiona dispositivos y bienestar digital en familias, empresas y escuelas. Prueba gratis 7 días.',
+      'IA local, criptografía, rule engine, tracking de CO2 y seguridad avanzada. Para familias, escuelas, empresas, gobierno, salud, comercio y más. Prueba gratis 7 días.',
     images: ['/twitter-image.jpg'],
     creator: '@byebut',
   },
@@ -101,11 +102,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <meta
           name="description"
-          content="Gestiona dispositivos, límites de uso y bienestar digital en familias, empresas y escuelas. Opcional: mide impacto ambiental."
+          content="Plataforma multiplataforma para bienestar digital, gestión de dispositivos, predicción con IA local, criptografía, rule engine, tracking de CO2 y seguridad avanzada. Escalable para familias, escuelas, empresas, gobierno, salud, comercio, gaming responsable y más. Prueba gratis 7 días."
         />
         <meta
           name="keywords"
-          content="bienestar digital, control de uso, familias, empresas, escuelas, parental control"
+          content="plataforma multiplataforma, bienestar digital, IA local, criptografía, rule engine, tracking CO2, seguridad, familias, escuelas, empresas, gobierno, salud, comercio, gaming, Uruguay, LatAm"
         />
         <link rel="manifest" href="/manifest.json" />
 
@@ -118,10 +119,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Open Graph / Facebook */}
         <meta property="og:type" content="website" />
         <meta property="og:url" content="https://byebut.com/" />
-        <meta property="og:title" content="ByeBut - Control de Uso y Bienestar Digital" />
+        <meta
+          property="og:title"
+          content="ByeBut - Plataforma Multiplataforma de Bienestar Digital e Innovación Inteligente"
+        />
         <meta
           property="og:description"
-          content="Gestiona dispositivos, límites de uso y bienestar digital en familias, empresas y escuelas. Prueba gratis 7 días."
+          content="Plataforma multiplataforma con IA local, criptografía, rule engine, tracking de CO2 y seguridad avanzada. Para familias, escuelas, empresas, gobierno, salud, comercio y más. Prueba gratis 7 días."
         />
         <meta property="og:image" content="/og-image.jpg" />
         <meta property="og:image:width" content="1200" />
@@ -132,10 +136,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Twitter */}
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:url" content="https://byebut.com/" />
-        <meta name="twitter:title" content="ByeBut - Control de Uso y Bienestar Digital" />
+        <meta
+          name="twitter:title"
+          content="ByeBut - Plataforma Multiplataforma de Bienestar Digital e Innovación Inteligente"
+        />
         <meta
           name="twitter:description"
-          content="Gestiona dispositivos y bienestar digital en familias, empresas y escuelas. Prueba gratis 7 días."
+          content="IA local, criptografía, rule engine, tracking de CO2 y seguridad avanzada. Para familias, escuelas, empresas, gobierno, salud, comercio y más. Prueba gratis 7 días."
         />
         <meta name="twitter:image" content="/twitter-image.jpg" />
         <meta name="twitter:creator" content="@byebut" />

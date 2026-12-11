@@ -33,7 +33,8 @@ interface SubMenuItem {
   tag?: string;
 }
 
-// IA del nav: Soluciones = verticales de negocio, Producto = herramientas,
+// IA del nav: Soluciones = los 3 caminos de la narrativa central (día a día,
+// equipo, construir), Producto = superficies/herramientas reales,
 // Recursos = contenido, Empresa = organización. Precios va como link directo
 // (alto intent de conversión, no enterrado en un dropdown).
 const menuItems: MenuItem[] = [
@@ -41,13 +42,27 @@ const menuItems: MenuItem[] = [
     id: 'soluciones',
     label: 'Soluciones',
     submenu: [
-      { label: 'Familias', description: 'Bienestar digital en el hogar', href: '/families' },
-      { label: 'Escuelas', description: 'Aulas conectadas y foco', href: '/schools' },
-      { label: 'Empresas', description: 'Productividad y bienestar laboral', href: '/enterprise' },
-      { label: 'Salud', description: 'Compliance sanitario', href: '/healthcare' },
-      { label: 'Retail', description: 'Experiencia en punto de venta', href: '/retail' },
-      { label: 'Eco Timing', description: 'Gestión energética de displays', href: '/eco-timing' },
-      { label: 'Gobierno', description: 'Despliegue institucional', href: '/government' },
+      {
+        label: 'Para mi día a día',
+        description: 'Tu espacio personal, tus reglas',
+        href: '/signup',
+      },
+      {
+        label: 'Para mi equipo',
+        description: 'Dashboard y gobernanza para organizaciones',
+        href: '/enterprise',
+      },
+      {
+        label: 'Para construir',
+        description: 'APIs, CLI y documentación para developers',
+        href: '/developers',
+      },
+      {
+        label: 'FactCheck API',
+        description: 'Verificación factual soberana, lista para B2B',
+        href: '/factcheck',
+        tag: 'API',
+      },
     ],
   },
   {
@@ -55,15 +70,9 @@ const menuItems: MenuItem[] = [
     label: 'Producto',
     submenu: [
       {
-        label: 'Para familias',
-        description: 'Bienestar digital en casa, sin compromiso',
-        href: '/families',
-        tag: 'Hogar',
-      },
-      {
-        label: 'FactCheck API',
-        description: 'Verificación factual soberana, lista para B2B',
-        href: '/factcheck',
+        label: 'Carbon API',
+        description: 'Huella de carbono y reportes ESG por API',
+        href: '/developers',
         tag: 'API',
       },
       {
@@ -76,6 +85,11 @@ const menuItems: MenuItem[] = [
         label: 'Video Studio',
         description: 'Generación de video con agentes',
         href: '/video-studio',
+      },
+      {
+        label: 'BEDS',
+        description: 'Eficiencia energética de dispositivos y Smart TV',
+        href: '/beds/onepager',
       },
     ],
   },

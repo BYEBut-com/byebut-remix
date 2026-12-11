@@ -110,7 +110,6 @@ export const BLOG_POSTS: BlogPost[] = [
     publishedAt: '2026-08-14T08:00:00Z',
     readTime: '6 min de lectura',
     featured: true,
-    segment: 'families',
     author: BLOG_AUTHORS.diego,
     tags: ['Local-First', 'Privacidad', 'Criptografía', 'Seguridad Infantil', 'Zero Knowledge'],
     keyTakeaways: [
@@ -177,83 +176,6 @@ export const BLOG_POSTS: BlogPost[] = [
     },
   },
   {
-    id: '2',
-    slug: '5-estrategias-para-conversaciones-saludables-sobre-pantallas',
-    title: '5 Estrategias para Conversaciones Saludables sobre Pantallas sin Conflictos',
-    excerpt:
-      'Una guía práctica basada en psicología del desarrollo para acordar límites de tiempo digital en familia desde la empatía y la colaboración.',
-    category: 'Bienestar Digital',
-    categoryColor: {
-      bg: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
-      text: 'text-violet-600 dark:text-violet-400',
-      border: 'border-violet-500/20',
-      glow: 'shadow-violet-500/10',
-    },
-    date: '28 de Julio, 2026',
-    publishedAt: '2026-07-28T10:00:00Z',
-    readTime: '5 min de lectura',
-    featured: false,
-    segment: 'families',
-    author: BLOG_AUTHORS.valeria,
-    tags: ['Crianza Consciente', 'Bienestar Digital', 'Límites Saludables', 'Comunicación'],
-    keyTakeaways: [
-      'Establecer límites dictatoriales suele generar conductas de ocultamiento y desconfianza en niños y adolescentes.',
-      'El co-diseño de acuerdos digitales permite que los hijos se sientan escuchados y asuman responsabilidad activa.',
-      'Diferenciar entre "tiempo pasivo" (scrolling infinito) y "tiempo creativo" (programación, arte digital, estudio).',
-      'Crear zonas y horarios libres de pantallas para toda la familia fortalece los vínculos afectivos.',
-    ],
-    content: {
-      introduction:
-        'Para muchas familias, la hora de apagar la consola o guardar el celular se convierte en el momento más tenso del día. Los gritos, la frustración y los portazos suelen ser el síntoma de una desconexión en cómo nos comunicamos respecto a la tecnología. En esta guía, exploramos 5 estrategias respaldadas por la psicología contemporánea para transformar estos conflictos en acuerdos de respeto mutuo.',
-      sections: [
-        {
-          heading: '1. Pasar del Monitoreo Punitivo a la Alianza de Autocuidado',
-          paragraphs: [
-            'Los niños y adolescentes perciben el bloqueo abrupto como un castigo injusto. El primer paso es explicar el "por qué" detrás del límite: la necesidad de sueño reparador, el descanso visual y la preservación del estado de ánimo.',
-            'Cuando los hijos comprenden que las aplicaciones están diseñadas con bucles dopaminérgicos para retener su atención a la fuerza, entienden que ByeBut no es un policía, sino un escudo que los ayuda a recuperar su libertad.',
-          ],
-        },
-        {
-          heading: '2. Co-crear el "Contrato Digital Familiar"',
-          paragraphs: [
-            'Siéntense juntos a redactar las reglas de convivencia digital. Involucrar a los hijos en la definición de horarios de juego, estudio y desconexión incrementa en un 80% su compromiso a cumplirlas.',
-          ],
-          bulletPoints: [
-            'Definir horarios sin dispositivos durante las comidas y 60 minutos antes de dormir.',
-            'Establecer recompensas positivas por completar metas escolares antes del tiempo recreativo.',
-            'Regla de reciprocidad: los adultos también deben respetar las zonas libres de pantallas.',
-          ],
-          callout: {
-            type: 'tip',
-            title: 'Consejo Práctico',
-            text: 'Crea un rincón físico de carga común fuera de las habitaciones para que todos los dispositivos descansen de noche.',
-          },
-        },
-        {
-          heading: '3. Distinguir Calidad de Contenido vs. Cantidad de Horas',
-          paragraphs: [
-            'No todas las horas frente a una pantalla son iguales. Dos horas aprendiendo a programar o editando un video tienen un impacto cognitivo muy diferente a dos horas consumiendo clips automáticos en TikTok.',
-            'ByeBut permite categorizar el uso inteligente, otorgando flexibilidad a las actividades creativas mientras limita los algoritmos adictivos.',
-          ],
-        },
-      ],
-      conclusion:
-        'La tecnología no es el enemigo; es una herramienta poderosa que requiere aprendizaje y guía. Al cultivar una comunicación abierta y transparente, enseñamos a nuestros hijos a desarrollar una relación madura y saludable con el mundo digital.',
-    },
-    seo: {
-      metaTitle: '5 Estrategias para Conversaciones Saludables sobre Pantallas | ByeBut',
-      metaDescription:
-        'Aprende a establecer límites de tiempo de pantalla en familia sin peleas. Consejos de psicología infantil y bienestar digital.',
-      keywords: [
-        'bienestar digital',
-        'limites de pantalla',
-        'crianza digital',
-        'control parental positivo',
-        'familia y tecnologia',
-      ],
-    },
-  },
-  {
     id: '3',
     slug: 'como-funciona-la-encriptacion-e2e-en-byebut',
     title: 'Cómo Funciona la Encriptación de Extremo a Extremo en ByeBut',
@@ -270,7 +192,6 @@ export const BLOG_POSTS: BlogPost[] = [
     publishedAt: '2026-06-10T12:00:00Z',
     readTime: '7 min de lectura',
     featured: false,
-    segment: 'families',
     author: BLOG_AUTHORS.martin,
     tags: ['Cifrado E2E', 'Criptografía', 'Privacidad', 'Seguridad Digital', 'Protección Familiar'],
     keyTakeaways: [
@@ -321,136 +242,6 @@ export const BLOG_POSTS: BlogPost[] = [
         'criptografia infantil',
         'arquitectura local-first',
         'byebut tech',
-      ],
-    },
-  },
-  {
-    id: '4',
-    slug: 'el-impacto-del-tiempo-de-pantalla-en-el-desarrollo-infantil',
-    title: 'El Impacto del Tiempo de Pantalla en el Desarrollo Cognitivo Infantil',
-    excerpt:
-      'Qué dice la neurociencia actual sobre el efecto de la estimulación digital temprana en la atención, la corteza prefrontal y el descanso profundo.',
-    category: 'Familia',
-    categoryColor: {
-      bg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-      text: 'text-amber-600 dark:text-amber-400',
-      border: 'border-amber-500/20',
-      glow: 'shadow-amber-500/10',
-    },
-    date: '18 de Mayo, 2026',
-    publishedAt: '2026-05-18T09:00:00Z',
-    readTime: '6 min de lectura',
-    featured: false,
-    segment: 'families',
-    author: BLOG_AUTHORS.valeria,
-    tags: ['Neurociencia', 'Desarrollo Infantil', 'Atención', 'Crianza Consciente'],
-    keyTakeaways: [
-      'La corteza prefrontal responsable del autocontrol y la toma de decisiones madura hasta los 25 años.',
-      'El micro-estímulo continuo de videos cortos reduce el umbral de tolerancia al aburrimiento.',
-      'La luz azul inhibe la síntesis de melatonina, reduciendo las fases de sueño REM esenciales para la consolidación de la memoria.',
-      'El uso de herramientas de control adaptativo ayuda a los jóvenes a estructurar sus rutinas de estudio sin agotamiento mental.',
-    ],
-    content: {
-      introduction:
-        'El cerebro de un niño se desarrolla a una velocidad asombrosa, forjando millones de conexiones sinápticas cada segundo. La exposición indiscriminada a interfaces optimizadas para maximizar el tiempo de retención plantea interrogantes fundamentales para padres y educadores. Revisamos los hallazgos más sólidos de la neurociencia contemporánea.',
-      sections: [
-        {
-          heading: 'La Plasticidad Neuronal y el Bucle de Gratificación Inmediata',
-          paragraphs: [
-            'Las redes sociales modernas utilizan algoritmos de refuerzo intermitente similares a los de las máquinas tragamonedas. Cada "swipe" activa descargas rápidas de dopamina.',
-            'En cerebros en formación, esta hiperestimulación genera una alta resistencia a actividades de baja estimulación pero alto valor, como la lectura profunda, el dibujo o la resolución de problemas matemáticos.',
-          ],
-        },
-        {
-          heading: 'La Importancia Fundamental del Aburrimiento Creativo',
-          paragraphs: [
-            'Contrario a la creencia popular, el aburrimiento no es un estado negativo que deba eliminarse al instante con un teléfono. El aburrimiento es el catalizador biológico de la imaginación y la iniciativa personal.',
-            'Cuando los niños tienen espacios desprovistos de pantallas, se ven impulsados a crear juegos propios, interactuar con su entorno físico y tolerar la frustración.',
-          ],
-          callout: {
-            type: 'quote',
-            text: '"Permitir que un niño se aburra es regalarle la oportunidad de descubrir qué cosas realmente le apasionan."',
-          },
-        },
-      ],
-      conclusion:
-        'La meta no es aislar a los niños del mundo digital, sino brindarles el andamiaje necesario para que sean creadores y usuarios conscientes, no rehenes de los algoritmos.',
-    },
-    seo: {
-      metaTitle: 'El Impacto del Tiempo de Pantalla en el Desarrollo Infantil | ByeBut',
-      metaDescription:
-        'Hallazgos de neurociencia sobre cómo las pantallas afectan la atención, el sueño y el desarrollo cognitivo en niños y jóvenes.',
-      keywords: [
-        'tiempo de pantalla',
-        'desarrollo infantil',
-        'neurociencia ninos',
-        'adiccion a pantallas',
-        'salud digital',
-      ],
-    },
-  },
-  {
-    id: '5',
-    slug: 'ia-on-device-vs-monitoreo-invasivo',
-    title: 'IA On-Device vs. Monitoreo Invasivo: La Nueva Frontera de la Seguridad Parental',
-    excerpt:
-      'Por qué los detectores de anomalías en el borde superan con creces a las herramientas espía tradicionales en precisión, velocidad y ética.',
-    category: 'Inteligencia Artificial',
-    categoryColor: {
-      bg: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
-      text: 'text-cyan-600 dark:text-cyan-400',
-      border: 'border-cyan-500/20',
-      glow: 'shadow-cyan-500/10',
-    },
-    date: '02 de Agosto, 2026',
-    publishedAt: '2026-08-02T14:30:00Z',
-    readTime: '6 min de lectura',
-    featured: false,
-    segment: 'families',
-    author: BLOG_AUTHORS.diego,
-    tags: ['IA On-Device', 'Inteligencia Artificial', 'Ética Digital', 'Edge Computing'],
-    keyTakeaways: [
-      'El spyware parental tradicional graba pantallas y pulsaciones de teclas de forma indiscriminada creando graves riesgos de seguridad.',
-      'La IA en el borde (Edge AI) evalúa el contexto semántico sin registrar datos personales innecesarios.',
-      'Distingue con precisión entre una conversación inocente y un intento de manipulación o intimidación.',
-      'Garantiza autonomía y privacidad a los adolescentes mientras mantiene alertas críticas activas para los padres.',
-    ],
-    content: {
-      introduction:
-        'Durante décadas, el control parental estuvo dominado por programas intrusivos de tipo "keylogger" y bloqueadores DNS primitivos. Hoy, los avances en Edge AI (inteligencia artificial ejecutada localmente en microprocesadores NPU) permiten un enfoque cualitativamente superior: protección contextual inteligente que respeta la intimidad.',
-      sections: [
-        {
-          heading: 'La Falsa Sensación de Seguridad del Monitoreo Masivo',
-          paragraphs: [
-            'Grabar todo lo que un hijo escribe genera gigabytes de ruido inmanejable para los padres y destruye la confianza familiar. Además, los filtros por palabras clave simples fallan constantemente ante el lenguaje coloquial, el sarcasmo y los emojis.',
-            'Un modelo de lenguaje compacto on-device comprende el significado contextual: sabe si "estoy muriendo" se refiere a una expresión de risa o a una señal real de auxilio.',
-          ],
-        },
-        {
-          heading: 'Ventajas de la Inferencia en el Borde',
-          paragraphs: [
-            'Al correr en la NPU del dispositivo, el modelo analiza el flujo en tiempo real con latencia casi nula y cero costo de ancho de banda.',
-          ],
-          bulletPoints: [
-            'Cero filtraciones en tránsito: La información no sale del procesador local.',
-            'Comprensión Semántica Multimodal: Detección de patrones complejos de acoso.',
-            'Autonomía Ética: El menor mantiene su privacidad mientras no se detecte un riesgo genuino de seguridad.',
-          ],
-        },
-      ],
-      conclusion:
-        'La IA on-device transforma la seguridad parental de una herramienta de desconfianza a un asistente invisible y ético que protege lo que más importa.',
-    },
-    seo: {
-      metaTitle: 'IA On-Device vs. Monitoreo Invasivo | ByeBut Blog',
-      metaDescription:
-        'Descubre las ventajas éticas y técnicas de la IA On-Device frente al spyware parental tradicional. Seguridad inteligente sin invasión.',
-      keywords: [
-        'ia on device',
-        'control parental ia',
-        'seguridad en el borde',
-        'edge ai',
-        'proteccion infantil',
       ],
     },
   },

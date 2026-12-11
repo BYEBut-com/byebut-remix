@@ -33,6 +33,12 @@ interface PricingExplorerProps {
   segment?: Segment | null;
   /** Si es true, muestra el selector de audiencia aunque haya segmento */
   showAudienceTabs?: boolean;
+  /**
+   * Fija la audiencia y oculta el selector — usado en la home para no
+   * mostrar tabs de verticales (Escuelas/ESG) en la narrativa centrada.
+   * `/pricing` lo deja libre.
+   */
+  audienceLock?: PricingAudience;
   /** Si es true, incluye el bloque "¿Necesitás algo a medida?" */
   showEnterpriseCta?: boolean;
   compact?: boolean;
@@ -41,11 +47,15 @@ interface PricingExplorerProps {
 export function PricingExplorer({
   segment,
   showAudienceTabs = true,
+  audienceLock,
   showEnterpriseCta = true,
   compact = false,
 }: PricingExplorerProps) {
   const [currency, setCurrency] = useState<CurrencyCode>('USD');
-  const [audience, setAudience] = useState<PricingAudience>(() => audienceForSegment(segment));
+  const [audienceChoice, setAudienceChoice] = useState<PricingAudience>(() =>
+    audienceForSegment(segment)
+  );
+  const audience = audienceLock ?? audienceChoice;
 
   const tables = useMemo(() => getPricingTables(segment, currency), [segment, currency]);
   const activeTable: PricingTableData | undefined =
@@ -57,33 +67,38 @@ export function PricingExplorer({
 
   return (
     <div className="w-full">
-      {/* Controles: audiencia + moneda */}
+      {/* Controles: audiencia + moneda (tabs ocultos si hay audienceLock;
+          el toggle de moneda sigue disponible para planes personales) */}
       {showAudienceTabs && (
         <div className="flex flex-col items-center gap-4 mb-10">
-          <div
-            role="tablist"
-            aria-label="Audiencia de precios"
-            className="inline-flex flex-wrap justify-center items-center gap-1.5 p-1.5 rounded-full bg-zinc-900 border border-zinc-800"
-          >
-            {audiences.map((a) => {
-              const Icon = AUDIENCE_ICONS[a];
-              const isActive = audience === a;
-              return (
-                <button
-                  key={a}
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setAudience(a)}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-full transition-colors duration-200 ${
-                    isActive ? 'bg-emerald-500 text-zinc-950' : 'text-zinc-400 hover:text-zinc-100'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  {AUDIENCE_LABELS[a]}
-                </button>
-              );
-            })}
-          </div>
+          {!audienceLock && (
+            <div
+              role="tablist"
+              aria-label="Audiencia de precios"
+              className="inline-flex flex-wrap justify-center items-center gap-1.5 p-1.5 rounded-full bg-zinc-900 border border-zinc-800"
+            >
+              {audiences.map((a) => {
+                const Icon = AUDIENCE_ICONS[a];
+                const isActive = audience === a;
+                return (
+                  <button
+                    key={a}
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setAudienceChoice(a)}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-full transition-colors duration-200 ${
+                      isActive
+                        ? 'bg-emerald-500 text-zinc-950'
+                        : 'text-zinc-400 hover:text-zinc-100'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    {AUDIENCE_LABELS[a]}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {audience === 'families' && (
             <div className="inline-flex items-center p-1 rounded-full bg-zinc-900 border border-zinc-800">

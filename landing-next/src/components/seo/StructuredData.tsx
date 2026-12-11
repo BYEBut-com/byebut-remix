@@ -44,18 +44,16 @@ const ORGANIZATION_SCHEMA = {
   url: 'https://byebut.com',
   logo: 'https://byebut.com/byebut-logo.svg',
   description:
-    'Plataforma de bienestar digital con IA para familias, empresas, escuelas y organizaciones.',
+    'Ecosistema digital con orquestación de agentes IA: soberanía de datos, local-first y plataformas Cloud, Agent y CLI.',
   foundingDate: '2024',
   contactPoint: {
     '@type': 'ContactPoint',
     contactType: 'customer service',
     availableLanguage: ['Spanish', 'English'],
   },
-  sameAs: [
-    'https://twitter.com/byebut',
-    'https://linkedin.com/company/byebut',
-    'https://github.com/byebut',
-  ],
+  // sameAs: solo perfiles reales — Twitter/X apuntaba a cuenta ajena;
+  // LinkedIn/Discord/YouTube aún no existen (re-agregar al crearlos).
+  sameAs: ['https://github.com/byebut'],
   address: {
     '@type': 'PostalAddress',
     addressLocality: 'Montevideo',
@@ -83,44 +81,30 @@ export function WebsiteSchema() {
   return <StructuredData type="website" data={data} />;
 }
 
-// Product Schema (multiple products for each segment)
+// Product Schema — solo superficies que existen (verificado 2026-12-11).
+// Sin `offers`: los precios inventados (Family $9.99, Schools $500...)
+// no corresponden al pricing real de la plataforma.
 export function ProductSchema() {
   const products = [
     {
       '@type': 'Product',
-      name: 'ByeBut Family',
-      description: 'Bienestar digital familiar con límites inteligentes y recompensas',
-      category: 'Bienestar Digital',
-      offers: {
-        '@type': 'Offer',
-        price: '9.99',
-        priceCurrency: 'USD',
-        availability: 'https://schema.org/InStock',
-      },
+      name: 'ByeBut Cloud',
+      description:
+        'Plataforma web: dashboards, orquestador de agentes y APIs de predicción y fact-checking',
+      category: 'Software',
     },
     {
       '@type': 'Product',
-      name: 'ByeBut Enterprise',
-      description: 'Bienestar corporativo con ESG reporting y compliance',
-      category: 'Bienestar Digital Empresarial',
-      offers: {
-        '@type': 'Offer',
-        price: '2500',
-        priceCurrency: 'USD',
-        availability: 'https://schema.org/InStock',
-      },
+      name: 'ByeBut Agent',
+      description:
+        'Agente de dispositivo para Windows: tiempo de pantalla, reglas de uso y enforcement',
+      category: 'Software',
     },
     {
       '@type': 'Product',
-      name: 'ByeBut Schools',
-      description: 'Bienestar digital escolar con gestión de dispositivos',
-      category: 'Bienestar Digital Educativo',
-      offers: {
-        '@type': 'Offer',
-        price: '500',
-        priceCurrency: 'USD',
-        availability: 'https://schema.org/InStock',
-      },
+      name: 'ByeBut CLI',
+      description: 'CLI para operar el orquestador de agentes y el predictor desde la terminal',
+      category: 'Software',
     },
   ];
 
@@ -137,7 +121,8 @@ export function ProductSchema() {
   return <StructuredData type="product" data={data} />;
 }
 
-// FAQ Schema
+// FAQ Schema — debe reflejar el FAQ visible de la home (LandingFAQ.tsx).
+// Schema desalineado del contenido visible = rich result ignorado/penalizado.
 export function FAQSchema() {
   const data = {
     '@context': 'https://schema.org',
@@ -145,42 +130,50 @@ export function FAQSchema() {
     mainEntity: [
       {
         '@type': 'Question',
-        name: '¿Qué es ByeBut?',
+        name: '¿ByeBut es gratis?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'ByeBut es una plataforma de bienestar digital con IA que ayuda a familias, empresas y organizaciones a gestionar el uso de tecnología de manera saludable y productiva.',
+          text: 'Hay un plan de entrada sin costo para probar la experiencia base. Los planes pagos agregan funciones avanzadas. Los precios vigentes están en la sección de planes de la home.',
         },
       },
       {
         '@type': 'Question',
-        name: '¿Cómo funciona el Innovation Hub?',
+        name: '¿Mis datos quedan en servidores de ByeBut?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'El Innovation Hub de ByeBut tiene 6 motores de innovación (DIANA, SPARK, OMNI-TEST, NEXUS, CHRONOS, GUARDIAN) que trabajan en conjunto para detectar patrones, prevenir problemas y optimizar automáticamente tu ecosistema digital.',
+          text: 'No para lo esencial. ByeBut está pensado para correr en tu propio dispositivo: las reglas, los hábitos y la información básica no se suben a servidores centralizados.',
         },
       },
       {
         '@type': 'Question',
-        name: '¿Qué incluye el plan familiar?',
+        name: '¿Sirve para más que familias?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'El plan familiar incluye límites inteligentes, filtros de contenido, reportes de bienestar, recompensas por tiempo offline y soporte para hasta 4 niños.',
+          text: 'Sí. La misma lógica de ecosistema digital aplica a equipos, organizaciones y otros contextos. Cada uno tiene su propia landing con casos de uso específicos.',
         },
       },
       {
         '@type': 'Question',
-        name: '¿Ofrecen ESG reporting?',
+        name: '¿Cómo funciona el programa de referidos?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Sí, ByeBut Enterprise incluye reportes ESG automáticos certificados, medición de CO₂ por dispositivo y compliance con frameworks internacionales.',
+          text: 'Al crear tu cuenta recibís un link único. Cada persona que se registre con tu link queda asociada a tu cuenta y los beneficios se acreditan en tu panel de referidos.',
         },
       },
       {
         '@type': 'Question',
-        name: '¿Tienen versión on-premise?',
+        name: '¿Puedo cancelar cuando quiera?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Sí, ofrecemos arquitectura híbrida flexible con opciones cloud-first y on-premise según tus necesidades de seguridad y compliance.',
+          text: 'Sí. No hay permanencia forzada ni contratos anuales obligatorios en los planes estándar.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: '¿Qué pasa con los dispositivos de chicos o empleados?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'ByeBut trabaja con acuerdos explícitos: cada persona ve las reglas, puede proponer cambios y el progreso es visible para todos los involucrados. No es una herramienta de vigilancia oculta.',
         },
       },
     ],

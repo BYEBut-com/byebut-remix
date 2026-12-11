@@ -165,7 +165,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   const accountType: AccountType = resolvedAccountType ?? 'family'; // default: family dashboard
 
-  const role: Role = rawRole && VALID_ROLES.includes(rawRole as Role) ? (rawRole as Role) : 'owner'; // default: owner role
+  // Default least-privilege: sin rol en metadata NO se asume owner.
+  // family → 'parent' (head of household), orgs → 'employee' (genérico).
+  const role: Role =
+    rawRole && VALID_ROLES.includes(rawRole as Role)
+      ? (rawRole as Role)
+      : accountType === 'family'
+        ? 'parent'
+        : 'employee';
 
   // ── Módulos comerciales contratados (ver src/lib/modules.ts) ────────────
   const modules = resolveModules({

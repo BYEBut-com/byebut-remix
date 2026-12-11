@@ -1,25 +1,31 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { UnfoldingHeader } from '@/components/interactive/UnfoldingHeader';
 import { ScrollReveal } from '@/components/interactive/ScrollReveal';
-import { HeroInnovation } from '@/components/sections/HeroInnovation';
 import { useBehaviorTracking } from '@/hooks/useBehaviorTracking';
 import { useLandingAnalytics } from '@/hooks/useLandingAnalytics';
 import { useLandingContent } from '@/hooks/useLandingContent';
 import { AnnouncementSlot } from '@/components/marketing/AnnouncementSlot';
-import { SEGMENT_METADATA, type Segment } from '@/lib/segments';
 import { ProductSchema, FAQSchema, BreadcrumbSchema } from '@/components/seo/StructuredData';
+import { Home, Building2, Terminal, ArrowRight } from 'lucide-react';
 
 // Secciones below-the-fold: code-splitting con SSR (default) — el HTML se
 // sigue renderizando en servidor para SEO, pero el JS se baja/evalúa en
 // chunks separados, reduciendo el main-thread del arranque (Lighthouse TBT/TTI).
-const ProblemDark = dynamic(() =>
-  import('@/components/sections/ProblemDark').then((m) => m.ProblemDark)
+const HeroAgentOrchestrator = dynamic(() =>
+  import('@/components/sections/HeroAgentOrchestrator').then((m) => m.HeroAgentOrchestrator)
 );
-const BenefitsPremium = dynamic(() =>
-  import('@/components/sections/BenefitsPremium').then((m) => m.BenefitsPremium)
+const ProductsSurface = dynamic(() =>
+  import('@/components/sections/ProductsSurface').then((m) => m.ProductsSurface)
+);
+const PlatformFeatures = dynamic(() =>
+  import('@/components/sections/PlatformFeatures').then((m) => m.PlatformFeatures)
+);
+const HowItWorks = dynamic(() =>
+  import('@/components/sections/HowItWorks').then((m) => m.HowItWorks)
 );
 const PricingReal = dynamic(() =>
   import('@/components/sections/PricingReal').then((m) => m.PricingReal)
@@ -27,190 +33,48 @@ const PricingReal = dynamic(() =>
 const LandingFAQ = dynamic(() =>
   import('@/components/sections/LandingFAQ').then((m) => m.LandingFAQ)
 );
-const HowItWorks = dynamic(() =>
-  import('@/components/sections/HowItWorks').then((m) => m.HowItWorks)
-);
 const FooterPremium = dynamic(() =>
   import('@/components/sections/FooterPremium').then((m) => m.FooterPremium)
 );
 
-type LandingSegment = Segment;
-
-const SEGMENT_GROUPS = [
-  { id: 'home', label: 'Hogar y educación', segments: ['families', 'schools'] },
+// Experiencias de entrada — caminos de uso, no verticales de industria.
+// Cada card es una puerta real a una superficie del producto.
+const EXPERIENCES = [
   {
-    id: 'organizations',
-    label: 'Organizaciones',
-    segments: ['enterprise', 'government', 'healthcare', 'retail', 'casino', 'office'],
+    id: 'daily',
+    label: 'Día a día',
+    title: 'Para mi día a día',
+    description: 'Ordená tus dispositivos, tu tiempo y tu ecosistema digital en un solo lugar.',
+    href: '/auth?mode=register',
+    cta: 'Empezar gratis',
+    icon: Home,
   },
   {
-    id: 'technology',
-    label: 'Tecnología e impacto',
-    segments: ['video-studio', 'tech-startups', 'web3', 'esg'],
+    id: 'team',
+    label: 'Equipos',
+    title: 'Para mi equipo',
+    description:
+      'Productividad y organización para empresas y organizaciones que quieren soberanía.',
+    href: '/enterprise',
+    cta: 'Conocer empresas',
+    icon: Building2,
   },
-] as const satisfies ReadonlyArray<{
-  id: string;
-  label: string;
-  segments: readonly Segment[];
-}>;
-
-// E1.2: Segment selector with WCAG AA keyboard navigation and ARIA support
-function SegmentSelector({
-  selected,
-  onSelect,
-}: {
-  selected: LandingSegment | null;
-  onSelect: (segment: LandingSegment) => void;
-}) {
-  const segmentRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [activeGroup, setActiveGroup] = useState<(typeof SEGMENT_GROUPS)[number]['id']>('home');
-
-  const activeSegments = SEGMENT_GROUPS.find((group) => group.id === activeGroup)?.segments ?? [];
-  const segments = activeSegments.map((segment) => ({
-    id: segment,
-    label: SEGMENT_METADATA[segment].label,
-    description: SEGMENT_METADATA[segment].description,
-  }));
-
-  const handleSelect = (segmentId: LandingSegment) => {
-    onSelect(segmentId);
-  };
-
-  // E1.2: Keyboard navigation handler
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    const currentIndex = segmentRefs.current.findIndex((ref) => ref?.contains(e.target as Node));
-    if (currentIndex === -1) return;
-
-    if (['ArrowRight', 'ArrowDown'].includes(e.key)) {
-      e.preventDefault();
-      const nextIndex = (currentIndex + 1) % segments.length;
-      segmentRefs.current[nextIndex]?.focus();
-      handleSelect(segments[nextIndex].id);
-    } else if (['ArrowLeft', 'ArrowUp'].includes(e.key)) {
-      e.preventDefault();
-      const prevIndex = (currentIndex - 1 + segments.length) % segments.length;
-      segmentRefs.current[prevIndex]?.focus();
-      handleSelect(segments[prevIndex].id);
-    }
-  };
-
-  return (
-    <section
-      id="segmentos"
-      className="relative py-14 sm:py-20 bg-transparent border-t border-b border-zinc-800/60 overflow-hidden"
-    >
-      <div className="relative mx-auto max-w-6xl px-4 sm:px-6 md:px-8 z-10">
-        <div className="text-center mb-10">
-          <p className="text-xs font-medium text-emerald-400 tracking-wide mb-2">
-            Elegí Tu Experiencia
-          </p>
-          <h2
-            id="segment-heading"
-            className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-zinc-100 tracking-tight mb-3"
-          >
-            Tu Espacio, Tu Decisión
-          </h2>
-          <p className="text-base sm:text-lg text-zinc-400 max-w-xl mx-auto font-normal">
-            Un camino para cada contexto. Tocá el que suene tuyo.
-          </p>
-        </div>
-
-        <div>
-          <div className="mb-6 flex flex-wrap justify-center gap-2">
-            {SEGMENT_GROUPS.map((group) => (
-              <button
-                key={group.id}
-                type="button"
-                aria-pressed={activeGroup === group.id}
-                onClick={() => {
-                  setActiveGroup(group.id);
-                  segmentRefs.current = [];
-                }}
-                className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
-                  activeGroup === group.id
-                    ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-300'
-                    : 'border-zinc-700 bg-transparent text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200'
-                }`}
-              >
-                {group.label}
-              </button>
-            ))}
-          </div>
-
-          <div
-            role="radiogroup"
-            aria-labelledby="segment-heading"
-            onKeyDown={handleKeyDown}
-            className="flex flex-wrap justify-center gap-3 sm:gap-4"
-          >
-            {segments.map((segment, idx) => {
-              const isSelected = selected === segment.id;
-              const selectedInGroup = segments.some((item) => item.id === selected);
-              return (
-                <button
-                  key={segment.id}
-                  ref={(el) => {
-                    segmentRefs.current[idx] = el;
-                  }}
-                  onClick={() => handleSelect(segment.id)}
-                  role="radio"
-                  aria-checked={isSelected}
-                  aria-label={segment.description}
-                  tabIndex={isSelected || (!selectedInGroup && idx === 0) ? 0 : -1}
-                  className={`group relative p-5 rounded-xl border text-left transition-all duration-300 focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none hover:-translate-y-0.5 w-full sm:w-[calc(50%-8px)] lg:w-[calc(33.333%-11px)] xl:w-[calc(25%-12px)] ${
-                    isSelected
-                      ? 'border-emerald-500/60 bg-emerald-500/[0.07]'
-                      : 'border-zinc-800 bg-zinc-900/40 hover:border-zinc-700 hover:bg-zinc-900/70'
-                  }`}
-                >
-                  {/* Línea de energía lateral al hover/selección — microinteracción
-                      sutil, sin saturar. */}
-                  <span
-                    aria-hidden="true"
-                    className={`absolute left-0 top-4 bottom-4 w-[2px] rounded-full transition-all duration-300 ${
-                      isSelected ? 'bg-emerald-400' : 'bg-transparent group-hover:bg-emerald-400/40'
-                    }`}
-                  />
-
-                  <div className="flex items-center justify-between mb-3 pl-2">
-                    <span className="font-mono text-[11px] font-medium text-emerald-400/80">
-                      {SEGMENT_METADATA[segment.id].label}
-                    </span>
-                    {isSelected && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold text-emerald-950 bg-emerald-400">
-                        Activo
-                      </span>
-                    )}
-                  </div>
-
-                  <h3 className="font-display text-base font-bold text-zinc-100 mb-1.5 pl-2 tracking-tight group-hover:text-emerald-300 transition-colors">
-                    {segment.label}
-                  </h3>
-                  <p className="text-xs leading-relaxed text-zinc-400 group-hover:text-zinc-300 transition-colors pl-2">
-                    {segment.description}
-                  </p>
-
-                  <div className="mt-4 pl-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all">
-                    <span>Explorar</span>
-                    <span aria-hidden="true">→</span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
+  {
+    id: 'builders',
+    label: 'Builders',
+    title: 'Para construir',
+    description: 'CLI, API y agentes para developers que quieren extender el ecosistema.',
+    href: '/developers',
+    cta: 'Ver developers',
+    icon: Terminal,
+  },
+] as const;
 
 export default function LandingPageClient() {
-  const [selectedSegment, setSelectedSegment] = useState<LandingSegment | null>(null);
-
   // Telemetría real: comportamiento + content store. Todo fire-and-forget
   // — la landing funciona igual si el backend está caído.
-  const { trackBehavior, trackSectionView, trackClick } = useLandingAnalytics(selectedSegment);
-  const { get: getLandingSection } = useLandingContent(selectedSegment);
+  const { trackBehavior, trackSectionView, trackClick } = useLandingAnalytics(null);
+  const { get: getLandingSection } = useLandingContent(null);
 
   // Activa el tracking de comportamiento (estaba importado pero nunca
   // invocado — cero telemetría salía de la landing).
@@ -222,7 +86,7 @@ export default function LandingPageClient() {
 
   // Vista de sección por IntersectionObserver (sections clave de la home)
   useEffect(() => {
-    const SECTION_IDS = ['segmentos', 'beneficios', 'pricing', 'faq-home'];
+    const SECTION_IDS = ['experiencias', 'pricing', 'faq-home'];
     const seen = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {
@@ -241,17 +105,6 @@ export default function LandingPageClient() {
     }
     return () => observer.disconnect();
   }, [trackSectionView]);
-
-  // Memoized segment selection handler
-  const handleSegmentSelect = useCallback(
-    (segment: LandingSegment) => {
-      setSelectedSegment(segment);
-      trackClick('segment-selector', segment);
-      // Scroll to top smoothly
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    },
-    [trackClick]
-  );
 
   // Paint the canvas color on <body> while the landing is mounted so overscroll
   // and pre-paint flashes never expose the global white background.
@@ -284,35 +137,98 @@ export default function LandingPageClient() {
 
       <UnfoldingHeader />
       {/* Publicidad propia no intrusiva — solo si NEXT_PUBLIC_ANNOUNCEMENTS=on */}
-      <AnnouncementSlot segment={selectedSegment} />
+      <AnnouncementSlot segment={null} />
       <div className="relative z-10">
+        {/* Hero: narrativa del ecosistema/agents */}
         <ScrollReveal>
-          <HeroInnovation segment={selectedSegment} content={getLandingSection('hero')} />
+          <HeroAgentOrchestrator />
         </ScrollReveal>
+
+        {/* Experiencias: caminos de entrada (no verticales) */}
+        <section
+          id="experiencias"
+          className="relative py-14 sm:py-20 bg-transparent border-t border-b border-zinc-800/60 overflow-hidden"
+        >
+          <div className="relative mx-auto max-w-6xl px-4 sm:px-6 md:px-8 z-10">
+            <div className="text-center mb-10">
+              <p className="text-xs font-medium text-emerald-400 tracking-wide mb-2">
+                Elegí Tu Experiencia
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-zinc-100 tracking-tight mb-3">
+                Tu Espacio. Tu Decisión.
+              </h2>
+              <p className="text-base sm:text-lg text-zinc-400 max-w-xl mx-auto font-normal">
+                Un ecosistema, tres caminos. Elegí el tuyo y a volar.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+              {EXPERIENCES.map((exp) => {
+                const Icon = exp.icon;
+                return (
+                  <Link
+                    key={exp.id}
+                    href={exp.href}
+                    onClick={() => trackClick('experience-card', exp.id)}
+                    className="group relative p-6 rounded-xl border border-zinc-800 bg-zinc-900/40 hover:border-emerald-500/60 hover:bg-zinc-900/70 hover:-translate-y-0.5 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 top-4 bottom-4 w-[2px] rounded-full bg-transparent group-hover:bg-emerald-400/60 transition-all duration-300"
+                    />
+                    <div className="flex items-center justify-between mb-4 pl-2">
+                      <span className="font-mono text-[11px] font-medium text-emerald-400/80">
+                        {exp.label}
+                      </span>
+                      <div className="w-9 h-9 rounded-lg bg-zinc-950/60 border border-zinc-800 flex items-center justify-center group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10 transition-all duration-300">
+                        <Icon className="w-4 h-4 text-zinc-400 group-hover:text-emerald-400 transition-colors" />
+                      </div>
+                    </div>
+                    <h3 className="font-display text-base font-bold text-zinc-100 mb-1.5 pl-2 tracking-tight group-hover:text-emerald-300 transition-colors">
+                      {exp.title}
+                    </h3>
+                    <p className="text-xs leading-relaxed text-zinc-400 group-hover:text-zinc-300 transition-colors pl-2 mb-4">
+                      {exp.description}
+                    </p>
+                    <div className="pl-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all">
+                      <span>{exp.cta}</span>
+                      <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Superficies de producto */}
         <ScrollReveal>
-          <SegmentSelector selected={selectedSegment} onSelect={handleSegmentSelect} />
+          <ProductsSurface />
         </ScrollReveal>
+
+        {/* Qué hace único al ecosistema */}
         <ScrollReveal>
-          <ProblemDark />
+          <PlatformFeatures />
         </ScrollReveal>
-        <ScrollReveal>
-          <BenefitsPremium segment={selectedSegment} content={getLandingSection('benefits')} />
-        </ScrollReveal>
+
+        {/* Cómo funciona */}
         <ScrollReveal>
           <HowItWorks />
         </ScrollReveal>
+
+        {/* Precios */}
         <ScrollReveal>
-          <PricingReal segment={selectedSegment} />
+          <PricingReal segment={null} />
         </ScrollReveal>
+
+        {/* FAQ */}
         <ScrollReveal>
           <LandingFAQ content={getLandingSection('faq')} />
         </ScrollReveal>
       </div>
-      {/* FinalCTA eliminado: repetía el hero ("Tu tiempo vale oro") y
-          sumaba un bloque genérico más al final del funnel. */}
 
       <div className="relative z-10">
-        <FooterPremium segment={selectedSegment ?? undefined} />
+        <FooterPremium />
       </div>
     </main>
   );

@@ -30,20 +30,20 @@ import LandingPageClient from './LandingPageClient';
 
 // SEO Metadata completa para landing principal
 export const metadata: Metadata = {
-  title: 'ByeBut | Soberanía digital local-first: tus datos, tus reglas',
+  title: 'ByeBut | Tu ecosistema digital en un solo lugar: Cloud, Agent, CLI',
   description:
-    'Plataforma de bienestar digital para familias, escuelas, empresas y organizaciones públicas. Equilibrio de pantallas, hábitos saludables, ahorro medible y reportes de impacto verificables.',
+    'Gestioná todo tu ecosistema digital en un solo lugar. ByeBut Cloud, Agent para Windows y CLI. Soberanía de datos, local-first, orquestación multi-agente.',
   keywords: [
-    'bienestar digital',
-    'control parental',
-    'equilibrio de pantallas',
-    'hábitos digitales saludables',
-    'bienestar laboral',
-    'gestión de dispositivos escolares',
-    'sostenibilidad digital',
-    'ahorro energético',
-    'reportes de impacto',
-    'privacidad familiar',
+    'ecosistema digital',
+    'agentes ia',
+    'orquestación multi-agente',
+    'local-first',
+    'soberanía de datos',
+    'byebut cloud',
+    'byebut agent',
+    'byebut cli',
+    'Uruguay',
+    'LatAm',
   ],
   authors: [{ name: 'ByeBut Team' }],
   creator: 'ByeBut',
@@ -63,24 +63,24 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'es_ES',
     url: 'https://byebut.com',
-    title: 'ByeBut | Soberanía digital local-first: tus datos, tus reglas',
+    title: 'ByeBut | Tu ecosistema digital en un solo lugar: Cloud, Agent, CLI',
     description:
-      'Plataforma de bienestar digital para familias, escuelas, empresas y organizaciones. Equilibrio de pantallas, hábitos saludables y ahorro medible.',
+      'Gestioná todo tu ecosistema digital en un solo lugar. ByeBut Cloud, Agent para Windows y CLI. Soberanía de datos, local-first, orquestación multi-agente.',
     siteName: 'ByeBut',
     images: [
       {
         url: 'https://byebut.com/og-landing.jpg',
         width: 1200,
         height: 630,
-        alt: 'ByeBut - Bienestar Digital Inteligente',
+        alt: 'ByeBut - Tu ecosistema digital en un solo lugar',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ByeBut | Soberanía digital local-first: tus datos, tus reglas',
+    title: 'ByeBut | Tu ecosistema digital en un solo lugar: Cloud, Agent, CLI',
     description:
-      'Plataforma de bienestar digital para familias, escuelas, empresas y organizaciones. Equilibrio de pantallas, hábitos saludables y ahorro medible.',
+      'Gestioná todo tu ecosistema digital en un solo lugar. ByeBut Cloud, Agent para Windows y CLI. Soberanía de datos, local-first.',
     images: ['https://byebut.com/og-landing.jpg'],
     creator: '@byebut',
   },

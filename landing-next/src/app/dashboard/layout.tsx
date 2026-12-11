@@ -4,7 +4,13 @@ import { redirect } from 'next/navigation';
 import { createServerClient } from '@supabase/ssr';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { OrgProvider } from '@/lib/OrgContext';
-import { ACCOUNT_TYPE_HOME, VERTICAL_ROUTE_TYPES, resolveAccountType } from '@/lib/account-type';
+import {
+  ACCOUNT_TYPE_HOME,
+  INTERNAL_DASHBOARD_SEGMENTS,
+  ORG_VERTICAL_SEGMENTS,
+  VERTICAL_ROUTE_TYPES,
+  resolveAccountType,
+} from '@/lib/account-type';
 
 export default async function DashboardRouteLayout({ children }: { children: ReactNode }) {
   // Auth guard: si Supabase está configurado y no hay sesión → /login.
@@ -75,6 +81,15 @@ export default async function DashboardRouteLayout({ children }: { children: Rea
         const accountType = resolveAccountType(user.user_metadata) ?? 'family';
         if (accountType !== requiredType) {
           redirect(ACCOUNT_TYPE_HOME[accountType]);
+        }
+      } else if (INTERNAL_DASHBOARD_SEGMENTS.has(segment)) {
+        redirect('/dashboard');
+      } else if (ORG_VERTICAL_SEGMENTS.has(segment)) {
+        // Verticales Tier-B: solo cuentas organizacionales. Familia
+        // (consumer) no aplica → su home. Sin tipo resuelto → family.
+        const accountType = resolveAccountType(user.user_metadata) ?? 'family';
+        if (accountType === 'family') {
+          redirect(ACCOUNT_TYPE_HOME.family);
         }
       }
     }

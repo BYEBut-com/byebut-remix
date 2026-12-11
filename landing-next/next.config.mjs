@@ -316,8 +316,23 @@ const nextConfig = {
       { source: '/onboarding/casino/:path*', destination: '/onboarding/eco-timing/:path*', permanent: false },
       // Duplicados de verticales → canonical (las landings bespoke son las
       // linkeadas por nav/sitemap; las de template quedan como alias 308).
-      { source: '/family', destination: '/families', permanent: true },
-      { source: '/school', destination: '/schools', permanent: true },
+      // 2026-12-11: landings verticales fuera de la narrativa → redirect 308
+      // permanente a la home (consolida SEO, no 404). Las páginas físicas
+      // quedan en app/ por si se reactivan; el redirect gana siempre.
+      { source: '/families', destination: '/', permanent: true },
+      { source: '/family', destination: '/', permanent: true },
+      { source: '/schools', destination: '/', permanent: true },
+      { source: '/school', destination: '/', permanent: true },
+      { source: '/healthcare', destination: '/', permanent: true },
+      { source: '/government', destination: '/', permanent: true },
+      { source: '/retail', destination: '/', permanent: true },
+      { source: '/office', destination: '/', permanent: true },
+      { source: '/tech-startups', destination: '/', permanent: true },
+      { source: '/faq/families', destination: '/faq', permanent: true },
+      // Posts de blog de la narrativa familiar → índice del blog.
+      { source: '/blog/5-estrategias-para-conversaciones-saludables-sobre-pantallas', destination: '/blog', permanent: true },
+      { source: '/blog/el-impacto-del-tiempo-de-pantalla-en-el-desarrollo-infantil', destination: '/blog', permanent: true },
+      { source: '/blog/ia-on-device-vs-monitoreo-invasivo', destination: '/blog', permanent: true },
       // Legales viejos en inglés con placeholder → canonical ES.
       { source: '/terms-updated', destination: '/terms', permanent: true },
       { source: '/privacy-updated', destination: '/privacy', permanent: true },

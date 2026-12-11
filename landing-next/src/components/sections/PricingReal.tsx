@@ -4,8 +4,8 @@
  * PricingReal - Sección de precios de la home.
  *
  * Delega el render en PricingExplorer, que consume el SSOT @byebut/pricing
- * vía @/lib/pricing-view. Muestra la tabla completa según el segmento
- * elegido (familias, escuelas, organizaciones, ESG) con opción de cambiar.
+ * vía @/lib/pricing-view. Muestra la tabla de la audiencia activa
+ * (personas, escuelas, organizaciones, ESG) con opción de cambiar.
  */
 
 import type { Segment } from '@/lib/segments';
@@ -27,7 +27,7 @@ export function PricingReal({ segment }: PricingRealProps) {
             INVERSIÓN CLARA & TRANSPARENTE
           </span>
           <h2 className="font-display text-3xl sm:text-5xl lg:text-6xl font-bold text-zinc-50 tracking-tight leading-[1.1]">
-            ELEGÍ TU NIVEL DE BIENESTAR
+            ELEGÍ TU PLAN
           </h2>
           <p className="mt-4 text-base sm:text-lg text-zinc-300 font-light leading-relaxed">
             Planes directos, sin costos ocultos, con cancelación instantánea y precios que ya
@@ -35,7 +35,9 @@ export function PricingReal({ segment }: PricingRealProps) {
           </p>
         </div>
 
-        <PricingExplorer segment={segment} />
+        {/* Home = narrativa centrada: solo planes personales, sin tabs
+            de verticales. /pricing muestra todas las audiencias. */}
+        <PricingExplorer segment={segment} audienceLock="families" />
       </div>
     </section>
   );

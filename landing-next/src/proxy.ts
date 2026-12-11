@@ -16,17 +16,19 @@ const SUBDOMAIN_TO_PRODUCT: Record<string, string> = {
   office: 'office_productivity',
 };
 
-// Subdomain to landing route mapping
+// Subdomain to landing route mapping.
+// Las landings verticales redirigen a / desde 2026-12-11 — los subdominios
+// de verticales apuntan directo a la home para no encadenar redirects.
 const SUBDOMAIN_TO_ROUTE: Record<string, string> = {
-  familydigital: '/families',
-  school: '/schools',
+  familydigital: '/',
+  school: '/',
+  government: '/',
+  healthcare: '/',
+  retail: '/',
+  office: '/',
   enterprise: '/enterprise',
-  government: '/government',
-  healthcare: '/healthcare',
   casino: '/eco-timing',
   ecotiming: '/eco-timing',
-  retail: '/retail',
-  office: '/office',
 };
 
 // Rust Sidecar URL for tenant resolution
@@ -51,11 +53,15 @@ export async function proxy(request: NextRequest) {
     const productType = SUBDOMAIN_TO_PRODUCT[subdomain];
     const targetRoute = SUBDOMAIN_TO_ROUTE[subdomain];
 
-    // Redirect subdomain to specific landing if user is on root path
+    // Redirect subdomain to specific landing if user is on root path.
+    // targetRoute '/' = la home misma: NO redirigir (loop infinito) —
+    // se sirve la home con los headers de tenant más abajo.
     if (pathname === '/' || pathname === '') {
-      const url = request.nextUrl.clone();
-      url.pathname = targetRoute;
-      return NextResponse.redirect(url);
+      if (targetRoute !== '/') {
+        const url = request.nextUrl.clone();
+        url.pathname = targetRoute;
+        return NextResponse.redirect(url);
+      }
     }
 
     // Resolve tenant info from Rust Sidecar (with caching)

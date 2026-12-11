@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   const index = [
     '# ByeBut Blog',
     '',
-    `${BLOG_POSTS.length} artículos sobre seguridad, bienestar digital y tecnología familiar.`,
+    `${BLOG_POSTS.length} artículos sobre arquitectura, seguridad y soberanía de datos.`,
     '',
     ...BLOG_POSTS.map(
       (post) => `- [${post.title}](/api/md/blog/${post.slug}) — ${post.excerpt} (${post.date})`

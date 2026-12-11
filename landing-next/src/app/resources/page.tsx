@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { Header } from '@/components/sections/Header';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import Link from 'next/link';
@@ -9,409 +8,68 @@ import {
   FileText,
   Users,
   HelpCircle,
-  Mail,
   Shield,
   Scale,
-  ArrowRight,
   Lock,
   LineChart,
-  GraduationCap,
-  HeartPulse,
-  Landmark,
   Building2,
-  ShoppingBag,
-  Briefcase,
-  Video,
+  Terminal,
+  Home,
   Zap,
   Cpu,
-  Leaf,
   type LucideIcon,
 } from 'lucide-react';
-import { SEGMENT_METADATA, ALL_SEGMENTS, type Segment } from '@/lib/segments';
-
-const SEGMENT_ICONS: Record<Segment, LucideIcon> = {
-  families: Users,
-  enterprise: Building2,
-  schools: GraduationCap,
-  government: Landmark,
-  healthcare: HeartPulse,
-  casino: Shield,
-  retail: ShoppingBag,
-  office: Briefcase,
-  'video-studio': Video,
-  'tech-startups': Zap,
-  web3: Cpu,
-  esg: Leaf,
-};
 
 interface ResourceCard {
   href: string;
   icon: LucideIcon;
   title: string;
   description: string;
-  external?: boolean;
 }
 
-// Solo rutas verificadas — nada de enlaces a páginas que no existen.
-const SEGMENT_RESOURCES: Record<
-  Segment,
-  { title: string; description: string; cards: ResourceCard[] }
-> = {
-  families: {
-    title: 'Recursos para Familias',
-    description: 'Guías prácticas y herramientas para el bienestar digital en casa',
-    cards: [
-      {
-        href: '/resources/parenting-guide',
-        icon: BookOpen,
-        title: 'Guía de Crianza Digital',
-        description: 'Estrategias concretas para acuerdos de pantalla saludables.',
-      },
-      {
-        href: '/resources/reports',
-        icon: LineChart,
-        title: 'Reportes de Progreso',
-        description: 'Cómo leer y usar los datos de bienestar de tu familia.',
-      },
-      {
-        href: '/faq/families',
-        icon: HelpCircle,
-        title: 'Preguntas Frecuentes',
-        description: 'Respuestas sobre control parental y privacidad.',
-      },
-      {
-        href: '/security',
-        icon: Shield,
-        title: 'Seguridad y Privacidad',
-        description: 'Cómo protegemos los datos de tu familia.',
-      },
-    ],
+// Recursos por camino — misma narrativa que la home (2026-12-11):
+// día a día / equipo / builders, no verticales de industria.
+const CAMINO_RESOURCES: ResourceCard[] = [
+  {
+    href: '/signup',
+    icon: Home,
+    title: 'Día a día',
+    description: 'Creá tu cuenta y empezá a ordenar tu ecosistema digital.',
   },
-  enterprise: {
-    title: 'Recursos para Empresas',
-    description: 'Materiales para productividad y bienestar digital corporativo',
-    cards: [
-      {
-        href: '/enterprise',
-        icon: Building2,
-        title: 'Solución Enterprise',
-        description: 'Todo lo que incluye el plan para tu organización.',
-      },
-      {
-        href: '/security',
-        icon: Lock,
-        title: 'Seguridad Empresarial',
-        description: 'Cumplimiento, soberanía de datos y controles de acceso.',
-      },
-      {
-        href: '/contact',
-        icon: Mail,
-        title: 'Hablar con Ventas',
-        description: 'Demo personalizada y propuesta para tu empresa.',
-      },
-      {
-        href: '/faq',
-        icon: HelpCircle,
-        title: 'Preguntas Frecuentes',
-        description: 'Dudas comunes sobre implementación corporativa.',
-      },
-    ],
+  {
+    href: '/enterprise',
+    icon: Building2,
+    title: 'Mi equipo',
+    description: 'Dashboard, roles y gobernanza para organizaciones.',
   },
-  schools: {
-    title: 'Recursos para Escuelas',
-    description: 'Herramientas para gestionar dispositivos y promover el aprendizaje',
-    cards: [
-      {
-        href: '/schools',
-        icon: GraduationCap,
-        title: 'Solución para Escuelas',
-        description: 'Gestión responsable de dispositivos en el aula.',
-      },
-      {
-        href: '/coppa',
-        icon: Shield,
-        title: 'Privacidad de Menores',
-        description: 'Protecciones COPPA y leyes de protección infantil.',
-      },
-      {
-        href: '/contact',
-        icon: Mail,
-        title: 'Contactar a Educación',
-        description: 'Puesta en marcha y acompañamiento para instituciones.',
-      },
-      {
-        href: '/faq',
-        icon: HelpCircle,
-        title: 'Preguntas Frecuentes',
-        description: 'Respuestas sobre uso en entornos educativos.',
-      },
-    ],
+  {
+    href: '/developers',
+    icon: Terminal,
+    title: 'Para construir',
+    description: 'APIs, CLI y documentación del orquestador de agentes.',
   },
-  government: {
-    title: 'Recursos para Gobierno',
-    description: 'Materiales para instituciones públicas con cumplimiento y soberanía',
-    cards: [
-      {
-        href: '/government',
-        icon: Landmark,
-        title: 'Solución Gubernamental',
-        description: 'Soberanía digital con protección institucional.',
-      },
-      {
-        href: '/security',
-        icon: Shield,
-        title: 'Soberanía de Datos',
-        description: 'Ubicación de infraestructura y control de acceso.',
-      },
-      {
-        href: '/contact',
-        icon: Mail,
-        title: 'Propuestas Institucionales',
-        description: 'Contacto directo para el sector público.',
-      },
-      {
-        href: '/faq',
-        icon: HelpCircle,
-        title: 'Preguntas Frecuentes',
-        description: 'Cumplimiento y despliegue institucional.',
-      },
-    ],
+];
+
+const PRODUCT_RESOURCES: ResourceCard[] = [
+  {
+    href: '/factcheck',
+    icon: Shield,
+    title: 'FactCheck API',
+    description: 'Verificación factual soberana, lista para B2B.',
   },
-  healthcare: {
-    title: 'Recursos para Salud',
-    description: 'Guías para entornos clínicos con privacidad y bienestar digital',
-    cards: [
-      {
-        href: '/healthcare',
-        icon: HeartPulse,
-        title: 'Solución Healthcare',
-        description: 'Protección de datos médicos y bienestar del personal.',
-      },
-      {
-        href: '/security',
-        icon: Lock,
-        title: 'Privacidad de Pacientes',
-        description: 'Controles específicos para organizaciones de salud.',
-      },
-      {
-        href: '/contact',
-        icon: Mail,
-        title: 'Hablar con un Especialista',
-        description: 'Implementación en entornos clínicos.',
-      },
-      {
-        href: '/faq',
-        icon: HelpCircle,
-        title: 'Preguntas Frecuentes',
-        description: 'Respuestas para equipos de salud.',
-      },
-    ],
+  {
+    href: '/carbon',
+    icon: LineChart,
+    title: 'Carbon API',
+    description: 'Huella de carbono y reportes ESG por API.',
   },
-  casino: {
-    title: 'Recursos Eco Timing',
-    description: 'Materiales para gestión energética de displays y sostenibilidad',
-    cards: [
-      {
-        href: '/eco-timing',
-        icon: Shield,
-        title: 'Solución Eco Timing',
-        description: 'Eco-dimming y métricas energéticas para salas de entretenimiento.',
-      },
-      {
-        href: '/security',
-        icon: Lock,
-        title: 'Cumplimiento Sectorial',
-        description: 'Protocolos regulatorios y seguridad de datos.',
-      },
-      {
-        href: '/contact',
-        icon: Mail,
-        title: 'Contactar al Sector',
-        description: 'Implementación para operadores de gaming.',
-      },
-      {
-        href: '/faq',
-        icon: HelpCircle,
-        title: 'Preguntas Frecuentes',
-        description: 'Dudas del sector y marco regulatorio.',
-      },
-    ],
+  {
+    href: '/beds/onepager',
+    icon: Zap,
+    title: 'BEDS',
+    description: 'Eficiencia energética de dispositivos y Smart TV.',
   },
-  retail: {
-    title: 'Recursos para Comercio',
-    description: 'Formación y materiales para productividad en equipos de retail',
-    cards: [
-      {
-        href: '/retail',
-        icon: ShoppingBag,
-        title: 'Solución Retail',
-        description: 'Productividad y bienestar para equipos comerciales.',
-      },
-      {
-        href: '/blog',
-        icon: BookOpen,
-        title: 'Blog de Productividad',
-        description: 'Artículos sobre eficiencia y experiencia de cliente.',
-      },
-      {
-        href: '/contact',
-        icon: Mail,
-        title: 'Hablar con Ventas',
-        description: 'Propuesta para cadenas y tiendas.',
-      },
-      {
-        href: '/faq',
-        icon: HelpCircle,
-        title: 'Preguntas Frecuentes',
-        description: 'Respuestas para equipos de comercio.',
-      },
-    ],
-  },
-  office: {
-    title: 'Recursos para Oficinas',
-    description: 'Herramientas para equipos híbridos y productividad enfocada',
-    cards: [
-      {
-        href: '/office',
-        icon: Briefcase,
-        title: 'Solución Office',
-        description: 'Foco, energía y trabajo colaborativo.',
-      },
-      {
-        href: '/blog',
-        icon: BookOpen,
-        title: 'Blog de Foco',
-        description: 'Estrategias para reducir distracciones y burnout.',
-      },
-      {
-        href: '/contact',
-        icon: Mail,
-        title: 'Hablar con Ventas',
-        description: 'Implementación para espacios de trabajo.',
-      },
-      {
-        href: '/faq',
-        icon: HelpCircle,
-        title: 'Preguntas Frecuentes',
-        description: 'Dudas comunes sobre equipos híbridos.',
-      },
-    ],
-  },
-  'video-studio': {
-    title: 'Recursos para Creadores',
-    description: 'Materiales para creatividad y flujo de trabajo digital',
-    cards: [
-      {
-        href: '/blog',
-        icon: BookOpen,
-        title: 'Blog de Creatividad',
-        description: 'Foco y productividad para equipos creativos.',
-      },
-      {
-        href: '/contact',
-        icon: Mail,
-        title: 'Hablar con Nosotros',
-        description: 'Opciones para estudios y productoras.',
-      },
-      {
-        href: '/faq',
-        icon: HelpCircle,
-        title: 'Preguntas Frecuentes',
-        description: 'Respuestas generales de la plataforma.',
-      },
-    ],
-  },
-  'tech-startups': {
-    title: 'Recursos para Startups',
-    description: 'Materiales para equipos que escalan con foco y salud digital',
-    cards: [
-      {
-        href: '/enterprise',
-        icon: Zap,
-        title: 'Solución para Equipos',
-        description: 'Bienestar digital para equipos en crecimiento.',
-      },
-      {
-        href: '/blog',
-        icon: BookOpen,
-        title: 'Blog de Crecimiento',
-        description: 'Productividad y foco para startups.',
-      },
-      {
-        href: '/contact',
-        icon: Mail,
-        title: 'Hablar con Ventas',
-        description: 'Propuesta para equipos ágiles.',
-      },
-      {
-        href: '/faq',
-        icon: HelpCircle,
-        title: 'Preguntas Frecuentes',
-        description: 'Dudas comunes sobre implementación.',
-      },
-    ],
-  },
-  web3: {
-    title: 'Recursos para Web3',
-    description: 'Materiales para comunidades y equipos en entornos descentralizados',
-    cards: [
-      {
-        href: '/community',
-        icon: Users,
-        title: 'Comunidad',
-        description: 'Foro y discusiones con otros usuarios.',
-      },
-      {
-        href: '/security',
-        icon: Lock,
-        title: 'Seguridad Digital',
-        description: 'Protección de identidad y datos en entornos web3.',
-      },
-      {
-        href: '/contact',
-        icon: Mail,
-        title: 'Hablar con Nosotros',
-        description: 'Casos de uso para comunidades y protocolos.',
-      },
-      {
-        href: '/faq',
-        icon: HelpCircle,
-        title: 'Preguntas Frecuentes',
-        description: 'Respuestas generales de la plataforma.',
-      },
-    ],
-  },
-  esg: {
-    title: 'Recursos para ESG',
-    description: 'Materiales para impacto ambiental, medición y sostenibilidad',
-    cards: [
-      {
-        href: '/carbon',
-        icon: Leaf,
-        title: 'Compensación de carbono',
-        description: 'Medí y compensá la huella de tu organización.',
-      },
-      {
-        href: '/enterprise',
-        icon: LineChart,
-        title: 'Solución Enterprise',
-        description: 'Reportes ESG y sostenibilidad para empresas.',
-      },
-      {
-        href: '/contact',
-        icon: Mail,
-        title: 'Hablar con Ventas',
-        description: 'Medición de impacto para tu organización.',
-      },
-      {
-        href: '/faq',
-        icon: HelpCircle,
-        title: 'Preguntas Frecuentes',
-        description: 'Dudas sobre métricas y certificación.',
-      },
-    ],
-  },
-};
+];
 
 const GENERAL_RESOURCES: ResourceCard[] = [
   {
@@ -424,13 +82,13 @@ const GENERAL_RESOURCES: ResourceCard[] = [
     href: '/blog',
     icon: BookOpen,
     title: 'Blog',
-    description: 'Guías y artículos de bienestar digital.',
+    description: 'Guías y artículos de arquitectura y seguridad.',
   },
   {
     href: '/community',
     icon: Users,
     title: 'Comunidad',
-    description: 'Foro de usuarios y familias.',
+    description: 'Foro de usuarios y builders.',
   },
   {
     href: '/partners',
@@ -440,7 +98,7 @@ const GENERAL_RESOURCES: ResourceCard[] = [
   },
   {
     href: '/security',
-    icon: Shield,
+    icon: Lock,
     title: 'Seguridad',
     description: 'Cómo protegemos tus datos.',
   },
@@ -452,11 +110,31 @@ const GENERAL_RESOURCES: ResourceCard[] = [
   },
 ];
 
-export default function ResourcesPage() {
-  const [segment, setSegment] = useState<Segment>('families');
-  const resources = SEGMENT_RESOURCES[segment];
-  const SegmentIcon = SEGMENT_ICONS[segment];
+function ResourceGrid({ cards }: { cards: ResourceCard[] }) {
+  return (
+    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {cards.map((card) => (
+        <Link
+          key={card.title}
+          href={card.href}
+          className="group flex items-center gap-4 p-5 rounded-2xl bg-white/[0.02] border border-white/10 hover:border-emerald-500/40 hover:bg-white/[0.05] transition-all"
+        >
+          <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center shrink-0 group-hover:border-emerald-500/40 transition-colors">
+            <card.icon className="w-4.5 h-4.5 text-zinc-300 group-hover:text-emerald-400 transition-colors" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
+              {card.title}
+            </h3>
+            <p className="text-xs text-zinc-500 truncate">{card.description}</p>
+          </div>
+        </Link>
+      ))}
+    </div>
+  );
+}
 
+export default function ResourcesPage() {
   return (
     <div className="dark">
       <main className="min-h-screen bg-[#09090b] text-zinc-100 font-sans relative overflow-hidden">
@@ -468,7 +146,7 @@ export default function ResourcesPage() {
 
         <div className="relative max-w-6xl mx-auto px-5 pt-32 sm:pt-36 pb-20">
           {/* Hero */}
-          <div className="text-center max-w-2xl mx-auto mb-12">
+          <div className="text-center max-w-2xl mx-auto mb-14">
             <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
               Centro de Recursos
             </span>
@@ -480,82 +158,37 @@ export default function ResourcesPage() {
             </p>
           </div>
 
-          {/* Segment selector */}
-          <div className="flex justify-center gap-2 mb-14 flex-wrap">
-            {ALL_SEGMENTS.map((seg) => {
-              const Icon = SEGMENT_ICONS[seg];
-              const active = segment === seg;
-              return (
-                <button
-                  key={seg}
-                  onClick={() => setSegment(seg)}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all border ${
-                    active
-                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/50'
-                      : 'bg-white/[0.03] text-zinc-400 border-white/10 hover:bg-white/[0.08] hover:text-zinc-200'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  {SEGMENT_METADATA[seg].label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Segment resources */}
+          {/* Por camino */}
           <div className="mb-6 flex items-center gap-3">
-            <SegmentIcon className="w-5 h-5 text-emerald-400" />
-            <h2 className="text-xl font-bold text-white">{resources.title}</h2>
+            <Home className="w-5 h-5 text-emerald-400" />
+            <h2 className="text-xl font-bold text-white">Elegí tu camino</h2>
           </div>
-          <p className="text-zinc-400 mb-8 max-w-2xl">{resources.description}</p>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5 mb-20">
-            {resources.cards.map((card) => (
-              <Link
-                key={card.title}
-                href={card.href}
-                className="group relative p-6 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-emerald-500/40 hover:bg-white/[0.05] transition-all hover:-translate-y-1"
-              >
-                <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-4 group-hover:bg-emerald-500/20 transition-colors">
-                  <card.icon className="w-5 h-5 text-emerald-400" />
-                </div>
-                <h3 className="text-base font-bold text-white mb-1.5 group-hover:text-emerald-300 transition-colors">
-                  {card.title}
-                </h3>
-                <p className="text-sm text-zinc-400 leading-relaxed">{card.description}</p>
-                <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-emerald-400 opacity-0 group-hover:opacity-100 group-hover:gap-2.5 transition-all">
-                  <span>Ir</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </div>
-              </Link>
-            ))}
+          <p className="text-zinc-400 mb-8 max-w-2xl">
+            Los mismos tres caminos de la home: uso personal, equipos y builders.
+          </p>
+          <div className="mb-20">
+            <ResourceGrid cards={CAMINO_RESOURCES} />
           </div>
 
-          {/* General resources */}
+          {/* Producto */}
+          <div className="mb-6 flex items-center gap-3">
+            <Cpu className="w-5 h-5 text-emerald-400" />
+            <h2 className="text-xl font-bold text-white">Producto</h2>
+          </div>
+          <p className="text-zinc-400 mb-8 max-w-2xl">
+            APIs y herramientas que ya están en producción.
+          </p>
+          <div className="mb-20">
+            <ResourceGrid cards={PRODUCT_RESOURCES} />
+          </div>
+
+          {/* General */}
           <div className="border-t border-white/10 pt-14">
             <h2 className="text-xl font-bold text-white mb-2">Recursos generales</h2>
             <p className="text-zinc-400 mb-8">
               Información útil para cualquier experiencia con ByeBut.
             </p>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {GENERAL_RESOURCES.map((card) => (
-                <Link
-                  key={card.title}
-                  href={card.href}
-                  className="group flex items-center gap-4 p-5 rounded-2xl bg-white/[0.02] border border-white/10 hover:border-white/25 hover:bg-white/[0.05] transition-all"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center shrink-0 group-hover:border-emerald-500/40 transition-colors">
-                    <card.icon className="w-4.5 h-4.5 text-zinc-300 group-hover:text-emerald-400 transition-colors" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
-                      {card.title}
-                    </h3>
-                    <p className="text-xs text-zinc-500 truncate">{card.description}</p>
-                  </div>
-                </Link>
-              ))}
-            </div>
+            <ResourceGrid cards={GENERAL_RESOURCES} />
           </div>
         </div>
 

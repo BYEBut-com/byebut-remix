@@ -6,8 +6,8 @@ import { BLOG_POSTS } from '@/data/blogPosts';
  * Genera automáticamente URLs para todas las páginas públicas.
  *
  * Criterio de inclusión (auditado contra las page.tsx de src/app el 2026-11-19):
- * - INCLUYE: landings por vertical, páginas de producto, contenido, blog,
- *   legal, herramientas públicas.
+ * - INCLUYE: caminos de uso (/enterprise, /for-business), páginas de
+ *   producto, contenido, blog, legal, herramientas públicas.
  * - EXCLUYE: auth (/login, /register, /auth/*, /signup), dashboards y admin
  *   autenticados (/dashboard/*, /admin/*), flujos transaccionales
  *   (checkout, success/failure/pending, onboarding interno), páginas de
@@ -40,19 +40,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry('/security', 0.5),
   ];
 
-  // ── Verticais (landings públicas) ─────────────────────────────────────
+  // ── Caminos y producto ────────────────────────────────────────────────
+  // Las landings verticales (/families, /schools, /healthcare, /government,
+  // /retail, /office, /tech-startups, /faq/families) redirigen 308 a /
+  // desde 2026-12-11 — no van al sitemap. Quedan los caminos reales.
   const verticalPages = [
-    entry('/families', 0.9, 'weekly'),
-    entry('/schools', 0.9, 'weekly'),
     entry('/enterprise', 0.9, 'weekly'),
-    entry('/government', 0.8),
-    entry('/healthcare', 0.8),
-    entry('/retail', 0.7),
-    entry('/office', 0.7),
+    entry('/for-business', 0.8, 'weekly'),
     entry('/eco-timing', 0.7),
     entry('/tv', 0.6),
     entry('/mobile', 0.6),
-    entry('/tech-startups', 0.6),
   ];
 
   // ── Producto ──────────────────────────────────────────────────────────
@@ -71,7 +68,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const contentPages = [
     entry('/blog', 0.7, 'weekly'),
     entry('/faq', 0.6),
-    entry('/faq/families', 0.6),
     entry('/resources', 0.6),
     entry('/resources/parenting-guide', 0.6),
     entry('/resources/reports', 0.6),

@@ -59,3 +59,43 @@ export const VERTICAL_ROUTE_TYPES: Record<string, AccountType> = {
   government: 'government',
   healthcare: 'healthcare',
 };
+
+/**
+ * Verticales comerciales Tier-B (hubs de producto B2B: retail, agro,
+ * fintech, etc.). No son un AccountType propio — los compra una
+ * organización. Gate: cualquier cuenta organizacional; 'family' es
+ * consumer y se redirige a su home. `/dashboard/referrals` queda
+ * compartido (programa de referidos consumer-friendly).
+ */
+export const ORG_VERTICAL_SEGMENTS: ReadonlySet<string> = new Set([
+  'ads',
+  'agro',
+  'api',
+  'content',
+  'data',
+  'eco-timing',
+  'energy',
+  'esg-certificates',
+  'fintech',
+  'hospitality',
+  'legal',
+  'logistics',
+  'manufacturing',
+  'marketing',
+  'nonprofit',
+  'office',
+  'pricing-intelligence',
+  'real-estate',
+  'revenue',
+  'retail',
+  'sales',
+  'service',
+  'sports',
+]);
+
+/**
+ * Segmentos internos del dashboard: solo admins internos
+ * (app_metadata.role admin/super_admin). `/dashboard/ide` NO está acá —
+ * tiene su propio layout con authorizeIDEAccess.
+ */
+export const INTERNAL_DASHBOARD_SEGMENTS: ReadonlySet<string> = new Set(['swarm-trainer']);

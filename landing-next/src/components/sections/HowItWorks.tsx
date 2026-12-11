@@ -17,7 +17,7 @@ const STEPS = [
     n: '01',
     icon: UserPlus,
     title: 'Elegí tu espacio',
-    body: 'Familia, escuela o empresa con su propia configuración.',
+    body: 'Día a día, equipo o desarrollo: un espacio para cada forma de usarlo.',
     visual: (
       <div
         className="mb-4 rounded-lg bg-zinc-950/70 border border-zinc-800/80 p-2.5"
@@ -55,7 +55,7 @@ const STEPS = [
     n: '02',
     icon: Download,
     title: 'Conectá dispositivos',
-    body: 'Agente liviano para Windows o Android en minutos.',
+    body: 'Agente liviano para Windows o CLI en minutos.',
     visual: (
       <div
         className="mb-4 rounded-lg bg-zinc-950/70 border border-zinc-800/80 p-2.5"
