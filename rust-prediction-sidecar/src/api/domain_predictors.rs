@@ -1381,6 +1381,10 @@ pub fn configure_domain_predictors(
         web::post().to(ensemble_predict),
     )
     .route(
+        "/api/v1/predictions/agro/yield",
+        web::post().to(agro_yield_predict),
+    )
+    .route(
         "/api/v1/predictions/combination-search",
         web::post().to(combination_search),
     )
@@ -2761,6 +2765,231 @@ async fn canonical_delta(query: web::Query<CanonicalDeltaQuery>) -> impl Respond
             "error": e.to_string(),
         })),
     }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Agro yield ensemble — POST /api/v1/predictions/agro/yield
+//
+// Ensemble de sub-modelos agronómicos deterministas sobre las features que
+// Express ya computa (server/services/agroYield.ts → buildFeatures). Cold-start
+// honesto: sin histórico de rindes reales el ensemble pesa solo los modelos
+// mecanicistas; cuando `history` trae ≥2 campañas se activa el sub-modelo de
+// tendencia. Cada miembro reporta su peso (completitud de features) y el fuse
+// es promedio ponderado — mismo contrato que /ensemble/predict pero con
+// miembros agronómicos en vez de backends ML.
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+pub struct AgroYieldHistoryPoint {
+    pub yield_kg_ha: f64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct AgroYieldRequest {
+    pub crop: String,
+    #[serde(default)]
+    pub hectares: Option<f64>,
+    #[serde(default)]
+    pub features: std::collections::HashMap<String, f64>,
+    #[serde(default)]
+    pub missing: Vec<String>,
+    #[serde(default)]
+    pub history: Vec<AgroYieldHistoryPoint>,
+}
+
+fn agro_base_yield(crop: &str) -> f64 {
+    match crop.to_lowercase().as_str() {
+        "soja" => 2800.0,
+        "trigo" => 3500.0,
+        "maiz" => 6000.0,
+        "cebada" => 3000.0,
+        "girasol" => 1500.0,
+        "arroz" => 8000.0,
+        "sorgo" => 2500.0,
+        _ => 3000.0,
+    }
+}
+
+fn agro_feat(f: &std::collections::HashMap<String, f64>, k: &str) -> Option<f64> {
+    f.get(k).copied().filter(|v| v.is_finite())
+}
+
+/// Clamps compartidos con el fallback TS (agroYield.ts::fallbackYield).
+fn agro_pad_factor(pad_mean: Option<f64>) -> (f64, bool) {
+    match pad_mean {
+        Some(p) if p > 0.0 => ((p / 50.0).clamp(0.5, 1.2), true),
+        _ => (1.0, false),
+    }
+}
+
+fn agro_precip_factor(anomaly: Option<f64>) -> (f64, bool) {
+    match anomaly {
+        Some(a) => (1.0 + (a / 200.0).clamp(-0.2, 0.2), true),
+        None => (1.0, false),
+    }
+}
+
+fn agro_temp_factor(tmax: Option<f64>) -> (f64, bool) {
+    match tmax {
+        Some(t) => ((if t > 32.0 { 0.85 } else { 1.0 }), true),
+        None => (1.0, false),
+    }
+}
+
+struct AgroMember {
+    method: &'static str,
+    yield_kg_ha: f64,
+    weight: f64,
+    note: String,
+}
+
+/// POST /api/v1/predictions/agro/yield — ensemble de rindes estimados.
+///
+/// Miembros:
+/// - `baseline_agronomic`: base(cultivo) × pad × precip × temp (paridad TS).
+/// - `water_stress`: castiga déficit hídrico — pad^1.5 × ANR × IBH.
+/// - `climate_macro`: precip × temp × momentum PIB agro WB.
+/// - `yield_trend`: solo con ≥2 puntos de histórico (último × Δ medio ±15%).
+async fn agro_yield_predict(body: web::Json<AgroYieldRequest>) -> impl Responder {
+    let b = body.into_inner();
+    let base = agro_base_yield(&b.crop);
+    let f = &b.features;
+
+    let (pad_f, pad_ok) = agro_pad_factor(agro_feat(f, "pad_mean_30d"));
+    let (precip_f, precip_ok) = agro_precip_factor(agro_feat(f, "precip_anomaly"));
+    let (temp_f, temp_ok) = agro_temp_factor(agro_feat(f, "temp_max_7d_mean"));
+
+    let mut members: Vec<AgroMember> = Vec::new();
+
+    // 1) Baseline — paridad con fallbackYield del lado Express.
+    {
+        let mut w = 0.4;
+        if pad_ok { w += 0.2; }
+        if precip_ok { w += 0.2; }
+        if temp_ok { w += 0.2; }
+        members.push(AgroMember {
+            method: "baseline_agronomic",
+            yield_kg_ha: (base * pad_f * precip_f * temp_f).round(),
+            weight: w,
+            note: "base(cultivo) × pad × precip_anomaly × temp_7d".to_string(),
+        });
+    }
+
+    // 2) Water stress — modelo de estrés hídrico (suelo + balance ANR/IBH).
+    {
+        let anr = agro_feat(f, "anr_latest");
+        let ibh = agro_feat(f, "ibh_latest");
+        // ANR (agua útil relativa): >60 óptimo, <40 déficit. IBH: >30 sin estrés.
+        let anr_f = anr.map(|v| if v > 60.0 { 1.05 } else if v > 40.0 { 1.0 } else { 0.9 }).unwrap_or(1.0);
+        let ibh_f = ibh.map(|v| if v > 30.0 { 1.0 } else { 0.95 }).unwrap_or(1.0);
+        let mut w = 0.3;
+        if pad_ok { w += 0.25; }
+        if anr.is_some() { w += 0.2; }
+        if ibh.is_some() { w += 0.15; }
+        let stress_pad = if pad_ok { pad_f.powf(1.5) } else { 1.0 };
+        members.push(AgroMember {
+            method: "water_stress",
+            yield_kg_ha: (base * stress_pad * anr_f * ibh_f).round(),
+            weight: w,
+            note: "base × pad^1.5 × anr_factor × ibh_factor".to_string(),
+        });
+    }
+
+    // 3) Climate macro — clima + momentum del PIB agro (World Bank).
+    {
+        let wb = agro_feat(f, "wb_agro_gdp_yoy").unwrap_or(0.0);
+        let wb_f = 1.0 + (wb * 0.02).clamp(-0.1, 0.1);
+        let mut w = 0.3;
+        if precip_ok { w += 0.25; }
+        if temp_ok { w += 0.2; }
+        if agro_feat(f, "wb_agro_gdp_yoy").is_some() { w += 0.15; }
+        members.push(AgroMember {
+            method: "climate_macro",
+            yield_kg_ha: (base * precip_f * temp_f * wb_f).round(),
+            weight: w,
+            note: "base × precip_anomaly × temp_7d × wb_gdp_momentum".to_string(),
+        });
+    }
+
+    // 4) Yield trend — solo con histórico real de la org (≥2 campañas).
+    if b.history.len() >= 2 {
+        let ys: Vec<f64> = b
+            .history
+            .iter()
+            .map(|h| h.yield_kg_ha)
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .collect();
+        if ys.len() >= 2 {
+            let last = *ys.last().unwrap();
+            let deltas: Vec<f64> = ys.windows(2).map(|w| w[1] / w[0] - 1.0).collect();
+            let avg_delta = deltas.iter().sum::<f64>() / deltas.len() as f64;
+            let trend = last * (1.0 + avg_delta.clamp(-0.15, 0.15));
+            members.push(AgroMember {
+                method: "yield_trend",
+                yield_kg_ha: trend.round(),
+                weight: 0.6,
+                note: format!(
+                    "último rinde {:.0} kg/ha × delta medio {:.1}% ({} campañas)",
+                    last,
+                    avg_delta * 100.0,
+                    ys.len()
+                ),
+            });
+        }
+    }
+
+    // Fuse ponderado + dispersión para confidence.
+    let total_w: f64 = members.iter().map(|m| m.weight).sum();
+    let fused = if total_w > 0.0 {
+        members.iter().map(|m| m.yield_kg_ha * m.weight).sum::<f64>() / total_w
+    } else {
+        base
+    };
+    let mean = fused;
+    let variance = if members.len() > 1 {
+        members
+            .iter()
+            .map(|m| (m.yield_kg_ha - mean).powi(2))
+            .sum::<f64>()
+            / members.len() as f64
+    } else {
+        0.0
+    };
+    let cv = if mean > 0.0 { variance.sqrt() / mean } else { 1.0 };
+
+    let missing_count = b.missing.len() as f64;
+    let data_bonus = ((9.0 - missing_count) / 9.0).clamp(0.0, 1.0);
+    let agreement = (1.0 - cv * 4.0).clamp(0.0, 1.0);
+    let confidence = (0.45 + 0.35 * data_bonus + 0.2 * agreement).clamp(0.2, 0.95);
+
+    let hectares = b.hectares.unwrap_or(0.0);
+    let members_json: Vec<serde_json::Value> = members
+        .iter()
+        .map(|m| {
+            serde_json::json!({
+                "method": m.method,
+                "yield_kg_ha": m.yield_kg_ha,
+                "weight": (m.weight * 1000.0).round() / 1000.0,
+                "note": m.note,
+            })
+        })
+        .collect();
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "model": "ensemble",
+        "engine": "rust-prediction-sidecar",
+        "crop": b.crop,
+        "yield_kg_ha": fused.round() as i64,
+        "yield_tons_total": ((fused * hectares) / 1000.0 * 100.0).round() / 100.0,
+        "confidence": (confidence * 1000.0).round() / 1000.0,
+        "members": members_json,
+        "member_count": members.len(),
+        "coefficient_of_variation": (cv * 1000.0).round() / 1000.0,
+        "missing": b.missing,
+        "features_used": b.features,
+        "history_points": b.history.len(),
+    }))
 }
 
 #[cfg(test)]
