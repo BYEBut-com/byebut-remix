@@ -621,6 +621,13 @@
       "description": "Minutos entre sweeps programados Compass+Escuadra (default 15). 0 u off desactiva el scheduler."
     },
     {
+      "key": "BYEBUT_CONTAINMENT_DATA_DIR",
+      "kind": "config",
+      "targets": ["local-root"],
+      "consumers": ["rust-autonomous-sidecar"],
+      "description": "Override de directorio de datos para containment (swarm_containment.json + containment_audit.jsonl). Pensada para tests (dir temporal, no ensucia .agents/data); en runtime no setear — default .agents/data. Declarada 2026-12-11 (wiring-gate env_vars_missing 0→1)."
+    },
+    {
       "key": "BYEBUT_CURRICULUM",
       "kind": "config",
       "targets": ["local-root", "railway-sidecars"],

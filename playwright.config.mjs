@@ -13,6 +13,10 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: 'html',
   use: {
+    // Specs navegan con URLs relativas (/auth, /dashboard) — sin baseURL
+    // Playwright aborta con "Cannot navigate to invalid URL" (20/60
+    // fallos E2E del 2026-12-10 eran solo esto).
+    baseURL: process.env.E2E_FRONTEND_URL || 'http://localhost:3100',
     trace: 'on-first-retry',
   },
   projects: [

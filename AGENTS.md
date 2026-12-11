@@ -26,6 +26,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | Game dev sidecar (casino, assets, plugins Godot/Unity)              | `docs/GAME_DEV_SIDECAR.md`                                                 |
 | Nervio (sistema nervioso multi-agente)                              | `.agents/skills/byebut-nervio/` + `rust-sidecar/crates/nervio`             |
 | Portfolio estratégico / selección                                   | `.harness/strategy/portfolio.json` + `.agents/rules/selection-pressure.md` |
+| Placa madre: manifiesto de slots/rails + POST formal                | `.harness/placa-madre/manifest.json` + `docs/PLACAMADRE.md` (`session-check.mjs --post`) |
 | Inventario histórico pre-2026-11-20 (snapshot viejo, NO verificado) | `docs/STATE_ARCHIVE_2026-11.md`                                            |
 | Análisis 48h + roadmap (2026-11-20)                                 | `docs/ANALISIS_48H_ROADMAP_2026-11-20.md`                                  |
 | Template para análisis futuros                                      | `~/.devin/skills/byebut-analysis/SKILL.md`                                 |

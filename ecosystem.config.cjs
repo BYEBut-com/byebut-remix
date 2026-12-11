@@ -386,6 +386,18 @@ module.exports = {
       ...logs('cohesion-sweep'),
     },
     {
+      name: 'kaggle-token-refresh',
+      cwd: ROOT,
+      script: 'C:\\Program Files\\nodejs\\node.exe',
+      args: 'scripts/kaggle-token-refresh.mjs',
+      interpreter: 'none',
+      // MODEL_PROXY (Kaggle Model Proxy: claude-sonnet/gpt-5 gratis) expira ~1-2h.
+      cron_restart: '*/45 * * * *',
+      autorestart: false,
+      env: { ...cleanProxyEnv },
+      ...logs('kaggle-token-refresh'),
+    },
+    {
       name: 'knowledge-harvest',
       cwd: ROOT,
       script: 'C:\\Program Files\\nodejs\\node.exe',
