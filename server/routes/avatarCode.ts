@@ -15,7 +15,9 @@ import * as express from 'express';
 import axios from 'axios';
 import { execFile } from 'child_process';
 import { agentVcHeaders } from '../services/agentVc.js';
+import { issueGlyph, consumeGlyph } from '../services/glyphService.js';
 import { promisify } from 'util';
+import { randomUUID } from 'node:crypto';
 import { promises as fsp } from 'fs';
 import * as path from 'path';
 
@@ -1313,6 +1315,28 @@ router.post('/auto-execute', async (req, res) => {
     autoExec.lastRunAt = Date.now();
     autoExec.done.add(next.text);
     const stage = steps.indexOf(next) + 1;
+    // BYEGlyph: esta vía bypasea el proxy /subagents/execute (va directo al
+    // sidecar), así que la credencial se emite y quema localmente — una
+    // delegación = un intento, con audit trail. glyph_id va en la respuesta.
+    let delegationGlyphId: string | undefined;
+    try {
+      const issued = await issueGlyph({
+        kind: 'delegation',
+        scope: 'subagents:execute',
+        summary: `avatar auto-exec: ${next.agent_name} — ${next.text.slice(0, 100)}`,
+        payload: {
+          agent_name: next.agent_name,
+          stage,
+          plan_sig: sig.slice(0, 64),
+          nonce: randomUUID(),
+        },
+        ttlSeconds: 15 * 60,
+      });
+      const burn = await consumeGlyph(issued.glyph, `avatar:auto-execute:${next.agent_name}`);
+      if (burn.consumed) delegationGlyphId = issued.claims.id;
+    } catch (e) {
+      console.warn('[Glyph] auto-exec delegation glyph failed:', e);
+    }
     try {
       const r = await agentExecClient.post(`${SIDECAR_URL}/api/v1/autonomous/execute`, {
         agent_name: next.agent_name,
@@ -1334,6 +1358,7 @@ router.post('/auto-execute', async (req, res) => {
         ok: data.success !== false,
         agent_name: data.subagent_name ?? next.agent_name,
         stage: `${stage}/${steps.length}`,
+        delegation_glyph_id: delegationGlyphId,
         summary,
         remaining,
         text:

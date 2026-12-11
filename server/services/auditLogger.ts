@@ -23,6 +23,7 @@ export type AuditEventType =
   | 'token_refresh'
   | 'token_refresh_failure'
   | 'unauthorized_access'
+  | 'glyph_consumed'
   | 'consent_accepted'
   | 'consent_revoked'
   | 'consent_opposed'

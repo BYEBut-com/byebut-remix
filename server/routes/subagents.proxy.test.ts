@@ -73,7 +73,10 @@ describe('Subagents proxy contract', () => {
       .send({});
 
     expect(execution.status).toBe(200);
-    expect(execution.body).toEqual(executionResult);
+    expect(execution.body).toEqual({
+      ...executionResult,
+      delegation_glyph_id: expect.any(String),
+    });
     expect(cancellation.status).toBe(200);
     expect(cancellation.body).toEqual(cancellationResult);
     expect(mocks.request).toHaveBeenCalledTimes(2);
@@ -138,6 +141,7 @@ describe('Subagents proxy contract', () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
       ...executionResult,
+      delegation_glyph_id: expect.any(String),
       factcheck_universal: verificationResult,
     });
     expect(mocks.request).toHaveBeenCalledTimes(2);
@@ -165,7 +169,10 @@ describe('Subagents proxy contract', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual(executionResult);
+    expect(response.body).toEqual({
+      ...executionResult,
+      delegation_glyph_id: expect.any(String),
+    });
     expect(mocks.request).toHaveBeenCalledOnce();
   });
 
@@ -181,7 +188,10 @@ describe('Subagents proxy contract', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual(executionResult);
+    expect(response.body).toEqual({
+      ...executionResult,
+      delegation_glyph_id: expect.any(String),
+    });
     expect(mocks.request).toHaveBeenCalledOnce();
   });
 
@@ -205,6 +215,7 @@ describe('Subagents proxy contract', () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
       ...executionResult,
+      delegation_glyph_id: expect.any(String),
       factcheck_universal: {
         success: false,
         error_code: 'FACTCHECK_UNAVAILABLE',

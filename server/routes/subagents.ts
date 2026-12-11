@@ -6,12 +6,14 @@
  */
 
 import * as express from 'express';
+import { randomUUID } from 'node:crypto';
 import axios, { AxiosError } from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
 import { requireAdmin } from '../middleware/adminAuth.js';
 import { requireAdmin as requireAdminRole } from '../middleware/auth.js';
 import { agentVcHeaders } from '../services/agentVc.js';
+import { consumeGlyph, issueGlyph, verifyGlyph } from '../services/glyphService.js';
 
 const router = express.Router();
 
@@ -276,7 +278,75 @@ router.post('/execute', async (req, res) => {
     if (taskType !== undefined && (typeof taskType !== 'string' || taskType.length > 100)) {
       return res.status(400).json({ error: 'invalid_task_type' });
     }
+    // BYEGlyph: si el caller presenta parameters.glyph, es una credencial
+    // single-use que autoriza ESTA ejecución. Se verifica y quema antes de
+    // proxear — un glyph ya consumido no puede re-ejecutar la tarea.
+    // GLYPH_AUTO_ISSUE (default on): si no hay glyph, Express emite uno
+    // delegation por ejecución y lo quema igual — toda corrida swarm queda
+    // con credencial + audit trail. 'off' desactiva la auto-emisión.
+    // Si la emisión falla, se prosigue sin glyph (fail-open: agentVc sigue
+    // siendo el gate real — el glyph es credencial de auditoría).
+    let autoIssuedGlyphId: string | undefined;
+    let delegationGlyph = req.body?.parameters?.glyph;
+    if (delegationGlyph === undefined && process.env.GLYPH_AUTO_ISSUE !== 'off') {
+      try {
+        const issued = await issueGlyph({
+          kind: 'delegation',
+          scope: 'subagents:execute',
+          summary: `delegación swarm: ${String(req.body?.agent_name || '?')} / ${String(req.body?.task_type || 'execute')}`,
+          payload: {
+            agent_name: req.body?.agent_name ?? null,
+            task_type: req.body?.task_type ?? null,
+            task_id: req.body?.task_id ?? null,
+            // nonce: el id del glyph es hash determinístico de los claims —
+            // sin nonce, dos ejecuciones idénticas en el mismo segundo
+            // producirían el mismo glyph y la segunda moriría en el burn.
+            nonce: randomUUID(),
+          },
+          ttlSeconds: 15 * 60,
+        });
+        if (!req.body.parameters || typeof req.body.parameters !== 'object') {
+          req.body.parameters = {};
+        }
+        req.body.parameters.glyph = issued.glyph;
+        delegationGlyph = issued.glyph;
+        autoIssuedGlyphId = issued.claims.id;
+      } catch (e) {
+        console.warn('[Glyph] auto-issue failed, continuing without glyph:', e);
+      }
+    }
+    if (delegationGlyph !== undefined) {
+      if (typeof delegationGlyph !== 'string' || !delegationGlyph.startsWith('BYG1.')) {
+        return res.status(400).json({ error: 'invalid_glyph' });
+      }
+      const glyphCheck = await verifyGlyph(delegationGlyph);
+      if (!glyphCheck.usable || !glyphCheck.claims) {
+        return res.status(403).json({
+          error: 'glyph_rejected',
+          reason: glyphCheck.reason ?? 'invalid',
+        });
+      }
+      if (
+        glyphCheck.claims.kind !== 'delegation' ||
+        glyphCheck.claims.scope !== 'subagents:execute'
+      ) {
+        return res.status(403).json({ error: 'glyph_scope_mismatch' });
+      }
+      const burn = await consumeGlyph(
+        delegationGlyph,
+        `subagents:${String(req.body?.agent_name || 'unknown')}`
+      );
+      if (!burn.consumed) {
+        return res.status(409).json({ error: 'glyph_already_consumed' });
+      }
+    }
     const response = await proxySubagentRequest('post', '/api/v1/autonomous/execute', req.body);
+    // Trazabilidad: si el glyph fue auto-emitido, el caller puede auditar
+    // la credencial que autorizó esta ejecución (GET /api/v1/glyphs/:id).
+    const withGlyphId = (data: unknown) =>
+      autoIssuedGlyphId && data && typeof data === 'object'
+        ? { ...(data as object), delegation_glyph_id: autoIssuedGlyphId }
+        : data;
     const universalFactcheck = process.env.BYEBUT_FACTCHECK_UNIVERSAL !== 'off';
     const llmGeneratingAgent = [
       'CodeGenerationAgent',
@@ -304,33 +374,37 @@ router.post('/execute', async (req, res) => {
           required_capability: 'factcheck',
           background: false,
         });
-        res.status(response.status).json({
-          ...(response.data as object),
-          factcheck_universal:
-            verification.status === 200
-              ? verification.data
-              : {
-                  success: false,
-                  error_code: 'FACTCHECK_UNAVAILABLE',
-                  status: verification.status,
-                },
-        });
+        res.status(response.status).json(
+          withGlyphId({
+            ...(response.data as object),
+            factcheck_universal:
+              verification.status === 200
+                ? verification.data
+                : {
+                    success: false,
+                    error_code: 'FACTCHECK_UNAVAILABLE',
+                    status: verification.status,
+                  },
+          })
+        );
         return;
       } catch (error) {
-        res.status(response.status).json({
-          ...(response.data as object),
-          factcheck_universal: {
-            success: false,
-            error_code: 'FACTCHECK_UNAVAILABLE',
-            error: error instanceof Error ? error.message : 'Factcheck universal falló',
-          },
-        });
+        res.status(response.status).json(
+          withGlyphId({
+            ...(response.data as object),
+            factcheck_universal: {
+              success: false,
+              error_code: 'FACTCHECK_UNAVAILABLE',
+              error: error instanceof Error ? error.message : 'Factcheck universal falló',
+            },
+          })
+        );
         return;
       }
     }
-    res.status(response.status).json(response.data);
+    return res.status(response.status).json(withGlyphId(response.data));
   } catch (error: unknown) {
-    respondSidecarUnavailable(res, 'execute', error);
+    return respondSidecarUnavailable(res, 'execute', error);
   }
 });
 
