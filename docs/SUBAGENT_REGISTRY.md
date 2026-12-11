@@ -1,5 +1,18 @@
 # Subagent Registry
 
+## Subagent: ArgosAgent (2026-12-11 — registry completo: **69 agentes**)
+
+- **ArgosAgent** (`subagents/argos_agent.rs`, figura Argos, dominio seguridad, `read_only`): guardia contra ingeniería social. Modos vía `parameters.mode` (o inferencia desde `task_type`):
+  - `detect` — analiza `text` o `messages[]` y devuelve tácticas de manipulación detectadas (15 tácticas ES+EN: urgencia, suplantación de autoridad/familiar, aislamiento, phishing de credenciales, solicitud financiera, grooming romántico, gaslighting, sextorsión, oferta tentadora, estafa laboral/técnica/cripto, culpa, intimidación) con evidencia por match, `risk_score` 0-100, `severity` y recomendaciones.
+  - `generate_honeypot` — escenarios de red-team interno (`romance|authority|crypto|job|tech_support|custom`): persona, objetivo, mensajes cebo, banderas a plantar y marcadores de resistencia/susceptibilidad. `use_llm=true` pule el cebo vía :8092 (fail-open a templates deterministas).
+  - `assess` — evalúa `conversation[]`/`responses[]` de un objetivo: `resistance_score`, `fell_for`, verdict y señales de compliance/resistencia.
+  - `scan_batch` — `texts[]` → detect compacto por texto.
+- **Honestidad declarada**: detección heurística léxica determinista (`analysis_method: heuristic_lexical_v1_es_en`), no comprensión semántica — textos muy indirectos pueden pasar.
+- **Routing**: keywords `argos|social_guard|detect_manipulation|generate_honeypot|honeypot|fraud_check|psychological_analysis|assess_resistance|scan_batch` en `AgentRegistry` + regla `contains` en `resolve_agent_rule_based` (rutea también sin `agent_name` explícito).
+- **Contrato**: fila en `agent_contracts.rs::CONTRACTS` + `PANTHEON`; spec fuente en `specs/agent-specs/argos-agent.json` (generado por `scripts/agent-forge.mjs --write`).
+- **Dojo**: 4 episodios semánticos en `scripts/dojo/episodes-extra.mjs` (detect scam, discriminación benigno, honeypot, assess compromised).
+- **Superficie usuario**: `POST /api/v1/social-guard/scan` y `/batch` (`server/routes/socialGuard.ts`) — auth de usuario (no admin), solo modos `detect`/`scan_batch`; `generate_honeypot`/`assess` quedan admin-only vía `/api/v1/subagents/execute`.
+
 ## Staff agents — capa organizativa DevinDash-style (2026-12-09 — registry completo: **68 agentes**)
 
 Doce agentes dedicados que cubren los roles "staff" que antes eran manuales

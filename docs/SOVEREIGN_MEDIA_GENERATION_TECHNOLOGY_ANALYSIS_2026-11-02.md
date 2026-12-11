@@ -648,3 +648,17 @@ Este roadmap permite a ByeBut:
 > - Reporte completo: `C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-09T00-02-47Z.json`
 >
 > Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
+
+
+---
+
+## Auditoría de frescura — 2026-12-10 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-11-02
+> - Último commit del archivo: 2026-12-09
+> - Commits del repo en la ventana de auditoría: 456
+> - Reporte completo: `C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-10T00-23-49Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.

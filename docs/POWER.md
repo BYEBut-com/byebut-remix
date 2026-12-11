@@ -75,6 +75,7 @@ Dormibles (ejemplos del catálogo real en `SERVICES`): `byebut-sidecar` (:8080),
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `GET /api/v1/power/status?probe=1`             | Tabla completa: state, idle_for, wake/sleep counts, `?probe=1` agrega health real por servicio.                      |
 | `POST /api/v1/power/ensure` `{service}`        | Wake-on-demand idempotente. `active`→touch ~1ms; `asleep`→wake real en modo `on`, `would_wake` honesto en `monitor`. |
+| `POST /api/v1/power/ensure` `{service, observe:true}` | **Observe**: reporta estado SIN wake, SIN touch y SIN registrar uso — para sondas y loops de fondo (un probe no es demanda). |
 | `POST /api/v1/power/touch` `{service}`         | Registra uso sin despertar (el governor lo usa para no contarse a sí mismo).                                         |
 | `POST /api/v1/power/sleep` `{service, reason}` | Duerme inmediato (gateado por repair_policy si viene de un agente).                                                  |
 | `POST /api/v1/power/ensure-url`                | (variante URL — ver `ensure_url` abajo)                                                                              |
@@ -106,6 +107,47 @@ Tres caminos, todos convergen en `power::ensure`:
 
 `touch` sobre un servicio `asleep` loguea WARN — es la señal de que falta
 instrumentar un camino de wake-on-demand.
+
+### Demanda vs fondo (regla GTA6)
+
+Solo la **demanda real** (request de usuario/agente) puede despertar o
+reiniciar el TTL idle. Las sondas y loops de fondo NO:
+
+- Rust: `power::ensure_observe` / `is_asleep` — los schedulers de fondo
+  (`calibration_monitor`) skipean servicios `asleep` en vez de
+  ensurearlos.
+- Rust: `power::suppress_demand()` (guard RAII) — todo `run_smoke_report`
+  corre dentro de este scope: las sondas ejecutan agentes reales pero
+  `ensure_url` se degrada a observe (no wake, no touch, no usage). Sin
+  esto, el smoke de 15min + el post-wake smoke tocaban todos los
+  dormibles y nunca llegaban al TTL.
+- Express: header `x-byebut-power-bg: 1` en el request → `powerWakePatch`
+  saltea `powerEnsure` por completo (fetch + axios). `powerPeek(service)`
+  en `server/services/powerGovernor.ts` es el cliente del modo observe.
+- `server/routes/health.ts` (readiness sidecars) ya viaja con ese header.
+
+### Reconcile governor↔PM2 (2026-12-10)
+
+Cada eval tick el governor corre `pm2 jlist` y corrige drift en ambas
+direcciones (solo dormibles, nunca durante `Waking`):
+
+- governor `active|standby` + pm2 `stopped` → `asleep` (stop externo o
+  governor reiniciado post-stop — el bug "zombie": servicios stopped
+  reportados `down` por uptime/smoke/remediate).
+- governor `asleep` + pm2 `online` → `active` (pm2 resurrect / start manual).
+
+Evento `power.reconcile` al bus + log `[power] reconcile con pm2`. Si pm2
+no responde, no se reconcilia (no se corrige a ciegas).
+
+### Reaper de `Waking` trabados (2026-12-10)
+
+Un wake que termina en `health_timeout` deja el estado en `Waking` para
+que el próximo `ensure` reintente — pero nadie re-poleaba por sí solo:
+boots lentos (sidecar Python) quedaban `waking` por horas aunque ya
+respondieran `/health`. Cada eval, los `Waking` con más de
+`wake_timeout + 30s` se re-sondean una vez: healthy → `Active`;
+unhealthy → `Asleep` (reconcile lo promueve a `Active` si pm2 lo tiene
+online, o queda dormido para un boot fresco si pm2 está stopped).
 
 ## Cómo se duerme
 
