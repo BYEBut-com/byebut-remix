@@ -1,0 +1,311 @@
+{
+  "timestamp": "2026-12-10T17:27:36.872Z",
+  "duration_ms": 45653,
+  "scan": {
+    "ok": true,
+    "total_proposals": 6
+  },
+  "score_deltas": [
+    {
+      "id": "agent-WorkflowImporterAgent",
+      "score_delta": null
+    },
+    {
+      "id": "agent-InternalToolsAgent",
+      "score_delta": null
+    },
+    {
+      "id": "agent-E2ETestAgent",
+      "score_delta": null
+    },
+    {
+      "id": "system:improvement-engine",
+      "score_delta": {
+        "before": 46.51,
+        "after": 45.94,
+        "delta": -0.57
+      }
+    },
+    {
+      "id": "system:wiring",
+      "score_delta": {
+        "before": 53.03,
+        "after": 53.03,
+        "delta": 0
+      }
+    },
+    {
+      "id": "agent-IntegrationTestAgent",
+      "score_delta": null
+    },
+    {
+      "id": "agent-CompilerFixAgent",
+      "score_delta": null
+    },
+    {
+      "id": "agent-OutputTransformerAgent",
+      "score_delta": null
+    },
+    {
+      "id": "agent-CodeGenerationAgent",
+      "score_delta": null
+    },
+    {
+      "id": "agent-ChiefOfStaffAgent",
+      "score_delta": null
+    }
+  ],
+  "reports": [
+    {
+      "id": "agent-WorkflowImporterAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "WorkflowImporterAgent",
+          "skipped": "no_probe"
+        }
+      ],
+      "timestamp": "2026-12-10T17:26:53.175Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "score_delta": null
+    },
+    {
+      "id": "agent-InternalToolsAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "InternalToolsAgent",
+          "skipped": "no_probe"
+        }
+      ],
+      "timestamp": "2026-12-10T17:26:53.184Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "score_delta": null
+    },
+    {
+      "id": "agent-E2ETestAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "E2ETestAgent",
+          "probe_ok": false,
+          "error": "policy_denied",
+          "repair_patches": 0,
+          "repair_ok": true
+        }
+      ],
+      "timestamp": "2026-12-10T17:26:53.201Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "agent_health": {
+        "agent": "E2ETestAgent",
+        "probe_task": "e2e",
+        "source_file": "rust-autonomous-sidecar/src/subagents/testing.rs",
+        "outcome": "rejected"
+      },
+      "score_delta": null
+    },
+    {
+      "id": "system:improvement-engine",
+      "kind": "system",
+      "proposals": [
+        {
+          "proposal": "unwrap_in_production-21",
+          "pattern_id": "unwrap_in_production",
+          "executor": "AutoRepairAgent",
+          "ok": false,
+          "outcome": "failed",
+          "record_ok": true,
+          "error": "contract_check: task_type 'auto_repair' no soportado por AutoRepairAgent",
+          "result": {
+            "files_written": [],
+            "suggested_patches": 0
+          }
+        },
+        {
+          "proposal": "deprecated_module_referenced-3",
+          "pattern_id": "deprecated_module_referenced",
+          "executor": "WarningCleanerAgent",
+          "skipped": "circuit_open"
+        },
+        {
+          "proposal": "missing_tests-59",
+          "pattern_id": "missing_tests",
+          "executor": "UnitTestAgent",
+          "skipped": "circuit_open"
+        },
+        {
+          "proposal": "large_file_split-17",
+          "pattern_id": "large_file_split",
+          "executor": "CodeAnalysisAgent",
+          "skipped": "circuit_open"
+        }
+      ],
+      "timestamp": "2026-12-10T17:26:54.365Z",
+      "discovery": {
+        "matched": 4,
+        "total": 6
+      },
+      "verification": {
+        "agent": "ImprovementDiscoveryAgent",
+        "task_type": "improvement",
+        "ok": false,
+        "error": "NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)"
+      },
+      "score_delta": {
+        "before": 46.51,
+        "after": 45.94,
+        "delta": -0.57
+      }
+    },
+    {
+      "id": "system:wiring",
+      "kind": "system",
+      "proposals": [
+        {
+          "proposal": "dead_code_action-15",
+          "pattern_id": "dead_code_action",
+          "executor": "SemanticReviewAgent",
+          "ok": true,
+          "outcome": "rejected",
+          "record_ok": true,
+          "result": {
+            "files_written": [],
+            "suggested_patches": 0
+          }
+        },
+        {
+          "proposal": "orphan_module-25",
+          "pattern_id": "orphan_module",
+          "executor": "SemanticReviewAgent",
+          "ok": true,
+          "outcome": "rejected",
+          "record_ok": true,
+          "result": {
+            "files_written": [],
+            "suggested_patches": 0
+          }
+        }
+      ],
+      "timestamp": "2026-12-10T17:27:11.134Z",
+      "discovery": {
+        "matched": 2,
+        "total": 6
+      },
+      "verification": {
+        "agent": "WiringAuditAgent",
+        "task_type": "wiring_audit",
+        "ok": true
+      },
+      "score_delta": {
+        "before": 53.03,
+        "after": 53.03,
+        "delta": 0
+      }
+    },
+    {
+      "id": "agent-IntegrationTestAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "IntegrationTestAgent",
+          "skipped": "no_probe"
+        }
+      ],
+      "timestamp": "2026-12-10T17:27:31.153Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "score_delta": null
+    },
+    {
+      "id": "agent-CompilerFixAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "proposal": "unwrap_in_production-21",
+          "pattern_id": "unwrap_in_production",
+          "executor": "AutoRepairAgent",
+          "skipped": "already_processed"
+        },
+        {
+          "pattern_id": "agent_health",
+          "agent": "CompilerFixAgent",
+          "probe_ok": true,
+          "outcome": "healthy"
+        }
+      ],
+      "timestamp": "2026-12-10T17:27:31.156Z",
+      "discovery": {
+        "matched": 1,
+        "total": 6
+      },
+      "score_delta": null
+    },
+    {
+      "id": "agent-OutputTransformerAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "OutputTransformerAgent",
+          "probe_ok": true,
+          "outcome": "healthy"
+        }
+      ],
+      "timestamp": "2026-12-10T17:27:32.291Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "score_delta": null
+    },
+    {
+      "id": "agent-CodeGenerationAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "CodeGenerationAgent",
+          "skipped": "no_probe"
+        }
+      ],
+      "timestamp": "2026-12-10T17:27:33.423Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "score_delta": null
+    },
+    {
+      "id": "agent-ChiefOfStaffAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "ChiefOfStaffAgent",
+          "skipped": "no_probe"
+        }
+      ],
+      "timestamp": "2026-12-10T17:27:33.440Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "score_delta": null
+    }
+  ]
+}

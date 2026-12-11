@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-09T20:09:44.284Z",
+  "generated_at": "2026-12-09T23:54:30.628Z",
   "summary": {
-    "express_routes": 3696,
+    "express_routes": 3702,
     "next_api_routes": 80,
     "frontend_api_calls": 426,
     "frontend_calls_missing_backend": 0,
@@ -9,11 +9,11 @@
     "express_routes_uncalled_anywhere": 12,
     "express_routes_uncalled_infra": 9,
     "express_routes_uncalled_review": 3,
-    "infra_api_call_sites": 899,
+    "infra_api_call_sites": 901,
     "express_routes_by_surface": {
       "public": 1356,
       "admin": 1543,
-      "user": 776,
+      "user": 782,
       "unknown": 21
     },
     "express_routes_uncalled_by_surface": {
@@ -22,7 +22,7 @@
       "unknown": 7
     },
     "env_vars_missing": 0,
-    "env_vars_default_only": 164,
+    "env_vars_default_only": 167,
     "rust_orphan_items_total": 731
   },
   "express_routes": [
@@ -6753,6 +6753,24 @@
       "surface": "user"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/tasacion-keys/mediaforge/checkout",
+      "file": "server/routes/tasacionKeys.ts",
+      "surface": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tasacion-keys/mediaforge/subscription",
+      "file": "server/routes/tasacionKeys.ts",
+      "surface": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/tasacion-keys/mediaforge/cancel",
+      "file": "server/routes/tasacionKeys.ts",
+      "surface": "user"
+    },
+    {
       "method": "DELETE",
       "path": "/api/v1/tasacion-keys/:keyId",
       "file": "server/routes/tasacionKeys.ts",
@@ -6785,6 +6803,24 @@
     {
       "method": "POST",
       "path": "/api/tasacion-keys/subscription/cancel",
+      "file": "server/routes/tasacionKeys.ts",
+      "surface": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tasacion-keys/mediaforge/checkout",
+      "file": "server/routes/tasacionKeys.ts",
+      "surface": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tasacion-keys/mediaforge/subscription",
+      "file": "server/routes/tasacionKeys.ts",
+      "surface": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tasacion-keys/mediaforge/cancel",
       "file": "server/routes/tasacionKeys.ts",
       "surface": "user"
     },
@@ -25782,8 +25818,8 @@
       "orphan_count": 84
     },
     "rust-autonomous-sidecar": {
-      "total_public_items": 1294,
-      "wired_in_main_or_lib": 896,
+      "total_public_items": 1295,
+      "wired_in_main_or_lib": 897,
       "orphans": [
         {
           "name": "adapt_plan",
@@ -26987,10 +27023,10 @@
           "scripts/agent-observer/spec_harvest.mjs",
           "scripts/byebut.mjs",
           "scripts/delegate-verticals.mjs",
+          "scripts/dojo/runner.mjs",
           "scripts/ground-truth/loop.mjs",
           "scripts/improvement-loop/driver.mjs",
-          "scripts/strategy/app-ideation-deterministic.mjs",
-          "scripts/strategy/app-ideation-research.mjs"
+          "scripts/strategy/app-ideation-deterministic.mjs"
         ],
         "kinds": [
           "node",
@@ -27416,6 +27452,36 @@
         "defined_in": null,
         "files": [
           "server/services/surgeonAgent.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "THREAT_MESH_PUBKEYS",
+        "defined_in": null,
+        "files": [
+          "server/services/threatMesh.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "THREAT_PEERS",
+        "defined_in": null,
+        "files": [
+          "server/services/threatMesh.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "THREAT_MESH_KEY",
+        "defined_in": null,
+        "files": [
+          "server/services/threatMesh.ts"
         ],
         "kinds": [
           "node"
@@ -30718,6 +30784,21 @@
         ]
       },
       {
+        "name": "SIDECAR_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "scripts/dojo/runner.mjs",
+          "scripts/improvement-loop/driver.mjs",
+          "scripts/improvement-loop/expire-approvals.mjs",
+          "scripts/mission-bridge.mjs",
+          "rust-autonomous-sidecar/src/subagents/improvement_discovery_agent.rs"
+        ],
+        "kinds": [
+          "node",
+          "rust"
+        ]
+      },
+      {
         "name": "ENVMESH_SCHEMA_PATH",
         "defined_in": ".env.example",
         "files": [
@@ -30737,20 +30818,6 @@
         ],
         "kinds": [
           "node"
-        ]
-      },
-      {
-        "name": "SIDECAR_URL",
-        "defined_in": ".env.example",
-        "files": [
-          "scripts/improvement-loop/driver.mjs",
-          "scripts/improvement-loop/expire-approvals.mjs",
-          "scripts/mission-bridge.mjs",
-          "rust-autonomous-sidecar/src/subagents/improvement_discovery_agent.rs"
-        ],
-        "kinds": [
-          "node",
-          "rust"
         ]
       },
       {
@@ -34182,7 +34249,7 @@
         ]
       }
     ],
-    "total_refs": 720,
+    "total_refs": 723,
     "total_defined": 698
   }
 }

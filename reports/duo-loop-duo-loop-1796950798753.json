@@ -1,0 +1,1840 @@
+{
+  "task_id": "duo-loop-1796950798753",
+  "pair": "security-duo",
+  "status": "failed",
+  "response": {
+    "success": false,
+    "task_id": "duo-loop-1796950798753",
+    "agent_name": "DuoOrchestrator:security-duo",
+    "result": {
+      "abort_reason": null,
+      "auto_duo": false,
+      "converged": false,
+      "duo": true,
+      "final_verdict": "revise_exhausted",
+      "next_steps": [
+        {
+          "action": "Leer las objeciones del verifier",
+          "hint": "Están redactadas para reinyectarse al proposer en la próxima ronda",
+          "via": "result.objections + result.rounds[i].verifiers[].objections"
+        },
+        {
+          "action": "Reintentar el dúo con los parámetros del verifier corregidos",
+          "hint": "Si el verifier fue inconclusive, probablemente le faltan sus params de entrada",
+          "via": "POST /api/v1/subagents/duo — ajustar parameters (target_path, file_path, etc.)"
+        },
+        {
+          "action": "Ejecutar el proposer solo si el debate no converge",
+          "hint": "Sin verifier el resultado es el de siempre — el dúo es una capa de verificación, no un requisito",
+          "via": "POST /api/v1/subagents/execute {\"agent_name\":\"SecurityAgent\"}"
+        }
+      ],
+      "objections": [
+        "[SecurityTestAgent] all_passed=false"
+      ],
+      "pair": "security-duo",
+      "pair_declared": true,
+      "proposal": {
+        "agent_performance_prediction": {
+          "agent_name": "SecurityAgent",
+          "confidence": 0.2857142857142857,
+          "samples": 2,
+          "score": 0.8114083333333333,
+          "source": "agent_metrics",
+          "task_type": "duo_security"
+        },
+        "agent_selection_mode": "explicit",
+        "audited_at": "2026-12-11T00:59:59.065856800+00:00",
+        "file_reports": [
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": ".eslintrc-naming-rules.js",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 0,
+                "passed_rules": 0,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:58.984457200+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "eslint.config.js",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 0,
+                "passed_rules": 0,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:58.987796200+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "vitest.config.integration.ts",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 0,
+                "passed_rules": 0,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:58.990263100+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "vitest.config.ts",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 0,
+                "passed_rules": 0,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:58.992610200+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [
+                "sha256",
+                "sha-256"
+              ],
+              "esg_evidence": [
+                "esg",
+                "co2"
+              ],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": true,
+              "has_esg": true,
+              "has_gdpr": false
+            },
+            "file": "tests/test_esg_reporting_e2e_EXAMPLE.py",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "AES-256-GCM envelope active in rust-sidecar",
+                    "framework": "Soc2",
+                    "passed": true,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Merkle batch root published on ByeBut Chain L1",
+                    "framework": "EsgMerkle",
+                    "passed": true,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 50,
+                "passed_rules": 2,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:58.998695500+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "tests/unit/crmIntegration.test.ts",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 0,
+                "passed_rules": 0,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.003992100+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [
+                "crypto",
+                "sha256",
+                "sha-256"
+              ],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": true,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "tests/security/crypto.test.ts",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "AES-256-GCM envelope active in rust-sidecar",
+                    "framework": "Soc2",
+                    "passed": true,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 25,
+                "passed_rules": 1,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.006691900+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "tests/security/nonceCache.test.ts",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 0,
+                "passed_rules": 0,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.012208500+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "tests/security/verification.test.ts",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 0,
+                "passed_rules": 0,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.014697+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "tests/security/webhookIdempotency.test.ts",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 0,
+                "passed_rules": 0,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.016848+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "tests/manual/test-mercadopago.js",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 0,
+                "passed_rules": 0,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.019766500+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "tests/manual/test-otp-service.js",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 0,
+                "passed_rules": 0,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.022131100+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "tests/manual/test-r2-connection.js",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 0,
+                "passed_rules": 0,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.026694600+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "tests/manual/test-sendgrid.js",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 0,
+                "passed_rules": 0,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.031344+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [
+                "esg"
+              ],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": true,
+              "has_gdpr": false
+            },
+            "file": "tests/manual/test_fases_implementation.ts",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Merkle batch root published on ByeBut Chain L1",
+                    "framework": "EsgMerkle",
+                    "passed": true,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 25,
+                "passed_rules": 1,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.033647300+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [
+                "audit",
+                "auditlog"
+              ],
+              "encryption_evidence": [],
+              "esg_evidence": [],
+              "gdpr_evidence": [
+                "gdpr",
+                "consent"
+              ],
+              "has_audit": true,
+              "has_encryption": false,
+              "has_esg": false,
+              "has_gdpr": true
+            },
+            "file": "tests/integration/consent.test.ts",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit ledger and Security Sentry active",
+                    "framework": "Soc2",
+                    "passed": true,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "Data purge routine implemented in Supabase API",
+                    "framework": "Gdpr",
+                    "passed": true,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 50,
+                "passed_rules": 2,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.035938900+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [],
+              "gdpr_evidence": [
+                "consent"
+              ],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": false,
+              "has_gdpr": true
+            },
+            "file": "tests/integration/dashboard-flow.test.ts",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "Data purge routine implemented in Supabase API",
+                    "framework": "Gdpr",
+                    "passed": true,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 25,
+                "passed_rules": 1,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.037991900+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [
+                "co2"
+              ],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": true,
+              "has_gdpr": false
+            },
+            "file": "tests/integration/fase2_e2e.rs",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Merkle batch root published on ByeBut Chain L1",
+                    "framework": "EsgMerkle",
+                    "passed": true,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 25,
+                "passed_rules": 1,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.040356500+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "tests/integration/test_full_flow.js",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 0,
+                "passed_rules": 0,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.042564400+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [
+                "jsonwebtoken",
+                "jwt.sign"
+              ],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": true,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "tests/e2e/backend.test.ts",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "AES-256-GCM envelope active in rust-sidecar",
+                    "framework": "Soc2",
+                    "passed": true,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 25,
+                "passed_rules": 1,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.050176800+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": false,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "tests/e2e/constants.ts",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "Unencrypted data paths detected",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 0,
+                "passed_rules": 0,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.052891200+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [
+                "crypto",
+                "sha256",
+                "hmac",
+                "jsonwebtoken",
+                "jwt.sign"
+              ],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": true,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "tests/e2e/device-agent.test.ts",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [
+                {
+                  "auto_applicable": true,
+                  "file_path": "tests/e2e/device-agent.test.ts",
+                  "original_snippet": "parent_token: 'mock_parent_token', // Simulado para tests",
+                  "patched_snippet": "process.env.BYEBUT_SECRET_KEY || (() => { throw new Error('Missing BYEBUT_SECRET_KEY'); })()",
+                  "rollback_hash": "eca582af8afc9be3e888a6dea75812deaf08a017ea0f90e5d983d7b5f5351d49",
+                  "unified_diff": "--- a/tests/e2e/device-agent.test.ts\n+++ b/tests/e2e/device-agent.test.ts\n@@ -27,1 +27,1 @@\n- parent_token: 'mock_parent_token', // Simulado para tests\n+ process.env.BYEBUT_SECRET_KEY || (() => { throw new Error('Missing BYEBUT_SECRET_KEY'); })()",
+                  "vuln_id": "SEC-0001"
+                }
+              ],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "AES-256-GCM envelope active in rust-sidecar",
+                    "framework": "Soc2",
+                    "passed": true,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 25,
+                "passed_rules": 1,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 1,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 1,
+                "vulnerabilities": [
+                  {
+                    "cwe_id": "CWE-798",
+                    "description": "Detected plaintext credentials/secret token. Must be extracted into environment variables or secrets vault.",
+                    "file_path": "tests/e2e/device-agent.test.ts",
+                    "line_number": 27,
+                    "severity": "Critical",
+                    "snippet": "parent_token: 'mock_parent_token', // Simulado para tests",
+                    "vuln_id": "SEC-0001",
+                    "vuln_type": "HardcodedSecret"
+                  }
+                ]
+              },
+              "timestamp": "2026-12-11T00:59:59.055430400+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [
+                "crypto",
+                "sha256"
+              ],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": true,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "tests/e2e/device-heartbeat-e2e.test.ts",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "AES-256-GCM envelope active in rust-sidecar",
+                    "framework": "Soc2",
+                    "passed": true,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 25,
+                "passed_rules": 1,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.057791500+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [
+                "crypto",
+                "sha256",
+                "jsonwebtoken",
+                "jwt.sign"
+              ],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": true,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "tests/e2e/fixtures.ts",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "AES-256-GCM envelope active in rust-sidecar",
+                    "framework": "Soc2",
+                    "passed": true,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 25,
+                "passed_rules": 1,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.060300+00:00"
+            },
+            "vulnerabilities": 0
+          },
+          {
+            "assessment": {
+              "audit_evidence": [],
+              "encryption_evidence": [
+                "crypto",
+                "sha256",
+                "jsonwebtoken",
+                "jwt.sign"
+              ],
+              "esg_evidence": [],
+              "gdpr_evidence": [],
+              "has_audit": false,
+              "has_encryption": true,
+              "has_esg": false,
+              "has_gdpr": false
+            },
+            "file": "tests/e2e/harness.ts",
+            "report": {
+              "active_anomalies": [],
+              "available_security_patches": [],
+              "compliance": {
+                "checks": [
+                  {
+                    "evidence": "AES-256-GCM envelope active in rust-sidecar",
+                    "framework": "Soc2",
+                    "passed": true,
+                    "rule_id": "SOC2-CC6.1",
+                    "title": "Logical Access Security & Encryption at Rest (AES-256-GCM)"
+                  },
+                  {
+                    "evidence": "Audit logger disabled",
+                    "framework": "Soc2",
+                    "passed": false,
+                    "rule_id": "SOC2-CC7.2",
+                    "title": "Security Event & Immutable Audit Logging"
+                  },
+                  {
+                    "evidence": "No automated erasure endpoint identified",
+                    "framework": "Gdpr",
+                    "passed": false,
+                    "rule_id": "GDPR-Art17",
+                    "title": "Right to Erasure / Automated Data Sanitization"
+                  },
+                  {
+                    "evidence": "Unverified carbon offsets",
+                    "framework": "EsgMerkle",
+                    "passed": false,
+                    "rule_id": "ESG-MERKLE-01",
+                    "title": "Immutable Carbon Offset Merkle Tree Verification"
+                  }
+                ],
+                "is_production_certified": false,
+                "overall_compliance_pct": 25,
+                "passed_rules": 1,
+                "total_rules": 4
+              },
+              "engine_version": "0.1.0",
+              "is_system_secure": false,
+              "security_scan": {
+                "critical_count": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "medium_count": 0,
+                "total_vulnerabilities": 0,
+                "vulnerabilities": []
+              },
+              "timestamp": "2026-12-11T00:59:59.065617800+00:00"
+            },
+            "vulnerabilities": 0
+          }
+        ],
+        "files_audited": 25,
+        "mode": "scan_dir",
+        "next_steps": [
+          {
+            "action": "Priorizar y remediar vulnerabilidades",
+            "hint": "AutoRepairAgent genera findings accionables",
+            "via": "POST /api/v1/subagents/engine/spark/execute"
+          }
+        ],
+        "prediction_metadata": {
+          "confidence": 0.2857142857142857,
+          "risk_level": "low",
+          "suggested_action": "Proceed",
+          "technical_debt_score": null
+        },
+        "remediation_proposals": [],
+        "security_type": "guardian_dir_audit_and_propose",
+        "stage_timings_ms": {
+          "agent_execute": 133,
+          "agent_instinct": 0,
+          "agent_perf_predict": 1,
+          "bridge_feedback": 0,
+          "cache_check": 2,
+          "cache_write": 6,
+          "nervio_intent": 0,
+          "post_hooks": 0,
+          "predictor": 1,
+          "routing": 0,
+          "step_timing_predict": 1,
+          "unattributed": 36
+        },
+        "target_dir": ".",
+        "timing_prediction": {
+          "absolute_error_ms": 3303,
+          "actual_ms": 124,
+          "confidence": 62.857142857142854,
+          "predicted_ms": 3427
+        }
+      },
+      "proposer": "SecurityAgent",
+      "rollback_errors": [],
+      "rolled_back": [],
+      "rounds": [
+        {
+          "objections": [
+            "[SecurityTestAgent] all_passed=false"
+          ],
+          "proposer": {
+            "agent": "SecurityAgent",
+            "error": null,
+            "execution_time_ms": 124,
+            "result_preview": {
+              "_truncated": true,
+              "preview": "{\"agent_performance_prediction\":{\"agent_name\":\"SecurityAgent\",\"confidence\":0.2857142857142857,\"samples\":2,\"score\":0.8114083333333333,\"source\":\"agent_metrics\",\"task_type\":\"duo_security\"},\"agent_selection_mode\":\"explicit\",\"audited_at\":\"2026-12-11T00:59:59.065856800+00:00\",\"file_reports\":[{\"assessment\":{\"audit_evidence\":[],\"encryption_evidence\":[],\"esg_evidence\":[],\"gdpr_evidence\":[],\"has_audit\":false,\"has_encryption\":false,\"has_esg\":false,\"has_gdpr\":false},\"file\":\".eslintrc-naming-rules.js\",\"report\":{\"active_anomalies\":[],\"available_security_patches\":[],\"compliance\":{\"checks\":[{\"evidence\":\"Unencrypted data paths detected\",\"framework\":\"Soc2\",\"passed\":false,\"rule_id\":\"SOC2-CC6.1\",\"title\":\"Logical Access Security & Encryption at Rest (AES-256-GCM)\"},{\"evidence\":\"Audit logger disabled\",\"framework\":\"Soc2\",\"passed\":false,\"rule_id\":\"SOC2-CC7.2\",\"title\":\"Security Event & Immutable Audit Logging\"},{\"evidence\":\"No automated erasure endpoint identified\",\"framework\":\"Gdpr\",\"passed\":false,\"rule_id\":\"GDPR-Art17\",\"title\":\"Right to Erasure / Automated Data Sanitization\"},{\"evidence\":\"Unverified carbon offsets\",\"framework\":\"EsgMerkle\",\"passed\":false,\"rule_id\":\"ESG-MERKLE-01\",\"title\":\"Immutable Carbon Offset Merkle Tree Verification\"}],\"is_production_certified\":false,\"overall_compliance_pct\":0.0,\"passed_rules\":0,\"total_rules\":4},\"engine_version\":\"0.1.0\",\"is_system_secure\":false,\"security_scan\":{\"critical_count\":0,\"high_count\":0,\"low_count\":0,\"medium_count\":0,\"total_vulnerabilities\":0,\"vulnerabilities\":[]},\"timestamp\":\"2026-12-11T00:59:58.984457200+00:00\"},\"vulnerabilities\":0},{\"assessment\":{\"audit_evidence\":[],\"encryption_evidence\":[],\"esg_evidence\":[],\"gdpr_evidence\":[],\"has_audit\":false,\"has_encryption\":false,\"has_esg\":false,\"has_gdpr\":false},\"file\":\"eslint.config.js\",\"report\":{\"active_anomalies\":[],\"available_security_patches\":[],\"compliance\":{\"checks\":[{\"evidence\":\"Unencrypted data paths detected\",\"framework\":\"Soc2\",\"passed\":false,\"rule_id\":\"SOC2-CC6.1\",\"title\":\"Logical Access Security & Encryption at Rest (AES-256-GCM)\"},{\"evidence\":\"Audit logger disabled\",\"framework\":\"Soc2\",\"passed\":false,\"rule_id\":\"SOC2-CC7.2\",\"title\":\"Security Event & Immutable Audit Logging\"},{\"evidence\":\"No automated erasure endpoint identified\",\"framework\":\"Gdpr\",\"passed\":false,\"rule_id\":\"GDPR-Art17\",\"title\":\"Right to Erasure / Automated Data Sanitization\"},{\"evidence\":\"Unverified carbon offsets\",\"framework\":\"EsgMerkle\",\"passed\":false,\"rule_id\":\"ESG-MERKLE-01\",\"title\":\"Immutable Carbon Offset Merkle Tree Verification\"}],\"is_production_certified\":false,\"overall_compliance_pct\":0.0,\"passed_rules\":0,\"total_rules\":4},\"engine_version\":\"0.1.0\",\"is_system_secure\":false,\"security_scan\":{\"critical_count\":0,\"high_count\":0,\"low_count\":0,\"medium_count\":0,\"total_vulnerabilities\":0,\"vulnerabilities\":[]},\"timestamp\":\"2026-12-11T00:59:58.987796200+00:00\"},\"vulnerabilities\":0},{\"assessment\":{\"audit_evidence\":[],\"encryption_evidence\":[],\"esg_evidence\":[],\"gdpr_evidence\":[],\"has_audit\":false,\"has_encryption\":false,\"has_esg\":false,\"has_gdpr\":false},\"file\":\"vitest.config.integration.ts\",\"report\":{\"active_anomalies\":[],\"available_security_patches\":[],\"compliance\":{\"checks\":[{\"evidence\":\"Unencrypted data paths detected\",\"framework\":\"Soc2\",\"passed\":false,\"rule_id\":\"SOC2-CC6.1\",\"title\":\"Logical Access Security & Encryption at Rest (AES-256-GCM)\"},{\"evidence\":\"Audit logger disabled\",\"framework\":\"Soc2\",\"passed\":false,\"rule_id\":\"SOC2-CC7.2\",\"title\":\"Security Event & Immutable Audit Logging\"},{\"evidence\":\"No automated erasure endpoint identified\",\"framework\":\"Gdpr\",\"passed\":false,\"rule_id\":\"GDPR-Art17\",\"title\":\"Right to Erasure / Automated Data Sanitization\"},{\"evidence\":\"Unverified carbon offsets\",\"framework\":\"EsgMerkle\",\"passed\":false,\"rule_id\":\"ESG-MERKLE-01\",\"title\":\"Immutable Carbon Offset Merkle Tree Verification\"}],\"is_production_certified\":false,\"overall_compliance_pct\":0.0,\"passed_rules\":0,\"total_rules\":4},\"engine_version\":\"0.1.0\",\"is_system_secure\":false,\"security_scan\":{\"critical_count\"…[truncated]"
+            },
+            "success": true
+          },
+          "round": 1,
+          "verdict": "revise",
+          "verifiers": [
+            {
+              "agent": "SecurityTestAgent",
+              "error": null,
+              "execution_time_ms": 20826,
+              "objections": [
+                "all_passed=false"
+              ],
+              "signal": "Fail",
+              "success": true
+            },
+            {
+              "agent": "WiringAuditAgent",
+              "error": null,
+              "execution_time_ms": 16488,
+              "objections": [],
+              "signal": "Inconclusive",
+              "success": true
+            }
+          ],
+          "warnings": []
+        }
+      ],
+      "rounds_run": 1,
+      "simulated": false,
+      "trace_path": ".agents/data/duo/duo-loop-1796950798753.json",
+      "verifier_mode": "tools",
+      "verifiers": [
+        "SecurityTestAgent",
+        "WiringAuditAgent"
+      ],
+      "wall_time_ms": 38324,
+      "warnings": []
+    },
+    "execution_time_ms": 38324,
+    "wall_time_ms": 38324,
+    "overhead_ms": 0,
+    "error": "DUO_NOT_CONVERGED: revise_exhausted — ver result.objections y result.rounds",
+    "error_code": "EXECUTION_FAILED"
+  },
+  "completed_at": "2026-12-11T01:00:37.225845900+00:00"
+}

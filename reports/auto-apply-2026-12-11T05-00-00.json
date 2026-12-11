@@ -1,0 +1,125 @@
+{
+  "ts": "2026-12-11T05-00-00",
+  "scope": "rust-shared-modules",
+  "wall_ms": 27059,
+  "scanned": 45,
+  "auto_patches": 45,
+  "applied": [
+    {
+      "file": "rust-shared-modules/src/diana/scanner.rs",
+      "edits": 4,
+      "backup": ".agents/data/patch_backups/4a80849df37fe213965de1d933ad5e496d66ce009b21f7d3d7aa93782cb193aa.bak",
+      "patches": [
+        "patch-debt-7ff74b2425a25bfa",
+        "patch-debt-59f7042a3c4461ff",
+        "patch-debt-0022025d5ccf7489",
+        "patch-debt-6b4c6669d2d88135"
+      ]
+    },
+    {
+      "file": "rust-shared-modules/src/drift_detector_comparators.rs",
+      "edits": 5,
+      "backup": ".agents/data/patch_backups/4992269ba05fa1b2aaca42a4fbae19c2f2a8a7888c1f8bfbc96af7b408eb06b6.bak",
+      "patches": [
+        "patch-debt-33134c26ea7ce826",
+        "patch-debt-9eea20f132b5debd",
+        "patch-debt-377b00dd58e6e4ba",
+        "patch-debt-3e3bb9ad1f45fb60",
+        "patch-debt-67e28a398b50c2c4"
+      ]
+    },
+    {
+      "file": "rust-shared-modules/src/events/mod.rs",
+      "edits": 3,
+      "backup": ".agents/data/patch_backups/db3eade990faf8130957bae203fa7190180cf8a06d86ca8e47215988a2c140fd.bak",
+      "patches": [
+        "patch-debt-f09f891313334a81",
+        "patch-debt-b9439b94bfb53440",
+        "patch-debt-25d90464eaba9f1f"
+      ]
+    },
+    {
+      "file": "rust-shared-modules/src/guardian/sast_scanner.rs",
+      "edits": 5,
+      "backup": ".agents/data/patch_backups/7307fecb1cce4cdf58b8ffc83f8174cb0b789bf21b1c3c0c95a84d313103d291.bak",
+      "patches": [
+        "patch-debt-f6575d88fdd83aa9",
+        "patch-debt-425aeae497ad5e94",
+        "patch-debt-067d16ebd3165944",
+        "patch-debt-64960d1444f25b5e",
+        "patch-debt-108a0cee8077e29f"
+      ]
+    }
+  ],
+  "failed": [],
+  "skipped": [
+    {
+      "patch": "patch-debt-bf96537848f4b9cc",
+      "reason": "search_occurrences=2",
+      "file": "rust-shared-modules/src/bin/bicc-cache-server.rs"
+    },
+    {
+      "patch": "patch-debt-ab6254e0ed5663c9",
+      "reason": "search_occurrences=7",
+      "file": "rust-shared-modules/src/bin/bicc-cache-server.rs"
+    },
+    {
+      "patch": "patch-debt-9a543aecdca5420d",
+      "reason": "search_occurrences=7",
+      "file": "rust-shared-modules/src/bin/bicc-cache-server.rs"
+    },
+    {
+      "patch": "patch-debt-ca519202db9d8457",
+      "reason": "search_occurrences=10",
+      "file": "rust-shared-modules/src/bin/bicc-cache-server.rs"
+    },
+    {
+      "patch": "patch-debt-4362301b5b373c0c",
+      "reason": "search_occurrences=7",
+      "file": "rust-shared-modules/src/bin/bicc-cache-server.rs"
+    },
+    {
+      "patch": "patch-debt-3f5b2b5d3d15d72b",
+      "reason": "search_occurrences=7",
+      "file": "rust-shared-modules/src/bin/bicc-cache-server.rs"
+    },
+    {
+      "patch": "patch-debt-eda7eebf78b045da",
+      "reason": "search_occurrences=3",
+      "file": "rust-shared-modules/src/common/fencing.rs"
+    },
+    {
+      "patch": "patch-debt-bc639b8edca7d57c",
+      "reason": "search_occurrences=3",
+      "file": "rust-shared-modules/src/common/fencing.rs"
+    },
+    {
+      "patch": "patch-debt-e507eda9b2889950",
+      "reason": "search_occurrences=3",
+      "file": "rust-shared-modules/src/common/fencing.rs"
+    },
+    {
+      "patch": "patch-debt-7c9fa10904b7ce4a",
+      "reason": "search_occurrences=2",
+      "file": "rust-shared-modules/src/common/fencing.rs"
+    },
+    {
+      "patch": "patch-debt-299d74d572ac57a6",
+      "reason": "search_occurrences=2",
+      "file": "rust-shared-modules/src/common/fencing.rs"
+    },
+    {
+      "patch": "patch-debt-c8c9aa1469e44626",
+      "reason": "search_occurrences=2",
+      "file": "rust-shared-modules/src/diana/scanner.rs"
+    },
+    {
+      "patch": "patch-debt-9f7296bcdac7823b",
+      "reason": "search_occurrences=4",
+      "file": "rust-shared-modules/src/learning/battery.rs"
+    }
+  ],
+  "verify": {
+    "rust-shared-modules": "ok"
+  }
+}

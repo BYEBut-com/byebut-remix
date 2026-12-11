@@ -1,0 +1,666 @@
+{
+  "agent": "ImprovementDiscoveryAgent",
+  "features_scanned": 301,
+  "gaps_detected": 173,
+  "gaps_summary": [
+    {
+      "domain": "rust-sidecar",
+      "feature": "rest_api",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire rest_api to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "ab_testing",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire ab_testing to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "agent_learning",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire agent_learning to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "ai",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire ai to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "ai_orchestrator",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire ai_orchestrator to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "analysis",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire analysis to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "architect",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire architect to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "auth",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire auth to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "automation",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire automation to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "biomimesis",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire biomimesis to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "blockchain_esg",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire blockchain_esg to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "blockchain_l1",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire blockchain_l1 to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "bybotbot",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire bybotbot to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "chat_build",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire chat_build to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "co2",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire co2 to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "cohesion_test",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire cohesion_test to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "collaboration",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire collaboration to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "middleware",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire middleware to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "content_generation",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire content_generation to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "context",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire context to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "crypto",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire crypto to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "curfew",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire curfew to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "dashboard",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire dashboard to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "data_products",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire data_products to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "decision_fabric",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire decision_fabric to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "dialogue",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire dialogue to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "ecosystem_fusion",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire ecosystem_fusion to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "energy_discovery_v2",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire energy_discovery_v2 to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "esg_drp",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire esg_drp to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "evolution",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire evolution to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "feature_flags",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire feature_flags to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "financial_sovereignty",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire financial_sovereignty to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "generator_predictions",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire generator_predictions to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "gif",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire gif to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "habits",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire habits to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "health",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire health to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "iaea_knowledge",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire iaea_knowledge to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "identity",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire identity to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "imperial_intelligence",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire imperial_intelligence to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "integrity_audit",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire integrity_audit to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "interactive_training",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire interactive_training to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "knowledge_synthesizer",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire knowledge_synthesizer to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "landing_api",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire landing_api to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "landing_assets",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire landing_assets to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "landing_composition",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire landing_composition to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "landing_copy",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire landing_copy to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "landing_optimization",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire landing_optimization to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "legal_compliance",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire legal_compliance to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "mesh",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire mesh to frontend or deprecate",
+      "severity": "medium"
+    },
+    {
+      "domain": "rust-sidecar",
+      "feature": "multiverse",
+      "gap_type": "no_consumer",
+      "kind": "sidecar",
+      "opportunity_hint": "Wire multiverse to frontend or deprecate",
+      "severity": "medium"
+    }
+  ],
+  "generated_at": "2026-12-09T20:34:23.426198100+00:00",
+  "method": "cross-domain pattern detection (name+path+business signals) + portfolio scoring real + market research opcional",
+  "mode": "cognitive_discovery",
+  "opportunities": [
+    {
+      "business_case": "Avanzar 'Cerrar el loop de conversión: paywall post-Aha → checkout → revenue' conectando context (rust-sidecar, sidecar) con context (server, endpoint) — habilita monetización directa + tracción/adopción.",
+      "description": "Connect context (rust-sidecar) with context (server)",
+      "evidence_level": "observed",
+      "funding_alignment": 1.0,
+      "invariant_violations": [],
+      "market_evidence": [
+        "[research:broker_context] Q: rust-sidecar platform integration best practices audit auth billing → A: \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: server platform integration best practices auth cache image\\nR (research:broker_context): ",
+        "[prediction:strategic] Q: AUDITORIA SERVIDOR EXPRESS — ByeBut Remix (repo root: C:/Users/byebu/Desktop/ByeBut Remix). Auditar server/ (Express + T → A: \"domain=blockchain confidence=0.63 mode=evidence sources=1 degraded=[]\"",
+        "[research:broker_context] Q: rust-sidecar platform integration best practices audit auth compliance → A: \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: server platform integration best practices auth cache image\\nR (research:broker_context): "
+      ],
+      "market_research_queries": [
+        "rust-sidecar platform integration best practices audit auth billing",
+        "context context backend-frontend market opportunity"
+      ],
+      "next_step": "park",
+      "pattern": {
+        "correlation_type": "backend-frontend",
+        "feature1": {
+          "business_signals": [
+            "monetization:billing",
+            "monetization:pricing",
+            "traction:dashboard",
+            "traction:user"
+          ],
+          "domain": "rust-sidecar",
+          "kind": "sidecar",
+          "name": "context",
+          "path": "rust-sidecar/src/api/context.rs"
+        },
+        "feature2": {
+          "business_signals": [
+            "cost:llm",
+            "cost:ollama",
+            "cost:video",
+            "risk:audit",
+            "risk:compliance",
+            "traction:auth",
+            "traction:dashboard",
+            "traction:user"
+          ],
+          "domain": "server",
+          "kind": "endpoint",
+          "name": "context",
+          "path": "server/routes/context.ts"
+        },
+        "similarity_score": 0.7053427045686981
+      },
+      "portfolio_opportunity_id": "paywall-conversion-wiring",
+      "portfolio_opportunity_title": "Cerrar el loop de conversión: paywall post-Aha → checkout → revenue",
+      "revenue_potential": 5.0,
+      "strategic_score": 58.0,
+      "tech_debt_reduction": 2.0,
+      "title": "Cerrar el loop de conversión: paywall post-Aha → checkout → revenue: context ↔ context",
+      "traction_potential": 3.0
+    },
+    {
+      "business_case": "Avanzar 'Certified Efficiency Badge — BEDS badge + verify público + Carbon API como pitch B2B/ANII' conectando esg_unified (rust-sidecar, sidecar) con esg_unified (server, endpoint) — habilita tracción/adopción + tracción/adopción.",
+      "description": "Connect esg_unified (rust-sidecar) with esg_unified (server)",
+      "evidence_level": "observed",
+      "funding_alignment": 4.0,
+      "invariant_violations": [],
+      "market_evidence": [
+        "[research:broker_context] Q: rust-sidecar platform integration best practices audit auth compliance → A: \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: server platform integration best practices auth cache image\\nR (research:broker_context): ",
+        "[research:broker_context] Q: rust-sidecar platform integration best practices audit auth billing → A: \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: server platform integration best practices auth cache image\\nR (research:broker_context): ",
+        "[research:broker_context] Q: rust-sidecar platform integration best practices auth cache image → A: \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: server platform integration best practices auth cache image\\nR (research:broker_context): "
+      ],
+      "market_research_queries": [
+        "rust-sidecar platform integration best practices audit auth compliance",
+        "esg_unified esg_unified backend-frontend market opportunity"
+      ],
+      "next_step": "park",
+      "pattern": {
+        "correlation_type": "backend-frontend",
+        "feature1": {
+          "business_signals": [
+            "risk:audit",
+            "risk:compliance",
+            "traction:user"
+          ],
+          "domain": "rust-sidecar",
+          "kind": "sidecar",
+          "name": "esg_unified",
+          "path": "rust-sidecar-core/src/api/esg_unified.rs"
+        },
+        "feature2": {
+          "business_signals": [
+            "traction:auth",
+            "traction:user"
+          ],
+          "domain": "server",
+          "kind": "endpoint",
+          "name": "esg_unified",
+          "path": "server/routes/esg_unified.ts"
+        },
+        "similarity_score": 0.7277477097602618
+      },
+      "portfolio_opportunity_id": "efficiency-badge",
+      "portfolio_opportunity_title": "Certified Efficiency Badge — BEDS badge + verify público + Carbon API como pitch B2B/ANII",
+      "revenue_potential": 3.0,
+      "strategic_score": 57.0,
+      "tech_debt_reduction": 1.0,
+      "title": "Certified Efficiency Badge — BEDS badge + verify público + Carbon API como pitch B2B/ANII: esg_unified ↔ esg_unified",
+      "traction_potential": 3.0
+    },
+    {
+      "business_case": "Avanzar 'MediaForge API — asset pipeline as-a-service (imagen/video/game assets) con billing por request' conectando neural_media (rust-sidecar, sidecar) con neural_media (server, endpoint) — habilita tracción/adopción + tracción/adopción.",
+      "description": "Connect neural_media (rust-sidecar) with neural_media (server)",
+      "evidence_level": "observed",
+      "funding_alignment": 1.0,
+      "invariant_violations": [],
+      "market_evidence": [
+        "[research:broker_context] Q: rust-sidecar platform integration best practices auth cache image → A: \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: server platform integration best practices auth cache image\\nR (research:broker_context): ",
+        "[research:broker_context] Q: server platform integration best practices auth cache image → A: \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: Implementar storage_url real para imagenes generadas. Hoy rust-media-sidecar :8083 devuelv",
+        "[research:broker_context] Q: rust-sidecar platform integration best practices audit auth billing → A: \"=== CONTEXTO CANÓNICO BYEBUT ===\\nEjemplos relevantes del dataset canónico ByeBut:\\n\\nP: server platform integration best practices auth cache image\\nR (research:broker_context): "
+      ],
+      "market_research_queries": [
+        "rust-sidecar platform integration best practices auth cache image",
+        "neural_media neural_media backend-frontend market opportunity"
+      ],
+      "next_step": "park",
+      "pattern": {
+        "correlation_type": "backend-frontend",
+        "feature1": {
+          "business_signals": [
+            "cost:cache",
+            "cost:image",
+            "cost:llm",
+            "cost:media",
+            "cost:video",
+            "traction:auth"
+          ],
+          "domain": "rust-sidecar",
+          "kind": "sidecar",
+          "name": "neural_media",
+          "path": "rust-sidecar/src/api/neural_media.rs"
+        },
+        "feature2": {
+          "business_signals": [
+            "cost:cache",
+            "cost:image",
+            "cost:media",
+            "cost:video",
+            "traction:auth",
+            "traction:user"
+          ],
+          "domain": "server",
+          "kind": "endpoint",
+          "name": "neural_media",
+          "path": "server/routes/neural_media.ts"
+        },
+        "similarity_score": 0.8317509940908886
+      },
+      "portfolio_opportunity_id": "mediaforge-api",
+      "portfolio_opportunity_title": "MediaForge API — asset pipeline as-a-service (imagen/video/game assets) con billing por request",
+      "revenue_potential": 5.0,
+      "strategic_score": 54.0,
+      "tech_debt_reduction": 1.0,
+      "title": "MediaForge API — asset pipeline as-a-service (imagen/video/game assets) con billing por request: neural_media ↔ neural_media",
+      "traction_potential": 3.0
+    },
+    {
+      "business_case": "Avanzar 'Cerrar la frontera de autenticación entre el gateway Express y el Sidecar Rust' conectando habits (rust-sidecar, sidecar) con habits (server, endpoint) — habilita tracción/adopción + tracción/adopción.",
+      "description": "Connect habits (rust-sidecar) with habits (server)",
+      "evidence_level": "observed",
+      "funding_alignment": 1.0,
+      "invariant_violations": [],
+      "market_evidence": [],
+      "market_research_queries": [
+        "rust-sidecar platform integration best practices auth user",
+        "habits habits backend-frontend market opportunity"
+      ],
+      "next_step": "park",
+      "pattern": {
+        "correlation_type": "backend-frontend",
+        "feature1": {
+          "business_signals": [
+            "traction:auth",
+            "traction:user"
+          ],
+          "domain": "rust-sidecar",
+          "kind": "sidecar",
+          "name": "habits",
+          "path": "rust-sidecar/src/api/habits.rs"
+        },
+        "feature2": {
+          "business_signals": [
+            "traction:auth",
+            "traction:user"
+          ],
+          "domain": "server",
+          "kind": "endpoint",
+          "name": "habits",
+          "path": "server/routes/habits.ts"
+        },
+        "similarity_score": 0.8758818841745201
+      },
+      "portfolio_opportunity_id": "secure-rust-agent-gateway",
+      "portfolio_opportunity_title": "Cerrar la frontera de autenticación entre el gateway Express y el Sidecar Rust",
+      "revenue_potential": 2.0,
+      "strategic_score": 43.0,
+      "tech_debt_reduction": 4.0,
+      "title": "Cerrar la frontera de autenticación entre el gateway Express y el Sidecar Rust: habits ↔ habits",
+      "traction_potential": 2.0
+    },
+    {
+      "business_case": "Avanzar 'Conectar consulta, plan ramificable y ejecución aprobada en el IDE' conectando ai_orchestrator (rust-sidecar, sidecar) con ai_orchestrator (server, endpoint) — habilita tracción/adopción + tracción/adopción.",
+      "description": "Connect ai_orchestrator (rust-sidecar) with ai_orchestrator (server)",
+      "evidence_level": "observed",
+      "funding_alignment": 1.0,
+      "invariant_violations": [],
+      "market_evidence": [],
+      "market_research_queries": [
+        "rust-sidecar platform integration best practices queue session",
+        "ai_orchestrator ai_orchestrator backend-frontend market opportunity"
+      ],
+      "next_step": "park",
+      "pattern": {
+        "correlation_type": "backend-frontend",
+        "feature1": {
+          "business_signals": [
+            "cost:queue",
+            "traction:session"
+          ],
+          "domain": "rust-sidecar",
+          "kind": "sidecar",
+          "name": "ai_orchestrator",
+          "path": "rust-sidecar/src/api/ai_orchestrator.rs"
+        },
+        "feature2": {
+          "business_signals": [
+            "cost:queue",
+            "traction:session"
+          ],
+          "domain": "server",
+          "kind": "endpoint",
+          "name": "ai_orchestrator",
+          "path": "server/routes/ai_orchestrator.ts"
+        },
+        "similarity_score": 0.8881355382294683
+      },
+      "portfolio_opportunity_id": "internal-ide-adaptive-modes",
+      "portfolio_opportunity_title": "Conectar consulta, plan ramificable y ejecución aprobada en el IDE",
+      "revenue_potential": 2.0,
+      "strategic_score": 35.0,
+      "tech_debt_reduction": 2.0,
+      "title": "Conectar consulta, plan ramificable y ejecución aprobada en el IDE: ai_orchestrator ↔ ai_orchestrator",
+      "traction_potential": 2.0
+    }
+  ],
+  "opportunities_total": 5,
+  "patterns_found": 30,
+  "portfolio_loaded": true,
+  "predictor_hint": "Cada opportunity top lleva strategic_score + evidence_level + business_case: human_review_required para scores >70, park para <70. portfolio_opportunity_id != null = match real con .harness/strategy/portfolio.json.",
+  "schema": "cognitive-discovery/v1"
+}

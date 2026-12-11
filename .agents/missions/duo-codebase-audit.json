@@ -12,6 +12,10 @@
       "task_type": "duo_analysis",
       "parameters": {
         "target_path": ".",
+        "pattern": "DuoOrchestrator",
+        "paths": ["rust-autonomous-sidecar/src"],
+        "regex_mode": false,
+        "require_match": true,
         "duo": { "max_rounds": 2 }
       }
     }

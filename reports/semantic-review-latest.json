@@ -19,6 +19,7 @@
         "rust-sidecar-core/src/modules/crypto_envelope.rs",
         "rust-sidecar/src/agent_interface/chat_interface.rs",
         "rust-sidecar/src/autonomous/frontend_executor.rs",
+        "rust-sidecar/src/autonomous/self_reflection.rs",
         "rust-sidecar/src/modules/unified_knowledge_engine.rs",
         "rust-sidecar/src/swarm/orchestrator.rs"
       ],
@@ -55,7 +56,6 @@
       "files": [
         "rust-sidecar/src/autonomous/continuous_learning.rs",
         "rust-sidecar/src/autonomous/meta_learning.rs",
-        "rust-sidecar/src/autonomous/self_reflection.rs",
         "rust-sidecar/src/autonomous/subagents/cross_agent_learning_layer.rs",
         "rust-sidecar/src/modules/console_alert_system.rs",
         "rust-sidecar/src/modules/meta_learning_engine.rs",
@@ -78,18 +78,18 @@
     }
   ],
   "files_reviewed": 30,
-  "generated_at": "2026-12-09T19:13:14.260912900+00:00",
+  "generated_at": "2026-12-10T17:27:13.563676100+00:00",
   "method": "header heuristics sobre orphan-analysis dead buckets — determinista, sin LLM",
   "schema": "semantic-review/v1",
   "source_analysis": "orphan-analysis-latest.json",
   "verdict_counts": {
     "keep_test": 3,
-    "needs_review": 10,
+    "needs_review": 11,
     "prune_blocked": 2,
     "verify_wasm": 1,
     "wire_devtools": 3,
     "wire_impact": 1,
-    "wire_learning": 7,
+    "wire_learning": 6,
     "wire_security": 2,
     "wire_studio": 1
   },
@@ -241,10 +241,10 @@
     {
       "bucket": "unreachable",
       "file": "rust-sidecar/src/autonomous/self_reflection.rs",
-      "header_preview": "//! self-reflection and auto-correction system | //! | //! this module provides: | //! - real-time self-reflection capabilities | //! - automatic error detection and correction | //! - confidence calibration",
-      "reason": "motor de aprendizaje/feedback",
-      "suggested_action": "conectar al flywheel de learning (Neural Learning Bridge)",
-      "verdict": "wire_learning"
+      "header_preview": "",
+      "reason": "sin señales semánticas claras",
+      "suggested_action": "revisión humana o agente LLM",
+      "verdict": "needs_review"
     },
     {
       "bucket": "unreachable",

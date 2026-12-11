@@ -28,7 +28,8 @@
         "market_research": true,
         "market_research_top_n": 2,
         "market_research_timeout_secs": 15,
-        "semantic_embeddings": false,
+        "semantic_embeddings": true,
+        "embed_timeout_secs": 90,
         "dirs": [
           "rust-sidecar/src",
           "rust-sidecar-core/src",

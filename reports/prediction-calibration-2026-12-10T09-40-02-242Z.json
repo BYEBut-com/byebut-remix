@@ -1,0 +1,556 @@
+{
+  "generated_at": "2026-12-10T09:40:02.242Z",
+  "source": "http://127.0.0.1:8087",
+  "dry_run": false,
+  "calibration": {
+    "status": 200,
+    "body": {
+      "brier_score": 0.06942616024006151,
+      "calibration_curve": [
+        {
+          "count": 104,
+          "mean_observed": 0.7115384615384616,
+          "mean_predicted": 0.16666666666666652
+        },
+        {
+          "count": 55,
+          "mean_observed": 0.7272727272727273,
+          "mean_predicted": 0.28571428571428603
+        },
+        {
+          "count": 31,
+          "mean_observed": 0.7741935483870968,
+          "mean_predicted": 0.375
+        },
+        {
+          "count": 30,
+          "mean_observed": 0.7,
+          "mean_predicted": 0.4444444444444446
+        },
+        {
+          "count": 55,
+          "mean_observed": 0.7636363636363637,
+          "mean_predicted": 0.5382920110192837
+        },
+        {
+          "count": 59,
+          "mean_observed": 0.847457627118644,
+          "mean_predicted": 0.6270014589929845
+        },
+        {
+          "count": 199,
+          "mean_observed": 0.9396984924623115,
+          "mean_predicted": 0.7179213252264783
+        },
+        {
+          "count": 265,
+          "mean_observed": 0.8867924528301887,
+          "mean_predicted": 0.8577040211006249
+        },
+        {
+          "count": 4321,
+          "mean_observed": 0.9574172645221014,
+          "mean_predicted": 0.9000000000000627
+        }
+      ],
+      "domain": "*",
+      "domains_tracked": 105,
+      "drift": {
+        "is_drifting": false,
+        "recent_vs_historical": 0.09549609840269693,
+        "threshold": 0.1,
+        "window": 50
+      },
+      "engine": "calibration-suite",
+      "has_data": true,
+      "samples": 5119,
+      "source": "prediction_feedback.jsonl (battery rebuild) + POST /predictions/feedback live",
+      "top_domains": [
+        {
+          "brier_score": 0.046559139784946094,
+          "domain": "agent_perf:wiring_audit",
+          "samples": 372
+        },
+        {
+          "brier_score": 0.009999999999999946,
+          "domain": "agent_perf:validate_predictors",
+          "samples": 275
+        },
+        {
+          "brier_score": 0.009999999999999997,
+          "domain": "agent_perf:broker",
+          "samples": 210
+        },
+        {
+          "brier_score": 0.18087378640776575,
+          "domain": "agent_perf:unit_test",
+          "samples": 206
+        },
+        {
+          "brier_score": 0.010000000000000007,
+          "domain": "agent_perf:predict",
+          "samples": 185
+        },
+        {
+          "brier_score": 0.010000000000000007,
+          "domain": "agent_perf:web_search",
+          "samples": 175
+        },
+        {
+          "brier_score": 0.34591026986122475,
+          "domain": "agent_perf:verify",
+          "samples": 166
+        },
+        {
+          "brier_score": 0.0764285714285715,
+          "domain": "General",
+          "samples": 161
+        },
+        {
+          "brier_score": 0.010000000000000007,
+          "domain": "agent_perf:observability",
+          "samples": 160
+        },
+        {
+          "brier_score": 0.019999999999999955,
+          "domain": "agent_perf:browser",
+          "samples": 160
+        },
+        {
+          "brier_score": 0.020322580645161296,
+          "domain": "agent_perf:repo_inspect",
+          "samples": 155
+        },
+        {
+          "brier_score": 0.1424503311258279,
+          "domain": "agent_perf:asset_generation",
+          "samples": 151
+        },
+        {
+          "brier_score": 0.010000000000000007,
+          "domain": "agent_perf:doc_search",
+          "samples": 149
+        },
+        {
+          "brier_score": 0.12275167785234911,
+          "domain": "agent_perf:unity_plugin",
+          "samples": 149
+        },
+        {
+          "brier_score": 0.020738255033557043,
+          "domain": "agent_perf:doc_verify",
+          "samples": 149
+        },
+        {
+          "brier_score": 0.07111111111111097,
+          "domain": "agent_perf:fusion",
+          "samples": 144
+        },
+        {
+          "brier_score": 0.049160839160839034,
+          "domain": "agent_perf:compass_state",
+          "samples": 143
+        },
+        {
+          "brier_score": 0.07376811594202894,
+          "domain": "agent_perf:casino",
+          "samples": 138
+        },
+        {
+          "brier_score": 0.010000000000000007,
+          "domain": "agent_perf:guardian_briefing",
+          "samples": 122
+        },
+        {
+          "brier_score": 0.029837774258769927,
+          "domain": "agent_perf:repair",
+          "samples": 121
+        }
+      ]
+    },
+    "error": null
+  },
+  "latest": {
+    "status": 200,
+    "body": {
+      "anchor_id": "ant_ce4b0fd167ac2a099174e46dc05f5ebd",
+      "anchored": true,
+      "created_at": 1796828142,
+      "finality": "local",
+      "hash": "ce4b0fd167ac2a099174e46dc05f5ebd6b2798c7336de2b9d0b93d4f288d1523",
+      "kind": "calibration_report",
+      "ref_id": "3015814f679edc7496458f3eecab41714162099477fbb6dbedd4d0689f9cc159",
+      "report": {
+        "brier_score": 0.05579809019904846,
+        "calibration_curve": [
+          {
+            "count": 51,
+            "mean_observed": 0.6862745098039216,
+            "mean_predicted": 0.1666666666666667
+          },
+          {
+            "count": 18,
+            "mean_observed": 0.7777777777777778,
+            "mean_predicted": 0.28571428571428564
+          },
+          {
+            "count": 6,
+            "mean_observed": 1,
+            "mean_predicted": 0.375
+          },
+          {
+            "count": 5,
+            "mean_observed": 0.8,
+            "mean_predicted": 0.4444444444444445
+          },
+          {
+            "count": 11,
+            "mean_observed": 0.6363636363636364,
+            "mean_predicted": 0.5461432506887052
+          },
+          {
+            "count": 36,
+            "mean_observed": 0.8055555555555556,
+            "mean_predicted": 0.6276912901912902
+          },
+          {
+            "count": 129,
+            "mean_observed": 0.9457364341085271,
+            "mean_predicted": 0.7119185052166122
+          },
+          {
+            "count": 186,
+            "mean_observed": 0.8709677419354839,
+            "mean_predicted": 0.8587014021136956
+          },
+          {
+            "count": 2969,
+            "mean_observed": 0.9666554395419332,
+            "mean_predicted": 0.9000000000000499
+          }
+        ],
+        "domain": "*",
+        "domains_tracked": 79,
+        "drift": {
+          "is_drifting": false,
+          "recent_vs_historical": -0.002994239860188583,
+          "threshold": 0.1,
+          "window": 50
+        },
+        "engine": "calibration-suite",
+        "has_data": true,
+        "samples": 3411,
+        "top_domains": [
+          {
+            "brier_score": 0.03140468227424735,
+            "domain": "agent_perf:wiring_audit",
+            "samples": 299
+          },
+          {
+            "brier_score": 0.009999999999999964,
+            "domain": "agent_perf:validate_predictors",
+            "samples": 249
+          },
+          {
+            "brier_score": 0.19924731182795585,
+            "domain": "agent_perf:unit_test",
+            "samples": 186
+          },
+          {
+            "brier_score": 0.010000000000000007,
+            "domain": "agent_perf:broker",
+            "samples": 131
+          },
+          {
+            "brier_score": 0.010000000000000007,
+            "domain": "agent_perf:predict",
+            "samples": 125
+          },
+          {
+            "brier_score": 0.07242000000000001,
+            "domain": "General",
+            "samples": 125
+          },
+          {
+            "brier_score": 0.010000000000000007,
+            "domain": "agent_perf:repo_inspect",
+            "samples": 104
+          },
+          {
+            "brier_score": 0.010000000000000007,
+            "domain": "agent_perf:web_search",
+            "samples": 102
+          },
+          {
+            "brier_score": 0.010000000000000007,
+            "domain": "agent_perf:observability",
+            "samples": 98
+          },
+          {
+            "brier_score": 0.010000000000000007,
+            "domain": "agent_perf:guardian_briefing",
+            "samples": 98
+          },
+          {
+            "brier_score": 0.05395604395604382,
+            "domain": "agent_perf:fusion",
+            "samples": 91
+          },
+          {
+            "brier_score": 0.03637362637362627,
+            "domain": "agent_perf:unity_plugin",
+            "samples": 91
+          },
+          {
+            "brier_score": 0.05444444444444433,
+            "domain": "agent_perf:asset_generation",
+            "samples": 90
+          },
+          {
+            "brier_score": 0.02777777777777775,
+            "domain": "agent_perf:casino",
+            "samples": 90
+          },
+          {
+            "brier_score": 0.010000000000000007,
+            "domain": "agent_perf:doc_search",
+            "samples": 89
+          },
+          {
+            "brier_score": 0.010000000000000007,
+            "domain": "agent_perf:browser",
+            "samples": 88
+          },
+          {
+            "brier_score": 0.028390804597701044,
+            "domain": "agent_perf:compass_state",
+            "samples": 87
+          },
+          {
+            "brier_score": 0.010000000000000007,
+            "domain": "agent_perf:doc_verify",
+            "samples": 87
+          },
+          {
+            "brier_score": 0.28088683656976504,
+            "domain": "agent_perf:plan_step",
+            "samples": 79
+          },
+          {
+            "brier_score": 0.010000000000000004,
+            "domain": "agent_perf:chronosagent",
+            "samples": 79
+          }
+        ]
+      },
+      "verified_on_chain": true,
+      "verify_hash_url": "/api/v1/blockchain-l1/anchor/verify/ce4b0fd167ac2a099174e46dc05f5ebd6b2798c7336de2b9d0b93d4f288d1523",
+      "verify_url": "/api/v1/blockchain-l1/anchor/calibration_report/3015814f679edc7496458f3eecab41714162099477fbb6dbedd4d0689f9cc159"
+    },
+    "error": null
+  },
+  "anchor": {
+    "attempted": true,
+    "status": 200,
+    "body": {
+      "anchor_response": {
+        "anchored": true,
+        "attestation": {
+          "anchor_id": "ant_912a86c96cb65c4b421150b63bc2431c",
+          "created_at": 1796895602,
+          "finality": "local",
+          "hash": "912a86c96cb65c4b421150b63bc2431c32115bacd563f63c21af5c8e3957ae6d",
+          "kind": "calibration_report",
+          "note": "Anchored in ByeBut Chain L1 state DB (single-node ledger). Hash is recomput-able via GET /anchor/verify/{hash}.",
+          "payload": {
+            "brier_score": 0.06942616024006151,
+            "calibration_curve": [
+              {
+                "count": 104,
+                "mean_observed": 0.7115384615384616,
+                "mean_predicted": 0.16666666666666652
+              },
+              {
+                "count": 55,
+                "mean_observed": 0.7272727272727273,
+                "mean_predicted": 0.28571428571428603
+              },
+              {
+                "count": 31,
+                "mean_observed": 0.7741935483870968,
+                "mean_predicted": 0.375
+              },
+              {
+                "count": 30,
+                "mean_observed": 0.7,
+                "mean_predicted": 0.4444444444444446
+              },
+              {
+                "count": 55,
+                "mean_observed": 0.7636363636363637,
+                "mean_predicted": 0.5382920110192837
+              },
+              {
+                "count": 59,
+                "mean_observed": 0.847457627118644,
+                "mean_predicted": 0.6270014589929845
+              },
+              {
+                "count": 199,
+                "mean_observed": 0.9396984924623116,
+                "mean_predicted": 0.7179213252264783
+              },
+              {
+                "count": 265,
+                "mean_observed": 0.8867924528301887,
+                "mean_predicted": 0.8577040211006249
+              },
+              {
+                "count": 4321,
+                "mean_observed": 0.9574172645221014,
+                "mean_predicted": 0.9000000000000627
+              }
+            ],
+            "domain": "*",
+            "domains_tracked": 105,
+            "drift": {
+              "is_drifting": false,
+              "recent_vs_historical": 0.09549609840269692,
+              "threshold": 0.1,
+              "window": 50
+            },
+            "engine": "calibration-suite",
+            "has_data": true,
+            "samples": 5119,
+            "top_domains": [
+              {
+                "brier_score": 0.046559139784946094,
+                "domain": "agent_perf:wiring_audit",
+                "samples": 372
+              },
+              {
+                "brier_score": 0.009999999999999946,
+                "domain": "agent_perf:validate_predictors",
+                "samples": 275
+              },
+              {
+                "brier_score": 0.009999999999999997,
+                "domain": "agent_perf:broker",
+                "samples": 210
+              },
+              {
+                "brier_score": 0.18087378640776575,
+                "domain": "agent_perf:unit_test",
+                "samples": 206
+              },
+              {
+                "brier_score": 0.010000000000000007,
+                "domain": "agent_perf:predict",
+                "samples": 185
+              },
+              {
+                "brier_score": 0.010000000000000007,
+                "domain": "agent_perf:web_search",
+                "samples": 175
+              },
+              {
+                "brier_score": 0.34591026986122475,
+                "domain": "agent_perf:verify",
+                "samples": 166
+              },
+              {
+                "brier_score": 0.0764285714285715,
+                "domain": "General",
+                "samples": 161
+              },
+              {
+                "brier_score": 0.010000000000000007,
+                "domain": "agent_perf:observability",
+                "samples": 160
+              },
+              {
+                "brier_score": 0.019999999999999955,
+                "domain": "agent_perf:browser",
+                "samples": 160
+              },
+              {
+                "brier_score": 0.020322580645161296,
+                "domain": "agent_perf:repo_inspect",
+                "samples": 155
+              },
+              {
+                "brier_score": 0.1424503311258279,
+                "domain": "agent_perf:asset_generation",
+                "samples": 151
+              },
+              {
+                "brier_score": 0.010000000000000007,
+                "domain": "agent_perf:doc_search",
+                "samples": 149
+              },
+              {
+                "brier_score": 0.12275167785234913,
+                "domain": "agent_perf:unity_plugin",
+                "samples": 149
+              },
+              {
+                "brier_score": 0.020738255033557043,
+                "domain": "agent_perf:doc_verify",
+                "samples": 149
+              },
+              {
+                "brier_score": 0.07111111111111097,
+                "domain": "agent_perf:fusion",
+                "samples": 144
+              },
+              {
+                "brier_score": 0.049160839160839034,
+                "domain": "agent_perf:compass_state",
+                "samples": 143
+              },
+              {
+                "brier_score": 0.07376811594202894,
+                "domain": "agent_perf:casino",
+                "samples": 138
+              },
+              {
+                "brier_score": 0.010000000000000007,
+                "domain": "agent_perf:guardian_briefing",
+                "samples": 122
+              },
+              {
+                "brier_score": 0.029837774258769927,
+                "domain": "agent_perf:repair",
+                "samples": 121
+              }
+            ]
+          },
+          "ref_id": "e05efeba6f03107d439404104b8f6d09d5938f3f952c56e515e81f42f987c4e0"
+        }
+      },
+      "anchored": true,
+      "chain_status": 200,
+      "kind": "calibration_report",
+      "ref_id": "e05efeba6f03107d439404104b8f6d09d5938f3f952c56e515e81f42f987c4e0",
+      "snapshot": {
+        "brier_score": 0.06942616024006151,
+        "domains_tracked": 105,
+        "is_drifting": false,
+        "samples": 5119
+      },
+      "verify_url": "/api/v1/blockchain-l1/anchor/calibration_report/e05efeba6f03107d439404104b8f6d09d5938f3f952c56e515e81f42f987c4e0"
+    },
+    "error": null
+  },
+  "tune": {
+    "attempted": false,
+    "status": null,
+    "body": null,
+    "error": null,
+    "attempts": 0
+  },
+  "config": {
+    "brier_tune_threshold": 0.25,
+    "tune_timeout_ms": 30000
+  }
+}

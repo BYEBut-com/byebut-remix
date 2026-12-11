@@ -11,6 +11,9 @@
     {
       "task_type": "duo_security",
       "parameters": {
+        "mode": "scan_dir",
+        "dir_path": ".",
+        "max_files": 50,
         "target_path": ".",
         "duo": { "max_rounds": 2 }
       }

@@ -1,15 +1,17 @@
 {
- "generated_at": "2026-12-09T19:54:37.538Z",
+ "generated_at": "2026-12-09T23:30:00.689Z",
  "root": "C:\\Users\\byebu\\Desktop\\ByeBut Remix",
  "summary": {
-  "files_scanned": 2682,
-  "total_findings": 21,
+  "files_scanned": 2691,
+  "total_findings": 22,
   "critical": 0,
   "by_id": {
-   "simulated_flag": 21
+   "simulated_flag": 21,
+   "math_random": 1
   },
   "by_severity": {
-   "info": 21
+   "info": 21,
+   "high": 1
   }
  },
  "findings": [
@@ -83,6 +85,14 @@
    "line": 241,
    "snippet": "simulated: true,",
    "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "math_random",
+   "file": "server/services/threatMesh.ts",
+   "line": 372,
+   "snippet": ".update(`${id.nodeId}:${input.kind}:${input.indicator}:${Date.now()}:${Math.random()}`)",
+   "severity": "high",
    "critical_path": false
   },
   {
