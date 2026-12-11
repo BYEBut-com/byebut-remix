@@ -682,7 +682,7 @@ async fn run_probe(probe: &Probe) -> ProbeOutcome {
             }
         }
         ProbeKind::GitHead => {
-            match tokio::process::Command::new("git")
+            match rust_shared_modules::hidden_command::hidden_tokio_command("git")
                 .args(["rev-parse", "HEAD"])
                 .current_dir(repo_root())
                 .output()

@@ -220,7 +220,7 @@ function killActiveTree() {
   if (!activeChild || !activeChild.pid) return;
   if (process.platform === 'win32') {
     // /T mata el árbol (cargo → rustc → link). /F por si ignora señales.
-    spawnSync('taskkill', ['/PID', String(activeChild.pid), '/T', '/F'], { stdio: 'ignore' });
+    spawnSync('taskkill', ['/PID', String(activeChild.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
   } else {
     try {
       process.kill(-activeChild.pid, 'SIGTERM'); // process group si detached
@@ -252,6 +252,7 @@ function runCargo(crateName, subcommand, release, bins) {
       stdio: 'inherit',
       env: process.env,
       detached: process.platform !== 'win32',
+      windowsHide: true,
     });
     activeChild = child;
     child.on('error', (err) => {

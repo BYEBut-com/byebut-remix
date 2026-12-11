@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions};
 use std::path::{Component, Path, PathBuf};
-use std::process::Command;
+
 use walkdir::WalkDir;
 
 const BUILD_ENV_INPUTS: [&str; 20] = [
@@ -81,7 +81,7 @@ pub fn build_plan(
     cargo_args: &[OsString],
     cache_dir: Option<&Path>,
 ) -> Result<CargoBuildPlan> {
-    let metadata = Command::new("cargo")
+    let metadata = crate::hidden_command::hidden_command("cargo")
         .args(["metadata", "--format-version", "1"])
         .current_dir(workspace.as_ref())
         .output()
@@ -145,7 +145,7 @@ pub fn build_plan(
     }
 
     let rustc = std::env::var_os("RUSTC").unwrap_or_else(|| OsString::from("rustc"));
-    let rustc_version = Command::new(&rustc).arg("-Vv").output().with_context(|| {
+    let rustc_version = crate::hidden_command::hidden_command(&rustc).arg("-Vv").output().with_context(|| {
         format!(
             "Failed to query Rust compiler at {}",
             rustc.to_string_lossy()
@@ -300,7 +300,7 @@ pub async fn run_build_async(args: impl IntoIterator<Item = OsString>) -> Result
     // root: `cargo build` inside a member crate only builds that crate,
     // matching plain Cargo semantics. From the workspace root it still
     // builds every member unless -p/--workspace narrows it.
-    let status = Command::new("cargo")
+    let status = crate::hidden_command::hidden_command("cargo")
         .args(cargo_build_args(&cargo_args, &plan.target_dir))
         .current_dir(&current_dir)
         .status()

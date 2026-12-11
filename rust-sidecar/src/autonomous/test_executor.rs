@@ -8,7 +8,7 @@ use crate::error::{Result, SidecarError};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::process::Command;
+
 use std::time::Instant;
 
 /// Framework de testing soportado
@@ -145,7 +145,7 @@ impl TestExecutor {
     fn execute_pytest(&self, config: &TestExecutionConfig) -> Result<Vec<TestResult>> {
         let device_agent_path = self.workspace_root.join("device-agent");
 
-        let mut cmd = Command::new("python");
+        let mut cmd = crate::hidden_command::hidden_command("python");
         cmd.arg("-m").arg("pytest").current_dir(&device_agent_path);
 
         if let Some(ref test_path) = config.test_path {
@@ -189,7 +189,7 @@ impl TestExecutor {
                 .join(".cargo")
                 .join("bin")
                 .join("cargo-serial.ps1");
-            let mut command = Command::new("powershell.exe");
+            let mut command = crate::hidden_command::hidden_command("powershell.exe");
             command
                 .args(["-NoProfile", "-File"])
                 .arg(wrapper)
@@ -200,7 +200,7 @@ impl TestExecutor {
 
         #[cfg(not(windows))]
         let mut cmd = {
-            let mut command = Command::new("cargo");
+            let mut command = crate::hidden_command::hidden_command("cargo");
             command.arg("test");
             command
         };
@@ -240,7 +240,7 @@ impl TestExecutor {
             _ => self.workspace_root.join("landing-next"),
         };
 
-        let mut cmd = Command::new("npm");
+        let mut cmd = crate::hidden_command::hidden_command("npm");
         cmd.arg("test").current_dir(&project_path);
 
         if let Some(ref test_path) = config.test_path {
@@ -272,7 +272,7 @@ impl TestExecutor {
     fn execute_mocha(&self, config: &TestExecutionConfig) -> Result<Vec<TestResult>> {
         let project_path = self.workspace_root.join("server");
 
-        let mut cmd = Command::new("npm");
+        let mut cmd = crate::hidden_command::hidden_command("npm");
         cmd.arg("test").current_dir(&project_path);
 
         if let Some(ref test_path) = config.test_path {

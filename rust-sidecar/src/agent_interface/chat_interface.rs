@@ -1061,7 +1061,7 @@ impl ChatInterface {
             };
 
             let start = std::time::Instant::now();
-            let execution = tokio::process::Command::new(cmd_prog)
+            let execution = crate::hidden_command::hidden_tokio_command(cmd_prog)
                 .args(&cmd_args)
                 .current_dir(target_dir)
                 .output()

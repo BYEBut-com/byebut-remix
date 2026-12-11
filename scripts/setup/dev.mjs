@@ -564,12 +564,28 @@ function wmiCreateProcess(commandLine) {
   return pid;
 }
 
-/** Escribe un launcher .cmd en .local-runtime y lo lanza vía WMI. */
+/**
+ * Escribe un launcher .cmd en .local-runtime y lo lanza vía WMI, OCULTO.
+ *
+ * Un `cmd.exe /c` directo vía Win32_Process.Create abre una consola
+ * visible en el escritorio que persiste mientras viva el servicio.
+ * Envoltura wscript+VBS (mismo patrón que disk-guardian-hidden.vbs):
+ * `sh.Run ..., 0, True` corre el .cmd sin ventana y waitOnReturn=True
+ * mantiene al wscript vivo durante toda la vida del servicio — el pid
+ * devuelto sigue siendo válido para status/down (taskkill /T mata el
+ * árbol wscript → cmd → binario).
+ */
 function spawnDetachedCmd(tag, lines) {
   mkdirSync(RUNTIME_DIR, { recursive: true });
-  const batPath = join(RUNTIME_DIR, `${tag}-${Date.now().toString(36)}.cmd`);
+  const stamp = Date.now().toString(36);
+  const batPath = join(RUNTIME_DIR, `${tag}-${stamp}.cmd`);
   writeFileSync(batPath, ['@echo off', ...lines, ''].join('\r\n'));
-  const pid = wmiCreateProcess(`cmd.exe /c "${batPath}"`);
+  const vbsPath = join(RUNTIME_DIR, `${tag}-${stamp}.vbs`);
+  writeFileSync(
+    vbsPath,
+    ['Set sh = CreateObject("Wscript.Shell")', `sh.Run "cmd /c ""${batPath}""", 0, True`, ''].join('\r\n')
+  );
+  const pid = wmiCreateProcess(`wscript.exe "${vbsPath}"`);
   return { pid, launcher: batPath };
 }
 

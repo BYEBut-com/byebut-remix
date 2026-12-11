@@ -21,7 +21,6 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use tokio::fs;
-use tokio::process::Command;
 
 /// Agent command
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -867,7 +866,7 @@ impl AgentCommandProcessor {
                 .map_err(|error| {
                     SidecarError::internal(format!("Failed to write validation artifact: {error}"))
                 })?;
-            let output = Command::new("rustc")
+            let output = crate::hidden_command::hidden_tokio_command("rustc")
                 .arg("--crate-type")
                 .arg("lib")
                 .arg(&source_path)
@@ -922,7 +921,7 @@ impl AgentCommandProcessor {
             } else {
                 "generated_tests"
             });
-            let test_compile = Command::new("rustc")
+            let test_compile = crate::hidden_command::hidden_tokio_command("rustc")
                 .arg("--test")
                 .arg(&test_source_path)
                 .arg("-o")
@@ -933,7 +932,7 @@ impl AgentCommandProcessor {
                     SidecarError::internal(format!("Failed to compile generated tests: {error}"))
                 })?;
             let test_run = if test_compile.status.success() {
-                Command::new(&test_binary).output().await.map_err(|error| {
+                crate::hidden_command::hidden_tokio_command(&test_binary).output().await.map_err(|error| {
                     SidecarError::internal(format!("Failed to run generated tests: {error}"))
                 })?
             } else {
@@ -1066,7 +1065,7 @@ impl AgentCommandProcessor {
 
             if backend == crate::autonomous::staging::StagingBackend::Native {
                 let native_args = staging_plan.native_build_args(&artifact_path);
-                let output = Command::new("rustc")
+                let output = crate::hidden_command::hidden_tokio_command("rustc")
                     .args(&native_args)
                     .output()
                     .await
@@ -1118,7 +1117,7 @@ impl AgentCommandProcessor {
                     .map_err(|error| SidecarError::internal(format!("Failed to create staging Dockerfile: {error}")))?;
             }
 
-            let output = Command::new("docker")
+            let output = crate::hidden_command::hidden_tokio_command("docker")
                 .args(&staging_plan.build_args)
                 .output()
                 .await;

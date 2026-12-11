@@ -623,7 +623,7 @@ async fn run_measured_probe(task_type: &str) -> u64 {
         }
         "git_head_probe" => {
             let repo_root = canonical_root().join("../..");
-            let _ = std::process::Command::new("git")
+            let _ = crate::hidden_command::hidden_command("git")
                 .args(["rev-parse", "HEAD"])
                 .current_dir(&repo_root)
                 .output();
@@ -821,7 +821,7 @@ async fn run_correctness_check(kind: &str) -> (u64, serde_json::Value) {
         }
         "git_head_format" => {
             let repo_root = canonical_root().join("../..");
-            let out = std::process::Command::new("git")
+            let out = crate::hidden_command::hidden_command("git")
                 .args(["rev-parse", "HEAD"])
                 .current_dir(&repo_root)
                 .output();

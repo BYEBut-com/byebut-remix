@@ -15,7 +15,7 @@
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use std::process::Command;
+
 use tracing::{info, warn};
 
 /// Tipo de error de Rust
@@ -158,7 +158,7 @@ impl CompilerFixAgent {
 
     /// Ejecutar cargo check para validar
     fn run_cargo_check(&self) -> Result<String, String> {
-        let output = Command::new("cargo")
+        let output = crate::hidden_command::hidden_command("cargo")
             .args(["check", "--message-format=short"])
             .current_dir(&self.workspace_path)
             .output()

@@ -152,7 +152,7 @@ impl Subagent for AutoRepairAgent {
             );
 
             // Ejecutar pm2 restart (Windows: powershell -Command)
-            let output = tokio::process::Command::new("powershell")
+            let output = crate::hidden_command::hidden_tokio_command("powershell")
                 .args(&["-Command", &format!("pm2 restart {}", service_name)])
                 .output()
                 .await;

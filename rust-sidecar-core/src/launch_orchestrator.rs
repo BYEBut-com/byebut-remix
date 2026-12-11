@@ -6,7 +6,6 @@ use anyhow::{anyhow, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::{Duration, SystemTime};
 
 /// Estado global del lanzamiento.
@@ -455,7 +454,7 @@ const mountOrder = [
     }
 
     async fn run_command(&self, cmd: &str) -> Result<String> {
-        let output = Command::new("pwsh")
+        let output = rust_shared_modules::hidden_command::hidden_command("pwsh")
             .args(["-Command", cmd])
             .current_dir(&self.repo_root)
             .output()?;

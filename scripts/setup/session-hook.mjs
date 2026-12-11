@@ -81,6 +81,7 @@ function gatherEvidence(sessionId) {
       cwd: ROOT,
       encoding: 'utf8',
       timeout: 3000,
+      windowsHide: true,
     });
     if (res.status === 0 && typeof res.stdout === 'string') {
       const lines = res.stdout.split('\n').filter(Boolean);

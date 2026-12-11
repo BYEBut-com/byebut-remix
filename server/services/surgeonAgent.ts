@@ -139,7 +139,7 @@ async function findCandidateFiles(keywords: string[]): Promise<string[]> {
           kw,
           '.',
         ],
-        { cwd: REPO_ROOT, timeout: 15_000, maxBuffer: 4 * 1024 * 1024 }
+        { cwd: REPO_ROOT, timeout: 15_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true }
       );
       for (const f of stdout.split('\n').filter(Boolean).slice(0, 25)) {
         scored.set(f, (scored.get(f) ?? 0) + 1);
@@ -327,6 +327,7 @@ async function runVerify(cmd: string): Promise<{ ok: boolean; output: string }> 
       shell: true,
       timeout: VERIFY_TIMEOUT_MS,
       maxBuffer: 8 * 1024 * 1024,
+      windowsHide: true,
     });
     return { ok: true, output: (stdout + stderr).slice(-6000) };
   } catch (err: any) {

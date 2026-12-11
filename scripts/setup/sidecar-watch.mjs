@@ -95,6 +95,7 @@ function runRebuild(name) {
     cwd: ROOT,
     stdio: ['ignore', out, err],
     env: process.env,
+    windowsHide: true,
   });
   child.on('exit', (code) => {
     state.running = false;

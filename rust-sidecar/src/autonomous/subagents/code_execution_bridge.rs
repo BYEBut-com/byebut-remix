@@ -8,7 +8,7 @@ use crate::autonomous::code_mutator::{
 };
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
-use std::process::Command;
+
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use tracing::{error, info, warn};
@@ -91,7 +91,7 @@ impl GitSandboxManager {
         );
 
         // Crear y cambiar al branch sandbox
-        let output = Command::new("git")
+        let output = crate::hidden_command::hidden_command("git")
             .args(["checkout", "-b", &branch_name])
             .current_dir(&self.workspace_root)
             .output()
@@ -119,7 +119,7 @@ impl GitSandboxManager {
         }
 
         // 1. git add de los archivos modificados
-        let mut add_cmd = Command::new("git");
+        let mut add_cmd = crate::hidden_command::hidden_command("git");
         add_cmd.arg("add").current_dir(&self.workspace_root);
         for file in files_changed {
             add_cmd.arg(file);
@@ -144,7 +144,7 @@ impl GitSandboxManager {
             .replace("{timestamp}", &timestamp);
 
         // 3. git commit
-        let commit_output = Command::new("git")
+        let commit_output = crate::hidden_command::hidden_command("git")
             .args(["commit", "-m", &commit_msg])
             .current_dir(&self.workspace_root)
             .output()
@@ -163,7 +163,7 @@ impl GitSandboxManager {
 
     /// Obtener el branch actual
     fn get_current_branch(&self) -> Result<String, String> {
-        let output = Command::new("git")
+        let output = crate::hidden_command::hidden_command("git")
             .args(["rev-parse", "--abbrev-ref", "HEAD"])
             .current_dir(&self.workspace_root)
             .output()
@@ -178,7 +178,7 @@ impl GitSandboxManager {
 
     /// Obtener hash del último commit
     fn get_last_commit_hash(&self) -> Result<String, String> {
-        let output = Command::new("git")
+        let output = crate::hidden_command::hidden_command("git")
             .args(["rev-parse", "--short", "HEAD"])
             .current_dir(&self.workspace_root)
             .output()
@@ -193,7 +193,7 @@ impl GitSandboxManager {
 
     /// Verificar si git está disponible en el workspace
     pub fn git_available(&self) -> bool {
-        Command::new("git")
+        crate::hidden_command::hidden_command("git")
             .args(["status", "--porcelain"])
             .current_dir(&self.workspace_root)
             .output()

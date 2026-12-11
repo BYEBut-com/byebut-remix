@@ -1321,7 +1321,7 @@ pub async fn generate_video(request: &SovereignRequest) -> SovereignResult {
 fn run_ffmpeg(args: &[String]) -> bool {
     let args_ref: Vec<&str> = args.iter().map(String::as_str).collect();
     for cmd in &["ffmpeg", "ffmpeg.exe"] {
-        if let Ok(s) = std::process::Command::new(cmd)
+        if let Ok(s) = crate::hidden_command::hidden_command(cmd)
             .args(&args_ref)
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())

@@ -42,7 +42,7 @@ pub(crate) async fn run_cmd(
     cwd: &Path,
     timeout_ms: u64,
 ) -> (bool, String, String) {
-    let fut = tokio::process::Command::new(program)
+    let fut = crate::hidden_command::hidden_tokio_command(program)
         .args(args)
         .current_dir(cwd)
         .output();

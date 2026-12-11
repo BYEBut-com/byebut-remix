@@ -10,7 +10,6 @@ use serde::{Deserialize, Serialize};
 use diffy::{apply, Patch};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 /// Tipo de cambio de código
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -297,7 +296,7 @@ impl CodeMutator {
         let temp_file = self.workspace_root.join(".temp_validation.rs");
         fs::write(&temp_file, content)?;
 
-        let output = Command::new("rustc")
+        let output = crate::hidden_command::hidden_command("rustc")
             .arg("--crate-type=lib")
             .arg(&temp_file)
             .arg("--emit=metadata")
@@ -330,7 +329,7 @@ impl CodeMutator {
         let temp_file = self.workspace_root.join(".temp_validation.py");
         fs::write(&temp_file, content)?;
 
-        let output = Command::new("python")
+        let output = crate::hidden_command::hidden_command("python")
             .arg("-m")
             .arg("py_compile")
             .arg(&temp_file)
@@ -377,9 +376,9 @@ impl CodeMutator {
         fs::write(&temp_file, content)?;
 
         let output = if extension == "ts" {
-            Command::new("tsc").arg("--noEmit").arg(&temp_file).output()
+            crate::hidden_command::hidden_command("tsc").arg("--noEmit").arg(&temp_file).output()
         } else {
-            Command::new("node").arg("--check").arg(&temp_file).output()
+            crate::hidden_command::hidden_command("node").arg("--check").arg(&temp_file).output()
         };
 
         let _ = fs::remove_file(&temp_file);
@@ -414,7 +413,7 @@ impl CodeMutator {
 
     /// Revertir archivo usando git
     fn git_revert_file(&self, file_path: &PathBuf) -> Result<bool> {
-        let output = Command::new("git")
+        let output = crate::hidden_command::hidden_command("git")
             .arg("checkout")
             .arg("--")
             .arg(file_path)

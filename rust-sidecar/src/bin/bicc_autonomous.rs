@@ -7,7 +7,6 @@
 //! Usage: cargo run --bin bicc_autonomous
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::Instant;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -89,7 +88,7 @@ fn scan_heavy_directories(
 }
 
 fn get_directory_size_gb(path: &Path) -> Result<f64, Box<dyn std::error::Error>> {
-    let output = Command::new("powershell")
+    let output = byebut_sidecar::hidden_command::hidden_command("powershell")
         .arg("-Command")
         .arg(format!(
             "(Get-ChildItem '{}' -Recurse -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum / 1GB",
@@ -117,7 +116,7 @@ fn compress_directories(
         // Use zstd to compress the directory
         let archive_path = repo_root.join(format!("{}.zst", dir.name.replace("/", "_")));
 
-        let compress_cmd = Command::new("zstd")
+        let compress_cmd = byebut_sidecar::hidden_command::hidden_command("zstd")
             .arg("-19") // Ultra compression
             .arg("-r")
             .arg(&dir.path)

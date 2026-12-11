@@ -190,7 +190,7 @@ impl ReviewOrchestrator {
     // ────────────────────────────────────────────────────────────────────────
 
     async fn get_git_diff(&self, workdir: &str) -> Result<String, OrchestratorError> {
-        let output = tokio::process::Command::new("git")
+        let output = crate::hidden_command::hidden_tokio_command("git")
             .args(["-C", workdir, "diff", "--unified=20"])
             .output()
             .await

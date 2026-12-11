@@ -3,7 +3,6 @@
 //! This module runs cargo check periodically and reports compilation
 //! errors to the agent learning system.
 
-use std::process::Command;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::Mutex;
@@ -40,7 +39,7 @@ impl CompileWatcher {
     }
 
     fn check_compilation() -> Option<Vec<String>> {
-        let output = Command::new("cargo")
+        let output = crate::hidden_command::hidden_command("cargo")
             .args(["check", "--message-format=short"])
             .current_dir(env!("CARGO_MANIFEST_DIR"))
             .output();

@@ -205,6 +205,7 @@ function resolveLocalSupabaseCredentials() {
     const result = spawnSync(isWindows ? 'npx.cmd' : 'npx', ['supabase', 'status', '-o', 'env'], {
       encoding: 'utf8',
       timeout: 30000,
+      windowsHide: true,
     });
     if (result.status === 0 && result.stdout) {
       const vars = {};

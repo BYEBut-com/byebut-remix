@@ -95,6 +95,7 @@ export class LivePreviewManager {
       cwd: workspacePath,
       stdio: 'pipe',
       shell: true,
+      windowsHide: true,
     });
 
     const previewServer: PreviewServer = {
@@ -237,7 +238,7 @@ export class LivePreviewManager {
    */
   private async runCommand(command: string, args: string[], cwd: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      const process = spawn(command, args, { cwd, stdio: 'pipe', shell: true });
+      const process = spawn(command, args, { cwd, stdio: 'pipe', shell: true, windowsHide: true });
 
       process.stdout.on('data', (data) => {
         logger.info(`[LivePreview] ${data.toString().trim()}`);

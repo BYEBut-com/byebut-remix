@@ -214,6 +214,7 @@ function run(cmd, args, opts = {}) {
     cwd: ROOT,
     stdio: 'inherit',
     shell: IS_WINDOWS,
+    windowsHide: true,
     ...opts,
   });
   return res.status === 0;
@@ -226,6 +227,7 @@ function runCapture(cmd, args, opts = {}) {
     cwd: ROOT,
     encoding: 'utf8',
     shell: IS_WINDOWS,
+    windowsHide: true,
     ...opts,
   });
   return {
@@ -240,6 +242,7 @@ function pm2FindEntry(sidecar) {
     shell: IS_WINDOWS,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
   });
   if (res.error?.code === 'ENOENT') return null;
   if (res.error) throw res.error;
@@ -586,7 +589,7 @@ function candidatePort(s) {
       // Puerto candidato "ocupado" si ya responde HTTP sano.
       const occupied = spawnSync('powershell', ['-NoProfile', '-Command',
         `(Test-NetConnection -ComputerName 127.0.0.1 -Port ${p} -InformationLevel Quiet -WarningAction SilentlyContinue)`],
-        { encoding: 'utf8', timeout: 8000 });
+        { encoding: 'utf8', timeout: 8000, windowsHide: true });
       if (occupied.stdout?.trim() !== 'True') return p;
     } catch {
       return p; // si no podemos probar, probamos igual
@@ -603,6 +606,7 @@ function slotActiveByPm2Env(s, slotA, slotB) {
     shell: IS_WINDOWS,
     encoding: 'utf8',
     timeout: 20_000,
+    windowsHide: true,
   });
   if (res.status !== 0) return null;
   let apps;
@@ -777,6 +781,7 @@ function pm2AppExists(name) {
     shell: IS_WINDOWS,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
   });
   return res.status === 0 && !/not found|doesn't exist/i.test(res.stdout + res.stderr);
 }
@@ -805,6 +810,7 @@ function pm2DeployApp(app) {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
     timeout: 30_000,
+    windowsHide: true,
   });
   // shell:true concatena args sin escapar — el path tiene espacio
   // ("ByeBut Remix"), va quoteado explícito.
@@ -815,6 +821,7 @@ function pm2DeployApp(app) {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
     timeout: 60_000,
+    windowsHide: true,
   });
   if (res.status !== 0) {
     console.error(`[rebuild] pm2 start ${app.name} falló: ${(res.stderr || res.stdout || '').slice(-400)}`);
@@ -1025,6 +1032,9 @@ async function blueGreenDeploy(s, apiKey, release, pm2Name) {
     cwd: join(ROOT, s.cwd ?? s.dir),
     env,
     stdio: ['ignore', outFd, errFd],
+    // Sin windowsHide el binario console abre una ventana visible que
+    // persiste durante todo el health-gate y el deploy.
+    windowsHide: true,
   });
   console.log(`[rebuild] candidato ${s.name} en :${port} (pid ${child.pid}) — health-gate...`);
 

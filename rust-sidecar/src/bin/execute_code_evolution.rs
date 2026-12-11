@@ -4,8 +4,6 @@
 //!
 //! 💡 ESTA IDEA ES TUYA, LOCAL, CERRADA - NO SALE DE ACÁ
 
-use std::process::Command;
-
 fn main() {
     println!("🚀 Code Evolution Roadmap Executor");
     println!("═════════════════════════════════════════════════════════════════");
@@ -44,7 +42,7 @@ fn main() {
     println!("   Estado: INICIANDO");
     println!();
 
-    let output = Command::new("cargo")
+    let output = byebut_sidecar::hidden_command::hidden_command("cargo")
         .args(["check", "--bin", "test_candle_mistral"])
         .current_dir("C:\\Users\\byebu\\Desktop\\ByeBut Remix\\rust-sidecar")
         .output()

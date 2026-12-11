@@ -164,6 +164,7 @@ function runCmd(cmd) {
       stdio: 'inherit',
       shell: process.platform === 'win32', // npx/.cmd en Windows
       env: process.env,
+      windowsHide: true,
     });
     child.on('error', (e) => {
       console.error(`[verify-cache] spawn failed: ${e.message}`);

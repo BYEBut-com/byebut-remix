@@ -208,7 +208,7 @@ async function exec(agent_name, task_type, parameters, task_id) {
 function runLedger() {
   try {
     execFileSync('node', ['scripts/strategy/capability-ledger.mjs', '--quiet'],
-      { cwd: ROOT, timeout: 120000, stdio: 'pipe' });
+      { cwd: ROOT, timeout: 120000, stdio: 'pipe', windowsHide: true });
     return true;
   } catch (e) {
     console.warn(`  ledger regen falló: ${String(e.message).slice(0, 200)}`);

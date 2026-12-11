@@ -27,6 +27,7 @@ pub mod events;
 pub mod excellence_standard;
 pub mod fusion;
 pub mod guardian;
+pub mod hidden_command; // Spawn de CLI sin ventana negra en Windows (2026-12-11)
 pub mod knowledge;
 pub mod learning;
 pub mod llm;

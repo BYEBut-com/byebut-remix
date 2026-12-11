@@ -7,7 +7,7 @@ use super::{Subagent, SubagentResult, Task};
 use crate::modules::error_pattern_database::Language;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use std::process::Command;
+
 use tracing::info;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -58,7 +58,7 @@ impl AutoFormatAgent {
             _ => return Err("Lenguaje no soportado para formateo".to_string()),
         };
 
-        let output = Command::new(cmd)
+        let output = crate::hidden_command::hidden_command(cmd)
             .args(args)
             .current_dir(&self.workspace_path)
             .output()

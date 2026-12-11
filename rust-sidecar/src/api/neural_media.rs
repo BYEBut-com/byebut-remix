@@ -311,7 +311,7 @@ impl NeuralMediaState {
 // === Helpers ===
 
 fn check_ffmpeg_availability() -> Result<(), String> {
-    let output = std::process::Command::new("ffmpeg")
+    let output = crate::hidden_command::hidden_command("ffmpeg")
         .arg("-version")
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())

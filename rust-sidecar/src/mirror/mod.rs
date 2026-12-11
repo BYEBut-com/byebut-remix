@@ -342,7 +342,7 @@ fn strip_code_fences(text: &str) -> String {
 
 /// Best-effort `git rev-parse HEAD` for provenance.
 fn git_head_commit(root: &PathBuf) -> Option<String> {
-    let output = std::process::Command::new("git")
+    let output = crate::hidden_command::hidden_command("git")
         .args(["rev-parse", "HEAD"])
         .current_dir(root)
         .output()

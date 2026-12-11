@@ -640,6 +640,7 @@ function launchSupervisor(
   const proc = spawn(shell, ['-File', scriptPath, '-IntervalSeconds', String(intervalSeconds)], {
     detached: false,
     stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
   });
 
   let settled = false;

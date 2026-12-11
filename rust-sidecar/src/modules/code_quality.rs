@@ -8,7 +8,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::process::Command;
+
 use tracing::{info, warn};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -93,7 +93,7 @@ pub async fn validate_typescript(
     if let Some(_package_json) = files.get("package.json") {
         // Run tsc if enabled
         if config.enable_tsc {
-            match Command::new("npx")
+            match crate::hidden_command::hidden_command("npx")
                 .args(["tsc", "--noEmit", "--pretty"])
                 .current_dir(".")
                 .output()
@@ -122,7 +122,7 @@ pub async fn validate_typescript(
 
         // Run eslint if enabled
         if config.enable_eslint {
-            match Command::new("npx")
+            match crate::hidden_command::hidden_command("npx")
                 .args(["eslint", ".", "--format", "json"])
                 .current_dir(".")
                 .output()
@@ -218,7 +218,7 @@ pub async fn validate_python(
     // Check for requirements.txt or pyproject.toml
     if files.contains_key("requirements.txt") || files.contains_key("pyproject.toml") {
         // Run mypy
-        match Command::new("python").args(["-m", "mypy", "."]).output() {
+        match crate::hidden_command::hidden_command("python").args(["-m", "mypy", "."]).output() {
             Ok(output) => {
                 let stderr = String::from_utf8_lossy(&output.stderr);
                 for line in stderr.lines() {
@@ -237,7 +237,7 @@ pub async fn validate_python(
         }
 
         // Run pylint
-        match Command::new("python")
+        match crate::hidden_command::hidden_command("python")
             .args(["-m", "pylint", ".", "--output-format=json"])
             .output()
         {
@@ -327,7 +327,7 @@ pub async fn validate_go(
     // Check for go.mod
     if files.contains_key("go.mod") {
         // Run go vet
-        match Command::new("go").args(["vet", "./..."]).output() {
+        match crate::hidden_command::hidden_command("go").args(["vet", "./..."]).output() {
             Ok(output) => {
                 let stderr = String::from_utf8_lossy(&output.stderr);
                 for line in stderr.lines() {
@@ -349,7 +349,7 @@ pub async fn validate_go(
         }
 
         // Run golangci-lint if available
-        match Command::new("golangci-lint").args(["run", "."]).output() {
+        match crate::hidden_command::hidden_command("golangci-lint").args(["run", "."]).output() {
             Ok(output) => {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 for line in stdout.lines() {

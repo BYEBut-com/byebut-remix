@@ -6,7 +6,7 @@
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use std::process::Command;
+
 use tracing::info;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -98,7 +98,7 @@ impl DependencyFixAgent {
 
         let args_refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
 
-        let output = Command::new(cmd)
+        let output = crate::hidden_command::hidden_command(cmd)
             .args(args_refs)
             .current_dir(&self.workspace_path)
             .output()

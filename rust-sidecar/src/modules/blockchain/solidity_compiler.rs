@@ -350,7 +350,7 @@ impl SolidityCompiler {
         }
         // Buscar en PATH (Windows: where; Unix: which)
         let which = if cfg!(windows) { "where" } else { "which" };
-        if let Ok(out) = std::process::Command::new(which).arg("solc").output() {
+        if let Ok(out) = crate::hidden_command::hidden_command(which).arg("solc").output() {
             if out.status.success() {
                 let first = String::from_utf8_lossy(&out.stdout)
                     .lines()
@@ -416,7 +416,7 @@ impl SolidityCompiler {
             }
         });
 
-        let mut child = std::process::Command::new(&solc_path)
+        let mut child = crate::hidden_command::hidden_command(&solc_path)
             .arg("--standard-json")
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped())
@@ -450,7 +450,7 @@ impl SolidityCompiler {
             .map_err(|e| SolidityCompilerError::Internal(format!("invalid solc output: {}", e)))?;
 
         // Anotar versión si podemos
-        if let Ok(ver) = std::process::Command::new(&solc_path)
+        if let Ok(ver) = crate::hidden_command::hidden_command(&solc_path)
             .arg("--version")
             .output()
         {
@@ -494,7 +494,7 @@ impl SolidityCompiler {
         std::fs::write(&script_path, include_str!("solc-compile.js"))
             .map_err(|e| SolidityCompilerError::Internal(format!("write script: {}", e)))?;
 
-        let result = std::process::Command::new("node")
+        let result = crate::hidden_command::hidden_command("node")
             .arg(&script_path)
             .arg(&solc_dir)
             .arg(&src_path)

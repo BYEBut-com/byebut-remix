@@ -12,7 +12,7 @@
 //! (~110s por imagen 512x512, ~3s por step). Funciona pero lento.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
+
 use std::time::Instant;
 use tracing::{info, warn};
 
@@ -139,7 +139,7 @@ impl LocalSdAdapter {
         let dir = tempfile::tempdir().map_err(LocalSdError::Io)?;
         let out = dir.path().join("out.png");
 
-        let status = Command::new(&self.sd_cli)
+        let status = crate::hidden_command::hidden_command(&self.sd_cli)
             .args([
                 "-M",
                 "img_gen",
@@ -206,7 +206,7 @@ impl LocalSdAdapter {
         for i in 0..n {
             let out = kf_dir.join(format!("kf_{:02}.png", i));
             let seed = 42 + i as i64 * 137;
-            let status = Command::new(&self.sd_cli)
+            let status = crate::hidden_command::hidden_command(&self.sd_cli)
                 .args([
                     "-M",
                     "img_gen",
@@ -263,7 +263,7 @@ impl LocalSdAdapter {
                 "zoompan=z='{}+({})*on/{}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={}:s=1280x720:fps=24",
                 z, dz, frames_per_seg, frames_per_seg
             );
-            let st = Command::new("ffmpeg")
+            let st = crate::hidden_command::hidden_command("ffmpeg")
                 .args([
                     "-y",
                     "-loop",
@@ -301,7 +301,7 @@ impl LocalSdAdapter {
             .join("\n");
         std::fs::write(&list, list_txt).map_err(LocalSdError::Io)?;
         let mp4 = root.join("kf_video.mp4");
-        let st = Command::new("ffmpeg")
+        let st = crate::hidden_command::hidden_command("ffmpeg")
             .args([
                 "-y",
                 "-f",
@@ -393,7 +393,7 @@ impl LocalSdAdapter {
             );
         }
 
-        let status = Command::new(&self.sd_cli)
+        let status = crate::hidden_command::hidden_command(&self.sd_cli)
             .args(&args)
             .current_dir(root)
             .stdout(std::process::Stdio::null())
@@ -409,7 +409,7 @@ impl LocalSdAdapter {
         }
 
         // AVI → MP4 (h264) para consistencia con el resto del pipeline
-        let st = Command::new("ffmpeg")
+        let st = crate::hidden_command::hidden_command("ffmpeg")
             .args([
                 "-y",
                 "-i",

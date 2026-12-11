@@ -364,7 +364,7 @@ pub async fn full_pipeline_handler(
         }
 
         tracing::info!("[Autonomous Pipeline] [Phase 2] Compile & Test...");
-        let output = std::process::Command::new("cargo").arg("check").output();
+        let output = crate::hidden_command::hidden_command("cargo").arg("check").output();
 
         if let Ok(result) = output {
             if result.status.success() {

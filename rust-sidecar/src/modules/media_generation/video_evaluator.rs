@@ -11,7 +11,7 @@
 
 use std::io::Read;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::time::Instant;
 use tracing::info;
 
@@ -69,7 +69,7 @@ impl VideoEvaluator {
         start: Instant,
     ) -> Result<VideoMetrics, String> {
         // ── 1. ffprobe metadata ──────────────────────────────────────
-        let probe = Command::new("ffprobe")
+        let probe = crate::hidden_command::hidden_command("ffprobe")
             .args([
                 "-v",
                 "error",
@@ -118,7 +118,7 @@ impl VideoEvaluator {
 
         // ── 2. Decodificar a gray 160px para métricas ───────────────
         // rawvideo gray: bytes por frame = 160 * scaled_h
-        let mut child = Command::new("ffmpeg")
+        let mut child = crate::hidden_command::hidden_command("ffmpeg")
             .args(["-v", "error", "-i"])
             .arg(input)
             .args([

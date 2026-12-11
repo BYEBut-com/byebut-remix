@@ -40,7 +40,7 @@ use std::path::PathBuf;
 use std::process::Stdio;
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-use tokio::process::{Child, ChildStdin, ChildStdout, Command};
+use tokio::process::{Child, ChildStdin, ChildStdout};
 
 const MAX_TIMEOUT_MS: u64 = 120_000;
 const SESSION_IDLE: Duration = Duration::from_secs(15 * 60);
@@ -132,7 +132,7 @@ async fn session_request(req_json: &str, timeout: Duration) -> Result<serde_json
 
     if guard.is_none() {
         let script = driver_script();
-        let mut child = Command::new("node")
+        let mut child = crate::hidden_command::hidden_tokio_command("node")
             .arg(&script)
             .arg("--serve")
             .current_dir(workspace_root())
@@ -196,7 +196,7 @@ async fn one_shot_request(req_json: &str, timeout_ms: u64) -> Result<serde_json:
     if !script.exists() {
         return Err(format!("driver no encontrado: {}", script.display()));
     }
-    let output = Command::new("node")
+    let output = crate::hidden_command::hidden_tokio_command("node")
         .arg(&script)
         .arg(req_json)
         .current_dir(workspace_root())

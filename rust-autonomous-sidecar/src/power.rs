@@ -807,9 +807,176 @@ pub fn spawn_governor() {
         interval.tick().await;
         loop {
             interval.tick().await;
+            reconcile_with_pm2().await;
             eval_once().await;
         }
     });
+}
+
+/// Estado real de pm2 por app (`pm2 jlist`, una vez por eval).
+/// PM2 es la única fuente de lifecycle — si el governor cree que un
+/// servicio está `active` pero pm2 lo tiene `stopped` (stop manual,
+/// `pm2 save`/resurrect parcial, o el governor reiniciado después del
+/// stop), hay que reconciliar: si no, el sistema reporta "down"
+/// servicios que duermen a propósito y `ensure` nunca vuelve a dormir
+/// lo que ya está stopped (estado zombie: ni asleep ni realmente up).
+/// Devuelve mapa vacío si pm2 no responde — no reconciliar a ciegas.
+async fn pm2_statuses() -> HashMap<String, String> {
+    let output = if cfg!(windows) {
+        let mut cmd = crate::hidden_command::hidden_tokio_command("cmd");
+        cmd.arg("/c").arg("pm2").arg("jlist");
+        cmd.output().await
+    } else {
+        let mut cmd = crate::hidden_command::hidden_tokio_command("pm2");
+        cmd.arg("jlist");
+        cmd.output().await
+    };
+    let Ok(output) = output else {
+        return HashMap::new();
+    };
+    if !output.status.success() {
+        return HashMap::new();
+    }
+    let Ok(list) = serde_json::from_slice::<Vec<Value>>(&output.stdout) else {
+        tracing::warn!("[power] pm2 jlist: JSON inválido — reconcile skip");
+        return HashMap::new();
+    };
+    let mut map = HashMap::with_capacity(list.len());
+    for proc in &list {
+        let name = proc
+            .pointer("/pm2_env/name")
+            .or_else(|| proc.get("name"))
+            .and_then(|v| v.as_str());
+        let status = proc
+            .pointer("/pm2_env/status")
+            .and_then(|v| v.as_str());
+        if let (Some(n), Some(s)) = (name, status) {
+            map.insert(n.to_string(), s.to_string());
+        }
+    }
+    map
+}
+
+/// Reconcilia el estado conocido del governor con la realidad de pm2.
+/// Solo aplica a servicios dormibles (los never_sleep no tienen ciclo
+/// de vida gobernado) y nunca toca `Waking` (hay un wake en curso).
+async fn reconcile_with_pm2() {
+    let statuses = pm2_statuses().await;
+    if statuses.is_empty() {
+        return;
+    }
+    let now = Instant::now();
+    let mut corrections: Vec<(&'static ServiceSpec, PowerState, &str)> = Vec::new();
+    {
+        let g = governor().lock().unwrap_or_else(|e| e.into_inner());
+        for spec in SERVICES.iter().filter(|s| s.dormible) {
+            let Some(rt) = g.services.get(spec.canonical) else {
+                continue;
+            };
+            if rt.state == PowerState::Waking {
+                continue;
+            }
+            let Some(pm2_status) = statuses.get(spec.pm2_app).map(|s| s.as_str()) else {
+                continue;
+            };
+            match (rt.state, pm2_status) {
+                // pm2 stopped pero el governor creía activo/standby →
+                // slept por fuera (o el governor se reinició post-stop).
+                (PowerState::Active | PowerState::Standby, "stopped") => {
+                    corrections.push((spec, PowerState::Asleep, "pm2_stopped"));
+                }
+                // pm2 online pero el governor creía asleep → despertado
+                // por fuera del governor (pm2 resurrect, start manual).
+                (PowerState::Asleep, "online") => {
+                    corrections.push((spec, PowerState::Active, "pm2_online"));
+                }
+                _ => {}
+            }
+        }
+    }
+    if corrections.is_empty() {
+        return;
+    }
+    let mut g = governor().lock().unwrap_or_else(|e| e.into_inner());
+    for (spec, new_state, reason) in corrections {
+        if let Some(rt) = g.services.get_mut(spec.canonical) {
+            let old = rt.state;
+            rt.state = new_state;
+            rt.state_since = now;
+            if new_state == PowerState::Active {
+                rt.last_used = now;
+            }
+            drop(g);
+            publish_power_event(
+                "power.reconcile",
+                spec,
+                json!({
+                    "from": old.as_str(),
+                    "to": new_state.as_str(),
+                    "reason": reason,
+                }),
+            );
+            tracing::info!(
+                service = spec.canonical,
+                from = old.as_str(),
+                to = new_state.as_str(),
+                reason,
+                "[power] reconcile con pm2"
+            );
+            g = governor().lock().unwrap_or_else(|e| e.into_inner());
+        }
+    }
+}
+
+/// Reaper de `Waking` trabados: si un wake terminó con health_timeout,
+/// el estado queda `Waking` para que el próximo ensure reintente — pero
+/// nadie re-polea por sí solo, y un boot lento (p.ej. sidecar Python)
+/// puede tardar más que `wake_timeout`. Pasado el timeout + margen, se
+/// re-sondea /health una vez por eval:
+/// - healthy → `Active` (el wake había funcionado, solo tarde).
+/// - unhealthy → `Asleep`: reconcile_with_pm2 lo promueve a `Active` si
+///   pm2 lo tiene online (servicio vivo pero /health roto) o lo deja
+///   dormido si pm2 está stopped (próximo ensure = boot fresco).
+async fn reap_stuck_waking() {
+    let stuck_after = wake_timeout_secs() + 30;
+    let candidates: Vec<&'static ServiceSpec> = {
+        let g = governor().lock().unwrap_or_else(|e| e.into_inner());
+        let now = Instant::now();
+        SERVICES
+            .iter()
+            .filter(|s| s.dormible)
+            .filter(|s| {
+                g.services.get(s.canonical).is_some_and(|rt| {
+                    rt.state == PowerState::Waking
+                        && now.duration_since(rt.state_since).as_secs() > stuck_after
+                })
+            })
+            .collect()
+    };
+    for spec in candidates {
+        let healthy = probe_health(spec.port, spec.health_path).await;
+        let mut g = governor().lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(rt) = g.services.get_mut(spec.canonical) {
+            // Solo transiciona si sigue Waking — un ensure concurrente
+            // pudo haberlo movido ya.
+            if rt.state != PowerState::Waking {
+                continue;
+            }
+            rt.state = if healthy {
+                rt.last_used = Instant::now();
+                rt.wake_count += 1;
+                PowerState::Active
+            } else {
+                PowerState::Asleep
+            };
+            rt.state_since = Instant::now();
+            tracing::info!(
+                service = spec.canonical,
+                healthy,
+                "[power] reap waking trabado"
+            );
+        }
+    }
 }
 
 async fn eval_once() {
@@ -818,6 +985,7 @@ async fn eval_once() {
         return;
     }
     prewarm_predicted(m).await;
+    reap_stuck_waking().await;
     let now = Instant::now();
     let current_epoch_hour = Local::now().timestamp().div_euclid(3600);
     // Snapshot de candidatos (specs dormibles con idle excedido) y de

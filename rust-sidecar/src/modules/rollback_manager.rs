@@ -265,7 +265,7 @@ impl RollbackManager {
     fn rollback_via_git_checkout(&self, mutation_result: &MutationResult) -> Result<(), String> {
         let file_path = &mutation_result.file_path;
 
-        let output = std::process::Command::new("git")
+        let output = crate::hidden_command::hidden_command("git")
             .args(["checkout", "--", file_path])
             .current_dir(&self.workspace_root)
             .output()
@@ -283,7 +283,7 @@ impl RollbackManager {
     fn rollback_via_git_reset(&self, mutation_result: &MutationResult) -> Result<(), String> {
         let file_path = &mutation_result.file_path;
 
-        let output = std::process::Command::new("git")
+        let output = crate::hidden_command::hidden_command("git")
             .args(["reset", "--hard", "HEAD", "--", file_path])
             .current_dir(&self.workspace_root)
             .output()

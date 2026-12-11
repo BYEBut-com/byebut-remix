@@ -10,7 +10,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 // Re-export walkdir for RustAdapter
 pub use walkdir;
@@ -155,7 +154,7 @@ impl RustAdapter {
     }
 
     fn get_rustc_version(&self) -> Result<String, Box<dyn std::error::Error>> {
-        let output = Command::new("rustc").arg("-Vv").output()?;
+        let output = crate::hidden_command::hidden_command("rustc").arg("-Vv").output()?;
 
         let version_str = String::from_utf8_lossy(&output.stdout);
         // Extract version from output

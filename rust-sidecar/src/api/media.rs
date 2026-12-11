@@ -399,7 +399,7 @@ pub struct VideoCapabilities {
 
 pub async fn get_capabilities(_req: HttpRequest) -> HttpResponse {
     // Verificar si ffmpeg está disponible
-    let _ = std::process::Command::new("ffmpeg")
+    let _ = crate::hidden_command::hidden_command("ffmpeg")
         .arg("-version")
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())

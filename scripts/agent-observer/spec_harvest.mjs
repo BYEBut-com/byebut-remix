@@ -186,7 +186,7 @@ async function main() {
     if (BG) {
       const self = fileURLToPath(import.meta.url);
       const child = spawn(process.execPath, [self, '--once', '--max', String(MAX_CANDIDATES)], {
-        detached: true, stdio: 'ignore', cwd: ROOT,
+        detached: true, stdio: 'ignore', cwd: ROOT, windowsHide: true,
       });
       child.unref();
       process.exit(0);

@@ -308,7 +308,7 @@ async function runScript(item) {
     String(a).replace(/\$\{([A-Z0-9_]+)\}/g, (_, n) => process.env[n] ?? env[n] ?? '');
   const [cmd, ...args] = item.cmd;
   return await new Promise((resolve) => {
-    const p = spawn(resolveArg(cmd), args.map(resolveArg), { cwd: ROOT, shell: false });
+    const p = spawn(resolveArg(cmd), args.map(resolveArg), { cwd: ROOT, shell: false, windowsHide: true });
     let out = '';
     const t = setTimeout(() => {
       p.kill('SIGKILL');

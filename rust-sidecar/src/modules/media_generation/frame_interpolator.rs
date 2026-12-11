@@ -7,7 +7,7 @@
 //! Verificado en vivo 2026-11-13: LTX-Video 30fps → 60fps en Intel UHD 630.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
+
 use std::time::Instant;
 use tracing::{info, warn};
 
@@ -77,7 +77,7 @@ impl FrameInterpolator {
         ])?;
 
         // 2. RIFE interpola (default model = rife-v2.4; -n = frames por segmento)
-        let status = Command::new(&self.rife_exe)
+        let status = crate::hidden_command::hidden_command(&self.rife_exe)
             .arg("-i")
             .arg(&in_dir)
             .arg("-o")
@@ -152,7 +152,7 @@ fn find_rife() -> Option<PathBuf> {
 }
 
 fn probe_fps(mp4: &Path) -> Result<f64, InterpError> {
-    let out = Command::new("ffprobe")
+    let out = crate::hidden_command::hidden_command("ffprobe")
         .args([
             "-v",
             "error",
@@ -179,7 +179,7 @@ fn probe_fps(mp4: &Path) -> Result<f64, InterpError> {
 }
 
 fn run_ffmpeg(args: &[&str]) -> Result<(), InterpError> {
-    let status = Command::new("ffmpeg")
+    let status = crate::hidden_command::hidden_command("ffmpeg")
         .args(args)
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::piped())

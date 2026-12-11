@@ -145,6 +145,7 @@ router.post('/run', (req: Request, res: Response) => {
     cwd: ROOT,
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: false,
+    windowsHide: true,
   });
   let stderrTail = '';
   child.stderr?.on('data', (d) => {

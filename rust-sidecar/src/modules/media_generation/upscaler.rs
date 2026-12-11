@@ -7,7 +7,7 @@
 //! Complementa FrameInterpolator: interpolar (más frames) + upscaler (más pixels).
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
+
 use std::time::Instant;
 use tracing::info;
 
@@ -75,7 +75,7 @@ impl FrameUpscaler {
         } else {
             "realesrgan-x4plus-anime" // más rápido; para foto real usar x4plus con -s 2
         };
-        let status = Command::new(&self.esrgan_exe)
+        let status = crate::hidden_command::hidden_command(&self.esrgan_exe)
             .arg("-i")
             .arg(&in_dir)
             .arg("-o")
@@ -151,7 +151,7 @@ fn find_esrgan() -> Option<PathBuf> {
 }
 
 fn probe_fps(mp4: &Path) -> Result<f64, UpscaleError> {
-    let out = Command::new("ffprobe")
+    let out = crate::hidden_command::hidden_command("ffprobe")
         .args([
             "-v",
             "error",
@@ -177,7 +177,7 @@ fn probe_fps(mp4: &Path) -> Result<f64, UpscaleError> {
 }
 
 fn run_ffmpeg(args: &[&str]) -> Result<(), UpscaleError> {
-    let status = Command::new("ffmpeg")
+    let status = crate::hidden_command::hidden_command("ffmpeg")
         .args(args)
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::piped())

@@ -11,7 +11,7 @@
 use crate::modules::console_alert_system::{AlertSeverity, AlertType, ConsoleAlertSystem};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use std::process::Command;
+
 use std::sync::Arc;
 
 /// Failure types for self-healing
@@ -301,7 +301,7 @@ impl SelfHealingOrchestrator {
 
     /// Check if git is available
     fn check_git_available(&self) -> bool {
-        Command::new("git").arg("--version").output().is_ok()
+        crate::hidden_command::hidden_command("git").arg("--version").output().is_ok()
     }
 
     /// Check if system has sufficient memory
@@ -362,7 +362,7 @@ impl SelfHealingOrchestrator {
         }
 
         // Try to checkout the previous commit
-        let checkout_result = Command::new("git").args(["checkout", commit_hash]).output();
+        let checkout_result = crate::hidden_command::hidden_command("git").args(["checkout", commit_hash]).output();
 
         match checkout_result {
             Ok(output) => {
@@ -390,7 +390,7 @@ impl SelfHealingOrchestrator {
         // 3. Check health endpoints
 
         // For now, we'll just check if we can compile
-        let build_result = Command::new("cargo")
+        let build_result = crate::hidden_command::hidden_command("cargo")
             .args(["check"])
             .current_dir(std::env::current_dir().unwrap_or_else(|_| ".".into()))
             .output();

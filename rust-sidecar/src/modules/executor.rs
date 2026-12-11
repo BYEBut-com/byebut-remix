@@ -39,7 +39,6 @@ use crate::modules::unified_prediction_engine::PredictionLearningEngine;
 use crate::nervio_bridge::NervioBridge;
 use rust_shared_modules::web_search::WebSearchBridge;
 use std::fs;
-use std::process::Command;
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -1403,7 +1402,7 @@ impl SevenStepExecutor {
                 test_target
             );
 
-            let test_result = Command::new("cargo")
+            let test_result = crate::hidden_command::hidden_command("cargo")
                 .args(["test", test_target, "--", "--test-threads=1", "--nocapture"])
                 .current_dir(&rust_sidecar_dir)
                 .output();
@@ -1501,7 +1500,7 @@ impl SevenStepExecutor {
                 "[Executor] Running npm run type-check in {}",
                 absolute_landing_dir.display()
             );
-            let type_check_result = Command::new(&npm_path)
+            let type_check_result = crate::hidden_command::hidden_command(&npm_path)
                 .args(["run", "type-check"])
                 .current_dir(&absolute_landing_dir)
                 .output();
@@ -1530,7 +1529,7 @@ impl SevenStepExecutor {
                 "[Executor] Running npm run lint in {}",
                 absolute_landing_dir.display()
             );
-            let lint_result = Command::new(&npm_path)
+            let lint_result = crate::hidden_command::hidden_command(&npm_path)
                 .args(["run", "lint"])
                 .current_dir(&absolute_landing_dir)
                 .output();

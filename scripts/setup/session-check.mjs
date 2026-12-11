@@ -85,7 +85,7 @@ async function checkPm2() {
   // ejecuta batch files directo y `shell:true` dispara DEP0190).
   const isWin = process.platform === 'win32';
   const res = isWin
-    ? spawnSync('cmd.exe', ['/d', '/s', '/c', 'pm2 jlist'], { encoding: 'utf8', timeout: 15000 })
+    ? spawnSync('cmd.exe', ['/d', '/s', '/c', 'pm2 jlist'], { encoding: 'utf8', timeout: 15000, windowsHide: true })
     : spawnSync('pm2', ['jlist'], { encoding: 'utf8', timeout: 15000 });
   if (res.error || res.status !== 0) {
     return { available: false, note: 'pm2 no disponible en PATH' };
@@ -203,7 +203,7 @@ function checkWiringGate() {
   // cmd.exe /c "node \"...\"" en Windows metía las comillas en el path
   // (Cannot find module '...\"gate.mjs\"') → el gate NUNCA corría y
   // session:check reportaba "DEUDA EMPEORÓ" siempre (falso negativo 2026-12-08).
-  const res = spawnSync('node', [gate], { encoding: 'utf8', timeout: 30000 });
+  const res = spawnSync('node', [gate], { encoding: 'utf8', timeout: 30000, windowsHide: true });
   if (res.error) return { available: false, note: `gate no corrió: ${res.error.message}` };
   const ok = res.status === 0;
   const out = `${res.stdout || ''}\n${res.stderr || ''}`.trim();

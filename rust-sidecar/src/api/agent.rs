@@ -1323,7 +1323,7 @@ pub async fn shell_command_handler(
 
     let start_time = std::time::Instant::now();
 
-    let mut cmd = tokio::process::Command::new(&invocation.program);
+    let mut cmd = crate::hidden_command::hidden_tokio_command(&invocation.program);
     cmd.args(&invocation.args).current_dir(&invocation.working_dir);
 
     match tokio::time::timeout(invocation.timeout, cmd.output()).await {
@@ -1375,7 +1375,7 @@ pub async fn shell_stream_handler(
         Err(response) => return response,
     };
 
-    let mut cmd = tokio::process::Command::new(&invocation.program);
+    let mut cmd = crate::hidden_command::hidden_tokio_command(&invocation.program);
     cmd.args(&invocation.args)
         .current_dir(&invocation.working_dir)
         .stdout(std::process::Stdio::piped())

@@ -7,7 +7,6 @@ use crate::error::{Result, SidecarError};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::process::Command;
 
 /// History knowledge status
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -249,7 +248,7 @@ impl HistoryKnowledgeBase {
     /// Fetch commit history using git command
     fn fetch_commit_history(&mut self, project_root: &Path) -> Result<()> {
         // Get git log with detailed information
-        let output = Command::new("git")
+        let output = crate::hidden_command::hidden_command("git")
             .args([
                 "log",
                 "--all",

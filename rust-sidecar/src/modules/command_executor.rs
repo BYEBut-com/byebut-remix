@@ -5,7 +5,7 @@ use crate::api::agent::AgentAuth;
 use actix_web::{post, web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
-use tokio::process::Command;
+use crate::hidden_command::hidden_tokio_command;
 use tracing::{error, info, warn};
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -154,7 +154,7 @@ impl CommandExecutor {
 
         let start = std::time::Instant::now();
 
-        let mut cmd = Command::new(command);
+        let mut cmd = hidden_tokio_command(command);
         cmd.args(args);
 
         if let Some(dir) = working_dir {
@@ -211,8 +211,7 @@ impl CommandExecutor {
 
         #[cfg(windows)]
         {
-            use std::process::Command;
-            Command::new("taskkill")
+            crate::hidden_command::hidden_command("taskkill")
                 .args(["/PID", &pid.to_string(), "/F"])
                 .output()
                 .map_err(|e| format!("Failed to kill process: {}", e))?;
@@ -246,8 +245,7 @@ impl CommandExecutor {
 
         #[cfg(windows)]
         {
-            use std::process::Command;
-            let output = Command::new("tasklist")
+            let output = crate::hidden_command::hidden_command("tasklist")
                 .args(["/FI", &format!("PID eq {}", pid)])
                 .output()
                 .map_err(|e| format!("Failed to check process status: {}", e))?;

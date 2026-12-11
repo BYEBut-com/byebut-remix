@@ -6,7 +6,7 @@
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use std::process::Command;
+
 use tracing::info;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -36,7 +36,7 @@ impl WarningCleanerAgent {
     }
 
     fn run_rustfmt(&self, file_path: &str) -> Result<String, String> {
-        let output = Command::new("rustfmt")
+        let output = crate::hidden_command::hidden_command("rustfmt")
             .arg(file_path)
             .current_dir(&self.workspace_path)
             .output()
@@ -46,7 +46,7 @@ impl WarningCleanerAgent {
     }
 
     fn run_clippy_fix(&self) -> Result<String, String> {
-        let output = Command::new("cargo")
+        let output = crate::hidden_command::hidden_command("cargo")
             .args(["clippy", "--fix", "--allow-dirty", "--allow-staged"])
             .current_dir(&self.workspace_path)
             .output()

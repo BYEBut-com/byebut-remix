@@ -21,7 +21,7 @@ use image::{ImageBuffer, Rgba, RgbaImage};
 use serde::{Deserialize, Serialize};
 use std::io::Cursor;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -1507,7 +1507,7 @@ fn read_bounded_mp4(path: &std::path::Path) -> Result<Vec<u8>, String> {
 fn run_ffmpeg_bounded(args: &[String]) -> Result<(), String> {
     let mut last_error = "FFmpeg no está disponible en PATH".to_string();
     for executable in ["ffmpeg", "ffmpeg.exe"] {
-        let mut child = match Command::new(executable)
+        let mut child = match crate::hidden_command::hidden_command(executable)
             .args(args)
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -1574,7 +1574,7 @@ fn apply_quality_preset(req: &VideoRequest) -> (u32, u32, u32, u32) {
 fn run_ffmpeg(args: &[String]) -> Result<bool, String> {
     let args_ref: Vec<&str> = args.iter().map(String::as_str).collect();
 
-    let status = std::process::Command::new("ffmpeg")
+    let status = crate::hidden_command::hidden_command("ffmpeg")
         .args(&args_ref)
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -1596,7 +1596,7 @@ fn run_ffmpeg(args: &[String]) -> Result<bool, String> {
     }
 
     // Segundo intento con ffmpeg.exe
-    let status2 = std::process::Command::new("ffmpeg.exe")
+    let status2 = crate::hidden_command::hidden_command("ffmpeg.exe")
         .args(&args_ref)
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())

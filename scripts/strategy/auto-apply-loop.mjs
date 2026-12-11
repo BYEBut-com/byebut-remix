@@ -120,7 +120,7 @@ for (const crate of crates) {
   if (!existsSync(manifest)) { verify[crate] = 'no_manifest'; continue; }
   try {
     execFileSync('cargo', ['check', '--manifest-path', manifest, '--quiet'],
-      { cwd: ROOT, timeout: 300000, stdio: 'pipe' });
+      { cwd: ROOT, timeout: 300000, stdio: 'pipe', windowsHide: true });
     verify[crate] = 'ok';
     console.log(`  verify ${crate}: cargo check OK`);
   } catch (e) {

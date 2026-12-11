@@ -6,7 +6,7 @@
 use crate::build_verifier::{BuildReport, BuildResult, CheckStatus, ServiceSpec, VerifierConfig};
 use chrono::Utc;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::time::Instant;
 
 /// Execute a single build with timeout
@@ -120,7 +120,7 @@ fn execute_with_timeout(command: &str, cwd: &str, timeout_secs: u64) -> Executio
         _ => (program, args),
     };
 
-    let mut child = match Command::new(program)
+    let mut child = match crate::hidden_command::hidden_command(program)
         .args(args)
         .current_dir(cwd)
         .stdout(Stdio::piped())

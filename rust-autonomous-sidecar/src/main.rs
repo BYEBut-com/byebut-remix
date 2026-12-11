@@ -5270,6 +5270,306 @@ fn acp_fs_file(
     }
 }
 
+/// Drena un stream (stdout/stderr) al buffer compartido con cap de bytes.
+async fn acp_drain<R: tokio::io::AsyncRead + Unpin>(
+    mut rd: R,
+    out: Arc<Mutex<Vec<u8>>>,
+    trunc: Arc<Mutex<bool>>,
+    limit: usize,
+) {
+    use tokio::io::AsyncReadExt;
+    let mut buf = vec![0u8; 8192];
+    loop {
+        match rd.read(&mut buf).await {
+            Ok(0) | Err(_) => break,
+            Ok(n) => {
+                let mut g = out.lock().unwrap_or_else(|e| e.into_inner());
+                let room = limit.saturating_sub(g.len());
+                if room == 0 {
+                    *trunc.lock().unwrap_or_else(|e| e.into_inner()) = true;
+                    continue;
+                }
+                let take = n.min(room);
+                g.extend_from_slice(&buf[..take]);
+                if take < n {
+                    *trunc.lock().unwrap_or_else(|e| e.into_inner()) = true;
+                }
+            }
+        }
+    }
+}
+
+/// ACP terminal/* — ejecuta procesos locales en el workspace.
+/// El cwd se resuelve con el mismo guard anti-escape que fs/*.
+async fn acp_terminal_method(method: &str, id: &Option<serde_json::Value>, params: &serde_json::Value) -> HttpResponse {
+    let sid = params
+        .get("sessionId")
+        .and_then(|v| v.as_str())
+        .unwrap_or_default()
+        .to_string();
+    let session_cwd = acp_session_cwd(&sid);
+
+    match method {
+        "terminal/create" => {
+            // command: string "prog args..." u objeto {command, args[]}.
+            let (prog, args) = match params.get("command") {
+                Some(serde_json::Value::String(s)) => {
+                    let mut it = s.split_whitespace();
+                    match it.next() {
+                        Some(p) => (p.to_string(), it.map(str::to_string).collect::<Vec<_>>()),
+                        None => return acp_err(id, -32602, "empty command"),
+                    }
+                }
+                Some(serde_json::Value::Object(o)) => {
+                    let p = o
+                        .get("command")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or_default()
+                        .to_string();
+                    if p.is_empty() {
+                        return acp_err(id, -32602, "command.command required");
+                    }
+                    let a = o
+                        .get("args")
+                        .and_then(|v| v.as_array())
+                        .map(|arr| {
+                            arr.iter()
+                                .filter_map(|v| v.as_str().map(str::to_string))
+                                .collect::<Vec<_>>()
+                        })
+                        .unwrap_or_default();
+                    (p, a)
+                }
+                _ => return acp_err(id, -32602, "command required"),
+            };
+            // args top-level (además del objeto command) por tolerancia de clientes.
+            let (prog, mut args) = (prog, args);
+            if args.is_empty() {
+                if let Some(arr) = params.get("args").and_then(|v| v.as_array()) {
+                    args = arr
+                        .iter()
+                        .filter_map(|v| v.as_str().map(str::to_string))
+                        .collect();
+                }
+            }
+
+            // cwd: param > session cwd; siempre dentro del workspace.
+            let cwd_param = params.get("cwd").and_then(|v| v.as_str());
+            let workdir = match cwd_param {
+                Some(c) => match acp_workspace_path(c, &session_cwd) {
+                    Ok(p) => p,
+                    Err(e) => return acp_err(id, -32602, &e),
+                },
+                None => match acp_workspace_path(".", &session_cwd) {
+                    Ok(p) => p,
+                    Err(e) => return acp_err(id, -32603, &e),
+                },
+            };
+
+            let output_limit = params
+                .get("outputByteLimit")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(1024 * 1024)
+                .min(16 * 1024 * 1024) as usize;
+
+            let terminal_id = Uuid::new_v4().to_string();
+            let (exit_tx, exit_rx) = tokio::sync::watch::channel(None);
+            let (kill_tx, kill_rx) = tokio::sync::watch::channel(false);
+            let state = Arc::new(AcpTerminalState {
+                output: Arc::new(Mutex::new(Vec::new())),
+                truncated: Arc::new(Mutex::new(false)),
+                exit_tx,
+                _exit_rx: exit_rx,
+                kill_tx,
+                _kill_rx: kill_rx,
+            });
+
+            let mut cmd = rust_autonomous_sidecar::hidden_command::hidden_tokio_command(&prog);
+            cmd.args(&args)
+                .current_dir(&workdir)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::piped())
+                .stderr(std::process::Stdio::piped());
+            if let Some(env_obj) = params.get("env").and_then(|v| v.as_object()) {
+                for (k, v) in env_obj {
+                    if let Some(val) = v.as_str() {
+                        cmd.env(k, val);
+                    }
+                }
+            }
+            let mut child = match cmd.spawn() {
+                Ok(c) => c,
+                Err(e) => return acp_err(id, -32603, &format!("spawn failed: {e}")),
+            };
+
+            // Drenar stdout y stderr en paralelo a buffers compartidos con cap.
+            let stdout = child.stdout.take();
+            let stderr = child.stderr.take();
+            {
+                let (out, trunc) = (state.output.clone(), state.truncated.clone());
+                tokio::spawn(async move {
+                    if let Some(s) = stdout {
+                        acp_drain(s, out, trunc, output_limit).await;
+                    }
+                });
+            }
+            {
+                let (out, trunc) = (state.output.clone(), state.truncated.clone());
+                tokio::spawn(async move {
+                    if let Some(s) = stderr {
+                        acp_drain(s, out, trunc, output_limit).await;
+                    }
+                });
+            }
+
+            // Waiter: espera exit natural o señal de kill (select).
+            {
+                let exit_tx = state.exit_tx.clone();
+                let mut kill_rx = state.kill_tx.subscribe();
+                tokio::spawn(async move {
+                    let status = tokio::select! {
+                        st = child.wait() => st.ok(),
+                        _ = async { let _ = kill_rx.wait_for(|k| *k).await; } => {
+                            let _ = child.kill().await;
+                            child.wait().await.ok()
+                        }
+                    };
+                    let exit = status
+                        .map(|s| AcpExitStatus {
+                            exit_code: s.code(),
+                            signal: None,
+                        })
+                        .unwrap_or(AcpExitStatus {
+                            exit_code: None,
+                            signal: Some("unknown".to_string()),
+                        });
+                    let _ = exit_tx.send(Some(exit));
+                });
+            }
+            if let Ok(mut map) = acp_terminals().lock() {
+                map.insert(terminal_id.clone(), state);
+            }
+            acp_record_history(
+                &sid,
+                serde_json::json!({
+                    "sessionUpdate": "terminal_created",
+                    "terminalId": terminal_id,
+                    "command": prog,
+                }),
+            );
+            acp_ok(id, serde_json::json!({ "terminalId": terminal_id }))
+        }
+        "terminal/output" => {
+            let tid = params
+                .get("terminalId")
+                .and_then(|v| v.as_str())
+                .unwrap_or_default();
+            let term = match acp_terminals().lock().ok().and_then(|m| m.get(tid).cloned()) {
+                Some(t) => t,
+                None => return acp_err(id, -32602, "terminal not found"),
+            };
+            let output = term
+                .output
+                .lock()
+                .map(|b| String::from_utf8_lossy(&b).to_string())
+                .unwrap_or_default();
+            let truncated = term
+                .truncated
+                .lock()
+                .map(|t| *t)
+                .unwrap_or(false);
+            let exit = term.exit_tx.borrow().clone();
+            acp_ok(
+                id,
+                serde_json::json!({
+                    "output": output,
+                    "truncated": truncated,
+                    "exitStatus": exit.map(|e| serde_json::json!({
+                        "exitCode": e.exit_code,
+                        "signal": e.signal,
+                    })),
+                }),
+            )
+        }
+        "terminal/wait_for_exit" => {
+            let tid = params
+                .get("terminalId")
+                .and_then(|v| v.as_str())
+                .unwrap_or_default();
+            let term = match acp_terminals().lock().ok().and_then(|m| m.get(tid).cloned()) {
+                Some(t) => t,
+                None => return acp_err(id, -32602, "terminal not found"),
+            };
+            // wait_for sobre el watch: retorna cuando exit_tx emite.
+            let mut rx = term.exit_tx.subscribe();
+            let exit = if rx.borrow().is_none() {
+                // timeout opcional del cliente (ms), default 10min.
+                let timeout_ms = params
+                    .get("timeoutMs")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(600_000);
+                let waited = tokio::time::timeout(
+                    std::time::Duration::from_millis(timeout_ms),
+                    rx.wait_for(|v| v.is_some()),
+                )
+                .await;
+                match waited {
+                    Ok(Ok(guard)) => (*guard).clone(),
+                    _ => None,
+                }
+            } else {
+                rx.borrow().clone()
+            };
+            acp_ok(
+                id,
+                serde_json::json!({
+                    "exitStatus": exit.map(|e| serde_json::json!({
+                        "exitCode": e.exit_code,
+                        "signal": e.signal,
+                    })),
+                }),
+            )
+        }
+        "terminal/kill" => {
+            let tid = params
+                .get("terminalId")
+                .and_then(|v| v.as_str())
+                .unwrap_or_default();
+            let term = acp_terminals().lock().ok().and_then(|m| m.get(tid).cloned());
+            match term {
+                Some(t) => {
+                    let already_exited = t.exit_tx.borrow().is_some();
+                    let killed = !already_exited;
+                    if killed {
+                        let _ = t.kill_tx.send(true);
+                    }
+                    acp_ok(id, serde_json::json!({ "killed": killed }))
+                }
+                None => acp_err(id, -32602, "terminal not found"),
+            }
+        }
+        "terminal/release" => {
+            let tid = params
+                .get("terminalId")
+                .and_then(|v| v.as_str())
+                .unwrap_or_default();
+            let term = acp_terminals()
+                .lock()
+                .ok()
+                .and_then(|mut m| m.remove(tid));
+            let released = term.is_some();
+            if let Some(t) = term {
+                // Si sigue corriendo, lo matamos antes de soltar el slot.
+                if t.exit_tx.borrow().is_none() {
+                    let _ = t.kill_tx.send(true);
+                }
+            }
+            acp_ok(id, serde_json::json!({ "released": released }))
+        }
+        _ => acp_err(id, -32601, &format!("unknown terminal method: {}", method)),
+    }
+}
+
 async fn execute_goal_endpoint(payload: web::Json<GoalHttpRequest>) -> HttpResponse {
     let GoalHttpRequest {
         mut request,

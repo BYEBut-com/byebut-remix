@@ -87,7 +87,7 @@ function ledger(entry) {
 function pm2(args) {
   const isWin = process.platform === 'win32';
   const res = isWin
-    ? spawnSync('cmd.exe', ['/d', '/s', '/c', `pm2 ${args.join(' ')}`], { encoding: 'utf8', timeout: 30000 })
+    ? spawnSync('cmd.exe', ['/d', '/s', '/c', `pm2 ${args.join(' ')}`], { encoding: 'utf8', timeout: 30000, windowsHide: true })
     : spawnSync('pm2', args, { encoding: 'utf8', timeout: 30000 });
   return res;
 }

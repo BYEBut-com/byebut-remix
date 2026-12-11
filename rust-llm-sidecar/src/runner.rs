@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::net::TcpListener;
-use tokio::process::{Child, Command};
+use tokio::process::Child;
 use tokio::sync::Mutex;
 
 struct Runner {
@@ -142,7 +142,9 @@ impl RunnerPool {
             self.cfg.llama_bin.display()
         );
 
-        let mut cmd = Command::new(&self.cfg.llama_bin);
+        // Sin consola propia (PM2 windowsHide / dev.mjs): sin CREATE_NO_WINDOW
+        // el hijo console recibe una ventana NUEVA y visible en el escritorio.
+        let mut cmd = rust_shared_modules::hidden_command::hidden_tokio_command(&self.cfg.llama_bin);
         cmd.arg("--model")
             .arg(&model.gguf_path)
             .arg("--host")

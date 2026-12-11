@@ -38,7 +38,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 if (process.argv.includes('--bg')) {
   const self = fileURLToPath(import.meta.url);
   const child = spawn(process.execPath, [self], {
-    detached: true, stdio: 'ignore', cwd: ROOT,
+    detached: true, stdio: 'ignore', cwd: ROOT, windowsHide: true,
   });
   child.unref();
   process.exit(0);

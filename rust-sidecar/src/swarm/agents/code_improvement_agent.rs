@@ -30,7 +30,7 @@ use std::path::Path;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
-use tokio::process::Command;
+
 use tokio::sync::RwLock;
 use tracing::{error, info, warn};
 
@@ -263,7 +263,7 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
     async fn check_compilation(&self) -> Result<bool> {
         let context = self.context.read().await;
 
-        let output = Command::new("cargo")
+        let output = crate::hidden_command::hidden_tokio_command("cargo")
             .args(["check"])
             .current_dir(&context.project_root)
             .output()
@@ -284,7 +284,7 @@ Respond with ONLY the improved code in a code block. No explanations, no JSON, j
     async fn run_tests(&self) -> Result<(u32, u32)> {
         let context = self.context.read().await;
 
-        let output = Command::new("cargo")
+        let output = crate::hidden_command::hidden_tokio_command("cargo")
             .args(["test"])
             .current_dir(&context.project_root)
             .output()

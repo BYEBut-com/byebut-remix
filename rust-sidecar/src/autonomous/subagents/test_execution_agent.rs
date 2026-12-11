@@ -24,7 +24,7 @@ use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
-use std::process::Command;
+
 use tracing::{error, info};
 
 /// Framework de testing
@@ -179,7 +179,7 @@ impl TestExecutionAgent {
 
         let (cmd, args) = framework.command();
         let args_for_log = args.clone();
-        let mut command = Command::new(cmd);
+        let mut command = crate::hidden_command::hidden_command(cmd);
         command.args(args);
         command.current_dir(project_path);
 

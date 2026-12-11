@@ -7,7 +7,7 @@ use std::{
     fs::{self, File},
     io::Write,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Stdio,
     sync::Arc,
     thread,
     time::{Duration, Instant},
@@ -151,7 +151,7 @@ fn synthesize_local(text: &str, config: TTSConfig) -> std::result::Result<Vec<u8
         voice, pitch_rate, OUTPUT_SAMPLE_RATE, config.speed
     );
 
-    let mut child = Command::new("ffmpeg")
+    let mut child = crate::hidden_command::hidden_command("ffmpeg")
         .current_dir(temp_dir.path())
         .args([
             "-nostdin",
@@ -365,7 +365,7 @@ mod tests {
 
     #[tokio::test]
     async fn ffmpeg_reads_relative_textfile_and_generates_wav_for_each_supported_voice() {
-        if Command::new("ffmpeg").arg("-version").output().is_err() {
+        if crate::hidden_command::hidden_command("ffmpeg").arg("-version").output().is_err() {
             eprintln!("Skipping Flite end-to-end test: ffmpeg is not installed");
             return;
         }

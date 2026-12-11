@@ -9,7 +9,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::path::Path;
-use std::process::Command;
+
 use tracing::{error, info, warn};
 
 /// Git hook configuration
@@ -133,7 +133,7 @@ impl GitHook {
         }
 
         // Validate commit message
-        if let Ok(output) = Command::new("git")
+        if let Ok(output) = crate::hidden_command::hidden_command("git")
             .args(["log", "-1", "--pretty=%B"])
             .output()
         {
@@ -188,7 +188,7 @@ impl GitHook {
 
     /// Get list of changed files in current commit
     fn get_changed_files(&self) -> Vec<String> {
-        let output = Command::new("git")
+        let output = crate::hidden_command::hidden_command("git")
             .args(["diff", "--name-only", "HEAD^", "HEAD"])
             .output();
 
@@ -715,7 +715,7 @@ exit 0
         // Make the hook executable
         #[cfg(unix)]
         {
-            if let Err(e) = Command::new("chmod").args(["+x", &hook_path]).output() {
+            if let Err(e) = crate::hidden_command::hidden_command("chmod").args(["+x", &hook_path]).output() {
                 return Err(format!("Failed to make hook executable: {}", e));
             }
         }

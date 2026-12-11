@@ -359,6 +359,7 @@ async function main() {
         detached: true,
         stdio: 'ignore',
         cwd: ROOT,
+        windowsHide: true,
       });
       child.unref();
       process.exit(0);

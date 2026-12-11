@@ -98,6 +98,7 @@ class PreviewManager {
       detached: true,
       stdio: 'ignore',
       shell: process.platform === 'win32',
+      windowsHide: true,
     });
     serverProcess.unref();
 

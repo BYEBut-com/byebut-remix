@@ -74,6 +74,7 @@ export class RuntimeManager {
         cwd: workDir,
         stdio: ['ignore', 'pipe', 'pipe'],
         detached: true,
+        windowsHide: true,
       });
 
       this.activeServices.set(name, proc);

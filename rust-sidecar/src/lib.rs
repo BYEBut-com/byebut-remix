@@ -28,6 +28,7 @@ pub mod evolution;
 pub mod extraordinary;
 pub mod headless; // Headless CI/CD app generation (recovered 2026-11-11)
 pub mod health_check;
+pub mod hidden_command; // Spawn de CLI sin ventana negra en Windows (2026-12-11)
 pub mod integration;
 pub mod interactive;
 pub mod knowledge;

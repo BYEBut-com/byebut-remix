@@ -14,7 +14,7 @@ use anyhow::{Context, Result};
 use base64::Engine;
 use image::RgbaImage;
 use serde::{Deserialize, Serialize};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use tracing::{info, warn};
 
@@ -159,7 +159,7 @@ pub async fn generate_gif_from_video(req: GifGenerationRequest) -> Result<GifGen
     let palette_path = temp_dir.as_path().join("palette.png");
 
     // Paso 1: Generar palette optimizada
-    let palette_cmd = Command::new("ffmpeg")
+    let palette_cmd = crate::hidden_command::hidden_command("ffmpeg")
         .arg("-i")
         .arg(&video_path)
         .arg("-vf")
@@ -182,7 +182,7 @@ pub async fn generate_gif_from_video(req: GifGenerationRequest) -> Result<GifGen
     }
 
     // Paso 2: Aplicar palette y generar GIF
-    let gif_cmd = Command::new("ffmpeg")
+    let gif_cmd = crate::hidden_command::hidden_command("ffmpeg")
         .arg("-i")
         .arg(&video_path)
         .arg("-i")

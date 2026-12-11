@@ -24,7 +24,7 @@ use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use crate::hidden_command::hidden_command;
 use std::time::Instant;
 
 const VALUATION_LATEST_REL: &str = "reports/VALUATION_LATEST.json";
@@ -158,7 +158,7 @@ fn run_collect(workspace: &PathBuf, use_engine: bool, project: &str, root: Optio
     if !script.exists() {
         return Err(format!("collect.mjs no encontrado en {}", script.display()));
     }
-    let mut cmd = Command::new("node");
+    let mut cmd = hidden_command("node");
     cmd.arg(&script).arg("--project").arg(project).current_dir(workspace);
     if let Some(r) = root {
         cmd.arg("--root").arg(r);

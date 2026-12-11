@@ -80,16 +80,19 @@ async function collectGitState(): Promise<CodeState['git']> {
       execFileAsync('git', ['status', '--porcelain'], {
         cwd: process.cwd(),
         timeout: 4_000,
+        windowsHide: true,
         maxBuffer: 1024 * 1024,
       }),
       execFileAsync('git', ['log', '-1', '--pretty=%s (%cr)'], {
         cwd: process.cwd(),
         timeout: 4_000,
+        windowsHide: true,
       }),
     ]);
     const branch = await execFileAsync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
       cwd: process.cwd(),
       timeout: 4_000,
+      windowsHide: true,
     }).catch(() => null);
     return {
       branch: branch ? branch.stdout.trim() : undefined,
@@ -365,6 +368,7 @@ async function repoRoot(): Promise<string> {
     const { stdout } = await execFileAsync('git', ['rev-parse', '--show-toplevel'], {
       cwd: process.cwd(),
       timeout: 4_000,
+      windowsHide: true,
     });
     // git devuelve forward slashes — path.resolve normaliza a los
     // separadores de la plataforma para que startsWith() funcione.
@@ -383,6 +387,7 @@ async function repoFiles(): Promise<string[]> {
       cwd: await repoRoot(),
       timeout: 10_000,
       maxBuffer: 16 * 1024 * 1024,
+      windowsHide: true,
     });
     const files = stdout
       .split('\n')
