@@ -19,7 +19,14 @@
 //! Todo es determinista, sin LLM, fail-safe: si el estado no se puede
 //! leer se arranca desarmado (halted=false) y se audita el error.
 //!
-//! Auditoría append-only: `.agents/data/containment_audit.jsonl`.
+//! - **La Coordenada replicada**: el estado persistido es UN archivo
+//!   compartido por todas las instancias (blue/green). `check()`/`status()`
+//!   lo re-sincronizan cada `BYEBUT_CONTAINMENT_DISK_SYNC_SECS` (default 2s)
+//!   → un trip en una instancia frena a TODAS, y un reset humano las
+//!   reanuda a todas. Sin LLM, sin broker: el archivo ES el bus.
+//!
+//! Auditoría append-only: `.agents/data/containment_audit.jsonl` (compartida
+//! entre instancias — un solo trail unificado de trips/resets/syncs).
 //!
 //! Doctrina (metáfora del Titán Fundador — el usuario es el Titán):
 //! - Súbditos de Ymir → los subagentes del enjambre (descendientes)
@@ -100,6 +107,10 @@ struct State {
     overload_windows: u32,
     /// (agent|task_type) → fallos consecutivos.
     fail_streaks: HashMap<String, u32>,
+    /// Última vez que se releyó el estado persistido del disco —
+    /// la Coordenada se replica entre instancias blue/green vía el
+    /// archivo compartido (ver `maybe_sync_disk`).
+    last_disk_sync: i64,
     /// Solo cfg(test): containment OFF por defecto en la suite del lib
     /// (los tests de OTROS módulos llaman check() y no deben poder
     /// disparar trips reales). Los tests de este módulo lo habilitan
@@ -122,6 +133,7 @@ impl State {
             },
             overload_windows: 0,
             fail_streaks: HashMap::new(),
+            last_disk_sync: 0,
             #[cfg(test)]
             test_enabled: false,
             #[cfg(test)]
@@ -261,6 +273,65 @@ fn fire_state_hook(op: &str, detail: &str) {
     }
 }
 
+/// La Coordenada es UN archivo compartido por todas las instancias del
+/// sidecar (blue/green). Sin este sync, un trip en :9084 no frenaba a
+/// :8084 — el halt era por-proceso, no por-enjambre. Cada `check()`/
+/// `status()` relee el archivo (throttle `BYEBUT_CONTAINMENT_DISK_SYNC_SECS`,
+/// default 2s; 0 desactiva) y adopta el estado si la versión persistida
+/// es más nueva (trip_count + reset_count). En transición de halt dispara
+/// el state-hook → el Retumbar también aborta las tasks locales del
+/// hermano. No re-broadcasta en loop: la propagación es por archivo,
+/// no por eventos.
+fn maybe_sync_disk(s: &mut State) {
+    sync_disk(s, false);
+}
+
+/// `force=true` relee el archivo sin throttle — usar antes de ESCRIBIR
+/// estado persistido (trip/reset): un write con contadores stale puede
+/// pisar un halt/reset remoto más nuevo (last-writer-wins sobre un
+/// archivo compartido sin lock distribuido).
+fn sync_disk(s: &mut State, force: bool) {
+    let secs = env_usize("BYEBUT_CONTAINMENT_DISK_SYNC_SECS", 2) as i64;
+    if secs < 0 {
+        return;
+    }
+    let now = chrono::Utc::now().timestamp();
+    if !force && secs > 0 && now - s.last_disk_sync < secs {
+        return;
+    }
+    if secs == 0 && !force {
+        return;
+    }
+    s.last_disk_sync = now;
+    let Ok(raw) = std::fs::read_to_string(state_path()) else {
+        return;
+    };
+    let Ok(disk) = serde_json::from_str::<Persisted>(&raw) else {
+        return;
+    };
+    let local_v = s.persisted.trip_count + s.persisted.reset_count;
+    let disk_v = disk.trip_count + disk.reset_count;
+    if disk_v <= local_v {
+        return;
+    }
+    let was_halted = s.persisted.halted;
+    s.persisted = disk;
+    if s.persisted.halted != was_halted {
+        let op = if s.persisted.halted { "trip" } else { "reset" };
+        let detail = s
+            .persisted
+            .reason
+            .as_deref()
+            .or(s.persisted.tripped_by.as_deref())
+            .unwrap_or("disk_sync");
+        fire_state_hook(op, detail);
+    }
+    audit(
+        "disk_sync_adopt",
+        json!({"halted": s.persisted.halted, "version": disk_v}),
+    );
+}
+
 // ─── API pública ───────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -287,6 +358,7 @@ pub fn check(
     if disabled() || !s.enabled() {
         return Verdict::Allow;
     }
+    maybe_sync_disk(&mut s);
 
     if s.persisted.halted {
         return Verdict::Halted {
@@ -376,6 +448,9 @@ pub fn record_outcome(agent: &str, task_type: &str, success: bool) {
     if disabled() || !s.enabled() {
         return;
     }
+    // Sincronizar antes de evaluar: una racha adoptada del disco no
+    // debe disparar un segundo trip local con contadores stale.
+    maybe_sync_disk(&mut s);
     let key = format!("{}|{}", agent, task_type);
     if success {
         s.fail_streaks.remove(&key);
@@ -408,6 +483,13 @@ fn trip_locked(s: &mut State, by: &str, reason: &str) -> bool {
     if s.persisted.halted {
         return false;
     }
+    // Force-sync antes de escribir: cubre TODOS los caminos de trip
+    // (manual, rate_anomaly, failure_streak, global_overload). Si el
+    // disco trae un halt más nuevo se adopta y este trip es no-op.
+    sync_disk(s, true);
+    if s.persisted.halted {
+        return false;
+    }
     s.persisted.halted = true;
     s.persisted.tripped_by = Some(by.to_string());
     s.persisted.reason = Some(reason.to_string());
@@ -436,6 +518,13 @@ pub fn reset(by: &str, confirm: bool) -> Result<Value, String> {
         return Err("only `human` or `sentry` can reset containment".into());
     }
     let mut s = state().lock().unwrap_or_else(|e| e.into_inner());
+    // CRÍTICO: reset() escribe halted=false incondicionalmente. Sin
+    // sync previo, un reset en la instancia stale (aún no adoptó el
+    // trip remoto) escribe halted=false con la MISMA versión → el
+    // hermano nunca lo re-adopta (disk_v <= local_v) y el halt se
+    // pierde en TODO el enjambre. Force-sync hace el reset monotónico:
+    // adopta el halt remoto primero y lo limpia con versión mayor.
+    sync_disk(&mut s, true);
     s.persisted.halted = false;
     s.persisted.tripped_by = None;
     s.persisted.reason = None;
@@ -450,7 +539,8 @@ pub fn reset(by: &str, confirm: bool) -> Result<Value, String> {
 
 /// Snapshot para status/overview.
 pub fn status() -> Value {
-    let s = state().lock().unwrap_or_else(|e| e.into_inner());
+    let mut s = state().lock().unwrap_or_else(|e| e.into_inner());
+    maybe_sync_disk(&mut s);
     let agents: Vec<Value> = s
         .agent_windows
         .iter()
@@ -564,6 +654,7 @@ mod tests {
             s.global_window = Window { start_epoch: 0, count: 0 };
             s.overload_windows = 0;
             s.fail_streaks.clear();
+            s.last_disk_sync = 0;
             #[cfg(test)]
             {
                 s.test_enabled = true;
@@ -700,6 +791,126 @@ mod tests {
         let v = hits.lock().unwrap_or_else(|e| e.into_inner());
         assert!(v.iter().any(|s| s == "trip:hook_trip"));
         assert!(v.iter().any(|s| s == "reset:human"));
+    }
+
+    /// Versión persistida actual (trip_count + reset_count) — los tests
+    /// de disk-sync necesitan superarla porque los contadores se
+    /// acumulan en el State durante toda la suite.
+    fn persisted_version() -> u64 {
+        state()
+            .lock()
+            .map(|s| s.persisted.trip_count + s.persisted.reset_count)
+            .unwrap_or(0)
+    }
+
+    #[test]
+    fn disk_sync_adopts_remote_halt() {
+        let _g = clean();
+        // Simula el trip de la instancia hermana: escribe el archivo
+        // compartido con halted=true y versión mayor.
+        let v = persisted_version();
+        let disk = Persisted {
+            halted: true,
+            tripped_by: Some("sibling".into()),
+            reason: Some("remote_halt".into()),
+            tripped_at: Some(chrono::Utc::now().to_rfc3339()),
+            trip_count: v + 500,
+            reset_count: 0,
+        };
+        std::fs::write(
+            state_path(),
+            serde_json::to_string_pretty(&disk).unwrap(),
+        )
+        .unwrap();
+        let t = json!({"task_id":"t","task_type":"x","parameters":{}});
+        match check_json("A", &t) {
+            Verdict::Halted { reason } => assert!(reason.contains("remote_halt")),
+            other => panic!("expected Halted via disk sync, got {:?}", other),
+        }
+        // El hook dispara el Retumbar local también en adopción remota.
+        assert_eq!(status()["halted"], true);
+    }
+
+    #[test]
+    fn disk_sync_adopts_remote_reset() {
+        let _g = clean();
+        let _ = trip("test", "local_halt");
+        assert_eq!(status()["halted"], true);
+        // Hermana resetea: archivo con halted=false y versión mayor.
+        let v = persisted_version();
+        let disk = Persisted {
+            halted: false,
+            trip_count: v + 500,
+            reset_count: 0,
+            ..Persisted::default()
+        };
+        std::fs::write(
+            state_path(),
+            serde_json::to_string_pretty(&disk).unwrap(),
+        )
+        .unwrap();
+        // Forzar el sync: el throttle es de 2s en segundos enteros y el
+        // status() anterior acaba de sincronizar en el mismo segundo.
+        if let Ok(mut s) = state().lock() {
+            s.last_disk_sync = 0;
+        }
+        // status() dispara el sync también.
+        assert_eq!(status()["halted"], false);
+        let t = json!({"task_id":"t","task_type":"x","parameters":{}});
+        assert_eq!(check_json("A", &t), Verdict::Allow);
+    }
+
+    #[test]
+    fn reset_syncs_disk_before_writing() {
+        let _g = clean();
+        // Regresión del lost-update: la instancia local está stale
+        // (no halted, versión baja) y el disco trae un halt remoto
+        // MÁS NUEVO. Sin force-sync en reset(), escribir halted=false
+        // con la misma versión hacía que el hermano nunca re-adoptara
+        // → el halt se perdía en todo el enjambre.
+        let local_v = persisted_version();
+        let disk = Persisted {
+            halted: true,
+            tripped_by: Some("sibling".into()),
+            reason: Some("remote_halt".into()),
+            tripped_at: Some(chrono::Utc::now().to_rfc3339()),
+            trip_count: local_v + 500,
+            reset_count: 0,
+        };
+        std::fs::write(state_path(), serde_json::to_string_pretty(&disk).unwrap()).unwrap();
+        let r = reset("human", true).unwrap();
+        assert_eq!(r["halted"], false);
+        // El reset parte del estado ADOPTADO (trip_count = local_v+500),
+        // no del stale local → la versión escrita supera la remota.
+        let p = load_persisted().unwrap();
+        assert!(!p.halted);
+        assert!(p.trip_count + p.reset_count > local_v + 500);
+        assert_eq!(p.tripped_by, None);
+    }
+
+    #[test]
+    fn trip_syncs_disk_before_writing() {
+        let _g = clean();
+        // Mismo escenario pero con trip() local: el halt remoto más
+        // nuevo debe ganar — el trip local se vuelve no-op (changed=false)
+        // en vez de pisar el archivo con contadores stale.
+        let local_v = persisted_version();
+        let disk = Persisted {
+            halted: true,
+            tripped_by: Some("sibling".into()),
+            reason: Some("remote_halt".into()),
+            tripped_at: Some(chrono::Utc::now().to_rfc3339()),
+            trip_count: local_v + 500,
+            reset_count: 0,
+        };
+        std::fs::write(state_path(), serde_json::to_string_pretty(&disk).unwrap()).unwrap();
+        let r = trip("local", "would_clobber");
+        assert_eq!(r["changed"], false);
+        assert_eq!(r["reason"].as_str().unwrap(), "remote_halt");
+        let p = load_persisted().unwrap();
+        assert!(p.halted);
+        assert_eq!(p.tripped_by.as_deref(), Some("sibling"));
+        let _ = reset("human", true);
     }
 
     #[test]

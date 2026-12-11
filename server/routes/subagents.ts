@@ -606,6 +606,58 @@ router.get('/tasks/:taskId', async (req, res) => {
   }
 });
 
+// Containment — la Coordenada del enjambre (halt global + budgets +
+// Retumbar). Estado compartido entre instancias blue/green vía
+// .agents/data/swarm_containment.json; el sidecar valida confirm+by
+// en reset y audita todo en containment_audit.jsonl.
+router.get('/containment/status', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('get', '/api/v1/subagents/containment/status');
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'get containment status', error);
+  }
+});
+
+router.post('/containment/trip', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest(
+      'post',
+      '/api/v1/subagents/containment/trip',
+      req.body
+    );
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'trip containment', error);
+  }
+});
+
+router.post('/containment/reset', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest(
+      'post',
+      '/api/v1/subagents/containment/reset',
+      req.body
+    );
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'reset containment', error);
+  }
+});
+
+router.get('/containment/audit', async (req, res) => {
+  try {
+    const limit = typeof req.query.limit === 'string' ? req.query.limit : '100';
+    const response = await proxySubagentRequest(
+      'get',
+      `/api/v1/subagents/containment/audit?limit=${encodeURIComponent(limit)}`
+    );
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'get containment audit', error);
+  }
+});
+
 router.get('/nervio/handoff', async (req, res) => {
   try {
     const monolithUrl =

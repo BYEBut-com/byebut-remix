@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-12-11T10:56:50.641Z",
+  "generated_at": "2026-12-11T15:26:53.286Z",
   "summary": {
-    "express_routes": 3778,
+    "express_routes": 3786,
     "next_api_routes": 80,
-    "frontend_api_calls": 431,
+    "frontend_api_calls": 432,
     "frontend_calls_missing_backend": 0,
     "express_routes_uncalled_by_frontend": 14,
     "express_routes_uncalled_anywhere": 12,
     "express_routes_uncalled_infra": 9,
     "express_routes_uncalled_review": 3,
-    "infra_api_call_sites": 914,
+    "infra_api_call_sites": 917,
     "express_routes_by_surface": {
       "public": 1356,
-      "admin": 1569,
+      "admin": 1577,
       "user": 832,
       "unknown": 21
     },
@@ -23,7 +23,7 @@
     },
     "env_vars_missing": 0,
     "env_vars_default_only": 168,
-    "rust_orphan_items_total": 725
+    "rust_orphan_items_total": 724
   },
   "express_routes": [
     {
@@ -7054,6 +7054,30 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/subagents/containment/status",
+      "file": "server/routes/subagents.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/subagents/containment/trip",
+      "file": "server/routes/subagents.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/subagents/containment/reset",
+      "file": "server/routes/subagents.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/subagents/containment/audit",
+      "file": "server/routes/subagents.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/subagents/nervio/handoff",
       "file": "server/routes/subagents.ts",
       "surface": "admin"
@@ -7271,6 +7295,30 @@
     {
       "method": "GET",
       "path": "/api/subagents/tasks/:taskId",
+      "file": "server/routes/subagents.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/subagents/containment/status",
+      "file": "server/routes/subagents.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/containment/trip",
+      "file": "server/routes/subagents.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/containment/reset",
+      "file": "server/routes/subagents.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/subagents/containment/audit",
       "file": "server/routes/subagents.ts",
       "surface": "admin"
     },
@@ -24332,8 +24380,11 @@
       "/api/v1/autonomous/engine/{engine}/tasks",
       "/api/v1/autonomous/events",
       "/api/v1/autonomous/execute",
+      "/api/v1/autonomous/learning/metrics",
+      "/api/v1/autonomous/pipeline",
       "/api/v1/autonomous/rag/pull",
       "/api/v1/autonomous/reload-dataset",
+      "/api/v1/autonomous/suggest",
       "/api/v1/autonomous/tasks",
       "/api/v1/autonomous/tasks/{task_id}",
       "/api/v1/autonomous/tasks/{task_id}/cancel",
@@ -24389,6 +24440,7 @@
       "/api/v1/subagents/smoke",
       "/api/v1/subagents/smoke/last",
       "/api/v1/subagents/strategy",
+      "/api/v1/subagents/suggest",
       "/api/v1/subagents/tasks",
       "/api/v1/subagents/tasks/{task_id}",
       "/api/v1/subagents/tasks/{task_id}/cancel",
@@ -24693,7 +24745,7 @@
     "rust-sidecar": {
       "port": 8080,
       "rust_routes": 661,
-      "proxied_paths": 12,
+      "proxied_paths": 16,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
         "/__nervio/handoff",
@@ -24800,15 +24852,17 @@
       "proxy_files": [
         "server/routes/drp.ts",
         "server/routes/ecosystem.ts",
+        "server/routes/gif_explanations.ts",
         "server/routes/monitoring.ts",
         "server/routes/predictions-rust.ts",
+        "server/routes/speech.ts",
         "server/routes/studio.ts"
       ]
     },
     "rust-sidecar-core": {
       "port": 8091,
       "rust_routes": 63,
-      "proxied_paths": 0,
+      "proxied_paths": 2,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
         "/api/agent/chat",
@@ -24847,7 +24901,6 @@
         "/api/v1/esg/report",
         "/api/v1/esg/report/sasb",
         "/api/v1/esg/unified",
-        "/api/v1/esg/unified/ingest",
         "/api/v1/esg/unified/report/{framework}",
         "/api/v1/nlp/analyze",
         "/api/v1/rules/evaluate",
@@ -24875,12 +24928,14 @@
         "/metrics",
         "/ready"
       ],
-      "proxy_files": []
+      "proxy_files": [
+        "server/routes/esg_unified.ts"
+      ]
     },
     "rust-autonomous-sidecar": {
       "port": 8084,
-      "rust_routes": 103,
-      "proxied_paths": 33,
+      "rust_routes": 107,
+      "proxied_paths": 53,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
         "/api/agent/capabilities",
@@ -24898,8 +24953,6 @@
         "/api/v1/autonomous/tasks/{task_id}",
         "/api/v1/autonomous/tasks/{task_id}/cancel",
         "/api/v1/autonomous/tasks/{task_id}/stream",
-        "/api/v1/power/ensure",
-        "/api/v1/power/sleep",
         "/api/v1/power/status",
         "/api/v1/power/touch",
         "/api/v1/subagents/agents",
@@ -24907,20 +24960,14 @@
         "/api/v1/subagents/capacity",
         "/api/v1/subagents/compose",
         "/api/v1/subagents/composites",
-        "/api/v1/subagents/containment/audit",
-        "/api/v1/subagents/containment/reset",
-        "/api/v1/subagents/containment/status",
-        "/api/v1/subagents/containment/trip",
         "/api/v1/subagents/duo/trace/{task_id}",
         "/api/v1/subagents/engine/{engine}/execute",
         "/api/v1/subagents/engine/{engine}/tasks",
         "/api/v1/subagents/event-reactor",
         "/api/v1/subagents/events",
-        "/api/v1/subagents/evolution/proposals",
         "/api/v1/subagents/evolution/proposals/{id}",
         "/api/v1/subagents/evolution/proposals/{id}/debate",
         "/api/v1/subagents/evolution/proposals/{id}/decision",
-        "/api/v1/subagents/evolution/status",
         "/api/v1/subagents/feedback",
         "/api/v1/subagents/goal",
         "/api/v1/subagents/maintenance/last",
@@ -24935,6 +24982,7 @@
         "/api/v1/subagents/repair-approvals",
         "/api/v1/subagents/repair-approvals/{id}/decision",
         "/api/v1/subagents/strategy",
+        "/api/v1/subagents/suggest",
         "/api/v1/subagents/tasks/{task_id}",
         "/api/v1/subagents/tasks/{task_id}/cancel",
         "/api/v1/subagents/tasks/{task_id}/stream",
@@ -24947,8 +24995,6 @@
         "/api/v1/subagents/trainer/start",
         "/api/v1/subagents/trainer/status",
         "/api/v1/subagents/trainer/stop",
-        "/api/v1/subagents/verdict",
-        "/api/v1/subagents/workflow",
         "/api/v1/training/curriculum/run",
         "/api/v1/training/curriculum/status",
         "/api/v1/training/gap-analysis",
@@ -24964,19 +25010,21 @@
         "/api/v1/ux-orchestration/tasks/update",
         "/carbon",
         "/live",
-        "/metrics",
         "/ready"
       ],
       "proxy_files": [
         "server/routes/autonomous-rust.ts",
-        "server/routes/content-generation.ts"
+        "server/routes/content-generation.ts",
+        "server/routes/subagents.ts"
       ]
     },
     "rust-media-sidecar": {
       "port": 8083,
       "rust_routes": 34,
-      "proxied_paths": 1,
-      "proxied_but_missing_in_rust": [],
+      "proxied_paths": 8,
+      "proxied_but_missing_in_rust": [
+        "/api/v1/media/export-multi-platform"
+      ],
       "rust_routes_never_proxied": [
         "/adaptive/generate",
         "/api/v1/fusion",
@@ -24993,18 +25041,12 @@
         "/api/v1/media/adaptive/generate",
         "/api/v1/media/adaptive/health",
         "/api/v1/media/adaptive/jobs",
-        "/api/v1/media/batch-generate",
-        "/api/v1/media/cache-status",
-        "/api/v1/media/clear-cache",
-        "/api/v1/media/generate-video",
         "/api/v1/media/learning",
         "/api/v1/media/learning/insights",
         "/api/v1/media/learning/metrics",
         "/api/v1/media/learning/sync",
         "/api/v1/media/overview",
         "/api/v1/media/postprocess",
-        "/api/v1/media/quality-check",
-        "/api/v1/media/templates",
         "/api/v1/orchestrate-media",
         "/health",
         "/health/with-dependencies",
@@ -25013,7 +25055,8 @@
         "/ready"
       ],
       "proxy_files": [
-        "server/routes/content-generation.ts"
+        "server/routes/content-generation.ts",
+        "server/routes/neural_media.ts"
       ]
     },
     "rust-prediction-sidecar": {
@@ -26338,8 +26381,8 @@
       "orphan_count": 84
     },
     "rust-autonomous-sidecar": {
-      "total_public_items": 1309,
-      "wired_in_main_or_lib": 908,
+      "total_public_items": 1310,
+      "wired_in_main_or_lib": 910,
       "orphans": [
         {
           "name": "adapt_plan",
@@ -26534,10 +26577,6 @@
           "file": "rust-autonomous-sidecar/src/language_templates.rs"
         },
         {
-          "name": "get_execution_patterns",
-          "file": "rust-autonomous-sidecar/src/learning/autonomous_learning_engine.rs"
-        },
-        {
           "name": "predict_agent_performance",
           "file": "rust-autonomous-sidecar/src/learning/autonomous_learning_engine.rs"
         },
@@ -26654,7 +26693,7 @@
           "file": "rust-autonomous-sidecar/src/testing_strategies.rs"
         }
       ],
-      "orphan_count": 78
+      "orphan_count": 77
     },
     "rust-media-sidecar": {
       "total_public_items": 109,
@@ -31447,7 +31486,6 @@
           "scripts/nervio/monitor-nervio.mjs",
           "scripts/setup/rebuild-sidecar.mjs",
           "scripts/strategy/nervio-orchestrator.mjs",
-          "rust-autonomous-sidecar/src/main.rs",
           "rust-autonomous-sidecar/src/subagents/nervio_hook.rs"
         ],
         "kinds": [
@@ -33331,6 +33369,16 @@
         ]
       },
       {
+        "name": "ARGOS_TACTICS_PATH",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/argos_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
         "name": "BYEBUT_BATTERY_AGENT_HOOK",
         "defined_in": ".env.example",
         "files": [
@@ -34819,7 +34867,7 @@
         ]
       }
     ],
-    "total_refs": 728,
-    "total_defined": 711
+    "total_refs": 729,
+    "total_defined": 713
   }
 }

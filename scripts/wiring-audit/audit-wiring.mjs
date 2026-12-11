@@ -662,6 +662,26 @@ function parseProxies() {
       if (localPorts.size === 1) addHit([...localPorts][0], p, f);
       else for (const port of localPorts) addHit(port, p, f);
     }
+    // 4) Helpers de proxy con firma (method, path, ...) — p.ej.
+    //    proxySubagentRequest('get', '/api/v1/...') en subagents.ts o
+    //    rustBridge.proxyAgentRequest('GET', '/api/agent/...') en agent.ts.
+    //    Sin este patrón todos los proxies "locales" salían como rutas
+    //    Rust nunca proxied (falsos positivos masivos en :8084/:8080).
+    //    Mismo criterio de atribución que (3).
+    for (const m of src.matchAll(/([\w.]*proxy\w*request)\(\s*['"](?:get|post|put|patch|delete)['"]\s*,\s*[`'"]([^`'"]+)[`'"]/gi)) {
+      const p = m[2];
+      const helper = m[1].toLowerCase();
+      // proxySubagentRequest apunta siempre al pool del sidecar
+      // autónomo (:8084 blue/green) — el archivo también proxea al
+      // monolito :8080 (nervio/handoff), así que el fallback ambiguo
+      // de (3) generaría falsos "PROXY ROTO" en :8080.
+      if (helper.includes('subagent')) {
+        addHit(8084, p, f);
+        continue;
+      }
+      if (localPorts.size === 1) addHit([...localPorts][0], p, f);
+      else for (const port of localPorts) addHit(port, p, f);
+    }
   }
   return proxies;
 }

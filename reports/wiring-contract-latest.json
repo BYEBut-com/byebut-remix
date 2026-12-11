@@ -1,14 +1,14 @@
 {
   "schema": "wiring-contract/v1",
-  "generated_at": "2026-12-11T10:08:46.468Z",
-  "git_sha": "127c01d5",
+  "generated_at": "2026-12-11T15:30:36.392Z",
+  "git_sha": "9a982c6b",
   "audit_file": "reports/wiring-audit-2026-12-11.json",
   "metrics": {
-    "rust_orphans_total": 725,
+    "rust_orphans_total": 724,
     "rust_orphans_by_sidecar": {
       "rust-sidecar": {
-        "total_public_items": 7958,
-        "wired": 5616,
+        "total_public_items": 7960,
+        "wired": 5618,
         "orphans": 492,
         "orphans_listed": 200,
         "detail_capped": true
@@ -21,10 +21,10 @@
         "detail_capped": false
       },
       "rust-autonomous-sidecar": {
-        "total_public_items": 1309,
-        "wired": 908,
-        "orphans": 78,
-        "orphans_listed": 78,
+        "total_public_items": 1310,
+        "wired": 910,
+        "orphans": 77,
+        "orphans_listed": 77,
         "detail_capped": false
       },
       "rust-media-sidecar": {
@@ -56,9 +56,9 @@
         "detail_capped": false
       }
     },
-    "express_routes": 3778,
+    "express_routes": 3786,
     "express_routes_uncalled_by_frontend": 14,
-    "frontend_api_calls": 431,
+    "frontend_api_calls": 432,
     "frontend_calls_missing_backend": 0,
     "next_api_routes": 80,
     "env_vars_missing": 0,

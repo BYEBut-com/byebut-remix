@@ -47,6 +47,10 @@ static CACHE_HITS: AtomicU64 = AtomicU64::new(0);
 static CACHE_MISSES: AtomicU64 = AtomicU64::new(0);
 static START_TIME: OnceLock<i64> = OnceLock::new();
 static SWARM_TRAINER: OnceLock<Arc<SwarmTrainer>> = OnceLock::new();
+/// Motor de aprendizaje autónomo — expuesto por /api/v1/autonomous/learning/metrics
+/// y /suggest aunque el Swarm Trainer esté deshabilitado (engine vacío pero vivo).
+static LEARNING_ENGINE: OnceLock<Arc<rust_autonomous_sidecar::learning::AutonomousLearningEngine>> =
+    OnceLock::new();
 
 #[derive(Serialize)]
 struct PerformanceMetrics {
@@ -632,16 +636,9 @@ fn containment_rumble(reason: &str) {
     );
 
     // 4) Camino nervio: evento custom al sistema nervioso central
-    //    (:8080 → médula). Mismo endpoint/patrón que nervio_hook::post_event
-    //    (pub(crate) — no accesible desde el bin; se replica el POST).
+    //    (:8080 → médula). Reusa nervio_hook::post_event — maneja
+    //    X-Sidecar-Key (sin él da 401), timeout y URL por env.
     if tokio::runtime::Handle::try_current().is_ok() {
-        let nervio_url = std::env::var("BYEBUT_NERVIO_URL")
-            .or_else(|_| std::env::var("RUST_SIDECAR_URL"))
-            .unwrap_or_else(|_| "http://127.0.0.1:8080".to_string());
-        let nervio_url = format!(
-            "{}/api/swarm/nervio/event",
-            nervio_url.trim_end_matches('/')
-        );
         let payload = serde_json::json!({
             "from": "hook:containment",
             "kind": "custom:containment:halt",
@@ -650,12 +647,7 @@ fn containment_rumble(reason: &str) {
             "paths": [],
         });
         tokio::spawn(async move {
-            let _ = reqwest::Client::new()
-                .post(&nervio_url)
-                .json(&payload)
-                .timeout(std::time::Duration::from_secs(5))
-                .send()
-                .await;
+            let _ = rust_autonomous_sidecar::subagents::nervio_hook::post_event(payload).await;
         });
     }
 
@@ -1170,6 +1162,17 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
         .error
         .as_deref()
         .is_some_and(|e| e.starts_with("pending_approval:"));
+    let containment_verdict = result.error.as_deref().and_then(|e| {
+        if e.starts_with("CONTAINMENT HALT") {
+            Some("CONTAINMENT_HALT")
+        } else if e.starts_with("CONTAINMENT THROTTLED") {
+            Some("CONTAINMENT_THROTTLED")
+        } else if e.starts_with("CONTAINMENT REJECTED") {
+            Some("CONTAINMENT_REJECTED")
+        } else {
+            None
+        }
+    });
 
     // Fase 3: Performance - Actualizar métricas
     TOTAL_REQUESTS.fetch_add(1, Ordering::Relaxed);
@@ -1190,6 +1193,8 @@ async fn execute_agent_request(payload: AgentExecutionRequest) -> AgentExecution
             Some("PENDING_APPROVAL".to_string())
         } else if agent_not_registered {
             Some("AGENT_NOT_REGISTERED".to_string())
+        } else if let Some(code) = containment_verdict {
+            Some(code.to_string())
         } else {
             Some("EXECUTION_FAILED".to_string())
         },
@@ -3541,6 +3546,82 @@ async fn dataset_info() -> HttpResponse {
         "semantic_rebuild": rust_autonomous_sidecar::subagents::predictions::canonical_semantic_status(),
         "timestamp": chrono::Utc::now().to_rfc3339(),
     }))
+}
+
+/// GET /api/v1/autonomous/learning/metrics — métricas + patrones del
+/// AutonomousLearningEngine. Consumido por el proxy Express
+/// (/api/v1/subagents/learning/metrics) y por el probe de Compass.
+/// Si el engine no arrancó (imposible hoy: se crea siempre en main),
+/// devuelve enabled:false en vez de 404/503.
+async fn learning_metrics() -> HttpResponse {
+    match LEARNING_ENGINE.get() {
+        Some(engine) => {
+            let domains = engine.get_all_metrics().await;
+            let patterns = engine.get_execution_patterns().await;
+            HttpResponse::Ok().json(serde_json::json!({
+                "enabled": true,
+                "domains": domains,
+                "patterns": patterns,
+                "timestamp": chrono::Utc::now().to_rfc3339(),
+            }))
+        }
+        None => HttpResponse::Ok().json(serde_json::json!({
+            "enabled": false,
+            "domains": {},
+            "patterns": {},
+            "timestamp": chrono::Utc::now().to_rfc3339(),
+        })),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct SuggestRequest {
+    #[serde(default)]
+    task_type: Option<String>,
+    /// Alias libre de task_type (mismo criterio que AgentExecutionRequest).
+    #[serde(default)]
+    task: Option<String>,
+}
+
+/// POST /api/v1/autonomous/suggest (+ alias /api/v1/subagents/suggest) —
+/// sugiere el mejor agente para un task_type según los ExecutionPattern
+/// aprendidos por el engine. Consumido por el proxy Express
+/// POST /api/v1/subagents/suggest.
+async fn suggest_agent(payload: web::Json<SuggestRequest>) -> HttpResponse {
+    let task_type = payload
+        .task_type
+        .clone()
+        .or_else(|| payload.task.clone())
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+    if task_type.is_empty() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "task_type (or task) is required",
+        }));
+    }
+    match LEARNING_ENGINE.get() {
+        Some(engine) => {
+            let suggested = engine.get_best_agent_for_task(&task_type).await;
+            let pattern = engine
+                .get_execution_patterns()
+                .await
+                .get(&task_type)
+                .cloned();
+            HttpResponse::Ok().json(serde_json::json!({
+                "task_type": task_type,
+                "suggested_agent": suggested,
+                "learned": suggested.is_some(),
+                "pattern": pattern,
+            }))
+        }
+        None => HttpResponse::Ok().json(serde_json::json!({
+            "task_type": task_type,
+            "suggested_agent": null,
+            "learned": false,
+            "enabled": false,
+        })),
+    }
 }
 
 /// POST /dataset/examples — self-training: los agentes persisten outputs
@@ -6922,6 +7003,8 @@ async fn main() -> std::io::Result<()> {
         .ok()
         .and_then(|s| s.parse::<u64>().ok())
         .unwrap_or(300);
+    let learning_engine = Arc::new(rust_autonomous_sidecar::learning::AutonomousLearningEngine::new());
+    LEARNING_ENGINE.set(learning_engine.clone()).ok();
     if trainer_interval > 0 {
         // El orchestrator (68 agentes + Redis + PredictionBridge) tarda
         // ~15s+ en construirse y antes bloqueaba el bind del puerto —
@@ -6929,7 +7012,6 @@ async fn main() -> std::io::Result<()> {
         // en background: el server abre apenas y el trainer arranca solo.
         tokio::spawn(async move {
             let orchestrator = build_orchestrator().await;
-            let learning_engine = Arc::new(rust_autonomous_sidecar::learning::AutonomousLearningEngine::new());
             let trainer = Arc::new(SwarmTrainer::new(
                 Arc::new(orchestrator),
                 learning_engine,
@@ -7011,6 +7093,26 @@ async fn main() -> std::io::Result<()> {
             .route("/api/v1/subagents/rag/eval", web::get().to(rag_eval))
             .route("/api/v1/subagents/rag/pull", web::post().to(rag_pull))
             .route("/api/v1/autonomous/rag/pull", web::post().to(rag_pull))
+            // Aliases que el proxy Express ya consume: /learning/metrics
+            // (Express + Compass) y /suggest (Express POST /suggest).
+            .route(
+                "/api/v1/autonomous/learning/metrics",
+                web::get().to(learning_metrics),
+            )
+            .route(
+                "/api/v1/autonomous/suggest",
+                web::post().to(suggest_agent),
+            )
+            .route(
+                "/api/v1/subagents/suggest",
+                web::post().to(suggest_agent),
+            )
+            // Alias de pipeline: Express POST /subagents/pipeline proxea
+            // a /api/v1/autonomous/pipeline — mismo handler, ambos paths.
+            .route(
+                "/api/v1/autonomous/pipeline",
+                web::post().to(execute_pipeline_endpoint),
+            )
             .route("/api/v1/subagents/events", web::get().to(event_bus_stats))
             .route("/api/v1/subagents/capacity", web::get().to(agent_capacity))
             .route(
