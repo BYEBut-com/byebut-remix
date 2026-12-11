@@ -148,16 +148,19 @@ async function getShipmentForOrg(shipmentId: string, orgId: string) {
   return data;
 }
 
-async function getShipmentByTracking(trackingNumber: string) {
+async function findShipmentsByTracking(trackingNumber: string) {
+  // tracking_number es UNIQUE por (org_id, tracking_number) — el mismo
+  // número puede existir en varias orgs. El track público no puede
+  // adivinar la org: si hay más de un match se rechaza como ambiguo
+  // (limit 2 alcanza para detectarlo sin traer todo).
   const { data, error } = await supabaseAdmin
     .from('shipments')
     .select('*')
     .eq('tracking_number', trackingNumber)
     .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .limit(2);
   if (error) throw error;
-  return data;
+  return data ?? [];
 }
 
 async function lastChainEvent(shipmentId: string): Promise<ChainEvent | null> {
@@ -554,7 +557,10 @@ async function ingestEventInternal(
       event_hash: chain.event_hash,
       anomalies: anomalies.length ? anomalies : [],
       occurred_at: occurredAt,
-      created_at: occurredAt,
+      // created_at = momento de INGESTA (reloj del server), no el
+      // occurred_at declarado por el cliente — si no, un actor podría
+      // backdatear eventos y romper la semántica de auditoría del schema.
+      created_at: new Date().toISOString(),
     })
     .select()
     .single();
@@ -642,8 +648,12 @@ trackRouter.get('/:tracking_number', async (req: AuthenticatedRequest, res: Resp
     const tn = String(req.params.tracking_number ?? '').trim();
     if (!tn || tn.length > 100) return res.status(400).json({ error: 'invalid_tracking_number' });
 
-    const shipment = await getShipmentByTracking(tn);
-    if (!shipment) return res.status(404).json({ error: 'shipment_not_found' });
+    const matches = await findShipmentsByTracking(tn);
+    if (matches.length === 0) return res.status(404).json({ error: 'shipment_not_found' });
+    if (matches.length > 1) {
+      return res.status(409).json({ error: 'tracking_number_ambiguous' });
+    }
+    const shipment = matches[0];
 
     const { data: events } = await supabaseAdmin
       .from('custody_events')
@@ -690,8 +700,12 @@ trackRouter.get('/:tracking_number/verify', async (req: AuthenticatedRequest, re
     const ip = req.ip ?? 'unknown';
     if (!trackRateOk(ip)) return res.status(429).json({ error: 'rate_limited' });
     const tn = String(req.params.tracking_number ?? '').trim();
-    const shipment = await getShipmentByTracking(tn);
-    if (!shipment) return res.status(404).json({ error: 'shipment_not_found' });
+    const matches = await findShipmentsByTracking(tn);
+    if (matches.length === 0) return res.status(404).json({ error: 'shipment_not_found' });
+    if (matches.length > 1) {
+      return res.status(409).json({ error: 'tracking_number_ambiguous' });
+    }
+    const shipment = matches[0];
 
     const { data: rows } = await supabaseAdmin
       .from('custody_events')

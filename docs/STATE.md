@@ -153,14 +153,15 @@
 - **Router**: `server/routes/custody.ts` — auth dual (x-api-key→validateApiKey org-scoped | JWT→org membership), 10 endpoints `/api/v1/custody/*` + público `/api/v1/track/:tn` y `/verify` (rate-limit 30/min memoria). Montado en `loader.ts`.
 - **Frontend**: `/track/[tracking_number]` pública (`TrackView.tsx`) — timeline + verificación automática de cadena + head hash.
 - **Verificado**: 22/22 tests vitest custodyChain, type-check server limpio en archivos nuevos (errores restantes preexistentes), tsc landing-next limpio.
-- **⚠️ BLOQUEANTE deploy**: `supabase db push` falló — remote tiene versiones `20261208175240`/`20261208183825` no presentes en local (drift). Requiere `supabase migration repair` o `db pull` antes de aplicar. Sin migración aplicada los endpoints devuelven error de tabla inexistente.
-- **Pendiente F2/F3**: anclaje L1 de heads, página verify dedicada, co2_legs auto, teleport con geo histórico, realtime ws, billing por evento.
+- **✅ Migración APLICADA a remote (sesión 2026-12-11)**: `supabase db push` sigue bloqueado por drift (`20261208175240`/`20261208183825` remotos sin archivo local — pendiente `migration repair`+`db pull`), pero la migración custody se aplicó por pg directo (precedente ghost-tables) y quedó registrada en `schema_migrations`. Las 6 tablas existen en remote; `/api/v1/track/*` responde `shipment_not_found` (antes `internal_error` por tabla inexistente). **OJO**: las otras ~11 migraciones pendientes de push (agro, casino, family_chat, vertical_hub, mediaforge, nft_orders, revenue_events, ad_auth, bye_topup, audit_log) siguen SIN aplicar en remote — features asociadas pueden estar igual de muertas que custody estaba.
+- **Fixes E2E (sesión 2026-12-11)**: `created_at` de custody_events ahora es timestamp de ingesta server-side (antes copiaba `occurred_at` declarado por el cliente → backdating posible); `/track/:tn` y `/verify` devuelven 409 `tracking_number_ambiguous` cuando el número existe en >1 org (antes filtraba el shipment más nuevo de OTRA org — tracking_number es único por org, no global).
+- **Pendiente F2/F3**: anclaje L1 de heads, página verify dedicada, co2_legs auto, teleport con geo histórico, realtime ws, billing por evento, E2E con shipment real (requiere credenciales org/api_key).
 
 ## ✅ Diseño dominio logística/custodia (sesión 2026-12-10)
 
 - **Doc de diseño**: `docs/CUSTODY_SCAN_CHAIN_DESIGN.md` — modelo Supabase (`shipments`, `carriers`, `custody_events` con chain por shipment seq+prev_hash+payload_hash, `co2_legs`), state machine, catálogo de 11 event_types (loop del Correo), 9 endpoints (`/api/v1/track/:tracking_number` público), pipeline de sellado por evento, motor de anomalías (6 reglas), mapa de piezas existentes reutilizables, fases F1-F4.
 - **Tesis**: un solo sistema sirve para logística Y certificación documental multi-vertical (el hash del PDF entra como custody event) — es la base del producto "PDF verificable".
-- **Pendiente**: implementación F1 (migración + router + state machine + `/track` público) — esperando luz verde.
+- **F1 IMPLEMENTADO + migración aplicada en remote** (sesión 2026-12-11): ver sección "Custody Scan-Chain F1" arriba — router + chain + track público live, tablas creadas.
 
 ## ✅ Ola de registros IP 2026-12-10 + roadmap (sesión 2026-12-10)
 
