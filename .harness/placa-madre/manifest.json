@@ -1,0 +1,300 @@
+{
+  "schema_version": 1,
+  "board": {
+    "id": "byebut-remix-mb",
+    "name": "ByeBut Remix — Placa Madre Local-First",
+    "form_factor": "monorepo",
+    "case": "raiz del repo (Next.js + Express + Rust + Python)",
+    "doc": "docs/PLACAMADRE.md",
+    "post": "node scripts/setup/session-check.mjs",
+    "updated_at": "2026-12-11"
+  },
+  "rails": [
+    {
+      "id": "rail_cpu",
+      "name": "Riel de cómputo",
+      "budget": "latencia /health < 800ms por slot; restarts pm2 < 20",
+      "components": ["slots PCIe", "swarm orchestrator", "agentes del panteón"]
+    },
+    {
+      "id": "rail_memory",
+      "name": "Riel de memoria",
+      "budget": "Postgres :54322 + Redis :6379 + RAG battery (.agents/training/canonical)",
+      "components": ["postgres", "redis", "rag_battery"]
+    },
+    {
+      "id": "rail_storage",
+      "name": "Riel de almacenamiento",
+      "budget": "git repo + .agents/data + llm_sidecar.db + ledgers .local-runtime",
+      "components": ["git", "agents_data", "llm_db", "runtime_ledgers"]
+    },
+    {
+      "id": "rail_network",
+      "name": "Riel de red",
+      "budget": "loopback 127.0.0.1 obligatorio en dev; cloud solo vía deploy explícito",
+      "components": ["loopback", "cloud_deploy"]
+    },
+    {
+      "id": "rail_io",
+      "name": "Riel de E/S",
+      "budget": "web :3100/:3102 + ws :8085 + scribe :8790",
+      "components": ["landing", "express_api", "ws_server", "scribe"]
+    }
+  ],
+  "slots": [
+    {
+      "name": "byebut-sidecar",
+      "managed_by": "dev.mjs",
+      "port": 8080,
+      "health": "http://127.0.0.1:8080/health",
+      "dir": "rust-sidecar",
+      "hw_role": "Northbridge + L1 RPC",
+      "role": "Monolito Blockchain L1: RPC, UDLP, endpoint nervio, mirror",
+      "contract": "docs/STATE.md §Monolito rust-sidecar",
+      "failure_mode": "critical",
+      "notes": "HOST=127.0.0.1 + NODE_ENV=development + RAILWAY_ENVIRONMENT='' obligatorios (env del manifest dev.mjs)"
+    },
+    {
+      "name": "rust-sidecar-core",
+      "managed_by": "dev.mjs",
+      "port": 8091,
+      "health": "http://127.0.0.1:8091/health",
+      "dir": "rust-sidecar-core",
+      "hw_role": "Chipset",
+      "role": "5 Superpoderes + DRP + ESG + módulos nucleares",
+      "contract": "docs/AGENT_CONTRACTS.md",
+      "failure_mode": "critical",
+      "notes": "Puerto canónico 8091; 8080 es del monolito"
+    },
+    {
+      "name": "rust-dev-core-gateway",
+      "managed_by": "dev.mjs",
+      "port": 4040,
+      "health": "http://127.0.0.1:4040/health",
+      "dir": "rust-dev-core-gateway",
+      "hw_role": "Southbridge / gateway",
+      "role": "Gateway dev: upstreams a Express :3102, Next :3100, sidecar-core :8091",
+      "contract": "docs/STATE.md §Sidecars y puertos",
+      "failure_mode": "critical",
+      "notes": "No carga .env: upstreams declarados en env de dev.mjs"
+    },
+    {
+      "name": "rust-autonomous-sidecar",
+      "managed_by": "dev.mjs",
+      "port": 8084,
+      "health": "http://127.0.0.1:8084/health",
+      "dir": "rust-autonomous-sidecar",
+      "hw_role": "Co-procesador / orquestador",
+      "role": "Orquestador de subagentes, event hub, swarm trainer, PredictionBridge",
+      "contract": "docs/AGENT_CONTRACTS.md + .agents/skills/byebut-excellence",
+      "failure_mode": "critical",
+      "notes": "BYEBUT_REPAIR_REQUIRE_APPROVAL=off; trainers cada 300s"
+    },
+    {
+      "name": "rust-prediction-sidecar",
+      "managed_by": "dev.mjs",
+      "port": 8087,
+      "health": "http://127.0.0.1:8087/health",
+      "dir": "rust-prediction-sidecar",
+      "hw_role": "NPU (unidad de predicción)",
+      "role": "Motores de predicción, factcheck, research, battery RAG, adaptive memory",
+      "contract": "docs/FACTCHECK_API.md + docs/RESEARCH_API.md",
+      "failure_mode": "critical",
+      "notes": "API protegida con X-Sidecar-Key; adaptive-memory status en /api/v1/battery/adaptive-memory"
+    },
+    {
+      "name": "rust-media-sidecar",
+      "managed_by": "dev.mjs",
+      "port": 8083,
+      "health": "http://127.0.0.1:8083/health",
+      "dir": "rust-media-sidecar",
+      "hw_role": "GPU",
+      "role": "Neural Media Studio: generación imagen/video + postprocess",
+      "contract": "docs/STUDIO.md + .agents/skills/byebut-asset-forge",
+      "failure_mode": "critical",
+      "notes": "El 'renderizador' pesado del sistema"
+    },
+    {
+      "name": "rust-game-dev-sidecar",
+      "managed_by": "dev.mjs",
+      "port": 8090,
+      "health": "http://127.0.0.1:8090/health",
+      "dir": "rust-game-dev-sidecar",
+      "hw_role": "Capturadora / game dev",
+      "role": "Casino games, genre playbooks, asset gen (Godot/Unity plugins)",
+      "contract": "docs/GAME_DEV_SIDECAR.md",
+      "failure_mode": "critical",
+      "notes": "Fuera de pm2 a propósito salvo que se agregue al ecosystem"
+    },
+    {
+      "name": "rust-llm-sidecar",
+      "managed_by": "dev.mjs",
+      "port": 8092,
+      "health": "http://127.0.0.1:8092/health",
+      "dir": "rust-llm-sidecar",
+      "hw_role": "Acelerador de IA",
+      "role": "ByeBut Engine: inferencia llama.cpp, Ollama+OpenAI compat, billing, Fusion",
+      "contract": "docs/STATE.md §Sidecars y puertos",
+      "failure_mode": "critical",
+      "notes": "cwd=ROOT a propósito: DB viva es ./llm_sidecar.db en raíz"
+    },
+    {
+      "name": "rust-ws-server",
+      "managed_by": "dev.mjs",
+      "port": 8085,
+      "health": "http://127.0.0.1:8085/health",
+      "dir": "rust-sidecar",
+      "hw_role": "Controlador de E/S serie",
+      "role": "WebSocket /ws, /landing/ws (101), /broadcast, /landing/metrics",
+      "contract": "docs/STATE.md §Sidecars y puertos",
+      "failure_mode": "critical",
+      "notes": "Comparte dir con byebut-sidecar (bin distinto: ws-server)"
+    }
+  ],
+  "onboard": [
+    {
+      "name": "pm2",
+      "kind": "psu_scheduler",
+      "hw_role": "Fuente de poder + temporizador",
+      "endpoint": "pm2 jlist",
+      "checked_by": "checkPm2",
+      "severity": "critical",
+      "notes": "ecosystem.config.cjs; autorestart + schedulers cron (self-heal)"
+    },
+    {
+      "name": "byebut-landing",
+      "kind": "display",
+      "hw_role": "Panel frontal principal",
+      "endpoint": "http://127.0.0.1:3100",
+      "checked_by": "checkWeb",
+      "severity": "critical",
+      "notes": "Next.js App Router; dashboards públicos /dashboard/*, interno /ide + /admin/internal/*"
+    },
+    {
+      "name": "byebut-api",
+      "kind": "io_controller",
+      "hw_role": "Controlador de E/S",
+      "endpoint": "http://127.0.0.1:3102",
+      "checked_by": "checkWeb",
+      "severity": "critical",
+      "notes": "Express: routes/ + services/; proxies a sidecars"
+    },
+    {
+      "name": "postgres",
+      "kind": "ram_main",
+      "hw_role": "Memoria principal",
+      "endpoint": "tcp:54322",
+      "checked_by": "checkData",
+      "severity": "critical",
+      "notes": "Postgres local en Docker; Supabase remoto para auth/PostgREST"
+    },
+    {
+      "name": "redis",
+      "kind": "ram_cache",
+      "hw_role": "Memoria caché/cola",
+      "endpoint": "tcp:6379",
+      "checked_by": "checkData",
+      "severity": "critical",
+      "notes": "PING RESP real — TCP connect solo no alcanza (falso positivo 2026-12-10)"
+    },
+    {
+      "name": "scribe",
+      "kind": "recorder",
+      "hw_role": "Registrador de eventos",
+      "endpoint": "http://127.0.0.1:8790/health",
+      "checked_by": "checkScribe",
+      "severity": "warn",
+      "notes": "Escritor único del observer; si cae, hooks usan capture.mjs"
+    },
+    {
+      "name": "compass",
+      "kind": "sensor",
+      "hw_role": "Sensor de campo",
+      "endpoint": ".agents/data/compass/state-latest.json",
+      "checked_by": "checkCompassSquare",
+      "severity": "warn",
+      "notes": "mode + campo más débil por score"
+    },
+    {
+      "name": "escuadra",
+      "kind": "sensor",
+      "hw_role": "Sensor de cuadratura",
+      "endpoint": ".agents/data/square/state-latest.json",
+      "checked_by": "checkCompassSquare",
+      "severity": "warn",
+      "notes": "squareness + findings + alertas críticas 24h"
+    },
+    {
+      "name": "wiring-gate",
+      "kind": "continuity",
+      "hw_role": "Testigo de continuidad de pistas",
+      "endpoint": "reports/wiring-contract-latest.json + scripts/wiring-contract/gate.mjs",
+      "checked_by": "checkWiringGate",
+      "severity": "critical",
+      "notes": "Ratchet de deuda de conexiones: solo puede bajar"
+    },
+    {
+      "name": "remediation-ledger",
+      "kind": "log",
+      "hw_role": "Bitácora de auto-reparación",
+      "endpoint": ".local-runtime/remediation-ledger.jsonl",
+      "checked_by": "checkRemediation",
+      "severity": "info",
+      "notes": "acciones y escalations de las últimas 24h"
+    },
+    {
+      "name": "rag_battery",
+      "kind": "knowledge_disk",
+      "hw_role": "Disco de conocimiento",
+      "endpoint": ".agents/training/canonical/",
+      "checked_by": "manual",
+      "severity": "info",
+      "notes": "Battery canónica RAG; destilado por byebut-knowledge-distill"
+    }
+  ],
+  "usb": [
+    {
+      "name": "mcp_servers",
+      "kind": "hotplug",
+      "role": "Servidores MCP (github, supabase, cloudflare-docs, railway): se enchufan/sacan sin reiniciar la placa",
+      "contract": "configs MCP del agente"
+    },
+    {
+      "name": "webhooks",
+      "kind": "hotplug",
+      "role": "Endpoints entrantes (Mercado Pago, OAuth callbacks): dispositivos externos",
+      "contract": "server/routes/*"
+    },
+    {
+      "name": "social_connectors",
+      "kind": "hotplug_planned",
+      "role": "Publicación en redes (X/LinkedIn) — pendiente, portfolio.json social-marketing-connectors",
+      "contract": ".harness/strategy/portfolio.json"
+    }
+  ],
+  "bios": {
+    "firmware": "scripts/setup/session-check.mjs",
+    "post_strict": "node scripts/setup/session-check.mjs --post",
+    "boot_services": "scripts/setup/dev.mjs up --profile sidecars | pm2 resurrect",
+    "config": "ecosystem.config.cjs",
+    "note": "POST = Power-On Self-Test: verifica cada slot contra el manifiesto antes de iterar. Exit 1 = componente crítico caído."
+  },
+  "cooling": [
+    "pm2 schedulers cron (improvement-auto-apply, cohesion-sweep, knowledge-harvest, prediction-calibration, canonical-sync, canonical-rotate)",
+    "auto-remediate.mjs + remediation-ledger",
+    "self-heal de cron jobs (próximo tick reintenta)",
+    "disipador de deuda: wiring-gate ratchet + knowledge-distill"
+  ],
+  "front_panel": [
+    "LEDs de slot: ✓/✗ por sidecar en session-check + dashboards /admin/internal",
+    "Parpadeo = actividad (latencia reportada por probe)",
+    "LED rojo = crítico en critical[] (exit 1)",
+    "Voltaje = latenciaMs por sidecar; sobrecalentamiento = latencyMs > 800 o restarts >= 20",
+    "Forecast = sección atRisk del POST (leading indicators antes de la caída)"
+  ],
+  "forecast_policy": {
+    "latency_warn_ms": 800,
+    "restart_warn": 20,
+    "note": "Leading indicators honestos: latencia sostenida alta y restarts acumulados predicen caída antes que el health check binario. Futuro: alimentar rust-prediction-sidecar :8087."
+  }
+}

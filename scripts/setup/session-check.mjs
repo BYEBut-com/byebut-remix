@@ -13,6 +13,13 @@
  *   node scripts/setup/session-check.mjs          # reporte humano
  *   node scripts/setup/session-check.mjs --json   # salida JSON
  *   node scripts/setup/session-check.mjs --quick  # solo infra (sin Compass/Escuadra)
+ *   node scripts/setup/session-check.mjs --post   # POST estricto: drift del manifiesto
+ *                                                  # placa-madre también es crítico
+ *
+ * POST formal: además de los checks de infra, valida .harness/placa-madre/manifest.json
+ * contra SIDECARS de dev.mjs (cobertura, puertos, slots fantasma) y emite forecast
+ * de componentes en riesgo (latencia alta / restarts acumulados). Mapa completo:
+ * docs/PLACAMADRE.md.
  *
  * Exit code: 0 si lo esencial está sano, 1 si hay críticos caídos.
  * No levanta nada — solo diagnostica. Para levantar: dev.mjs up / pm2 resurrect.
@@ -29,6 +36,8 @@ import { isHealthyScheduledIdle, isFailedCronRun } from './pm2-health.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const JSON_OUT = process.argv.includes('--json');
 const QUICK = process.argv.includes('--quick');
+const POST_STRICT = process.argv.includes('--post');
+const MANIFEST_PATH = join(ROOT, '.harness', 'placa-madre', 'manifest.json');
 
 // ---------- helpers ----------
 
@@ -74,6 +83,34 @@ function tcpOk(port, host = '127.0.0.1', timeoutMs = 1500) {
       sock.on('connect', () => done(true));
       sock.on('timeout', () => done(false));
       sock.on('error', () => done(false));
+    });
+  });
+}
+
+// Redis: TCP connect no alcanza — un port-forward wedged acepta la conexión
+// y después resetea los comandos (ECONNRESET), que es la falla que este
+// check reportaba como "redis:up" (falso positivo 2026-12-10). Hay que
+// hablar RESP: cualquier reply (+PONG, -NOAUTH, -ERR) prueba que el server
+// procesa comandos; timeout o close sin reply = caído.
+function redisPing(port = 6379, host = '127.0.0.1', timeoutMs = 2000) {
+  return new Promise((resolveOk) => {
+    import('node:net').then(({ connect }) => {
+      const sock = connect({ port, host, timeout: timeoutMs });
+      let buf = '';
+      const done = (ok, detail) => {
+        sock.destroy();
+        resolveOk({ ok, detail });
+      };
+      sock.on('connect', () => sock.write('*1\r\n$4\r\nPING\r\n'));
+      sock.on('data', (chunk) => {
+        buf += chunk.toString('utf8');
+        if (buf.startsWith('+') || buf.startsWith('-')) {
+          done(true, buf.split('\r\n')[0]);
+        }
+      });
+      sock.on('timeout', () => done(false, 'timeout'));
+      sock.on('error', (e) => done(false, e && e.code ? e.code : 'error'));
+      sock.on('close', () => done(false, 'closed_without_reply'));
     });
   });
 }
@@ -157,8 +194,8 @@ async function checkWeb() {
 }
 
 async function checkData() {
-  const [pg, redis] = await Promise.all([tcpOk(54322), tcpOk(6379)]);
-  return { postgres: pg, redis };
+  const [pg, redisRes] = await Promise.all([tcpOk(54322), redisPing(6379)]);
+  return { postgres: pg, redis: redisRes.ok, redisDetail: redisRes.detail };
 }
 
 // SCRIBE daemon (:8790) — escritor único del observer. No es crítico:
@@ -248,6 +285,57 @@ function recentCriticalAlerts() {
   }
 }
 
+// POST de la placa madre: cruza el manifiesto (.harness/placa-madre/manifest.json)
+// contra SIDECARS vivo de dev.mjs. Detecta:
+//   - undocumented: slot corriendo sin entrada en el manifiesto (placa sin documentar)
+//   - phantom: slot del manifiesto que dev.mjs no gestiona (documentado pero no existe)
+//   - portDrift: puerto declarado distinto al real
+//   - atRisk (forecast): leading indicators de caída — latencia > 800ms o restarts >= 20
+// En modo --post, cualquier drift es crítico (el POST falla si la placa no coincide
+// con su documentación). Sin --post es warn: no bloquea iteración.
+function checkMotherboard(sidecars, pm2) {
+  const manifest = readJson(MANIFEST_PATH);
+  if (!manifest) {
+    return { available: false, note: 'sin .harness/placa-madre/manifest.json' };
+  }
+  const problems = [];
+  if (!Array.isArray(manifest.slots)) problems.push('manifest sin slots[]');
+  const slots = Array.isArray(manifest.slots) ? manifest.slots : [];
+  const byName = new Map(slots.map((s) => [s.name, s]));
+  const svcNames = new Set(SIDECARS.map((s) => s.name));
+
+  const undocumented = SIDECARS.filter((s) => !byName.has(s.name)).map((s) => s.name);
+  const phantom = slots
+    .filter((s) => s.managed_by === 'dev.mjs' && !svcNames.has(s.name))
+    .map((s) => s.name);
+  const portDrift = [];
+  for (const svc of SIDECARS) {
+    const slot = byName.get(svc.name);
+    if (slot && typeof slot.port === 'number' && slot.port !== svc.port) {
+      portDrift.push(`${svc.name}: manifiesto:${slot.port} vs dev.mjs:${svc.port}`);
+    }
+  }
+
+  const atRisk = [];
+  for (const s of sidecars) {
+    if (s.healthy && s.latencyMs > 800) atRisk.push(`${s.name}(${s.latencyMs}ms)`);
+  }
+  if (Array.isArray(pm2?.unstable)) atRisk.push(...pm2.unstable);
+
+  const driftCount = undocumented.length + phantom.length + portDrift.length + problems.length;
+  return {
+    available: true,
+    slots: slots.length,
+    onboard: Array.isArray(manifest.onboard) ? manifest.onboard.length : 0,
+    undocumented,
+    phantom,
+    portDrift,
+    problems,
+    driftCount,
+    atRisk,
+  };
+}
+
 function checkCompassSquare() {
   const compassPath = join(ROOT, '.agents', 'data', 'compass', 'state-latest.json');
   const squarePath = join(ROOT, '.agents', 'data', 'square', 'state-latest.json');
@@ -295,6 +383,7 @@ const [pm2, sidecars, web, data, scribe] = await Promise.all([
 const cs = QUICK ? null : checkCompassSquare();
 const wiring = checkWiringGate();
 const remediation = checkRemediation();
+const mb = checkMotherboard(sidecars, pm2);
 
 const sidecarsDown = sidecars.filter((s) => !s.healthy);
 const webDown = web.filter((w) => !w.url);
@@ -308,6 +397,17 @@ if (!data.redis) critical.push('Redis :6379 down');
 // bajar y frontend_calls_missing_backend debe ser 0. Si el gate no puede
 // correr (sin contrato) es crítico blando — warn, no bloquea iteración.
 if (wiring.available && !wiring.ok) critical.push('wiring-gate: deuda de conexiones empeoró (gate.mjs FAIL) — correr build-contract.mjs y revisar');
+// POST estricto (--post): la placa debe coincidir con su manifiesto.
+// Sin el flag el drift es warn — el POST informa pero no bloquea iteración.
+if (POST_STRICT && mb.available && mb.driftCount > 0) {
+  const bits = [];
+  if (mb.undocumented?.length) bits.push(`sin documentar: ${mb.undocumented.join(', ')}`);
+  if (mb.phantom?.length) bits.push(`fantasma: ${mb.phantom.join(', ')}`);
+  if (mb.portDrift?.length) bits.push(`puertos: ${mb.portDrift.join(', ')}`);
+  if (mb.problems?.length) bits.push(...mb.problems);
+  critical.push(`placa-madre POST FAIL: ${bits.join(' · ')}`);
+}
+if (!mb.available && POST_STRICT) critical.push(`placa-madre POST FAIL: ${mb.note}`);
 
 const report = {
   ok: critical.length === 0,
@@ -320,6 +420,7 @@ const report = {
   compassSquare: cs,
   wiring,
   remediation,
+  motherboard: mb,
   critical,
 };
 
@@ -345,7 +446,7 @@ if (JSON_OUT) {
 
   for (const w of web) console.log(`web          ${w.name.padEnd(13)} ${w.url ?? 'DOWN (ni :310x ni :300x)'}`);
 
-  console.log(`datos        postgres:${data.postgres ? 'up' : 'DOWN'} redis:${data.redis ? 'up' : 'DOWN'}`);
+  console.log(`datos        postgres:${data.postgres ? 'up' : 'DOWN'} redis:${data.redis ? `up${data.redisDetail ? ` (${data.redisDetail})` : ''}` : 'DOWN'}`);
   console.log(`scribe       :8790 ${scribe ? 'up' : 'down (hooks usan fallback capture.mjs)'}`);
   console.log(
     `remediate    24h: ${remediation.actions24h} acciones auto · ${remediation.escalated24h} escalations${remediation.pending.length ? ` (${remediation.pending.join(', ')})` : ''}`
@@ -356,6 +457,22 @@ if (JSON_OUT) {
     );
   } else {
     console.log(`wiring-gate  ${wiring.note}`);
+  }
+
+  if (mb.available) {
+    const drift = [];
+    if (mb.undocumented?.length) drift.push(`sin documentar: ${mb.undocumented.join(', ')}`);
+    if (mb.phantom?.length) drift.push(`fantasma: ${mb.phantom.join(', ')}`);
+    if (mb.portDrift?.length) drift.push(`puertos: ${mb.portDrift.join(', ')}`);
+    if (mb.problems?.length) drift.push(...mb.problems);
+    console.log(
+      `placa-madre ${mb.slots} slots + ${mb.onboard} onboard · ${drift.length ? `⚠ drift (${drift.join(' · ')})` : '✓ sin drift'}${POST_STRICT ? ' [POST estricto]' : ''}`
+    );
+    if (mb.atRisk?.length) {
+      console.log(`  ⚠ forecast (próximos a caer): ${mb.atRisk.join(', ')}`);
+    }
+  } else {
+    console.log(`placa-madre ${mb.note}`);
   }
 
   if (cs) {
