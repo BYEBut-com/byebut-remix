@@ -13,6 +13,8 @@
 //   byebut pack <validate|install|list|info> [arg]   (delega a pack.mjs)
 //   byebut health                          health de sidecars
 //   byebut -p "<task>" [--agent X] [--type T]         shorthand execute
+//   --json (global)    salida machine-readable: un solo JSON por comando,
+//                      logs de progreso a stderr, errores como {"ok":false,...}
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
@@ -25,7 +27,30 @@ const PREDICTION = process.env.BYEBUT_PREDICTION_URL || 'http://127.0.0.1:8087';
 const SIDECAR_KEY = process.env.SIDECAR_API_KEY || '';
 const VC = process.env.BYEBUT_AGENT_VC || process.env.BYEBUT_AGENT_VC_INTERNAL || '';
 
-function die(msg, code = 1) { console.error(`✗ ${msg}`); process.exit(code); }
+// --json global: se detecta y remueve antes del dispatch.
+const JSON_MODE = process.argv.includes('--json') || process.argv.includes('-j');
+if (JSON_MODE) {
+  const i = process.argv.findIndex((a) => a === '--json' || a === '-j');
+  process.argv.splice(i, 1);
+}
+
+function die(msg, code = 1) {
+  if (JSON_MODE) {
+    console.error(JSON.stringify({ ok: false, error: String(msg) }));
+  } else {
+    console.error(`✗ ${msg}`);
+  }
+  process.exit(code);
+}
+
+function progress(msg) {
+  if (JSON_MODE) console.error(msg);
+  else console.log(msg);
+}
+
+function emit(data) {
+  console.log(JSON.stringify(data, null, JSON_MODE ? 0 : 2));
+}
 
 function headers() {
   const h = { 'Content-Type': 'application/json' };
@@ -93,7 +118,7 @@ async function pollTask(taskId, timeoutMs = 600_000) {
       consecutiveFailures++;
       lastError = error;
       if (consecutiveFailures === 1 || consecutiveFailures % 5 === 0) {
-        console.warn(`⚠ poll ${taskId} falló (${consecutiveFailures}): ${error.message}`);
+        progress(`⚠ poll ${taskId} falló (${consecutiveFailures}): ${error.message}`);
       }
       await new Promise(r => setTimeout(r, 2000));
       continue;
@@ -105,6 +130,10 @@ async function pollTask(taskId, timeoutMs = 600_000) {
 }
 
 function printResult(r) {
+  if (JSON_MODE) {
+    emit({ ok: !(r.success === false || r.error), ...r });
+    return;
+  }
   if (r.success === false || r.error) {
     console.log(`✗ success=false error=${r.error || 'unknown'}`);
   } else {
@@ -131,7 +160,7 @@ async function cmdExecute(opts) {
   if (agent) body.agent_name = agent;
   const r = await api(AUTONOMOUS, 'POST', '/api/v1/subagents/execute', body);
   if (r.task_id && r.status === 'running') {
-    console.log(`… task ${r.task_id} corriendo — polling…`);
+    progress(`… task ${r.task_id} corriendo — polling…`);
     const t = await pollTask(r.task_id);
     printResult(t.response || t);
     return;
@@ -157,7 +186,7 @@ async function cmdGoal(opts) {
 
   const r = await api(AUTONOMOUS, 'POST', '/api/v1/subagents/goal', body);
   if (r.task_id && r.status === 'running') {
-    console.log(`… goal task ${r.task_id} corriendo — polling…`);
+    progress(`… goal task ${r.task_id} corriendo — polling…`);
     const t = await pollTask(r.task_id, 30 * 60_000);
     printResult(t.response || t);
     return;
@@ -194,12 +223,12 @@ async function main() {
   switch (cmd) {
     case 'agents': {
       const r = await api(AUTONOMOUS, 'GET', '/api/v1/subagents/agents');
-      console.log(JSON.stringify(r, null, 2));
+      emit(r);
       break;
     }
     case 'contracts': {
       const r = await api(AUTONOMOUS, 'GET', '/api/v1/subagents/contracts');
-      console.log(JSON.stringify(r, null, 2));
+      emit(r);
       break;
     }
     case 'goal': {
@@ -219,13 +248,19 @@ async function main() {
       break;
     }
     case 'health': {
+      const results = [];
       for (const [name, base] of [['autonomous', AUTONOMOUS], ['prediction', PREDICTION]]) {
         try {
           const r = await fetch(`${base}/health`, { signal: AbortSignal.timeout(5000) });
           const j = await r.json();
-          console.log(`${name} :${new URL(base).port} → ${j.status} (${j.subagents_count ?? '-'} agentes)`);
-        } catch (e) { console.log(`${name} :${new URL(base).port} → DOWN (${e.message})`); }
+          results.push({ name, url: base, up: true, status: j.status, subagents_count: j.subagents_count ?? null });
+          if (!JSON_MODE) console.log(`${name} :${new URL(base).port} → ${j.status} (${j.subagents_count ?? '-'} agentes)`);
+        } catch (e) {
+          results.push({ name, url: base, up: false, error: e.message });
+          if (!JSON_MODE) console.log(`${name} :${new URL(base).port} → DOWN (${e.message})`);
+        }
       }
+      if (JSON_MODE) emit({ ok: results.every(r => r.up), services: results });
       break;
     }
     case 'execute': {
@@ -241,7 +276,7 @@ async function main() {
       if (opts.__background) body.background = true;
       const r = await api(AUTONOMOUS, 'POST', `/api/v1/subagents/mission/${name}`, body);
       if (r.task_id && r.status === 'running') {
-        console.log(`… mission task ${r.task_id} corriendo — polling…`);
+        progress(`… mission task ${r.task_id} corriendo — polling…`);
         const t = await pollTask(r.task_id);
         printResult(t.response || t);
       } else printResult(r);
@@ -255,7 +290,7 @@ async function main() {
       spec.background = !!opts.__background;
       const r = await api(AUTONOMOUS, 'POST', '/api/v1/subagents/workflow', spec);
       if (r.task_id && r.status === 'running') {
-        console.log(`… workflow task ${r.task_id} corriendo — polling…`);
+        progress(`… workflow task ${r.task_id} corriendo — polling…`);
         const t = await pollTask(r.task_id);
         printResult(t.response || t);
       } else printResult(r);
@@ -268,7 +303,7 @@ async function main() {
       const body = { steps: JSON.parse(stepsJson), background: !!opts.__background };
       const r = await api(AUTONOMOUS, 'POST', '/api/v1/subagents/pipeline', body);
       if (r.task_id && r.status === 'running') {
-        console.log(`… pipeline task ${r.task_id} corriendo — polling…`);
+        progress(`… pipeline task ${r.task_id} corriendo — polling…`);
         const t = await pollTask(r.task_id);
         printResult(t.response || t);
       } else printResult(r);

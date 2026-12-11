@@ -38,8 +38,9 @@ test('sends the selected pair, planning goal, and verifier-specific parameters',
     if (request.method === 'GET' && request.url === '/api/v1/subagents/duo/pairs') {
       respond(response, 200, {
         pairs: [
-          { name: 'plan-verify', task_types: ['duo_plan'], verifiers: ['RepoInspectorAgent'] },
-          { name: 'analysis-duo', task_types: ['duo_analysis'], verifiers: ['RepoInspectorAgent'] },
+          // Shape real de /duo/pairs: verifiers son objetos {agent,...}
+          { name: 'plan-verify', task_types: ['duo_plan'], verifiers: [{ agent: 'RepoInspectorAgent' }] },
+          { name: 'analysis-duo', task_types: ['duo_analysis'], verifiers: [{ agent: 'RepoInspectorAgent' }] },
         ],
       });
       return;
@@ -96,7 +97,7 @@ test('requires a scoped pattern for pairs that use RepoInspectorAgent', async ()
   await withSidecar(async (request, response) => {
     if (request.method === 'GET' && request.url === '/api/v1/subagents/duo/pairs') {
       respond(response, 200, {
-        pairs: [{ name: 'plan-verify', task_types: ['duo_plan'], verifiers: ['RepoInspectorAgent'] }],
+        pairs: [{ name: 'plan-verify', task_types: ['duo_plan'], verifiers: [{ agent: 'RepoInspectorAgent' }] }],
       });
       return;
     }

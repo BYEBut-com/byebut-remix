@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -80,7 +80,7 @@ if (existsSync(AUDIT)) {
 
 // Leer patrones de improvement reports
 if (existsSync(IMPROVEMENT_DIR)) {
-  const files = readFileSync(IMPROVEMENT_DIR, 'utf8').split(/\r?\n/);
+  const files = readdirSync(IMPROVEMENT_DIR);
   for (const file of files) {
     if (!file.endsWith('.json')) continue;
     try {

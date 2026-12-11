@@ -44,7 +44,12 @@ export async function runDuoLoop({ pairName, instruction, maxRounds = 2, paramet
   const taskId = `duo-loop-${Date.now()}`;
   const taskInstruction = instruction || `Revisar y verificar el par ${pair.name} con evidencia real del workspace`;
   const { duo: duoOptions, ...agentParameters } = parameters;
-  const repoInspectorVerifier = pair.verifiers?.includes('RepoInspectorAgent') === true;
+  // /duo/pairs devuelve verifiers como objetos {agent, purpose, ...}
+  // (ver agent_contracts::duo_pairs_payload) — normalizar a nombres.
+  const verifierNames = (pair.verifiers || []).map((v) =>
+    typeof v === 'string' ? v : v?.agent
+  );
+  const repoInspectorVerifier = verifierNames.includes('RepoInspectorAgent');
   if (repoInspectorVerifier && (
     typeof agentParameters.pattern !== 'string'
     || !agentParameters.pattern.trim()
@@ -71,6 +76,12 @@ export async function runDuoLoop({ pairName, instruction, maxRounds = 2, paramet
         },
         instruction: taskInstruction,
         pattern: agentParameters.pattern || 'duo|verify|evidence|checkpoint',
+        // El pattern default es una alternancia regex — sin regex_mode el
+        // inspector lo busca literal, matchea 0 y require_match emite
+        // passed=false → Fail → revise_exhausted en cada corrida. Un
+        // pattern custom del caller se respeta literal (comportamiento
+        // previo); solo el default alternativo necesita regex.
+        regex_mode: agentParameters.regex_mode ?? !agentParameters.pattern,
       },
     }),
   });
