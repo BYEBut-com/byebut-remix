@@ -64,17 +64,17 @@ impl SastScanner {
         let mut vulns = Vec::new();
 
         // 1. Hardcoded Secret Pattern
-        let secret_regex = Regex::new(r#"(?i)[a-zA-Z0-9_]*(key|token|secret|password|private_key|jwt_secret)\s*[:=]\s*["']([a-zA-Z0-9_\-\.]{12,})["']"#).unwrap();
+        let secret_regex = Regex::new(r#"(?i)[a-zA-Z0-9_]*(key|token|secret|password|private_key|jwt_secret)\s*[:=]\s*["']([a-zA-Z0-9_\-\.]{12,})["']"#).expect("Regex::new(r#'(?i)[a-zA-Z0-9_]*(key|token|secret|password|pr must succeed");
         // 2. SQL Injection Pattern
         let sqli_regex =
-            Regex::new(r#"(?i)SELECT\s+.*\s+FROM\s+.*\s*(\+|\|\||\$)\s*[a-zA-Z0-9_.]+"#).unwrap();
+            Regex::new(r#"(?i)SELECT\s+.*\s+FROM\s+.*\s*(\+|\|\||\$)\s*[a-zA-Z0-9_.]+"#).expect("Regex::new(r#'(?i)SELECT\\s+.*\\s+FROM\\s+.*\\s*(\\+|\\|\\||\\$)\\s*[ must succeed");
         // 3. Command Execution Pattern
-        let cmd_regex = Regex::new(r#"(?i)(child_process\.exec|system\(|shell_exec\(|Command::new\s*\(\s*["'](sh|cmd|bash)["']\)\.arg\s*\(\s*["']-c["']\))"#).unwrap();
+        let cmd_regex = Regex::new(r#"(?i)(child_process\.exec|system\(|shell_exec\(|Command::new\s*\(\s*["'](sh|cmd|bash)["']\)\.arg\s*\(\s*["']-c["']\))"#).expect("child_process\\.exec|system\\(|shell_exec\\(|Command::new\\s*\\(\\ must succeed");
         // 4. Insecure Eval Pattern
-        let eval_regex = Regex::new(r#"\beval\s*\("#).unwrap();
+        let eval_regex = Regex::new(r#"\beval\s*\("#).expect("r#'\\beval\\s*\\('#) must succeed");
         // 5. Weak Crypto Pattern
         let weak_crypto_regex =
-            Regex::new(r#"(?i)(MD5::new|DES::new|createCipheriv\s*\(\s*["']des)"#).unwrap();
+            Regex::new(r#"(?i)(MD5::new|DES::new|createCipheriv\s*\(\s*["']des)"#).expect("r#'(?i)(MD5::new|DES::new|createCipheriv\\s*\\(\\s*['']des)'#) must succeed");
 
         for (idx, line) in content.lines().enumerate() {
             let line_num = idx + 1;

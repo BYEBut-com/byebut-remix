@@ -68,7 +68,7 @@ impl BuildOptimizer {
 
             if ready.is_empty() {
                 // Circular or external dependency: take first remaining to break deadlock
-                let forced = remaining.iter().next().unwrap().clone();
+                let forced = remaining.iter().next().expect("remaining.iter().next() must succeed").clone();
                 ready.push(forced);
             }
 

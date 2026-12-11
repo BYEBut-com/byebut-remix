@@ -71,7 +71,7 @@ impl FailurePropagator {
         self.state.insert(id, TaskState::Done);
         if let Some(cs) = self.children.get(&id).cloned() {
             for c in cs {
-                *self.remaining.get_mut(&c).unwrap() -= 1;
+                *self.remaining.get_mut(&c).expect("*self.remaining.get_mut(&c) must succeed") -= 1;
                 if self.remaining[&c] == 0 {
                     self.ready.push_back(c);
                 }

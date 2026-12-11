@@ -178,7 +178,7 @@ fn parse_documented_endpoints(doc_path: &str) -> Vec<String> {
 fn parse_endpoints_from_content(content: &str) -> Vec<String> {
     // Simple regex for endpoints: GET /path, POST /path, etc.
     let endpoint_regex = Regex::new(r"(GET|POST|PUT|DELETE|PATCH)\s+(/\S+)").unwrap_or_else(|_| {
-        Regex::new(r"GET").unwrap() // Fallback
+        Regex::new(r"GET").expect("Regex::new(r'GET') must succeed") // Fallback
     });
 
     endpoint_regex
@@ -197,7 +197,7 @@ fn parse_actual_routes(loader_path: &str) -> Vec<String> {
 
     // Simple pattern: apiV1Router.use('/path', ...)
     let route_regex =
-        Regex::new(r"\.use\('(/\S+?)',").unwrap_or_else(|_| Regex::new(r"use").unwrap());
+        Regex::new(r"\.use\('(/\S+?)',").unwrap_or_else(|_| Regex::new(r"use").expect("|_| Regex::new(r'use') must succeed"));
 
     route_regex
         .captures_iter(&content)
@@ -212,7 +212,7 @@ fn parse_documented_schema(doc_section: &str) -> HashMap<String, String> {
 
     // Simple pattern: column_name | type
     let column_regex =
-        Regex::new(r"(\w+)\s*\|\s*(\w+)").unwrap_or_else(|_| Regex::new(r"\w").unwrap());
+        Regex::new(r"(\w+)\s*\|\s*(\w+)").unwrap_or_else(|_| Regex::new(r"\w").expect("|_| Regex::new(r'\\w') must succeed"));
 
     for cap in column_regex.captures_iter(doc_section) {
         columns.insert(cap[1].to_string(), cap[2].to_string());
@@ -237,7 +237,7 @@ fn parse_migrations_schema(migration_dir: &str) -> HashMap<String, String> {
                     // Simple SQL pattern: column_name type
                     let col_regex =
                         Regex::new(r"(\w+)\s+(VARCHAR|TEXT|UUID|INT|BIGINT|BOOLEAN|TIMESTAMP)")
-                            .unwrap_or_else(|_| Regex::new(r"\w").unwrap());
+                            .unwrap_or_else(|_| Regex::new(r"\w").expect("|_| Regex::new(r'\\w') must succeed"));
 
                     for cap in col_regex.captures_iter(&content) {
                         columns.insert(cap[1].to_string(), cap[2].to_string());
@@ -255,7 +255,7 @@ fn parse_declared_services(agents_md: &str) -> HashMap<String, String> {
 
     // Simple pattern: service_name | port (from table-like structure)
     let service_regex = Regex::new(r"\|\s*(\w+-\w+-\w+)\s*\|\s*(\d+)\s*\|")
-        .unwrap_or_else(|_| Regex::new(r"\|").unwrap());
+        .unwrap_or_else(|_| Regex::new(r"\|").expect("|_| Regex::new(r'\\|') must succeed"));
 
     for cap in service_regex.captures_iter(agents_md) {
         services.insert(cap[1].to_string(), cap[2].to_string());

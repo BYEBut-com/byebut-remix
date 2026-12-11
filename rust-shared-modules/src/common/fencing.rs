@@ -273,7 +273,7 @@ where
     /// llamar antes de cada write side-effect.
     pub fn check(&self, token: &FencingToken<K>) -> Result<(), LeaseError> {
         let now = self.inner.clock.now();
-        let state = self.inner.state.lock().unwrap();
+        let state = self.inner.state.lock().expect("self.inner.state.lock() must succeed");
         let record = state
             .leases
             .get(&token.resource)
@@ -318,7 +318,7 @@ where
 
     /// Cantidad de leases registrados (observabilidad/tests).
     pub fn len(&self) -> usize {
-        self.inner.state.lock().unwrap().leases.len()
+        self.inner.state.lock().expect("self.inner.state.lock() must succeed").leases.len()
     }
 
     pub fn is_empty(&self) -> bool {

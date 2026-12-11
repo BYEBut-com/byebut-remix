@@ -573,7 +573,7 @@ mod tests {
                     .await
                     .unwrap();
                 assert_eq!(get.status(), StatusCode::OK);
-                assert_eq!(get.bytes().await.unwrap(), value);
+                assert_eq!(get.bytes().await.expect("get.bytes().await must succeed"), value);
             }
         });
         join_all(requests).await;
@@ -587,7 +587,7 @@ mod tests {
             .unwrap();
         assert_eq!(prefetch.status(), StatusCode::OK);
         assert!(
-            prefetch.json::<serde_json::Value>().await.unwrap()["promoted_entries"].is_number()
+            prefetch.json::<serde_json::Value>().await.expect("prefetch.json::<serde_json::Value>().await must succeed")["promoted_entries"].is_number()
         );
         let metrics = client
             .get(format!("{base}/metrics"))
@@ -604,9 +604,9 @@ mod tests {
 
         service.abort();
         let _ = service.await;
-        let reopened = BICC::new(directory.path()).await.unwrap();
+        let reopened = BICC::new(directory.path()).await.expect("BICC::new(directory.path()).await must succeed");
         assert_eq!(
-            reopened.get::<String>("next-cache:load-7").await.unwrap(),
+            reopened.get::<String>("next-cache:load-7").await.expect("reopened.get::<String>('next-cache:load-7').await must succeed"),
             Some("value-7".to_owned())
         );
     }
@@ -655,8 +655,8 @@ mod tests {
             .iter()
             .all(|status| *status == StatusCode::INTERNAL_SERVER_ERROR));
 
-        fs::remove_file(&hot_tier).unwrap();
-        fs::rename(&unavailable_tier, &hot_tier).unwrap();
+        fs::remove_file(&hot_tier).expect("fs::remove_file(&hot_tier) must succeed");
+        fs::rename(&unavailable_tier, &hot_tier).expect("fs::rename(&unavailable_tier, &hot_tier) must succeed");
         let body = vec![0, 0, 0, 2, b'[', b']', b'v', b'a', b'l', b'u', b'e'];
         let recovered_write = client
             .put(format!("{base}/v1/cache/fault-injection"))
@@ -673,7 +673,7 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(recovered_read.status(), StatusCode::OK);
-        assert_eq!(recovered_read.bytes().await.unwrap().as_ref(), b"value");
+        assert_eq!(recovered_read.bytes().await.expect("recovered_read.bytes().await must succeed").as_ref(), b"value");
 
         service.abort();
         let _ = service.await;

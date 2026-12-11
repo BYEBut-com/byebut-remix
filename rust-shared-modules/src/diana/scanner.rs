@@ -135,22 +135,22 @@ pub struct DebtScanner {
 impl DebtScanner {
     pub fn new(config: ScannerConfig) -> Self {
         Self {
-            todo_regex: Regex::new(r"(?i)(?://|#|/\*|--)\s*TODO(?::|\s+)(.*)").unwrap(),
-            fixme_regex: Regex::new(r"(?i)(?://|#|/\*|--)\s*FIXME(?::|\s+)(.*)").unwrap(),
-            hack_regex: Regex::new(r"(?i)(?://|#|/\*|--)\s*HACK(?::|\s+)(.*)").unwrap(),
-            bug_regex: Regex::new(r"(?i)(?://|#|/\*|--)\s*BUG(?::|\s+)(.*)").unwrap(),
-            xxx_regex: Regex::new(r"(?i)(?://|#|/\*|--)\s*XXX(?::|\s+)(.*)").unwrap(),
+            todo_regex: Regex::new(r"(?i)(?://|#|/\*|--)\s*TODO(?::|\s+)(.*)").expect("todo_regex: Regex::new(r'(?i)(?://|#|/\\*|--)\\s*TODO(?::|\\s+) must succeed"),
+            fixme_regex: Regex::new(r"(?i)(?://|#|/\*|--)\s*FIXME(?::|\s+)(.*)").expect("fixme_regex: Regex::new(r'(?i)(?://|#|/\\*|--)\\s*FIXME(?::|\\s must succeed"),
+            hack_regex: Regex::new(r"(?i)(?://|#|/\*|--)\s*HACK(?::|\s+)(.*)").expect("hack_regex: Regex::new(r'(?i)(?://|#|/\\*|--)\\s*HACK(?::|\\s+) must succeed"),
+            bug_regex: Regex::new(r"(?i)(?://|#|/\*|--)\s*BUG(?::|\s+)(.*)").expect("bug_regex: Regex::new(r'(?i)(?://|#|/\\*|--)\\s*BUG(?::|\\s+)(. must succeed"),
+            xxx_regex: Regex::new(r"(?i)(?://|#|/\*|--)\s*XXX(?::|\s+)(.*)").expect("xxx_regex: Regex::new(r'(?i)(?://|#|/\\*|--)\\s*XXX(?::|\\s+)(. must succeed"),
             deprecated_regex: Regex::new(
                 r"(?i)(?://|#|/\*|--)\s*(?:DEPRECATED|@deprecated)(?::|\s+)(.*)",
             )
             .unwrap(),
-            rust_unwrap_regex: Regex::new(r"\.unwrap\(\)").unwrap(),
-            rust_panic_regex: Regex::new(r"\b(?:panic!|todo!|unimplemented!)\(").unwrap(),
+            rust_unwrap_regex: Regex::new(r"\.unwrap\(\)").expect("rust_unwrap_regex: Regex::new(r'\\.unwrap\\(\\)') must succeed"),
+            rust_panic_regex: Regex::new(r"\b(?:panic!|todo!|unimplemented!)\(").expect("r'\\b(?:panic!|todo!|unimplemented!)\\(') must succeed"),
             js_sync_io_regex: Regex::new(r"\b(?:readFileSync|writeFileSync|existsSync|execSync)\(")
-                .unwrap(),
-            js_any_regex: Regex::new(r":\s*any\b|as\s+any\b").unwrap(),
-            js_eval_regex: Regex::new(r"\beval\(|\bnew\s+Function\(").unwrap(),
-            py_bare_except_regex: Regex::new(r"^\s*except\s*:").unwrap(),
+                .expect("value must succeed"),
+            js_any_regex: Regex::new(r":\s*any\b|as\s+any\b").expect("js_any_regex: Regex::new(r':\\s*any\\b|as\\s+any\\b') must succeed"),
+            js_eval_regex: Regex::new(r"\beval\(|\bnew\s+Function\(").expect("|\\bnew\\s+Function\\(') must succeed"),
+            py_bare_except_regex: Regex::new(r"^\s*except\s*:").expect("py_bare_except_regex: Regex::new(r'^\\s*except\\s*:') must succeed"),
             config,
         }
     }

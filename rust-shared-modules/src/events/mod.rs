@@ -202,17 +202,17 @@ impl EventHub {
 
     /// Suscribe un handler. `event == "*"` recibe todos los eventos.
     pub fn subscribe(&self, event: &str, handler: EventHandler) {
-        let mut handlers = self.handlers.write().unwrap();
+        let mut handlers = self.handlers.write().expect("self.handlers.write() must succeed");
         handlers.entry(event.to_string()).or_default().push(handler);
     }
 
     pub fn handler_count(&self) -> usize {
-        self.handlers.read().unwrap().values().map(Vec::len).sum()
+        self.handlers.read().expect("self.handlers.read() must succeed").values().map(Vec::len).sum()
     }
 
     /// Dispatch sincrónico. Un handler que paniquea no tumba a los demás.
     pub fn dispatch(&self, event: &AgentEvent) {
-        let handlers = self.handlers.read().unwrap();
+        let handlers = self.handlers.read().expect("self.handlers.read() must succeed");
         let mut matched: Vec<&EventHandler> = Vec::new();
         if let Some(wildcard) = handlers.get("*") {
             matched.extend(wildcard.iter());
