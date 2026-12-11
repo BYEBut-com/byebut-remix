@@ -56,6 +56,10 @@ import { requestLogger } from './middleware/requestLogger.js';
 import { errorTracker } from './middleware/errorTracker.js';
 import { metricsCollector } from './middleware/metrics.js';
 import { geoBlockMiddleware } from './middleware/geo-block.js';
+import { panicModeMiddleware } from './middleware/panicMode.js';
+import panicRoutes from './routes/panic.js';
+import { threatBanMiddleware } from './middleware/threatBan.js';
+import threatRoutes from './routes/threats.js';
 import { checkR2Health, r2Config } from './services/storageR2.js';
 import { loadRoutes } from './routes/loader.js';
 import { shutdownRedisConnections } from './services/redisLifecycle.js';
@@ -440,6 +444,20 @@ app.get('/api/metrics/admin', (req: Request, res: Response) => {
 // OPTIMIZADO: Ahora con cache de 1 hora para evitar timeouts
 app.use(geoBlockMiddleware);
 
+// ─── Threat Mesh (red P2P de vacunas de seguridad) ────────────────────────
+// Se monta ANTES del panic mode: las alertas de amenazas deben seguir
+// propagándose aunque el sistema esté congelado. El ban de IPs de la malla
+// aplica en el edge, antes del rate limiter.
+app.use(threatBanMiddleware);
+app.use('/api/v1/threats', threatRoutes);
+
+// ─── Panic Mode (interruptor global de emergencia) ─────────────────────────
+// Si está activo, todo el API responde 503 excepto health checks y los
+// endpoints de control del propio panic mode. Se monta antes del rate
+// limiter y de las rutas de negocio para congelar el sistema rápido.
+app.use(panicModeMiddleware);
+app.use('/api/admin/panic', panicRoutes);
+
 // Bridge routes – proxy to Rust sidecar
 // Swarm status con x-tenant-id controlado por el cliente — admin only.
 app.get('/api/bridge/swarm/status', requireAdmin, async (req: Request, res: Response) => {
@@ -600,6 +618,10 @@ app.use((req, res, next) => {
 
 // ─── Mount all business routes ─────────────────────────────────────────────
 loadRoutes(app);
+
+// BYEGlyph (/api/v1/glyphs) y Market Reports (/api/v1/market-reports) se
+// montan dentro de loadRoutes → apiV1Router (server/routes/loader.ts) para
+// que el wiring-audit los vea; siguen heredando panicModeMiddleware igual.
 
 // ==============================================
 // TIMELINE HEALTH ENDPOINTS

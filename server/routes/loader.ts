@@ -137,6 +137,7 @@ import ecosystemRoutes from './ecosystem.js';
 import esgRoutes from './esg.js';
 import drpRoutes from './drp.js';
 import adminRevenueRoutes from './admin/revenue.js';
+import adminPacksRoutes from './admin/packs.js';
 import landingRoutes from './landing.js';
 import webauthnRoutes from './webauthn.js';
 import verifiableCredentialsRoutes from './verifiable_credentials.js';
@@ -179,6 +180,7 @@ import tasacionKeysRoutes from './tasacionKeys.js';
 import i18nLiveRoutes from './i18nLive.js';
 import aiOrchestratorRoutes from './ai_orchestrator.js';
 import subagentsRoutes from './subagents.js';
+import socialGuardRoutes from './socialGuard.js';
 import autorouterRoutes from './autorouter.js';
 import zkpRoutes from './zkp.js';
 import marketplaceCarbonRoutes from './marketplace_carbon.js';
@@ -220,6 +222,9 @@ import verticalPricingRoutes from './verticalPricing.js';
 import externalDataRoutes from './externalData.js';
 import agentMarketplaceRoutes from './agent-marketplace.js';
 import provenanceRoutes from './provenance.js';
+import glyphRoutes from './glyphs.js';
+import marketReportRoutes from './marketReports.js';
+import { custodyRouter, trackRouter } from './custody.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -405,6 +410,9 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/ai', requireAdmin, aiOrchestratorRoutes);
   // Rust Subagents API (for IDE Predictive UX and Learning Loops)
   apiV1Router.use('/subagents', extractJWT(), authenticateUser(), subagentsRoutes);
+  // Social Guard — detector de manipulación/ingeniería social self-service
+  // (ArgosAgent mode=detect/scan_batch). Auth de usuario, no admin.
+  apiV1Router.use('/social-guard', extractJWT(), authenticateUser(), socialGuardRoutes);
   // Training Feedback Loops API (Phase 1-2: Continuous LLM Training for Agents, 2026-11-06)
   apiV1Router.use('/training', extractJWT(), authenticateUser(), trainingFeedbackLoopsRoutes);
   // AI Sovereign Orchestrator - AutoRouter with NEXUS (Multi-Agent Swarm Intelligence)
@@ -675,6 +683,7 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/data-consent', dataConsentRoutes);
   apiV1Router.use('/insurance', insuranceRoutes);
   apiV1Router.use('/admin/revenue', adminRevenueRoutes);
+  apiV1Router.use('/admin/packs', adminPacksRoutes);
 
   // Public API routes (with API key auth)
   apiV1Router.use('/public', publicApiRoutes);
@@ -702,6 +711,20 @@ export function loadRoutes(app: Express) {
   // temporary admin endpoint that executes raw SQL migrations.
   apiV1Router.use('/eco-points', extractJWT(), authenticateUser(), ecoPointsRoutes);
   apiV1Router.use('/content-generation', extractJWT(), authenticateUser(), contentGenerationRoutes);
+
+  // BYEGlyph — credenciales visuales densas (/api/v1/glyphs/*) y Market
+  // Reports — informes con claims attestados (/api/v1/market-reports/*).
+  // Sin middleware de mount: la auth vive dentro de cada router
+  // (requireIssuer/requireConsumer en glyphs, requireReportAuth en reports).
+  // Siguen detrás del panicModeMiddleware de index.ts: en panic un glifo
+  // no autoriza ejecución ni se emiten informes — correcto.
+  apiV1Router.use('/glyphs', glyphRoutes);
+  apiV1Router.use('/market-reports', marketReportRoutes);
+
+  // Custody Scan-Chain — dominio logístico/custodia (/api/v1/custody/* auth,
+  // /api/v1/track/* público rate-limited). Diseño: docs/CUSTODY_SCAN_CHAIN_DESIGN.md
+  apiV1Router.use('/custody', custodyRouter);
+  apiV1Router.use('/track', trackRouter);
 
   // Internal broadcast endpoint (no /api/v1 prefix — internal only)
   // POST /broadcast  →  forward WebSocket event to Rust sidecar

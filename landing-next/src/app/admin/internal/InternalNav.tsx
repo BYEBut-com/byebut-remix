@@ -24,6 +24,8 @@ const LINKS = [
   { href: '/admin/internal/automation', label: 'Automation' },
   { href: '/admin/internal/debt-technical', label: 'Deuda técnica' },
   { href: '/admin/internal/subagent-executor', label: 'Subagentes' },
+  { href: '/admin/internal/glyphs', label: 'Glyphs' },
+  { href: '/admin/internal/packs', label: 'Packs' },
   { href: '/admin/internal/swarm-intelligence', label: 'Swarm' },
   { href: '/admin/internal/ui-optimization', label: 'UI Optimization' },
   { href: '/admin/internal/repairs', label: 'Repairs' },
