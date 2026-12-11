@@ -111,6 +111,8 @@ async fn scan(
     let r = req.into_inner();
     let jurisdiction = match r.jurisdiction.as_deref() {
         Some("epo") => Jurisdiction::Epo,
+        Some("inpi") => Jurisdiction::Inpi,
+        Some("pct") => Jurisdiction::Pct,
         _ => Jurisdiction::Uspto,
     };
     let opts = ScanOptions {

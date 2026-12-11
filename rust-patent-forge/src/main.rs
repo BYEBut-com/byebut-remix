@@ -134,6 +134,8 @@ enum Commands {
 enum JurArg {
     Uspto,
     Epo,
+    Inpi,
+    Pct,
 }
 
 impl From<JurArg> for Jurisdiction {
@@ -141,6 +143,8 @@ impl From<JurArg> for Jurisdiction {
         match j {
             JurArg::Uspto => Jurisdiction::Uspto,
             JurArg::Epo => Jurisdiction::Epo,
+            JurArg::Inpi => Jurisdiction::Inpi,
+            JurArg::Pct => Jurisdiction::Pct,
         }
     }
 }

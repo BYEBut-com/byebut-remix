@@ -19,6 +19,11 @@ use serde::{Deserialize, Serialize};
 pub enum Jurisdiction {
     Uspto,
     Epo,
+    /// INPI Uruguay / DNPI — formato equivalente PCT (memoria descriptiva +
+    /// reivindicaciones numeradas + resumen ≤100 palabras).
+    Inpi,
+    /// PCT internacional (WIPO) — formato de solicitud internacional.
+    Pct,
 }
 
 /// Claim type.
