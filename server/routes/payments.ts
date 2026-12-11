@@ -62,6 +62,7 @@ import {
   mapMpStatusToState,
   updateBillingLedgerFromWebhook,
   activateSubscriptionIfEligible,
+  syncSubscriptionToUserMetadata,
 } from '../services/webhookPaymentProcessor.js';
 import {
   FAMILY_PRICING,
@@ -1773,6 +1774,18 @@ router.post('/cancel-subscription', requireAuth, async (req: Request, res: Respo
       console.error('[Payments] Error cancelling subscription:', updateError);
       throw updateError;
     }
+
+    // Espejo a user_metadata.subscription — useSubscription lee metadata
+    // primero; sin sync el usuario cancelado conservaría acceso hasta
+    // expires_at aunque la tabla diga cancelled.
+    await syncSubscriptionToUserMetadata({
+      userId: subscription.user_id,
+      status: 'canceled',
+      plan: subscription.plan_type || null,
+      billingCycle: subscription.billing_cycle || null,
+      expiresAt: subscription.current_period_ends_at || null,
+      source: 'cancel_subscription',
+    });
 
     // Log cancellation
     await supabaseAdmin.from('cancellation_log').insert({

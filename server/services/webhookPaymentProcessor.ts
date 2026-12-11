@@ -128,7 +128,7 @@ export async function activateSubscriptionIfEligible({
     // Check eligibility
     const { data: subscription, error: findError } = await supabaseAdmin
       .from('subscriptions')
-      .select('id, status, user_id')
+      .select('id, status, user_id, plan_type, billing_cycle')
       .eq('external_reference', externalReference)
       .single();
 
@@ -182,16 +182,30 @@ export async function activateSubscriptionIfEligible({
     }
 
     // All checks passed, activate subscription
+    const periodEnd = calculatePeriodEndDate(subscription);
     const { error: activateError } = await supabaseAdmin
       .from('subscriptions')
       .update({
         status: 'active',
         activated_at: new Date().toISOString(),
-        current_period_ends_at: calculatePeriodEndDate(subscription),
+        current_period_ends_at: periodEnd,
       })
       .eq('id', subscription.id);
 
     if (activateError) throw activateError;
+
+    // Espejo a user_metadata.subscription: useSubscription (frontend)
+    // lee primero user_metadata y solo cae al endpoint /status si no
+    // está — sin este sync un usuario pago puede ver paywall si el
+    // endpoint falla o hay latencia de propagación.
+    await syncSubscriptionToUserMetadata({
+      userId: subscription.user_id,
+      status: 'active',
+      plan: subscription.plan_type || null,
+      billingCycle: subscription.billing_cycle || null,
+      expiresAt: periodEnd,
+      source: 'mercadopago_webhook',
+    });
 
     logger.info('[WebhookPaymentProcessor] Subscription activated', {
       externalReference,
@@ -205,6 +219,56 @@ export async function activateSubscriptionIfEligible({
       error: error instanceof Error ? error.message : 'Unknown error',
     });
     // Don't throw - subscription activation failure should not block webhook processing
+  }
+}
+
+/**
+ * Espejo de estado de suscripción en auth.users.user_metadata.subscription.
+ * useSubscription (frontend) lee primero user_metadata — sin este sync un
+ * usuario pago puede ver paywall si /subscription/status falla o hay
+ * latencia de propagación, y un usuario cancelado conservaría acceso.
+ *
+ * OJO: auth.admin.updateUserById REEMPLAZA user_metadata entero — hay que
+ * mergear con el existente (mismo fix que profile routes 2026-12-09).
+ * Nunca lanza: es best-effort, el caller no debe fallar por esto.
+ */
+export async function syncSubscriptionToUserMetadata({
+  userId,
+  status,
+  plan,
+  billingCycle,
+  expiresAt,
+  source,
+}: {
+  userId: string;
+  status: string;
+  plan: string | null;
+  billingCycle?: string | null;
+  expiresAt: string | null;
+  source: string;
+}): Promise<void> {
+  try {
+    const { data: userData, error: userErr } = await supabaseAdmin.auth.admin.getUserById(userId);
+    if (userErr || !userData?.user) return;
+    const merged = {
+      ...(userData.user.user_metadata || {}),
+      subscription: {
+        status,
+        plan,
+        billing_cycle: billingCycle ?? null,
+        expires_at: expiresAt,
+        synced_at: new Date().toISOString(),
+        source,
+      },
+    };
+    await supabaseAdmin.auth.admin.updateUserById(userId, {
+      user_metadata: merged,
+    });
+  } catch (error) {
+    logger.warn('[WebhookPaymentProcessor] user_metadata sync failed (non-blocking)', {
+      userId,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    });
   }
 }
 

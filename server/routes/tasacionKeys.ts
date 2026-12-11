@@ -28,10 +28,16 @@ import { supabaseAdmin } from '../services/supabaseClient.js';
 import { createApiKey, listApiKeys } from '../services/apiKeys.js';
 import {
   createDataApiSubscription,
+  createMediaforgePlanSubscription,
   cancelPreapprovalSubscription,
 } from '../services/mercadoPago.js';
 import { createDataAnalyticsSubscription } from '../services/dataAnalyticsService.js';
-import { DATA_PRICING } from '../config/pricing.js';
+import { DATA_PRICING, MEDIAFORGE_PRICING } from '../config/pricing.js';
+import {
+  mediaforgeCreditLimitForOrg,
+  syncOrgMediaforgeCreditLimits,
+  clearOrgMediaforgePlan,
+} from '../services/mediaforgeEntitlements.js';
 import { logger } from '../services/logger.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 
@@ -146,7 +152,17 @@ router.post('/', async (req: AuthenticatedRequest, res: Response) => {
       return;
     }
 
-    const created = await createApiKey(org.id, name, ['read'], limit ?? DEFAULT_MONTHLY_LIMIT);
+    // Cuota de requests (self-serve) + cuota de créditos MediaForge según
+    // suscripción API de la org (free trial vs plan pago — ver
+    // services/mediaforgeEntitlements.ts).
+    const creditLimit = await mediaforgeCreditLimitForOrg(org.id);
+    const created = await createApiKey(
+      org.id,
+      name,
+      ['read'],
+      limit ?? DEFAULT_MONTHLY_LIMIT,
+      creditLimit
+    );
     logger.info('[TasacionKeys] key issued', { org_id: org.id, name, user_id: req.user?.id });
 
     res.status(201).json({
@@ -405,6 +421,15 @@ router.post('/subscription/cancel', async (req: AuthenticatedRequest, res: Respo
       .update({ status: 'cancelled', updated_at: now })
       .eq('id', dataSub.id);
 
+    // Baja de suscripción → las keys de la org vuelven a cuota free de
+    // créditos MediaForge (siguen activas, pero con tope de trial).
+    void syncOrgMediaforgeCreditLimits(org.id).catch((syncErr) =>
+      logger.warn('[TasacionKeys] mediaforge credit sync failed', {
+        org_id: org.id,
+        error: syncErr instanceof Error ? syncErr.message : String(syncErr),
+      })
+    );
+
     logger.info('[TasacionKeys] subscription cancelled', {
       org_id: org.id,
       data_subscription_id: dataSub.id,
@@ -420,6 +445,235 @@ router.post('/subscription/cancel', async (req: AuthenticatedRequest, res: Respo
     });
   } catch (error) {
     logger.error('[TasacionKeys] cancel failed', error);
+    res.status(502).json({
+      error: 'cancel_failed',
+      message: error instanceof Error ? error.message : 'Failed to cancel subscription',
+    });
+  }
+});
+
+// ─── MediaForge planes standalone (checkout propio) ──────────────────────────
+// Los planes starter/pro/studio de MEDIAFORGE_PRICING se venden por
+// suscripción MP recurrente (preapproval_plan). external_reference
+// `mfsub_<orgId>_<plan>_<rand>`; el webhook (handlePreapprovalEvent) activa
+// el plan en organizations.settings.mediaforge y sincroniza
+// monthly_credit_limit de las API keys de la org. Distinto del plan
+// apiAccess ($200/mes, tasub_) que también eleva la cuota a pro.
+
+const MF_SUB_PREFIX = (orgId: string) => `mfsub_${orgId}_`;
+const MF_PLANS = ['starter', 'pro', 'studio'] as const;
+type MfPlan = (typeof MF_PLANS)[number];
+
+/** POST /api/v1/tasacion-keys/mediaforge/checkout — checkout de plan MediaForge. */
+router.post('/mediaforge/checkout', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const org = await resolveAdminOrg(req, res);
+    if (!org) return;
+
+    const plan = req.body?.plan as string | undefined;
+    if (!plan || !MF_PLANS.includes(plan as MfPlan)) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: `plan debe ser uno de: ${MF_PLANS.join(', ')}`,
+        plans: MEDIAFORGE_PRICING.plans,
+      });
+      return;
+    }
+
+    const userId = req.user?.id;
+    const payerEmail =
+      (req.user?.email as string | undefined) ??
+      (typeof req.body?.payerEmail === 'string' ? req.body.payerEmail : '');
+    if (!userId || !payerEmail) {
+      res.status(400).json({ error: 'payer_email_required' });
+      return;
+    }
+
+    // Una sola suscripción MediaForge viva por org (pending o active).
+    const { data: existing } = await supabaseAdmin
+      .from('subscriptions')
+      .select('id, status, external_reference')
+      .eq('billing_model', 'mediaforge')
+      .like('external_reference', `${MF_SUB_PREFIX(org.id)}%`)
+      .in('status', ['pending', 'active', 'pending_cancellation'])
+      .limit(1)
+      .maybeSingle();
+    if (existing) {
+      res.status(409).json({
+        error: 'ALREADY_SUBSCRIBED',
+        message: 'La organización ya tiene una suscripción MediaForge vigente',
+        subscription_id: existing.id,
+        status: existing.status,
+      });
+      return;
+    }
+
+    const externalReference = `mfsub_${org.id}_${plan}_${crypto.randomUUID().slice(0, 8)}`;
+    const baseUrl = process.env.BYEBUT_PUBLIC_URL || 'https://byebut.com';
+
+    const mpPlan = await createMediaforgePlanSubscription({
+      payerEmail,
+      plan: plan as MfPlan,
+      externalReference,
+      backUrl: `${baseUrl}/dashboard/api?payment_status=`,
+    });
+    if (!mpPlan.initPoint) {
+      res.status(502).json({ error: 'checkout_url_missing' });
+      return;
+    }
+
+    // Fila unificada `subscriptions` — el webhook la matchea por
+    // external_reference / mercado_pago_id (plan id) igual que tasub_.
+    // plan_type 'data_analytics' por el CHECK constraint vigente;
+    // billing_model 'mediaforge' + prefijo mfsub_ la distinguen.
+    const { error: subError } = await supabaseAdmin.from('subscriptions').insert({
+      user_id: userId,
+      billing_model: 'mediaforge',
+      plan_type: 'data_analytics',
+      billing_cycle: 'monthly',
+      status: 'pending',
+      external_reference: externalReference,
+      mercado_pago_id: mpPlan.preapprovalPlanId,
+      current_period_ends_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+    if (subError) {
+      logger.error('[TasacionKeys] mediaforge subscription insert failed', {
+        error: subError.message,
+        externalReference,
+      });
+    }
+
+    const planCfg = MEDIAFORGE_PRICING.plans[plan as MfPlan];
+    logger.info('[TasacionKeys] mediaforge checkout created', {
+      org_id: org.id,
+      plan,
+      user_id: userId,
+      externalReference,
+    });
+
+    res.status(200).json({
+      success: true,
+      checkout_url: mpPlan.initPoint,
+      external_reference: externalReference,
+      plan: {
+        id: plan,
+        label: planCfg?.label ?? plan,
+        monthly_usd: planCfg?.monthlyUSD ?? null,
+        monthly_credits: planCfg?.monthlyCredits ?? null,
+        description: planCfg?.description ?? null,
+      },
+    });
+  } catch (error) {
+    logger.error('[TasacionKeys] mediaforge checkout failed', error);
+    res.status(500).json({
+      error: 'checkout_failed',
+      message: error instanceof Error ? error.message : 'Failed to create checkout',
+    });
+  }
+});
+
+/** GET /api/v1/tasacion-keys/mediaforge/subscription — estado del plan MediaForge. */
+router.get('/mediaforge/subscription', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const org = await resolveAdminOrg(req, res);
+    if (!org) return;
+
+    const [{ data: orgRow }, { data: subRows }] = await Promise.all([
+      supabaseAdmin.from('organizations').select('settings').eq('id', org.id).maybeSingle(),
+      supabaseAdmin
+        .from('subscriptions')
+        .select('id, status, external_reference, created_at, current_period_ends_at')
+        .eq('billing_model', 'mediaforge')
+        .like('external_reference', `${MF_SUB_PREFIX(org.id)}%`)
+        .order('created_at', { ascending: false })
+        .limit(5),
+    ]);
+
+    const mf = (orgRow?.settings as Record<string, unknown> | null)?.mediaforge as
+      { plan?: string; status?: string; updated_at?: string } | undefined;
+
+    res.json({
+      success: true,
+      organization: { id: org.id, name: org.name, slug: org.slug },
+      mediaforge: {
+        plan: mf?.status === 'active' ? (mf.plan ?? null) : null,
+        status: mf?.status ?? 'none',
+        monthly_credit_limit: await mediaforgeCreditLimitForOrg(org.id),
+        plans: MEDIAFORGE_PRICING.plans,
+        subscriptions: subRows ?? [],
+      },
+    });
+  } catch (error) {
+    logger.error('[TasacionKeys] mediaforge subscription status failed', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to load subscription' });
+  }
+});
+
+/**
+ * POST /api/v1/tasacion-keys/mediaforge/cancel — baja self-serve del plan.
+ * Cancela el preapproval en MP (si existe) y limpia organizations.settings
+ * + monthly_credit_limit de las keys. Mismo criterio que /subscription/cancel:
+ * si MP falla no se cancela local.
+ */
+router.post('/mediaforge/cancel', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const org = await resolveAdminOrg(req, res);
+    if (!org) return;
+
+    const { data: sub } = await supabaseAdmin
+      .from('subscriptions')
+      .select('id, status, mp_preapproval_id, mercado_pago_id')
+      .eq('billing_model', 'mediaforge')
+      .like('external_reference', `${MF_SUB_PREFIX(org.id)}%`)
+      .in('status', ['active', 'pending', 'pending_cancellation'])
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (!sub) {
+      res.status(404).json({
+        error: 'NO_SUBSCRIPTION',
+        message: 'La organización no tiene una suscripción MediaForge vigente',
+      });
+      return;
+    }
+
+    const preapprovalId = sub.mp_preapproval_id as string | undefined;
+    if (preapprovalId) {
+      await cancelPreapprovalSubscription(preapprovalId);
+    }
+
+    const now = new Date().toISOString();
+    await supabaseAdmin
+      .from('subscriptions')
+      .update({ status: 'cancelled', cancelled_at: now, updated_at: now })
+      .eq('id', sub.id);
+
+    await clearOrgMediaforgePlan(org.id);
+    void syncOrgMediaforgeCreditLimits(org.id).catch((syncErr) =>
+      logger.warn('[TasacionKeys] mediaforge credit sync failed', {
+        org_id: org.id,
+        error: syncErr instanceof Error ? syncErr.message : String(syncErr),
+      })
+    );
+
+    logger.info('[TasacionKeys] mediaforge subscription cancelled', {
+      org_id: org.id,
+      subscription_id: sub.id,
+      mp_cancelled: Boolean(preapprovalId),
+    });
+
+    res.json({
+      success: true,
+      cancelled: true,
+      subscription_id: sub.id,
+      mp_cancelled: Boolean(preapprovalId),
+      note: 'El plan deja de renovarse. Las API keys vuelven a la cuota free (50 créditos/mes) o a la del plan apiAccess si sigue activo.',
+    });
+  } catch (error) {
+    logger.error('[TasacionKeys] mediaforge cancel failed', error);
     res.status(502).json({
       error: 'cancel_failed',
       message: error instanceof Error ? error.message : 'Failed to cancel subscription',

@@ -35,6 +35,8 @@ export interface ApiKeyListItem {
   requestCount?: number;
   requestsThisMonth?: number;
   monthlyRequestLimit?: number | null;
+  monthlyCreditLimit?: number | null;
+  creditsUsedThisMonth?: number;
   usageResetAt?: string | null;
   createdAt: string;
 }
@@ -43,7 +45,8 @@ export function createApiKey(
   organizationId: string,
   name: string,
   permissions?: string[],
-  monthlyRequestLimit?: number | null
+  monthlyRequestLimit?: number | null,
+  monthlyCreditLimit?: number | null
 ): Promise<CreatedApiKey>;
 
 export function validateApiKey(apiKey: string): Promise<ApiKeyValidation>;
@@ -60,6 +63,18 @@ export function consumeMediaforgeCredits(
   apiKey: string,
   credits: number
 ): Promise<MediaforgeCreditResult>;
+
+export function consumeApiKeyCredits(
+  apiKey: string,
+  credits: number
+): Promise<MediaforgeCreditResult>;
+
+export interface ApiKeyCreditBalance {
+  creditsUsedThisMonth: number;
+  monthlyCreditLimit: number | null;
+}
+
+export function getApiKeyCreditBalance(apiKey: string): Promise<ApiKeyCreditBalance | null>;
 
 export function rotateApiKey(oldApiKey: string): Promise<CreatedApiKey>;
 

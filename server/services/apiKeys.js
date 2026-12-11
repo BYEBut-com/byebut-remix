@@ -58,14 +58,19 @@ function normalizeMonthlyLimit(monthlyRequestLimit) {
  * @param {string} name
  * @param {string[]} permissions
  * @param {number|null} [monthlyRequestLimit] - tope de requests/mes (null = ilimitado)
+ * @param {number|null} [monthlyCreditLimit] - tope de credits/mes MediaForge
+ *   (imagen=1, video=1/s; null = ilimitado). Sin esto las keys nacían con
+ *   quota de credits ilimitada — el billing por request no mordía.
  */
 export async function createApiKey(
   organizationId,
   name,
   permissions = ['read', 'write'],
-  monthlyRequestLimit = null
+  monthlyRequestLimit = null,
+  monthlyCreditLimit = null
 ) {
   const limit = normalizeMonthlyLimit(monthlyRequestLimit);
+  const creditLimit = normalizeMonthlyLimit(monthlyCreditLimit);
   const apiKey = generateApiKey();
   const keyHash = hashApiKey(apiKey);
   const now = new Date().toISOString();
@@ -84,6 +89,7 @@ export async function createApiKey(
       is_active: true,
       expires_at: expiresAt,
       monthly_request_limit: limit,
+      monthly_credit_limit: creditLimit,
       requests_this_month: 0,
       request_count: 0,
       usage_reset_at: monthStart,
@@ -110,6 +116,7 @@ export async function createApiKey(
     requestCount: data.request_count ?? 0,
     requestsThisMonth: data.requests_this_month ?? 0,
     monthlyRequestLimit: data.monthly_request_limit ?? null,
+    monthlyCreditLimit: data.monthly_credit_limit ?? null,
     usageResetAt: data.usage_reset_at,
     createdAt: data.created_at,
   };
@@ -349,6 +356,42 @@ export async function consumeMediaforgeCredits(apiKey, credits) {
 }
 
 /**
+ * Consume créditos genéricos de una API key (cualquier producto).
+ * Usa la misma RPC atómica consume_api_key_credits que MediaForge —
+ * el nombre del wrapper es histórico; el mecanismo es por-organización.
+ * Devuelve { ok, creditsUsed, creditLimit, usageResetsAt } o { ok:false, reason }.
+ *
+ * @param {string} apiKey - API key en crudo (se hashea internamente)
+ * @param {number} credits - créditos a consumir (>0)
+ */
+export async function consumeApiKeyCredits(apiKey, credits) {
+  return consumeMediaforgeCredits(apiKey, credits);
+}
+
+/**
+ * Balance de créditos de una API key SIN consumir nada.
+ * Devuelve { creditsUsedThisMonth, monthlyCreditLimit } o null si la key no existe.
+ * Sirve para pre-gates baratos antes de operaciones costosas (ej. market reports).
+ */
+export async function getApiKeyCreditBalance(apiKey) {
+  const keyHash = hashApiKey(apiKey);
+  const { data, error } = await supabaseAdmin
+    .from('api_keys')
+    .select('credits_used_this_month, monthly_credit_limit')
+    .eq('key_hash', keyHash)
+    .eq('is_active', true)
+    .maybeSingle();
+  if (error || !data) return null;
+  return {
+    creditsUsedThisMonth: Number(data.credits_used_this_month || 0),
+    monthlyCreditLimit:
+      data.monthly_credit_limit === null || data.monthly_credit_limit === undefined
+        ? null
+        : Number(data.monthly_credit_limit),
+  };
+}
+
+/**
  * Rotate an API key (invalidate old, create new)
  */
 export async function rotateApiKey(oldApiKey) {
@@ -360,10 +403,25 @@ export async function rotateApiKey(oldApiKey) {
 
   // Deactivate old key
   const keyHash = hashApiKey(oldApiKey);
+  const { data: oldKey } = await supabaseAdmin
+    .from('api_keys')
+    .select('monthly_request_limit, monthly_credit_limit')
+    .eq('key_hash', keyHash)
+    .maybeSingle();
   await supabaseAdmin.from('api_keys').update({ is_active: false }).eq('key_hash', keyHash);
 
-  // Create new key
-  return createApiKey(validation.organizationId, 'Rotated API Key', validation.permissions || []);
+  // Create new key — preserva las quotas de la vieja (sin esto la rotación
+  // regeneraba la key con límites en null = ilimitado).
+  const rotated = await createApiKey(
+    validation.organizationId,
+    'Rotated API Key',
+    validation.permissions || [],
+    oldKey?.monthly_request_limit ?? null,
+    oldKey?.monthly_credit_limit ?? null
+  );
+  // La cuota de requests ya venía consumida este ciclo; la nueva arranca en 0
+  // por diseño del ciclo mensual (usage_reset_at = inicio de mes).
+  return rotated;
 }
 
 /**
@@ -408,6 +466,8 @@ export async function listApiKeys(organizationId) {
     requestCount: key.request_count ?? 0,
     requestsThisMonth: key.requests_this_month ?? 0,
     monthlyRequestLimit: key.monthly_request_limit ?? null,
+    monthlyCreditLimit: key.monthly_credit_limit ?? null,
+    creditsUsedThisMonth: key.credits_used_this_month ?? 0,
     usageResetAt: key.usage_reset_at,
     createdAt: key.created_at,
   }));

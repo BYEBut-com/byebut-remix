@@ -20,6 +20,7 @@ import { z } from 'zod';
 import { supabaseAdmin } from './supabaseClient.js';
 import logger from './logger.js';
 import { DATA_PRICING, type DataPricingKey } from '@byebut/pricing';
+import { syncOrgMediaforgeCreditLimits } from './mediaforgeEntitlements.js';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Schema & Types
@@ -204,6 +205,14 @@ export async function getDataAnalyticsSubscription(
  * Activa una suscripción
  */
 export async function activateDataAnalyticsSubscription(subscriptionId: string): Promise<void> {
+  // Traer la fila primero: si es service_type 'api' con org, la activación
+  // también sube la cuota de créditos MediaForge de sus API keys.
+  const { data: sub } = await supabaseAdmin
+    .from('data_analytics_subscriptions')
+    .select('organization_id, service_type')
+    .eq('id', subscriptionId)
+    .maybeSingle();
+
   const { error } = await supabaseAdmin
     .from('data_analytics_subscriptions')
     .update({ status: 'active', updated_at: new Date().toISOString() })
@@ -214,6 +223,15 @@ export async function activateDataAnalyticsSubscription(subscriptionId: string):
       subscriptionId,
     });
     throw new Error(`Failed to activate data analytics subscription: ${error.message}`);
+  }
+
+  if (sub?.service_type === 'api' && sub?.organization_id) {
+    void syncOrgMediaforgeCreditLimits(String(sub.organization_id)).catch((syncErr) =>
+      logger.warn('[DataAnalyticsService] mediaforge credit sync failed', {
+        subscriptionId,
+        error: syncErr instanceof Error ? syncErr.message : String(syncErr),
+      })
+    );
   }
 
   logger.info('[DataAnalyticsService] Data analytics subscription activated', { subscriptionId });

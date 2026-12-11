@@ -30,6 +30,7 @@ import {
   getFamilyPlanPrice,
   calculateMaxDevices as calcMaxDevicesCfg,
   DATA_PRICING,
+  MEDIAFORGE_PRICING,
 } from '../config/pricing.js';
 import { initializeDunningState, updateDunningAfterRetry } from './dunningService.js';
 import { recordBillingLedgerEntry } from './revenueService.js';
@@ -52,6 +53,11 @@ import {
 import { deliverCarbonOrder } from './carbonOrderDelivery.js';
 import { nftMarketplaceService } from './nftMarketplaceService.js';
 import { activateDataAnalyticsSubscription } from './dataAnalyticsService.js';
+import {
+  syncOrgMediaforgeCreditLimits,
+  setOrgMediaforgePlan,
+  clearOrgMediaforgePlan,
+} from './mediaforgeEntitlements.js';
 
 // Constants
 const MERCADOPAGO_ACCESS_TOKEN_ENV = 'MERCADOPAGO_ACCESS_TOKEN';
@@ -1312,6 +1318,91 @@ export async function createDataApiSubscription(params: {
     console.error('[MercadoPago] Error creating data api subscription:', error);
     throw new Error(
       error instanceof Error ? error.message : 'Failed to create data api subscription'
+    );
+  }
+}
+
+/**
+ * Crea suscripción recurrente de un plan MediaForge standalone
+ * (starter/pro/studio — MEDIAFORGE_PRICING). Mismo mecanismo que
+ * createDataApiSubscription: preapproval_plan en MP + init_point.
+ * El external_reference `mfsub_<orgId>_<plan>_<rand>` es el contrato con
+ * el webhook (handlePreapprovalEvent rama mfsub_) y con
+ * mediaforgeEntitlements (organizations.settings.mediaforge).
+ */
+export async function createMediaforgePlanSubscription(params: {
+  payerEmail: string;
+  plan: 'starter' | 'pro' | 'studio';
+  externalReference: string;
+  backUrl?: string;
+}): Promise<SubscriptionPlanResponse> {
+  if (!mpAccessToken) {
+    const msg = '[MercadoPago] ❌ PAYMENT ERROR: MERCADOPAGO_ACCESS_TOKEN not configured.';
+    console.error(msg);
+    throw new Error(msg);
+  }
+
+  const planCfg = MEDIAFORGE_PRICING.plans[params.plan];
+  const totalAmount = planCfg?.monthlyUSD;
+  if (typeof totalAmount !== 'number' || totalAmount <= 0) {
+    throw new Error(`No MediaForge pricing for plan: ${params.plan}`);
+  }
+  const planReason = `ByeBut MediaForge API — plan ${planCfg.label} (USD ${totalAmount}/mes, ${planCfg.monthlyCredits ?? 'ilimitados'} créditos)`;
+
+  if (FORCE_SIMULATION) {
+    console.log('[MercadoPago] Simulation mode - creating fake mediaforge subscription');
+    return {
+      id: `sim-mfsub-${Date.now()}`,
+      preapprovalPlanId: `MP-MFSUB-SIM-${crypto.randomInt(100000, 1000000)}`,
+      initPoint: `https://www.mercadopago.com/checkout/v1/redirect?pref_id=SIM-MFSUB-${Date.now()}`,
+      status: 'pending',
+      reason: planReason,
+      externalReference: params.externalReference,
+      createdAt: new Date().toISOString(),
+    };
+  }
+
+  const baseUrl = process.env.BYEBUT_PUBLIC_URL || 'https://byebut.com';
+  const backUrl = params.backUrl || `${baseUrl}/dashboard/api?payment_status=`;
+
+  try {
+    const body = {
+      reason: planReason,
+      external_reference: params.externalReference,
+      payer_email: params.payerEmail,
+      auto_recurring: {
+        frequency: 1,
+        frequency_type: 'months' as const,
+        transaction_amount: totalAmount,
+        currency_id: 'USD',
+        billing_day: 1,
+      },
+      back_urls: {
+        success: `${backUrl}success`,
+        failure: `${backUrl}failure`,
+        pending: `${backUrl}pending`,
+      },
+      notification_url:
+        process.env.MERCADOPAGO_WEBHOOK_URL ||
+        `${process.env.FRONTEND_URL || 'https://byebut.com'}/api/mercado-pago/webhook`,
+      status: 'active',
+    };
+
+    const result = await preapprovalPlan.create({ body });
+
+    return {
+      id: result.id || `mp-mfsub-${Date.now()}`,
+      preapprovalPlanId: result.id || `MP-MFSUB-${Date.now()}`,
+      initPoint: result.init_point || '',
+      status: result.status || 'pending',
+      reason: planReason,
+      externalReference: (result as any).external_reference || params.externalReference,
+      createdAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    console.error('[MercadoPago] Error creating mediaforge subscription:', error);
+    throw new Error(
+      error instanceof Error ? error.message : 'Failed to create mediaforge subscription'
     );
   }
 }
@@ -2932,14 +3023,53 @@ async function handlePreapprovalEvent(event: WebhookEvent): Promise<WebhookProce
           await activateDataAnalyticsSubscription(dataSubId);
           console.log(`[MercadoPago] ✅ Tasación API data subscription activated: ${dataSubId}`);
         } else if (newStatus === 'cancelled' && dataSubId) {
-          await supabaseAdmin
+          const { data: cancelledSub } = await supabaseAdmin
             .from('data_analytics_subscriptions')
             .update({ status: 'cancelled', updated_at: new Date().toISOString() })
-            .eq('id', dataSubId);
+            .eq('id', dataSubId)
+            .select('organization_id')
+            .maybeSingle();
           console.log(`[MercadoPago] Tasación API data subscription cancelled: ${dataSubId}`);
+          // Baja → las API keys de la org vuelven a cuota free de créditos
+          // MediaForge (siguen activas hasta fin de ciclo de requests).
+          if (cancelledSub?.organization_id) {
+            void syncOrgMediaforgeCreditLimits(String(cancelledSub.organization_id)).catch(
+              (syncErr) => console.warn('[MercadoPago] mediaforge credit sync failed:', syncErr)
+            );
+          }
         }
       } catch (tasubError) {
         console.error('[MercadoPago] Tasación API activation error:', tasubError);
+      }
+    }
+
+    // MediaForge planes standalone ("mfsub_<orgId>_<plan>_<rand>"): el plan
+    // vive en organizations.settings.mediaforge — lo leen las API keys vía
+    // mediaforgeEntitlements al sincronizar monthly_credit_limit.
+    const mfsubRefStr =
+      ((updated ?? data) as { external_reference?: string } | null)?.external_reference ?? null;
+    if (mfsubRefStr?.startsWith('mfsub_')) {
+      try {
+        // orgId es uuid (sin underscores) → split seguro en [orgId, plan, rand].
+        const parts = mfsubRefStr.slice('mfsub_'.length).split('_');
+        const mfOrgId = parts[0];
+        const mfPlan = parts[1];
+        if (mfOrgId && ['starter', 'pro', 'studio'].includes(mfPlan ?? '')) {
+          if (newStatus === 'active') {
+            await setOrgMediaforgePlan(mfOrgId, mfPlan as 'starter' | 'pro' | 'studio');
+            console.log(`[MercadoPago] ✅ MediaForge ${mfPlan} plan activated for org ${mfOrgId}`);
+          } else if (newStatus === 'cancelled') {
+            await clearOrgMediaforgePlan(mfOrgId);
+            console.log(`[MercadoPago] MediaForge plan cleared for org ${mfOrgId}`);
+          }
+          void syncOrgMediaforgeCreditLimits(mfOrgId).catch((syncErr) =>
+            console.warn('[MercadoPago] mediaforge credit sync failed:', syncErr)
+          );
+        } else {
+          console.warn(`[MercadoPago] mfsub ref con formato inesperado: ${mfsubRefStr}`);
+        }
+      } catch (mfError) {
+        console.error('[MercadoPago] MediaForge plan provisioning error:', mfError);
       }
     }
 
