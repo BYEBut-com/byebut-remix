@@ -1757,6 +1757,163 @@ async fn remote_embed_raw(
     r.json().await.map_err(|e| e.to_string())
 }
 
+// --- Fallback cross-provider para modelos remote:* ---------------------------
+//
+// Cuando el provider primario falla (502, timeout, red), se reintenta con un
+// modelo remoto de OTRO provider con API key configurada. Sin esto, una caída
+// de gemini tumbaba a todos los agentes que generan (codegen, insights, duo,
+// missions). Config:
+//   BYEBUT_LLM_REMOTE_FALLBACKS       default 2 intentos extra
+//   BYEBUT_LLM_FALLBACK_MODELS        csv de nombres → fija la cadena
+
+/// Modelos candidatos de fallback: un chat-remote por provider configurado
+/// (diversidad real), excluyendo el que falló. Máx 4.
+fn remote_fallback_models(cfg: &crate::config::Config, failed: &str) -> Vec<String> {
+    let models = models::discover(cfg);
+    if let Ok(csv) = std::env::var("BYEBUT_LLM_FALLBACK_MODELS") {
+        return csv
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && *s != failed)
+            .filter(|name| {
+                models::resolve(&models, name)
+                    .map(|m| {
+                        m.kind == ModelKind::Chat
+                            && crate::remote::is_remote(&m.source)
+                            && crate::remote::provider_of(&m.source)
+                                .and_then(crate::remote::config_for)
+                                .is_some()
+                    })
+                    .unwrap_or(false)
+            })
+            .map(str::to_string)
+            .collect();
+    }
+    let mut out = Vec::new();
+    for p in crate::remote::providers() {
+        if out.len() >= 4 || crate::remote::config_for(p.id).is_none() {
+            continue;
+        }
+        if let Some(m) = models.iter().find(|m| {
+            m.kind == ModelKind::Chat
+                && m.name != failed
+                && crate::remote::provider_of(&m.source) == Some(p.id)
+        }) {
+            out.push(m.name.clone());
+        }
+    }
+    // Ordenar por salud medida (últimos 7d): brazos con ok_rate >= 10%
+    // primero (mejor ok_rate arriba), brazos con pocas muestras al medio,
+    // brazos claramente muertos (n>=5 y ok_rate<10%) al final.
+    let health = store::model_health();
+    let score = |name: &str| -> (i32, f64) {
+        match health.iter().find(|h| h.0 == name) {
+            Some((_, n, ok, _)) if *n >= 5 => {
+                if *ok < 0.1 {
+                    (2, *ok)
+                } else {
+                    (0, -*ok)
+                }
+            }
+            Some((_, _, ok, _)) => (1, -*ok),
+            None => (1, 0.0),
+        }
+    };
+    out.sort_by(|a, b| score(a).partial_cmp(&score(b)).unwrap_or(std::cmp::Ordering::Equal));
+    out
+}
+
+/// Un intento de chat contra un modelo del registry. Devuelve la Response
+/// cruda si el provider respondió 2xx; si no, Err con detalle.
+async fn remote_chat_try(
+    http: &reqwest::Client,
+    cfg: &crate::config::Config,
+    model_name: &str,
+    payload: &Value,
+) -> Result<reqwest::Response, String> {
+    let models = models::discover(cfg);
+    let m = models::resolve(&models, model_name)
+        .ok_or_else(|| format!("model '{model_name}' not in registry"))?;
+    let provider_id = crate::remote::provider_of(&m.source).unwrap_or("").to_string();
+    let rcfg = crate::remote::config_for(&provider_id)
+        .ok_or_else(|| format!("{provider_id}: no API key configured"))?;
+    let mut p = payload.clone();
+    p["model"] = json!(m.name);
+    let resp = crate::remote::chat_completion(http, &rcfg, &p)
+        .await
+        .map_err(|e| format!("{provider_id}: {e}"))?;
+    if !resp.status().is_success() {
+        let status = resp.status();
+        let text = resp.text().await.unwrap_or_default();
+        // Algunos modelos deprecán temperature/top_p (p.ej. claude vía
+        // kaggle proxy → 400 "temperature is deprecated"). Reintento una
+        // vez sin esos campos antes de declarar fallo.
+        if status == reqwest::StatusCode::BAD_REQUEST
+            && (text.contains("temperature") || text.contains("top_p"))
+        {
+            let mut p2 = p.clone();
+            if let Some(obj) = p2.as_object_mut() {
+                obj.remove("temperature");
+                obj.remove("top_p");
+            }
+            if let Ok(r2) = crate::remote::chat_completion(http, &rcfg, &p2).await {
+                if r2.status().is_success() {
+                    return Ok(r2);
+                }
+            }
+        }
+        return Err(format!(
+            "{provider_id} {status}: {}",
+            &text[..text.len().min(300)]
+        ));
+    }
+    Ok(resp)
+}
+
+pub struct RemoteChatOk {
+    pub resp: reqwest::Response,
+    pub model: String,
+}
+
+/// Intenta el modelo pedido y luego la cadena de fallback cross-provider.
+/// Err = todos los providers agotados (último error en el mensaje).
+async fn remote_chat_with_fallback(
+    state: &web::Data<AppState>,
+    model: &ModelEntry,
+    payload: &Value,
+) -> Result<RemoteChatOk, String> {
+    let max_fallbacks = std::env::var("BYEBUT_LLM_REMOTE_FALLBACKS")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(2);
+    let candidates: Vec<String> = std::iter::once(model.name.clone())
+        .chain(remote_fallback_models(&state.cfg, &model.name))
+        .take(1 + max_fallbacks)
+        .collect();
+    let mut last_err = String::new();
+    for cand in &candidates {
+        match remote_chat_try(&state.http, &state.cfg, cand, payload).await {
+            Ok(resp) => {
+                if cand != &model.name {
+                    tracing::warn!("[llm-sidecar] fallback remote: {} → {}", model.name, cand);
+                }
+                return Ok(RemoteChatOk {
+                    resp,
+                    model: cand.clone(),
+                });
+            }
+            Err(e) => {
+                tracing::warn!("[llm-sidecar] remote falló {cand}: {e}");
+                last_err = format!("{cand}: {e}");
+            }
+        }
+    }
+    Err(format!(
+        "remote providers agotados ({} intentos): {last_err}",
+        candidates.len()
+    ))
+}
+
 /// /api/generate sobre modelo remote → DeepSeek /chat/completions.
 /// Traduce prompt+system a messages OpenAI y la respuesta a shape Ollama.
 async fn generate_remote(
@@ -1766,7 +1923,7 @@ async fn generate_remote(
     body: &GenerateReq,
     start: Instant,
 ) -> Result<HttpResponse, actix_web::Error> {
-    let Some(rcfg) = crate::remote::provider_of(&model.source).and_then(crate::remote::config_for)
+    let Some(_rcfg) = crate::remote::provider_of(&model.source).and_then(crate::remote::config_for)
     else {
         record_task(
             &auth,
@@ -1827,8 +1984,11 @@ async fn generate_remote(
             }
         }
     }
-    let resp = match crate::remote::chat_completion(&state.http, &rcfg, &payload).await {
-        Ok(r) => r,
+    let RemoteChatOk {
+        resp,
+        model: used_model,
+    } = match remote_chat_with_fallback(&state, &model, &payload).await {
+        Ok(ok) => ok,
         Err(e) => {
             record_task(
                 &auth,
@@ -1843,30 +2003,13 @@ async fn generate_remote(
             return Ok(HttpResponse::BadGateway().json(json!({"error": e})));
         }
     };
-    if !resp.status().is_success() {
-        let status = resp.status();
-        let text = resp.text().await.unwrap_or_default();
-        record_task(
-            &auth,
-            &model.name,
-            "generate",
-            0,
-            0,
-            start,
-            "remote_error",
-            body.task_type.as_deref(),
-        );
-        return Ok(HttpResponse::BadGateway().json(json!({
-            "error": format!("{} {}: {}", rcfg.provider, status, &text[..text.len().min(500)])
-        })));
-    }
     if body.stream.unwrap_or(false) {
-        record(&auth, &model.name, "generate", 0, 0, start, "stream");
+        record(&auth, &used_model, "generate", 0, 0, start, "stream");
         return Ok(stream_sse(
             resp,
             StreamParse::Chat,
             StreamEmit::Generate,
-            model.name.clone(),
+            used_model.clone(),
         ));
     }
     let v: Value = resp.json().await.unwrap_or(json!({}));
@@ -1874,7 +2017,7 @@ async fn generate_remote(
     let (pt, ct) = crate::remote::extract_usage(&v);
     record_task(
         &auth,
-        &model.name,
+        &used_model,
         "generate",
         pt,
         ct,
@@ -1883,7 +2026,7 @@ async fn generate_remote(
         body.task_type.as_deref(),
     );
     let out = json!({
-        "model": model.name,
+        "model": used_model,
         "created_at": now_ts(),
         "response": content,
         "done": true,
@@ -1893,7 +2036,7 @@ async fn generate_remote(
         "total_duration": start.elapsed().as_nanos() as i64,
     });
     if let Some(key) = &ck {
-        store::cache_put(key, "generate", &model.name, &out.to_string());
+        store::cache_put(key, "generate", &used_model, &out.to_string());
     }
     Ok(HttpResponse::Ok().json(out))
 }
@@ -1906,7 +2049,7 @@ async fn chat_remote(
     body: &ChatReq,
     start: Instant,
 ) -> Result<HttpResponse, actix_web::Error> {
-    let Some(rcfg) = crate::remote::provider_of(&model.source).and_then(crate::remote::config_for)
+    let Some(_rcfg) = crate::remote::provider_of(&model.source).and_then(crate::remote::config_for)
     else {
         record_task(
             &auth,
@@ -1966,8 +2109,11 @@ async fn chat_remote(
     if let Some(tk) = opts.and_then(|o| o.top_k) {
         payload["top_k"] = json!(tk);
     }
-    let resp = match crate::remote::chat_completion(&state.http, &rcfg, &payload).await {
-        Ok(r) => r,
+    let RemoteChatOk {
+        resp,
+        model: used_model,
+    } = match remote_chat_with_fallback(&state, &model, &payload).await {
+        Ok(ok) => ok,
         Err(e) => {
             record_task(
                 &auth,
@@ -1982,30 +2128,13 @@ async fn chat_remote(
             return Ok(HttpResponse::BadGateway().json(json!({"error": e})));
         }
     };
-    if !resp.status().is_success() {
-        let status = resp.status();
-        let text = resp.text().await.unwrap_or_default();
-        record_task(
-            &auth,
-            &model.name,
-            "chat",
-            0,
-            0,
-            start,
-            "remote_error",
-            body.task_type.as_deref(),
-        );
-        return Ok(HttpResponse::BadGateway().json(json!({
-            "error": format!("{} {}: {}", rcfg.provider, status, &text[..text.len().min(500)])
-        })));
-    }
     if body.stream.unwrap_or(false) {
-        record(&auth, &model.name, "chat", 0, 0, start, "stream");
+        record(&auth, &used_model, "chat", 0, 0, start, "stream");
         return Ok(stream_sse(
             resp,
             StreamParse::Chat,
             StreamEmit::Chat,
-            model.name.clone(),
+            used_model.clone(),
         ));
     }
     let v: Value = resp.json().await.unwrap_or(json!({}));
@@ -2013,7 +2142,7 @@ async fn chat_remote(
     let (pt, ct) = crate::remote::extract_usage(&v);
     record_task(
         &auth,
-        &model.name,
+        &used_model,
         "chat",
         pt,
         ct,
@@ -2022,7 +2151,7 @@ async fn chat_remote(
         body.task_type.as_deref(),
     );
     let out = json!({
-        "model": model.name,
+        "model": used_model,
         "created_at": now_ts(),
         "message": {"role": "assistant", "content": content},
         "done": true,
@@ -2031,7 +2160,7 @@ async fn chat_remote(
         "eval_count": ct,
     });
     if let Some(key) = &ck {
-        store::cache_put(key, "chat", &model.name, &out.to_string());
+        store::cache_put(key, "chat", &used_model, &out.to_string());
     }
     Ok(HttpResponse::Ok().json(out))
 }
@@ -2047,7 +2176,7 @@ async fn openai_chat_remote(
     body: &OpenAiChatReq,
     start: Instant,
 ) -> Result<HttpResponse, actix_web::Error> {
-    let Some(rcfg) = crate::remote::provider_of(&model.source).and_then(crate::remote::config_for)
+    let Some(_rcfg) = crate::remote::provider_of(&model.source).and_then(crate::remote::config_for)
     else {
         record_task(
             &auth,
@@ -2090,8 +2219,11 @@ async fn openai_chat_remote(
     if let Some(tk) = dp_u64(&model, "top_k") {
         payload["top_k"] = json!(tk);
     }
-    let resp = match crate::remote::chat_completion(&state.http, &rcfg, &payload).await {
-        Ok(r) => r,
+    let RemoteChatOk {
+        resp,
+        model: used_model,
+    } = match remote_chat_with_fallback(&state, &model, &payload).await {
+        Ok(ok) => ok,
         Err(e) => {
             record_task(
                 &auth,
@@ -2108,25 +2240,8 @@ async fn openai_chat_remote(
             })));
         }
     };
-    if !resp.status().is_success() {
-        let status = resp.status();
-        let text = resp.text().await.unwrap_or_default();
-        record_task(
-            &auth,
-            &model.name,
-            "openai_chat",
-            0,
-            0,
-            start,
-            "remote_error",
-            body.task_type.as_deref(),
-        );
-        return Ok(HttpResponse::BadGateway().json(json!({
-            "error": {"message": format!("{} {}: {}", rcfg.provider, status, &text[..text.len().min(500)]), "type": "server_error"}
-        })));
-    }
     if stream {
-        record(&auth, &model.name, "openai_chat", 0, 0, start, "stream");
+        record(&auth, &used_model, "openai_chat", 0, 0, start, "stream");
         let mut byte_stream = resp.bytes_stream();
         let s = async_stream::stream! {
             while let Some(chunk) = byte_stream.next().await {
@@ -2145,12 +2260,12 @@ async fn openai_chat_remote(
     }
     let mut v: Value = resp.json().await.unwrap_or(json!({}));
     if let Some(obj) = v.as_object_mut() {
-        obj.insert("model".to_string(), json!(model.name));
+        obj.insert("model".to_string(), json!(used_model));
     }
     let (pt, ct) = crate::remote::extract_usage(&v);
     record_task(
         &auth,
-        &model.name,
+        &used_model,
         "openai_chat",
         pt,
         ct,

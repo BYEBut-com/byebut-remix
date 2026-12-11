@@ -300,6 +300,38 @@ pub fn model_stats(task_type: &str) -> Vec<(String, i64, f64, f64, f64)> {
     .unwrap_or_default()
 }
 
+/// Salud global por modelo (últimos 7 días, todos los task_types).
+/// La usa el fallback cross-provider para ordenar/excluir brazos muertos
+/// (p.ej. provider con 402/saldo en cero, modelo deprecado).
+/// Devuelve (model, n, ok_rate, avg_lat_ms_ok).
+pub fn model_health() -> Vec<(String, i64, f64, f64)> {
+    let Some(s) = db() else { return Vec::new() };
+    let Ok(conn) = s.conn.lock() else {
+        return Vec::new();
+    };
+    let mut stmt = match conn.prepare(
+        "SELECT model, COUNT(*) as n,
+                COALESCE(AVG(CASE WHEN status IN ('ok','cache_hit') THEN 1.0 ELSE 0.0 END), 0.0) as ok_rate,
+                COALESCE(AVG(CASE WHEN status = 'ok' THEN latency_ms END), 0.0) as avg_lat
+         FROM llm_requests
+         WHERE created_at >= datetime('now', '-7 days') AND endpoint != 'route'
+         GROUP BY model",
+    ) {
+        Ok(s) => s,
+        Err(_) => return Vec::new(),
+    };
+    stmt.query_map([], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, i64>(1)?,
+            r.get::<_, f64>(2)?,
+            r.get::<_, f64>(3)?,
+        ))
+    })
+    .map(|rows| rows.flatten().collect())
+    .unwrap_or_default()
+}
+
 /// Uso agregado por key en los últimos `days` días.
 pub fn usage_range(key: &str, days: i64) -> Vec<serde_json::Value> {
     let Some(s) = db() else { return Vec::new() };
