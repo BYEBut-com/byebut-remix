@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        workspace: [landing-next, server]
+        workspace: [landing-next]
     steps:
       - uses: actions/checkout@v4
 
@@ -74,10 +74,10 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: build-${{ matrix.workspace }}
-          path: ${{ matrix.workspace == 'landing-next' && 'landing-next/.next' || 'server/dist' }}
+          path: landing-next/.next
           if-no-files-found: error
 
   # Job 3: E2E Tests

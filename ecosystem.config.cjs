@@ -361,7 +361,7 @@ module.exports = {
       name: 'duo-loop',
       cwd: ROOT,
       script: 'C:\\Program Files\\nodejs\\node.exe',
-      args: 'scripts/strategy/duo-loop.mjs --pair=plan-verify --instruction=Verificar drift docs vs disco',
+      args: 'scripts/strategy/duo-loop.mjs --pair=plan-verify --instruction=Verificar drift docs vs disco --pattern=session:check --paths=docs,AGENTS.md',
       interpreter: 'none',
       cron_restart: '0 1 * * *',
       autorestart: false,

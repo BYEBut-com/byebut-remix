@@ -135,8 +135,8 @@ services:
   # Node.js Backend - Main API Server
   backend:
     build:
-      context: .
-      dockerfile: Dockerfile.backend
+      context: ./server
+      dockerfile: Dockerfile
     container_name: byebut-backend
     environment:
       PORT: 3102

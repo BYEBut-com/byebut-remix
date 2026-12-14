@@ -1,11 +1,11 @@
 /**
  * Integration Tests - Parental Consent Email Verification
- * 
+ *
  * Tests for GDPR Art. 8 compliance:
  * - Email verification code generation
  * - Email verification validation
  * - Consent tracking and status
- * 
+ *
  * Requirements: P0 - Parental Consent Email (LPDP-A)
  */
 
@@ -25,7 +25,7 @@ describe('Parental Consent Email Verification (LPDP-A)', () => {
       // SKIP: Requires SendGrid API key and Redis
       // In staging: should POST /api/consent/send-verification-email
       // Expected response: { message, expiresIn: 600 }
-      
+
       const mockResponse = {
         message: 'Verification email sent',
         expiresIn: 600,
@@ -182,14 +182,9 @@ describe('Parental Consent Email Verification (LPDP-A)', () => {
       // Invalid email should return 400
       // Response: { error: 'Invalid email' }
 
-      const invalidEmails = [
-        'not-an-email',
-        '@example.com',
-        'user@',
-        '',
-      ];
+      const invalidEmails = ['not-an-email', '@example.com', 'user@', ''];
 
-      invalidEmails.forEach(email => {
+      invalidEmails.forEach((email) => {
         const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
         expect(isValid).toBe(false);
       });
@@ -266,7 +261,7 @@ describe('Parental Consent Email Verification (LPDP-A)', () => {
       // - user_agent
 
       const record = {
-        user_id: 'user-123' // Test fixture,
+        user_id: 'user-123', // Test fixture
         email: testEmail,
         verified_at: new Date().toISOString(),
         ip_address: '192.168.1.1',
@@ -286,7 +281,7 @@ describe('Parental Consent Email Verification (LPDP-A)', () => {
       // - accepted_at
 
       const record = {
-        user_id: 'user-123' // Test fixture,
+        user_id: 'user-123', // Test fixture
         consent_type: testConsentType,
         document_version: '1.0',
         is_active: true,
@@ -302,7 +297,7 @@ describe('Parental Consent Email Verification (LPDP-A)', () => {
       // Not hard-delete (audit trail)
 
       const revokedRecord = {
-        user_id: 'user-123' // Test fixture,
+        user_id: 'user-123', // Test fixture
         consent_type: testConsentType,
         is_active: false,
         revoked_at: new Date().toISOString(),
