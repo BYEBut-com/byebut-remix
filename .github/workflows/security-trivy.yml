@@ -61,7 +61,7 @@ jobs:
           skip-dirs: '/node_modules,/coverage,.next,.git'
 
       - name: Upload Trivy filesystem results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trivy-fs-results
           path: trivy-fs-results.txt
