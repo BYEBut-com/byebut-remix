@@ -25,9 +25,15 @@ export default async function AuthRegisterPage({
   const typeRaw = Array.isArray(params.type) ? params.type[0] : params.type;
   const type = typeRaw && VALID_USER_TYPES.test(typeRaw) ? typeRaw : null;
 
+  // ?plan= también viaja: /signup ahora es el form unificado y el badge +
+  // checkout post-registro dependen de este parámetro.
+  const planRaw = Array.isArray(params.plan) ? params.plan[0] : params.plan;
+  const plan = planRaw && /^[a-z0-9-]{1,40}$/i.test(planRaw) ? planRaw : null;
+
   const query = new URLSearchParams();
+  query.set('mode', 'register');
   if (next) query.set('next', next);
   if (type) query.set('type', type);
-  const qs = query.toString();
-  redirect(`/signup${qs ? `?${qs}` : ''}`);
+  if (plan) query.set('plan', plan);
+  redirect(`/signup?${query.toString()}`);
 }

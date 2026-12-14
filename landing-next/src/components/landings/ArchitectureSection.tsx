@@ -1,4 +1,4 @@
-import { GRADIENTS, SPACING } from '@/lib/design-constants';
+import { SPACING } from '@/lib/design-constants';
 
 interface ArchitectureSectionProps {
   gradient?: string;
@@ -7,30 +7,26 @@ interface ArchitectureSectionProps {
 }
 
 export default function ArchitectureSection({
-  gradient,
   cloudFirst = true,
-  onPrem = true,
+  onPrem = false,
 }: ArchitectureSectionProps) {
-  const heroGradient = gradient || GRADIENTS.enterprise.hero;
-
   return (
     <section className={`${SPACING.section} bg-zinc-950`}>
       <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-zinc-100 mb-4">Arquitectura Híbrida Flexible</h2>
+          <h2 className="text-3xl font-bold text-zinc-100 mb-4">Opciones de operación</h2>
           <p className="text-xl text-zinc-400 max-w-3xl mx-auto">
-            Despliegue según tus necesidades: cloud-first para rapidez, on-prem para soberanía de
-            datos
+            La disponibilidad de cada modalidad se confirma para el módulo y el entorno concretos.
           </p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-8">
           {cloudFirst && (
             <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
-              <h3 className="text-2xl font-bold text-zinc-100 mb-4">Cloud-First</h3>
+              <h3 className="text-2xl font-bold text-zinc-100 mb-4">Servicios web</h3>
               <p className="text-zinc-400 mb-4">
-                Ideal para empresas que buscan implementación rápida y mínima infraestructura
-                propia.
+                Algunas herramientas de ByeBut usan servicios web. Revisá el flujo de datos y los
+                requisitos de cada módulo.
               </p>
               <ul className="space-y-3">
                 <li className="flex items-center">
@@ -47,7 +43,7 @@ export default function ArchitectureSection({
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  Implementación en 24-48 horas
+                  Disponibilidad según el módulo
                 </li>
                 <li className="flex items-center">
                   <svg
@@ -79,7 +75,7 @@ export default function ArchitectureSection({
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  Actualizaciones automáticas
+                  Requisitos según el entorno
                 </li>
                 <li className="flex items-center">
                   <svg
@@ -95,7 +91,7 @@ export default function ArchitectureSection({
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  Seguridad industrial estándar
+                  Controles según el servicio
                 </li>
               </ul>
             </div>
@@ -103,9 +99,9 @@ export default function ArchitectureSection({
 
           {onPrem && (
             <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
-              <h3 className="text-2xl font-bold text-zinc-100 mb-4">On-Prem/Local-First</h3>
+              <h3 className="text-2xl font-bold text-zinc-100 mb-4">Despliegue específico</h3>
               <p className="text-zinc-400 mb-4">
-                Para empresas con requisitos de soberanía de datos o normativas estrictas.
+                Consultá disponibilidad y condiciones antes de asumir un despliegue local o privado.
               </p>
               <ul className="space-y-3">
                 <li className="flex items-center">
@@ -122,7 +118,7 @@ export default function ArchitectureSection({
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  Datos en tu infraestructura
+                  Disponibilidad por confirmar
                 </li>
                 <li className="flex items-center">
                   <svg
@@ -138,7 +134,7 @@ export default function ArchitectureSection({
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  Control de acceso y registros de auditoría
+                  Controles según el proyecto
                 </li>
                 <li className="flex items-center">
                   <svg
@@ -154,7 +150,7 @@ export default function ArchitectureSection({
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  Integración con sistemas existentes
+                  Integraciones a evaluar
                 </li>
                 <li className="flex items-center">
                   <svg
@@ -170,7 +166,7 @@ export default function ArchitectureSection({
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  Control total sobre datos
+                  Alcance por confirmar
                 </li>
               </ul>
             </div>

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://byebut.com';
+const BASE_URL =
+  process.env.BYEBUT_PUBLIC_URL ||
+  (process.env.BYEBUT_DOMAIN ? `https://${process.env.BYEBUT_DOMAIN}` : 'https://byebut.com');
 
 /**
  * Metadata centralizado para el landing de ByeBut.
@@ -12,31 +14,24 @@ export const siteMetadata: Metadata = {
 
   // ── Básico ──────────────────────────────────────────────────────────────
   title: {
-    default: 'ByeBut - Transformación de hábitos digitales + sustentabilidad',
+    default: 'ByeBut | Herramientas web, agente y CLI',
     template: '%s | ByeBut',
   },
   description:
-    'Plataforma de transformación de hábitos digitales y sustentabilidad ambiental. Gamificación + enforcement técnico para familias, escuelas y empresas. Reduce tu tiempo de pantalla y tu impacto ambiental.',
+    'Herramientas web, agente de dispositivo y CLI. La disponibilidad y el tratamiento de datos dependen de cada módulo y configuración.',
   keywords: [
-    'transformación de hábitos digitales',
-    'sustentabilidad digital',
-    'bienestar digital',
-    'control parental inteligente',
-    'tiempo de pantalla',
-    'gamificación',
-    'huella digital',
-    'impacto ambiental',
-    'familias',
-    'escuelas',
-    'empresas',
-    'local-first',
-    'privacidad digital',
-    'ia on-device',
-    'seguridad infantil',
-    'encriptación E2E',
-    'blog control parental',
-    'bienestar digital familiar',
-    'inteligencia artificial parental',
+    'ecosistema digital',
+    'agentes ia',
+    'orquestación multi-agente',
+    'byebut cloud',
+    'byebut agent',
+    'byebut cli',
+    'APIs',
+    'factcheck',
+    'tasación',
+    'carbono',
+    'uruguay',
+    'latam',
   ],
   authors: [{ name: 'ByeBut Remix', url: BASE_URL }],
   creator: 'ByeBut Remix',
@@ -67,15 +62,15 @@ export const siteMetadata: Metadata = {
     url: BASE_URL,
     siteName: 'ByeBut',
     locale: 'es_UY',
-    title: 'ByeBut - Transformación de hábitos digitales + sustentabilidad ambiental',
+    title: 'ByeBut | Herramientas web, agente y CLI',
     description:
-      'Plataforma de transformación de hábitos digitales y sustentabilidad ambiental. Gamificación + enforcement técnico para reducir tiempo de pantalla e impacto ambiental.',
+      'Herramientas web, agente de dispositivo y CLI. La disponibilidad y el tratamiento de datos dependen de cada módulo y configuración.',
     images: [
       {
-        url: '/og-image.svg',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'ByeBut — Transformación de hábitos digitales y sustentabilidad ambiental',
+        alt: 'ByeBut - Tu ecosistema digital en un solo lugar',
       },
     ],
   },
@@ -85,17 +80,21 @@ export const siteMetadata: Metadata = {
     card: 'summary_large_image',
     site: '@byebut',
     creator: '@byebut',
-    title: 'ByeBut - Transformación de hábitos digitales + sustentabilidad',
+    title: 'ByeBut | Herramientas web, agente y CLI',
     description:
-      'Reduce tu tiempo de pantalla y tu impacto ambiental con gamificación y enforcement técnico.',
-    images: ['/og-image.svg'],
+      'Herramientas web, agente de dispositivo y CLI. La disponibilidad y el tratamiento de datos dependen de cada módulo y configuración.',
+    images: ['/og-image.jpg'],
   },
 
   // ── Íconos ───────────────────────────────────────────────────────────────
   icons: {
-    icon: '/byebut-icon-official.png',
-    apple: '/byebut-icon-official.png',
-    shortcut: '/byebut-icon-official.png',
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: '/apple-touch-icon.png',
+    shortcut: '/favicon.ico',
   },
 
   // ── Manifest (PWA) ───────────────────────────────────────────────────────

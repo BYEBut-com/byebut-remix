@@ -357,7 +357,29 @@ const nextConfig = {
       );
     }
 
-    // Fallback para dependencias opcionales de @coinbase/cdp-sdk
+    // Fallback para dependencias opcativas que no aplican al bundle web:
+    // - @react-native-async-storage/async-storage: import condicional de
+    //   @metamask/sdk (solo React Native; en browser nunca se ejecuta).
+    // - pino-pretty: transporte opcional de pino (dev-only) que
+    //   @walletconnect/logger intenta resolver en build.
+    // `false` = módulo vacío; los imports están guardados por feature-detect.
+    // @react-native-async-storage/async-storage: import de @metamask/sdk
+    // (vía @wagmi/connectors) que solo corre en React Native — en web nunca
+    // se ejecuta. Se aliasa a un stub con la API no-op (más seguro que
+    // `fallback: false` por si algún path la toca en browser).
+    // `pino-pretty` no necesita alias: quedó instalado como devDependency
+    // (pino lo requiere "separately" para su transport opcional).
+    config.resolve = {
+      ...config.resolve,
+      alias: {
+        ...config.resolve?.alias,
+        '@react-native-async-storage/async-storage$': resolve(
+          process.cwd(),
+          'src/lib/webpack-stubs/async-storage.js'
+        ),
+      },
+    };
+
     if (!isServer) {
       config.resolve = {
         ...config.resolve,

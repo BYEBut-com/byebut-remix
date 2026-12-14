@@ -24,7 +24,7 @@ test.describe('Checkout público (/checkout)', () => {
 
     // Resumen del plan real
     await expect(page.getByText('Resumen del Plan')).toBeVisible();
-    await expect(page.getByText('Premium Familiar')).toBeVisible();
+    await expect(page.getByText('Premium Familiar', { exact: true })).toBeVisible();
     await expect(page.getByText('Ciclo de facturación')).toBeVisible();
     await expect(page.getByText('Anual', { exact: true })).toBeVisible();
     await expect(page.getByText(/Ahorrás \d+% con el plan anual/)).toBeVisible();
@@ -74,25 +74,32 @@ test.describe('Billing dashboard (/dashboard/billing)', () => {
   });
 });
 
-test.describe('Pricing público (sección de la landing)', () => {
-  // NOTA: /pricing es una página B2B autenticada (API plans + SLA) — el
-  // pricing público vive en la home vía PricingExplorer (app/page.tsx).
-  test('muestra planes de precios reales', async ({ page }) => {
+test.describe('Pricing público', () => {
+  // Home: PricingReal → PricingExplorer con audienceLock="families" —
+  // solo planes personales, sin tabs de audiencia.
+  test('home muestra planes de precios reales', async ({ page }) => {
     await page.goto('/');
 
-    // PricingReal → PricingExplorer: heading real + tabs de audiencia.
-    // (El tab "Organizaciones" se oculta cuando el segmento activo es
-    // families — ver PricingExplorer.tsx:55.)
-    await expect(page.getByRole('heading', { name: /nivel de bienestar/i }).first()).toBeVisible({
-      timeout: 15_000,
-    });
-    await expect(page.getByRole('tab', { name: /Personas y familias/i }).first()).toBeVisible();
-    await expect(page.getByRole('tab', { name: /Escuelas/i }).first()).toBeVisible();
+    const pricing = page.locator('#pricing');
+    await pricing.scrollIntoViewIfNeeded();
+
+    await expect(pricing.getByText('ELEGÍ TU PLAN')).toBeVisible({ timeout: 15_000 });
+    await expect(pricing.getByText('Premium Familiar').first()).toBeVisible();
+    await expect(pricing.getByText('$9.99').first()).toBeVisible();
+    // Sin tabs de audiencia en la home (van en /pricing)
+    await expect(pricing.getByRole('tablist')).toHaveCount(0);
   });
 
-  test('/pricing sin sesión muestra gate de auth honesto', async ({ page }) => {
+  // /pricing es un storefront PÚBLICO (FactCheck API, Data API, MediaForge,
+  // Familia, Code Clone Army) — no tiene gate de auth; los checkouts sí
+  // requieren sesión y fallan honesto sin ella.
+  test('/pricing es público y muestra los productos', async ({ page }) => {
     await page.goto('/pricing');
-    await expect(page.getByText('Autenticación requerida')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Precios simples, sin sorpresas' })).toBeVisible(
+      { timeout: 15_000 }
+    );
+    await expect(page.getByText('FactCheck API').first()).toBeVisible();
+    await expect(page.getByText('ByeBut Familia').first()).toBeVisible();
   });
 });
 

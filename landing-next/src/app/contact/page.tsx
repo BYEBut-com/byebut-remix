@@ -184,11 +184,11 @@ function ContactContent() {
             Ventas Corporativas & Soluciones a Escala
           </div>
           <h1 className="text-3xl sm:text-5xl font-bold text-white tracking-tight mb-4">
-            Transformá el Bienestar Digital de tu Organización
+            Conocé ByeBut para tu organización
           </h1>
           <p className="text-zinc-400 text-base sm:text-lg">
-            Plataforma híbrida o local-first con impacto ESG verificado, reportes ejecutivos y
-            soporte prioritario 24/7.
+            Contanos qué necesitás. El alcance, el tratamiento de datos y la disponibilidad de cada
+            función se confirman según el módulo y la configuración.
           </p>
         </div>
 
@@ -200,11 +200,10 @@ function ContactContent() {
             </div>
             <div>
               <h3 className="text-base font-bold text-white">
-                ¿Buscas suscripción inmediata sin esperas?
+                ¿Querés consultar las opciones de compra?
               </h3>
               <p className="text-xs text-zinc-400">
-                Paga ahora con Mercado Pago, Tarjeta de Crédito, Pix o Cripto y obtén tu licencia
-                corporativa al instante.
+                Revisá las opciones disponibles y las condiciones antes de completar una compra.
               </p>
             </div>
           </div>
@@ -212,7 +211,7 @@ function ContactContent() {
             onClick={handleOpenDirectCheckout}
             className="w-full sm:w-auto px-5 py-3 rounded-xl bg-zinc-900 from-[#1A5F1A] to-[#238636] hover:from-[#238636] hover:to-[#2ea043] text-white font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-950/40 shrink-0 cursor-pointer"
           >
-            <span>Pagar Licencia Online</span>
+            <span>Ver opciones de compra</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
@@ -482,7 +481,8 @@ function ContactContent() {
                 </button>
 
                 <p className="text-[11px] text-center text-zinc-500">
-                  Respuesta en horario hábil. Respetamos tu privacidad y no compartimos tus datos.
+                  Usamos la información del formulario para responder esta consulta. Para detalles,
+                  consultá la información de privacidad.
                 </p>
               </form>
             )}
@@ -493,35 +493,35 @@ function ContactContent() {
             <div className="bg-[#161B22] border border-zinc-800 rounded-2xl p-6">
               <h3 className="text-base font-bold text-white mb-4 flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-[#10B981]" />
-                Compromisos ByeBut Enterprise
+                Información para organizaciones
               </h3>
               <ul className="space-y-3.5 text-xs text-zinc-300">
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
                   <span>
-                    <strong>Acuerdos de nivel de servicio (SLA)</strong> negociables por contrato
-                    para clientes Enterprise.
+                    <strong>Niveles de servicio:</strong> las condiciones se especifican en la
+                    propuesta y el contrato, si corresponde.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
                   <span>
-                    <strong>Despliegue Flexible:</strong> Cloud gestionada o instalación on-premise
-                    en servidores privados (zero egress).
+                    <strong>Modalidad:</strong> consultá qué opciones de despliegue están
+                    disponibles para cada módulo.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
                   <span>
-                    <strong>Certificación ESG:</strong> Reportes auditables de CO₂ y reducción de
-                    huella energética digital.
+                    <strong>Métricas:</strong> disponibilidad, origen y metodología se confirman
+                    para cada función; no equivalen a una certificación independiente.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
                   <span>
-                    <strong>Piloto sin riesgo:</strong> 30 días de prueba para medir reducción de
-                    costos y productividad antes del pago.
+                    <strong>Evaluación:</strong> alcance, duración y condiciones se confirman en
+                    cada propuesta.
                   </span>
                 </li>
               </ul>
@@ -530,7 +530,7 @@ function ContactContent() {
             <div className="bg-[#161B22] border border-zinc-800 rounded-2xl p-6">
               <h3 className="text-base font-bold text-white mb-4 flex items-center gap-2">
                 <Mail className="w-5 h-5 text-sky-400" />
-                Líneas de Atención Directa
+                Contacto directo
               </h3>
               <div className="space-y-3 text-xs">
                 <div className="flex justify-between items-center py-2 border-b border-zinc-800">
@@ -552,8 +552,8 @@ function ContactContent() {
                   </a>
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-zinc-800">
-                  <span className="text-zinc-400">Horario de soporte:</span>
-                  <span className="text-zinc-200">24/7 para cuentas corporativas</span>
+                  <span className="text-zinc-400">Disponibilidad:</span>
+                  <span className="text-zinc-200">A confirmar según el servicio contratado</span>
                 </div>
               </div>
             </div>

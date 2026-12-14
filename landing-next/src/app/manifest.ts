@@ -13,10 +13,10 @@ import type { MetadataRoute } from 'next';
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'ByeBut Dashboard - Digital Wellness Platform',
+    name: 'ByeBut - Herramientas digitales',
     short_name: 'ByeBut',
     description:
-      'Multi-tenant dashboard for digital wellness, carbon tracking, and parental controls',
+      'Herramientas web, agente de dispositivo y CLI. Funciones disponibles según cada módulo.',
     start_url: '/dashboard',
     display: 'standalone',
     background_color: '#0D1117',
@@ -92,9 +92,9 @@ export default function manifest(): MetadataRoute.Manifest {
         icons: [{ src: '/icons/icon-96x96.png', sizes: '96x96' }],
       },
       {
-        name: 'Carbon Footprint',
+        name: 'Carbon',
         url: '/dashboard/carbon',
-        description: 'Track CO₂ savings',
+        description: 'Abrir herramientas de carbono',
         icons: [{ src: '/icons/icon-96x96.png', sizes: '96x96' }],
       },
       {

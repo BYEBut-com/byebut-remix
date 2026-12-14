@@ -36,7 +36,7 @@ describe('useRustAuth with the active runtime', () => {
       isValid: false,
       strength: 0,
       errors: [],
-      suggestions: [`${RUST_AUTH_UNAVAILABLE}; the displayed strength is only a local estimate.`],
+      suggestions: [],
     });
     expect(result.current.error).toBe(RUST_AUTH_UNAVAILABLE);
     expect(result.current.isLoading).toBe(false);

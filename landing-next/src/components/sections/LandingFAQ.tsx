@@ -11,48 +11,13 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
-
-const FAQS = [
-  {
-    q: '¿ByeBut es gratis?',
-    a: 'Hay un plan de entrada sin costo para probar la experiencia base. Los planes pagos agregan funciones avanzadas. Los precios vigentes están en la sección de planes de esta página.',
-  },
-  {
-    q: '¿Mis datos quedan en servidores de ByeBut?',
-    a: 'No para lo esencial. ByeBut está pensado para correr en tu propio dispositivo: las reglas, los hábitos y la información básica no se suben a servidores centralizados. Si usás funciones de cuenta o nube, te mostramos exactamente qué se almacena antes de activarlas.',
-  },
-  {
-    q: '¿Qué camino elijo?',
-    a: 'Tres: tu día a día (registro y uso personal), tu equipo (dashboard para organizaciones) o para construir (docs para developers). Todos conviven en el mismo ecosistema y podés cambiar cuando quieras.',
-  },
-  {
-    q: '¿Cómo funciona el programa de referidos?',
-    a: 'Al crear tu cuenta recibís un link único. Cada persona que se registre con tu link queda asociada a tu cuenta y los beneficios se acreditan en tu panel de referidos. Los detalles de tiers y recompensas están siempre visibles en tu dashboard.',
-  },
-  {
-    q: '¿Puedo cancelar cuando quiera?',
-    a: 'Sí. No hay permanencia forzada ni contratos anuales obligatorios en los planes estándar. Las condiciones específicas de cada plan están en la página de precios y en los términos de servicio.',
-  },
-  {
-    q: '¿Qué pasa con los dispositivos de chicos o empleados?',
-    a: 'ByeBut trabaja con acuerdos explícitos: cada persona ve las reglas, puede proponer cambios y el progreso es visible para todos los involucrados. No es una herramienta de vigilancia oculta.',
-  },
-];
+import { getLandingFaqs } from '@/lib/landing-faq';
 
 export function LandingFAQ({ content }: { content?: Record<string, unknown> }) {
   const sectionRef = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
   const [openIndex, setOpenIndex] = useState<number | null>(0);
-
-  // Content store override: faqs[] live gana sobre el FAQ hardcodeado.
-  const str = (v: unknown): string | undefined =>
-    typeof v === 'string' && v.trim() ? v : undefined;
-  const contentFaqs = Array.isArray(content?.faqs)
-    ? (content!.faqs as any[])
-        .filter((f) => f && typeof f === 'object' && str(f.q) && str(f.a))
-        .map((f) => ({ q: str(f.q)!, a: str(f.a)! }))
-    : null;
-  const faqs = contentFaqs?.length ? contentFaqs : FAQS;
+  const faqs = getLandingFaqs(content);
 
   useEffect(() => {
     const observer = new IntersectionObserver(

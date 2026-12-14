@@ -22,6 +22,8 @@ export interface SubscriptionStatus {
   plan: string | null;
   status: 'active' | 'trialing' | 'past_due' | 'canceled' | null;
   expiresAt: string | null;
+  /** Fecha de fin del trial (solo trials). null para suscripciones pagas. */
+  trialEndsAt: string | null;
 }
 
 const INITIAL_STATUS: SubscriptionStatus = {
@@ -29,10 +31,12 @@ const INITIAL_STATUS: SubscriptionStatus = {
   plan: null,
   status: null,
   expiresAt: null,
+  trialEndsAt: null,
 };
 
-/** Status values ByeBut considers "active" for access gating. */
-const ACTIVE_STATUSES = new Set(['active', 'trialing']);
+/** Status values ByeBut considers "active" for access gating.
+ *  'trial' (Express) cuenta: el trial debe desbloquear módulos pagos. */
+const ACTIVE_STATUSES = new Set(['active', 'trialing', 'trial']);
 
 /**
  * Validates a raw status string against the allowed union.
@@ -84,6 +88,7 @@ export function useSubscription() {
               plan: 'admin',
               status: 'active',
               expiresAt: null,
+              trialEndsAt: null,
             });
           }
           return;
@@ -104,6 +109,7 @@ export function useSubscription() {
               plan: meta.plan ?? null,
               status: safeStatus(meta.status),
               expiresAt: meta.expires_at ?? null,
+              trialEndsAt: null,
             });
           }
           return;
@@ -126,6 +132,7 @@ export function useSubscription() {
               plan?: string;
               status?: string;
               expiresAt?: string;
+              trialEndsAt?: string;
             };
 
             if (!cancelled) {
@@ -134,6 +141,7 @@ export function useSubscription() {
                 plan: data.plan ?? null,
                 status: safeStatus(data.status),
                 expiresAt: data.expiresAt ?? null,
+                trialEndsAt: data.trialEndsAt ?? null,
               });
             }
           }

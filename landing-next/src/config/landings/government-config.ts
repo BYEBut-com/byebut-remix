@@ -119,7 +119,7 @@ export const governmentConfig = {
   },
   architecture: {
     cloudFirst: false,
-    onPrem: true,
+    onPrem: false,
   },
   ctaFinal: {
     title: '¿Listo para Transformar el Bienestar Digital de tu Gobierno?',

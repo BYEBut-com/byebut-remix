@@ -126,7 +126,7 @@ export const healthcareConfig = {
   },
   architecture: {
     cloudFirst: true,
-    onPrem: true,
+    onPrem: false,
   },
   ctaFinal: {
     title: '¿Listo para Transformar el Bienestar de tu Equipo Médico?',

@@ -11,6 +11,7 @@ const LINKS = [
   { href: '/admin/internal/predictions', label: 'Predicciones' },
   { href: '/admin/internal/provenance', label: 'Provenance' },
   { href: '/admin/internal/valuation', label: 'Valuation' },
+  { href: '/admin/internal/market-research', label: 'Research' },
   { href: '/admin/internal/marketing', label: 'Marketing' },
   { href: '/admin/internal/kyc', label: 'KYC' },
   { href: '/admin/internal/devices', label: 'Dispositivos' },

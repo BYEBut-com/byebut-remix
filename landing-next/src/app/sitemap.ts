@@ -62,6 +62,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry('/video-studio', 0.8, 'weekly'),
     entry('/code-clone-army', 0.8, 'weekly'),
     entry('/roi', 0.7),
+    entry('/demo', 0.7, 'weekly'),
+    entry('/orbita', 0.6),
+    entry('/energy', 0.6),
+    entry('/tasacion', 0.7),
+    entry('/games', 0.6),
+    entry('/studio', 0.6),
   ];
 
   // ── Contenido ─────────────────────────────────────────────────────────

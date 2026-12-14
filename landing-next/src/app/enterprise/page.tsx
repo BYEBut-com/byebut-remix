@@ -2,20 +2,19 @@ import type { Metadata } from 'next';
 import VerticalLandingBySegment from '@/components/landings/VerticalLandingBySegment';
 
 export const metadata: Metadata = {
-  title: 'ByeBut Enterprise | Bienestar Corporativo + ESG Reporting + Compliance',
+  title: 'ByeBut Enterprise | Herramientas digitales para organizaciones',
   description:
-    'Reduce burnout corporativo, mejora productividad y genera reportes ESG automáticos certificados. Solución empresarial de bienestar digital.',
+    'Explorá las herramientas de ByeBut para organizaciones. La disponibilidad, las funciones y el tratamiento de datos dependen de cada módulo y configuración.',
   keywords: [
-    'bienestar corporativo',
-    'productividad',
-    'ESG reporting',
-    'compliance GDPR',
-    'burnout detection',
+    'herramientas digitales para organizaciones',
+    'software empresarial',
+    'agente de dispositivo',
+    'CLI',
   ],
   openGraph: {
-    title: 'ByeBut Enterprise | Bienestar Corporativo + ESG',
+    title: 'ByeBut Enterprise | Herramientas digitales para organizaciones',
     description:
-      'Bienestar corporativo que mejora productividad con ESG reporting automático y compliance integrado.',
+      'Herramientas de ByeBut para organizaciones. La disponibilidad y las funciones dependen de cada módulo y configuración.',
     url: 'https://byebut.com/enterprise',
     type: 'website',
     images: [

@@ -5,7 +5,8 @@ test.describe('Authentication Flow', () => {
     await page.goto('/auth');
 
     // Verificar que el form de auth está visible
-    await expect(page.locator('text=/Iniciar Sesión/')).toBeVisible();
+    // (hay h1 + botón submit con el mismo texto → role heading exacto)
+    await expect(page.getByRole('heading', { name: 'Iniciar Sesión' })).toBeVisible();
     await expect(page.locator('input[type="email"]')).toBeVisible();
     await expect(page.locator('input[type="password"]')).toBeVisible();
   });
@@ -15,11 +16,11 @@ test.describe('Authentication Flow', () => {
 
     // Toggle a register
     await page.click('text=¿No tienes cuenta? Regístrate');
-    await expect(page.getByRole('heading', { name: 'Registrarse' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Crear Cuenta' })).toBeVisible();
 
     // Toggle de vuelta a login
     await page.click('text=¿Ya tienes cuenta? Iniciar Sesión');
-    await expect(page.locator('text=/Iniciar Sesión/')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Iniciar Sesión' })).toBeVisible();
   });
 
   test('should validate email format', async ({ page }) => {
@@ -50,8 +51,9 @@ test.describe('Authentication Flow', () => {
     await page.goto('/auth');
     await page.click('text=¿No tienes cuenta? Regístrate');
 
-    // Seleccionar tipo de usuario
+    // Seleccionar tipo de usuario — el estado activo usa bg-emerald-500/15
+    // (authentication-form.tsx USER_TYPE_OPTIONS, label 'Empresa' = enterprise)
     await page.click('button:has-text("Empresa")');
-    await expect(page.locator('button:has-text("Empresa")')).toHaveClass(/bg-gradient-to-br/);
+    await expect(page.locator('button:has-text("Empresa")')).toHaveClass(/bg-emerald-500\/15/);
   });
 });

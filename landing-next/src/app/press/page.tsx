@@ -17,48 +17,44 @@ export default function PressPage() {
           <div className="prose prose-slate max-w-none">
             <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Sobre ByeBut</h2>
             <p className="text-zinc-600 leading-relaxed mb-4">
-              ByeBut es una plataforma de bienestar digital con foco inicial en Uruguay. Su objetivo
-              es ayudar a familias e instituciones a crear relaciones digitales saludables mediante
-              herramientas que priorizan la privacidad.
+              ByeBut desarrolla herramientas web, un agente de dispositivo para Windows y una
+              interfaz de línea de comandos. Las capacidades y los flujos de datos dependen de cada
+              módulo y su configuración.
             </p>
 
-            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Datos Clave</h2>
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Información del producto</h2>
             <div className="grid md:grid-cols-2 gap-4 mb-8">
               <div className="bg-zinc-950 p-4 rounded-lg">
-                <p className="text-sm text-zinc-600">Fundación</p>
-                <p className="text-lg font-bold text-zinc-100">2026</p>
+                <p className="text-sm text-zinc-600">Superficies</p>
+                <p className="text-lg font-bold text-zinc-100">Web · Agent · CLI</p>
               </div>
               <div className="bg-zinc-950 p-4 rounded-lg">
-                <p className="text-sm text-zinc-600">Mercado inicial</p>
-                <p className="text-lg font-bold text-zinc-100">Uruguay</p>
+                <p className="text-sm text-zinc-600">Disponibilidad</p>
+                <p className="text-lg font-bold text-zinc-100">Según módulo</p>
               </div>
               <div className="bg-zinc-950 p-4 rounded-lg">
-                <p className="text-sm text-zinc-600">Arquitectura</p>
-                <p className="text-lg font-bold text-zinc-100">Híbrida (Cloud + On-Prem)</p>
+                <p className="text-sm text-zinc-600">Tratamiento de datos</p>
+                <p className="text-lg font-bold text-zinc-100">Según función y configuración</p>
               </div>
               <div className="bg-zinc-950 p-4 rounded-lg">
-                <p className="text-sm text-zinc-600">Modelo</p>
-                <p className="text-lg font-bold text-zinc-100">Trial Premium → Suscripción</p>
+                <p className="text-sm text-zinc-600">Documentación</p>
+                <p className="text-lg font-bold text-zinc-100">byebut.com/developers</p>
               </div>
             </div>
 
-            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Diferenciadores</h2>
-            <ul className="list-disc pl-6 text-zinc-600 space-y-2 mb-6">
-              <li>
-                Primera plataforma de bienestar digital con modo on-prem para instituciones en
-                Latinoamérica
-              </li>
-              <li>Opción de deployment on-prem disponible para instituciones</li>
-              <li>Cifrado en tránsito (TLS) y en reposo (AES-256)</li>
-              <li>Desarrollado por padres para padres</li>
-              <li>Código abierto en componentes clave</li>
-            </ul>
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Alcance de esta ficha</h2>
+            <p className="text-zinc-600 leading-relaxed mb-4">
+              Esta página no publica cifras de usuarios, ahorros, certificaciones, auditorías
+              externas ni garantías de despliegue. Para confirmar una capacidad concreta, consultá
+              la documentación técnica o escribinos.
+            </p>
 
             <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Recursos para Medios</h2>
             <div className="bg-blue-50 p-6 rounded-lg mb-6">
               <h3 className="font-bold text-zinc-100 mb-2">Kit de Prensa</h3>
               <p className="text-zinc-600 text-sm mb-4">
-                Logotipos, imágenes de producto, hojas de estilo y más.
+                Solicitá logotipos o material de producto; confirmaremos qué recursos están
+                disponibles.
               </p>
               <a
                 href="mailto:press@byebut.com"
@@ -71,7 +67,8 @@ export default function PressPage() {
             <div className="bg-violet-50 p-6 rounded-lg mb-6">
               <h3 className="font-bold text-zinc-100 mb-2">Entrevistas</h3>
               <p className="text-zinc-600 text-sm mb-4">
-                Disponibles para entrevistas con fundadores y equipo técnico.
+                Podés solicitar una entrevista con el equipo; la disponibilidad se confirma al
+                responder.
               </p>
               <a
                 href="mailto:press@byebut.com"

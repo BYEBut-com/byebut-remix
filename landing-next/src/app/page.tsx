@@ -5,16 +5,19 @@
  * `LandingPageClient` (client component). El flujo real de secciones
  * vive en `src/app/LandingPageClient.tsx`:
  *
- * 1. UnfoldingHeader   → navegación y login
+ * 1. UnfoldingHeader   → navegación y login (AuthModal)
  * 2. AnnouncementSlot  → avisos propios (solo si NEXT_PUBLIC_ANNOUNCEMENTS=on)
- * 3. HeroInnovation    → hero con sugerencia del predictor + fondo HeroQuantumCanvas
- * 4. SegmentSelector   → bifurcación por segmento (familias, escuelas, empresas, etc.)
- * 5. ProblemDark       → planteo del problema
- * 6. BenefitsPremium   → beneficios contextualizados por segmento
- * 7. HowItWorks        → "Cómo funciona" en 3 pasos + preview del panel
- * 8. PricingReal       → planes
- * 9. LandingFAQ        → preguntas frecuentes
- * 10. FooterPremium    → enlaces y legal
+ * 3. HeroAgentOrchestrator → hero "Gestioná todo tu ecosistema digital"
+ * 4. #experiencias     → 3 caminos de entrada (día a día / equipo / builders)
+ * 5. ProductsSurface   → superficies de producto (Cloud, Agent, CLI)
+ * 6. ToolsCatalog      → herramientas públicas (FactCheck, Tasación, etc.)
+ * 7. SolutionsCatalog  → sectores (empresas, eco-timing, /community…)
+ * 8. PlatformFeatures  → soberanía local-first, Rust sidecar, swarm
+ * 9. HowItWorks        → 3 pasos honestos
+ * 10. PricingReal      → planes personales (audienceLock=families)
+ * 11. LandingFAQ       → preguntas frecuentes
+ * 12. FooterPremium    → enlaces y legal
+ * 13. Avatar3D         → mascota 3D flotante (drag + chat, oculta en móvil)
  *
  * Structured data JSON-LD: Organization + WebSite los emite el layout raíz
  * (`src/components/seo/StructuredData.tsx`, único schema Organization del
@@ -32,13 +35,12 @@ import LandingPageClient from './LandingPageClient';
 export const metadata: Metadata = {
   title: 'ByeBut | Tu ecosistema digital en un solo lugar: Cloud, Agent, CLI',
   description:
-    'Gestioná todo tu ecosistema digital en un solo lugar. ByeBut Cloud, Agent para Windows y CLI. Soberanía de datos, local-first, orquestación multi-agente.',
+    'Explorá ByeBut Cloud, Agent para Windows y CLI. Las funciones, el tratamiento de datos y la disponibilidad dependen de cada módulo y configuración.',
   keywords: [
     'ecosistema digital',
     'agentes ia',
     'orquestación multi-agente',
-    'local-first',
-    'soberanía de datos',
+    'herramientas digitales',
     'byebut cloud',
     'byebut agent',
     'byebut cli',
@@ -65,11 +67,11 @@ export const metadata: Metadata = {
     url: 'https://byebut.com',
     title: 'ByeBut | Tu ecosistema digital en un solo lugar: Cloud, Agent, CLI',
     description:
-      'Gestioná todo tu ecosistema digital en un solo lugar. ByeBut Cloud, Agent para Windows y CLI. Soberanía de datos, local-first, orquestación multi-agente.',
+      'Explorá ByeBut Cloud, Agent para Windows y CLI. Las funciones, el tratamiento de datos y la disponibilidad dependen de cada módulo y configuración.',
     siteName: 'ByeBut',
     images: [
       {
-        url: 'https://byebut.com/og-landing.jpg',
+        url: 'https://byebut.com/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'ByeBut - Tu ecosistema digital en un solo lugar',
@@ -80,8 +82,8 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'ByeBut | Tu ecosistema digital en un solo lugar: Cloud, Agent, CLI',
     description:
-      'Gestioná todo tu ecosistema digital en un solo lugar. ByeBut Cloud, Agent para Windows y CLI. Soberanía de datos, local-first.',
-    images: ['https://byebut.com/og-landing.jpg'],
+      'Explorá ByeBut Cloud, Agent para Windows y CLI. Las funciones y el tratamiento de datos dependen de cada módulo y configuración.',
+    images: ['https://byebut.com/og-image.jpg'],
     creator: '@byebut',
   },
   alternates: {
@@ -90,10 +92,9 @@ export const metadata: Metadata = {
       'es-ES': 'https://byebut.com',
     },
   },
-  verification: {
-    google: 'google-site-verification-code',
-    yandex: 'yandex-verification-code',
-  },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION }
+    : undefined,
 };
 
 // Server component wrapper

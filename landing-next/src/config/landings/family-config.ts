@@ -114,7 +114,7 @@ export const familyConfig = {
   },
   architecture: {
     cloudFirst: true,
-    onPrem: true,
+    onPrem: false,
   },
   ctaFinal: {
     title: '¿Listo para Transformar el Bienestar Digital de tu Familia?',

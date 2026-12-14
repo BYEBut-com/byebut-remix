@@ -7,6 +7,7 @@ interface NormalisedSubscriptionStatus {
   plan: string | null;
   status: 'active' | 'trialing' | 'past_due' | 'canceled' | null;
   expiresAt: string | null;
+  trialEndsAt: string | null;
 }
 
 // Raw shape returned by Express GET /api/payments/subscription/status
@@ -16,15 +17,24 @@ interface ExpressSubscriptionResponse {
     status?: string;
     planType?: string;
     currentPeriodEndsAt?: string | null;
+    trialEndsAt?: string | null;
   } | null;
 }
 
-const ACTIVE_STATUSES = new Set(['active', 'trialing']);
+// 'trial' cuenta como acceso: el trial de 7 días DEBE desbloquear los módulos
+// pagos durante su vigencia (si no, el usuario ve paywall el día 0).
+const ACTIVE_STATUSES = new Set(['active', 'trialing', 'trial']);
 
 function normalise(raw: ExpressSubscriptionResponse): NormalisedSubscriptionStatus {
   const sub = raw.subscription;
   if (!raw.exists || !sub) {
-    return { hasActiveSubscription: false, plan: null, status: null, expiresAt: null };
+    return {
+      hasActiveSubscription: false,
+      plan: null,
+      status: null,
+      expiresAt: null,
+      trialEndsAt: null,
+    };
   }
 
   // Map Express status values → the union expected by the hook
@@ -42,7 +52,8 @@ function normalise(raw: ExpressSubscriptionResponse): NormalisedSubscriptionStat
     hasActiveSubscription: ACTIVE_STATUSES.has(sub.status ?? ''),
     plan: sub.planType ?? null,
     status: mappedStatus,
-    expiresAt: sub.currentPeriodEndsAt ?? null,
+    expiresAt: sub.currentPeriodEndsAt ?? sub.trialEndsAt ?? null,
+    trialEndsAt: sub.trialEndsAt ?? null,
   };
 }
 

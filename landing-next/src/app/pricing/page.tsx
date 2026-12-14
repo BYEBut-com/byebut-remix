@@ -1,242 +1,463 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
+import { authenticatedFetch, buildApiUrl } from '@/lib/api';
+import { FAMILY_PRICING, DATA_PRICING } from '@/lib/pricing';
+import { MEDIAFORGE_PRICING } from '@byebut/pricing';
 import {
-  DollarSign,
-  TrendingUp,
   ShieldCheck,
-  CheckCircle,
-  AlertTriangle,
-  RefreshCw,
-  Zap,
+  Database,
+  Wand2,
   Users,
-  BarChart3,
+  Gamepad2,
+  Building2,
+  Check,
+  ArrowRight,
+  Loader2,
 } from 'lucide-react';
 
-interface PricingPlan {
-  id: string;
+/**
+ * /pricing — storefront de productos REALES.
+ *
+ * Cada CTA dispara un checkout que existe en el backend (Mercado Pago):
+ * - FactCheck API      → POST /api/v1/factcheck/billing/checkout
+ * - Data API (tasación)→ POST /api/v1/tasacion-keys/checkout
+ * - MediaForge         → POST /api/v1/tasacion-keys/mediaforge/checkout
+ * - Familia            → /signup?plan=family-* (checkout MP post-registro)
+ * - Code Clone Army    → /code-clone-army (checkout propio)
+ * - Enterprise         → /contact (venta asistida)
+ *
+ * Antes esta página mostraba 4 tiers de API (pro/business/enterprise) que
+ * no existían en ningún backend — botón "Seleccionar" sin efecto.
+ */
+
+const FC_CHECKOUT = '/api/v1/factcheck/billing/checkout';
+const API_CHECKOUT = '/api/v1/tasacion-keys/checkout';
+const MF_CHECKOUT = '/api/v1/tasacion-keys/mediaforge/checkout';
+const SCHOOL_CHECKOUT = '/api/v1/schools/checkout';
+
+type CheckoutKind = 'factcheck' | 'api' | 'mediaforge' | 'school' | null;
+
+function PlanCard({
+  name,
+  price,
+  period,
+  description,
+  features,
+  cta,
+  onClick,
+  loading,
+  href,
+  highlight,
+}: {
   name: string;
+  price: string;
+  period?: string;
   description: string;
-  monthly: number;
-  annual: number;
   features: string[];
-  sla: {
-    uptime: string;
-    response_time: string;
-    support: string;
-  };
+  cta: string;
+  onClick?: () => void;
+  loading?: boolean;
+  href?: string;
+  highlight?: boolean;
+}) {
+  const className = `flex flex-col rounded-2xl border p-6 transition-colors ${
+    highlight
+      ? 'border-emerald-500/50 bg-emerald-950/20'
+      : 'border-white/10 bg-white/[0.03] hover:border-white/20'
+  }`;
+  const btnClass =
+    'mt-auto inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ' +
+    (highlight
+      ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+      : 'bg-white/10 text-white hover:bg-white/20');
+  const inner = (
+    <>
+      <h3 className="text-lg font-semibold text-white">{name}</h3>
+      <p className="text-xs text-slate-400 mt-1 mb-4">{description}</p>
+      <div className="mb-4">
+        <span className="text-3xl font-bold text-white">{price}</span>
+        {period && <span className="text-sm text-slate-400">/{period}</span>}
+      </div>
+      <ul className="space-y-2 mb-6 flex-1">
+        {features.map((f) => (
+          <li key={f} className="flex items-start gap-2 text-sm text-slate-300">
+            <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+            {f}
+          </li>
+        ))}
+      </ul>
+      {loading ? (
+        <span className={btnClass}>
+          <Loader2 className="w-4 h-4 animate-spin" /> Redirigiendo…
+        </span>
+      ) : href ? (
+        <Link href={href} className={btnClass}>
+          {cta} <ArrowRight className="w-4 h-4" />
+        </Link>
+      ) : (
+        <button type="button" onClick={onClick} className={btnClass}>
+          {cta} <ArrowRight className="w-4 h-4" />
+        </button>
+      )}
+    </>
+  );
+  return href || onClick ? (
+    <div className={className}>{inner}</div>
+  ) : (
+    <div className={className}>{inner}</div>
+  );
 }
 
-const PRICING_PLANS: PricingPlan[] = [
-  {
-    id: 'free',
-    name: 'Free',
-    description: 'Para desarrollo y testing',
-    monthly: 0,
-    annual: 0,
-    features: [
-      '10 req/día de FactCheck',
-      '100 req/día de Carbon API',
-      'Comunidad de soporte',
-      'Sin SLA garantizado',
-    ],
-    sla: {
-      uptime: 'Best effort',
-      response_time: 'N/A',
-      support: 'Comunidad',
-    },
-  },
-  {
-    id: 'pro',
-    name: 'Pro',
-    description: 'Para startups y equipos pequeños',
-    monthly: 49,
-    annual: 490,
-    features: [
-      '1,000 req/día de FactCheck',
-      '10,000 req/día de Carbon API',
-      'Soporte por email',
-      'SLA: 99.5% uptime',
-      'Response time: 500ms p95',
-    ],
-    sla: {
-      uptime: '99.5%',
-      response_time: '500ms p95',
-      support: 'Email (24h)',
-    },
-  },
-  {
-    id: 'business',
-    name: 'Business',
-    description: 'Para empresas en crecimiento',
-    monthly: 299,
-    annual: 2990,
-    features: [
-      '10,000 req/día de FactCheck',
-      '100,000 req/día de Carbon API',
-      'Soporte prioritario',
-      'SLA: 99.9% uptime',
-      'Response time: 200ms p95',
-      'Dedicated account manager',
-    ],
-    sla: {
-      uptime: '99.9%',
-      response_time: '200ms p95',
-      support: 'Email + Slack (4h)',
-    },
-  },
-  {
-    id: 'enterprise',
-    name: 'Enterprise',
-    description: 'Para grandes organizaciones',
-    monthly: 999,
-    annual: 9990,
-    features: [
-      'Ilimitado',
-      'SLA: 99.99% uptime',
-      'Response time: 100ms p95',
-      'Soporte 24/7',
-      'Custom integrations',
-      'On-premise deployment',
-    ],
-    sla: {
-      uptime: '99.99%',
-      response_time: '100ms p95',
-      support: '24/7 (phone + Slack)',
-    },
-  },
-];
+function SectionTitle({
+  icon: Icon,
+  title,
+  subtitle,
+}: {
+  icon: typeof ShieldCheck;
+  title: string;
+  subtitle: string;
+}) {
+  return (
+    <div className="mb-6">
+      <div className="flex items-center gap-3 mb-2">
+        <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+          <Icon className="w-5 h-5 text-emerald-400" />
+        </div>
+        <h2 className="text-2xl font-bold text-white">{title}</h2>
+      </div>
+      <p className="text-sm text-slate-400 max-w-2xl">{subtitle}</p>
+    </div>
+  );
+}
 
 export default function PricingPage() {
-  const { user } = useAuth();
-  const [loading, setLoading] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
+  const { user, isAuthenticated } = useAuth();
+  const [checkoutLoading, setCheckoutLoading] = useState<CheckoutKind>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
-  if (!user) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex items-center justify-center">
-        <div className="text-center">
-          <ShieldCheck className="w-16 h-16 mx-auto mb-4 text-slate-400" />
-          <p className="text-slate-300">Autenticación requerida</p>
-        </div>
-      </div>
-    );
-  }
+  const requireAuth = (): boolean => {
+    if (!isAuthenticated) {
+      window.location.href = `/signup?next=${encodeURIComponent('/pricing')}`;
+      return false;
+    }
+    return true;
+  };
+
+  const startCheckout = async (
+    kind: Exclude<CheckoutKind, null>,
+    url: string,
+    body: Record<string, unknown>
+  ) => {
+    if (!requireAuth()) return;
+    setCheckoutError(null);
+    setCheckoutLoading(kind);
+    try {
+      const res = await authenticatedFetch(buildApiUrl(url), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      const checkoutUrl = data.checkout_url || data.init_point || data.initPoint;
+      if (res.ok && checkoutUrl) {
+        window.location.href = checkoutUrl;
+        return;
+      }
+      // School Pilot sin institución registrada → onboarding primero.
+      if (data.error === 'NO_SCHOOL_ACCOUNT' && data.redirect) {
+        window.location.href = data.redirect;
+        return;
+      }
+      setCheckoutError(
+        data.message || data.error || 'No se pudo iniciar el checkout. Intentá nuevamente.'
+      );
+    } catch {
+      setCheckoutError('Error de red al iniciar el checkout. Intentá nuevamente.');
+    } finally {
+      setCheckoutLoading(null);
+    }
+  };
+
+  const family = FAMILY_PRICING;
+  const apiAccess = DATA_PRICING.apiAccess;
+  const mfPlans = MEDIAFORGE_PRICING.plans;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
-      <div className="max-w-7xl mx-auto px-6 py-12">
-        <div className="mb-12 text-center">
-          <h1 className="text-4xl font-bold text-white mb-4 flex items-center justify-center gap-3">
-            <DollarSign className="w-10 h-10 text-emerald-400" />
-            Pricing & SLAs
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white">
+      <div className="max-w-6xl mx-auto px-4 py-16 space-y-16">
+        {/* Hero */}
+        <div className="text-center space-y-4">
+          <h1 className="text-4xl sm:text-5xl font-bold tracking-tight">
+            Precios simples, sin sorpresas
           </h1>
-          <p className="text-slate-400 text-lg">
-            Planes flexibles con Service Level Agreements garantizados
+          <p className="text-slate-400 max-w-2xl mx-auto">
+            Cada plan se cobra por Mercado Pago — tarjeta de débito o crédito, y también podés pagar
+            con saldo de tu cuenta MP. Probá 7 días gratis, sin tarjeta.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-          {PRICING_PLANS.map((plan) => (
-            <div
-              key={plan.id}
-              className={`rounded-2xl border bg-white/5 backdrop-blur-md p-6 relative overflow-hidden transition-all ${
-                selectedPlan === plan.id
-                  ? 'border-emerald-500 shadow-[0_0_0_1px_rgba(16,185,129,0.2),0_4px_32px_rgba(16,185,129,0.1)]'
-                  : 'border-white/10 hover:border-white/20'
-              }`}
-            >
-              <div className="mb-4">
-                <h3 className="text-xl font-semibold text-white mb-2">{plan.name}</h3>
-                <p className="text-sm text-slate-400 mb-4">{plan.description}</p>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-bold text-white">${plan.monthly}</span>
-                  <span className="text-slate-400">/mes</span>
-                </div>
-                {plan.annual > 0 && (
-                  <p className="text-xs text-emerald-400 mt-1">
-                    ${plan.annual}/año (ahorra ${plan.monthly * 12 - plan.annual})
-                  </p>
-                )}
-              </div>
+        {checkoutError && (
+          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300 text-center">
+            {checkoutError}
+          </div>
+        )}
 
-              <ul className="space-y-2 mb-6">
-                {plan.features.map((f, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-slate-300">
-                    <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-400 flex-shrink-0" />
+        {/* ── FactCheck API ─────────────────────────────────────────── */}
+        <section>
+          <SectionTitle
+            icon={ShieldCheck}
+            title="FactCheck API"
+            subtitle="Verificación factual soberana con fuentes oficiales. Ideal para medios, legaltech, fintech y GovTech."
+          />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <PlanCard
+              name="Free"
+              price="$0"
+              period="mes"
+              description="Para probar la API"
+              features={['10 verificaciones/día', 'Fuentes oficiales', 'Documentación disponible']}
+              cta="Empezar gratis"
+              href="/factcheck"
+            />
+            <PlanCard
+              name="Pro"
+              price="$49"
+              period="mes"
+              description="Equipos y productos en crecimiento"
+              features={[
+                '1.000 verificaciones/día',
+                'Créditos extra disponibles',
+                'Condiciones del plan',
+              ]}
+              cta="Suscribirme"
+              loading={checkoutLoading === 'factcheck'}
+              onClick={() => startCheckout('factcheck', FC_CHECKOUT, { plan: 'pro' })}
+              highlight
+            />
+            <PlanCard
+              name="Business"
+              price="$299"
+              period="mes"
+              description="Mayor volumen, según el plan vigente"
+              features={[
+                '10.000 verificaciones/día',
+                'Créditos extra disponibles',
+                'Condiciones del plan',
+              ]}
+              cta="Suscribirme"
+              loading={checkoutLoading === 'factcheck'}
+              onClick={() => startCheckout('factcheck', FC_CHECKOUT, { plan: 'business' })}
+            />
+          </div>
+          <p className="text-xs text-slate-500 mt-3">
+            También podés comprar packs de créditos sueltos desde la landing de{' '}
+            <Link href="/factcheck" className="text-emerald-400 hover:underline">
+              FactCheck
+            </Link>
+            .
+          </p>
+        </section>
+
+        {/* ── Data API (tasación) ───────────────────────────────────── */}
+        <section>
+          <SectionTitle
+            icon={Database}
+            title="Data API — Tasación y proyecciones"
+            subtitle="API B2B de evaluación de dominios y proyecciones; los resultados dependen del método y los datos disponibles."
+          />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-3xl">
+            <PlanCard
+              name="API Access"
+              price={`$${apiAccess.monthlyFeeUSD}`}
+              period="mes"
+              description="Acceso completo a la Data API"
+              features={[
+                apiAccess.apiCallsIncluded != null
+                  ? `${apiAccess.apiCallsIncluded.toLocaleString('es-UY')} llamadas/mes`
+                  : 'Llamadas API mensuales según contrato',
+                apiAccess.overagePerCallUSD != null
+                  ? `Overage $${apiAccess.overagePerCallUSD} por llamada extra`
+                  : 'Overage por llamada extra',
+                'Suscripción recurrente por Mercado Pago',
+              ]}
+              cta="Contratar API"
+              loading={checkoutLoading === 'api'}
+              onClick={() => startCheckout('api', API_CHECKOUT, {})}
+              highlight
+            />
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 flex flex-col">
+              <h3 className="text-lg font-semibold text-white mb-1">Enterprise / Custom</h3>
+              <p className="text-xs text-slate-400 mb-4">
+                Volúmenes, condiciones de servicio e integraciones sujetos a propuesta.
+              </p>
+              <ul className="space-y-2 mb-6 flex-1">
+                {[
+                  'Volumen a acordar',
+                  'Condiciones documentadas por contrato',
+                  'Integraciones a evaluar',
+                ].map((f) => (
+                  <li key={f} className="flex items-start gap-2 text-sm text-slate-300">
+                    <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                     {f}
                   </li>
                 ))}
               </ul>
-
-              <div className="border-t border-white/10 pt-4 mb-4">
-                <h4 className="text-xs font-semibold text-slate-400 mb-3 flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3" />
-                  SLA Garantizado
-                </h4>
-                <div className="space-y-2 text-sm text-slate-300">
-                  <p>
-                    <span className="text-slate-400">Uptime:</span> {plan.sla.uptime}
-                  </p>
-                  <p>
-                    <span className="text-slate-400">Response:</span> {plan.sla.response_time}
-                  </p>
-                  <p>
-                    <span className="text-slate-400">Soporte:</span> {plan.sla.support}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setSelectedPlan(plan.id)}
-                className={`w-full py-3 px-4 font-semibold rounded-xl transition-colors ${
-                  selectedPlan === plan.id
-                    ? 'bg-emerald-500 text-white'
-                    : 'bg-white/10 text-white hover:bg-white/20'
-                }`}
+              <Link
+                href="/contact"
+                className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/20 transition-colors"
               >
-                {selectedPlan === plan.id ? 'Seleccionado' : 'Seleccionar'}
-              </button>
+                Hablar con ventas <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
-          ))}
-        </div>
-
-        {selectedPlan && (
-          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-6">
-            <h3 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-emerald-400" />
-              Dashboard de Uso B2B
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-white/5 rounded-xl p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <Zap className="w-4 h-4 text-blue-400" />
-                  <span className="text-sm text-slate-400">Requests Hoy</span>
-                </div>
-                <p className="text-2xl font-bold text-white">0</p>
-              </div>
-              <div className="bg-white/5 rounded-xl p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <TrendingUp className="w-4 h-4 text-emerald-400" />
-                  <span className="text-sm text-slate-400">Requests Mes</span>
-                </div>
-                <p className="text-2xl font-bold text-white">0</p>
-              </div>
-              <div className="bg-white/5 rounded-xl p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <Users className="w-4 h-4 text-purple-400" />
-                  <span className="text-sm text-slate-400">API Keys Activas</span>
-                </div>
-                <p className="text-2xl font-bold text-white">0</p>
-              </div>
-            </div>
-            <p className="text-xs text-slate-400 mt-4">
-              * El dashboard se actualiza en tiempo real. Las métricas mostradas son del plan{' '}
-              {PRICING_PLANS.find((p) => p.id === selectedPlan)?.name}.
-            </p>
           </div>
-        )}
+        </section>
+
+        {/* ── MediaForge ────────────────────────────────────────────── */}
+        <section>
+          <SectionTitle
+            icon={Wand2}
+            title="MediaForge — Generación de medios con IA"
+            subtitle="Créditos mensuales para imágenes y video generativo. Overages con descuento por volumen."
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {(Object.keys(mfPlans) as (keyof typeof mfPlans)[])
+              .filter((k) => k !== 'enterprise')
+              .map((key) => {
+                const p = mfPlans[key];
+                return (
+                  <PlanCard
+                    key={key}
+                    name={p.label}
+                    price={p.monthlyUSD > 0 ? `$${p.monthlyUSD}` : 'Custom'}
+                    period={p.monthlyUSD > 0 ? 'mes' : undefined}
+                    description={p.description}
+                    features={[
+                      p.monthlyCredits != null
+                        ? `${p.monthlyCredits.toLocaleString('es-UY')} créditos/mes`
+                        : 'Créditos a medida',
+                      'Imágenes y video generativo',
+                    ]}
+                    cta={p.monthlyUSD > 0 ? 'Suscribirme' : 'Consultar'}
+                    loading={checkoutLoading === 'mediaforge'}
+                    onClick={
+                      p.monthlyUSD > 0
+                        ? () => startCheckout('mediaforge', MF_CHECKOUT, { plan: key })
+                        : undefined
+                    }
+                    href={p.monthlyUSD > 0 ? undefined : '/contact'}
+                    highlight={key === 'pro'}
+                  />
+                );
+              })}
+          </div>
+        </section>
+
+        {/* ── Familia ───────────────────────────────────────────────── */}
+        <section>
+          <SectionTitle
+            icon={Users}
+            title="ByeBut Familia"
+            subtitle="Bienestar digital para tu casa: control de tiempo de pantalla, hijxs, footprint y más. 7 días de prueba gratis."
+          />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <PlanCard
+              name="Gratis"
+              price="$0"
+              period="mes"
+              description="Para empezar"
+              features={['1 dispositivo', 'Funciones básicas', 'Sin tarjeta']}
+              cta="Crear cuenta"
+              href="/signup"
+            />
+            <PlanCard
+              name="Basic"
+              price={`$${family.basic.monthlyUSD}`}
+              period="mes"
+              description="La familia completa"
+              features={[
+                `Hasta ${family.basic.maxDevices} dispositivos`,
+                '7 días de prueba gratis',
+                `o $${family.basic.monthlyUYU} UYU/mes`,
+              ]}
+              cta="Probar 7 días"
+              href="/signup?plan=family-basic"
+              highlight
+            />
+            <PlanCard
+              name="Premium"
+              price={`$${family.premium.monthlyUSD}`}
+              period="mes"
+              description="Todo desbloqueado"
+              features={[
+                `Hasta ${family.premium.maxDevices} dispositivos`,
+                '7 días de prueba gratis',
+                `o $${family.premium.monthlyUYU} UYU/mes`,
+              ]}
+              cta="Probar 7 días"
+              href="/signup?plan=family-premium"
+            />
+          </div>
+          <p className="text-xs text-slate-500 mt-3">
+            Cobro en UYU por Mercado Pago — débito o crédito. Consultá las condiciones de
+            facturación y descuentos vigentes en el dashboard.
+          </p>
+        </section>
+
+        {/* ── Otros productos ───────────────────────────────────────── */}
+        <section>
+          <SectionTitle
+            icon={Gamepad2}
+            title="Otros productos"
+            subtitle="Licencias y herramientas con checkout propio."
+          />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <PlanCard
+              name="School Pilot"
+              price="$1.000"
+              period="60 días"
+              description="Piloto para instituciones educativas (USD, pago único)"
+              features={[
+                'Hasta 100 alumnos',
+                'Aula digital + credenciales verificables',
+                'Reportes semanales para directivos',
+              ]}
+              cta="Probar el piloto"
+              loading={checkoutLoading === 'school'}
+              onClick={() => startCheckout('school', SCHOOL_CHECKOUT, { plan: 'pilot' })}
+              highlight
+            />
+            <PlanCard
+              name="Verticales B2B"
+              price="Custom"
+              description="Escuelas (planes por alumno), empresas, salud, gobierno y más"
+              features={['Implementación asistida', 'Facturación por contrato', 'Soporte dedicado']}
+              cta="Hablar con ventas"
+              href="/contact"
+            />
+            <PlanCard
+              name="Code Clone Army"
+              price="$49"
+              period="pago único"
+              description="Licencia lifetime del ejército de clonado de código"
+              features={['Pago único, sin suscripción', 'Licencia personal']}
+              cta="Comprar licencia"
+              href="/code-clone-army"
+            />
+          </div>
+        </section>
+
+        {/* Nota final */}
+        <div className="text-center text-xs text-slate-500 pb-8">
+          <Building2 className="w-4 h-4 inline mr-1 -mt-0.5" />
+          ¿Sos organización?{' '}
+          <Link href="/contact" className="text-emerald-400 hover:underline">
+            Escribinos
+          </Link>{' '}
+          — armamos una propuesta a medida.{user ? ` Sesión: ${user.email}` : ''}
+        </div>
       </div>
     </div>
   );

@@ -12,8 +12,8 @@ export default function AboutPage() {
         <div className="max-w-4xl mx-auto px-5">
           <h1 className="text-4xl font-bold text-white mb-4">Sobre Nosotros</h1>
           <p className="text-lg text-zinc-400 leading-relaxed mb-10">
-            Nacimos en Buenos Aires para ayudar a familias, escuelas y empresas a construir hábitos
-            digitales saludables sin invadir la privacidad.
+            ByeBut desarrolla herramientas web, un agente de dispositivo y una CLI. El alcance y la
+            disponibilidad varían según el módulo y su configuración.
           </p>
 
           {/* Timeline Visual */}
@@ -21,44 +21,44 @@ export default function AboutPage() {
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
               <div className="flex items-center justify-between mb-3">
                 <Home className="w-5 h-5 text-emerald-400" />
-                <span className="text-xs font-mono text-emerald-400">2025</span>
+                <span className="text-xs font-mono text-emerald-400">WEB</span>
               </div>
-              <h2 className="font-bold text-zinc-100 mb-1">Familias</h2>
+              <h2 className="font-bold text-zinc-100 mb-1">Cloud</h2>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Límites de pantalla y acuerdos en casa con privacidad local-first.
+                Aplicación web con herramientas y dashboards disponibles por módulo.
               </p>
             </div>
 
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
               <div className="flex items-center justify-between mb-3">
                 <Building2 className="w-5 h-5 text-emerald-400" />
-                <span className="text-xs font-mono text-emerald-400">2026</span>
+                <span className="text-xs font-mono text-emerald-400">WINDOWS</span>
               </div>
-              <h2 className="font-bold text-zinc-100 mb-1">Empresas</h2>
+              <h2 className="font-bold text-zinc-100 mb-1">Agent</h2>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Bienestar de equipos, compliance (GDPR/LGPD) y reportes ESG.
+                Agente para dispositivos Windows; las capacidades dependen de la configuración.
               </p>
             </div>
 
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
               <div className="flex items-center justify-between mb-3">
                 <GraduationCap className="w-5 h-5 text-emerald-400" />
-                <span className="text-xs font-mono text-zinc-400">En curso</span>
+                <span className="text-xs font-mono text-emerald-400">CLI</span>
               </div>
-              <h2 className="font-bold text-zinc-100 mb-1">Escuelas</h2>
+              <h2 className="font-bold text-zinc-100 mb-1">Developer tools</h2>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Gestión de dispositivos en el aula sin vigilancia invasiva.
+                Interfaz de línea de comandos y documentación para herramientas disponibles.
               </p>
             </div>
 
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
               <div className="flex items-center justify-between mb-3">
                 <Leaf className="w-5 h-5 text-emerald-400" />
-                <span className="text-xs font-mono text-zinc-400">Q4 2026</span>
+                <span className="text-xs font-mono text-zinc-400">POR MÓDULO</span>
               </div>
-              <h2 className="font-bold text-zinc-100 mb-1">Impacto ESG</h2>
+              <h2 className="font-bold text-zinc-100 mb-1">Datos y funciones</h2>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Módulo opcional de CO₂ evitado y reportes auditables.
+                El tratamiento de datos depende de cada función y de su configuración.
               </p>
             </div>
           </div>
@@ -67,8 +67,8 @@ export default function AboutPage() {
           <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-6 mb-10">
             <h2 className="text-lg font-bold text-emerald-300 mb-2">Misión y Visión</h2>
             <p className="text-sm text-zinc-300 leading-relaxed">
-              Un mundo donde la tecnología sirve al bienestar humano: control inteligente, datos
-              protegidos e impacto ambiental transparente.
+              Construimos software para explorar, integrar y operar herramientas digitales con
+              alcances y flujos de datos descritos por módulo.
             </p>
           </div>
 
@@ -76,86 +76,84 @@ export default function AboutPage() {
             <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Nuestros Valores</h2>
             <div className="grid md:grid-cols-2 gap-6 mb-8">
               <div className="bg-zinc-950 p-6 rounded-lg">
-                <h3 className="font-bold text-zinc-100 mb-2">Privacidad Primero</h3>
+                <h3 className="font-bold text-zinc-100 mb-2">Tratamiento de datos</h3>
                 <p className="text-zinc-600 text-sm">
-                  Para familias, empresas y escuelas: los datos sensibles permanecen bajo control
-                  del usuario, nunca vendidos ni compartidos sin consentimiento explícito.
+                  El flujo de datos depende de la función utilizada y su configuración. No
+                  prometemos que toda la información permanezca local.
                 </p>
               </div>
               <div className="bg-zinc-950 p-6 rounded-lg">
-                <h3 className="font-bold text-zinc-100 mb-2">Transparencia Total</h3>
+                <h3 className="font-bold text-zinc-100 mb-2">Alcance verificable</h3>
                 <p className="text-zinc-600 text-sm">
-                  Sin sorpresas, sin términos ocultos. Sabés exactamente qué recopilamos, dónde lo
-                  procesamos, y cómo lo usamos.
+                  Describimos capacidades y disponibilidad por módulo; las garantías requieren
+                  documentación y condiciones específicas.
                 </p>
               </div>
               <div className="bg-zinc-950 p-6 rounded-lg">
-                <h3 className="font-bold text-zinc-100 mb-2">Bienestar Integral</h3>
+                <h3 className="font-bold text-zinc-100 mb-2">Uso responsable</h3>
                 <p className="text-zinc-600 text-sm">
-                  Nuestras herramientas están diseñadas para fortalecer relaciones y mejorar calidad
-                  de vida, no solo para controlar.
+                  Las funciones para dispositivos de otras personas requieren revisar su alcance y
+                  obtener las autorizaciones que correspondan.
                 </p>
               </div>
               <div className="bg-zinc-950 p-6 rounded-lg">
-                <h3 className="font-bold text-zinc-100 mb-2">Accesibilidad</h3>
+                <h3 className="font-bold text-zinc-100 mb-2">Disponibilidad</h3>
                 <p className="text-zinc-600 text-sm">
-                  El control y bienestar digital debe estar al alcance de todas las familias, PyMEs,
-                  y instituciones educativas.
+                  Cada herramienta tiene requisitos y condiciones de disponibilidad propios.
                 </p>
               </div>
               <div className="bg-zinc-950 p-6 rounded-lg">
-                <h3 className="font-bold text-zinc-100 mb-2">Impacto Ambiental Verificable</h3>
+                <h3 className="font-bold text-zinc-100 mb-2">Métricas</h3>
                 <p className="text-zinc-600 text-sm">
-                  Medimos y certificamos el impacto positivo que generas. No es marketing: es
-                  sostenibilidad real.
+                  Los resultados dependen de datos de entrada y metodología; no equivalen por sí
+                  solos a una certificación independiente.
                 </p>
               </div>
               <div className="bg-zinc-950 p-6 rounded-lg">
-                <h3 className="font-bold text-zinc-100 mb-2">Innovación Responsable</h3>
+                <h3 className="font-bold text-zinc-100 mb-2">Servicios externos</h3>
                 <p className="text-zinc-600 text-sm">
-                  Usamos IA y datos locales, pero nunca a costa de privacidad o autonomía.
+                  Algunas funciones pueden comunicarse con servicios remotos. No asumas un modo sin
+                  conexión ni cero transferencia de datos.
                 </p>
               </div>
             </div>
 
             <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">
-              Nuestro Enfoque: Híbrido y Flexible
+              Productos y flujos de datos
             </h2>
             <p className="text-zinc-600 leading-relaxed mb-4">
-              Diseñamos ByeBut para adaptarse a diferentes necesidades y regulaciones:
+              La web, el agente y la CLI son superficies distintas. Revisá la información del módulo
+              antes de habilitar una función:
             </p>
             <ul className="list-disc pl-6 text-zinc-600 space-y-2 mb-6">
               <li>
-                <strong>Para familias y PyMEs:</strong> Cloud-first con control opcional en el
-                dispositivo. Fácil configuración, gestión web, y acceso desde cualquier lugar.
+                <strong>Web:</strong> carga contenido publicado desde servicios web y envía eventos
+                de navegación desde la home.
               </li>
               <li>
-                <strong>Para instituciones y gobierno:</strong> Modo on-prem/local-first cuando la
-                normativa exige soberanía de datos. Desplegamos en su infraestructura para
-                garantizar cumplimiento legal.
+                <strong>Cuenta y producto:</strong> las funciones pueden sincronizar datos con
+                servicios remotos según el módulo y la configuración.
               </li>
               <li>
-                <strong>Control en el dispositivo:</strong> El agente local aplica reglas sin
-                dependencia total de conectividad, funcionando incluso en escenarios offline
-                limitados.
+                <strong>Agente:</strong> la disponibilidad y el comportamiento dependen del sistema
+                operativo y de las funciones habilitadas.
               </li>
               <li>
-                <strong>Privacidad por diseño:</strong> Encriptación, mínima recopilación de datos,
-                y transparencia sobre dónde reside la información según el modo de operación.
+                <strong>Privacidad:</strong> no hay una garantía universal de almacenamiento local,
+                funcionamiento offline o ausencia de proveedores remotos.
               </li>
             </ul>
 
             <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Nuestro Compromiso</h2>
             <p className="text-zinc-600 leading-relaxed mb-6">
-              Seguimos comprometidos con mejorar continuamente ByeBut basándonos en el feedback de
-              familias, empresas y escuelas que usan nuestra plataforma. Nosotros también somos
-              padres, empleados, y educadores que entendemos los desafíos reales de crear una
-              relación saludable con la tecnología.
+              Publicamos el alcance de las funciones según la evidencia disponible. Las métricas,
+              certificaciones, niveles de servicio y modalidades de despliegue no se presentan como
+              garantías si no están respaldados por documentación vigente.
             </p>
 
             <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Contacto</h2>
             <p className="text-zinc-600 leading-relaxed">
-              ¿Quieres saber más sobre nosotros? Contáctanos en{' '}
+              ¿Querés conocer el alcance de una función? Escribinos a{' '}
               <a href="mailto:hello@byebut.com" className="text-emerald-400 hover:underline">
                 hello@byebut.com
               </a>

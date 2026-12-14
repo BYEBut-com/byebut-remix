@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Header } from '@/components/sections/Header';
 import { FooterPremium } from '@/components/sections/FooterPremium';
+import DemoGate from '@/components/DemoGate';
 import { RoiSimulator } from './RoiSimulator';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +23,12 @@ export default function RoiPage() {
           </section>
         }
       >
-        <RoiSimulator />
+        <DemoGate
+          demoName="Calculadora ROI"
+          pitch="Estimá el ahorro en idle de tus pantallas: kWh, USD, CO₂ y retorno."
+        >
+          <RoiSimulator />
+        </DemoGate>
       </Suspense>
       <FooterPremium />
     </main>

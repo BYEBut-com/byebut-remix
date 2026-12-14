@@ -3,8 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   Mail,
@@ -21,70 +20,126 @@ import {
   GraduationCap,
   Users,
   Tv,
+  Globe,
+  CreditCard,
 } from 'lucide-react';
 import { useAuthStore } from '@/contexts/auth-store';
 import { claimReferral } from '@/lib/referrals';
-import { validateEmail, validatePassword, sanitizeInput } from '@/lib/security';
 import { useReferralCapture } from '@/hooks/useReferralCapture';
 import GoogleOAuthButton from './google-oauth-button';
 import FacebookOAuthButton from './facebook-oauth-button';
 import MfaChallengeStep from './mfa-challenge-step';
 import { Logo } from '@/components/brand';
+import { FAMILY_PRICING } from '@byebut/pricing';
 
 type AuthMode = 'login' | 'register' | 'forgot';
 type UserType = 'family' | 'school' | 'enterprise' | 'casino';
 
-// Zod schemas para validación type-safe con sanitización
-const loginSchema = z.object({
-  email: z
-    .string()
-    .min(1, 'Email es requerido')
-    .refine((email) => validateEmail(email), { message: 'Email inválido' }),
-  password: z.string().min(8, 'Mínimo 8 caracteres').max(128, 'Contraseña demasiado larga'),
-});
+// Opciones de perfil de uso — mismo set que usaba /signup (userType viaja al
+// backend y define el vertical inicial del onboarding).
+const USER_TYPE_OPTIONS: { type: UserType; icon: any; label: string; desc: string }[] = [
+  { type: 'family', icon: Users, label: 'Familia', desc: 'Día a día y dispositivos del hogar' },
+  { type: 'school', icon: GraduationCap, label: 'Escuela', desc: 'Aulas, dispositivos y foco' },
+  { type: 'enterprise', icon: Building2, label: 'Empresa', desc: 'Equipos y organizaciones' },
+  { type: 'casino', icon: Tv, label: 'Eco Timing', desc: 'Ahorro energético en pantallas' },
+];
 
-const registerSchema = z.object({
-  fullName: z
-    .string()
-    .min(2, 'Nombre requerido (mínimo 2 letras)')
-    .max(100, 'Nombre demasiado largo')
-    .transform((name) => sanitizeInput(name)),
-  email: z
-    .string()
-    .min(1, 'Email es requerido')
-    .max(254, 'Email demasiado largo')
-    .refine((email) => validateEmail(email), {
-      message: 'Email inválido',
-    })
-    .transform((email) => sanitizeInput(email)),
-  password: z
-    .string()
-    .min(8, 'Mínimo 8 caracteres')
-    .max(128, 'Contraseña demasiado larga')
-    .refine((password) => validatePassword(password).valid, {
-      message: 'La contraseña debe incluir mayúsculas, minúsculas y números',
-    }),
-});
+// Planes que muestran badge y disparan checkout post-registro (mismo mapa que
+// tenía /signup — ?plan= viene de /pricing y landings B2B).
+const PLAN_INFO: Record<string, { name: string; price: string; badge: string }> = {
+  'trial-7': { name: 'Registro gratuito', price: 'Gratis', badge: 'Base' },
+  'family-basic': {
+    name: 'Plan Familiar Básico',
+    price: `$${FAMILY_PRICING.basic.monthlyUSD}/mes`,
+    badge: 'Familiar',
+  },
+  'family-premium': {
+    name: 'Plan Familiar Premium',
+    price: `$${FAMILY_PRICING.premium.monthlyUSD}/mes`,
+    badge: 'Popular',
+  },
+};
+const PAYABLE_PLANS = new Set(['family-basic', 'family-premium']);
 
-const forgotSchema = z.object({
-  email: z
-    .string()
-    .min(1, 'Email es requerido')
-    .refine((email) => validateEmail(email), {
-      message: 'Email inválido',
-    }),
-});
+// Selector de país — mismas opciones que tenía /signup (ISO-3166, prioridad
+// LatAm/US/EU primero). El backend guarda el código en user_metadata.country.
+const COUNTRY_CODES =
+  `AF AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BQ BA BW BV BR IO BN BG BF BI CV KH CM CA KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HM VA HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF MK MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW BL SH KN LC MF PM VC WS SM ST SA SN RS SC SL SG SX SK SI SB SO ZA GS SS ES LK SD SR SJ SE CH SY TW TJ TZ TH TL TG TK TO TT TN TR TM TC TV UG UA AE GB US UM UY UZ VU VE VN VG VI WF EH YE ZM ZW`.split(
+    ' '
+  );
+const COUNTRY_NAMES = new Intl.DisplayNames(['es'], { type: 'region' });
+const PRIORITY_COUNTRIES = ['UY', 'AR', 'BR', 'CL', 'PY', 'BO', 'MX', 'US', 'ES'];
 
-type LoginFormData = z.infer<typeof loginSchema>;
-type RegisterFormData = z.infer<typeof registerSchema>;
-type ForgotFormData = z.infer<typeof forgotSchema>;
+function countryLabel(code: string) {
+  const name = COUNTRY_NAMES.of(code) || code;
+  const flag = String.fromCodePoint(
+    ...code.split('').map((letter) => 127397 + letter.charCodeAt(0))
+  );
+  return `${flag} ${name}`;
+}
 
-export default function AuthenticationForm() {
-  const router = useRouter();
+const COUNTRY_OPTIONS = [
+  ...PRIORITY_COUNTRIES,
+  ...COUNTRY_CODES.filter((code) => !PRIORITY_COUNTRIES.includes(code)).sort((a, b) =>
+    (COUNTRY_NAMES.of(a) || a).localeCompare(COUNTRY_NAMES.of(b) || b, 'es')
+  ),
+];
+
+import {
+  loginSchema,
+  registerSchema,
+  forgotSchema,
+  getPasswordStrength,
+  type LoginFormData,
+  type RegisterFormData,
+  type ForgotFormData,
+} from './auth-shared';
+
+interface AuthenticationFormProps {
+  /**
+   * Prefijo de los IDs de inputs. /signup lo usa ('signup-fullname', etc.)
+   * por compatibilidad con los specs e2e que los referencian.
+   */
+  idPrefix?: string;
+  /**
+   * Modo inicial cuando la URL no trae ?mode=. /auth arranca en login;
+   * /signup arranca en register.
+   */
+  initialMode?: AuthMode;
+}
+
+export function AuthenticationForm({
+  idPrefix = 'auth-form',
+  initialMode = 'login',
+}: AuthenticationFormProps = {}) {
   const searchParams = useSearchParams();
-  const [authMode, setAuthMode] = useState<AuthMode>('login');
-  const [userType, setUserType] = useState<UserType>('family');
+
+  // ?mode=register|login|forgot gana sobre initialMode (links viejos y CTAs).
+  const modeParam = searchParams?.get('mode');
+  const [authMode, setAuthMode] = useState<AuthMode>(() =>
+    modeParam === 'register' || modeParam === 'login' || modeParam === 'forgot'
+      ? modeParam
+      : initialMode
+  );
+
+  // ?type=<user_type> llega de landings B2B (/signup?type=enterprise) y del
+  // redirect legacy /auth/register. Se valida contra las opciones reales.
+  const typeParam = searchParams?.get('type');
+  const [userType, setUserType] = useState<UserType>(() =>
+    typeParam && USER_TYPE_OPTIONS.some((o) => o.type === typeParam)
+      ? (typeParam as UserType)
+      : 'family'
+  );
+
+  // ?plan= llega de /pricing y landings de producto. Plan desconocido cae al
+  // default 'trial-7' (mismo comportamiento que tenía /signup).
+  const planParam = searchParams?.get('plan');
+  const plan = planParam && PLAN_INFO[planParam] ? planParam : 'trial-7';
+  const selectedPlan = PLAN_INFO[plan] || PLAN_INFO['trial-7'];
+
+  const [country, setCountry] = useState('UY');
   const [showPassword, setShowPassword] = useState(false);
+  const [agreeToTerms, setAgreeToTerms] = useState(false);
 
   // Referral Capture: reads ?ref= from URL → localStorage → cookie
   const { referralCode, clearReferral } = useReferralCapture();
@@ -151,20 +206,7 @@ export default function AuthenticationForm() {
 
   // Password strength meter
   const regPassword = registerForm.watch('password') || '';
-  const getStrength = (pass: string) => {
-    if (!pass) return { score: 0, label: '', color: 'bg-zinc-700' };
-    let score = 0;
-    if (pass.length >= 8) score += 1;
-    if (/[A-Z]/.test(pass)) score += 1;
-    if (/[0-9]/.test(pass)) score += 1;
-    if (/[^A-Za-z0-9]/.test(pass)) score += 1;
-
-    if (score <= 1) return { score: 25, label: 'Débil', color: 'bg-rose-500' };
-    if (score === 2) return { score: 50, label: 'Media', color: 'bg-amber-500' };
-    if (score === 3) return { score: 75, label: 'Buena', color: 'bg-emerald-400' };
-    return { score: 100, label: 'Excelente', color: 'bg-emerald-500' };
-  };
-  const strength = getStrength(regPassword);
+  const strength = getPasswordStrength(regPassword);
 
   // ?next=<ruta interna> post-login/registro (p.ej. volver a /factcheck).
   // Solo paths internos: empiezan con '/' y nunca con '//' (open redirect).
@@ -197,14 +239,34 @@ export default function AuthenticationForm() {
   const onRegisterSubmit = async (data: RegisterFormData) => {
     clearActionState();
 
+    if (!agreeToTerms) {
+      setActionError(
+        'Debés aceptar los términos y la política de privacidad para crear tu cuenta.'
+      );
+      return;
+    }
+
     try {
-      await register(data.email, data.password, data.fullName, userType);
+      // country viaja a user_metadata.country (ISO-2, lo exige el backend).
+      // plan no lo consume el backend — se usa solo para el redirect a
+      // checkout post-registro (mismo comportamiento que tenía /signup).
+      await register(data.email, data.password, data.fullName, userType, {
+        country,
+        plan,
+      });
 
       // Esperar el claim antes de navegar evita abortar el request al salir de la página.
       if (!(await applyReferral())) return;
 
+      // Solo los planes pagos explícitos van a checkout — el resto
+      // (trial-7, free, desconocidos) entra directo al dashboard.
+      const payablePlan = PAYABLE_PLANS.has(plan) ? plan : null;
+      const targetUrl = payablePlan
+        ? `/dashboard/billing?newUser=true&autoCheckout=true&plan=${payablePlan}`
+        : '/dashboard?newUser=true';
+
       setTimeout(() => {
-        window.location.href = nextPath || '/dashboard?newUser=true';
+        window.location.href = nextPath || targetUrl;
       }, 150);
     } catch {}
   };
@@ -215,13 +277,6 @@ export default function AuthenticationForm() {
       await resetPassword(data.email);
     } catch {}
   };
-
-  const userTypeOptions = [
-    { type: 'family' as UserType, icon: Users, label: 'Familia', desc: 'Hogar & TV' },
-    { type: 'school' as UserType, icon: GraduationCap, label: 'Escuela', desc: 'Aulas & Foco' },
-    { type: 'enterprise' as UserType, icon: Building2, label: 'Empresa', desc: 'Productividad' },
-    { type: 'casino' as UserType, icon: Tv, label: 'Eco Timing', desc: 'Eco-Dimming' },
-  ];
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col justify-between p-4 relative overflow-hidden font-sans select-none">
@@ -287,23 +342,23 @@ export default function AuthenticationForm() {
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-3">
               <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
               {authMode === 'login'
-                ? 'Bienestar Digital Seguro'
+                ? 'Bienvenido de nuevo'
                 : authMode === 'register'
-                  ? 'Acceso a tu cuenta'
-                  : 'Recuperar Cuenta'}
+                  ? 'Crea tu cuenta'
+                  : 'Recuperar cuenta'}
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-zinc-100 tracking-tight">
               {authMode === 'login'
-                ? 'Acceder'
+                ? 'Iniciar Sesión'
                 : authMode === 'register'
-                  ? 'Registrarse'
+                  ? 'Crear Cuenta'
                   : 'Recuperar Contraseña'}
             </h1>
             <p className="text-zinc-400 text-xs sm:text-sm mt-1">
               {authMode === 'login'
-                ? 'Ingresa tus credenciales para acceder al dashboard'
+                ? 'Ingresa tus credenciales para acceder a tu ecosistema'
                 : authMode === 'register'
-                  ? 'Crea tu cuenta de bienestar digital en 1 minuto'
+                  ? 'Creá tu cuenta en menos de un minuto'
                   : 'Te enviaremos un enlace seguro para restablecer tu contraseña'}
             </p>
           </div>
@@ -313,7 +368,7 @@ export default function AuthenticationForm() {
             <div className="mb-6">
               <span className="block text-xs font-semibold text-zinc-300 mb-2">Perfil de uso:</span>
               <div className="grid grid-cols-2 gap-2">
-                {userTypeOptions.map(({ type, icon: Icon, label, desc }) => {
+                {USER_TYPE_OPTIONS.map(({ type, icon: Icon, label, desc }) => {
                   const isSelected = userType === type;
                   return (
                     <button
@@ -339,6 +394,55 @@ export default function AuthenticationForm() {
                     </button>
                   );
                 })}
+              </div>
+            </div>
+          )}
+
+          {/* Plan Info Badge (solo en Registro — llega de ?plan= en /pricing) */}
+          {authMode === 'register' && (
+            <div className="mb-5 p-3 rounded-2xl bg-zinc-950/60 border border-emerald-500/25 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-emerald-300">
+                  <CreditCard className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-white">{selectedPlan.name}</p>
+                  <p className="text-[11px] text-zinc-400">
+                    Sin compromiso • Cancela cuando quieras
+                  </p>
+                </div>
+              </div>
+              <span className="text-xs font-bold text-emerald-300 font-mono px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-400/25">
+                {selectedPlan.price}
+              </span>
+            </div>
+          )}
+
+          {/* País / Región (solo en Registro) */}
+          {authMode === 'register' && (
+            <div className="mb-5">
+              <label
+                htmlFor={`${idPrefix}-country`}
+                className="block text-xs font-semibold text-zinc-300 mb-1.5"
+              >
+                País / Región
+              </label>
+              <div className="relative">
+                <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                <select
+                  id={`${idPrefix}-country`}
+                  name="country"
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 outline-none transition-all appearance-none cursor-pointer"
+                  disabled={actionLoading}
+                >
+                  {COUNTRY_OPTIONS.map((code) => (
+                    <option key={code} value={code} className="bg-zinc-950 text-white">
+                      {countryLabel(code)}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           )}
@@ -415,7 +519,7 @@ export default function AuthenticationForm() {
             >
               <div>
                 <label
-                  htmlFor="auth-form-login-email"
+                  htmlFor={`${idPrefix}-login-email`}
                   className="block text-xs font-semibold text-zinc-300 mb-1.5"
                 >
                   Email
@@ -423,7 +527,7 @@ export default function AuthenticationForm() {
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                   <input
-                    id="auth-form-login-email"
+                    id={`${idPrefix}-login-email`}
                     type="email"
                     placeholder="tu@email.com"
                     aria-label="Email"
@@ -443,7 +547,7 @@ export default function AuthenticationForm() {
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label
-                    htmlFor="auth-form-login-password"
+                    htmlFor={`${idPrefix}-login-password`}
                     className="block text-xs font-semibold text-zinc-300"
                   >
                     Contraseña
@@ -462,7 +566,7 @@ export default function AuthenticationForm() {
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                   <input
-                    id="auth-form-login-password"
+                    id={`${idPrefix}-login-password`}
                     type={showPassword ? 'text' : 'password'}
                     placeholder="••••••••"
                     autoComplete="current-password"
@@ -519,7 +623,7 @@ export default function AuthenticationForm() {
             >
               <div>
                 <label
-                  htmlFor="auth-form-register-name"
+                  htmlFor={`${idPrefix}-fullname`}
                   className="block text-xs font-semibold text-zinc-300 mb-1.5"
                 >
                   Nombre Completo
@@ -527,7 +631,7 @@ export default function AuthenticationForm() {
                 <div className="relative">
                   <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                   <input
-                    id="auth-form-register-name"
+                    id={`${idPrefix}-fullname`}
                     type="text"
                     placeholder="Ej. Juan Pérez"
                     autoComplete="name"
@@ -545,7 +649,7 @@ export default function AuthenticationForm() {
 
               <div>
                 <label
-                  htmlFor="auth-form-register-email"
+                  htmlFor={`${idPrefix}-email`}
                   className="block text-xs font-semibold text-zinc-300 mb-1.5"
                 >
                   Email
@@ -553,7 +657,7 @@ export default function AuthenticationForm() {
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                   <input
-                    id="auth-form-register-email"
+                    id={`${idPrefix}-email`}
                     type="email"
                     placeholder="tu@email.com"
                     autoComplete="email"
@@ -571,7 +675,7 @@ export default function AuthenticationForm() {
 
               <div>
                 <label
-                  htmlFor="auth-form-register-password"
+                  htmlFor={`${idPrefix}-password`}
                   className="block text-xs font-semibold text-zinc-300 mb-1.5"
                 >
                   Contraseña
@@ -579,7 +683,7 @@ export default function AuthenticationForm() {
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                   <input
-                    id="auth-form-register-password"
+                    id={`${idPrefix}-password`}
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Mínimo 8 caracteres"
                     autoComplete="new-password"
@@ -618,6 +722,27 @@ export default function AuthenticationForm() {
                 )}
               </div>
 
+              <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                <input
+                  id="agreeToTerms"
+                  type="checkbox"
+                  checked={agreeToTerms}
+                  onChange={(e) => setAgreeToTerms(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded border-zinc-700 bg-zinc-900 accent-emerald-500 cursor-pointer"
+                />
+                <span className="text-[11px] leading-relaxed text-zinc-400">
+                  Acepto los{' '}
+                  <Link href="/terms" className="text-emerald-400 hover:underline">
+                    Términos de Servicio
+                  </Link>{' '}
+                  y la{' '}
+                  <Link href="/privacy" className="text-emerald-400 hover:underline">
+                    Política de Privacidad
+                  </Link>
+                  .
+                </span>
+              </label>
+
               <button
                 type="submit"
                 disabled={actionLoading}
@@ -651,7 +776,7 @@ export default function AuthenticationForm() {
             >
               <div>
                 <label
-                  htmlFor="auth-form-forgot-email"
+                  htmlFor={`${idPrefix}-forgot-email`}
                   className="block text-xs font-semibold text-zinc-300 mb-1.5"
                 >
                   Email
@@ -659,7 +784,7 @@ export default function AuthenticationForm() {
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                   <input
-                    id="auth-form-forgot-email"
+                    id={`${idPrefix}-forgot-email`}
                     type="email"
                     placeholder="tu@email.com"
                     autoComplete="email"
@@ -734,14 +859,14 @@ export default function AuthenticationForm() {
           </div>
         </div>
 
-        {/* Bottom Trust Badge */}
-        <div className="mt-6 flex items-center justify-center gap-4 text-[11px] text-zinc-500">
-          <span className="flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            Encriptación TLS 256-bit
-          </span>
-          <span>•</span>
-          <span>Certificado COPPA / GDPR</span>
+        <div className="mt-6 flex items-center justify-center gap-2 text-[11px] text-zinc-500">
+          <Link href="/privacy" className="hover:text-zinc-300 hover:underline">
+            Política de Privacidad
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link href="/terms" className="hover:text-zinc-300 hover:underline">
+            Términos del servicio
+          </Link>
         </div>
       </main>
 
@@ -752,3 +877,5 @@ export default function AuthenticationForm() {
     </div>
   );
 }
+
+export default AuthenticationForm;

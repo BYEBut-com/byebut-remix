@@ -44,6 +44,8 @@ import { resolveAccountType } from '@/lib/account-type';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSubscription } from '@/hooks/useSubscription';
 import { OrgSelector } from '@/components/OrgSelector';
+import TrialBanner from '@/components/dashboard/TrialBanner';
+import ModulePaywall from '@/components/dashboard/ModulePaywall';
 
 // Map icon name strings → Lucide components (avoids JSX in the config file)
 const ICON_MAP: Record<NavIconName, (props: LucideProps) => React.JSX.Element> = {
@@ -75,6 +77,23 @@ const ICON_MAP: Record<NavIconName, (props: LucideProps) => React.JSX.Element> =
  * Main dashboard container with sidebar navigation.
  * Navigation items are filtered by account_type + role via navigation-config.ts.
  */
+/**
+ * Rutas de dashboard que exigen suscripción activa (espejo de
+ * `requiresSubscription`/`requiredModule: 'carbon_esg'` en
+ * src/lib/navigation-config.ts). [prefijo, labelKey para ModulePaywall].
+ * Las páginas hijas quedan cubiertas por prefijo de segmento.
+ */
+const GATED_ROUTE_PREFIXES: ReadonlyArray<readonly [string, string]> = [
+  ['/dashboard/carbon', 'navigation.carbon'],
+  ['/dashboard/esg', 'navigation.esg'],
+  ['/dashboard/esg-certificates', 'dashboard.esgCertificates'],
+  ['/dashboard/marketplace', 'navigation.marketplace'],
+  ['/dashboard/wallet', 'navigation.wallet'],
+  ['/dashboard/nft', 'navigation.nft'],
+  ['/dashboard/zkp', 'navigation.zkp'],
+  ['/dashboard/identity', 'navigation.identity'],
+];
+
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -111,6 +130,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       'navigation.zkp': 'ZKP',
       'navigation.identity': 'Identidad',
       'navigation.tvFleet': 'TV Fleet',
+      'dashboard.esgCertificates': 'Certificados ESG',
     };
     return map[key] ?? key;
   };
@@ -139,8 +159,18 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   }, [isUserMenuOpen]);
 
   // ── Subscription state ──────────────────────────────────────────────────
-  const { subscription } = useSubscription();
+  const { subscription, isLoading: subLoading } = useSubscription();
   const hasSubscription = subscription.hasActiveSubscription;
+
+  // ── Route-level paywall ─────────────────────────────────────────────────
+  // El nav oculta items sin suscripción/módulo, pero la URL directa los
+  // abría igual (fuga de revenue). Este mapa cierra ese bypass para todas
+  // las rutas `requiresSubscription`/`carbon_esg` de navigation-config.
+  // Match por segmento: '/dashboard/esg' NO captura '/dashboard/esg-certificates'.
+  const gatedLabelKey = GATED_ROUTE_PREFIXES.find(
+    ([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  )?.[1];
+  const showRoutePaywall = Boolean(gatedLabelKey) && !subLoading && !hasSubscription;
 
   // ── Account type & role — derived from Supabase Auth user_metadata ──────
   // Source: user.user_metadata.account_type / user.user_metadata.role
@@ -351,10 +381,25 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
         {/* Page content */}
         <main className="flex w-full flex-col overflow-hidden py-6">
+          {/* Trial / soft-paywall banner — solo clientes, no renderiza nada
+              para admins, pagos activos ni cuentas free sin trial. */}
+          <TrialBanner />
+
           {/* Breadcrumb */}
           <Breadcrumb pathname={pathname} />
 
-          {children}
+          {/* Route paywall: rutas gated por suscripción muestran
+              ModulePaywall en vez del contenido. Mientras resuelve la
+              suscripción se muestra loader (evita flash de contenido pago). */}
+          {gatedLabelKey && subLoading ? (
+            <div className="min-h-[40vh] flex items-center justify-center text-slate-400 text-sm">
+              Cargando…
+            </div>
+          ) : showRoutePaywall && gatedLabelKey ? (
+            <ModulePaywall moduleName={t(gatedLabelKey)} />
+          ) : (
+            children
+          )}
         </main>
       </div>
     </div>

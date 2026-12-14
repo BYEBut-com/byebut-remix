@@ -14,80 +14,79 @@ type Segment =
 export const schoolConfig = {
   segment: 'schools' as Segment,
   hero: {
-    title: 'Bienestar Digital Escolar',
+    title: 'Herramientas digitales para instituciones educativas',
     subtitle:
-      'Mejora el rendimiento académico y el bienestar estudiantil con gestión de pantallas inteligente. Plataforma flexible: gestión desde la nube o instalación en servidores escolares según necesidades de seguridad.',
+      'Explorá las herramientas disponibles para organizaciones educativas. La disponibilidad, el tratamiento de datos y la modalidad se confirman por módulo y configuración.',
     ctaText: 'Solicitar Demo Escolar',
     ctaLink: '/contact?type=school&plan=school-custom',
     gradient: 'from-blue-900 via-cyan-900 to-teal-900',
   },
   problem: {
-    title: 'El Desafío Digital Escolar',
+    title: 'Necesidades digitales de las instituciones educativas',
     subtitle:
-      'Las escuelas enfrentan crisis de atención y bienestar estudiantil. El uso excesivo de dispositivos afecta el aprendizaje y la salud mental.',
+      'Cada institución tiene requisitos distintos para administrar sus herramientas, dispositivos y flujos de trabajo.',
     points: [
       {
-        title: 'Déficit de Atención',
+        title: 'Dispositivos y compatibilidad',
         description:
-          'Los estudiantes pierden una parte importante del tiempo de clase en distracciones digitales, reduciendo el aprendizaje efectivo.',
+          'El alcance de la gestión depende de los dispositivos, el sistema operativo y las funciones habilitadas.',
       },
       {
-        title: 'Ansiedad Digital',
+        title: 'Datos y configuración',
         description:
-          'La presión constante de redes sociales y notificaciones genera ansiedad, depresión y problemas de salud mental en estudiantes.',
+          'El flujo de datos y las opciones de almacenamiento varían según el módulo y la configuración elegida.',
       },
       {
-        title: 'Ciberacoso',
+        title: 'Métricas y reportes',
         description:
-          'Sin monitoreo adecuado, el ciberacoso florece en plataformas digitales, afectando el bienestar y seguridad de los estudiantes.',
+          'La disponibilidad, el origen y la metodología de cada métrica deben confirmarse antes de usarla en reportes.',
       },
     ],
   },
   solution: {
-    title: 'ByeBut: Bienestar Digital para Escuelas',
+    title: 'Herramientas ByeBut para instituciones educativas',
     subtitle:
-      'Plataforma de bienestar digital escolar con IA que mejora el rendimiento académico mientras protege a los estudiantes. Arquitectura híbrida flexible.',
+      'Conocé las superficies disponibles y confirmá el alcance de cada función para tu institución.',
     features: [
       {
         icon: '🎯',
-        title: 'Modo Enfoque',
-        description: 'Bloquea distracciones durante clases y estudio',
+        title: 'Herramientas y dispositivos',
+        description: 'La compatibilidad depende del módulo y del sistema operativo.',
       },
       {
         icon: '📊',
-        title: 'Analytics Académicos',
-        description: 'Correlación entre uso de pantallas y rendimiento',
+        title: 'Datos y métricas',
+        description: 'Revisá la fuente y metodología antes de interpretar cada resultado.',
       },
       {
         icon: '🛡️',
-        title: 'Anti-Ciberacoso',
-        description: 'Detección temprana de bullying digital',
+        title: 'Configuración',
+        description: 'El tratamiento de datos varía según la función habilitada.',
       },
       {
         icon: '💎',
-        title: 'Recompensas Académicas',
-        description: 'Incentiva comportamiento digital positivo',
+        title: 'Reportes',
+        description: 'La disponibilidad y el alcance dependen del módulo contratado.',
       },
     ],
   },
   trustBenefits: [
-    { shortLabel: 'Particip', fullLabel: 'ación' },
-    { shortLabel: 'Bienestar', fullLabel: 'Estudiantil' },
-    { shortLabel: 'Datos', fullLabel: 'Seguros' },
-    { shortLabel: 'Privaci', fullLabel: 'dad' },
+    { shortLabel: 'Alcance', fullLabel: 'Por módulo' },
+    { shortLabel: 'Datos', fullLabel: 'Según configuración' },
+    { shortLabel: 'Métricas', fullLabel: 'Con fuente indicada' },
+    { shortLabel: 'Funciones', fullLabel: 'Según disponibilidad' },
   ],
   pricing: {
     tiers: [
       {
         name: 'Piloto',
-        description: `Prueba completa hasta ${SCHOOL_PRICING.pilot.maxStudents} estudiantes`,
+        description: `Piloto hasta ${SCHOOL_PRICING.pilot.maxStudents} estudiantes`,
         price: formatPrice(SCHOOL_PRICING.pilot.priceUSD ?? 0, 'USD'),
         period: '/ 60 días',
         features: [
-          'Panel para docentes y tutores',
-          'Gestión responsable de dispositivos',
-          'Reportes de actividad y bienestar',
-          'Sin permanencia',
+          'Alcance confirmado en la propuesta',
+          'Funciones disponibles según módulo',
+          'Configuración acordada para el piloto',
         ],
         ctaText: 'Iniciar piloto',
         ctaLink: '/contact?type=school&plan=pilot',
@@ -114,21 +113,21 @@ export const schoolConfig = {
         period: '/ alumno / año',
         features: [
           'Todo lo del plan Escuela',
-          'Visión consolidada para directivos',
-          'Reportes de cumplimiento y sostenibilidad',
-          'Acompañamiento en la implementación',
+          'Alcance y condiciones confirmados en la propuesta',
+          'Funciones disponibles según módulo',
+          'Acompañamiento sujeto a las condiciones acordadas',
         ],
         ctaText: 'Contactar Ventas',
         ctaLink: '/contact?type=school&plan=institutional',
       },
       {
         name: 'A medida',
-        description: 'Redes grandes o infraestructura propia',
+        description: 'Redes grandes o necesidades específicas',
         price: 'A convenir',
         features: [
-          'Despliegue on-premise disponible',
-          'Integraciones a medida',
-          'Condiciones y soporte negociados',
+          'Disponibilidad confirmada para cada solicitud',
+          'Integraciones sujetas a evaluación',
+          'Condiciones acordadas en la propuesta',
         ],
         ctaText: 'Contactar Ventas',
         ctaLink: '/contact?type=school&plan=custom',
@@ -137,12 +136,12 @@ export const schoolConfig = {
   },
   architecture: {
     cloudFirst: true,
-    onPrem: true,
+    onPrem: false,
   },
   ctaFinal: {
-    title: '¿Listo para Transformar el Bienestar Digital de tu Escuela?',
+    title: '¿Querés conocer las opciones para tu institución?',
     subtitle:
-      'Comienza hoy con una demo personalizada de nuestra plataforma de bienestar digital escolar.',
+      'Escribinos para confirmar disponibilidad, alcance y condiciones de las herramientas que necesitás.',
     ctaText: 'Solicitar Demo',
     ctaLink: '/contact?type=school&plan=school-custom',
   },

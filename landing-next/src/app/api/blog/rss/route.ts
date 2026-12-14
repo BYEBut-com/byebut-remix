@@ -55,9 +55,9 @@ export async function GET() {
      xmlns:dc="http://purl.org/dc/elements/1.1/"
      xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title><![CDATA[ByeBut Blog - Bienestar Digital y Seguridad Familiar]]></title>
+    <title><![CDATA[ByeBut Blog - Software y herramientas digitales]]></title>
     <link>${siteUrl}/blog</link>
-    <description><![CDATA[Artículos sobre control parental seguro, bienestar digital infantil, privacidad y tecnología ética para familias.]]></description>
+    <description><![CDATA[Novedades y guías sobre herramientas digitales, software y privacidad.]]></description>
     <language>es-es</language>
     <copyright><![CDATA[Copyright ${new Date().getFullYear()} ByeBut. Todos los derechos reservados.]]></copyright>
     <managingEditor>contact@byebut.com (ByeBut Team)</managingEditor>

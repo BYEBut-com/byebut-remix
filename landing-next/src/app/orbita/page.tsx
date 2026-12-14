@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import DemoGate from '@/components/DemoGate';
 import OrbitaExperience from './OrbitaExperience';
 
 export const metadata: Metadata = {
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function OrbitaPage() {
-  return <OrbitaExperience />;
+  return (
+    <DemoGate demoName="Órbita" pitch="Globo meteorológico 3D con pronóstico global.">
+      <OrbitaExperience />
+    </DemoGate>
+  );
 }

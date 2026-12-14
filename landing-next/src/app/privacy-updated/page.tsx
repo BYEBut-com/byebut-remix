@@ -1,156 +1,106 @@
+import Link from 'next/link';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy - ByeBut',
-  description: 'Privacy policy for ByeBut digital wellness platform',
+  title: 'Política de Privacidad | ByeBut',
+  description:
+    'Información sobre los flujos de datos verificados en el sitio público y las funciones de ByeBut.',
 };
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-zinc-950 py-12 px-4">
-      <div className="max-w-4xl mx-auto bg-zinc-900 rounded-2xl shadow-lg p-8">
-        <h1 className="text-3xl font-bold text-zinc-100 mb-6">Privacy Policy</h1>
-        <p className="text-sm text-zinc-400 mb-8">Last updated: August 15, 2026</p>
+    <main className="min-h-screen bg-zinc-950 py-12 px-4">
+      <article className="max-w-4xl mx-auto bg-zinc-900 rounded-2xl p-8">
+        <h1 className="text-3xl font-bold text-zinc-100 mb-6">Política de Privacidad</h1>
+        <p className="text-zinc-400 leading-relaxed mb-8">
+          Este resumen describe flujos verificados en el sitio y el backend. El tratamiento de datos
+          de cada función depende del módulo, de los servicios involucrados y de la configuración.
+          No promete almacenamiento exclusivamente local, ausencia de transferencias ni un período
+          de retención universal.
+        </p>
 
-        <div className="prose prose-lg max-w-none space-y-6">
+        <div className="space-y-8">
           <section>
-            <h2 className="text-xl font-semibold text-zinc-100">1. Information We Collect</h2>
-            <p className="text-gray-700">ByeBut collects the following types of information:</p>
-            <ul className="list-disc pl-6 text-gray-700 space-y-2">
-              <li>
-                <strong>Device Usage Data:</strong> Screen time, app usage, and productivity metrics
-              </li>
-              <li>
-                <strong>Account Information:</strong> Email, name, organization (if applicable)
-              </li>
-              <li>
-                <strong>Wellness Data:</strong> Sleep patterns, digital wellness metrics, habit
-                completion
-              </li>
-              <li>
-                <strong>Aggregated Analytics:</strong> Anonymized, aggregated insights for
-                benchmarking (with explicit consent)
-              </li>
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-zinc-100">2. How We Use Your Data</h2>
-            <p className="text-gray-700">We use your data for the following purposes:</p>
-            <ul className="list-disc pl-6 text-gray-700 space-y-2">
-              <li>Provide and improve our digital wellness services</li>
-              <li>Generate personalized insights and recommendations</li>
-              <li>Create aggregated, anonymized benchmarks (with your explicit consent)</li>
-              <li>Improve our algorithms and AI models</li>
-              <li>Comply with legal obligations</li>
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-zinc-100">
-              3. Data Sharing and Aggregated Insights
+            <h2 className="text-xl font-semibold text-zinc-100 mb-3">
+              Sitio público y contenido de la home
             </h2>
-            <p className="text-gray-700">
-              <strong>We NEVER sell individual user data.</strong> However, with your explicit
-              consent, we may share:
+            <ul className="list-disc pl-6 text-zinc-300 space-y-2">
+              <li>
+                La home puede solicitar contenido publicado a{' '}
+                <code>GET /api/v1/landing/content</code>, con segmento e idioma. El endpoint entrega
+                secciones publicadas; si no responde o no hay contenido, la página usa contenido
+                local.
+              </li>
+              <li>
+                La solicitud del navegador incluye credenciales de sesión. El endpoint público no
+                exige una sesión autenticada.
+              </li>
+              <li>
+                El FAQ visible y su JSON-LD se generan desde las mismas entradas validadas; ambos
+                usan el mismo contenido local de respaldo.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-zinc-100 mb-3">Eventos de navegación</h2>
+            <ul className="list-disc pl-6 text-zinc-300 space-y-2">
+              <li>
+                La home envía eventos a <code>POST /api/v1/landing/intelligence/track</code>: UUID
+                de sesión, sección, acción y, según el evento, duración, ruta y metadatos agregados
+                como profundidad de scroll, tiempo o clics.
+              </li>
+              <li>
+                El UUID se guarda en <code>sessionStorage</code> por pestaña. Es seudónimo; no
+                equivale a anonimato. El cliente actual no incluye <code>userId</code> en estos
+                eventos.
+              </li>
+              <li>
+                El backend persiste eventos y actualiza un resumen por sesión. El cuerpo de tracking
+                no envía la dirección IP; la solicitud HTTP puede transportar metadatos de conexión
+                propios del protocolo.
+              </li>
+              <li>No se declara un plazo universal de conservación de estos eventos.</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-zinc-100 mb-3">
+              Cuenta, dispositivos y funciones remotas
+            </h2>
+            <ul className="list-disc pl-6 text-zinc-300 space-y-2">
+              <li>
+                Las funciones autenticadas pueden procesar información de cuenta y de dispositivos
+                para entregar el servicio. Los campos y el flujo dependen del módulo.
+              </li>
+              <li>
+                El modo predeterminado documentado es <code>cloud</code>. No todas las funciones
+                operan exclusivamente en el dispositivo ni sin conexión.
+              </li>
+              <li>
+                Algunas funciones de IA pueden comunicarse con proveedores remotos. Revisá el
+                alcance y la configuración del módulo antes de enviar información sensible.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-zinc-100 mb-3">
+              Consultas, retención y seguridad
+            </h2>
+            <p className="text-zinc-300 leading-relaxed">
+              Los períodos de retención, las opciones de eliminación y los controles técnicos deben
+              confirmarse para el servicio concreto. Esta página no declara certificaciones,
+              auditorías externas ni un algoritmo de cifrado universal. Para consultas sobre un
+              servicio o una solicitud relacionada con tu cuenta, escribinos mediante el{' '}
+              <Link href="/contact" className="text-emerald-400 hover:underline">
+                formulario de contacto
+              </Link>
+              .
             </p>
-            <ul className="list-disc pl-6 text-gray-700 space-y-2">
-              <li>
-                <strong>Anonymized, aggregated insights</strong> for industry benchmarking
-              </li>
-              <li>
-                <strong>De-identified trends</strong> for research and reporting
-              </li>
-              <li>
-                <strong>Statistical data</strong> that cannot be traced back to you or your
-                organization
-              </li>
-            </ul>
-            <p className="text-gray-700 mt-4">
-              You can opt-out of data sharing at any time through your dashboard settings.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-zinc-100">4. Data Storage and Security</h2>
-            <p className="text-gray-700">
-              <strong>Hybrid Architecture:</strong> We offer cloud-first mode for families and
-              on-prem/local-first mode for institutions requiring data sovereignty.
-            </p>
-            <ul className="list-disc pl-6 text-gray-700 space-y-2">
-              <li>TLS encryption for all data in transit</li>
-              <li>AES-256 encryption for data at rest</li>
-              <li>Row-Level Security (RLS) for tenant isolation</li>
-              <li>On-prem option available for institutions (contact sales)</li>
-              <li>Cloud option with enterprise-grade security (families/business)</li>
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-zinc-100">5. Your Rights</h2>
-            <p className="text-gray-700">You have the following rights regarding your data:</p>
-            <ul className="list-disc pl-6 text-gray-700 space-y-2">
-              <li>
-                <strong>Right to Access:</strong> Request a copy of your data
-              </li>
-              <li>
-                <strong>Right to Delete:</strong> Request deletion of all your data
-              </li>
-              <li>
-                <strong>Right to Portability:</strong> Export your data in a machine-readable format
-              </li>
-              <li>
-                <strong>Right to Opt-Out:</strong> Revoke consent for data sharing at any time
-              </li>
-              <li>
-                <strong>Right to Rectification:</strong> Request correction of inaccurate data
-              </li>
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-zinc-100">6. Children's Privacy (COPPA)</h2>
-            <p className="text-gray-700">
-              <strong>
-                We DO NOT collect data from children under 13 without parental consent.
-              </strong>
-            </p>
-            <ul className="list-disc pl-6 text-gray-700 space-y-2">
-              <li>Parents must provide explicit consent for children's accounts</li>
-              <li>We collect minimal data necessary for the service</li>
-              <li>We do not share children's data with third parties</li>
-              <li>Parents can delete their child's data at any time</li>
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-zinc-100">7. GDPR Compliance</h2>
-            <p className="text-gray-700">For users in the European Union, we comply with GDPR:</p>
-            <ul className="list-disc pl-6 text-gray-700 space-y-2">
-              <li>Lawful basis for processing: Consent and Legitimate Interest</li>
-              <li>Data Protection Officer contact: privacy@byebut.com</li>
-              <li>Data transfer outside EU: Only with adequate safeguards</li>
-              <li>Data retention: Data is retained only as long as necessary</li>
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-zinc-100">8. Contact Us</h2>
-            <p className="text-gray-700">For privacy-related questions, contact us at:</p>
-            <ul className="list-none pl-6 text-gray-700 space-y-2">
-              <li>
-                <strong>Email:</strong> privacy@byebut.com
-              </li>
-              <li>
-                <strong>Address:</strong> [Your Address]
-              </li>
-              <li>
-                <strong>Phone:</strong> [Your Phone]
-              </li>
-            </ul>
           </section>
         </div>
-      </div>
-    </div>
+      </article>
+    </main>
   );
 }

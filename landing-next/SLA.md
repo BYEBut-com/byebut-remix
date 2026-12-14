@@ -12,12 +12,14 @@ Este documento describe cómo ByeBut gestiona la disponibilidad de sus servicios
 
 ## 2. Dónde residen los datos
 
-ByeBut opera en dos modos:
+La autenticación y la persistencia de algunas funciones utilizan servicios remotos. El flujo y la
+ubicación de los datos dependen del módulo, de los proveedores que use y de la configuración
+vigente. Que el registro de un dispositivo admita una modalidad de almacenamiento no implica que
+todos los módulos funcionen en esa modalidad.
 
-- **Modo Cloud (por defecto):** autenticación y base de datos se alojan en infraestructura gestionada (Supabase, Postgres, Redis). Los datos se procesan en la región configurada del proveedor.
-- **Modo On-Premises / Self-hosted:** para clientes con requisitos de soberanía, la plataforma puede desplegarse dentro de la infraestructura del cliente. En ese modo, los datos no salen del perímetro del cliente.
-
-Si tu organización requiere que los datos residan en un territorio específico, debe contratarse el modo on-premises o una región dedicada acordada por contrato.
+Este documento no ofrece una modalidad de despliegue local, autoalojado o en una región dedicada.
+Consultá la Política de Privacidad y el alcance confirmado de cada servicio antes de enviar
+información sensible.
 
 ## 3. Objetivos de disponibilidad (no garantizados)
 
@@ -29,7 +31,7 @@ Los siguientes valores son **objetivos de ingeniería**, no compromisos contract
 | Sidecars de IA | Degradación elegante: si un sidecar cae, el servicio principal sigue respondiendo |
 | Pagos | Procesados por Mercado Pago (sandbox en desarrollo; producción según contrato) |
 
-El uptime real se mide internamente, pero no se publica un porcentaje garantizado ni un status page público en este momento.
+No se publica aquí un porcentaje de uptime verificado ni una garantía de disponibilidad.
 
 ## 4. Soporte
 
@@ -37,15 +39,11 @@ El uptime real se mide internamente, pero no se publica un porcentaje garantizad
 - **Tiempos de respuesta:** los tiempos de primera respuesta se acuerdan por contrato según el plan. No existe un SLA de respuesta publicado de forma automática.
 - **Severidades:** se clasifican como P1 (crítico), P2 (alto), P3 (medio), P4 (bajo) según impacto.
 
-## 5. Compromisos de seguridad (prácticas vigentes)
+## 5. Seguridad y certificaciones
 
-- Contraseñas y tokens gestionados por el proveedor de autenticación.
-- Rate limiting (limitación de peticiones por IP) activo en producción.
-- Validación de webhooks de pago mediante firma HMAC.
-- Secretos cargados desde variables de entorno, nunca hardcodeados.
-- Logs de auditoría para acciones sensibles.
-
-Estos son controles implementados, no certificaciones. ByeBut no ostenta certificaciones ISO 27001, SOC 2 ni auditorías HIPAA a la fecha.
+Las medidas de seguridad dependen del servicio, de su configuración y del proveedor involucrado.
+Este documento no certifica controles, auditorías externas ni cumplimiento normativo. No se
+declaran certificaciones de seguridad o privacidad ni una auditoría HIPAA.
 
 ## 6. Créditos y compensaciones
 
@@ -57,4 +55,4 @@ ByeBut puede actualizar este documento. Los cambios se publican en esta página 
 
 ---
 
-*Para consultas sobre residencias de datos, despliegue on-premises o acuerdos de nivel de servicio, contactá al equipo comercial.*
+*Para consultar el flujo de datos y las condiciones vigentes de un servicio, escribinos desde el formulario de contacto.*

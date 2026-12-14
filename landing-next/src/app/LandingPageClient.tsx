@@ -21,6 +21,12 @@ const HeroAgentOrchestrator = dynamic(() =>
 const ProductsSurface = dynamic(() =>
   import('@/components/sections/ProductsSurface').then((m) => m.ProductsSurface)
 );
+const ToolsCatalog = dynamic(() =>
+  import('@/components/sections/EcosystemCatalog').then((m) => m.ToolsCatalog)
+);
+const SolutionsCatalog = dynamic(() =>
+  import('@/components/sections/EcosystemCatalog').then((m) => m.SolutionsCatalog)
+);
 const PlatformFeatures = dynamic(() =>
   import('@/components/sections/PlatformFeatures').then((m) => m.PlatformFeatures)
 );
@@ -36,6 +42,10 @@ const LandingFAQ = dynamic(() =>
 const FooterPremium = dynamic(() =>
   import('@/components/sections/FooterPremium').then((m) => m.FooterPremium)
 );
+// Mascota 3D flotante (drag + chat). Three.js pesado → solo cliente, nunca SSR.
+const Avatar3D = dynamic(() => import('@/components/avatar3d/Avatar3D').then((m) => m.Avatar3D), {
+  ssr: false,
+});
 
 // Experiencias de entrada — caminos de uso, no verticales de industria.
 // Cada card es una puerta real a una superficie del producto.
@@ -75,6 +85,7 @@ export default function LandingPageClient() {
   // — la landing funciona igual si el backend está caído.
   const { trackBehavior, trackSectionView, trackClick } = useLandingAnalytics(null);
   const { get: getLandingSection } = useLandingContent(null);
+  const faqContent = getLandingSection('faq');
 
   // Activa el tracking de comportamiento (estaba importado pero nunca
   // invocado — cero telemetría salía de la landing).
@@ -132,7 +143,7 @@ export default function LandingPageClient() {
           raíz (una sola vez, global). Acá solo los schemas propios de la
           landing para no duplicar JSON-LD. */}
       <ProductSchema />
-      <FAQSchema />
+      <FAQSchema content={faqContent} />
       <BreadcrumbSchema />
 
       <UnfoldingHeader />
@@ -206,6 +217,16 @@ export default function LandingPageClient() {
           <ProductsSurface />
         </ScrollReveal>
 
+        {/* Productos y herramientas públicas (estilo suite) */}
+        <ScrollReveal>
+          <ToolsCatalog />
+        </ScrollReveal>
+
+        {/* Soluciones por sector — links a landings públicas reales */}
+        <ScrollReveal>
+          <SolutionsCatalog />
+        </ScrollReveal>
+
         {/* Qué hace único al ecosistema */}
         <ScrollReveal>
           <PlatformFeatures />
@@ -223,13 +244,16 @@ export default function LandingPageClient() {
 
         {/* FAQ */}
         <ScrollReveal>
-          <LandingFAQ content={getLandingSection('faq')} />
+          <LandingFAQ content={faqContent} />
         </ScrollReveal>
       </div>
 
       <div className="relative z-10">
         <FooterPremium />
       </div>
+
+      {/* Mascota interactiva: draggable + chat. Se oculta sola en <640px. */}
+      <Avatar3D landing />
     </main>
   );
 }

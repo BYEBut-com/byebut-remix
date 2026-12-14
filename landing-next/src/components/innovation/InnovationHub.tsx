@@ -17,10 +17,9 @@ interface InnovationFeature {
   id: string;
   title: string;
   description: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
   sectors: Sector[];
-  status: 'live' | 'beta' | 'coming-soon';
-  impact: 'high' | 'medium' | 'low';
+  status: 'exploring';
 }
 
 const INNOVATION_FEATURES: InnovationFeature[] = [
@@ -28,71 +27,63 @@ const INNOVATION_FEATURES: InnovationFeature[] = [
     id: 'eco-dimming',
     title: 'Eco-Dimming Inteligente',
     description:
-      'Gestión energética adaptativa de displays con ML que reduce consumo hasta 40% sin comprometer experiencia.',
+      'Idea en exploración para ajustar pantallas. No implica un ahorro cuantificado ni garantizado.',
     icon: Zap,
     sectors: ['casino', 'retail', 'office'],
-    status: 'live',
-    impact: 'high',
+    status: 'exploring',
   },
   {
     id: 'esg-automation',
     title: 'ESG Reporting Automatizado',
     description:
-      'Generación automática de reportes ESG certificados con métricas en tiempo real y compliance integrado.',
+      'Exploración de reportes. No constituye una certificación ni determina cumplimiento regulatorio.',
     icon: Shield,
     sectors: ['enterprise', 'school', 'government', 'healthcare', 'retail', 'office'],
-    status: 'live',
-    impact: 'high',
+    status: 'exploring',
   },
   {
     id: 'burnout-prediction',
     title: 'Predicción de Burnout',
     description:
-      'IA que detecta patrones de sobrecarga digital antes de que se conviertan en burnout con 85% de precisión.',
+      'Concepto en evaluación; no es una herramienta disponible ni un diagnóstico clínico.',
     icon: Brain,
     sectors: ['enterprise', 'healthcare', 'office'],
-    status: 'beta',
-    impact: 'high',
+    status: 'exploring',
   },
   {
     id: 'focus-mode',
     title: 'Modo Enfoque Adaptativo',
     description:
-      'Bloqueo inteligente de distracciones basado en contexto de trabajo y patrones individuales de productividad.',
+      'Funcionalidad en evaluación. La disponibilidad depende del módulo y la configuración.',
     icon: TrendingUp,
     sectors: ['enterprise', 'school', 'office'],
-    status: 'live',
-    impact: 'medium',
+    status: 'exploring',
   },
   {
     id: 'family-rewards',
     title: 'Recompensas Familiares $BYE',
     description:
-      'Sistema de gamificación que incentiva tiempo offline positivo con tokens $BYE canjeables.',
+      'Mecánicas de recompensa en evaluación; esta sección no ofrece beneficios canjeables.',
     icon: Sparkles,
     sectors: ['family'],
-    status: 'live',
-    impact: 'medium',
+    status: 'exploring',
   },
   {
     id: 'anti-cyberbullying',
     title: 'Anti-Ciberacoso Proactivo',
     description:
-      'Detección temprana de bullying digital con NLP y alertas automáticas a padres y administradores.',
+      'Línea de investigación; no se presenta como detección disponible ni como mecanismo de alerta.',
     icon: Users,
     sectors: ['school', 'family'],
-    status: 'beta',
-    impact: 'high',
+    status: 'exploring',
   },
   {
     id: 'energy-forecast',
     title: 'Forecast Energético',
-    description:
-      'Predicción de consumo energético con optimización automática de horarios y carga.',
+    description: 'Idea en evaluación. No se ofrece aquí una predicción ni optimización activa.',
     icon: Lightbulb,
     sectors: ['casino', 'retail', 'office'],
-    status: 'coming-soon',
-    impact: 'medium',
+    status: 'exploring',
   },
 ];
 
@@ -103,37 +94,13 @@ interface InnovationHubProps {
 
 export function InnovationHub({ currentSector, className = '' }: InnovationHubProps) {
   const [selectedSector, setSelectedSector] = useState<Sector | 'all'>('all');
-  const [selectedStatus, setSelectedStatus] = useState<'all' | 'live' | 'beta' | 'coming-soon'>(
-    'all'
-  );
+  const [selectedStatus, setSelectedStatus] = useState<'all' | 'exploring'>('all');
 
   const filteredFeatures = INNOVATION_FEATURES.filter((feature) => {
     const sectorMatch = selectedSector === 'all' || feature.sectors.includes(selectedSector);
     const statusMatch = selectedStatus === 'all' || feature.status === selectedStatus;
     return sectorMatch && statusMatch;
   });
-
-  const getStatusColor = (status: InnovationFeature['status']) => {
-    switch (status) {
-      case 'live':
-        return 'bg-green-100 text-green-800 border-green-200';
-      case 'beta':
-        return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'coming-soon':
-        return 'bg-zinc-900 text-zinc-100 border-zinc-800';
-    }
-  };
-
-  const getImpactColor = (impact: InnovationFeature['impact']) => {
-    switch (impact) {
-      case 'high':
-        return 'text-red-600';
-      case 'medium':
-        return 'text-yellow-600';
-      case 'low':
-        return 'text-green-600';
-    }
-  };
 
   return (
     <div className={`min-h-screen bg-zinc-950 ${className}`}>
@@ -145,11 +112,11 @@ export function InnovationHub({ currentSector, className = '' }: InnovationHubPr
               <Sparkles className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-zinc-100">Innovation Hub</h1>
+              <h1 className="text-3xl font-bold text-zinc-100">Ideas en evaluación</h1>
               <p className="text-zinc-400">
                 {currentSector
-                  ? `Innovaciones para ${SECTOR_LABELS[currentSector]}`
-                  : 'Explora todas las innovaciones por sector'}
+                  ? `Ideas en evaluación para ${SECTOR_LABELS[currentSector]}`
+                  : 'Estas ideas no representan funcionalidades disponibles'}
               </p>
             </div>
           </div>
@@ -184,13 +151,11 @@ export function InnovationHub({ currentSector, className = '' }: InnovationHubPr
               <select
                 id="fld-estado"
                 value={selectedStatus}
-                onChange={(e) => setSelectedStatus(e.target.value as any)}
+                onChange={(e) => setSelectedStatus(e.target.value as 'all' | 'exploring')}
                 className="px-3 py-2 border border-zinc-700 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
               >
                 <option value="all">Todos</option>
-                <option value="live">Live</option>
-                <option value="beta">Beta</option>
-                <option value="coming-soon">Próximamente</option>
+                <option value="exploring">En evaluación</option>
               </select>
             </div>
           </div>
@@ -212,12 +177,8 @@ export function InnovationHub({ currentSector, className = '' }: InnovationHubPr
                     <Icon className="w-6 h-6 text-indigo-600" />
                   </div>
                   <div className="flex items-center gap-2">
-                    <span
-                      className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(feature.status)}`}
-                    >
-                      {feature.status === 'live' && 'Live'}
-                      {feature.status === 'beta' && 'Beta'}
-                      {feature.status === 'coming-soon' && 'Próximamente'}
+                    <span className="px-2 py-1 rounded-full text-xs font-medium border bg-zinc-800 text-zinc-300 border-zinc-700">
+                      En evaluación
                     </span>
                   </div>
                 </div>
@@ -240,18 +201,15 @@ export function InnovationHub({ currentSector, className = '' }: InnovationHubPr
                       </span>
                     ))}
                   </div>
-                  <span className={`text-xs font-medium ${getImpactColor(feature.impact)}`}>
-                    Impacto {feature.impact}
-                  </span>
                 </div>
 
                 {currentSector && feature.sectors.includes(currentSector) && (
                   <button
                     disabled
-                    title="Próximamente"
+                    title="En evaluación, todavía no disponible"
                     className="mt-4 w-full bg-indigo-600/50 text-white py-2 rounded-lg flex items-center justify-center gap-2 text-sm font-medium cursor-not-allowed"
                   >
-                    Explorar en {SECTOR_LABELS[currentSector]}
+                    No disponible todavía
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 )}

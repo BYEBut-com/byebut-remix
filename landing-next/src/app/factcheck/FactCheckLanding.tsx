@@ -17,7 +17,6 @@ import {
   ArrowRight,
   Code2,
   Database,
-  Award,
   Send,
   Loader2,
   AlertTriangle,
@@ -166,7 +165,7 @@ function credibilityOf(claims: FactCheckClaim[]): {
 }
 
 const COUNTRIES = [
-  { code: 'auto', label: 'Automático (~110+ países)' },
+  { code: 'auto', label: 'Fuentes disponibles' },
   { code: 'uy', label: 'Uruguay (INE vía datosUruguay)' },
   { code: 'ar', label: 'Argentina (BCRA)' },
   { code: 'br', label: 'Brasil (BCB)' },
@@ -233,7 +232,7 @@ const PLANS = [
     requests: '10 verificaciones / día',
     features: [
       'Veredictos supported / contradicted / insufficient_evidence',
-      'World Bank en ~110+ países + fuentes oficiales nacionales (UY/AR/BR/US/UE)',
+      'World Bank y fuentes oficiales nacionales disponibles',
       'Salida ClaimReview schema.org',
       'Detección automática de país por claim',
       'Docs JSON en GET /api/v1/factcheck',
@@ -620,7 +619,7 @@ export default function FactCheckLanding() {
             Verificá cualquier dato <span className="text-cyan-300">en 3 segundos</span>
           </h1>
           <p className="mt-6 text-lg sm:text-xl text-white/85 max-w-3xl mx-auto font-light">
-            FACtCHEC cruza cada afirmación contra <strong>World Bank en ~110+ países</strong> y{' '}
+            FACtCHEC cruza cada afirmación contra <strong>World Bank y fuentes nacionales</strong> y{' '}
             <strong>fuentes oficiales nacionales frescas</strong> donde existen — INE Uruguay, BCRA
             Argentina, BCB Brasil, FRED EE.UU., Eurostat UE. Sin Google. Con evidencia trazable y{' '}
             <strong>ClaimReview schema.org</strong> listo para SEO.
@@ -643,11 +642,7 @@ export default function FactCheckLanding() {
           </div>
           <div className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-white/70">
             <span className="flex items-center gap-2">
-              <Database className="w-4 h-4 text-cyan-300" /> ~110+ países cubiertos
-            </span>
-            <span className="flex items-center gap-2">
-              <Award className="w-4 h-4 text-cyan-300" /> 100% accuracy en benchmark propio (47
-              claims)
+              <Database className="w-4 h-4 text-cyan-300" /> Fuentes según el tema y el país
             </span>
             <span className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-cyan-300" /> Política conservadora: sin
@@ -1318,34 +1313,16 @@ export default function FactCheckLanding() {
             </div>
             <div>
               <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
-                Benchmark honesto
+                Alcance y límites
               </span>
               <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-                100% accuracy en 47 claims con ground truth oficial
+                Cada verificación depende de la evidencia disponible
               </h2>
               <p className="mt-4 text-zinc-300 font-light leading-relaxed">
-                Medimos el sistema contra un dataset propio de claims con respuesta conocida,
-                verificados contra las fuentes oficiales (INE UY, BCRA AR, BCB BR, FRED US, Eurostat
-                EU, World Bank). Metodología declarada, limitaciones incluidas.
-              </p>
-              <div className="mt-6 grid grid-cols-3 gap-4">
-                <div className="bg-white/5 border border-white/10 rounded-lg p-4 text-center">
-                  <p className="text-2xl font-bold text-emerald-400">47/47</p>
-                  <p className="text-zinc-400 text-xs mt-1">claims correctos</p>
-                </div>
-                <div className="bg-white/5 border border-white/10 rounded-lg p-4 text-center">
-                  <p className="text-2xl font-bold text-cyan-300">16/16</p>
-                  <p className="text-zinc-400 text-xs mt-1">claims falsos detectados</p>
-                </div>
-                <div className="bg-white/5 border border-white/10 rounded-lg p-4 text-center">
-                  <p className="text-2xl font-bold text-zinc-200">17%</p>
-                  <p className="text-zinc-400 text-xs mt-1">abstención honesta</p>
-                </div>
-              </div>
-              <p className="text-zinc-500 text-xs mt-4 leading-relaxed">
-                *Benchmark interno sobre claims numéricos contra estadísticas oficiales
-                (deterministas). Los claims no numéricos dependen de evidencia web y el sistema se
-                abstiene por diseño cuando no hay respaldo — eso es una feature, no un bug.
+                Las fuentes y la cobertura varían según el tema y el país. El sistema puede
+                abstenerse cuando no encuentra evidencia suficiente. No publicamos un porcentaje
+                universal de precisión ni presentamos una muestra interna como garantía de
+                resultados.
               </p>
             </div>
           </div>

@@ -370,23 +370,22 @@ export default function GlobalUniversalCheckoutModal({
                 </div>
 
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Enterprise incluye flotas de dispositivos, reportes ESG certificados, SSO y
-                  onboarding dedicado. El precio final depende de la cantidad de dispositivos y el
-                  alcance del contrato — un especialista arma la propuesta.
+                  El alcance, las integraciones, el soporte y cualquier condición de servicio se
+                  confirman en la propuesta y, si corresponde, en el contrato.
                 </p>
 
                 <div className="grid grid-cols-1 gap-2 text-[11px] text-zinc-300 py-2 border-y border-zinc-800">
                   <div className="flex items-center gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span>Certificados ESG con prueba Merkle on-chain</span>
+                    <span>Alcance del servicio sujeto a confirmación</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span>SSO empresarial y roles por organización</span>
+                    <span>Integraciones a evaluar</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span>Soporte prioritario y SLA dedicado</span>
+                    <span>Soporte y condiciones según contrato</span>
                   </div>
                 </div>
 
@@ -398,7 +397,7 @@ export default function GlobalUniversalCheckoutModal({
                   <ArrowRight className="w-4 h-4" />
                 </a>
                 <p className="text-[10px] text-zinc-500 text-center">
-                  Te respondemos en menos de 24 horas hábiles con una propuesta a medida.
+                  La disponibilidad y los plazos de respuesta se acuerdan para cada solicitud.
                 </p>
               </div>
             )}

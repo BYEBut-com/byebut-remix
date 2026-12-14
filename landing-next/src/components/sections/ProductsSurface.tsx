@@ -32,13 +32,12 @@ const PRODUCTS = [
     iconSecondary: Server,
     tagline: 'La plataforma: dashboard, agentes y APIs',
     description:
-      'Tu ecosistema digital en la web: dashboards, orquestador de agentes, APIs de predicción y fact-checking. Todo sobre infraestructura propia.',
+      'Herramientas web con dashboards, orquestación de agentes y APIs. La disponibilidad depende del módulo y la configuración.',
     features: [
       'Dashboards web por espacio de trabajo',
       'Orquestador de agentes con verificación',
       'APIs de predicción y FactCheck',
-      'Datos en Supabase propio',
-      'Local-first por diseño',
+      'Flujos de datos según módulo y configuración',
     ],
     cta: 'Crear cuenta gratis',
     ctaHref: '/auth?mode=register',
@@ -51,13 +50,11 @@ const PRODUCTS = [
     iconSecondary: Shield,
     tagline: 'Agente de dispositivo para Windows',
     description:
-      'Agente nativo para PC con Windows: registro del dispositivo, reglas de uso, tiempo de pantalla y enforcement real. Pensado para uso personal y equipos.',
+      'Agente para PC con Windows. Las funciones disponibles dependen del módulo y la configuración del dispositivo.',
     features: [
       'Agente Windows con bandeja del sistema',
-      'Tiempo de pantalla y reglas de uso',
-      'Bloqueo real vía firewall de Windows',
-      'Heartbeat y desbloqueo seguro',
-      'Anti-tampering y auto-update',
+      'Registro del dispositivo y reglas disponibles',
+      'Comunicación de estado del dispositivo',
     ],
     cta: 'Descargar para Windows',
     ctaHref: '/api/download/agent/windows',
@@ -131,8 +128,7 @@ export function ProductsSurface() {
             ByeBut en todas partes donde vos estés
           </h2>
           <p className="text-base sm:text-lg text-zinc-400 font-normal leading-relaxed">
-            Las superficies que existen hoy, más las que vienen. Todo conectado, sincronizado y con
-            soberanía de datos.
+            Web, agente de dispositivo y CLI. Cada módulo tiene su propio alcance y flujo de datos.
           </p>
         </div>
 

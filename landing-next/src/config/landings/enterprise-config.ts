@@ -9,67 +9,67 @@ const entMonthly = (seats: number) => ENT.monthlyBaseUSD + seats * ENT.perUnitUS
 export const enterpriseConfig = {
   segment: 'enterprise' as Segment,
   hero: {
-    title: 'Bienestar Digital Empresarial',
+    title: 'Herramientas digitales para organizaciones',
     subtitle:
-      'Mejora la productividad de tu equipo, reduce costos energéticos y cumple con objetivos de impacto digital. Plataforma flexible: gestión desde la nube o instalación en tus servidores según tus necesidades.',
+      'Explorá las herramientas web y opciones disponibles para tu organización. Las funciones, el tratamiento de datos y la modalidad se confirman por módulo y configuración.',
     ctaText: 'Solicitar Demo',
     ctaLink: '/contact?type=enterprise&plan=enterprise-custom',
     gradient: GRADIENTS.enterprise.hero,
   },
   problem: {
-    title: 'El Desafío de Productividad Digital Empresarial',
+    title: 'Necesidades de gestión digital',
     subtitle:
-      'Las distracciones digitales fragmentan la atención de los equipos y suman costos energéticos evitables.',
+      'Cada organización tiene requisitos distintos para administrar sus herramientas, dispositivos y flujos de trabajo.',
     points: [
       {
-        title: 'Distracciones Digitales',
+        title: 'Herramientas y dispositivos',
         description:
-          'Los empleados pierden horas diarias en redes sociales, noticias y navegación no laboral, fragmentando el trabajo profundo y la resolución creativa de problemas.',
+          'El alcance de la gestión depende de los dispositivos, el sistema operativo y las funciones habilitadas.',
       },
       {
-        title: 'Costos Energéticos',
+        title: 'Datos y configuración',
         description:
-          'Cada estación de trabajo adicional suma consumo eléctrico, y los equipos inactivos fuera del horario laboral desperdician energía.',
+          'El flujo de datos y las opciones de almacenamiento varían según el módulo y la configuración elegida.',
       },
       {
-        title: 'Cumplimiento ESG',
+        title: 'Métricas y reportes',
         description:
-          'Los inversores requieren métricas ESG para financiamiento, pero la medición de huella de carbono digital es compleja y a menudo ignorada.',
+          'La disponibilidad, origen y metodología de cada métrica deben confirmarse antes de usarla para reportes.',
       },
     ],
   },
   solution: {
-    title: 'ByeBut: Plataforma de Bienestar Digital Empresarial',
+    title: 'Herramientas ByeBut para organizaciones',
     subtitle:
-      'Plataforma de bienestar digital con IA que crea entornos productivos mientras protege el bienestar del equipo. Arquitectura híbrida flexible.',
+      'Conocé las superficies disponibles y confirmá el alcance de cada función para tu caso.',
     features: [
       {
         icon: '🎯',
-        title: 'Seguimiento Inteligente',
-        description: 'Monitoreo automatizado sin invasión de privacidad',
+        title: 'Gestión de funciones',
+        description: 'Capacidades disponibles según el módulo y la configuración.',
       },
       {
         icon: '⚡',
-        title: 'Modo Enfoque',
-        description: 'Bloquea distracciones durante sesiones de trabajo profundo',
+        title: 'Agente de dispositivo',
+        description: 'Consultá compatibilidad y comportamiento para cada sistema operativo.',
       },
       {
         icon: '🌱',
-        title: 'Optimización Energética',
-        description: 'Medición de energía en estaciones de trabajo (estimación en desarrollo)',
+        title: 'Datos y métricas',
+        description: 'Revisá fuentes y metodología antes de interpretar cada resultado.',
       },
       {
         icon: '📊',
-        title: 'Reportes de Impacto',
-        description: 'Métricas ESG y productividad en tiempo real',
+        title: 'Reportes',
+        description: 'La disponibilidad y el alcance de los reportes varían según la función.',
       },
     ],
   },
   trustBenefits: [
-    { shortLabel: 'Seguridad', fullLabel: 'Verificable' },
-    { shortLabel: 'Acompa', fullLabel: 'ñamiento' },
-    { shortLabel: 'Tus', fullLabel: 'Datos, Tu Control' },
-    { shortLabel: 'Flex', fullLabel: 'Cloud u On-Prem' },
+    { shortLabel: 'Alcance', fullLabel: 'Por módulo' },
+    { shortLabel: 'Datos', fullLabel: 'Según configuración' },
+    { shortLabel: 'Funciones', fullLabel: 'Según plan' },
+    { shortLabel: 'Métricas', fullLabel: 'Con fuente indicada' },
   ],
   pricing: {
     tiers: [
@@ -79,10 +79,9 @@ export const enterpriseConfig = {
         price: formatPrice(entMonthly(ENT.minimumUnits), 'USD'),
         period: '/mes',
         features: [
-          'Gestión de bienestar digital para el equipo',
+          'Funciones disponibles según el plan',
           `Base ${formatPrice(ENT.monthlyBaseUSD, 'USD')} + ${formatPrice(ENT.perUnitUSD, 'USD')}/persona/mes`,
-          'Participación en el ahorro energético medido',
-          'Dashboard de productividad y sostenibilidad',
+          'Alcance y condiciones confirmados en la propuesta',
         ],
         ctaText: 'Comenzar',
         ctaLink: '/contact?type=enterprise&plan=startup',
@@ -95,7 +94,7 @@ export const enterpriseConfig = {
         popular: true,
         features: [
           'Todo lo de Equipo',
-          'Reportes de impacto para dirección',
+          'Funciones detalladas según disponibilidad',
           'Acompañamiento en la implementación',
         ],
         ctaText: 'Comenzar',
@@ -118,12 +117,12 @@ export const enterpriseConfig = {
   },
   architecture: {
     cloudFirst: true,
-    onPrem: true,
+    onPrem: false,
   },
   ctaFinal: {
-    title: '¿Listo para Transformar la Productividad de tu Empresa?',
+    title: '¿Querés conocer las opciones para tu organización?',
     subtitle:
-      'Comienza hoy con una demo personalizada de nuestra plataforma de bienestar digital empresarial.',
+      'Escribinos para confirmar disponibilidad, alcance y condiciones del módulo que necesitás.',
     ctaText: 'Solicitar Demo',
     ctaLink: '/contact?type=enterprise&plan=enterprise-custom',
   },

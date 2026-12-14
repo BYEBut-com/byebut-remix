@@ -31,6 +31,8 @@ const KIND_LABELS: Record<string, string> = {
   diploma: 'Diploma',
   carbon_nft: 'NFT de Carbono',
   beds: 'Badge BEDS-2026 · Eficiencia Energética',
+  calibration_certificate: 'Certificado de Calibración',
+  certificate_status: 'Estado de Certificado',
 };
 
 export default function VerifyPage() {

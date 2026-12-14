@@ -1,16 +1,16 @@
 /**
  * useLandingAnalytics - Telemetría + A/B + métricas de la landing.
  *
- * Consume los endpoints públicos de Express:
+ * Consume endpoints de Express:
  * - POST /api/v1/landing/intelligence/track       (eventos de comportamiento)
- * - GET  /api/v1/landing/intelligence/metrics     (métricas agregadas reales)
- * - GET  /api/v1/landing/intelligence/recommendations?segment=
+ * - GET  /api/v1/landing/intelligence/metrics     (solo admin)
+ * - GET  /api/v1/landing/intelligence/recommendations?segment= (público)
  * - POST /api/v1/landing/intelligence/ab/assign   (variante server-side)
  * - POST /api/v1/landing/intelligence/ab/convert  (conversión)
  *
- * Privacidad: session_id es un UUID por pestaña (sessionStorage), sin
- * fingerprinting ni datos personales. Todo fire-and-forget: la UI nunca
- * se rompe si el backend está caído.
+ * Privacidad: la home envía un UUID de sesión seudónimo y metadatos de
+ * navegación; no adjunta userId en el evento de tracking. No implica que el
+ * dato sea anónimo. El envío es fire-and-forget para no bloquear la UI.
  */
 
 'use client';

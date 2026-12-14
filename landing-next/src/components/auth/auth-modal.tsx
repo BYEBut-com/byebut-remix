@@ -4,8 +4,6 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import Link from 'next/link';
 import {
   Mail,
   Lock,
@@ -22,7 +20,15 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { useAuthStore } from '@/contexts/auth-store';
-import { validateEmail, validatePassword, sanitizeInput } from '@/lib/security';
+import {
+  loginSchema,
+  registerSchema,
+  forgotSchema,
+  getPasswordStrength,
+  type LoginFormData,
+  type RegisterFormData,
+  type ForgotFormData,
+} from './auth-shared';
 import GoogleOAuthButton from './google-oauth-button';
 import FacebookOAuthButton from './facebook-oauth-button';
 import MfaChallengeStep from './mfa-challenge-step';
@@ -30,54 +36,6 @@ import { Logo } from '@/components/brand';
 
 type AuthMode = 'login' | 'register' | 'forgot';
 type UserType = 'family' | 'school' | 'enterprise';
-
-const loginSchema = z.object({
-  email: z
-    .string()
-    .min(1, 'Email es requerido')
-    .max(254, 'Email demasiado largo')
-    .refine((email) => validateEmail(email), {
-      message: 'Email inválido',
-    })
-    .transform((email) => sanitizeInput(email.toLowerCase().trim())),
-  password: z.string().min(8, 'Mínimo 8 caracteres').max(128, 'Contraseña demasiado larga'),
-});
-
-const registerSchema = z.object({
-  fullName: z
-    .string()
-    .min(2, 'Nombre requerido')
-    .max(100, 'Nombre demasiado largo')
-    .transform((name) => sanitizeInput(name)),
-  email: z
-    .string()
-    .min(1, 'Email es requerido')
-    .max(254, 'Email demasiado largo')
-    .refine((email) => validateEmail(email), {
-      message: 'Email inválido',
-    })
-    .transform((email) => sanitizeInput(email.toLowerCase().trim())),
-  password: z
-    .string()
-    .min(8, 'Mínimo 8 caracteres')
-    .max(128, 'Contraseña demasiado larga')
-    .refine((password) => validatePassword(password).valid, {
-      message: 'La contraseña debe incluir mayúsculas y números',
-    }),
-});
-
-const forgotSchema = z.object({
-  email: z
-    .string()
-    .min(1, 'Email es requerido')
-    .refine((email) => validateEmail(email), {
-      message: 'Email inválido',
-    }),
-});
-
-type LoginFormData = z.infer<typeof loginSchema>;
-type RegisterFormData = z.infer<typeof registerSchema>;
-type ForgotFormData = z.infer<typeof forgotSchema>;
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -128,20 +86,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
 
   // Password strength meter
   const regPassword = registerForm.watch('password') || '';
-  const getStrength = (pass: string) => {
-    if (!pass) return { score: 0, label: '', color: 'bg-zinc-700' };
-    let score = 0;
-    if (pass.length >= 8) score += 1;
-    if (/[A-Z]/.test(pass)) score += 1;
-    if (/[0-9]/.test(pass)) score += 1;
-    if (/[^A-Za-z0-9]/.test(pass)) score += 1;
-
-    if (score <= 1) return { score: 25, label: 'Débil', color: 'bg-rose-500' };
-    if (score === 2) return { score: 50, label: 'Media', color: 'bg-amber-500' };
-    if (score === 3) return { score: 75, label: 'Buena', color: 'bg-emerald-400' };
-    return { score: 100, label: 'Excelente', color: 'bg-emerald-500' };
-  };
-  const strength = getStrength(regPassword);
+  const strength = getPasswordStrength(regPassword);
 
   /**
    * Navegación post-auth confiable: la cookie `byebut_session` la persiste
@@ -211,7 +156,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
       type: 'school' as UserType,
       icon: GraduationCap,
       label: 'Aula',
-      desc: 'Foco, acuerdos y bienestar digital',
+      desc: 'Herramientas y funciones disponibles para el aula',
     },
     {
       type: 'enterprise' as UserType,
@@ -258,7 +203,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
           </h2>
           <p className="text-xs text-zinc-400 mt-1">
             {authMode === 'login'
-              ? 'Accede a tu panel central de bienestar digital'
+              ? 'Accedé a tus herramientas de ByeBut'
               : authMode === 'register'
                 ? 'Prueba de 7 días sin costo ni compromiso'
                 : 'Ingresa tu correo para recibir las instrucciones'}

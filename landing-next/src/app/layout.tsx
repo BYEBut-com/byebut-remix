@@ -37,22 +37,22 @@ const jetBrainsMono = JetBrains_Mono({
 // SEO: Enhanced metadata with structured data
 const enhancedMetadata: Metadata = {
   ...siteMetadata,
-  title: 'ByeBut - Plataforma Multiplataforma de Bienestar Digital e Innovación Inteligente',
+  title: 'ByeBut | Herramientas web, agente y CLI',
   description:
-    'Plataforma multiplataforma para bienestar digital, gestión de dispositivos, predicción con IA local, criptografía, rule engine, tracking de CO2 y seguridad avanzada. Escalable para familias, escuelas, empresas, gobierno, salud, comercio, gaming responsable y más. Prueba gratis 7 días.',
+    'Herramientas web, agente de dispositivo y CLI. La disponibilidad y el tratamiento de datos dependen de cada módulo y configuración.',
   keywords:
-    'plataforma multiplataforma, bienestar digital, IA local, criptografía, rule engine, tracking CO2, seguridad, familias, escuelas, empresas, gobierno, salud, comercio, gaming, Uruguay, LatAm',
+    'herramientas digitales, agentes ia, orquestación multi-agente, byebut cloud, byebut agent, byebut cli, APIs, uruguay, latam',
   openGraph: {
     ...siteMetadata.openGraph,
-    title: 'ByeBut - Plataforma Multiplataforma de Bienestar Digital e Innovación Inteligente',
+    title: 'ByeBut | Herramientas web, agente y CLI',
     description:
-      'Plataforma multiplataforma con IA local, criptografía, rule engine, tracking de CO2 y seguridad avanzada. Para familias, escuelas, empresas, gobierno, salud, comercio y más. Prueba gratis 7 días.',
+      'Herramientas web, agente de dispositivo y CLI. La disponibilidad y el tratamiento de datos dependen de cada módulo y configuración.',
     images: [
       {
         url: '/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'ByeBut - Plataforma Multiplataforma de Bienestar Digital',
+        alt: 'ByeBut - Tu ecosistema digital en un solo lugar',
       },
     ],
     locale: 'es_ES',
@@ -61,9 +61,9 @@ const enhancedMetadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ByeBut - Plataforma Multiplataforma de Bienestar Digital e Innovación Inteligente',
+    title: 'ByeBut | Herramientas web, agente y CLI',
     description:
-      'IA local, criptografía, rule engine, tracking de CO2 y seguridad avanzada. Para familias, escuelas, empresas, gobierno, salud, comercio y más. Prueba gratis 7 días.',
+      'Herramientas web, agente de dispositivo y CLI. La disponibilidad y el tratamiento de datos dependen de cada módulo y configuración.',
     images: ['/twitter-image.jpg'],
     creator: '@byebut',
   },
@@ -78,9 +78,9 @@ const enhancedMetadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  verification: {
-    google: 'your-google-verification-code',
-  },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION }
+    : undefined,
 };
 
 export const metadata: Metadata = enhancedMetadata;
@@ -100,14 +100,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5"
         />
-        <meta
-          name="description"
-          content="Plataforma multiplataforma para bienestar digital, gestión de dispositivos, predicción con IA local, criptografía, rule engine, tracking de CO2 y seguridad avanzada. Escalable para familias, escuelas, empresas, gobierno, salud, comercio, gaming responsable y más. Prueba gratis 7 días."
-        />
-        <meta
-          name="keywords"
-          content="plataforma multiplataforma, bienestar digital, IA local, criptografía, rule engine, tracking CO2, seguridad, familias, escuelas, empresas, gobierno, salud, comercio, gaming, Uruguay, LatAm"
-        />
         <link rel="manifest" href="/manifest.json" />
 
         {/* Favicon - solo usar iconos de /icons/ */}
@@ -115,37 +107,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png" />
         <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-
-        {/* Open Graph / Facebook */}
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://byebut.com/" />
-        <meta
-          property="og:title"
-          content="ByeBut - Plataforma Multiplataforma de Bienestar Digital e Innovación Inteligente"
-        />
-        <meta
-          property="og:description"
-          content="Plataforma multiplataforma con IA local, criptografía, rule engine, tracking de CO2 y seguridad avanzada. Para familias, escuelas, empresas, gobierno, salud, comercio y más. Prueba gratis 7 días."
-        />
-        <meta property="og:image" content="/og-image.jpg" />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-        <meta property="og:locale" content="es_ES" />
-        <meta property="og:site_name" content="ByeBut" />
-
-        {/* Twitter */}
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:url" content="https://byebut.com/" />
-        <meta
-          name="twitter:title"
-          content="ByeBut - Plataforma Multiplataforma de Bienestar Digital e Innovación Inteligente"
-        />
-        <meta
-          name="twitter:description"
-          content="IA local, criptografía, rule engine, tracking de CO2 y seguridad avanzada. Para familias, escuelas, empresas, gobierno, salud, comercio y más. Prueba gratis 7 días."
-        />
-        <meta name="twitter:image" content="/twitter-image.jpg" />
-        <meta name="twitter:creator" content="@byebut" />
       </head>
       <body>
         {/* Structured Data para SEO — Organization/WebSite se emiten UNA sola

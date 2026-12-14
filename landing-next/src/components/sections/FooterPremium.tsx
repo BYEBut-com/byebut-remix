@@ -58,11 +58,11 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               />
             </Link>
             <p className="text-sm text-zinc-400 font-light leading-relaxed max-w-sm">
-              Tu ecosistema digital, tu espacio, tu decisión. Orquestación de agentes IA con
-              soberanía de datos y modo local-first.
+              Herramientas web, agente de dispositivo y CLI para explorar y operar funciones de
+              ByeBut.
             </p>
             <div className="pt-2 text-xs font-mono text-emerald-400">
-              PRIVACIDAD LOCAL // CONTROL TOTAL DE TUS DATOS
+              CLOUD · AGENT · CLI // ALCANCE SEGÚN CADA MÓDULO
             </div>
             {/* Newsletter Signup */}
             <div className="pt-4">
@@ -120,10 +120,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/dashboard/enterprise"
-                  className="hover:text-emerald-400 transition-colors"
-                >
+                <Link href="/enterprise" className="hover:text-emerald-400 transition-colors">
                   Mi equipo
                 </Link>
               </li>
@@ -149,6 +146,11 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               <li>
                 <Link href="/signup" className="hover:text-emerald-400 transition-colors">
                   Crear cuenta gratis
+                </Link>
+              </li>
+              <li>
+                <Link href="/demo" className="hover:text-emerald-400 transition-colors">
+                  Demos en vivo
                 </Link>
               </li>
               <li>
@@ -326,7 +328,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             <div className="flex items-center gap-6">
               <span>DISEÑADO CON EXCELENCIA</span>
               <span>•</span>
-              <span>ALTA RETENCIÓN & BIENESTAR</span>
+              <span>SOFTWARE WEB · AGENT · CLI</span>
             </div>
           </div>
           {/* Social Media Links — solo cuentas que existen (2026-12-11).

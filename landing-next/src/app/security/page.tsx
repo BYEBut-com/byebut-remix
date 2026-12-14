@@ -11,23 +11,26 @@ export default function SecurityPage() {
         <div className="max-w-4xl mx-auto px-5">
           <h1 className="text-4xl font-bold text-zinc-100 mb-6">Seguridad y Privacidad</h1>
           <p className="text-zinc-600 leading-relaxed mb-8">
-            La seguridad de tus datos es nuestra prioridad absoluta. ByeBut utiliza cifrado en
-            tránsito (TLS) y en reposo (AES-256) para proteger toda la información almacenada en tu
-            dispositivo y en tránsito hacia nuestros servidores seguros.
+            La seguridad y el tratamiento de datos dependen del servicio, el módulo y su
+            configuración. Esta página no promete un nivel de cifrado, certificación o modalidad de
+            despliegue universal para todos los productos.
           </p>
 
           <div className="prose prose-slate max-w-none">
             <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">
-              ¿Qué es Cifrado TLS + AES-256?
+              Datos enviados desde la home
             </h2>
             <p className="text-zinc-600 leading-relaxed mb-4">
-              El cifrado en tránsito (TLS) protege tus datos mientras viajan por internet. El
-              cifrado en reposo (AES-256) protege tus datos almacenados en nuestros servidores.
-              Ambos son estándares de seguridad industrial utilizados por bancos y organizaciones
-              gubernamentales.
+              La home solicita contenido publicado a una API y envía eventos de navegación con un
+              identificador de sesión seudónimo, acciones, ruta y metadatos de interacción. El
+              cliente no adjunta un userId en esos eventos. La solicitud de contenido puede incluir
+              cookies de sesión del navegador, aunque no las requiere para servir contenido público.
+              El detalle verificable está en la Política de Privacidad.
             </p>
 
-            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Cómo Funciona en ByeBut</h2>
+            <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">
+              Servicios y configuración
+            </h2>
             <div className="bg-zinc-950 p-6 rounded-lg mb-6">
               <ul className="space-y-3">
                 <li className="flex items-start gap-3">
@@ -35,10 +38,10 @@ export default function SecurityPage() {
                     1
                   </div>
                   <div>
-                    <p className="font-medium text-zinc-100">Cifrado en Tránsito (TLS)</p>
+                    <p className="font-medium text-zinc-100">Funciones web</p>
                     <p className="text-zinc-600 text-sm">
-                      Toda comunicación entre tu dispositivo y nuestros servidores usa TLS 1.3, el
-                      mismo protocolo que usan los bancos.
+                      La página puede leer contenido publicado y enviar telemetría de navegación al
+                      backend.
                     </p>
                   </div>
                 </li>
@@ -47,10 +50,10 @@ export default function SecurityPage() {
                     2
                   </div>
                   <div>
-                    <p className="font-medium text-zinc-100">Cifrado en Reposo (AES-256)</p>
+                    <p className="font-medium text-zinc-100">Cuenta y almacenamiento</p>
                     <p className="text-zinc-600 text-sm">
-                      Todos los datos almacenados en nuestros servidores están cifrados con AES-256,
-                      estándar militar.
+                      Las funciones autenticadas pueden sincronizar datos con servicios remotos. El
+                      modo y el alcance dependen del producto y la configuración.
                     </p>
                   </div>
                 </li>
@@ -59,10 +62,10 @@ export default function SecurityPage() {
                     3
                   </div>
                   <div>
-                    <p className="font-medium text-zinc-100">Almacenamiento Seguro</p>
+                    <p className="font-medium text-zinc-100">Agente de dispositivo</p>
                     <p className="text-zinc-600 text-sm">
-                      Usamos Supabase Postgres con políticas RLS activas para aislamiento
-                      multi-tenant.
+                      El comportamiento depende del sistema operativo y de las funciones
+                      habilitadas; no asumimos que todas funcionen sin conexión.
                     </p>
                   </div>
                 </li>
@@ -71,10 +74,10 @@ export default function SecurityPage() {
                     4
                   </div>
                   <div>
-                    <p className="font-medium text-zinc-100">Acceso Controlado</p>
+                    <p className="font-medium text-zinc-100">Servicios externos</p>
                     <p className="text-zinc-600 text-sm">
-                      Autenticación JWT + RLS garantiza que solo tú puedas acceder a tus datos
-                      familiares.
+                      Algunas funciones pueden comunicarse con proveedores remotos. No asumas que
+                      todos los datos permanecen en el dispositivo.
                     </p>
                   </div>
                 </li>
@@ -82,44 +85,46 @@ export default function SecurityPage() {
             </div>
 
             <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">
-              Medidas de Seguridad Adicionales
+              Límites de las afirmaciones
             </h2>
             <div className="grid md:grid-cols-2 gap-4 mb-8">
               <div className="bg-zinc-900 from-zinc-50 to-zinc-100 p-5 rounded-lg">
-                <h3 className="font-bold text-zinc-100 mb-2">Row-Level Security (RLS)</h3>
+                <h3 className="font-bold text-zinc-100 mb-2">Controles por módulo</h3>
                 <p className="text-zinc-600 text-sm">
-                  Políticas de base de datos garantizan que cada familia solo vea sus propios datos.
+                  La autenticación y autorización se aplican por ruta y función. No describimos una
+                  garantía única para todo el ecosistema.
                 </p>
               </div>
               <div className="bg-zinc-900 from-zinc-50 to-zinc-100 p-5 rounded-lg">
-                <h3 className="font-bold text-zinc-100 mb-2">AES-256</h3>
+                <h3 className="font-bold text-zinc-100 mb-2">Cifrado</h3>
                 <p className="text-zinc-600 text-sm">
-                  Utilizamos el estándar de encriptación AES-256 para la máxima seguridad.
+                  Los algoritmos y el alcance de cifrado deben confirmarse para el servicio y el
+                  entorno concreto.
                 </p>
               </div>
               <div className="bg-zinc-900 from-zinc-50 to-zinc-100 p-5 rounded-lg">
-                <h3 className="font-bold text-zinc-100 mb-2">Arquitectura Híbrida</h3>
+                <h3 className="font-bold text-zinc-100 mb-2">Despliegue</h3>
                 <p className="text-zinc-600 text-sm">
-                  Cloud-first con seguridad industrial para familias, on-prem para instituciones que
-                  requieren soberanía de datos.
+                  No afirmamos que todas las funciones estén disponibles on-premises, local-first o
+                  sin egreso de datos.
                 </p>
               </div>
               <div className="bg-zinc-900 from-zinc-50 to-zinc-100 p-5 rounded-lg">
-                <h3 className="font-bold text-zinc-100 mb-2">Auditorías</h3>
+                <h3 className="font-bold text-zinc-100 mb-2">Certificaciones y auditorías</h3>
                 <p className="text-zinc-600 text-sm">
-                  Nuestro código es auditado regularmente por expertos en seguridad.
+                  Esta página no declara certificaciones ni auditorías externas.
                 </p>
               </div>
             </div>
 
             <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">Transparencia</h2>
             <p className="text-zinc-600 leading-relaxed mb-4">
-              Creemos en la seguridad mediante transparencia. Por eso:
+              No presentamos como hechos capacidades que no estén verificadas:
             </p>
             <ul className="list-disc pl-6 text-zinc-600 space-y-2 mb-6">
-              <li>Publicamos informes de seguridad regularmente</li>
-              <li>Fomentamos la investigación de seguridad responsable</li>
-              <li>Respondemos rápidamente a reportes de vulnerabilidades</li>
+              <li>Las capacidades y el tratamiento dependen del módulo y su configuración.</li>
+              <li>Las métricas requieren datos de entrada y metodología identificables.</li>
+              <li>Las certificaciones y auditorías deben tener evidencia independiente.</li>
             </ul>
 
             <h2 className="text-2xl font-bold text-zinc-100 mt-8 mb-4">
@@ -140,15 +145,15 @@ export default function SecurityPage() {
                   ¿Pueden ver mis datos si pierdo mi dispositivo?
                 </h3>
                 <p className="text-zinc-600 text-sm">
-                  Tus datos están protegidos por tu cuenta de usuario. Puedes revocar acceso desde
-                  el panel web.
+                  Depende del servicio y de la configuración. Consultá la información del módulo
+                  antes de registrar datos.
                 </p>
               </div>
               <div className="bg-zinc-950 p-4 rounded-lg">
                 <h3 className="font-bold text-zinc-100 mb-2">¿Qué pasa si olvido mi contraseña?</h3>
                 <p className="text-zinc-600 text-sm">
-                  Puedes restablecerla vía email. Tus datos permanecen seguros en nuestros
-                  servidores cifrados.
+                  Usá el flujo de recuperación de cuenta disponible. El almacenamiento y la
+                  sincronización dependen de la función utilizada.
                 </p>
               </div>
               <div className="bg-zinc-950 p-4 rounded-lg">
@@ -156,8 +161,8 @@ export default function SecurityPage() {
                   ¿Es necesario internet para que funcione?
                 </h3>
                 <p className="text-zinc-600 text-sm">
-                  No. ByeBut funciona completamente offline. La seguridad no depende de conexión a
-                  internet.
+                  No todas las funciones operan sin conexión. La disponibilidad offline depende del
+                  producto, dispositivo y configuración.
                 </p>
               </div>
             </div>
