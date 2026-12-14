@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T15:26:53.286Z",
+  "generated_at": "2026-12-11T23:55:18.814Z",
   "summary": {
     "express_routes": 3786,
     "next_api_routes": 80,
@@ -30735,6 +30735,18 @@
         ]
       },
       {
+        "name": "NEXT_PUBLIC_GOOGLE_VERIFICATION",
+        "defined_in": ".env.example",
+        "files": [
+          "landing-next/src/app/layout.tsx",
+          "landing-next/src/app/page.tsx",
+          "landing-next/src/lib/seo.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
         "name": "ENABLE_MOBILE",
         "defined_in": ".env.example",
         "files": [
@@ -31031,16 +31043,6 @@
       },
       {
         "name": "NEXT_PUBLIC_BASE_URL",
-        "defined_in": ".env.example",
-        "files": [
-          "landing-next/src/lib/seo.ts"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
-        "name": "NEXT_PUBLIC_GOOGLE_VERIFICATION",
         "defined_in": ".env.example",
         "files": [
           "landing-next/src/lib/seo.ts"

@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-11T10:07:56.287Z",
+ "generated_at": "2026-12-11T23:16:37.512Z",
  "root": "C:\\Users\\byebu\\Desktop\\ByeBut Remix",
  "summary": {
-  "files_scanned": 2721,
+  "files_scanned": 2729,
   "total_findings": 22,
   "critical": 0,
   "by_id": {
@@ -90,7 +90,7 @@
   {
    "id": "math_random",
    "file": "server/services/threatMesh.ts",
-   "line": 383,
+   "line": 385,
    "snippet": ".update(`${id.nodeId}:${input.kind}:${input.indicator}:${Date.now()}:${Math.random()}`)",
    "severity": "high",
    "critical_path": false

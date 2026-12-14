@@ -1,14 +1,14 @@
 {
   "schema": "wiring-contract/v1",
-  "generated_at": "2026-12-11T15:30:36.392Z",
-  "git_sha": "9a982c6b",
-  "audit_file": "reports/wiring-audit-2026-12-11.json",
+  "generated_at": "2026-12-13T21:53:30.614Z",
+  "git_sha": "146f1d56",
+  "audit_file": "reports/wiring-audit-2026-12-13.json",
   "metrics": {
     "rust_orphans_total": 724,
     "rust_orphans_by_sidecar": {
       "rust-sidecar": {
-        "total_public_items": 7960,
-        "wired": 5618,
+        "total_public_items": 7962,
+        "wired": 5620,
         "orphans": 492,
         "orphans_listed": 200,
         "detail_capped": true
@@ -21,8 +21,8 @@
         "detail_capped": false
       },
       "rust-autonomous-sidecar": {
-        "total_public_items": 1310,
-        "wired": 910,
+        "total_public_items": 1314,
+        "wired": 912,
         "orphans": 77,
         "orphans_listed": 77,
         "detail_capped": false
@@ -35,8 +35,8 @@
         "detail_capped": false
       },
       "rust-prediction-sidecar": {
-        "total_public_items": 849,
-        "wired": 681,
+        "total_public_items": 941,
+        "wired": 762,
         "orphans": 65,
         "orphans_listed": 65,
         "detail_capped": false
@@ -56,9 +56,9 @@
         "detail_capped": false
       }
     },
-    "express_routes": 3786,
+    "express_routes": 3824,
     "express_routes_uncalled_by_frontend": 14,
-    "frontend_api_calls": 432,
+    "frontend_api_calls": 433,
     "frontend_calls_missing_backend": 0,
     "next_api_routes": 80,
     "env_vars_missing": 0,
