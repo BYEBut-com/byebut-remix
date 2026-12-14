@@ -28,6 +28,12 @@ import {
   createTopupCheckout,
   packByeAmount,
 } from '../services/byeTopup.js';
+import {
+  BYE_SPEND_ITEMS,
+  SpendRequestSchema,
+  spendBYE,
+  getSpendHistory,
+} from '../services/byeSpend.js';
 import { createLimiter, rateLimitService } from '../middleware/rate-limit.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 
@@ -416,6 +422,110 @@ router.get(
     }
 
     res.status(200).json({ orders: data || [] });
+  })
+);
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SPEND DE $BYE — consumo de features (ByeBut Pay, docs/PAYMENTS_INTERNAL_SPEC.md)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/** 30 spends por hora por usuario — el saldo es el límite real. */
+const spendLimiter = createLimiter(
+  30,
+  60,
+  rateLimitService.keyGenerators.user(),
+  'Too many spend attempts. Please try again later.'
+);
+
+/**
+ * GET /api/v1/tokens/spend/catalog
+ * Catálogo de items consumibles con precios $BYE vigentes (server-side SSOT).
+ */
+router.get(
+  '/spend/catalog',
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.status(200).json({
+      items: BYE_SPEND_ITEMS.map((i) => ({
+        id: i.id,
+        label: i.label,
+        description: i.description,
+        unit: i.unit,
+        unit_bye: i.unit_bye,
+      })),
+    });
+  })
+);
+
+/**
+ * POST /api/v1/tokens/spend
+ * Body: { "item_id": "oracle_prediction", "quantity"?: 1, "reference_id"?: "..." }
+ * Débito atómico vía wallet_bye_spend_atomic (lock + saldo + débito a
+ * Treasury + evento en una tx). Idempotente por (user_id, reference_id).
+ */
+router.post(
+  '/spend',
+  spendLimiter,
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const userId = req.user?.id;
+    if (!userId) {
+      throw new UnauthorizedError('No user authenticated', 'MISSING_USER_ID');
+    }
+
+    let body;
+    try {
+      body = SpendRequestSchema.parse(req.body);
+    } catch (err) {
+      if (err instanceof ZodError) {
+        throw new BadRequestError('Invalid request body', 'VALIDATION_ERROR', {
+          issues: err.issues,
+        });
+      }
+      throw err;
+    }
+
+    try {
+      const result = await spendBYE(userId, body);
+      res.status(result.already_spent ? 200 : 201).json({
+        success: true,
+        already_spent: result.already_spent ?? false,
+        spend_id: result.spend_id,
+        tx_id: result.tx_id,
+        new_available: result.new_available,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.startsWith('INVALID_ITEM')) {
+        throw new BadRequestError(
+          `Unknown spend item. Valid: ${BYE_SPEND_ITEMS.map((i) => i.id).join(', ')}`,
+          'INVALID_ITEM'
+        );
+      }
+      if (msg === 'SPEND_INSUFFICIENT_BALANCE') {
+        throw new BadRequestError('Insufficient $BYE balance', 'INSUFFICIENT_BALANCE');
+      }
+      if (msg === 'SPEND_WALLET_NOT_FOUND') {
+        throw new BadRequestError('Wallet not found', 'WALLET_NOT_FOUND');
+      }
+      throw new Error('Failed to process spend');
+    }
+  })
+);
+
+/**
+ * GET /api/v1/tokens/spend/history
+ * Historial de consumos $BYE del usuario (metering/auditoría).
+ */
+router.get(
+  '/spend/history',
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const userId = req.user?.id;
+    if (!userId) {
+      throw new UnauthorizedError('No user authenticated', 'MISSING_USER_ID');
+    }
+
+    const limit = Math.min(Math.max(parseInt(String(req.query.limit ?? '20'), 10) || 20, 1), 100);
+    const events = await getSpendHistory(userId, limit);
+    res.status(200).json({ events });
   })
 );
 

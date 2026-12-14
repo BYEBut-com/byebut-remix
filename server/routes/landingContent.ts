@@ -99,10 +99,8 @@ router.get('/', async (req: Request, res: Response) => {
           updated_at: row.updated_at,
         };
       }
-      // '*' llena huecos; específico sobreescribe (viene primero por ORDER BY segment DESC?
-      // '*' (42) ordena ANTES que letras en ASC; en DESC las letras van primero → correcto:
-      // rows específicas llegan antes, '*' después solo rellena keys faltantes)
-      sections[sid] = { ...sections[sid], ...(row.fields as Record<string, unknown>) };
+      // Segment-specific rows arrive first; global fields fill only missing keys.
+      sections[sid] = { ...(row.fields as Record<string, unknown>), ...sections[sid] };
       if (row.segment !== '*') {
         meta[sid] = {
           segment: row.segment,

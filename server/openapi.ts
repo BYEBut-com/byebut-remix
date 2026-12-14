@@ -65,23 +65,23 @@ export const openApiSpec = {
     title: 'ByeBut API',
     version,
     description: `
-## ByeBut Public API
+## ByeBut API Reference
 
-Control digital wellness across your organization with ByeBut's enterprise API.
+This specification documents selected ByeBut API operations. The OpenAPI JSON and Swagger UI routes are admin-gated; the documented operations retain the authentication requirements shown per operation.
 
 ### Authentication
-All protected endpoints require a **Bearer JWT** token in the \`Authorization\` header:
+Protected endpoints require the authentication scheme documented for that operation. Bearer JWT examples use the \`Authorization\` header:
 \`\`\`
 Authorization: Bearer <your-token>
 \`\`\`
 
-Server-to-server / device-agent calls may use an **API Key** instead:
+Organization-scoped product endpoints may accept an **API Key** only when the operation lists that scheme:
 \`\`\`
 X-API-Key: <your-api-key>
 \`\`\`
 
 ### Multi-Tenancy
-Pass \`X-Tenant-ID\` on every request to scope data to your organization:
+Pass \`X-Tenant-ID\` only on endpoints that document organization scoping:
 \`\`\`
 X-Tenant-ID: org_xxxxxxxxxxxx
 \`\`\`
@@ -101,7 +101,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
     `.trim(),
     contact: { name: 'ByeBut Support', email: 'dev@byebut.com', url: 'https://byebut.com' },
     license: { name: 'Proprietary', url: 'https://byebut.com/terms' },
-    'x-logo': { url: 'https://byebut.com/logo.png' },
+    'x-logo': { url: 'https://byebut.com/byebut-logo.svg' },
   },
   servers: [
     { url: 'https://api.byebut.com', description: 'Production' },
@@ -122,7 +122,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         in: 'header',
         name: 'X-API-Key',
         description:
-          'API Key for device agents and server-to-server calls. Obtain from Dashboard → API Keys.',
+          'Organization-scoped product key; accepted only by operations listing this scheme.',
       },
     },
     schemas: {
@@ -553,6 +553,56 @@ X-Tenant-ID: org_xxxxxxxxxxxx
           },
         },
       },
+      LandingContentMeta: {
+        type: 'object',
+        required: ['segment', 'version', 'updated_at'],
+        properties: {
+          segment: { type: 'string' },
+          version: { type: 'integer' },
+          updated_at: { type: 'string', format: 'date-time' },
+        },
+      },
+      LandingContentResponse: {
+        type: 'object',
+        required: ['success', 'segment', 'locale', 'sections', 'meta', 'generated_at'],
+        properties: {
+          success: { type: 'boolean', enum: [true] },
+          segment: { type: 'string' },
+          locale: { type: 'string' },
+          sections: {
+            type: 'object',
+            additionalProperties: { type: 'object', additionalProperties: true },
+          },
+          meta: {
+            type: 'object',
+            additionalProperties: { $ref: '#/components/schemas/LandingContentMeta' },
+          },
+          generated_at: { type: 'string', format: 'date-time' },
+        },
+      },
+      LandingNavigationEventRequest: {
+        type: 'object',
+        required: ['sessionId', 'section', 'action'],
+        properties: {
+          sessionId: { type: 'string', format: 'uuid' },
+          userId: { type: 'string', format: 'uuid' },
+          section: { type: 'string' },
+          action: {
+            type: 'string',
+            enum: ['view', 'scroll', 'click', 'hover', 'form_submit', 'abandon'],
+          },
+          durationMs: { type: 'number' },
+          metadata: { type: 'object', additionalProperties: true },
+        },
+      },
+      LandingNavigationEventResponse: {
+        type: 'object',
+        required: ['success', 'message'],
+        properties: {
+          success: { type: 'boolean', enum: [true] },
+          message: { type: 'string', example: 'Navigation event tracked' },
+        },
+      },
     },
   },
   paths: {
@@ -594,6 +644,127 @@ X-Tenant-ID: org_xxxxxxxxxxxx
             content: {
               'application/json': {
                 schema: { type: 'object', properties: { ok: { type: 'boolean' } } },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/api/v1/landing/content': {
+      get: {
+        tags: ['Landing'],
+        summary: 'Read published landing content',
+        description:
+          "Returns live sections only, merging the requested segment over the global '*' fallback. This endpoint is public; draft and approval routes require an administrator.",
+        security: [],
+        parameters: [
+          {
+            name: 'segment',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', default: '*' },
+            description: "Segment to load; '*' selects global content.",
+          },
+          {
+            name: 'locale',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', default: 'es' },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'Published content and per-section metadata',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/LandingContentResponse' },
+              },
+            },
+          },
+          '400': {
+            description: 'Invalid segment',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['success', 'error'],
+                  properties: {
+                    success: { type: 'boolean', enum: [false] },
+                    error: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+          '500': {
+            description: 'Failed to load landing content',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['success', 'error'],
+                  properties: {
+                    success: { type: 'boolean', enum: [false] },
+                    error: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/api/v1/landing/intelligence/track': {
+      post: {
+        tags: ['Landing'],
+        summary: 'Record a landing navigation event',
+        description:
+          'Public endpoint used by the home page. The current client sends a random per-tab session UUID, section, action, route and aggregate interaction metadata; it does not send userId.',
+        security: [],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/LandingNavigationEventRequest' },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Event accepted',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/LandingNavigationEventResponse' },
+              },
+            },
+          },
+          '400': {
+            description: 'Invalid request data',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['success', 'error'],
+                  properties: {
+                    success: { type: 'boolean', enum: [false] },
+                    error: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+          '500': {
+            description: 'Failed to track navigation event',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['success', 'error'],
+                  properties: {
+                    success: { type: 'boolean', enum: [false] },
+                    error: { type: 'string' },
+                  },
+                },
               },
             },
           },
@@ -790,8 +961,8 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         description:
           'Registers a new device or updates an existing one by `device_id`. ' +
           'Returns 201 for new devices and 200 for updates.\n\n' +
-          'Accepts both **Bearer JWT** and **X-API-Key** authentication.',
-        security: [{ bearerAuth: [] }, { apiKeyAuth: [] }],
+          'Requires the authenticated account owner’s Bearer JWT.',
+        security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
           content: {
@@ -822,7 +993,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
             },
           },
           '400': errorResponse('Validation error — missing device_id or device_type'),
-          '401': errorResponse('Unauthorized — missing or invalid JWT/API-Key'),
+          '401': errorResponse('Unauthorized — missing or invalid user JWT'),
           '403': errorResponse('Forbidden — cannot register device for another user'),
           '409': errorResponse('Conflict — device already registered to a different user'),
           '500': errorResponse('Internal server error'),
@@ -834,19 +1005,18 @@ X-Tenant-ID: org_xxxxxxxxxxxx
         tags: ['Devices (Unified)'],
         summary: 'Device heartbeat (update last_heartbeat timestamp)',
         description:
-          'Called by device agents every 30 seconds. Updates `last_heartbeat` and returns ' +
-          'the current enforcement state for the device.',
-        security: [{ bearerAuth: [] }, { apiKeyAuth: [] }],
+          'Requires a Device JWT Bearer token. The device identifier and owner are read from the token; they are not supplied in the request body.',
+        security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
           content: {
             'application/json': {
               schema: {
                 type: 'object',
-                required: ['device_id'],
                 properties: {
-                  device_id: { type: 'string', example: 'android-abc123' },
-                  status_payload: { type: 'object', additionalProperties: true },
+                  status: { type: 'string', enum: ['online', 'offline', 'locked', 'suspended'] },
+                  battery_level: { type: 'number', minimum: 0, maximum: 100 },
+                  metadata: { type: 'object', additionalProperties: true },
                 },
               },
             },
@@ -860,9 +1030,20 @@ X-Tenant-ID: org_xxxxxxxxxxxx
                 schema: {
                   type: 'object',
                   properties: {
-                    ok: { type: 'boolean', example: true },
-                    enforcement_status: { type: 'string', enum: ['unlocked', 'locked', 'pending'] },
-                    last_heartbeat: { type: 'string', format: 'date-time' },
+                    message: { type: 'string', example: 'Heartbeat received' },
+                    device: {
+                      type: 'object',
+                      properties: {
+                        id: { type: 'string' },
+                        status: {
+                          type: 'string',
+                          enum: ['online', 'offline', 'locked', 'suspended'],
+                        },
+                        last_heartbeat: { type: 'string', format: 'date-time' },
+                        metadata: { type: 'object', additionalProperties: true },
+                      },
+                    },
+                    cached: { type: 'boolean', example: true },
                   },
                 },
               },
@@ -1255,6 +1436,66 @@ X-Tenant-ID: org_xxxxxxxxxxxx
                           description: 'SHA-256 Merkle proof hashes',
                         },
                       },
+                      '/api/v1/esg/certificates/{id}/audit': {
+                        parameters: [
+                          {
+                            name: 'id',
+                            in: 'path',
+                            required: true,
+                            schema: { type: 'string', format: 'uuid' },
+                          },
+                        ],
+                        get: {
+                          tags: ['ESG Certificates'],
+                          summary: 'Publicly verify an ESG certificate',
+                          description:
+                            'Public, shareable verification endpoint. Returns certificate status, revocation state, validity dates and proof metadata.',
+                          security: [],
+                          responses: {
+                            '200': {
+                              description: 'Certificate and verification result',
+                              content: {
+                                'application/json': {
+                                  schema: {
+                                    type: 'object',
+                                    required: ['certificate', 'verification'],
+                                    properties: {
+                                      certificate: { $ref: '#/components/schemas/ESGCertificate' },
+                                      verification: {
+                                        type: 'object',
+                                        required: [
+                                          'certificate_id',
+                                          'status',
+                                          'is_revoked',
+                                          'audited_at',
+                                        ],
+                                        properties: {
+                                          certificate_id: { type: 'string', format: 'uuid' },
+                                          status: {
+                                            type: 'string',
+                                            enum: ['valid', 'revoked', 'expired'],
+                                          },
+                                          is_revoked: { type: 'boolean' },
+                                          merkle_root: { type: 'string', nullable: true },
+                                          merkle_proof_present: { type: 'boolean' },
+                                          issued_date: { type: 'string', nullable: true },
+                                          valid_until: { type: 'string', nullable: true },
+                                          co2_claimed_kg: { type: 'number', nullable: true },
+                                          data_source: { type: 'string' },
+                                          audited_at: { type: 'string', format: 'date-time' },
+                                        },
+                                      },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                            '400': { description: 'Invalid certificate id' },
+                            '404': { description: 'Certificate not found' },
+                            '500': { description: 'Internal server error' },
+                          },
+                        },
+                      },
                     },
                   ],
                 },
@@ -1267,6 +1508,263 @@ X-Tenant-ID: org_xxxxxxxxxxxx
       },
     },
     // ── Predictions ──────────────────────────────────────────────────────
+    '/api/v1/predictions/ensemble/predict': {
+      post: {
+        tags: ['Predictions'],
+        summary: 'Run the prediction ensemble',
+        description:
+          'Runs registered prediction backends. Evidence gates may return insufficient_evidence without a decision-grade estimate.',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['domain'],
+                properties: {
+                  domain: { type: 'string', example: 'EnergySystems' },
+                  features: { type: 'object', additionalProperties: { type: 'number' } },
+                  timestamp: { type: 'string', format: 'date-time' },
+                  allow_low_evidence: { type: 'boolean', default: false },
+                  horizons: {
+                    type: 'array',
+                    description:
+                      'Optional days-ahead horizons. Values are clamped to 1..730 and at most four unique values are evaluated.',
+                    items: { type: 'integer' },
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description:
+              'Ensemble votes, fused prediction, evidence and optional horizon coherence',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['status', 'domain'],
+                  properties: {
+                    status: {
+                      type: 'string',
+                      enum: ['ok', 'insufficient_evidence', 'no_backends'],
+                    },
+                    domain: { type: 'string' },
+                    members: { type: 'array', items: { type: 'object' } },
+                    fused: { type: ['object', 'null'] },
+                    multi_horizon: { type: ['object', 'null'] },
+                    evidence_samples: { type: 'integer' },
+                    min_samples: { type: 'integer' },
+                    note: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+          ...commonErrors,
+          '502': errorResponse('Prediction sidecar unavailable'),
+        },
+      },
+    },
+    '/api/v1/predictions/ensemble/weights': {
+      get: {
+        tags: ['Predictions'],
+        summary: 'Get learned ensemble weights by domain',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Weights grouped by domain and backend',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    status: { type: 'string' },
+                    weights_by_domain: { type: 'object', additionalProperties: { type: 'object' } },
+                  },
+                },
+              },
+            },
+          },
+          ...commonErrors,
+          '502': errorResponse('Prediction sidecar unavailable'),
+        },
+      },
+    },
+    '/api/v1/predictions/ensemble/drift': {
+      get: {
+        tags: ['Predictions'],
+        summary: 'Get ensemble drift indicators',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Drift statistics for tracked prediction dimensions',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    status: { type: 'string' },
+                    drift: { type: 'array', items: { type: 'object' } },
+                  },
+                },
+              },
+            },
+          },
+          ...commonErrors,
+          '502': errorResponse('Prediction sidecar unavailable'),
+        },
+      },
+    },
+    '/api/v1/predictions/ml/status': {
+      get: {
+        tags: ['Predictions'],
+        summary: 'Get registered ML model status',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Registered models and training metadata',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    status: { type: 'string' },
+                    models: { type: 'array', items: { type: 'object' } },
+                  },
+                },
+              },
+            },
+          },
+          ...commonErrors,
+          '502': errorResponse('Prediction sidecar unavailable'),
+        },
+      },
+    },
+    '/api/v1/predictions/calibration/latest': {
+      get: {
+        tags: ['Predictions'],
+        summary: 'Get the latest calibration report',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Calibration report with its verification references',
+            content: {
+              'application/json': { schema: { type: 'object', additionalProperties: true } },
+            },
+          },
+          ...commonErrors,
+          '502': errorResponse('Prediction sidecar unavailable'),
+        },
+      },
+    },
+    '/api/v1/predictions/oracles/status': {
+      get: {
+        tags: ['Predictions'],
+        summary: 'Get outcome-oracle registry and scheduler status',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Enabled oracles, pending outcomes, per-oracle statistics and last cycle',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['engine', 'enabled', 'interval_secs', 'pending_total', 'oracles'],
+                  properties: {
+                    engine: { type: 'string', const: 'outcome_oracles' },
+                    enabled: { type: 'boolean' },
+                    interval_secs: { type: 'integer' },
+                    pending_total: { type: 'integer' },
+                    pending_by_oracle: {
+                      type: 'object',
+                      additionalProperties: { type: 'integer' },
+                    },
+                    pending_by_domain: {
+                      type: 'object',
+                      additionalProperties: { type: 'integer' },
+                    },
+                    oracle_codes: { type: 'object', additionalProperties: { type: 'number' } },
+                    oracle_stats: { type: 'object', additionalProperties: { type: 'object' } },
+                    oracles: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        required: [
+                          'id',
+                          'env_key',
+                          'domain',
+                          'enabled',
+                          'delay_secs',
+                          'min_create_interval_secs',
+                        ],
+                      },
+                    },
+                    last_cycle: { type: ['object', 'null'] },
+                  },
+                },
+              },
+            },
+          },
+          ...commonErrors,
+          '502': errorResponse('Prediction sidecar unavailable'),
+        },
+      },
+    },
+    '/api/v1/predictions/oracles/run': {
+      post: {
+        tags: ['Predictions'],
+        summary: 'Run one outcome-oracle cycle',
+        description:
+          'Admin-only. Resolves mature outcomes and may query eligible upstream data providers, subject to each oracle’s cadence, health gate and pending cap.',
+        security: [{ bearerAuth: [] }],
+        'x-required-roles': ['admin', 'super_admin', 'owner'],
+        responses: {
+          '200': {
+            description: 'Cycle summary with resolved, failed, dropped, created and pending counts',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: [
+                    'status',
+                    'engine',
+                    'resolved',
+                    'resolve_failed',
+                    'dropped',
+                    'created',
+                    'pending',
+                  ],
+                  properties: {
+                    status: { type: 'string', const: 'ok' },
+                    engine: { type: 'string', const: 'outcome_oracles' },
+                    resolved: { type: 'integer' },
+                    resolve_failed: { type: 'integer' },
+                    dropped: { type: 'integer' },
+                    created: { type: 'integer' },
+                    created_by_oracle: {
+                      type: 'object',
+                      additionalProperties: { type: 'integer' },
+                    },
+                    pending: { type: 'integer' },
+                    pending_by_oracle: {
+                      type: 'object',
+                      additionalProperties: { type: 'integer' },
+                    },
+                    timestamp: { type: 'string', format: 'date-time' },
+                  },
+                },
+              },
+            },
+          },
+          ...commonErrors,
+          '502': errorResponse('Prediction sidecar unavailable'),
+        },
+      },
+    },
     '/api/predictions/markets': {
       get: {
         tags: ['Predictions'],
@@ -1781,6 +2279,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
     },
   },
   tags: [
+    { name: 'Landing', description: 'Public landing content and navigation telemetry' },
     { name: 'Health', description: 'Liveness and readiness probes' },
     { name: 'Authentication', description: 'Login, registration, and token management' },
     { name: 'Organizations', description: 'Multi-tenant organization management' },
@@ -1788,8 +2287,7 @@ X-Tenant-ID: org_xxxxxxxxxxxx
     {
       name: 'Devices (Unified)',
       description:
-        'Unified device registry (`devices_unified` table) — replaces legacy /child-devices and /smart-tv. ' +
-        'Supports `Bearer JWT` and `X-API-Key` (device agents).',
+        'Unified device registry (`devices_unified` table). Registration uses a user JWT; heartbeat uses a Device JWT.',
     },
     {
       name: 'Schools (Vertical)',

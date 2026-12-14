@@ -2560,6 +2560,91 @@ async function handlePaymentEvent(event: WebhookEvent): Promise<WebhookProcessin
       return { handled: true, action: 'fccred_payment_processed', payment: record };
     }
 
+    // School Pilot purchases ("schoolsub_<accountId>_<rand>") — pago único
+    // USD $1.000 / 60 días. accounts.subscription_tier tiene CHECK que no
+    // admite 'pilot' → se mapea a 'premium' y el plan real + vencimiento
+    // quedan en tenant_data.plan / plan_expires_at. Idempotente por payment
+    // id guardado en tenant_data.school_last_payment_id.
+    const schoolMatch = /^schoolsub_([0-9a-f-]{36})_([0-9a-f]{8})$/i.exec(
+      record.externalReference || ''
+    );
+    if (schoolMatch) {
+      const accountId = schoolMatch[1];
+      try {
+        const { data: account, error: accErr } = await supabaseAdmin
+          .from('accounts')
+          .select('id, account_name, subscription_tier, tenant_data')
+          .eq('id', accountId)
+          .maybeSingle();
+
+        if (accErr || !account) {
+          console.error(
+            `[MercadoPago] schoolsub account not found ${accountId}: ${accErr?.message}`
+          );
+          return { handled: true, action: 'schoolsub_account_not_found', payment: record };
+        }
+
+        const tenant = { ...((account.tenant_data ?? {}) as Record<string, unknown>) };
+        const lastPaymentId = tenant.school_last_payment_id as string | undefined;
+
+        if (record.status === 'approved') {
+          const amountOk = Math.abs(record.transactionAmount - 1000) < 1;
+          const currencyOk = (record.currency || '').toUpperCase() === 'USD';
+          if (!amountOk || !currencyOk) {
+            console.error(
+              `[MercadoPago] ❌ schoolsub amount/currency mismatch acct=${accountId} ` +
+                `amount=${record.transactionAmount} ${record.currency} — NO activado`
+            );
+            return { handled: true, action: 'schoolsub_amount_mismatch', payment: record };
+          }
+          if (lastPaymentId === record.id) {
+            console.log(`[MercadoPago] schoolsub already fulfilled for ${accountId}`);
+          } else {
+            const expiresAt = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString();
+            tenant.school_last_payment_id = record.id;
+            tenant.plan = 'pilot';
+            tenant.plan_expires_at = expiresAt;
+            const { error: updErr } = await supabaseAdmin
+              .from('accounts')
+              .update({
+                subscription_tier: 'premium',
+                tenant_data: tenant,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', accountId);
+            if (updErr) throw updErr;
+            console.log(
+              `[MercadoPago] ✅ School pilot activated for ${account.account_name} until ${expiresAt}`
+            );
+          }
+        } else if (record.status === 'refunded' || record.status === 'cancelled') {
+          // Solo baja a free si el refund corresponde al último pago
+          // registrado Y la cuenta sigue en el plan pilot self-serve.
+          if (
+            lastPaymentId === record.id &&
+            account.subscription_tier === 'premium' &&
+            tenant.plan === 'pilot'
+          ) {
+            tenant.plan = 'free';
+            tenant.plan_expires_at = null;
+            const { error: updErr } = await supabaseAdmin
+              .from('accounts')
+              .update({
+                subscription_tier: 'free',
+                tenant_data: tenant,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', accountId);
+            if (updErr) throw updErr;
+            console.log(`[MercadoPago] schoolsub ${record.status} → ${accountId} back to free`);
+          }
+        }
+      } catch (schoolErr) {
+        console.error('[MercadoPago] schoolsub fulfillment error:', schoolErr);
+      }
+      return { handled: true, action: 'schoolsub_payment_processed', payment: record };
+    }
+
     // Carbon marketplace purchases ("cbc_<orderId>") — settlement:
     // approved → completed + entrega L1 (attestation en ByeBut Chain).
     // NO es retiro de crédito en registry ni transferencia de token —

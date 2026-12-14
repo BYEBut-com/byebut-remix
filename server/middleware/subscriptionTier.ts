@@ -77,7 +77,7 @@ async function fetchAccountTier(accountId: string): Promise<SubscriptionTier> {
   try {
     const { data, error } = await supabaseAdmin
       .from('accounts')
-      .select('subscription_tier')
+      .select('subscription_tier, tenant_data')
       .eq('id', accountId)
       .single();
 
@@ -85,6 +85,33 @@ async function fetchAccountTier(accountId: string): Promise<SubscriptionTier> {
       logger.warn(
         `[subscriptionTier] Could not fetch tier for account=${accountId}, defaulting to free`
       );
+      return 'free';
+    }
+
+    // Plan pago con vencimiento (p.ej. School Pilot self-serve): si
+    // tenant_data.plan_expires_at ya pasó, el tier efectivo es 'free' aunque
+    // subscription_tier siga en 'premium'. Downgrade lazy fire-and-forget
+    // para que la fila quede consistente.
+    const tenant = (data.tenant_data ?? {}) as Record<string, unknown>;
+    const expiresAt = tenant.plan_expires_at;
+    if (typeof expiresAt === 'string' && new Date(expiresAt).getTime() <= Date.now()) {
+      logger.info(
+        `[subscriptionTier] plan expired for account=${accountId} (expired ${expiresAt}) → free`
+      );
+      void supabaseAdmin
+        .from('accounts')
+        .update({
+          subscription_tier: 'free',
+          tenant_data: { ...tenant, plan: 'free', plan_expires_at: null },
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', accountId)
+        .then(({ error: downErr }) => {
+          if (downErr)
+            logger.warn(
+              `[subscriptionTier] lazy downgrade failed for ${accountId}: ${downErr.message}`
+            );
+        });
       return 'free';
     }
 

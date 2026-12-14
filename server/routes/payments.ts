@@ -453,6 +453,7 @@ router.get('/subscription/status', optionalAuth, async (req: Request, res: Respo
         amount: data.amount,
         currency: data.currency,
         billingCycle: data.billing_cycle,
+        trialEndsAt: data.trial_ends_at ?? null,
       },
     });
   } catch (error) {

@@ -14,8 +14,8 @@
  * - SIDECAR_API_KEY y x-agent-vc se inyectan server-side, nunca desde el browser.
  * - Caps de payload estrictos (text ≤ 20KB, messages ≤ 50×4KB, texts ≤ 200).
  * - Rate limit en memoria por userId (30 req/min) — fail-open si no hay user.
- * - `use_llm` se elimina del body: esta superficie corre solo heurísticas
- *   deterministas (rápido, gratis, sin dependencia del LLM sidecar).
+ * - `use_llm`/`semantic` se acepta como boolean opt-in en /scan (análisis
+ *   semántico vía :8092, fail-open a heurística si el LLM falla).
  */
 
 import { Router, Request, Response } from 'express';
@@ -160,11 +160,14 @@ router.post('/scan', async (req: Request, res: Response) => {
     });
     return;
   }
+  const useLlm =
+    req.body?.use_llm === true || req.body?.semantic === true || req.body?.deep_analysis === true;
   await executeArgos(
     {
       mode: 'detect',
       ...(text ? { text } : {}),
       ...(messages ? { messages } : {}),
+      ...(useLlm ? { use_llm: true } : {}),
     },
     res
   );

@@ -50,6 +50,9 @@ const main = async () => {
   out('ROTATING_chain', { ok: rot2.claims.cp === rot.claims.id, cp: rot2.claims.cp });
 
   const parts = glyph.split('.');
+  if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) {
+    throw new Error('Generated glyph has an invalid format');
+  }
   const tampered = `${parts[0]}.${parts[1].slice(0, -2)}XX.${parts[2]}`;
   const v3 = await verifyGlyph(tampered);
   out('TAMPER', { valid: v3.valid, reason: v3.reason });

@@ -515,9 +515,8 @@ app.get('/api/version', (_req: Request, res: Response) => {
 // implementa ambos endpoints.
 
 // ─── OpenAPI / Swagger documentation ──────────────────────────────────────
-// El spec documenta endpoints internos (subagents, approvals, sidecars) —
-// la doc pública de producto vive en /developers. Admin only (la sesión
-// viaja por cookie byebut_session, así que la UI de admins funciona).
+// The spec includes internal operations; all OpenAPI and Swagger routes
+// require an administrator session.
 app.get('/api/openapi.json', requireAdmin, (_req: Request, res: Response) => {
   res.setHeader('Content-Type', 'application/json');
   res.json(openApiSpec);
@@ -556,8 +555,8 @@ app.use(
   })
 );
 
-// ── Public alias: /api-docs (matches SWAGGER_PATH constant) ─────────────────
-// Serves Swagger UI at the canonical public path with relaxed CSP for UI assets
+// ── Compatibility alias: /api-docs (matches SWAGGER_PATH constant) ─────────
+// Admin-gated Swagger UI with relaxed CSP for its bundled assets.
 app.use(
   SWAGGER_PATH, // '/api-docs'
   requireAdmin,

@@ -1,9 +1,7 @@
 /**
  * Landing Intelligence Integration Tests
  *
- * COHESIÓN: Tests verifican endpoints + service + DB
- * DISREGACIÓN: Tests aislados de otros módulos
- * INTUICIÓN: Datos reales, no mocks
+ * Verifica el contrato HTTP y el flujo de servicio con la persistencia aislada.
  */
 
 import request from 'supertest';
@@ -30,17 +28,27 @@ vi.mock('../middleware/auth.js', async (importOriginal) => {
 
 import landingIntelligenceRoutes from './landingIntelligence.js';
 import { landingIntelligenceService } from '../services/landingIntelligenceService.js';
+import { pool } from '../services/dbPool.js';
 
-// Mock setup
+const poolQuerySpy = vi.spyOn(pool, 'query');
 const app = express();
 app.use(express.json());
 app.use('/api/v1/landing/intelligence', landingIntelligenceRoutes);
+
+afterAll(() => poolQuerySpy.mockRestore());
 
 describe('Landing Intelligence Routes', () => {
   let testSessionId: string;
 
   beforeEach(() => {
     testSessionId = crypto.randomUUID();
+    poolQuerySpy.mockResolvedValue({
+      command: 'INSERT',
+      rowCount: 1,
+      oid: 0,
+      fields: [],
+      rows: [],
+    });
   });
 
   describe('POST /api/v1/landing/intelligence/track', () => {
@@ -97,6 +105,24 @@ describe('Landing Intelligence Routes', () => {
       expect(response.body).toMatchObject({
         success: false,
         error: 'Invalid request data',
+      });
+    });
+
+    it('should return 500 when event persistence fails', async () => {
+      poolQuerySpy.mockRejectedValueOnce(new Error('database unavailable'));
+
+      const response = await request(app)
+        .post('/api/v1/landing/intelligence/track')
+        .send({
+          sessionId: testSessionId,
+          section: 'hero',
+          action: 'view',
+        })
+        .expect(500);
+
+      expect(response.body).toMatchObject({
+        success: false,
+        error: 'Failed to track navigation event',
       });
     });
 

@@ -61,7 +61,10 @@ function parseDurationSeconds(raw: unknown): number {
   }
   if (typeof raw === 'string') {
     const m = raw.trim().match(/^(\d+(?:\.\d+)?)\s*s?$/i);
-    if (m) return Math.min(30, Math.max(1, Math.round(parseFloat(m[1]))));
+    const seconds = m?.[1];
+    if (seconds !== undefined) {
+      return Math.min(30, Math.max(1, Math.round(parseFloat(seconds))));
+    }
   }
   return 5;
 }

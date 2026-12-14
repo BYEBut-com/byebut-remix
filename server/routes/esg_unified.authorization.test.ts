@@ -13,9 +13,11 @@ vi.mock('../services/supabaseClient.js', () => ({
 }));
 
 vi.mock('../services/rustBridge.js', () => ({
-  RustSidecarBridge: vi.fn().mockImplementation(() => ({
-    proxyRequest: mocks.proxyRequest,
-  })),
+  RustSidecarBridge: vi.fn(
+    class {
+      proxyRequest = mocks.proxyRequest;
+    }
+  ),
 }));
 
 import esgUnifiedRouter from './esg_unified.js';

@@ -145,7 +145,9 @@ import identityRoutes from './identity.js';
 import predictionRoutes from './predictions.js';
 import predictionLearningRoutes from './prediction-learning.js';
 import predictionRustRoutes from './predictions-rust.js';
+import metrologyRoutes from './metrology.js';
 import groundTruthRoutes from './groundTruth.js';
+import viabilityRoutes from './viability.js';
 import autonomousRustRoutes from './autonomous-rust.js';
 import systemRoutes from './system.js';
 import compassRoutes from './compass.js';
@@ -614,7 +616,14 @@ export function loadRoutes(app: Express) {
   //     blockchain + auto-learning (auth requerida).
   //  3. predictionLearningRoutes— prediction learning por dominio (auth).
   apiV1Router.use('/predictions', predictionRustRoutes);
+  // Metrology — capa de certificación digital de calibración (interno,
+  // proxy a :8087). Montado antes de los routers de predicción para que
+  // /api/v1/metrology/* no quede capturado por ningún scope ajeno.
+  apiV1Router.use('/metrology', metrologyRoutes);
   apiV1Router.use('/ground-truth', groundTruthRoutes);
+  // Viability Oracle — oráculo universal de viabilidad (proxy a :8087
+  // /api/v1/viability/*). Auth JWT dentro del router (requireAuth).
+  apiV1Router.use('/viability', viabilityRoutes);
   // Prediction Markets & Blockchain Audit & Auto-Learning (tasks 7-9) — requieren auth
   apiV1Router.use('/predictions', predictionRoutes);
   // Prediction Learning with Domain Support (2026-10-15) — requieren auth

@@ -1,4 +1,7 @@
 import express, { type Request } from 'express';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -55,9 +58,13 @@ async function createApp() {
 describe('Image generation storage', () => {
   const originalPublicUrl = process.env.R2_PUBLIC_URL;
   const originalPublicBaseUrl = process.env.R2_PUBLIC_BASE_URL;
+  const originalGeneratedMediaDir = process.env.GENERATED_MEDIA_DIR;
   const imageBytes = Buffer.from('fake-image-bytes').toString('base64');
+  let generatedMediaDir: string | undefined;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    generatedMediaDir = await mkdtemp(path.join(tmpdir(), 'byebut-image-generation-'));
+    process.env.GENERATED_MEDIA_DIR = generatedMediaDir;
     mocks.connect.mockReset().mockRejectedValue(new Error('database unavailable'));
     mocks.uploadFile.mockReset().mockImplementation(async (key: string) => key);
     mocks.isR2Configured = true;
@@ -69,9 +76,13 @@ describe('Image generation storage', () => {
     );
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    if (generatedMediaDir) {
+      await rm(generatedMediaDir, { recursive: true, force: true });
+      generatedMediaDir = undefined;
+    }
     if (originalPublicUrl === undefined) {
       delete process.env.R2_PUBLIC_URL;
     } else {
@@ -81,6 +92,11 @@ describe('Image generation storage', () => {
       delete process.env.R2_PUBLIC_BASE_URL;
     } else {
       process.env.R2_PUBLIC_BASE_URL = originalPublicBaseUrl;
+    }
+    if (originalGeneratedMediaDir === undefined) {
+      delete process.env.GENERATED_MEDIA_DIR;
+    } else {
+      process.env.GENERATED_MEDIA_DIR = originalGeneratedMediaDir;
     }
   });
 
@@ -118,7 +134,7 @@ describe('Image generation storage', () => {
     expect(mocks.uploadFile).not.toHaveBeenCalled();
   });
 
-  it('refuses to return an image when R2 is not configured', async () => {
+  it('serves the generated image locally when R2 is not configured', async () => {
     mocks.isR2Configured = false;
     const app = await createApp();
 
@@ -127,15 +143,19 @@ describe('Image generation storage', () => {
       .set('Authorization', 'Bearer test')
       .send({ prompt: 'A test image' });
 
-    expect(response.status).toBe(503);
-    expect(response.body.error).toBe('image_storage_unavailable');
+    expect(response.status).toBe(201);
+    expect(response.body.storage_url).toMatch(/\/api\/v1\/video\/image\/file\/[0-9a-f-]{36}\.png$/);
     expect(mocks.uploadFile).not.toHaveBeenCalled();
-    expect(fetch).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledOnce();
+
+    const storedImage = await request(app).get(new URL(response.body.storage_url).pathname);
+    expect(storedImage.status).toBe(200);
+    expect(storedImage.body.toString()).toBe('fake-image-bytes');
   });
 
-  it('fails before generation when the public R2 URL is missing', async () => {
-    delete process.env.R2_PUBLIC_BASE_URL;
-    delete process.env.R2_PUBLIC_URL;
+  it('uses local storage when the public R2 URL is missing', async () => {
+    process.env.R2_PUBLIC_BASE_URL = '';
+    process.env.R2_PUBLIC_URL = '';
     const app = await createApp();
 
     const response = await request(app)
@@ -143,13 +163,13 @@ describe('Image generation storage', () => {
       .set('Authorization', 'Bearer test')
       .send({ prompt: 'A test image' });
 
-    expect(response.status).toBe(503);
-    expect(response.body.error).toBe('image_storage_unavailable');
-    expect(fetch).not.toHaveBeenCalled();
+    expect(response.status).toBe(201);
+    expect(response.body.storage_url).toMatch(/\/api\/v1\/video\/image\/file\/[0-9a-f-]{36}\.png$/);
+    expect(fetch).toHaveBeenCalledOnce();
     expect(mocks.uploadFile).not.toHaveBeenCalled();
   });
 
-  it('does not return an image if R2 upload fails', async () => {
+  it('falls back to local storage when the R2 upload fails', async () => {
     mocks.uploadFile.mockRejectedValue(new Error('R2 unavailable'));
     const app = await createApp();
 
@@ -158,7 +178,8 @@ describe('Image generation storage', () => {
       .set('Authorization', 'Bearer test')
       .send({ prompt: 'A test image' });
 
-    expect(response.status).toBe(502);
-    expect(response.body.error).toBe('image_storage_failed');
+    expect(response.status).toBe(201);
+    expect(response.body.storage_url).toMatch(/\/api\/v1\/video\/image\/file\/[0-9a-f-]{36}\.png$/);
+    expect(mocks.uploadFile).toHaveBeenCalledOnce();
   });
 });

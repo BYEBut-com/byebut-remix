@@ -15,8 +15,8 @@ RUN apk add --no-cache \
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies
-RUN npm ci --only=production
+# Install dependencies (incluye devDeps: `npm start` corre via tsx, que es devDependency)
+RUN npm ci
 
 # Copy source code
 COPY . .

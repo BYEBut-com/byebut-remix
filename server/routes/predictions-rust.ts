@@ -9,6 +9,7 @@ import { Router, Request, Response } from 'express';
 import axios from 'axios';
 import logger from '../services/logger.js';
 import { requireAuth } from '../middleware/auth.js';
+import { requireAdmin } from '../middleware/adminAuth.js';
 import { RUST_SIDECAR_URL_CLEAN } from '../config/sidecar.js';
 
 const router = Router();
@@ -212,6 +213,34 @@ router.get('/metrics/all-domains', async (req: Request, res: Response) => {
  */
 router.get('/metrics/domain/:domain', async (req: Request, res: Response) => {
   await proxyToSidecar(`/api/v1/predictions/metrics/domain/${req.params.domain}`, req, res);
+});
+
+router.post('/ensemble/predict', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/ensemble/predict', req, res, 'POST');
+});
+
+router.get('/ensemble/weights', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/ensemble/weights', req, res);
+});
+
+router.get('/ensemble/drift', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/ensemble/drift', req, res);
+});
+
+router.get('/ml/status', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/ml/status', req, res);
+});
+
+router.get('/calibration/latest', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/calibration/latest', req, res);
+});
+
+router.get('/oracles/status', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/oracles/status', req, res);
+});
+
+router.post('/oracles/run', requireAdmin, async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/oracles/run', req, res, 'POST', 30000);
 });
 
 /**

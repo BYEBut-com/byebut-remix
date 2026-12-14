@@ -84,11 +84,19 @@ function merkleRoot(leaves: string[]): string {
   while (level.length > 1) {
     const next: string[] = [];
     for (let i = 0; i < level.length; i += 2) {
-      next.push(sha256hex(level[i] + (level[i + 1] ?? level[i])));
+      const left = level[i];
+      if (left === undefined) {
+        throw new Error('Merkle level is missing a left hash');
+      }
+      next.push(sha256hex(left + (level[i + 1] ?? left)));
     }
     level = next;
   }
-  return level[0];
+  const root = level[0];
+  if (root === undefined) {
+    throw new Error('Merkle tree produced no root hash');
+  }
+  return root;
 }
 
 /** Una corrida del anclaje. Exportada para trigger manual/testing. */

@@ -43,9 +43,9 @@ This is a production-ready Node.js/Express backend that:
 **Architecture:**
 
 ```
-Frontend (React, port 3000)
+Frontend (Next.js, port 3100)
     ↓
-Backend (Express, port 3002) ← YOU ARE HERE
+Backend (Express, port 3102) ← YOU ARE HERE
     ├─ RustBridge (Circuit Breaker + Retry)
     │  ├─ Prediction Sidecar (8087)
     │  ├─ Autonomous Sidecar (8084)
@@ -197,6 +197,21 @@ Server starts on `http://localhost:3102`
 ---
 
 ## API Endpoints
+
+### Landing homepage data flow
+
+The canonical public routes used by the home page are versioned under `/api/v1`:
+
+| Method and path | Access | Contract |
+|---|---|---|
+| `GET /api/v1/landing/content?segment=*&locale=es` | Public; optional session cookie | Returns live sections only, with segment-specific fields overriding the global `*` fallback. |
+| `POST /api/v1/landing/intelligence/track` | Public | Accepts a session UUID, section, action and optional duration/metadata. Invalid input returns `400`; persistence failures return `500`. |
+
+`LandingPageClient` reads the `faq` section from the content endpoint and passes it to both `LandingFAQ` and `FAQSchema`. Both use the same validated FAQ entries and the same local fallback. Navigation events include a per-tab session UUID and interaction metadata; the home client does not send `userId`. The UUID is pseudonymous, not a guarantee of anonymity.
+
+The router also exposes other landing-intelligence operations: public recommendations and A/B assignment/conversion, plus admin-only metrics and results. The route-level authentication is defined in `server/routes/landingIntelligence.ts`; the content store's admin mutations are guarded in `server/routes/landingContent.ts`.
+
+The complete route census is [`docs/API_SURFACE.md`](../docs/API_SURFACE.md). The selected OpenAPI contracts are sourced from `server/openapi.ts` and exported to [`docs/api/openapi.json`](../docs/api/openapi.json). Swagger/OpenAPI serving routes are admin-gated.
 
 ### Internal App Generator workflow
 
@@ -869,7 +884,7 @@ See `server/.env.example` for all available options.
 
 Key variables:
 
-- `PORT` - Server port (default: 3002)
+- `PORT` - Server port (default: 3102)
 - `RUST_SIDECAR_URL` - Rust sidecar address (default: http://localhost:8080)
 - `DATABASE_URL` - PostgreSQL connection string
 - `JWT_SECRET` - Secret for JWT signing
@@ -1029,7 +1044,7 @@ curl http://localhost:3102/api/payments/config
 
 ### "CORS error from frontend"
 
-**Problem:** Frontend (port 3000) can't call backend (port 3002)
+**Problem:** Frontend (port 3100) can't call backend (port 3102)
 
 **Solution:**
 

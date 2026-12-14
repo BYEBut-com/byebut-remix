@@ -21,7 +21,7 @@ vi.mock('../middleware/auth.js', () => ({
 
 async function createApp() {
   vi.resetModules();
-  const { casinoFloorRoutes } = await import('./casino_floor.js');
+  const { casinoFloorRoutes } = await import('./casino_floor.ts');
   return express().use('/api/casino/floor', casinoFloorRoutes);
 }
 

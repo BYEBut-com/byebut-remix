@@ -141,13 +141,13 @@ describe('Motor de Tasación keys (/api/v1/tasacion-keys)', () => {
     expect(res.status).toBe(201);
     expect(res.body.api_key.key).toBe('bb_newkey');
     expect(res.body.organization.id).toBe('org-1');
-    expect(mockedCreate).toHaveBeenCalledWith('org-1', 'prod', ['read'], 1000);
+    expect(mockedCreate).toHaveBeenCalledWith('org-1', 'prod', ['read'], 1000, 50);
   });
 
   it('POST / acepta org_id explícito si el usuario es admin ahí', async () => {
     const res = await request(app).post('/').send({ org_id: 'org-2' });
     expect(res.status).toBe(201);
-    expect(mockedCreate).toHaveBeenCalledWith('org-2', 'tasacion', ['read'], 1000);
+    expect(mockedCreate).toHaveBeenCalledWith('org-2', 'tasacion', ['read'], 1000, 50);
   });
 
   it('POST / rechaza org_id donde el usuario no es admin (403)', async () => {
@@ -185,7 +185,7 @@ describe('Motor de Tasación keys (/api/v1/tasacion-keys)', () => {
   it('POST / respeta monthly_request_limit custom', async () => {
     const res = await request(app).post('/').send({ monthly_request_limit: 5000 });
     expect(res.status).toBe(201);
-    expect(mockedCreate).toHaveBeenCalledWith('org-1', 'tasacion', ['read'], 5000);
+    expect(mockedCreate).toHaveBeenCalledWith('org-1', 'tasacion', ['read'], 5000, 50);
   });
 
   it('GET / lista keys enmascaradas de las orgs admin', async () => {

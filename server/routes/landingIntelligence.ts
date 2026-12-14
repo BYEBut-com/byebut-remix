@@ -10,6 +10,7 @@ import { pool } from '../services/dbPool.js';
 import { z } from 'zod';
 import { ALL_SEGMENTS, isValidSegment, type Segment } from '../config/segments.js';
 import { requireAdmin } from '../middleware/auth.js';
+import { logger } from '../services/logger.js';
 
 const router = Router();
 
@@ -36,18 +37,24 @@ const NavigationEventSchema = z.object({
  * Registrar evento de navegación para learning
  */
 router.post('/track', async (req, res) => {
-  try {
-    const validated = NavigationEventSchema.parse(req.body);
+  const parsed = NavigationEventSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      success: false,
+      error: 'Invalid request data',
+    });
+  }
 
+  try {
     const event = {
       id: crypto.randomUUID(),
-      sessionId: validated.sessionId,
-      userId: validated.userId,
+      sessionId: parsed.data.sessionId,
+      userId: parsed.data.userId,
       timestamp: new Date(),
-      section: validated.section,
-      action: validated.action,
-      durationMs: validated.durationMs,
-      metadata: validated.metadata,
+      section: parsed.data.section,
+      action: parsed.data.action,
+      durationMs: parsed.data.durationMs,
+      metadata: parsed.data.metadata,
     };
 
     await landingIntelligenceService.trackNavigationEvent(event);
@@ -57,10 +64,10 @@ router.post('/track', async (req, res) => {
       message: 'Navigation event tracked',
     });
   } catch (error) {
-    console.error('[Landing Intelligence] Track error:', error);
-    return res.status(400).json({
+    logger.error('LANDING_INTELLIGENCE_TRACK_FAILED', { error });
+    return res.status(500).json({
       success: false,
-      error: 'Invalid request data',
+      error: 'Failed to track navigation event',
     });
   }
 });

@@ -15,8 +15,10 @@
  */
 
 import express, { Request, Response } from 'express';
+import crypto from 'crypto';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { requireAuth } from '../middleware/auth.js';
+import { createCheckoutPreference } from '../services/mercadoPago.js';
 import { requireDeviceAuth } from '../middleware/deviceAuth.js';
 import { deviceEnforcementRateLimiter } from '../middleware/rateLimiter.js';
 import { logger } from '../services/logger.js';
@@ -1357,6 +1359,142 @@ router.get('/credentials/:vcId', requireAuth, async (req: Request, res: Response
   } catch (error) {
     logger.error('[Schools] Get credential error', { error });
     res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch credential' });
+  }
+});
+
+// ─── Self-serve checkout B2B ────────────────────────────────────────────────
+//
+// POST /api/v1/schools/checkout { plan? }
+//
+// Único plan self-serve: 'pilot' (SCHOOL_PRICING.pilot — $1.000 USD, 60 días,
+// hasta 100 alumnos). Los planes por alumno (basic/institutional) y on-premise
+// quedan venta asistida vía /contact: el precio depende del student_count y
+// no hay pasarela recurrente configurada para ese modelo todavía.
+//
+// Flujo: preference MP one-time (USD) → webhook `payment` con external_reference
+// `schoolsub_<accountId>_<rand>` → rama schoolsub_ de mercadoPago.ts.
+//
+// OJO schema: accounts.subscription_tier tiene CHECK ('free','basic','premium',
+// 'enterprise') — 'pilot' NO es un tier válido. El pilot se mapea a
+// subscription_tier='premium' (100 devices/50 members ≈ límites del pilot) y
+// el plan real + vencimiento viven en tenant_data.plan / plan_expires_at,
+// que es lo que leen las rutas de schools para mostrar el plan.
+// subscriptionTier.ts (middleware de límites) degrada a 'free' cuando
+// plan_expires_at venció.
+//
+// NO se crea fila en `subscriptions` (esa tabla es el billing del USUARIO;
+// el tier de la institución vive en accounts).
+
+const SCHOOL_PILOT_PRICE_USD = 1000;
+const SCHOOL_PILOT_DAYS = 60;
+/** tenant_data.plan values que implican acceso pago vigente. */
+const SCHOOL_PAID_PLANS = new Set(['pilot', 'basic', 'institutional', 'onpremise']);
+
+router.post('/checkout', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.id;
+    const plan = typeof req.body?.plan === 'string' ? req.body.plan : 'pilot';
+
+    if (plan !== 'pilot') {
+      res.status(400).json({
+        error: 'PLAN_NOT_SELF_SERVE',
+        message:
+          'Solo el plan Pilot ($1.000 USD / 60 días) tiene checkout self-serve. ' +
+          'Para planes por alumno escribinos a contact@byebut.com.',
+      });
+      return;
+    }
+
+    // La institución del caller: la cuenta school más reciente que posee.
+    const { data: account, error: accountError } = await supabaseAdmin
+      .from('accounts')
+      .select('id, account_name, subscription_tier, tenant_data')
+      .eq('owner_id', userId)
+      .eq('account_type', 'school')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (accountError) throw accountError;
+    if (!account) {
+      res.status(404).json({
+        error: 'NO_SCHOOL_ACCOUNT',
+        message:
+          'No tenés una institución registrada. Creala primero en el onboarding de escuelas.',
+        redirect: '/onboarding/school',
+      });
+      return;
+    }
+
+    const tenant = (account.tenant_data ?? {}) as Record<string, unknown>;
+    const planName = typeof tenant.plan === 'string' ? tenant.plan : null;
+    const expiresAt = typeof tenant.plan_expires_at === 'string' ? tenant.plan_expires_at : null;
+    const tier = (account.subscription_tier as string) || 'free';
+    const stillValid = expiresAt ? new Date(expiresAt).getTime() > Date.now() : false;
+    // Plan pago vigente: tenant_data.plan pago con expiry futura, o un tier
+    // pago del CHECK sin expiry (venta asistida no setea plan_expires_at).
+    const hasPaidPlan =
+      (planName !== null && SCHOOL_PAID_PLANS.has(planName) && stillValid) ||
+      (planName === null && ['basic', 'premium', 'enterprise'].includes(tier));
+    if (hasPaidPlan) {
+      res.status(409).json({
+        error: 'ALREADY_SUBSCRIBED',
+        message: `La institución ya tiene el plan ${planName ?? tier} vigente${expiresAt ? ` hasta ${expiresAt}` : ''}.`,
+      });
+      return;
+    }
+
+    const payerEmail = req.user!.email;
+    if (!payerEmail) {
+      res.status(400).json({ error: 'payer_email_required' });
+      return;
+    }
+
+    const externalReference = `schoolsub_${account.id}_${crypto.randomUUID().slice(0, 8)}`;
+    const baseUrl = process.env.BYEBUT_PUBLIC_URL || 'https://byebut.com';
+
+    const preference = await createCheckoutPreference({
+      items: [
+        {
+          title: `ByeBut School Pilot — ${account.account_name} (60 días, hasta 100 alumnos)`,
+          quantity: 1,
+          unitPrice: SCHOOL_PILOT_PRICE_USD,
+          currencyId: 'USD',
+        },
+      ],
+      payerEmail,
+      externalReference,
+      backUrls: {
+        success: `${baseUrl}/dashboard/school?payment_status=approved`,
+        failure: `${baseUrl}/dashboard/school?payment_status=failure`,
+        pending: `${baseUrl}/dashboard/school?payment_status=pending`,
+      },
+      autoReturn: 'approved',
+    });
+
+    logger.info('[Schools] checkout created', {
+      account_id: account.id,
+      user_id: userId,
+      externalReference,
+    });
+
+    res.status(200).json({
+      success: true,
+      checkout_url: preference.initPoint,
+      external_reference: externalReference,
+      plan: {
+        id: 'school-pilot',
+        price_usd: SCHOOL_PILOT_PRICE_USD,
+        duration_days: SCHOOL_PILOT_DAYS,
+        max_students: 100,
+      },
+    });
+  } catch (error) {
+    logger.error('[Schools] checkout failed', { error });
+    res.status(500).json({
+      error: 'checkout_failed',
+      message: error instanceof Error ? error.message : 'Failed to create checkout',
+    });
   }
 });
 

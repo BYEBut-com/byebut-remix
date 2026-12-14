@@ -366,7 +366,12 @@ export async function isConsumed(glyphId: string): Promise<boolean> {
         ]),
         null as number[] | null
       );
-      if (res) return res[0] > 0 || res[1] > 0;
+      if (res) {
+        const [burned, consumed] = res;
+        if (burned !== undefined && consumed !== undefined) {
+          return burned > 0 || consumed > 0;
+        }
+      }
     } catch {
       /* fallback memoria */
     }

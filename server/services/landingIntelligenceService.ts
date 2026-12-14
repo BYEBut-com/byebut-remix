@@ -188,6 +188,7 @@ class LandingIntelligenceService {
       });
     } catch (error) {
       logger.error('[LandingIntelligence] Failed to track navigation event', { error });
+      throw error;
     }
   }
 

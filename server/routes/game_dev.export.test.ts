@@ -19,6 +19,7 @@ vi.mock('axios', () => ({
 vi.mock('../middleware/auth.js', () => ({
   extractJWTDevBypass: () => (_req: unknown, _res: unknown, next: () => void) => next(),
   authenticateUserDevBypass: () => (_req: unknown, _res: unknown, next: () => void) => next(),
+  requireAuthDevBypass: (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 
 async function createApp() {
