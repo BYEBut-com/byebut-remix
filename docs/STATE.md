@@ -1,5 +1,17 @@
 # STATE — Estado actual del sistema
 
+## ✅ Landing: narrativa unificada + pricing comparativo con ROI (sesión 2026-12-14)
+
+- **Mensaje paraguas**: la home pasó de "Gestioná todo tu ecosistema digital" (genérico, 3 audiencias compitiendo) a "Controlá tu ecosistema digital y que te ahorre plata" — control + ahorro medible + soberanía como promesa única; la segmentación (día a día / equipo / builders) queda como puertas ordenadas, no como pitches rivales.
+- **Hero** (`HeroAgentOrchestrator`): h1/subtitle/trust indicators reescritos; CTAs unificados — primario "Empezar gratis" → `/auth?mode=register`, secundario "Ver planes y ahorro" → `#pricing` (antes `/demo`).
+- **PlatformFeatures reescrito**: los 5 motores Rust (IA local, rule engine, CO₂ tracker, security sentry, crypto envelope) ahora se venden como beneficios de billetera ("Motores que trabajan para tu billetera") — sin métricas inventadas, claims verificables contra el sidecar.
+- **SolutionsCatalog podado**: de 10 sectores a 5 con landing real (`/enterprise`, `/for-business`, `/eco-timing`, `/video-studio`, `/security`); las 6 cards "Comunidad en desarrollo" → `/community` salieron de la home (diluyen y no convierten; siguen accesibles vía nav/community).
+- **PricingComparison.tsx (nuevo)**: tabla comparativa ByeBut Familia vs alternativas de control parental (Family Link/Qustodio/Safe Kids como referencia orientativa con disclaimer) + strip de ROI ("Premium $9.99/mes ÷ hasta 20 dispositivos ≈ $0.50/dispositivo/mes") + fila honesta de plataformas (agente solo Windows + dashboard web). Integrada en `#pricing` debajo de `PricingExplorer` + puente "Ver planes para organizaciones" → `/pricing` (storefront B2B intacto).
+- **/pricing**: hero "Precios claros. Ahorro que se nota." + copy de performance-share subido al subtítulo. FAQ defaults actualizados (`landing-faq.ts`) — OJO: el content store remoto puede sobreescribir si hay secciones `live` en Postgres.
+- **SEO**: title/description/OG de `/` y alts de og-image actualizados al nuevo mensaje (canonical y schema Organization intactos).
+- **Verificado**: `tsc --noEmit` limpio, eslint limpio en los 9 archivos, vitest pricing (9/9), playwright chromium **23/23** (incluye test nuevo de la tabla comparativa) contra dev server :3100.
+- **Nota**: multi-audiencia se mantuvo por decisión del usuario; la home sigue con `audienceLock="families"` en precios y `/pricing` sigue siendo el storefront de productos (checkouts MP reales intactos).
+
 ## ✅ Deuda round 2: proxy media arreglado + schemas auth unificados (sesión 2026-12-13 noche, parte 2)
 
 - **Proxy media "roto" era real**: `server/routes/adaptive_video.ts` llamaba al media sidecar (:8083) **sin `x-sidecar-key`** → `/api/v1/media/adaptive/health` devolvía 502 siempre. Reescrito para usar `rustBridge` (mismo patrón que `neural_media.ts`/`mediaForge.ts`, que sí mandan la key). Verificado live: `/adaptive/health` → `{"status":"healthy"}`, `/adaptive/jobs` → 401 sin JWT (correcto). `tsc --noEmit` server limpio. Las demás rutas media (`/media/cache-status`, `/media/templates`, neural_media) ya funcionaban; `/media/status` 404 es falso positivo del reporte (esa ruta no existe).
