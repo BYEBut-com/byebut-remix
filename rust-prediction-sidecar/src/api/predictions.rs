@@ -315,6 +315,19 @@ impl PredictionState {
     fn build(
         tracker: Arc<crate::prediction_modules::validation::PredictionTrackingSystem>,
     ) -> Self {
+        // CalibrationState se siembra desde la MISMA pasada de la
+        // battery que LearningState (OnceLock compartido → parse único).
+        let calibration = Arc::new(RwLock::new(
+            crate::api::calibration::CalibrationState::from_pairs(
+                &load_feedback_state_from_battery().2,
+            ),
+        ));
+        // Fase A1 (ORACLE_INTELLIGENCE_SPEC): el ensemble calibra
+        // confidence_pct vía isotónica — dominio si hay datos, si no
+        // global; sin evidencia queda la confidence cruda.
+        crate::api::domain_predictors::ensemble_shared().set_calibrator(Arc::new(
+            crate::api::calibration::StateCalibrator(Arc::clone(&calibration)),
+        ));
         Self {
             engine: Arc::new(PredictionEngine::new()),
             agent_perf: Arc::new(RwLock::new(load_agent_perf())),
@@ -323,11 +336,7 @@ impl PredictionState {
             learning: Arc::new(RwLock::new(LearningState::new())),
             // CalibrationState se siembra desde la MISMA pasada de la
             // battery que LearningState (OnceLock compartido → parse único).
-            calibration: Arc::new(RwLock::new(
-                crate::api::calibration::CalibrationState::from_pairs(
-                    &load_feedback_state_from_battery().2,
-                ),
-            )),
+            calibration: calibration.clone(),
             diana: Arc::new(rust_shared_modules::DianaEngine::default()),
             spark: Arc::new(RwLock::new(rust_shared_modules::SparkEngine::new(
                 "rust-prediction-sidecar",
@@ -2981,7 +2990,8 @@ pub struct PersonalizedHero {
 /// Perfil estático por segmento: recomendaciones + hero personalizado.
 /// Catálogo completo de segmentos canónicos (ALL_SEGMENTS en
 /// landing-next/src/lib/segments.ts) + landings de producto.
-/// Sigue siendo `segment_rules_unvalidated` hasta que haya datos reales.
+/// Basis `segment_rules_catalog_v2` para segmentos conocidos
+/// (catálogo estático, sin validación contra outcomes reales).
 struct SegmentRec {
     section: &'static str,
     action: &'static str,
@@ -3609,7 +3619,7 @@ mod landing_metrics_tests {
                 body["recommendations"][0]["confidence"],
                 serde_json::Value::Null
             );
-            assert_eq!(body["recommendation_basis"], "segment_rules_unvalidated");
+            assert_eq!(body["recommendation_basis"], "segment_rules_catalog_v2");
         }
     }
 }
@@ -5277,6 +5287,16 @@ pub fn configure_predictions_with_state(cfg: &mut web::ServiceConfig, state: Arc
             web::get().to(dev_outcome_stats),
         )
         .route("/api/v1/predictions/metrics", web::get().to(get_metrics))
+        // Fase C (ORACLE_INTELLIGENCE_SPEC): correlaciones cruzadas
+        // entre dominios + contrafactuales k-NN sobre outcomes reales.
+        .route(
+            "/api/v1/predictions/correlations",
+            web::get().to(crate::api::cross_insights::get_cross_correlations),
+        )
+        .route(
+            "/api/v1/predictions/contrafactual",
+            web::post().to(crate::api::cross_insights::post_contrafactual),
+        )
         .route(
             "/api/v1/predictions/metrics/domain/{domain}",
             web::get().to(get_domain_metrics),

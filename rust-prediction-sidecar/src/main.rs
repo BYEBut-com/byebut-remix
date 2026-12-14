@@ -504,7 +504,9 @@ async fn main() -> std::io::Result<()> {
                 rust_prediction_sidecar::api::configure_domain_predictors(cfg, tracker.clone())
             })
             .configure(rust_prediction_sidecar::api::configure_factcheck)
+            .configure(rust_prediction_sidecar::api::configure_metrology)
             .configure(rust_prediction_sidecar::api::configure_business_oracle)
+            .configure(rust_prediction_sidecar::api::configure_viability_oracle)
             .configure(rust_prediction_sidecar::api::code_archive::configure_code_archive)
             // Billing legacy DESMONTADO: la fuente de verdad del dinero es
             // Express (:3102) — preapproval MP + webhook firmado →
@@ -525,6 +527,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(actix_web::web::Data::from(mkt_state))
             .app_data(actix_web::web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.4: Meta-Orchestrator registration
             .configure(rust_prediction_sidecar::api::configure_marketplace)
+            .configure(rust_prediction_sidecar::api::configure_simulations)
             .app_data(actix_web::web::Data::new(ServiceBridge::new()))
     })
     .bind(format!("{}:{}", host, port))?

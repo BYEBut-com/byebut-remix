@@ -3,6 +3,8 @@ pub mod battery_sense;
 pub mod biological_engine;
 pub mod business_context;
 pub mod combination_search;
+pub mod contrafactual;
+pub mod correlation_miner;
 pub mod crypto_health_engine;
 pub mod domain_type;
 pub mod ensemble_forecaster;

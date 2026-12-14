@@ -31,6 +31,7 @@ use actix_web::{web, HttpResponse, Responder};
 use rust_shared_modules::common::{
     BrierDriftDetector, BrierIncremental, CalibrationBuckets, PredictionLedger,
 };
+use rust_math_engine::IsotonicCalibrator;
 use serde_json::json;
 
 use super::predictions::PredictionState;
@@ -45,6 +46,11 @@ pub struct CalibrationConfig {
     pub n_buckets: usize,
     pub drift_window: usize,
     pub drift_threshold: f64,
+    /// Pares (p,y) retenidos por scope para ajuste isotónico (PAVA de
+    /// rust-math-engine). Default 2000 — memoria acotada, ventana deslizante.
+    pub isotonic_window: usize,
+    /// Mínimo de pares para que la calibración isotónica opine.
+    pub isotonic_min_samples: usize,
 }
 
 impl Default for CalibrationConfig {
@@ -53,6 +59,8 @@ impl Default for CalibrationConfig {
             n_buckets: 10,
             drift_window: 50,
             drift_threshold: 0.10,
+            isotonic_window: 2000,
+            isotonic_min_samples: 30,
         }
     }
 }
@@ -81,6 +89,13 @@ impl CalibrationConfig {
                 }
             }
         }
+        if let Ok(v) = std::env::var("BYEBUT_CALIBRATION_ISOTONIC_WINDOW") {
+            if let Ok(n) = v.trim().parse::<usize>() {
+                if n > 0 {
+                    cfg.isotonic_window = n;
+                }
+            }
+        }
         cfg
     }
 }
@@ -95,6 +110,9 @@ struct CalibrationAgg {
     brier: BrierIncremental,
     buckets: CalibrationBuckets,
     drift: BrierDriftDetector,
+    /// Pares (p, y) recientes para ajuste isotónico — ventana deslizante
+    /// acotada por `cfg.isotonic_window`.
+    pairs: std::collections::VecDeque<(f64, bool)>,
 }
 
 impl CalibrationAgg {
@@ -104,10 +122,11 @@ impl CalibrationAgg {
             brier: BrierIncremental::new(),
             buckets: CalibrationBuckets::new(cfg.n_buckets),
             drift: BrierDriftDetector::new(cfg.drift_window, cfg.drift_threshold),
+            pairs: std::collections::VecDeque::new(),
         }
     }
 
-    fn record(&mut self, p: f64, observed: bool) {
+    fn record(&mut self, p: f64, observed: bool, window: usize) {
         // Ledger assert-ea rango; el caller ya clampea pero doble-check
         // defensivo: un p fuera de [0,1] no es una probabilidad válida.
         if !p.is_finite() || !(0.0..=1.0).contains(&p) {
@@ -117,6 +136,20 @@ impl CalibrationAgg {
         self.brier.update(p, observed);
         self.buckets.record(p, observed);
         self.drift.record(p, observed);
+        if self.pairs.len() >= window {
+            self.pairs.pop_front();
+        }
+        self.pairs.push_back((p, observed));
+    }
+
+    /// Calibrador isotónico ajustado sobre los pares retenidos.
+    /// `None` si no hay suficientes muestras (`cfg.isotonic_min_samples`).
+    fn isotonic(&self, cfg: &CalibrationConfig) -> Option<IsotonicCalibrator> {
+        if self.pairs.len() < cfg.isotonic_min_samples {
+            return None;
+        }
+        let pairs: Vec<(f64, bool)> = self.pairs.iter().copied().collect();
+        IsotonicCalibrator::fit(&pairs).ok()
     }
 
     fn snapshot(&self, cfg: &CalibrationConfig) -> serde_json::Value {
@@ -133,11 +166,23 @@ impl CalibrationAgg {
                 })
             })
             .collect();
+        // Bloque isotónico (rust-math-engine PAVA): solo si hay suficientes
+        // pares; reporta Brier in-sample del mapeo ajustado — diagnóstico,
+        // no garantía out-of-sample.
+        let isotonic = self.isotonic(cfg).map(|cal| {
+            json!({
+                "available": true,
+                "samples": cal.fit_samples,
+                "fit_brier": cal.fit_brier,
+                "min_samples_required": cfg.isotonic_min_samples,
+            })
+        });
         json!({
             "has_data": n > 0,
             "samples": n,
             "brier_score": self.brier.score(),
             "calibration_curve": curve,
+            "isotonic": isotonic,
             "drift": {
                 "window": cfg.drift_window,
                 "threshold": cfg.drift_threshold,
@@ -179,13 +224,22 @@ impl CalibrationState {
     /// Registra un par (p = probabilidad predicha, observed = outcome).
     /// `domain` opcional alimenta el desglose por dominio.
     pub fn record(&mut self, p: f64, observed: bool, domain: Option<&str>) {
-        self.global.record(p, observed);
+        let window = self.cfg.isotonic_window;
+        self.global.record(p, observed, window);
         if let Some(d) = domain.map(str::trim).filter(|d| !d.is_empty()) {
             self.by_domain
                 .entry(d.to_string())
                 .or_insert_with(|| CalibrationAgg::new(&self.cfg))
-                .record(p, observed);
+                .record(p, observed, window);
         }
+    }
+
+    /// Probabilidad calibrada vía isotónica PAVA para `p` en el scope
+    /// (global si `domain=None`, dominio específico si existe).
+    /// `None` = sin datos suficientes — el caller usa la p cruda.
+    pub fn calibrate(&self, p: f64, domain: Option<&str>) -> Option<f64> {
+        let agg = self.agg_for(domain)?;
+        agg.isotonic(&self.cfg).map(|cal| cal.predict(p))
     }
 
     /// Siembra desde pares (domain, p, y) reconstruidos de la battery.
@@ -214,6 +268,7 @@ impl CalibrationState {
                 "samples": 0,
                 "brier_score": null,
                 "calibration_curve": [],
+                "isotonic": null,
                 "drift": {
                     "window": self.cfg.drift_window,
                     "threshold": self.cfg.drift_threshold,
@@ -250,6 +305,28 @@ impl CalibrationState {
 
     pub fn domain_count(&self) -> usize {
         self.by_domain.len()
+    }
+}
+
+// ============================================================================
+// BRIDGE → EnsembleForecaster (fase A1, ORACLE_INTELLIGENCE_SPEC)
+// ============================================================================
+
+/// Adaptador `Arc<RwLock<CalibrationState>>` → `ConfidenceCalibrator`
+/// del ensemble. Resolución de scope: dominio específico si tiene datos
+/// isotónicos suficientes; si no, scope global; si tampoco, `None` (el
+/// ensemble conserva la confidence cruda — honesto, nunca inventa).
+pub struct StateCalibrator(pub Arc<std::sync::RwLock<CalibrationState>>);
+
+impl crate::prediction_modules::ensemble_forecaster::ConfidenceCalibrator
+    for StateCalibrator
+{
+    fn calibrate(&self, p: f64, domain: Option<&str>) -> Option<(f64, &'static str)> {
+        let cal = self.0.read().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(q) = cal.calibrate(p, domain) {
+            return Some((q, "domain"));
+        }
+        cal.calibrate(p, None).map(|q| (q, "global"))
     }
 }
 
@@ -545,6 +622,8 @@ mod tests {
             n_buckets: 10,
             drift_window: 5,
             drift_threshold: 0.1,
+            isotonic_window: 2000,
+            isotonic_min_samples: 30,
         }
     }
 
@@ -619,5 +698,30 @@ mod tests {
         assert_eq!(st.total_samples(), 3);
         assert_eq!(st.domain_count(), 2);
         assert_eq!(st.snapshot(Some("d2"))["samples"], 1);
+    }
+
+    #[test]
+    fn isotonic_hook_calibrates_overconfident() {
+        let mut st = CalibrationState::with_config(cfg());
+        // 40 pares con p=0.9 y 50% de éxito → sobreconfiado; la isotónica
+        // debe tirar la calibrada hacia ~0.5 una vez hay ≥30 muestras.
+        for i in 0..40 {
+            st.record(0.9, i % 2 == 0, Some("dom:b"));
+        }
+        // Antes del umbral no hay calibrador.
+        let mut cold = CalibrationState::with_config(cfg());
+        for i in 0..10 {
+            cold.record(0.9, i % 2 == 0, Some("dom:b"));
+        }
+        assert!(cold.calibrate(0.9, Some("dom:b")).is_none());
+        assert_eq!(cold.snapshot(Some("dom:b"))["isotonic"], serde_json::Value::Null);
+
+        let cal = st.calibrate(0.9, Some("dom:b")).expect("isotonic disponible");
+        assert!(cal < 0.7, "calibrada={cal} — debería bajar de 0.9");
+        let snap = st.snapshot(Some("dom:b"));
+        assert_eq!(snap["isotonic"]["available"], true);
+        assert_eq!(snap["isotonic"]["samples"], 40);
+        // calibrate sin dominio → scope global (también tiene los 40).
+        assert!(st.calibrate(0.9, None).is_some());
     }
 }

@@ -139,6 +139,10 @@ pub struct StrategyCandidate {
     /// los outcomes tienen el ruido que el predictor cometió históricamente?
     #[serde(default)]
     pub robustness: Option<RobustnessReport>,
+    /// Qué learner produjo los pesos: "hedge_replay" (default histórico) o
+    /// "genetic_ga" (rust-math-engine). None en reportes viejos.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub learner: Option<String>,
 }
 
 /// Resultado del robustness check: el candidato vs baseline uniform_all
@@ -366,6 +370,97 @@ fn uniform_weights(methods: &BTreeSet<String>) -> HashMap<String, f64> {
 }
 
 // ============================================================================
+// LEARNER GENÉTICO (rust-math-engine) — pesos por algoritmo genético
+// ============================================================================
+//
+// Misma disciplina walk-forward que Hedge: el GA corre SOLO sobre train_i y
+// sus pesos se evalúan congelados en fold i. La fitness es el negativo del
+// `score_slice` (error walk-forward menor = mejor). Sin leakage.
+
+/// GA acotado: población/generaciones chicas — corre una vez por fold por
+/// candidato refinado, no en el greedy loop.
+const GA_POPULATION: usize = 32;
+const GA_GENERATIONS: usize = 40;
+
+/// Genes [0..1] → pesos normalizados (negativos clampean a 0; todo-cero →
+/// uniforme, nunca NaN).
+fn weights_from_genes(methods: &[String], genes: &[f64]) -> HashMap<String, f64> {
+    let mut out = HashMap::with_capacity(methods.len());
+    let mut sum = 0.0;
+    for (m, g) in methods.iter().zip(genes.iter()) {
+        let w = g.max(0.0);
+        out.insert(m.clone(), w);
+        sum += w;
+    }
+    if sum <= EPS {
+        return uniform_weights(&methods.iter().cloned().collect());
+    }
+    for v in out.values_mut() {
+        *v /= sum;
+    }
+    out
+}
+
+/// Seed determinista por (subset, train): hash simple de nombres + largo +
+/// timestamp del último record — mismo input → mismo GA → mismo resultado.
+fn ga_seed(methods: &BTreeSet<String>, train: &[RecordObservation]) -> u64 {
+    let mut h: u64 = 0xCBF29CE484222325;
+    for m in methods {
+        for b in m.bytes() {
+            h ^= b as u64;
+            h = h.wrapping_mul(0x100000001B3);
+        }
+    }
+    h ^= train.len() as u64;
+    if let Some(last) = train.last() {
+        h ^= last.executed_at.timestamp_millis() as u64;
+    }
+    h | 1
+}
+
+/// Aprende pesos por algoritmo genético sobre `train`. Devuelve pesos
+/// normalizados; si el GA no produce nada válido → uniform (cold-start
+/// honesto, igual que fold 0 del Hedge).
+fn ga_learn_weights(
+    train: &[RecordObservation],
+    methods: &BTreeSet<String>,
+) -> HashMap<String, f64> {
+    let ms: Vec<String> = methods.iter().cloned().collect();
+    if ms.len() < 2 || train.len() < MIN_SAMPLES {
+        return uniform_weights(methods);
+    }
+    let cfg = rust_math_engine::GeneticConfig {
+        gene_dim: ms.len(),
+        bounds: (0.0, 1.0),
+        population: GA_POPULATION,
+        generations: GA_GENERATIONS,
+        tournament_size: 3,
+        mutation_rate: 0.15,
+        mutation_sigma: 0.25,
+        seed: ga_seed(methods, train),
+        elite_fraction: 0.1,
+    };
+    let result = rust_math_engine::genetic_optimize(&cfg, |genes| {
+        let w = weights_from_genes(&ms, genes);
+        // score_slice: error menor = mejor → fitness = -error; None
+        // (cobertura insuficiente) = -inf para que el GA lo evite.
+        match score_slice(train, &w) {
+            Some(s) if s.is_finite() => -s,
+            _ => f64::NEG_INFINITY,
+        }
+    });
+    match result {
+        Ok(r) if r.best_fitness.is_finite() => weights_from_genes(&ms, &r.best_genes),
+        _ => uniform_weights(methods),
+    }
+}
+
+/// Learner GA como WeightLearner (firma uniforme para walkforward_scores).
+fn ga_learner(train: &[RecordObservation], methods: &BTreeSet<String>) -> HashMap<String, f64> {
+    ga_learn_weights(train, methods)
+}
+
+// ============================================================================
 // WALK-FORWARD
 // ============================================================================
 
@@ -425,6 +520,19 @@ fn walkforward_fold_scores(
 ///   None (pesos uniformes, no hay entrenamiento que medir). Con
 ///   `with_is = false` el scoring IS se saltea (robustness bootstrap no lo
 ///   necesita — ahorra folds−1 `score_slice` sobre slices grandes).
+/// Learner de pesos plugable: dado el slice de entrenamiento y el subset de
+/// métodos, devuelve pesos normalizados. Default productivo = Hedge replay;
+/// `genetic_ga` = algoritmo genético de rust-math-engine (misma disciplina
+/// walk-forward: aprende solo en train_i, evalúa congelado en fold i).
+type WeightLearner<'a> =
+    &'a dyn Fn(&[RecordObservation], &BTreeSet<String>) -> HashMap<String, f64>;
+
+fn learner_with_eta(
+    eta: f64,
+) -> impl Fn(&[RecordObservation], &BTreeSet<String>) -> HashMap<String, f64> {
+    move |train, methods| replay_weights(train, methods, eta)
+}
+
 fn walkforward_scores(
     obs_sorted: &[RecordObservation],
     methods: &BTreeSet<String>,
@@ -432,6 +540,25 @@ fn walkforward_scores(
     eta: f64,
     train_window: usize,
     with_is: bool,
+) -> (Vec<Option<f64>>, Vec<Option<f64>>) {
+    walkforward_scores_with_learner(
+        obs_sorted,
+        methods,
+        folds,
+        train_window,
+        with_is,
+        &learner_with_eta(eta),
+    )
+}
+
+/// Variante con learner inyectable (Hedge o GA).
+fn walkforward_scores_with_learner(
+    obs_sorted: &[RecordObservation],
+    methods: &BTreeSet<String>,
+    folds: usize,
+    train_window: usize,
+    with_is: bool,
+    learn: WeightLearner,
 ) -> (Vec<Option<f64>>, Vec<Option<f64>>) {
     let chunks = split_folds(obs_sorted, folds);
     let mut oos = Vec::with_capacity(chunks.len());
@@ -443,7 +570,7 @@ fn walkforward_scores(
         let (weights, learned) = if i == 0 || train_end == 0 {
             (uniform_weights(methods), false)
         } else {
-            (replay_weights(train, methods, eta), true)
+            (learn(train, methods), true)
         };
         oos.push(score_slice(chunk, &weights));
         is.push(if with_is && learned {
@@ -590,10 +717,11 @@ fn robustness_check(
     candidate_methods: &BTreeSet<String>,
     all_methods: &BTreeSet<String>,
     folds: usize,
-    eta: f64,
+    _eta: f64,
     train_window: usize,
     rounds: usize,
     seed: u64,
+    learn: WeightLearner,
 ) -> Option<RobustnessReport> {
     if rounds == 0 || obs_sorted.len() < 2 {
         return None;
@@ -613,13 +741,14 @@ fn robustness_check(
 
     for _ in 0..rounds {
         let perturbed = perturb_outcomes(obs_sorted, &pool, &mut rng);
-        let cand = aggregate(&walkforward_fold_scores(
+        let cand = aggregate(&walkforward_scores_with_learner(
             &perturbed,
             candidate_methods,
             folds,
-            eta,
             train_window,
-        ));
+            false,
+            learn,
+        ).0);
         let base = aggregate(&static_fold_scores(&perturbed, &baseline_w, folds));
         match (cand, base) {
             (Some(c), Some(b)) => {
@@ -656,6 +785,8 @@ fn robustness_check(
 // ============================================================================
 
 /// Evalúa un subset: walk-forward + score global.
+/// `learn` = learner de pesos (Hedge replay o GA); `learner_tag` se graba
+/// en `StrategyCandidate.learner` para trazabilidad.
 fn eval_subset(
     domain: DomainType,
     dim: &str,
@@ -668,21 +799,41 @@ fn eval_subset(
     train_window: usize,
     risk_lambda: f64,
 ) -> Option<StrategyCandidate> {
+    let eta_l = learner_with_eta(eta);
+    eval_subset_with_learner(
+        domain, dim, obs_sorted, subset, folds, baseline_uniform, baseline_current,
+        train_window, risk_lambda, &eta_l, "hedge_replay",
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn eval_subset_with_learner(
+    domain: DomainType,
+    dim: &str,
+    obs_sorted: &[RecordObservation],
+    subset: &BTreeSet<String>,
+    folds: usize,
+    baseline_uniform: &[Option<f64>],
+    baseline_current: &[Option<f64>],
+    train_window: usize,
+    risk_lambda: f64,
+    learn: WeightLearner,
+    learner_tag: &str,
+) -> Option<StrategyCandidate> {
     // OOS = walkforward_score de siempre; IS = mismos pesos sobre su train.
     let (fold_scores_opt, is_fold_scores) =
-        walkforward_scores(obs_sorted, subset, folds, eta, train_window, true);
+        walkforward_scores_with_learner(obs_sorted, subset, folds, train_window, true, learn);
     let global = aggregate(&fold_scores_opt)?;
     let is_score = aggregate(&is_fold_scores);
     let wfe = is_score.and_then(|i| walkforward_efficiency(i, global));
 
-    // Pesos finales: replay sobre el mismo slice de entrenamiento que la
+    // Pesos finales: mismo learner sobre el slice de entrenamiento que la
     // política de la búsqueda (ventana rolling si está activa) — la
     // estrategia promovida debe nacer con la misma ventana con la que fue
     // validada, no con un historial distinto.
-    let weights = replay_weights(
+    let weights = learn(
         train_slice(obs_sorted, obs_sorted.len(), train_window),
         subset,
-        eta,
     );
     // Si el subset es singleton y nunca aprendió, weights ya es uniforme.
 
@@ -722,7 +873,10 @@ fn eval_subset(
     let delta_c = delta_pct(base_current);
 
     let methods: Vec<String> = subset.iter().cloned().collect();
-    let strategy_id = format!("{:?}:{}:{}", domain, dim, methods.join("+"));
+    // Sufijo de learner en el id solo cuando NO es el default histórico —
+    // mantiene IDs estables para hedge_replay (consumers/reportes viejos).
+    let suffix = if learner_tag == "hedge_replay" { "" } else { "|ga" };
+    let strategy_id = format!("{:?}:{}:{}{}", domain, dim, methods.join("+"), suffix);
 
     Some(StrategyCandidate {
         strategy_id,
@@ -744,6 +898,7 @@ fn eval_subset(
             && delta_u >= PROMOTION_MIN_DELTA_PCT
             && folds_total >= 2,
         robustness: None,
+        learner: Some(learner_tag.to_string()),
     })
 }
 
@@ -828,6 +983,11 @@ pub struct SearchConfig {
     /// Ventana rolling de entrenamiento del replay Hedge (env
     /// `BYEBUT_SEARCH_TRAIN_WINDOW`; 0 = todo el historial, default).
     pub train_window: usize,
+    /// Refinamiento genético: además del mejor subset Hedge, evalúa el mismo
+    /// subset con pesos aprendidos por `rust-math-engine` genetic_optimize
+    /// (walk-forward idéntico — GA aprende solo en train_i). Opt-in por env
+    /// `BYEBUT_SEARCH_GA=1` (default off: costo acotado pero no trivial).
+    pub ga_refine: bool,
 }
 
 impl Default for SearchConfig {
@@ -840,6 +1000,9 @@ impl Default for SearchConfig {
             robustness_rounds: DEFAULT_ROBUSTNESS_ROUNDS,
             risk_lambda: risk_lambda_from_env(),
             train_window: train_window_from_env(),
+            ga_refine: std::env::var("BYEBUT_SEARCH_GA")
+                .map(|v| matches!(v.trim(), "1" | "true" | "on"))
+                .unwrap_or(false),
         }
     }
 }
@@ -1033,6 +1196,42 @@ pub fn search_domain(
             candidates.push(bc);
         }
     }
+
+    // ── Refinamiento GA (opt-in BYEBUT_SEARCH_GA=1): mismo subset ganador
+    // del greedy, pesos aprendidos por algoritmo genético de rust-math-engine
+    // en vez de Hedge replay. Walk-forward idéntico: el GA corre solo en
+    // train_i y se evalúa congelado en fold i — sin leakage. Costo acotado:
+    // UNA evaluación extra por dominio/dim (no por subset).
+    if cfg.ga_refine {
+        // El GA compite por el subset con mejor walkforward_score (el mismo
+        // criterio que rankea los candidatos hedge).
+        let ga_target = candidates
+            .iter()
+            .min_by(|a, b| {
+                a.walkforward_score
+                    .partial_cmp(&b.walkforward_score)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .map(|c| c.methods.iter().cloned().collect::<BTreeSet<String>>());
+        if let Some(subset) = ga_target {
+            if let Some(ga_cand) = eval_subset_with_learner(
+                domain,
+                dim,
+                &obs,
+                &subset,
+                cfg.folds,
+                &baseline_uniform_scores,
+                &current_fold_scores,
+                cfg.train_window,
+                cfg.risk_lambda,
+                &ga_learner,
+                "genetic_ga",
+            ) {
+                candidates.push(ga_cand);
+            }
+        }
+    }
+
     // Ranking final: walkforward_score OOS primero; robust_score (mean −
     // λ·stddev de folds) como tiebreaker — premia consistencia cross-fold
     // sin cambiar el criterio primario (backward compat).
@@ -1052,8 +1251,16 @@ pub fn search_domain(
     // tan ruidoso como nuestros errores históricos? Solo para los top-K
     // devueltos — costo acotado (rounds × walkforward por candidato).
     if cfg.robustness_rounds > 0 {
+        let hedge = learner_with_eta(cfg.eta);
         for c in candidates.iter_mut() {
             let subset: BTreeSet<String> = c.methods.iter().cloned().collect();
+            // El bootstrap usa el MISMO learner que produjo los pesos del
+            // candidato — medir un candidato GA con Hedge sería medir otra
+            // estrategia.
+            let learn: WeightLearner = match c.learner.as_deref() {
+                Some("genetic_ga") => &ga_learner,
+                _ => &hedge,
+            };
             c.robustness = robustness_check(
                 &obs,
                 &subset,
@@ -1063,6 +1270,7 @@ pub fn search_domain(
                 cfg.train_window,
                 cfg.robustness_rounds,
                 ROBUSTNESS_SEED,
+                learn,
             );
         }
     }
@@ -1084,13 +1292,18 @@ pub fn search_domain(
              baselines: uniform_all (static) and current_hedge (production weights); \
              metrics: walkforward_score=OOS mean error, is_score=IS fit error, \
              walkforward_efficiency=is/oos (1.0=no degradation, →0=overfit), \
-             robust_score=mean−{:.2}·stddev(folds) tiebreaker",
+             robust_score=mean−{:.2}·stddev(folds) tiebreaker{}",
             if cfg.train_window == 0 {
                 "ALL prior records (train_window=0) ".to_string()
             } else {
                 format!("last {} records (rolling window) ", cfg.train_window)
             },
-            cfg.risk_lambda
+            cfg.risk_lambda,
+            if cfg.ga_refine {
+                "; GA refinement: best subset re-scored with genetic_ga weights (rust-math-engine, same walk-forward discipline)"
+            } else {
+                ""
+            }
         ),
     }
 }

@@ -62,7 +62,8 @@ fn metric_allowed(metric: &str) -> bool {
 /// Las built-in ya son snake_case válido (`mrr_usd`, `churn_rate_pct`);
 /// `custom:foo` se sanea (`custom_foo`). Resultado siempre pasa
 /// `is_valid_extra_dim` o cae al fallback `biz_metric`.
-fn metric_dim(metric: &str) -> String {
+/// `pub(crate)`: viability_oracle la reusa para sus métricas.
+pub(crate) fn metric_dim(metric: &str) -> String {
     let mut s = String::with_capacity(metric.len());
     let mut prev_us = false;
     for c in metric.chars() {

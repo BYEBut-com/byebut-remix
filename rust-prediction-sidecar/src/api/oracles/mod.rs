@@ -28,6 +28,7 @@ use crate::prediction_modules::learning_engine::EnsembleMember;
 
 pub mod astro_donki_flares;
 pub mod astro_neows;
+pub mod bcu_uyu;
 pub mod binance;
 pub mod code_crates_downloads;
 pub mod code_gharchive_pulse;
@@ -49,6 +50,7 @@ pub mod indices_stooq;
 pub mod metals_xau;
 pub mod space_swpc_kp;
 pub mod tech_endoflife;
+pub mod uy_indicators;
 pub mod weather_openmeteo;
 
 // ============================================================================
@@ -196,6 +198,16 @@ pub fn registry() -> &'static Vec<Box<dyn Oracle>> {
             Box::new(crate::api::oracles::code_stackexchange::CodeStackexchange),
             Box::new(crate::api::oracles::code_hackernews::CodeHackernews),
             Box::new(crate::api::oracles::tech_endoflife::TechEndoflife),
+            // UY local — primer oráculo de datos nacionales (BCU vía
+            // espejo datosuruguay.com). AL FINAL: no corre oracle_codes
+            // de los existentes (convención del grid).
+            Box::new(crate::api::oracles::bcu_uyu::BcuUyuFx),
+            // Resto de indicadores UY (INE/BCU vía datosuruguay.com).
+            // AL FINAL del registry — no corre oracle_codes viejos.
+            Box::new(crate::api::oracles::uy_indicators::UyIneInflation),
+            Box::new(crate::api::oracles::uy_indicators::UyIneLabor),
+            Box::new(crate::api::oracles::uy_indicators::UyBcuTpm),
+            Box::new(crate::api::oracles::uy_indicators::UyBcuGdp),
         ]
     })
 }

@@ -81,6 +81,10 @@ fn ensemble() -> Arc<crate::prediction_modules::ensemble_forecaster::EnsembleFor
             // global_stats — votan desde el historial y le dan al
             // CombinationSearcher métodos reales que combinar.
             crate::api::statistical_backends::register_statistical_backends(&forecaster);
+            // Backends del motor matemático (rust-math-engine): math_trend
+            // (least squares) y math_bayes (shrinkage gaussiano) — votan
+            // desde el mismo historial con estimadores distintos.
+            crate::api::math_backends::register_math_backends(&forecaster);
             // Backend de física energética: primer motor multi-dim real —
             // vota lcoe_usd_mwh/capacity_factor/payback_years/
             // annual_generation_mwh en DomainType::EnergySystems sin
@@ -88,6 +92,12 @@ fn ensemble() -> Arc<crate::prediction_modules::ensemble_forecaster::EnsembleFor
             forecaster.register_backend(std::sync::Arc::new(
                 crate::api::energy_backend::EnergyBackend,
             ));
+            // Backend UniverseSim: solo vota cuando el PredictionContext
+            // trae features sim_* (escenarios what-if del endpoint
+            // /api/v1/simulations/scenarios) — None en predicciones
+            // normales, cero costo. Sin él, consult_ensemble devolvía
+            // FusedPredictions idénticos entre ramas.
+            crate::api::sim_backend::register_sim_backend(&forecaster);
             Arc::new(forecaster)
         })
         .clone()
@@ -927,6 +937,35 @@ pub struct EnsemblePredictRequest {
     pub features: std::collections::HashMap<String, f64>,
     #[serde(default)]
     pub timestamp: Option<chrono::DateTime<chrono::Utc>>,
+    /// Escape explícito del value-of-information gate (fase D): el
+    /// consumer pide el número aunque la evidencia sea baja.
+    #[serde(default)]
+    pub allow_low_evidence: bool,
+    /// Horizontes en días para predicción multi-horizonte coherente
+    /// (fase B3): si viene, corre el ensemble por cada horizonte
+    /// inyectando `features["horizon_days"]` (feature real — viability/
+    /// business oracles ya la graban) y reporta coherencia entre ellos.
+    #[serde(default)]
+    pub horizons: Option<Vec<i64>>,
+}
+
+/// Value-of-information gate (fase D, ORACLE_INTELLIGENCE_SPEC): si el
+/// dominio no tiene historia suficiente, la respuesta honesta es
+/// `insufficient_evidence` — no un punto con confianza inflada.
+/// Activo por defecto (`BYEBUT_VOI_GATE=0` lo apaga); el umbral es
+/// `BYEBUT_VOI_MIN_SAMPLES` (default 20 = MIN_INTERVAL_SAMPLES).
+fn voi_gate_enabled() -> bool {
+    std::env::var("BYEBUT_VOI_GATE")
+        .map(|v| !matches!(v.to_lowercase().as_str(), "0" | "off" | "false" | "no"))
+        .unwrap_or(true)
+}
+
+fn voi_min_samples() -> usize {
+    std::env::var("BYEBUT_VOI_MIN_SAMPLES")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(20)
+        .max(1)
 }
 
 /// POST /api/v1/predictions/ensemble/predict — corre TODOS los backends
@@ -943,6 +982,24 @@ async fn ensemble_predict(body: web::Json<EnsemblePredictRequest>) -> impl Respo
         timestamp: b.timestamp,
     };
     let forecaster = ensemble();
+
+    // VOI gate pre-fusión (barato): sin residuos del dominio no hay
+    // evidencia que justifique correr los backends — la respuesta
+    // honesta es insufficient_evidence, no un número de priors.
+    if voi_gate_enabled() && !b.allow_low_evidence {
+        let samples = forecaster.domain_evidence_samples(b.domain);
+        let min = voi_min_samples();
+        if samples < min {
+            return HttpResponse::Ok().json(serde_json::json!({
+                "status": "insufficient_evidence",
+                "domain": b.domain,
+                "evidence_samples": samples,
+                "min_samples": min,
+                "note": "Dominio sin historia suficiente para una predicción respaldada (value-of-information gate). Para forzar el número igual: allow_low_evidence:true en el body, o BYEBUT_VOI_GATE=0.",
+            }));
+        }
+    }
+
     let members = forecaster.collect_members(&ctx);
     let fused = forecaster.fuse(ctx.domain, &members);
     if members.is_empty() {
@@ -952,12 +1009,137 @@ async fn ensemble_predict(body: web::Json<EnsemblePredictRequest>) -> impl Respo
             "note": "Ningún backend pudo predecir (cold-start de ml_v1 u otros).",
         }));
     }
+    // VOI gate post-fusión: aunque haya muestras, si el evidence score
+    // resultó "low" (pocos residuos efectivos, drift activo, etc.) el
+    // status declara que el número no es decision-grade. `fused` se
+    // incluye para transparencia — el status es la verdad.
+    let low_evidence = fused
+        .as_ref()
+        .and_then(|f| f.evidence.as_ref())
+        .map(|e| e.level == "low")
+        .unwrap_or(false);
+    let status = if voi_gate_enabled() && !b.allow_low_evidence && low_evidence {
+        "insufficient_evidence"
+    } else {
+        "ok"
+    };
+
+    // B3 — multi-horizonte coherente: una corrida por horizonte con
+    // `horizon_days` inyectado (feature real del dataset) + chequeo de
+    // coherencia entre horizontes. Si un horizonte no produce fused,
+    // se reporta honestamente en `skipped`.
+    let mut multi_horizon = None;
+    if let Some(hs) = &b.horizons {
+        let mut seen = std::collections::BTreeSet::new();
+        let horizons: Vec<i64> = hs
+            .iter()
+            .copied()
+            .map(|h| h.clamp(1, 730))
+            .filter(|h| seen.insert(*h))
+            .take(4)
+            .collect();
+        if !horizons.is_empty() {
+            let mut results = Vec::new();
+            let mut skipped = Vec::new();
+            for h in &horizons {
+                let mut feats = ctx.features.clone();
+                feats.insert("horizon_days".to_string(), *h as f64);
+                let hctx = crate::prediction_modules::ensemble_forecaster::PredictionContext {
+                    domain: ctx.domain,
+                    features: feats,
+                    timestamp: ctx.timestamp,
+                };
+                let hm = forecaster.collect_members(&hctx);
+                match forecaster.fuse(ctx.domain, &hm) {
+                    Some(hf) => results.push(serde_json::json!({
+                        "horizon_days": h,
+                        "member_count": hf.member_count,
+                        "predicted_impact": hf.predicted_impact,
+                        "predicted_cost": hf.predicted_cost,
+                        "predicted_time_hours": hf.predicted_time_hours,
+                        "confidence_pct": hf.confidence_pct,
+                        "trust_score": hf.trust_score,
+                        "outcomes": hf.outcomes,
+                    })),
+                    None => skipped.push(*h),
+                }
+            }
+            multi_horizon = Some(serde_json::json!({
+                "horizons": horizons,
+                "results": results,
+                "skipped_no_prediction": skipped,
+                "coherence": horizon_coherence(&results),
+                "note": "horizon_days es feature real del dataset (viability/business oracles la graban). Coherencia: dims del triple se marcan incoherent_horizon si max/min>3 entre horizontes; dims extra firmadas si cambia el signo. Sin members en un horizonte → skipped."
+            }));
+        }
+    }
+
     HttpResponse::Ok().json(serde_json::json!({
-        "status": "ok",
+        "status": status,
         "domain": b.domain,
         "members": members,
         "fused": fused,
+        "multi_horizon": multi_horizon,
     }))
+}
+
+/// Chequeo de coherencia multi-horizonte (B3): para cada dimensión
+/// reporta los valores por horizonte y si son coherentes.
+/// - Triple canónico (impact/cost/time_hours): magnitudes ≥0 →
+///   incoherente si max/min > 3 (la predicción cambia >3× con el
+///   horizonte = señal débil o regímenes distintos).
+/// - Dims extra (outcomes): pueden ser firmadas (retornos %) →
+///   incoherente si el SIGNO cambia entre horizontes.
+fn horizon_coherence(results: &[serde_json::Value]) -> serde_json::Value {
+    let mut dims: std::collections::BTreeMap<String, Vec<(i64, f64)>> =
+        std::collections::BTreeMap::new();
+    for r in results {
+        let h = r.get("horizon_days").and_then(|v| v.as_i64()).unwrap_or(0);
+        for d in ["impact", "cost", "time_hours"] {
+            let key = format!("predicted_{}", d);
+            if let Some(v) = r.get(&key).and_then(|v| v.as_f64()) {
+                dims.entry(d.to_string()).or_default().push((h, v));
+            }
+        }
+        if let Some(out) = r.get("outcomes").and_then(|o| o.as_object()) {
+            for (k, v) in out {
+                if let Some(f) = v.as_f64() {
+                    dims.entry(k.clone()).or_default().push((h, f));
+                }
+            }
+        }
+    }
+    let mut report = serde_json::Map::new();
+    let mut incoherent = Vec::new();
+    for (dim, vals) in dims {
+        if vals.len() < 2 {
+            continue;
+        }
+        let signed = vals.iter().any(|(_, v)| *v < 0.0);
+        let coherent = if signed {
+            let pos = vals.iter().any(|(_, v)| *v > 0.0);
+            let neg = vals.iter().any(|(_, v)| *v < 0.0);
+            !(pos && neg) // signo mixto = incoherente
+        } else {
+            let min = vals.iter().map(|(_, v)| *v).fold(f64::INFINITY, f64::min);
+            let max = vals.iter().map(|(_, v)| *v).fold(f64::NEG_INFINITY, f64::max);
+            min <= 0.0 || max / min <= 3.0
+        };
+        if !coherent {
+            incoherent.push(dim.clone());
+        }
+        report.insert(
+            dim.clone(),
+            serde_json::json!({
+                "values_by_horizon": vals.iter().map(|(h, v)| serde_json::json!({"horizon_days": h, "value": v})).collect::<Vec<_>>(),
+                "coherent": coherent,
+            }),
+        );
+    }
+    serde_json::json!({
+        "dims": report,
+        "incoherent_dims": incoherent,
+    })
 }
 
 #[derive(Debug, Deserialize)]

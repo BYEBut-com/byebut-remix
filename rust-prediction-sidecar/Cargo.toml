@@ -28,4 +28,6 @@ syn = { version = "2", features = ["full", "visit"] }
 proc-macro2 = "1"
 flate2 = "1"
 rust-shared-modules = { path = "../rust-shared-modules" }
+rust-math-engine = { path = "../rust-math-engine" }
+rust-sim-engine = { path = "../rust-sim-engine" }
 prediction_hub = { path = "prediction_hub" }

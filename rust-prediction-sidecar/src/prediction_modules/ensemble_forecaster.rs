@@ -61,6 +61,59 @@ pub trait PredictorBackend: Send + Sync {
     fn predict(&self, ctx: &PredictionContext) -> Option<EnsembleMember>;
 }
 
+/// Calibrador de confianza inyectable (fase A1 del roadmap del oráculo,
+/// docs/ORACLE_INTELLIGENCE_SPEC.md). Recibe `p` ∈ [0,1] y una clave de
+/// dominio opcional; devuelve la probabilidad calibrada o `None` si no
+/// hay evidencia suficiente (el caller conserva la p cruda — honesto).
+/// La implementación concreta vive en `api::calibration` (adaptador
+/// sobre `CalibrationState`) — este módulo no depende de `api`.
+/// Devuelve `(probabilidad_calibrada, scope)` donde scope es "domain" o
+/// "global" — el caller reporta el scope REAL usado, no el pedido.
+pub trait ConfidenceCalibrator: Send + Sync {
+    fn calibrate(&self, p: f64, domain: Option<&str>) -> Option<(f64, &'static str)>;
+}
+
+/// Intervalo conformal por dimensión (split-conformal, rust-math-engine).
+/// `half_width` = semiancho |error| con cobertura ≥ 1−alpha sobre el
+/// conjunto de calibración; `n_calibration` = scores usados (honestidad:
+/// muestra chica visible en la respuesta).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConformalInterval {
+    pub alpha: f64,
+    pub half_width: f64,
+    pub n_calibration: usize,
+}
+
+/// Cambio de régimen detectado por CUSUM sobre residuos (fase B1,
+/// rust-math-engine::changepoint). `direction`: "up" = el error se
+/// volvió sistemáticamente MAYOR que el baseline (régimen predictivo
+/// deteriorado), "down" = mejoró.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RegimeChange {
+    pub dim: String,
+    pub direction: String,
+    /// Índice del changepoint dentro de la ventana de residuos.
+    pub points_since_change: usize,
+    /// Score CUSUM al detectar (magnitud del shift en σ acumuladas).
+    pub score: f64,
+}
+
+/// Score de evidencia del dominio (fase A3): qué tan respaldada está la
+/// predicción por datos reales. Descompuesto — cada factor visible,
+/// nada de caja negra. `level`: "high" | "medium" | "low".
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EvidenceScore {
+    pub score: f64,
+    pub level: String,
+    /// Residuos históricos del método "ensemble" en el dominio (max por dim).
+    pub residual_samples: usize,
+    pub member_count: usize,
+    /// Dims con drift activo — evidencia en deterioro.
+    pub drifted_dims: usize,
+    /// true si hay intervalos p50/p80/p95 disponibles.
+    pub intervals_available: bool,
+}
+
 /// Intervalo de predicción para una dimensión: el valor ± cuantil del
 /// error absoluto histórico. p50 = estrecho, p95 = conservador.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -113,6 +166,51 @@ pub struct FusedPrediction {
     /// desde el refactor de outcomes — dos dims pueden tener pesos
     /// distintos para el mismo método.
     pub weights_used: BTreeMap<String, HashMap<String, f64>>,
+    /// Confidence ANTES de calibración isotónica (solo Some si se aplicó
+    /// calibración — así el consumidor ve ambos números, KeepHonest).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub confidence_raw_pct: Option<f64>,
+    /// Scope de la calibración aplicada: "domain" | "global".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calibration_scope: Option<String>,
+    /// Intervalos conformales por dim (split-conformal sobre residuos
+    /// recientes). Solo con `BYEBUT_CONFORMAL=1` y datos suficientes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conformal_intervals: Option<BTreeMap<String, ConformalInterval>>,
+    /// Score de evidencia del dominio (fase A3) — siempre presente.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence: Option<EvidenceScore>,
+    /// Confianza compuesta 0-1 (fase B2) — evidence penalizado por
+    /// contradicción, drift y cambios de régimen recientes, premiado
+    /// si la confidence salió calibrada. Fórmula documentada en
+    /// `trust_score_for`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trust_score: Option<f64>,
+    /// Dims con cambio de régimen CUSUM reciente (fase B1) — el error
+    /// histórico cambió de nivel; las predicciones viejas no aplican.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub regime_changes: Vec<RegimeChange>,
+    /// Voto crudo de cada miembro del ensemble (fase C3, explicabilidad):
+    /// qué predijo cada método por dim, su confidence y el peso
+    /// normalizado que realmente se usó en la fusión de esa dim.
+    /// `weights[dim]` = 0.0 si el miembro no participó de la fusión de
+    /// esa dim (override de estrategia la excluyó). Auditable: con esto
+    /// se puede verificar a mano la media ponderada.
+    #[serde(default)]
+    pub member_votes: Vec<MemberVote>,
+}
+
+/// Voto individual de un miembro del ensemble en la predicción fusionada.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MemberVote {
+    pub method_id: String,
+    /// Confidence propia del método (0-1, no el % final).
+    pub confidence: f64,
+    /// dim → valor crudo que el miembro votó en esa dim.
+    pub predictions: BTreeMap<String, f64>,
+    /// dim → peso normalizado usado en la fusión de esa dim
+    /// (post-overrides de estrategia). Solo dims donde el miembro votó.
+    pub weights: BTreeMap<String, f64>,
 }
 
 /// Estado serializable de los pesos (log-scale) para persistencia.
@@ -165,6 +263,17 @@ pub struct EnsembleForecaster {
     /// methods = subset permitido; weights = pesos explícitos
     /// (vacío = seguir usando Hedge). Los aplica `fuse`/`predict`.
     strategy_overrides: RwLock<HashMap<String, StrategyOverride>>,
+    /// Calibrador de confidence inyectable (fase A1) — None = sin
+    /// calibración, confidence_pct queda cruda (honesto).
+    calibrator: RwLock<Option<Arc<dyn ConfidenceCalibrator>>>,
+    /// Split-conformal sobre residuos (fase A2, rust-math-engine).
+    /// Opt-in `BYEBUT_CONFORMAL=1`; alpha `BYEBUT_CONFORMAL_ALPHA`
+    /// (default 0.10 → cobertura ≥90%); tail = últimos N residuos por
+    /// dim como conjunto de calibración (`BYEBUT_CONFORMAL_TAIL`,
+    /// default 200).
+    conformal_enabled: bool,
+    conformal_alpha: f64,
+    conformal_tail: usize,
 }
 
 /// Override de una estrategia promovida: restringe qué métodos votan y
@@ -186,6 +295,43 @@ impl EnsembleForecaster {
             max_divergence: 0.20,
             max_cv: 0.30,
             strategy_overrides: RwLock::new(HashMap::new()),
+            calibrator: RwLock::new(None),
+            conformal_enabled: env_flag("BYEBUT_CONFORMAL"),
+            conformal_alpha: env_f64("BYEBUT_CONFORMAL_ALPHA", 0.10).clamp(0.01, 0.5),
+            conformal_tail: env_usize("BYEBUT_CONFORMAL_TAIL", 200).max(20),
+        }
+    }
+
+    /// Inyecta el calibrador de confidence (una vez, desde el wiring de
+    /// api — el forecaster no conoce `CalibrationState` directamente).
+    pub fn set_calibrator(&self, calibrator: Arc<dyn ConfidenceCalibrator>) {
+        *self.calibrator.write().expect("invariant") = Some(calibrator);
+    }
+
+    /// Aplica la calibración isotónica a una confidence_pct ∈ [0,100].
+    /// Devuelve (confidence_final_pct, raw_pct, scope). Sin calibrador o
+    /// sin evidencia → (raw, None, None): la confidence queda cruda.
+    fn apply_confidence_calibration(
+        &self,
+        confidence_pct: f64,
+        domain: Option<DomainType>,
+    ) -> (f64, Option<f64>, Option<String>) {
+        let cal = self.calibrator.read().expect("invariant");
+        let Some(c) = cal.as_ref() else {
+            return (confidence_pct, None, None);
+        };
+        let p = (confidence_pct / 100.0).clamp(0.0, 1.0);
+        // Clave de dominio: nombre del variant ("Finance") — los dominios
+        // de calibration hoy son operativos ("agent_perf:*"), así que lo
+        // usual es caer al scope global dentro del calibrador.
+        let domain_key = domain.map(|d| format!("{:?}", d));
+        match c.calibrate(p, domain_key.as_deref()) {
+            Some((q, scope)) => (
+                q.clamp(0.0, 1.0) * 100.0,
+                Some(confidence_pct),
+                Some(scope.to_string()),
+            ),
+            None => (confidence_pct, None, None),
         }
     }
 
@@ -345,17 +491,38 @@ impl EnsembleForecaster {
             for (dim, _) in m.voted_predictions() {
                 weights_used.insert(dim.to_string(), HashMap::from([(m.method_id.clone(), 1.0)]));
             }
+            let raw_conf = m.confidence * 100.0;
+            let (confidence_pct, raw, scope) = self.apply_confidence_calibration(raw_conf, domain);
+            let conformal_intervals = self.conformal_for(domain, &m.method_id);
+            let evidence = self.evidence_for(domain, 1, &drifted, intervals.is_some());
+            let regime_changes = self.regime_changes_for(domain, &m.method_id);
+            let trust_score = self.trust_score_for(
+                domain,
+                false,
+                &drifted,
+                &regime_changes,
+                scope.is_some(),
+                evidence.as_ref().map(|e| e.score),
+            );
+            let member_votes = build_member_votes(&[m.clone()], &weights_used);
             return Some(FusedPrediction {
                 predicted_impact: m.predicted_impact,
                 predicted_cost: m.predicted_cost,
                 predicted_time_hours: m.predicted_time_hours,
-                confidence_pct: m.confidence * 100.0,
+                confidence_pct,
                 member_count: 1,
                 contradictory: false,
                 intervals,
                 drifted_dims: drifted,
                 weights_used,
                 outcomes: extra_outcomes_map(m),
+                confidence_raw_pct: raw,
+                calibration_scope: scope,
+                conformal_intervals,
+                evidence,
+                trust_score,
+                regime_changes,
+                member_votes,
             });
         }
 
@@ -444,17 +611,39 @@ impl EnsembleForecaster {
             }
         }
 
+        let (confidence_pct, raw, scope) = self.apply_confidence_calibration(confidence_pct, domain);
+        let conformal_intervals = self.conformal_for(domain, "ensemble");
+        let evidence = self.evidence_for(domain, base_members.len(), &drifted, intervals.is_some());
+        let regime_changes = self.regime_changes_for(domain, "ensemble");
+        let contradictory = self.is_contradictory(&base_members);
+        let trust_score = self.trust_score_for(
+            domain,
+            contradictory,
+            &drifted,
+            &regime_changes,
+            scope.is_some(),
+            evidence.as_ref().map(|e| e.score),
+        );
+        let member_votes = build_member_votes(&base_members, &weights_by_dim);
+
         Some(FusedPrediction {
             predicted_impact: fused_values.get("impact").copied().unwrap_or(0.0),
             predicted_cost: fused_values.get("cost").copied().unwrap_or(0.0),
             predicted_time_hours: fused_values.get("time_hours").copied().unwrap_or(0.0),
             confidence_pct,
             member_count: base_members.len(),
-            contradictory: self.is_contradictory(&base_members),
+            contradictory,
             intervals,
             drifted_dims: drifted,
             weights_used: weights_by_dim,
             outcomes: extra,
+            confidence_raw_pct: raw,
+            calibration_scope: scope,
+            conformal_intervals,
+            evidence,
+            trust_score,
+            regime_changes,
+            member_votes,
         })
     }
 
@@ -537,6 +726,198 @@ impl EnsembleForecaster {
             }
         }
         (intervals, drifted)
+    }
+
+    /// Intervalos conformales (split-conformal, rust-math-engine) por dim
+    /// para (dominio, método). Usa los últimos `conformal_tail` residuos
+    /// de cada dim como conjunto de calibración — scores = |residuo|.
+    /// `None` si deshabilitado o sin datos suficientes (honesto).
+    fn conformal_for(
+        &self,
+        domain: Option<DomainType>,
+        method: &str,
+    ) -> Option<BTreeMap<String, ConformalInterval>> {
+        if !self.conformal_enabled {
+            return None;
+        }
+        let d = domain?;
+        let residuals = self.residuals.read().expect("invariant");
+        let prefix = format!("{:?}:{}:", d, method);
+        let mut out = BTreeMap::new();
+        for (key, dq) in residuals.iter() {
+            let Some(dim) = key.strip_prefix(&prefix) else {
+                continue;
+            };
+            // Últimos N residuos = conjunto de calibración.
+            let n = dq.len().min(self.conformal_tail);
+            if n == 0 {
+                continue;
+            }
+            let scores: Vec<f64> = dq.iter().skip(dq.len() - n).map(|r| r.abs()).collect();
+            if let Ok(Some(hw)) =
+                rust_math_engine::conformal_halfwidth(&scores, self.conformal_alpha)
+            {
+                out.insert(
+                    dim.to_string(),
+                    ConformalInterval {
+                        alpha: self.conformal_alpha,
+                        half_width: hw,
+                        n_calibration: n,
+                    },
+                );
+            }
+        }
+        if out.is_empty() {
+            None
+        } else {
+            Some(out)
+        }
+    }
+
+    /// Muestras de residuo "ensemble" del dominio (máx por dim) — la
+    /// base barata del value-of-information gate (fase D): sin historia
+    /// no hay evidencia que respalde una predicción. Mismo prefijo que
+    /// `evidence_for` — si esto da < MIN_INTERVAL_SAMPLES, los interval
+    /// p50/p80/p95 tampoco existen.
+    pub fn domain_evidence_samples(&self, domain: DomainType) -> usize {
+        let residuals = self.residuals.read().expect("invariant");
+        let prefix = format!("{:?}:ensemble:", domain);
+        residuals
+            .iter()
+            .filter_map(|(k, dq)| k.strip_prefix(&prefix).map(|_| dq.len()))
+            .max()
+            .unwrap_or(0)
+    }
+
+    /// Score de evidencia del dominio para ESTA predicción (fase A3):
+    /// compone volumen de residuos, cantidad de miembros, drift e
+    /// intervalos disponibles. Score ∈ [0,1] con nivel declarado —
+    /// la confianza sin evidencia no se disfraza de confianza.
+    ///
+    /// Limitación honesta: los residuos no guardan timestamp — freshness
+    /// temporal queda fuera del score hasta que se agreguen (fase B).
+    fn evidence_for(
+        &self,
+        domain: Option<DomainType>,
+        member_count: usize,
+        drifted_dims: &[String],
+        intervals_available: bool,
+    ) -> Option<EvidenceScore> {
+        let d = domain?;
+        let residuals = self.residuals.read().expect("invariant");
+        let prefix = format!("{:?}:ensemble:", d);
+        // Volumen = máximo de residuos entre dims (una dim con historia
+        // larga no infla el score de las dims vacías).
+        let samples = residuals
+            .iter()
+            .filter_map(|(k, dq)| k.strip_prefix(&prefix).map(|_| dq.len()))
+            .max()
+            .unwrap_or(0);
+
+        // Factores (suman 1.0): volumen 0.5, consenso 0.2, estabilidad
+        // 0.2, intervalos 0.1.
+        let n_score = (samples as f64 / 60.0).min(1.0) * 0.5;
+        let member_score = if member_count >= 2 { 0.2 } else { 0.1 };
+        let drift_score = if drifted_dims.is_empty() { 0.2 } else { 0.1 };
+        let interval_score = if intervals_available { 0.1 } else { 0.0 };
+        let score = (n_score + member_score + drift_score + interval_score).clamp(0.0, 1.0);
+        // Umbrales: sin datos (score ~0.4 por miembros+estabilidad) el
+        // nivel es "low" — el volumen de evidencia manda.
+        let level = if score >= 0.75 {
+            "high"
+        } else if score >= 0.5 {
+            "medium"
+        } else {
+            "low"
+        };
+        Some(EvidenceScore {
+            score,
+            level: level.to_string(),
+            residual_samples: samples,
+            member_count,
+            drifted_dims: drifted_dims.len(),
+            intervals_available,
+        })
+    }
+
+    /// Cambios de régimen CUSUM por dim para (dominio, método) — fase B1.
+    /// Reporta solo changepoints RECENTES (≤ REGIME_RECENT_WINDOW
+    /// residuos atrás): un shift viejo ya está absorbido por los pesos
+    /// Hedge y los intervalos; lo que importa es si el mundo cambió
+    /// recién y las predicciones pre-shift quedaron stale.
+    fn regime_changes_for(
+        &self,
+        domain: Option<DomainType>,
+        method: &str,
+    ) -> Vec<RegimeChange> {
+        const BASELINE: usize = 30;
+        const THRESHOLD: f64 = 5.0;
+        const ALLOWANCE: f64 = 0.5;
+        const RECENT: usize = 50;
+        let Some(d) = domain else {
+            return Vec::new();
+        };
+        let residuals = self.residuals.read().expect("invariant");
+        let prefix = format!("{:?}:{}:", d, method);
+        let mut out = Vec::new();
+        for (key, dq) in residuals.iter() {
+            let Some(dim) = key.strip_prefix(&prefix) else {
+                continue;
+            };
+            let series: Vec<f64> = dq.iter().copied().collect();
+            let r = rust_math_engine::cusum_detect(&series, BASELINE, THRESHOLD, ALLOWANCE);
+            let Some(cp) = r.change_point else {
+                continue;
+            };
+            let points_since = series.len() - 1 - cp;
+            if points_since > RECENT {
+                continue;
+            }
+            out.push(RegimeChange {
+                dim: dim.to_string(),
+                direction: match r.direction {
+                    rust_math_engine::CusumDirection::Up => "up",
+                    rust_math_engine::CusumDirection::Down => "down",
+                    rust_math_engine::CusumDirection::None => "none",
+                }
+                .to_string(),
+                points_since_change: points_since,
+                score: r.max_score,
+            });
+        }
+        out
+    }
+
+    /// Trust score compuesto 0-1 (fase B2) — evidencia del dominio
+    /// penalizada por señales de deterioro y premida por calibración:
+    ///
+    ///   trust = evidence.score
+    ///         − 0.15 si contradictory (miembros en desacuerdo)
+    ///         − min(0.20, 0.05·drifted + 0.10·regime_changes)  // máx 0.20
+    ///         + 0.05 si la confidence salió calibrada (scope real)
+    ///
+    /// clamp [0,1]. None sin dominio (sin evidencia que evaluar).
+    fn trust_score_for(
+        &self,
+        domain: Option<DomainType>,
+        contradictory: bool,
+        drifted: &[String],
+        regime_changes: &[RegimeChange],
+        calibrated: bool,
+        evidence_score: Option<f64>,
+    ) -> Option<f64> {
+        domain?;
+        let base = evidence_score.unwrap_or(0.0);
+        let mut t = base;
+        if contradictory {
+            t -= 0.15;
+        }
+        let decay = (0.05 * drifted.len() as f64 + 0.10 * regime_changes.len() as f64).min(0.20);
+        t -= decay;
+        if calibrated {
+            t += 0.05;
+        }
+        Some(t.clamp(0.0, 1.0))
     }
 
     /// Reporte de drift para todos los (dominio, método, dim) con datos —
@@ -1051,6 +1432,27 @@ impl Default for EnsembleForecaster {
 // HELPERS (intervalos conformales + drift)
 // ============================================================================
 
+/// Env flag booleano ("1"/"true"/"yes"/"on", case-insensitive).
+fn env_flag(key: &str) -> bool {
+    std::env::var(key)
+        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
+        .unwrap_or(false)
+}
+
+fn env_f64(key: &str, default: f64) -> f64 {
+    std::env::var(key)
+        .ok()
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .unwrap_or(default)
+}
+
+fn env_usize(key: &str, default: usize) -> usize {
+    std::env::var(key)
+        .ok()
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .unwrap_or(default)
+}
+
 /// Cuantil por interpolación lineal sobre slice ordenado.
 fn quantile(sorted: &[f64], q: f64) -> f64 {
     if sorted.is_empty() {
@@ -1132,6 +1534,37 @@ fn renormalize_domain(map: &mut HashMap<String, f64>, prefix: &str) {
     }
 }
 
+/// Votos crudos por miembro para `FusedPrediction.member_votes` (C3):
+/// valor predicho por dim + peso normalizado realmente usado en la
+/// fusión de esa dim (0.0 si el miembro no participó — override).
+fn build_member_votes(
+    members: &[EnsembleMember],
+    weights_by_dim: &BTreeMap<String, HashMap<String, f64>>,
+) -> Vec<MemberVote> {
+    members
+        .iter()
+        .map(|m| {
+            let mut predictions = BTreeMap::new();
+            let mut weights = BTreeMap::new();
+            for (dim, v) in m.voted_predictions() {
+                predictions.insert(dim.to_string(), v);
+                let w = weights_by_dim
+                    .get(dim)
+                    .and_then(|wm| wm.get(&m.method_id))
+                    .copied()
+                    .unwrap_or(0.0);
+                weights.insert(dim.to_string(), w);
+            }
+            MemberVote {
+                method_id: m.method_id.clone(),
+                confidence: m.confidence,
+                predictions,
+                weights,
+            }
+        })
+        .collect()
+}
+
 /// Extrae las predicciones de dims extra válidas de un miembro como mapa
 /// para `FusedPrediction.outcomes` (excluye el triple canónico).
 fn extra_outcomes_map(m: &EnsembleMember) -> BTreeMap<String, f64> {
@@ -1208,6 +1641,53 @@ mod tests {
         assert_eq!(out.member_count, 2);
         assert!(!out.contradictory);
         assert!((out.weights_used["impact"]["a"] - 0.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn member_votes_expose_raw_predictions_and_weights() {
+        // C3: cada miembro reporta su voto crudo + el peso usado por dim.
+        let f = EnsembleForecaster::new();
+        let members = vec![
+            member("a", 0.8, 100.0, 4.0, 0.9),
+            member("b", 0.6, 120.0, 6.0, 0.7),
+        ];
+        let out = f.fuse(Some(DomainType::Technology), &members).unwrap();
+        assert_eq!(out.member_votes.len(), 2);
+        let va = out
+            .member_votes
+            .iter()
+            .find(|v| v.method_id == "a")
+            .unwrap();
+        assert_eq!(va.predictions["impact"], 0.8);
+        assert_eq!(va.predictions["cost"], 100.0);
+        assert_eq!(va.predictions["time_hours"], 4.0);
+        // Sin historial: pesos uniformes 0.5 por dim.
+        assert!((va.weights["impact"] - 0.5).abs() < 1e-9);
+        // Confidence propia del método (0-1), no la fusionada.
+        assert_eq!(va.confidence, 0.9);
+        // El voto de "b" tiene sus propios valores crudos.
+        let vb = out
+            .member_votes
+            .iter()
+            .find(|v| v.method_id == "b")
+            .unwrap();
+        assert_eq!(vb.predictions["impact"], 0.6);
+    }
+
+    #[test]
+    fn domain_evidence_samples_zero_on_cold_domain() {
+        // VOI gate (fase D): dominio sin residuos → 0 muestras.
+        let f = EnsembleForecaster::new();
+        assert_eq!(f.domain_evidence_samples(DomainType::Technology), 0);
+    }
+
+    #[test]
+    fn member_votes_single_member_weight_is_one() {
+        let f = EnsembleForecaster::new();
+        let members = vec![member("solo", 0.5, 10.0, 2.0, 0.8)];
+        let out = f.fuse(Some(DomainType::Technology), &members).unwrap();
+        assert_eq!(out.member_votes.len(), 1);
+        assert_eq!(out.member_votes[0].weights["impact"], 1.0);
     }
 
     #[test]
@@ -1690,5 +2170,207 @@ mod tests {
         );
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_dir(&dir);
+    }
+
+    // ── Fase A: calibración + conformal + evidence (ORACLE_INTELLIGENCE_SPEC) ──
+
+    /// Calibrador mock: devuelve la mitad de p siempre, scope "global".
+    struct HalfCalibrator;
+    impl ConfidenceCalibrator for HalfCalibrator {
+        fn calibrate(&self, p: f64, _domain: Option<&str>) -> Option<(f64, &'static str)> {
+            Some((p * 0.5, "global"))
+        }
+    }
+
+    #[test]
+    fn confidence_calibration_halves_and_reports_raw() {
+        let f = EnsembleForecaster::new();
+        f.set_calibrator(Arc::new(HalfCalibrator));
+        let members = vec![
+            member("a", 0.5, 50.0, 5.0, 0.8),
+            member("b", 0.5, 50.0, 5.0, 0.6),
+        ];
+        let out = f.fuse(Some(DomainType::Technology), &members).unwrap();
+        // confidence cruda = media ponderada 0.7*100 = 70 → calibrada 35.
+        assert!((out.confidence_pct - 35.0).abs() < 1e-6, "{}", out.confidence_pct);
+        assert_eq!(out.confidence_raw_pct, Some(70.0));
+        assert_eq!(out.calibration_scope.as_deref(), Some("global"));
+    }
+
+    #[test]
+    fn without_calibrator_confidence_stays_raw() {
+        let f = EnsembleForecaster::new();
+        let members = vec![member("a", 0.5, 50.0, 5.0, 0.8)];
+        let out = f.fuse(Some(DomainType::Technology), &members).unwrap();
+        assert!((out.confidence_pct - 80.0).abs() < 1e-6);
+        assert!(out.confidence_raw_pct.is_none());
+        assert!(out.calibration_scope.is_none());
+    }
+
+    #[test]
+    fn evidence_score_low_without_history() {
+        let f = EnsembleForecaster::new();
+        let members = vec![
+            member("a", 0.5, 50.0, 5.0, 0.8),
+            member("b", 0.5, 50.0, 5.0, 0.6),
+        ];
+        let out = f.fuse(Some(DomainType::Technology), &members).unwrap();
+        let ev = out.evidence.as_ref().expect("evidence siempre presente con dominio");
+        assert_eq!(ev.level, "low");
+        assert_eq!(ev.residual_samples, 0);
+        assert_eq!(ev.member_count, 2);
+    }
+
+    #[test]
+    fn evidence_score_grows_with_residual_history() {
+        let f = EnsembleForecaster::new();
+        for i in 0..40 {
+            let mut record = record_with_members(
+                DomainType::Technology,
+                0.5 + (i as f64 % 3.0) * 0.01,
+                50.0,
+                5.0,
+                vec![
+                    member("a", 0.5, 50.0, 5.0, 0.8),
+                    member("b", 0.52, 52.0, 5.2, 0.6),
+                ],
+            );
+            record.actual_impact = 0.5;
+            f.update_from_record(&record);
+        }
+        let members = vec![
+            member("a", 0.5, 50.0, 5.0, 0.8),
+            member("b", 0.52, 52.0, 5.2, 0.6),
+        ];
+        let out = f.fuse(Some(DomainType::Technology), &members).unwrap();
+        let ev = out.evidence.as_ref().unwrap();
+        assert!(ev.residual_samples >= 40, "{}", ev.residual_samples);
+        assert!(ev.score > 0.6, "score {:?}", ev.score);
+        assert!(ev.intervals_available);
+    }
+
+    #[test]
+    fn conformal_intervals_emitted_when_enabled() {
+        // Env se lee en new() — prender antes de construir.
+        std::env::set_var("BYEBUT_CONFORMAL", "1");
+        std::env::set_var("BYEBUT_CONFORMAL_ALPHA", "0.2");
+        let f = EnsembleForecaster::new();
+        for i in 0..30 {
+            let record = record_with_members(
+                DomainType::Technology,
+                0.5,
+                50.0,
+                5.0,
+                vec![
+                    member("a", 0.5, 50.0, 5.0, 0.8),
+                    member("b", 0.52, 52.0, 5.2, 0.6),
+                ],
+            );
+            let _ = i;
+            f.update_from_record(&record);
+        }
+        let members = vec![
+            member("a", 0.5, 50.0, 5.0, 0.8),
+            member("b", 0.52, 52.0, 5.2, 0.6),
+        ];
+        let out = f.fuse(Some(DomainType::Technology), &members).unwrap();
+        let conf = out.conformal_intervals.as_ref().expect("conformal activo");
+        let impact = conf.get("impact").expect("dim impact con residuos");
+        assert_eq!(impact.alpha, 0.2);
+        assert!(impact.half_width >= 0.0);
+        assert!(impact.n_calibration >= 20);
+        std::env::remove_var("BYEBUT_CONFORMAL");
+        std::env::remove_var("BYEBUT_CONFORMAL_ALPHA");
+    }
+
+    #[test]
+    fn conformal_absent_when_disabled() {
+        let f = EnsembleForecaster::new(); // BYEBUT_CONFORMAL unset → off
+        let members = vec![member("a", 0.5, 50.0, 5.0, 0.8)];
+        let out = f.fuse(Some(DomainType::Technology), &members).unwrap();
+        assert!(out.conformal_intervals.is_none());
+    }
+
+    // ── Fase B: régimen CUSUM + trust_score ──
+
+    #[test]
+    fn regime_change_detected_on_error_spike() {
+        let f = EnsembleForecaster::new();
+        // 60 records con miembro "a" exacto (residuo ~0), luego 40 con
+        // "a" errando feo (residuo 0.4) — CUSUM sobre residuos de "a"
+        // debe marcar el shift reciente.
+        for i in 0..100 {
+            let bad = i >= 60;
+            let record = record_with_members(
+                DomainType::Technology,
+                0.5,
+                50.0,
+                5.0,
+                vec![
+                    member("a", if bad { 0.9 } else { 0.5 }, 50.0, 5.0, 0.8),
+                    member("b", 0.5, 50.0, 5.0, 0.6),
+                ],
+            );
+            f.update_from_record(&record);
+        }
+        let changes = f.regime_changes_for(Some(DomainType::Technology), "a");
+        assert!(
+            changes.iter().any(|c| c.dim == "impact" && c.direction == "up"),
+            "debería detectar shift up en impact de 'a': {:?}",
+            changes
+        );
+        // Y el fuse multi expone el campo (vacío para "ensemble" si su
+        // propia serie no shifteó — los miembros votes no son residuos
+        // del método ensemble).
+        let members = vec![
+            member("a", 0.5, 50.0, 5.0, 0.8),
+            member("b", 0.5, 50.0, 5.0, 0.6),
+        ];
+        let out = f.fuse(Some(DomainType::Technology), &members).unwrap();
+        assert!(out.trust_score.is_some());
+    }
+
+    #[test]
+    fn trust_score_penalizes_contradiction() {
+        let f = EnsembleForecaster::new();
+        // Miembros coherentes vs contradictorios sobre el mismo dominio
+        // con la misma historia → trust del contradictorio debe ser menor.
+        for _ in 0..30 {
+            let record = record_with_members(
+                DomainType::Technology,
+                0.5,
+                50.0,
+                5.0,
+                vec![member("a", 0.5, 50.0, 5.0, 0.8), member("b", 0.52, 52.0, 5.2, 0.6)],
+            );
+            f.update_from_record(&record);
+        }
+        let coherent = vec![
+            member("a", 0.5, 50.0, 5.0, 0.8),
+            member("b", 0.52, 52.0, 5.2, 0.6),
+        ];
+        let contradictory = vec![
+            member("a", 0.5, 50.0, 5.0, 0.8),
+            member("b", 0.5, 50.0, 50.0, 0.6), // time 10x → contradictory
+        ];
+        let out_c = f.fuse(Some(DomainType::Technology), &coherent).unwrap();
+        let out_x = f.fuse(Some(DomainType::Technology), &contradictory).unwrap();
+        assert!(out_x.contradictory);
+        assert!(
+            out_x.trust_score.unwrap() < out_c.trust_score.unwrap(),
+            "trust contradictorio {} !< coherente {}",
+            out_x.trust_score.unwrap(),
+            out_c.trust_score.unwrap()
+        );
+    }
+
+    #[test]
+    fn trust_score_none_without_domain() {
+        let f = EnsembleForecaster::new();
+        let members = vec![member("a", 0.5, 50.0, 5.0, 0.8)];
+        let out = f.fuse(None, &members).unwrap();
+        assert!(out.trust_score.is_none());
+        assert!(out.evidence.is_none());
+        assert!(out.regime_changes.is_empty());
     }
 }
