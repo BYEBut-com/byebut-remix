@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Check, ArrowRight, Building2, GraduationCap, Users, Leaf } from 'lucide-react';
 import type { Segment } from '@/lib/segments';
+import { FAMILY_PRICING } from '@/lib/pricing';
 import {
   AUDIENCE_LABELS,
   audienceForSegment,
@@ -52,6 +53,7 @@ export function PricingExplorer({
   compact = false,
 }: PricingExplorerProps) {
   const [currency, setCurrency] = useState<CurrencyCode>('USD');
+  const [cycle, setCycle] = useState<'monthly' | 'annual'>('monthly');
   const [audienceChoice, setAudienceChoice] = useState<PricingAudience>(() =>
     audienceForSegment(segment)
   );
@@ -101,20 +103,47 @@ export function PricingExplorer({
           )}
 
           {audience === 'families' && (
-            <div className="inline-flex items-center p-1 rounded-full bg-zinc-900 border border-zinc-800">
-              {(['USD', 'UYU'] as CurrencyCode[]).map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setCurrency(c)}
-                  className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-colors duration-200 ${
-                    currency === c
-                      ? 'bg-zinc-100 text-zinc-950'
-                      : 'text-zinc-400 hover:text-zinc-100'
-                  }`}
-                >
-                  {c}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {/* Ciclo mensual/anual — solo planes familiares tienen
+                  precio anual en el SSOT. */}
+              <div
+                role="tablist"
+                aria-label="Ciclo de facturación"
+                className="inline-flex items-center p-1 rounded-full bg-zinc-900 border border-zinc-800"
+              >
+                {(['monthly', 'annual'] as const).map((c) => (
+                  <button
+                    key={c}
+                    role="tab"
+                    aria-selected={cycle === c}
+                    onClick={() => setCycle(c)}
+                    className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-colors duration-200 ${
+                      cycle === c
+                        ? 'bg-zinc-100 text-zinc-950'
+                        : 'text-zinc-400 hover:text-zinc-100'
+                    }`}
+                  >
+                    {c === 'monthly'
+                      ? 'Mensual'
+                      : `Anual −${FAMILY_PRICING.premium.annualSavingsPct ?? 0}%`}
+                  </button>
+                ))}
+              </div>
+              <div className="inline-flex items-center p-1 rounded-full bg-zinc-900 border border-zinc-800">
+                {(['USD', 'UYU'] as CurrencyCode[]).map((c) => (
+                  <button
+                    key={c}
+                    onClick={() => setCurrency(c)}
+                    className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-colors duration-200 ${
+                      currency === c
+                        ? 'bg-zinc-100 text-zinc-950'
+                        : 'text-zinc-400 hover:text-zinc-100'
+                    }`}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -123,7 +152,7 @@ export function PricingExplorer({
       {!activeTable ? null : activeTable.audience === 'organizations' ? (
         <OrganizationTables table={activeTable} />
       ) : (
-        <PlanCardsGrid table={activeTable} compact={compact} />
+        <PlanCardsGrid table={activeTable} compact={compact} cycle={cycle} />
       )}
 
       {activeTable.footnote && (
@@ -147,7 +176,15 @@ export function PricingExplorer({
 
 // ─── Plan cards (familias / escuelas / esg) ──────────────────────────────────
 
-function PlanCardsGrid({ table, compact }: { table: PricingTableData; compact?: boolean }) {
+function PlanCardsGrid({
+  table,
+  compact,
+  cycle = 'monthly',
+}: {
+  table: PricingTableData;
+  compact?: boolean;
+  cycle?: 'monthly' | 'annual';
+}) {
   const cols =
     table.plans.length >= 4
       ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4'
@@ -167,6 +204,9 @@ function PlanCardsGrid({ table, compact }: { table: PricingTableData; compact?: 
       <div className={`mt-10 grid ${cols} gap-5 items-stretch max-w-6xl mx-auto`}>
         {table.plans.map((plan) => {
           const featured = plan.popular;
+          const isAnnual = cycle === 'annual' && !!plan.priceAnnual;
+          const displayPrice = isAnnual ? plan.priceAnnual : plan.price;
+          const displaySuffix = isAnnual ? plan.priceAnnualSuffix : plan.priceSuffix;
           return (
             <div
               key={plan.id}
@@ -188,16 +228,26 @@ function PlanCardsGrid({ table, compact }: { table: PricingTableData; compact?: 
                 </h4>
                 <div className="mt-3 flex items-baseline gap-1">
                   <span className="text-3xl sm:text-4xl font-bold text-zinc-50 tracking-tight">
-                    {plan.price}
+                    {displayPrice}
                   </span>
-                  {plan.priceSuffix && (
+                  {displaySuffix && (
                     <span className="text-zinc-500 text-xs sm:text-sm font-medium">
-                      {plan.priceSuffix}
+                      {displaySuffix}
                     </span>
                   )}
                 </div>
-                {plan.annualNote && (
+                {plan.perUnitNote && (
+                  <p className="mt-1 text-[11px] text-emerald-400/90 font-medium">
+                    {plan.perUnitNote}
+                  </p>
+                )}
+                {plan.annualNote && !isAnnual && (
                   <p className="mt-1 text-[11px] text-emerald-400 font-medium">{plan.annualNote}</p>
+                )}
+                {isAnnual && plan.annualSavingsPct != null && plan.annualSavingsPct > 0 && (
+                  <p className="mt-1 text-[11px] text-emerald-400 font-medium">
+                    Ahorrás {plan.annualSavingsPct}% vs mensual
+                  </p>
                 )}
                 <p
                   className={`text-xs sm:text-sm text-zinc-400 font-normal leading-relaxed ${

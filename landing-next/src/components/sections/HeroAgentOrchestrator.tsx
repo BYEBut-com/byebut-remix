@@ -6,6 +6,10 @@
  * Inspirado en "Manage any agent in one place" de Devin, pero adaptado al
  * ecosistema ByeBut: gestión unificada de superficies (Cloud, Desktop, CLI,
  * Mobile, @ByeBut) con estilo local-first y soberanía de datos.
+ *
+ * Estética enterprise: fondo estático, sin efectos que sigan al cursor,
+ * sin tilt 3D. La única animación ambiental son los dos glows de pulso
+ * atenuados que ya existían.
  */
 
 import Link from 'next/link';
@@ -41,13 +45,13 @@ export function HeroAgentOrchestrator() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-transparent to-[#09090b]/50" />
       </div>
 
-      {/* Animated glow effect */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl animate-pulse" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-emerald-400/5 rounded-full blur-3xl animate-pulse delay-1000" />
+      {/* Ambient glow (preexistente, atenuado) */}
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl animate-pulse motion-reduce:animate-none" />
+      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-emerald-400/5 rounded-full blur-3xl animate-pulse delay-1000 motion-reduce:animate-none" />
 
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-4xl mx-auto space-y-8">
-          {/* Badge with glow */}
+          {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/30">
             <Sparkles className="w-4 h-4 text-emerald-400" />
             <p className="text-xs font-medium text-emerald-400 tracking-wide uppercase">
@@ -114,10 +118,10 @@ export function HeroAgentOrchestrator() {
               return (
                 <div
                   key={product.name}
-                  className="group relative p-6 rounded-xl border border-zinc-800/50 bg-zinc-900/30 backdrop-blur-sm hover:border-emerald-500/60 hover:bg-zinc-900/50 transition-all duration-300 cursor-default hover:-translate-y-1"
+                  className="group relative p-6 rounded-xl border border-zinc-800/50 bg-zinc-900/30 backdrop-blur-sm hover:border-emerald-500/60 hover:bg-zinc-900/50 transition-all duration-200 cursor-default hover:-translate-y-0.5"
                 >
                   <div className="flex flex-col items-center text-center space-y-3">
-                    <div className="w-12 h-12 rounded-xl bg-zinc-950/60 border border-zinc-800/80 flex items-center justify-center group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10 transition-all duration-300 shadow-lg">
+                    <div className="w-12 h-12 rounded-xl bg-zinc-950/60 border border-zinc-800/80 flex items-center justify-center group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10 transition-colors duration-200 shadow-lg">
                       <IconComponent className="w-6 h-6 text-zinc-400 group-hover:text-emerald-400 transition-colors" />
                     </div>
                     <div>

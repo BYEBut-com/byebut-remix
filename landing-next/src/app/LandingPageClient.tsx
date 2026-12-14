@@ -9,6 +9,7 @@ import { useBehaviorTracking } from '@/hooks/useBehaviorTracking';
 import { useLandingAnalytics } from '@/hooks/useLandingAnalytics';
 import { useLandingContent } from '@/hooks/useLandingContent';
 import { AnnouncementSlot } from '@/components/marketing/AnnouncementSlot';
+import { StickyCTA } from '@/components/sections/StickyCTA';
 import { ProductSchema, FAQSchema, BreadcrumbSchema } from '@/components/seo/StructuredData';
 import { Home, Building2, Terminal, ArrowRight } from 'lucide-react';
 
@@ -176,15 +177,26 @@ export default function LandingPageClient() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
-              {EXPERIENCES.map((exp) => {
+              {EXPERIENCES.map((exp, idx) => {
                 const Icon = exp.icon;
                 return (
                   <Link
                     key={exp.id}
                     href={exp.href}
                     onClick={() => trackClick('experience-card', exp.id)}
-                    className="group relative p-6 rounded-xl border border-zinc-800 bg-zinc-900/40 hover:border-emerald-500/60 hover:bg-zinc-900/70 hover:-translate-y-0.5 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    className="group relative p-6 rounded-xl border border-zinc-800 bg-zinc-900/40 hover:border-emerald-500/60 hover:bg-zinc-900/70 hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
+                    {/* Acento superior que se dibuja en hover */}
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 left-6 right-6 h-px bg-emerald-400/70 scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-2.5 left-6 font-mono text-[10px] font-medium text-zinc-600 group-hover:text-emerald-500/80 transition-colors"
+                    >
+                      0{idx + 1}
+                    </span>
                     <span
                       aria-hidden="true"
                       className="absolute left-0 top-4 bottom-4 w-[2px] rounded-full bg-transparent group-hover:bg-emerald-400/60 transition-all duration-300"
@@ -255,6 +267,9 @@ export default function LandingPageClient() {
       <div className="relative z-10">
         <FooterPremium />
       </div>
+
+      {/* Barra de conversión sticky: aparece tras el hero, descartable */}
+      <StickyCTA />
 
       {/* Mascota interactiva: draggable + chat. Se oculta sola en <640px. */}
       <Avatar3D landing />

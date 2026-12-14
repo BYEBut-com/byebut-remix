@@ -86,8 +86,11 @@ test.describe('Pricing público', () => {
     await expect(pricing.getByText('ELEGÍ TU PLAN')).toBeVisible({ timeout: 15_000 });
     await expect(pricing.getByText('Premium Familiar').first()).toBeVisible();
     await expect(pricing.getByText('$9.99').first()).toBeVisible();
-    // Sin tabs de audiencia en la home (van en /pricing)
-    await expect(pricing.getByRole('tablist')).toHaveCount(0);
+    // Sin tabs de AUDIENCIA en la home (van en /pricing); el tablist
+    // de ciclo mensual/anual sí existe.
+    await expect(
+      pricing.getByRole('tab', { name: /Escuelas|Organizaciones|Sostenibilidad/ })
+    ).toHaveCount(0);
   });
 
   // /pricing es un storefront PÚBLICO (FactCheck API, Data API, MediaForge,

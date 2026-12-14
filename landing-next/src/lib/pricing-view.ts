@@ -37,8 +37,16 @@ export interface PricingPlanCard {
   price: string;
   /** Texto junto al precio (ej. "/ mes", "por alumno/año") */
   priceSuffix: string;
+  /** Precio anual ya formateado cuando existe ciclo anual (ej. "$69.99") */
+  priceAnnual?: string;
+  /** Texto junto al precio anual (ej. "/ año") */
+  priceAnnualSuffix?: string;
+  /** % de ahorro del ciclo anual para mostrar en el toggle (ej. 17) */
+  annualSavingsPct?: number;
   /** Precio anual equivalente cuando aplica (ej. "o $190/año") */
   annualNote?: string;
+  /** Nota de costo unitario (ej. "≈ $0.50 por dispositivo/mes") */
+  perUnitNote?: string;
   description: string;
   features: string[];
   cta: string;
@@ -108,6 +116,7 @@ interface FamilyPlanCard {
   monthlyUYU?: number;
   annualUYU?: number;
   trialDays?: number;
+  maxDevices?: number;
 }
 
 /**
@@ -196,9 +205,18 @@ function familyPlans(currency: CurrencyCode): PricingPlanCard[] {
 
   return defs.map((d) => {
     const isFree = d.plan.monthlyUSD === 0;
-    const annualNote =
-      !isFree && d.plan.annualUSD
-        ? `o ${familyPlanPrice(d.plan, 'annual', currency)}/año (ahorrás ${d.plan.annualSavingsPct ?? 0}%)`
+    const hasAnnual = !isFree && !!d.plan.annualUSD;
+    const annualNote = hasAnnual
+      ? `o ${familyPlanPrice(d.plan, 'annual', currency)}/año (ahorrás ${d.plan.annualSavingsPct ?? 0}%)`
+      : undefined;
+    // Costo por dispositivo del plan (mensual) — lectura de ROI honesta,
+    // calculable desde FAMILY_PRICING sin inventar métricas.
+    const perUnitNote =
+      !isFree &&
+      typeof d.plan.maxDevices === 'number' &&
+      d.plan.maxDevices > 0 &&
+      d.plan.monthlyUSD > 0
+        ? `≈ $${(d.plan.monthlyUSD / d.plan.maxDevices).toFixed(2)} por dispositivo/mes`
         : undefined;
     return {
       id: d.id,
@@ -207,7 +225,11 @@ function familyPlans(currency: CurrencyCode): PricingPlanCard[] {
       popular: d.popular,
       price: isFree ? '$0' : familyPlanPrice(d.plan, 'monthly', currency),
       priceSuffix: isFree ? 'para siempre' : '/ mes',
+      priceAnnual: hasAnnual ? familyPlanPrice(d.plan, 'annual', currency) : undefined,
+      priceAnnualSuffix: hasAnnual ? '/ año' : undefined,
+      annualSavingsPct: hasAnnual ? (d.plan.annualSavingsPct ?? 0) : undefined,
       annualNote,
+      perUnitNote,
       description: d.description,
       features: d.features,
       cta: d.cta,

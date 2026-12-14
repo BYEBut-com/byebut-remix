@@ -75,9 +75,12 @@ test.describe('Landing Page', () => {
 
     await expect(pricing.getByText('ELEGÍ TU PLAN')).toBeVisible();
 
-    // audienceLock="families": la home NO muestra tabs de audiencia
-    // (las audiencias completas viven en /pricing).
-    await expect(pricing.getByRole('tablist')).toHaveCount(0);
+    // audienceLock="families": la home NO muestra tabs de AUDIENCIA
+    // (las audiencias completas viven en /pricing). El único tablist
+    // permitido es el toggle de ciclo mensual/anual de los planes.
+    await expect(
+      pricing.getByRole('tab', { name: /Escuelas|Organizaciones|Sostenibilidad/ })
+    ).toHaveCount(0);
 
     // Planes reales de la tabla familiar (USD por defecto)
     await expect(pricing.getByText('Gratis').first()).toBeVisible();
@@ -101,6 +104,26 @@ test.describe('Landing Page', () => {
       'href',
       '/signup?plan=family-premium'
     );
+  });
+
+  test('billing cycle toggle switches family plans to annual pricing', async ({ page }) => {
+    await page.goto('/');
+
+    const pricing = page.locator('#pricing');
+    await pricing.scrollIntoViewIfNeeded();
+
+    // Toggle "Anual −17%" (derivado de FAMILY_PRICING.annualSavingsPct)
+    const annualTab = pricing.getByRole('tab', { name: /Anual/ });
+    await expect(annualTab).toBeVisible({ timeout: 15_000 });
+    await annualTab.click();
+
+    // Planes pagos muestran precio anual del SSOT (Básico $69.99, Premium $99.99)
+    await expect(pricing.getByText('$69.99').first()).toBeVisible();
+    await expect(pricing.getByText('$99.99').first()).toBeVisible();
+    await expect(pricing.getByText(/Ahorrás 17% vs mensual/).first()).toBeVisible();
+
+    // Costo por dispositivo visible como lectura de ROI
+    await expect(pricing.getByText(/por dispositivo\/mes/).first()).toBeVisible();
   });
 
   test('should show the competitive comparison table with ROI', async ({ page }) => {

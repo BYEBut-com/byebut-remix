@@ -97,17 +97,27 @@ export function PricingComparison() {
             <thead>
               <tr className="border-b border-zinc-800 text-xs text-zinc-500">
                 <th className="text-left px-5 sm:px-8 py-4 font-semibold">Característica</th>
-                <th className="text-left px-4 py-4 font-semibold text-emerald-300">ByeBut</th>
+                <th className="text-left px-4 py-4 font-semibold">
+                  <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                    ByeBut
+                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+                      Recomendado
+                    </span>
+                  </span>
+                </th>
                 <th className="text-left px-4 py-4 font-semibold">Alternativas*</th>
               </tr>
             </thead>
             <tbody>
               {ROWS.map((row) => (
-                <tr key={row.label} className="border-b border-zinc-800/60 last:border-0">
+                <tr
+                  key={row.label}
+                  className="border-b border-zinc-800/60 last:border-0 hover:bg-zinc-800/20 transition-colors"
+                >
                   <td className="px-5 sm:px-8 py-4 font-semibold text-zinc-100 whitespace-nowrap">
                     {row.label}
                   </td>
-                  <td className="px-4 py-4 text-zinc-200 text-xs sm:text-sm leading-relaxed">
+                  <td className="px-4 py-4 text-zinc-200 text-xs sm:text-sm leading-relaxed bg-emerald-500/[0.05]">
                     <span className="inline-flex items-start gap-1.5">
                       <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                       {row.byebut}
