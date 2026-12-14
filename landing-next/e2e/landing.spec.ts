@@ -7,7 +7,7 @@ import { test, expect } from '@playwright/test';
  * src/components/sections/{HeroAgentOrchestrator,PricingReal,PricingExplorer,
  * EcosystemCatalog}.tsx y src/components/auth/auth-modal.tsx:
  *  - h1: "Controlá tu ecosistema digital" + "y que te ahorre plata"
- *  - #experiencias: 3 cards de entrada (día a día → /auth?mode=register,
+ *  - #experiencias: 3 cards de entrada (día a día → /signup,
  *    equipo → /enterprise, builders → /developers).
  *  - Catálogo: links públicos reales (/factcheck, /roi, /tasacion…).
  *  - Pricing (#pricing): audienceLock="families" → SIN tabs de audiencia,
@@ -42,9 +42,10 @@ test.describe('Landing Page', () => {
     await expect(section).toBeVisible();
 
     // Caminos de entrada reales (LandingPageClient EXPERIENCES)
+    // "Empezar gratis" unificado a /signup (form canónico) en toda la home.
     await expect(section.getByRole('link', { name: /Para mi día a día/ })).toHaveAttribute(
       'href',
-      '/auth?mode=register'
+      '/signup'
     );
     await expect(section.getByRole('link', { name: /Para mi equipo/ })).toHaveAttribute(
       'href',

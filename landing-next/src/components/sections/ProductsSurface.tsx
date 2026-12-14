@@ -40,7 +40,7 @@ const PRODUCTS = [
       'Flujos de datos según módulo y configuración',
     ],
     cta: 'Crear cuenta gratis',
-    ctaHref: '/auth?mode=register',
+    ctaHref: '/signup',
     badges: ['Web', 'API'],
   },
   {

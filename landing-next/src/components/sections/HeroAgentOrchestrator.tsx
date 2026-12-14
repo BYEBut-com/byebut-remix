@@ -79,7 +79,7 @@ export function HeroAgentOrchestrator() {
           {/* CTA */}
           <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
-              href="/auth?mode=register"
+              href="/signup"
               className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-emerald-400 text-zinc-950 hover:from-emerald-400 hover:to-emerald-300 active:scale-[0.98] font-semibold px-8 py-4 rounded-lg transition-all duration-150 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 shadow-lg shadow-emerald-500/25"
             >
               <span>Empezar gratis</span>

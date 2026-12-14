@@ -58,7 +58,7 @@ const EXPERIENCES = [
     title: 'Para mi día a día',
     description:
       'Orden, límites y ahorro en casa: un solo lugar para tus dispositivos, tu tiempo y tu factura.',
-    href: '/auth?mode=register',
+    href: '/signup',
     cta: 'Empezar gratis',
     icon: Home,
   },

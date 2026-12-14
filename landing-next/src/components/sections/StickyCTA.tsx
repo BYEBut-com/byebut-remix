@@ -78,7 +78,7 @@ export function StickyCTA() {
             Ver precios
           </Link>
           <Link
-            href="/auth?mode=register"
+            href="/signup"
             className="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-semibold px-4 py-1.5 rounded-full transition-colors"
           >
             Empezar gratis
