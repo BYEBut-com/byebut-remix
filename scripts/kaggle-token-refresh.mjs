@@ -21,11 +21,22 @@ const readKey = () => {
 const before = readKey();
 console.log(`[kaggle-refresh] key actual: ${before ? before.slice(0, 12) + '…' : 'AUSENTE'}`);
 
+// En Windows `pm2` es pm2.cmd: execFileSync no resuelve .cmd sin shell
+// (spawnSync pm2 ENOENT). Con shell:true en win32 resuelve vía PATH.
+const PM2_BIN = process.platform === 'win32' ? 'pm2.cmd' : 'pm2';
+const PM2_OPTS = {
+  cwd: ROOT,
+  stdio: 'inherit',
+  timeout: 60_000,
+  windowsHide: true,
+  shell: process.platform === 'win32',
+};
+
 try {
   execFileSync('kaggle', ['benchmarks', 'auth', '-y', '--env-file', ENV], {
     cwd: ROOT,
     stdio: 'inherit',
-    timeout: 120_000,
+    timeout: 240_000,
     windowsHide: true,
   });
 } catch (e) {
@@ -37,12 +48,7 @@ const after = readKey();
 if (after && after !== before) {
   console.log('[kaggle-refresh] token renovado → reiniciando byebut-llm-sidecar');
   try {
-    execFileSync('pm2', ['restart', 'byebut-llm-sidecar', '--update-env'], {
-      cwd: ROOT,
-      stdio: 'inherit',
-      timeout: 60_000,
-      windowsHide: true,
-    });
+    execFileSync(PM2_BIN, ['restart', 'byebut-llm-sidecar', '--update-env'], PM2_OPTS);
   } catch (e) {
     console.error('[kaggle-refresh] pm2 restart falló:', e.message);
     process.exit(1);

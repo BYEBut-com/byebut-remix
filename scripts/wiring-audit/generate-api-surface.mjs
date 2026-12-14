@@ -69,6 +69,7 @@ L.push('');
 L.push(`> Generado automáticamente por \`scripts/wiring-audit/generate-api-surface.mjs\` a partir de \`${file}\` (${generated.slice(0, 10)}).`);
 L.push('> No editar a mano — regenerar tras cambios en server/routes o landing-next/src/app/api.');
 L.push('> Superficie = heurística del audit (middleware del mount + auth del router): admin / user / public. No reemplaza la auth real.');
+L.push('> Este resumen agrupa rutas por dominio; no es un inventario ruta-a-ruta ni un contrato OpenAPI.');
 L.push('');
 L.push('## Resumen');
 L.push('');
@@ -103,7 +104,6 @@ L.push('');
 for (const r of data.express_uncalled_routes_anywhere || []) {
   L.push(`- \`${r.method} ${r.path}\` (${r.file}) — ${INFRA_HINTS.test(r.path.replace(/\/\*$/, '')) ? 'infra/health' : 'fallback wildcard'}`);
 }
-L.push('');
 
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, L.join('\n') + '\n');

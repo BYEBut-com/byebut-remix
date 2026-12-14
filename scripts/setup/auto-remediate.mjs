@@ -41,6 +41,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SIDECARS } from './dev.mjs';
 import { isHealthyScheduledIdle, isFailedCronRun, isCronJob } from './pm2-health.mjs';
+import { detectSquatters, killProcessTree } from './orphan-squatters.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const RUNTIME_DIR = join(ROOT, '.local-runtime');
@@ -67,6 +68,11 @@ function shouldLogDetect(key) {
   lastDetectLogged.set(key, Date.now());
   return true;
 }
+// Dedup de escalations: una condición persistente (postgres down, sidecar
+// stopped) re-escalaba cada 90s → ~2.5k líneas/día de ruido en el ledger.
+// Misma target+reason se re-loguea como máximo cada 30min.
+const ESCALATE_LOG_MS = 30 * 60 * 1000;
+const lastEscalated = new Map();
 try {
   if (existsSync(LEDGER_PATH)) {
     for (const line of readFileSync(LEDGER_PATH, 'utf8').split('\n')) {
@@ -74,6 +80,9 @@ try {
       try {
         const e = JSON.parse(line);
         if (e.action !== 'detect' && e.target) lastActionAt.set(e.target, Date.parse(e.at));
+        if (e.kind === 'escalated' && e.target) {
+          lastEscalated.set(`${e.target}|${e.reason ?? ''}`, Date.parse(e.at));
+        }
       } catch { /* skip */ }
     }
   }
@@ -171,13 +180,69 @@ function markAction(target, action, result, extra = {}) {
 }
 
 function escalate(target, reason, extra = {}) {
+  const key = `${target}|${reason}`;
+  const t = lastEscalated.get(key);
+  if (t && Date.now() - t < ESCALATE_LOG_MS) return;
+  lastEscalated.set(key, Date.now());
   ledger({ kind: 'escalated', target, reason, ...extra });
+}
+
+function readEnvValue(key) {
+  if (process.env[key]) return process.env[key];
+  try {
+    const env = readFileSync(join(ROOT, '.env'), 'utf8');
+    const line = env.split('\n').find((l) => l.startsWith(`${key}=`));
+    return line ? line.slice(key.length + 1).trim().replace(/^["']|["']$/g, '') : null;
+  } catch {
+    return null;
+  }
+}
+
+// Power Governor (:8084 /api/v1/power/status): los servicios 'asleep' NO son
+// fallas — es ahorro de RAM/CPU por diseño (wake-on-demand vía ensure_url).
+// Sin esta consulta cada sidecar dormido generaba detecciones + escalations
+// cada 90s (el ledger llegó a ~2.5k escalations/24h con 5 asleep).
+async function powerAsleep() {
+  const empty = { pm2: new Set(), ports: new Set(), available: false };
+  const key = readEnvValue('SIDECAR_API_KEY');
+  if (!key) return empty;
+  const res = await new Promise((resolveOk) => {
+    const req = request(
+      'http://127.0.0.1:8084/api/v1/power/status',
+      { method: 'GET', timeout: 4000, headers: { 'x-sidecar-key': key } },
+      (r) => {
+        let body = '';
+        r.on('data', (c) => (body += c));
+        r.on('end', () => resolveOk({ status: r.statusCode, body }));
+      }
+    );
+    req.on('timeout', () => {
+      req.destroy();
+      resolveOk({ status: 0 });
+    });
+    req.on('error', () => resolveOk({ status: 0 }));
+    req.end();
+  });
+  if (res.status !== 200) return empty;
+  try {
+    const j = JSON.parse(res.body);
+    const services = j.services ?? j.items ?? [];
+    const asleep = services.filter((s) => s.state === 'asleep');
+    return {
+      pm2: new Set(asleep.map((s) => s.pm2_app).filter(Boolean)),
+      ports: new Set(asleep.map((s) => s.port).filter((p) => typeof p === 'number')),
+      available: true,
+    };
+  } catch {
+    return empty;
+  }
 }
 
 async function sweep() {
   const actions = [];
   const detections = [];
   const list = pm2JList();
+  const power = await powerAsleep();
 
   // ── 1. pm2: errored / zombies ─────────────────────────────────────
   if (list) {
@@ -192,6 +257,12 @@ async function sweep() {
         if (cronFail || isCronJob(p)) continue; // los cron se auto-curan
         actions.push({ target: name, run: () => pm2(['restart', name]), why: `pm2 ${env.status}${env.status === 'online' ? ' zombie' : ''}` });
       } else if (env.status === 'stopped' && !isCronJob(p) && !isHealthyScheduledIdle(p) && !isFailedCronRun(p)) {
+        if (power.pm2.has(name)) {
+          // Power Governor lo durmió por idle — estado válido, no falla.
+          // (detections se dedup-solan al loguear; no genera escalation)
+          detections.push({ kind: 'power_asleep', target: name });
+          continue;
+        }
         // 'stopped' no es crash: alguien/algo lo frenó a propósito
         // (dev.mjs down, presión de RAM, perfil). No se auto-levanta —
         // se escala para que un agente decida.
@@ -225,6 +296,11 @@ async function sweep() {
   // ── 3. Sidecars: health down ──────────────────────────────────────
   for (const svc of SIDECARS) {
     if (await sidecarHealthy(svc)) continue;
+    if (power.ports.has(svc.port)) {
+      // Puerto dormido por el Power Governor — no es sidecar_down.
+      detections.push({ kind: 'power_asleep', target: svc.name, port: svc.port });
+      continue;
+    }
     const apps = pm2AppsForSidecar(list, svc);
     const statuses = apps.map((a) => a.pm2_env?.status ?? '?');
     detections.push({ kind: 'sidecar_down', target: svc.name, port: svc.port, pm2: statuses.join('/') || 'no_pm2' });
@@ -252,14 +328,50 @@ async function sweep() {
   if (!pg) { detections.push({ kind: 'data_down', target: 'postgres', port: 54322 }); escalate('postgres', ':54322 sin respuesta — no es pm2, requiere Docker'); }
   if (!redis) { detections.push({ kind: 'data_down', target: 'redis', port: 6379 }); escalate('redis', ':6379 sin respuesta — no es pm2, requiere Docker'); }
 
+  // ── 5. Huérfanos ocupando puertos/recursos (orphan-squatters.mjs) ──
+  // Incidente 2026-12: un exe DEBUG huérfano ocupaba :8091 con pm2 stopped —
+  // health 200 con binario stale y ningún check lo veía. Acá se detecta por
+  // netstat→pid→exe y se mata SOLO si es binario de build del repo en puerto
+  // de servicio (no-managed). Todo lo demás se escala con dedup.
+  const squat = await detectSquatters();
+  if (squat.available) {
+    for (const s of squat.squatters) {
+      const tgt = `orphan:${s.pid}:${s.port}`;
+      detections.push({ kind: 'orphan_squatter', target: tgt, squatter: s.kind, exe: s.exe, servicePort: s.servicePort });
+      if (s.killable) {
+        if (inCooldown(tgt)) continue;
+        actions.push({
+          target: tgt,
+          action: 'orphan_kill',
+          run: () => {
+            const ok = killProcessTree(s.pid);
+            return { status: ok ? 0 : 1, stderr: ok ? '' : 'taskkill falló' };
+          },
+          why: `huérfano ${s.kind} en :${s.port} (pid ${s.pid}, ${s.exe ?? '?'})`,
+        });
+      } else if (shouldLogDetect(`esc:${tgt}`)) {
+        escalate(tgt, `squatter ${s.kind} en :${s.port} pid ${s.pid} ${s.exe ?? s.cmdline ?? '?'} — no auto-kill`);
+      }
+    }
+    for (const h of squat.resourceHogs) {
+      const tgt = `hog:${h.pid}`;
+      if (shouldLogDetect(`esc:${tgt}`)) {
+        detections.push({ kind: 'resource_hog', target: tgt, exe: h.exe, rssMB: Math.round(h.rssBytes / 1048576) });
+        escalate(tgt, `resource hog ${Math.round(h.rssBytes / 1048576)}MB pid ${h.pid} ${h.exe} — detección solamente`);
+      }
+    }
+  } else if (squat.note && shouldLogDetect('esc:orphan-squatters')) {
+    escalate('orphan-squatters', `detección no disponible: ${squat.note}`);
+  }
+
   // ── Ejecutar acciones (máx MAX_ACTIONS por tick) ──────────────────
   const ran = actions.slice(0, MAX_ACTIONS);
   for (const a of ran) {
     ledger({ kind: 'detect', target: a.target, why: a.why });
     const res = a.run();
     const ok = res.status === 0;
-    markAction(a.target, 'pm2_restart', ok ? 'issued' : 'failed', { why: a.why, stderr: (res.stderr || '').slice(-200) });
-    console.log(`[auto-remediate] ${a.target}: ${a.why} → pm2 restart ${ok ? 'emitido' : 'FALLÓ'}`);
+    markAction(a.target, a.action ?? 'pm2_restart', ok ? 'issued' : 'failed', { why: a.why, stderr: (res.stderr || '').slice(-200) });
+    console.log(`[auto-remediate] ${a.target}: ${a.why} → ${a.action ?? 'pm2 restart'} ${ok ? 'emitido' : 'FALLÓ'}`);
   }
   if (actions.length > ran.length) {
     for (const a of actions.slice(MAX_ACTIONS)) escalate(a.target, `detectado pero over MAX_ACTIONS=${MAX_ACTIONS} este tick`);

@@ -112,11 +112,23 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const instructionArg = process.argv.find((arg) => arg.startsWith('--instruction='))?.slice('--instruction='.length);
   const parametersArg = process.argv.find((arg) => arg.startsWith('--parameters='))?.slice('--parameters='.length);
   const maxRoundsArg = process.argv.find((arg) => arg.startsWith('--max-rounds='))?.split('=')[1];
+  // Flags de conveniencia para pares con RepoInspectorAgent (exigen
+  // pattern+paths): evitan embeber JSON con comillas en args de pm2.
+  const patternArg = process.argv.find((arg) => arg.startsWith('--pattern='))?.slice('--pattern='.length);
+  const pathsArg = process.argv.find((arg) => arg.startsWith('--paths='))?.slice('--paths='.length);
+  const regexModeArg = process.argv.includes('--regex-mode');
+  const parameters = parametersArg
+    ? JSON.parse(parametersArg)
+    : {
+        ...(patternArg ? { pattern: patternArg } : {}),
+        ...(pathsArg ? { paths: pathsArg.split(',').map((p) => p.trim()).filter(Boolean) } : {}),
+        ...(regexModeArg ? { regex_mode: true } : {}),
+      };
   Promise.resolve()
     .then(() => runDuoLoop({
       pairName: pairArg,
       instruction: instructionArg,
-      parameters: parametersArg ? JSON.parse(parametersArg) : {},
+      parameters,
       maxRounds: maxRoundsArg === undefined ? 2 : Number(maxRoundsArg),
     }))
     .then((report) => {

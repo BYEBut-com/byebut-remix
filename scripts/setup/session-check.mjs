@@ -32,6 +32,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SIDECARS } from './dev.mjs';
 import { isHealthyScheduledIdle, isFailedCronRun } from './pm2-health.mjs';
+import { detectSquatters } from './orphan-squatters.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const JSON_OUT = process.argv.includes('--json');
@@ -162,7 +163,14 @@ async function checkPm2() {
 async function checkSidecars() {
   return Promise.all(
     SIDECARS.map(async (svc) => {
-      const { healthy, latencyMs } = await httpProbe(svc.health);
+      let { healthy, latencyMs } = await httpProbe(svc.health, 4000);
+      // Un retry absorbe falsos negativos por carga transitoria (builds,
+      // CPU/RAM al límite): un /health que responde en ms no debería
+      // tumbar el preflight entero por un timeout marginal.
+      if (!healthy) {
+        await new Promise((r) => setTimeout(r, 400));
+        ({ healthy, latencyMs } = await httpProbe(svc.health, 4000));
+      }
       return {
         name: svc.name,
         port: svc.port,
@@ -171,6 +179,56 @@ async function checkSidecars() {
       };
     })
   );
+}
+
+function readEnvValue(key) {
+  if (process.env[key]) return process.env[key];
+  try {
+    const env = readFileSync(join(ROOT, '.env'), 'utf8');
+    const line = env.split('\n').find((l) => l.startsWith(`${key}=`));
+    return line ? line.slice(key.length + 1).trim().replace(/^["']|["']$/g, '') : null;
+  } catch {
+    return null;
+  }
+}
+
+// Power Governor (:8084 /api/v1/power/status): los servicios dormibles
+// reportan state='asleep' — NO son caída, es ahorro de RAM/CPU por diseño
+// (wake-on-demand vía ensure_url, ~1ms en caliente). Sin esta consulta el
+// check reportaba "9 sidecars down" cuando en realidad el governor tenía
+// 5 dormidos y los probes fallaban por carga (falso crítico 2026-12-13).
+async function checkPower() {
+  const key = readEnvValue('SIDECAR_API_KEY');
+  if (!key) return { available: false, note: 'sin SIDECAR_API_KEY para consultar power status' };
+  const started = Date.now();
+  const res = await new Promise((resolveOk) => {
+    const req = request(
+      'http://127.0.0.1:8084/api/v1/power/status',
+      { method: 'GET', timeout: 4000, headers: { 'x-sidecar-key': key } },
+      (r) => {
+        let body = '';
+        r.on('data', (c) => (body += c));
+        r.on('end', () => resolveOk({ status: r.statusCode, body }));
+      }
+    );
+    req.on('timeout', () => {
+      req.destroy();
+      resolveOk({ status: 0 });
+    });
+    req.on('error', () => resolveOk({ status: 0 }));
+    req.end();
+  });
+  if (res.status !== 200) return { available: false, note: `power status HTTP ${res.status || 'sin respuesta'}` };
+  try {
+    const j = JSON.parse(res.body);
+    const services = j.services ?? j.items ?? [];
+    const asleep = services
+      .filter((s) => s.state === 'asleep')
+      .map((s) => ({ service: s.service ?? null, port: s.port ?? null, pm2: s.pm2_app ?? null }));
+    return { available: true, mode: j.mode ?? null, latencyMs: Date.now() - started, asleep };
+  } catch {
+    return { available: false, note: 'power status devolvió JSON inválido' };
+  }
 }
 
 async function checkWeb() {
@@ -373,22 +431,35 @@ function checkCompassSquare() {
 // ---------- main ----------
 
 const started = Date.now();
-const [pm2, sidecars, web, data, scribe] = await Promise.all([
+const [pm2, sidecars, web, data, scribe, squat, power] = await Promise.all([
   checkPm2(),
   checkSidecars(),
   checkWeb(),
   checkData(),
   checkScribe(),
+  detectSquatters(),
+  checkPower(),
 ]);
 const cs = QUICK ? null : checkCompassSquare();
 const wiring = checkWiringGate();
 const remediation = checkRemediation();
 const mb = checkMotherboard(sidecars, pm2);
 
-const sidecarsDown = sidecars.filter((s) => !s.healthy);
+// Reclasificación Power Governor: un servicio 'asleep' no es "down" —
+// está detenido por diseño (ahorro de RAM) y despierta on-demand. Solo se
+// reclasifica si el governor lo reporta dormido; si el status no está
+// disponible se mantiene el comportamiento conservador (unhealthy = down).
+const asleepPorts = new Set((power.asleep ?? []).map((s) => s.port));
+const asleepPm2 = new Set((power.asleep ?? []).map((s) => s.pm2).filter(Boolean));
+for (const s of sidecars) {
+  if (!s.healthy && asleepPorts.has(s.port)) s.asleep = true;
+}
+const sidecarsAsleep = sidecars.filter((s) => s.asleep);
+const sidecarsDown = sidecars.filter((s) => !s.healthy && !s.asleep);
 const webDown = web.filter((w) => !w.url);
 const critical = [];
-if (pm2.available && pm2.bad?.length) critical.push(`pm2 con procesos caídos: ${pm2.bad.join(', ')}`);
+const pm2BadReal = pm2.available ? (pm2.bad ?? []).filter((n) => !asleepPm2.has(n)) : [];
+if (pm2BadReal.length) critical.push(`pm2 con procesos caídos: ${pm2BadReal.join(', ')}`);
 if (pm2.available && pm2.zombies?.length) critical.push(`pm2 zombies (online sin PID vivo / binario faltante): ${pm2.zombies.join(', ')}`);
 if (sidecarsDown.length) critical.push(`sidecars down: ${sidecarsDown.map((s) => s.name).join(', ')}`);
 if (!data.postgres) critical.push('Postgres local :54322 down (Docker?)');
@@ -409,11 +480,25 @@ if (POST_STRICT && mb.available && mb.driftCount > 0) {
 }
 if (!mb.available && POST_STRICT) critical.push(`placa-madre POST FAIL: ${mb.note}`);
 
+// Huérfanos en puertos de servicio: el caso del exe DEBUG en :8091 — health
+// 200 con binario stale y pm2 stopped pasaba inadvertido. Cualquier squatter
+// (killable o no) en puerto de SIDECARS es crítico: el slot no es canónico.
+const serviceSquatters = squat.available ? squat.squatters.filter((s) => s.servicePort) : [];
+for (const s of serviceSquatters) {
+  critical.push(`huérfano en puerto de servicio: :${s.port} pid ${s.pid} (${s.exe ?? s.kind}) — binario no-canónico ocupando slot`);
+}
+
 const report = {
   ok: critical.length === 0,
   durationMs: Date.now() - started,
   pm2,
-  sidecars: { up: sidecars.length - sidecarsDown.length, total: sidecars.length, down: sidecarsDown.map((s) => s.name) },
+  sidecars: {
+    up: sidecars.length - sidecarsDown.length - sidecarsAsleep.length,
+    asleep: sidecarsAsleep.map((s) => s.name),
+    total: sidecars.length,
+    down: sidecarsDown.map((s) => s.name),
+  },
+  power,
   web,
   data,
   scribe,
@@ -421,6 +506,13 @@ const report = {
   wiring,
   remediation,
   motherboard: mb,
+  squatters: {
+    available: squat.available,
+    note: squat.note ?? null,
+    count: squat.squatters?.length ?? 0,
+    resourceHogs: squat.resourceHogs?.length ?? 0,
+    detail: squat.squatters ?? [],
+  },
   critical,
 };
 
@@ -434,15 +526,29 @@ if (JSON_OUT) {
     console.log(`pm2          ${pm2.total} procesos (${st})`);
     if (pm2.scheduledIdle?.length) console.log(`  ℹ schedulers esperando cron: ${pm2.scheduledIdle.join(', ')}`);
     if (pm2.cronFailed?.length) console.log(`  ⚠ cron última corrida fallida (self-heal próximo tick): ${pm2.cronFailed.join(', ')}`);
-    if (pm2.bad?.length) console.log(`  ⚠ caídos: ${pm2.bad.join(', ')}`);
+    if (pm2BadReal.length) console.log(`  ⚠ caídos: ${pm2BadReal.join(', ')}`);
+    const pm2Asleep = (pm2.bad ?? []).filter((n) => asleepPm2.has(n));
+    if (pm2Asleep.length) console.log(`  💤 asleep (power governor): ${pm2Asleep.join(', ')}`);
     if (pm2.zombies?.length) console.log(`  ⚠ zombies: ${pm2.zombies.join(', ')}`);
     if (pm2.unstable?.length) console.log(`  ⚠ reinicios altos: ${pm2.unstable.join(', ')}`);
   } else {
     console.log(`pm2          ${pm2.note}`);
   }
 
-  console.log(`sidecars     ${report.sidecars.up}/${report.sidecars.total} healthy`);
-  for (const s of sidecars) console.log(`  ${s.healthy ? '✓' : '✗'} ${s.name} :${s.port} (${s.latencyMs}ms)`);
+  const sidecarsAwake = sidecars.filter((s) => s.healthy).length;
+  console.log(
+    `sidecars     ${sidecarsAwake} up · ${sidecarsAsleep.length} asleep · ${sidecarsDown.length} down (${report.sidecars.total} total)`
+  );
+  for (const s of sidecars) {
+    const mark = s.healthy ? '✓' : s.asleep ? '💤' : '✗';
+    const note = s.asleep ? ' (asleep — power governor, despierta on-demand)' : '';
+    console.log(`  ${mark} ${s.name} :${s.port} (${s.latencyMs}ms)${note}`);
+  }
+  if (power.available) {
+    console.log(`power        modo=${power.mode ?? '?'} · ${power.asleep?.length ?? 0} dormidos${power.asleep?.length ? ` (${power.asleep.map((s) => s.service).join(', ')})` : ''}`);
+  } else {
+    console.log(`power        ${power.note ?? 'no disponible'} — asleep no distinguible de down`);
+  }
 
   for (const w of web) console.log(`web          ${w.name.padEnd(13)} ${w.url ?? 'DOWN (ni :310x ni :300x)'}`);
 
@@ -451,6 +557,17 @@ if (JSON_OUT) {
   console.log(
     `remediate    24h: ${remediation.actions24h} acciones auto · ${remediation.escalated24h} escalations${remediation.pending.length ? ` (${remediation.pending.join(', ')})` : ''}`
   );
+  if (squat.available) {
+    console.log(`squatters    ${squat.squatters.length} huérfanos · ${squat.resourceHogs.length} resource hogs`);
+    for (const s of squat.squatters) {
+      console.log(`  ⚠ ${s.servicePort ? 'PUERTO DE SERVICIO' : s.kind} :${s.port} pid:${s.pid} ${s.exe ?? '(sin exe)'}${s.killable ? ' [auto-remediate lo mata]' : ''}`);
+    }
+    for (const h of squat.resourceHogs) {
+      console.log(`  ⚠ hog ${Math.round(h.rssBytes / 1048576)}MB pid:${h.pid} ${h.exe}`);
+    }
+  } else {
+    console.log(`squatters    ${squat.note ?? 'no disponible'}`);
+  }
   if (wiring.available) {
     console.log(
       `wiring-gate  ${wiring.ok ? '✓ sin regresión' : '⚠ DEUDA DE CONEXIONES EMPEORÓ'} (contrato hace ${wiring.contractAgeMin ?? '?'}min)`

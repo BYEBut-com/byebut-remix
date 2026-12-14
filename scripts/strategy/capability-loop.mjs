@@ -168,10 +168,21 @@ const VERIFY_TASK_TYPES = {
 let CONTRACTS = null;
 async function loadContracts() {
   if (CONTRACTS) return CONTRACTS;
-  const r = await fetch(`${BASE}/api/v1/subagents/contracts`, {
-    headers: H,
-    signal: AbortSignal.timeout(10_000),
-  });
+  // :8084 puede tardar >10s bajo carga (builds, CPU alta) — un retry
+  // evita marcar el cron como fallido por un timeout transitorio.
+  let r;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      r = await fetch(`${BASE}/api/v1/subagents/contracts`, {
+        headers: H,
+        signal: AbortSignal.timeout(30_000),
+      });
+      break;
+    } catch (e) {
+      if (attempt === 2) throw e;
+      await new Promise((resolve) => setTimeout(resolve, 2000 * (attempt + 1)));
+    }
+  }
   const j = await r.json();
   if (!r.ok) throw new Error(`contracts HTTP ${r.status}: ${j.error || 'sin detalle'}`);
   const contracts = j.contracts || j.agents;
