@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test';
  * Verificado contra landing-next/src/app/LandingPageClient.tsx,
  * src/components/sections/{HeroAgentOrchestrator,PricingReal,PricingExplorer,
  * EcosystemCatalog}.tsx y src/components/auth/auth-modal.tsx:
- *  - h1 default: "Gestioná todo tu ecosistema digital"
+ *  - h1: "Controlá tu ecosistema digital" + "y que te ahorre plata"
  *  - #experiencias: 3 cards de entrada (día a día → /auth?mode=register,
  *    equipo → /enterprise, builders → /developers).
  *  - Catálogo: links públicos reales (/factcheck, /roi, /tasacion…).
@@ -26,8 +26,8 @@ test.describe('Landing Page', () => {
   test('should load landing page successfully', async ({ page }) => {
     await page.goto('/');
 
-    // Hero real de la narrativa ecosistema
-    await expect(page.locator('h1')).toContainText('Gestioná todo tu ecosistema digital');
+    // Hero real de la narrativa unificada (control + ahorro + soberanía)
+    await expect(page.locator('h1')).toContainText('Controlá tu ecosistema digital');
     await expect(page.locator('header')).toBeVisible();
 
     // Secciones reales de la home
@@ -101,6 +101,23 @@ test.describe('Landing Page', () => {
       'href',
       '/signup?plan=family-premium'
     );
+  });
+
+  test('should show the competitive comparison table with ROI', async ({ page }) => {
+    await page.goto('/');
+
+    const pricing = page.locator('#pricing');
+    await pricing.scrollIntoViewIfNeeded();
+
+    // PricingComparison: tabla ByeBut vs alternativas + strip de ROI
+    await expect(pricing.getByText('ByeBut vs el resto')).toBeVisible({ timeout: 15_000 });
+    await expect(pricing.getByText(/ROI inmediato/)).toBeVisible();
+    await expect(pricing.getByRole('cell', { name: 'Privacidad' })).toBeVisible();
+
+    // Puente B2B hacia el storefront completo
+    await expect(
+      pricing.getByRole('link', { name: /Ver planes para organizaciones/ })
+    ).toHaveAttribute('href', '/pricing');
   });
 
   test('should open auth modal from header "Iniciar Sesión"', async ({ page }) => {

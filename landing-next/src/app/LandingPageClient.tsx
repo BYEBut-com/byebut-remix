@@ -47,14 +47,16 @@ const Avatar3D = dynamic(() => import('@/components/avatar3d/Avatar3D').then((m)
   ssr: false,
 });
 
-// Experiencias de entrada — caminos de uso, no verticales de industria.
-// Cada card es una puerta real a una superficie del producto.
+// Experiencias de entrada — el mismo motor (control + ahorro + soberanía)
+// con un payoff distinto por audiencia. Cada card es una puerta real a una
+// superficie del producto.
 const EXPERIENCES = [
   {
     id: 'daily',
     label: 'Día a día',
     title: 'Para mi día a día',
-    description: 'Ordená tus dispositivos, tu tiempo y tu ecosistema digital en un solo lugar.',
+    description:
+      'Orden, límites y ahorro en casa: un solo lugar para tus dispositivos, tu tiempo y tu factura.',
     href: '/auth?mode=register',
     cta: 'Empezar gratis',
     icon: Home,
@@ -64,7 +66,7 @@ const EXPERIENCES = [
     label: 'Equipos',
     title: 'Para mi equipo',
     description:
-      'Productividad y organización para empresas y organizaciones que quieren soberanía.',
+      'Soberanía de datos y eficiencia operativa medida: menos consumo, más control, evidencia real.',
     href: '/enterprise',
     cta: 'Conocer empresas',
     icon: Building2,
@@ -73,7 +75,7 @@ const EXPERIENCES = [
     id: 'builders',
     label: 'Builders',
     title: 'Para construir',
-    description: 'CLI, API y agentes para developers que quieren extender el ecosistema.',
+    description: 'Las mismas APIs, el CLI y los agentes para extender el ecosistema con lo tuyo.',
     href: '/developers',
     cta: 'Ver developers',
     icon: Terminal,
@@ -163,13 +165,13 @@ export default function LandingPageClient() {
           <div className="relative mx-auto max-w-6xl px-4 sm:px-6 md:px-8 z-10">
             <div className="text-center mb-10">
               <p className="text-xs font-medium text-emerald-400 tracking-wide mb-2">
-                Elegí Tu Experiencia
+                Un motor, tres formas de ganar
               </p>
               <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-zinc-100 tracking-tight mb-3">
-                Tu Espacio. Tu Decisión.
+                El mismo control. El mismo ahorro.
               </h2>
               <p className="text-base sm:text-lg text-zinc-400 max-w-xl mx-auto font-normal">
-                Un ecosistema, tres caminos. Elegí el tuyo y a volar.
+                Control, ahorro medible y soberanía — elegí dónde empieza el tuyo.
               </p>
             </div>
 
@@ -217,19 +219,21 @@ export default function LandingPageClient() {
           <ProductsSurface />
         </ScrollReveal>
 
+        {/* Qué hace por vos: los motores del ecosistema traducidos a
+            beneficios de billetera (control, ahorro, soberanía) */}
+        <ScrollReveal>
+          <PlatformFeatures />
+        </ScrollReveal>
+
         {/* Productos y herramientas públicas (estilo suite) */}
         <ScrollReveal>
           <ToolsCatalog />
         </ScrollReveal>
 
-        {/* Soluciones por sector — links a landings públicas reales */}
+        {/* Soluciones por sector — solo links a landings públicas reales
+            (las cards "comunidad en desarrollo" se podaron: no venden) */}
         <ScrollReveal>
           <SolutionsCatalog />
-        </ScrollReveal>
-
-        {/* Qué hace único al ecosistema */}
-        <ScrollReveal>
-          <PlatformFeatures />
         </ScrollReveal>
 
         {/* Cómo funciona */}

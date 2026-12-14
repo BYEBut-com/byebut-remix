@@ -24,9 +24,9 @@ import {
 } from 'lucide-react';
 
 const PRODUCTS = [
-  { name: 'ByeBut Cloud', icon: Cloud, desc: 'La plataforma: dashboard, agentes y APIs' },
-  { name: 'ByeBut Agent', icon: Monitor, desc: 'Agente de dispositivo para Windows' },
-  { name: 'ByeBut CLI', icon: Terminal, desc: 'Control del swarm desde tu terminal' },
+  { name: 'ByeBut Cloud', icon: Cloud, desc: 'Dashboards, agentes y APIs en un solo lugar' },
+  { name: 'ByeBut Agent', icon: Monitor, desc: 'Tus reglas corren en tu PC, no en la nube' },
+  { name: 'ByeBut CLI', icon: Terminal, desc: 'Control total del sistema desde la terminal' },
   { name: 'ByeBut Mobile', icon: Smartphone, desc: 'Próximamente', soon: true },
   { name: '@ByeBut', icon: AtSign, desc: 'Próximamente', soon: true },
 ] as const;
@@ -51,25 +51,25 @@ export function HeroAgentOrchestrator() {
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/30">
             <Sparkles className="w-4 h-4 text-emerald-400" />
             <p className="text-xs font-medium text-emerald-400 tracking-wide uppercase">
-              Ecosistema de agentes · local-first
+              Un motor · tres formas de ganar
             </p>
           </div>
 
           {/* Headline with gradient text */}
           <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight leading-[1.08]">
             <span className="bg-gradient-to-r from-zinc-50 via-zinc-200 to-zinc-400 bg-clip-text text-transparent">
-              Gestioná todo tu ecosistema digital
+              Controlá tu ecosistema digital
             </span>
             <br />
             <span className="bg-gradient-to-r from-emerald-400 via-emerald-300 to-emerald-500 bg-clip-text text-transparent">
-              en un solo lugar
+              y que te ahorre plata
             </span>
           </h1>
 
           {/* Subtitle */}
           <p className="text-lg sm:text-xl text-zinc-400 font-normal leading-relaxed max-w-2xl mx-auto">
-            ByeBut Cloud, Agent para Windows y CLI. Soberanía de datos, local-first, y el poder de
-            decidir dónde vive tu información. Todo conectado, nada disperso.
+            ByeBut Cloud, Agent para Windows y CLI: soberanía de datos, automatización que reduce
+            consumo y herramientas reales. Tus reglas, tus datos, tu factura más baja.
           </p>
 
           {/* CTA */}
@@ -78,14 +78,14 @@ export function HeroAgentOrchestrator() {
               href="/auth?mode=register"
               className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-emerald-400 text-zinc-950 hover:from-emerald-400 hover:to-emerald-300 active:scale-[0.98] font-semibold px-8 py-4 rounded-lg transition-all duration-150 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 shadow-lg shadow-emerald-500/25"
             >
-              <span>Comenzar gratis</span>
+              <span>Empezar gratis</span>
               <ArrowRight className="w-5 h-5" />
             </Link>
             <Link
-              href="/demo"
+              href="#pricing"
               className="inline-flex items-center justify-center gap-2 border border-zinc-700 text-zinc-200 hover:bg-zinc-800/60 hover:border-zinc-600 font-medium px-8 py-4 rounded-lg transition-all duration-150 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
-              <span>Ver demo</span>
+              <span>Ver planes y ahorro</span>
             </Link>
           </div>
 
@@ -93,15 +93,15 @@ export function HeroAgentOrchestrator() {
           <div className="pt-8 flex flex-wrap items-center justify-center gap-6 text-xs text-zinc-500">
             <div className="flex items-center gap-2">
               <Shield className="w-4 h-4 text-emerald-500" />
-              <span>Local-first por diseño</span>
+              <span>Soberanía de datos</span>
             </div>
             <div className="flex items-center gap-2">
               <Zap className="w-4 h-4 text-emerald-500" />
-              <span>Ultra baja latencia</span>
+              <span>Ahorro energético medible</span>
             </div>
             <div className="flex items-center gap-2">
               <Globe className="w-4 h-4 text-emerald-500" />
-              <span>Soberanía de datos</span>
+              <span>IA que corre en tu dispositivo</span>
             </div>
           </div>
         </div>

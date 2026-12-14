@@ -19,12 +19,7 @@ import {
   Gamepad2,
   Wand2,
   Radio,
-  Users,
-  GraduationCap,
   Building2,
-  HeartPulse,
-  Landmark,
-  Store,
   Briefcase,
   Clapperboard,
   Sprout,
@@ -95,51 +90,17 @@ const TOOLS = [
   },
 ] as const;
 
-// Algunas rutas sectoriales redirigen a la home. Los sectores sin página
-// pública propia llevan a /community, donde se indica que esa comunidad está
-// en desarrollo y se ofrecen recursos o vías de contacto.
+// Solo sectores con landing pública real. Las verticales sin página propia
+// (familias, escuelas, salud, gobierno, retail) salieron de la home: linkear
+// a /community con "en desarrollo" diluía la narrativa y no convertía.
+// Esas comunidades siguen accesibles desde /community y el nav.
 const SOLUTIONS = [
-  {
-    id: 'families',
-    name: 'Familias',
-    description: 'Comunidad en desarrollo; consultá los recursos y vías de contacto disponibles.',
-    href: '/community',
-    icon: Users,
-  },
-  {
-    id: 'schools',
-    name: 'Escuelas',
-    description: 'Comunidad en desarrollo; consultá los recursos y vías de contacto disponibles.',
-    href: '/community',
-    icon: GraduationCap,
-  },
   {
     id: 'enterprise',
     name: 'Empresas',
     description: 'Página para organizaciones; el alcance de cada módulo se confirma por función.',
     href: '/enterprise',
     icon: Building2,
-  },
-  {
-    id: 'healthcare',
-    name: 'Salud',
-    description: 'Comunidad en desarrollo; consultá los recursos y vías de contacto disponibles.',
-    href: '/community',
-    icon: HeartPulse,
-  },
-  {
-    id: 'government',
-    name: 'Sector Público',
-    description: 'Comunidad en desarrollo; consultá los recursos y vías de contacto disponibles.',
-    href: '/community',
-    icon: Landmark,
-  },
-  {
-    id: 'retail',
-    name: 'Retail',
-    description: 'Comunidad en desarrollo; consultá los recursos y vías de contacto disponibles.',
-    href: '/community',
-    icon: Store,
   },
   {
     id: 'eco-timing',
@@ -259,9 +220,9 @@ export function SolutionsCatalog() {
     <SectionShell
       eyebrow="Soluciones por sector"
       title="Del hogar a la empresa, del aula al gobierno"
-      subtitle="Algunas páginas reúnen recursos o vías de contacto en lugar de una landing sectorial. La disponibilidad de cada módulo se confirma por separado."
+      subtitle="Las verticales con propuesta real hoy; el resto de las comunidades sigue en /community."
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {SOLUTIONS.map((solution) => {
           const Icon = solution.icon;
           return (

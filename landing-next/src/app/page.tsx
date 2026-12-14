@@ -7,14 +7,14 @@
  *
  * 1. UnfoldingHeader   → navegación y login (AuthModal)
  * 2. AnnouncementSlot  → avisos propios (solo si NEXT_PUBLIC_ANNOUNCEMENTS=on)
- * 3. HeroAgentOrchestrator → hero "Gestioná todo tu ecosistema digital"
+ * 3. HeroAgentOrchestrator → hero "Controlá tu ecosistema digital y que te ahorre"
  * 4. #experiencias     → 3 caminos de entrada (día a día / equipo / builders)
  * 5. ProductsSurface   → superficies de producto (Cloud, Agent, CLI)
- * 6. ToolsCatalog      → herramientas públicas (FactCheck, Tasación, etc.)
- * 7. SolutionsCatalog  → sectores (empresas, eco-timing, /community…)
- * 8. PlatformFeatures  → soberanía local-first, Rust sidecar, swarm
+ * 6. PlatformFeatures  → los 5 motores Rust traducidos a beneficios de billetera
+ * 7. ToolsCatalog      → herramientas públicas (FactCheck, Tasación, etc.)
+ * 8. SolutionsCatalog  → sectores con landing real (empresas, eco-timing, etc.)
  * 9. HowItWorks        → 3 pasos honestos
- * 10. PricingReal      → planes personales (audienceLock=families)
+ * 10. PricingReal      → planes personales (audienceLock=families) + tabla comparativa
  * 11. LandingFAQ       → preguntas frecuentes
  * 12. FooterPremium    → enlaces y legal
  * 13. Avatar3D         → mascota 3D flotante (drag + chat, oculta en móvil)
@@ -33,14 +33,16 @@ import LandingPageClient from './LandingPageClient';
 
 // SEO Metadata completa para landing principal
 export const metadata: Metadata = {
-  title: 'ByeBut | Tu ecosistema digital en un solo lugar: Cloud, Agent, CLI',
+  title: 'ByeBut | Controlá tu ecosistema digital y que te ahorre',
   description:
-    'Explorá ByeBut Cloud, Agent para Windows y CLI. Las funciones, el tratamiento de datos y la disponibilidad dependen de cada módulo y configuración.',
+    'ByeBut Cloud, Agent para Windows y CLI: soberanía de datos, automatización que reduce consumo y planes con ROI visible. Para tu casa, tu equipo o para construir.',
   keywords: [
     'ecosistema digital',
+    'control parental',
+    'ahorro energético',
+    'soberanía de datos',
     'agentes ia',
     'orquestación multi-agente',
-    'herramientas digitales',
     'byebut cloud',
     'byebut agent',
     'byebut cli',
@@ -65,24 +67,24 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'es_ES',
     url: 'https://byebut.com',
-    title: 'ByeBut | Tu ecosistema digital en un solo lugar: Cloud, Agent, CLI',
+    title: 'ByeBut | Controlá tu ecosistema digital y que te ahorre',
     description:
-      'Explorá ByeBut Cloud, Agent para Windows y CLI. Las funciones, el tratamiento de datos y la disponibilidad dependen de cada módulo y configuración.',
+      'ByeBut Cloud, Agent para Windows y CLI: soberanía de datos, automatización que reduce consumo y planes con ROI visible.',
     siteName: 'ByeBut',
     images: [
       {
         url: 'https://byebut.com/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'ByeBut - Tu ecosistema digital en un solo lugar',
+        alt: 'ByeBut - Controlá tu ecosistema digital y que te ahorre',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ByeBut | Tu ecosistema digital en un solo lugar: Cloud, Agent, CLI',
+    title: 'ByeBut | Controlá tu ecosistema digital y que te ahorre',
     description:
-      'Explorá ByeBut Cloud, Agent para Windows y CLI. Las funciones y el tratamiento de datos dependen de cada módulo y configuración.',
+      'ByeBut Cloud, Agent para Windows y CLI: soberanía de datos, automatización que reduce consumo y planes con ROI visible.',
     images: ['https://byebut.com/og-image.jpg'],
     creator: '@byebut',
   },

@@ -95,9 +95,9 @@ test.describe('Pricing público', () => {
   // requieren sesión y fallan honesto sin ella.
   test('/pricing es público y muestra los productos', async ({ page }) => {
     await page.goto('/pricing');
-    await expect(page.getByRole('heading', { name: 'Precios simples, sin sorpresas' })).toBeVisible(
-      { timeout: 15_000 }
-    );
+    await expect(
+      page.getByRole('heading', { name: 'Precios claros. Ahorro que se nota.' })
+    ).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('FactCheck API').first()).toBeVisible();
     await expect(page.getByText('ByeBut Familia').first()).toBeVisible();
   });

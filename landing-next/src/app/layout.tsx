@@ -52,7 +52,7 @@ const enhancedMetadata: Metadata = {
         url: '/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'ByeBut - Tu ecosistema digital en un solo lugar',
+        alt: 'ByeBut - Controlá tu ecosistema digital y que te ahorre',
       },
     ],
     locale: 'es_ES',

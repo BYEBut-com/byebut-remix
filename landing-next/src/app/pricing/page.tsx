@@ -191,11 +191,12 @@ export default function PricingPage() {
         {/* Hero */}
         <div className="text-center space-y-4">
           <h1 className="text-4xl sm:text-5xl font-bold tracking-tight">
-            Precios simples, sin sorpresas
+            Precios claros. Ahorro que se nota.
           </h1>
           <p className="text-slate-400 max-w-2xl mx-auto">
             Cada plan se cobra por Mercado Pago — tarjeta de débito o crédito, y también podés pagar
-            con saldo de tu cuenta MP. Probá 7 días gratis, sin tarjeta.
+            con saldo de tu cuenta MP. Probá 7 días gratis, sin tarjeta. Y en los modelos por
+            resultado, pagás menos cuanto más ahorrás.
           </p>
         </div>
 

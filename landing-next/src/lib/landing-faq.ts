@@ -5,16 +5,20 @@ export interface LandingFaqItem {
 
 export const DEFAULT_LANDING_FAQS: LandingFaqItem[] = [
   {
+    q: '¿Qué gano con ByeBut?',
+    a: 'Control de tu ecosistema digital y ahorro medible: límites y automatización que reducen consumo, herramientas que procesan datos en tu dispositivo, y planes que muestran qué te devuelven. Las cifras concretas dependen del módulo y de tu configuración.',
+  },
+  {
     q: '¿ByeBut es gratis?',
-    a: 'Los planes y las condiciones vigentes aparecen en la sección de precios de esta página.',
+    a: 'Sí: hay un plan gratuito sin tarjeta y pruebas de 7 días en los planes pagos. Los precios vigentes están en la sección de precios de esta página.',
   },
   {
     q: '¿Mis datos quedan en servidores de ByeBut?',
-    a: 'Depende de la función. En la home enviamos eventos de navegación —como secciones vistas, clics y datos agregados de scroll y tiempo— con un identificador aleatorio por pestaña, y cargamos contenido publicado desde nuestros servicios web. Las funciones de cuenta pueden sincronizar datos con servicios remotos según el módulo y la configuración. No afirmamos que toda la información permanezca en tu dispositivo. Consultá la Política de Privacidad y las condiciones de cada función.',
+    a: 'Depende de la función. La IA corre en tu dispositivo y el cifrado es local-first, pero algunas funciones de cuenta pueden sincronizar datos con servicios remotos según el módulo y la configuración. No afirmamos que toda la información permanezca en tu dispositivo. Consultá la Política de Privacidad y las condiciones de cada función.',
   },
   {
     q: '¿Qué camino elijo?',
-    a: 'Podés explorar las herramientas web, el agente de dispositivo y la CLI. La disponibilidad y el tratamiento de datos dependen de cada módulo y de su configuración.',
+    a: 'El mismo motor sirve para tu casa, tu equipo o para construir: día a día (registro gratis), empresas (ver /enterprise) y developers (ver /developers). Las herramientas web, el agente de dispositivo y la CLI están disponibles según el módulo.',
   },
   {
     q: '¿Cómo funcionan los referidos?',
