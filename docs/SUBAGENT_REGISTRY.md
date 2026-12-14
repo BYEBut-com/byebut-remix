@@ -7,11 +7,13 @@
   - `generate_honeypot` — escenarios de red-team interno (`romance|authority|crypto|job|tech_support|custom`): persona, objetivo, mensajes cebo, banderas a plantar y marcadores de resistencia/susceptibilidad. `use_llm=true` pule el cebo vía :8092 (fail-open a templates deterministas).
   - `assess` — evalúa `conversation[]`/`responses[]` de un objetivo: `resistance_score`, `fell_for`, verdict y señales de compliance/resistencia.
   - `scan_batch` — `texts[]` → detect compacto por texto.
-- **Honestidad declarada**: detección heurística léxica determinista (`analysis_method: heuristic_lexical_v1_es_en`), no comprensión semántica — textos muy indirectos pueden pasar.
+- **Catálogo versionado**: tácticas + patrones + señales de assess viven en `specs/argos-tactics.json` — se lee en runtime si existe (iterar sin recompilar; `ARGOS_TACTICS_PATH` override) y si no usa la copia embebida (`include_str!`). El loader folda los patrones, así que el JSON admite texto natural. Cada resultado expone `catalog_source` (`file|embedded|minimal`).
+- **Detect semántico opt-in**: `detect` acepta `use_llm`/`semantic`/`deep_analysis=true` → análisis LLM (:8092) contra el catálogo, fusionado con la heurística (`risk_score` final = max léxico/LLM, nunca baja del determinista). `analysis_method: hybrid_lexical_llm_v1_es_en`, `semantic.llm_summary_es`, fail-open con `llm_error` si el LLM cae. `scan_batch` queda solo léxico.
+- **Honestidad declarada**: sin `use_llm` la detección es heurística léxica (`heuristic_lexical_v1_es_en`), no comprensión semántica.
 - **Routing**: keywords `argos|social_guard|detect_manipulation|generate_honeypot|honeypot|fraud_check|psychological_analysis|assess_resistance|scan_batch` en `AgentRegistry` + regla `contains` en `resolve_agent_rule_based` (rutea también sin `agent_name` explícito).
 - **Contrato**: fila en `agent_contracts.rs::CONTRACTS` + `PANTHEON`; spec fuente en `specs/agent-specs/argos-agent.json` (generado por `scripts/agent-forge.mjs --write`).
 - **Dojo**: 4 episodios semánticos en `scripts/dojo/episodes-extra.mjs` (detect scam, discriminación benigno, honeypot, assess compromised).
-- **Superficie usuario**: `POST /api/v1/social-guard/scan` y `/batch` (`server/routes/socialGuard.ts`) — auth de usuario (no admin), solo modos `detect`/`scan_batch`; `generate_honeypot`/`assess` quedan admin-only vía `/api/v1/subagents/execute`.
+- **Superficie usuario**: `POST /api/v1/social-guard/scan` (acepta `use_llm` opt-in) y `/batch` (`server/routes/socialGuard.ts`) — auth de usuario (no admin), solo modos `detect`/`scan_batch`; `generate_honeypot`/`assess` quedan admin-only vía `/api/v1/subagents/execute`. UI: `/dashboard/social-guard` (landing-next, client component).
 
 ## Staff agents — capa organizativa DevinDash-style (2026-12-09 — registry completo: **68 agentes**)
 

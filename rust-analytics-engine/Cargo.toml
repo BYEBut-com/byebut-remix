@@ -1,0 +1,13 @@
+[package]
+name = "rust-analytics-engine"
+version = "0.1.0"
+edition = "2021"
+description = "In-memory columnar analytics engine spike (Arrow2/DataFusion pattern) for ByeBut hot telemetry"
+license = "MIT OR Apache-2.0"
+
+[workspace]
+
+[dependencies]
+datafusion = "46"
+arrow = "54"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

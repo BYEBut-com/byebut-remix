@@ -153,11 +153,14 @@ existan, pero no sesga el diseño.
 
 ---
 
-## ESTADO DE IMPLEMENTACIÓN — Global Oracle Grid (2026-11-19)
+## ESTADO DE IMPLEMENTACIÓN — Global Oracle Grid (actualizado 2026-12-13)
 
-Implementado en `rust-prediction-sidecar/src/api/oracles/` (21 oráculos,
-trait `Oracle` + registry en `oracles/mod.rs`; engine generalizado en
-`api/outcome_oracles.rs`). Endpoints verificados EN VIVO el 2026-11-19.
+Implementado en `rust-prediction-sidecar/src/api/oracles/` (**24 oráculos**
+registrados — `oracle_codes` 1-24; trait `Oracle` + registry en
+`oracles/mod.rs`; engine generalizado en `api/outcome_oracles.rs`).
+Endpoints verificados EN VIVO. Inventario consolidado completo
+(oráculos internos, self-reported, tooling y gaps):
+`docs/ORACLE_ECOSYSTEM_AUDIT_2026-12-13.md`.
 
 | Oráculo                  | Estado                              | Scalar (`actual_impact`)                                        | Notas / desviaciones                                                                                                                                                                                                                                                |
 | ------------------------ | ----------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -217,3 +220,57 @@ trait `Oracle` + registry en `oracles/mod.rs`; engine generalizado en
 - Stooq live: bloqueado upstream (ver arriba) — reconsiderar fuente EOD
   alternativa si se quiere cobertura de índices real.
 - P2 del catálogo (ESPN sports, JPL SBDB, chartgoldprice, etc.) sin tocar.
+- Oráculos de datos vivos locales UY (BCU, DGI, Agesic, datos.gub.uy) —
+  fase C4 de `docs/ORACLE_INTELLIGENCE_SPEC.md`.
+
+---
+
+## Oráculos internos / self-reported / tooling (agregado 2026-12-13)
+
+El catálogo de arriba cubre oráculos de **fuentes externas automáticas**.
+El ecosistema completo tiene otras tres familias — inventario completo y
+justificación en `docs/ORACLE_ECOSYSTEM_AUDIT_2026-12-13.md`:
+
+### Self-reported (el humano/agente ES el oráculo)
+
+| Oráculo | Archivo | Dominios | Loop |
+|---|---|---|---|
+| **Business Oracle** | `api/business_oracle.rs` | `Monetization` (MRR/ARR/usuarios/conversión + `custom:*`) | `POST /api/v1/business/predictions` → `POST /outcomes` → resuelve → `PredictionExecutionRecord` |
+| **Viability Oracle** ✅ 2026-12-13 | `api/viability_oracle.rs` | **Cualquier `DomainType`** (~60: ingeniería, construcción, materiales, salud, legal...) | `POST /api/v1/viability/assess` (corre ensemble on-demand) o `/predictions` (manual) → `POST /outcomes` → mismo pipeline de aprendizaje |
+
+Ambos comparten patrón (pending JSON + outcomes JSONL + `metric_dim` +
+`learning_engine_shared().record_execution`) pero NO se fusionan: business
+tiene allowlist de métricas y semántica monetización propios.
+
+### Productores internos de outcomes (ground truth propia, sin API externa)
+
+- **Dev-outcome stream** — `POST /api/v1/predictions/dev-outcome`: event_type
+  arbitrario → dominio `dev:<event_type>`. Lo reportan los subagentes :8084.
+- **Self-play medido v2** — `api/self_play.rs`: probes http/tcp/git/file
+  cronometrados (scheduler).
+- **Agent-performance** — `/api/v1/predictions/agent-performance[/record]`:
+  :8084 reporta ejecuciones de agentes.
+- **Timing/Fatigue** — predict+actualize propio en `prediction_modules/`.
+
+### "Oráculos" de tooling (NO son predictivos — no confundir)
+
+| Nombre | Qué es |
+|---|---|
+| `OracleScribeAgent` (Toth, :8084) | Agente que escribe actas de decisión en `docs/decisions/` |
+| `scripts/deploy-oracle.mjs` | Oráculo pre-deploy: checks ponderados → GO/CAUTION/NO-GO |
+| `scripts/training_oracle.py` | Loop RAG: preguntas → respuestas → battery canónica |
+| `llm:quota` (`scripts/llm-quota-report.mjs`) | Reporte de consumo del LLM sidecar |
+| `oracle_briefing` (`goal_pipeline.rs`) | Briefing LLM (:8092) inyectado en goals del swarm |
+
+### Recomendaciones de fusión (decisión 2026-12-13)
+
+- **NO fusionar los 24 del grid**: 1 fuente = 1 scalar = atribución limpia
+  por dim en el ensemble.
+- `energy_solar_cf` + `energy_nasa_power`: mantener separados
+  (cross-validation deliberada de radiación solar).
+- `code_*` ×8: mantener; son familia "señal de código" con env propia.
+- business_oracle vs viability_oracle: patrón compartido, dominios
+  distintos — migración futura posible (business → viability con
+  `domain=Monetization`), no ahora.
+- Outcome channels (4 caminos al learning engine): candidato a un
+  "OutcomeBus"/contrato común — pendiente, no implementado.

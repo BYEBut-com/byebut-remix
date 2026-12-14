@@ -1,29 +1,29 @@
 # VALUATION_CURRENT — generado por ground-truth engine
-> 2026-12-11T10:08:45.383Z · git `127c01d5` · corrida `2026-12-11_e8529894`
+> 2026-12-13T21:18:02.752Z · git `146f1d56` · corrida `2026-12-13_0e56a81b`
 > **Regla**: solo métricas `verified` entran a las fórmulas. Todo lo demás está etiquetado.
 
 ## Headline
 | Métrica | USD |
 |---|---|
-| Piso (costo de replicación, LOC wired) | **$4,810,487** (rango $3,206,991–$6,413,982) |
+| Piso (costo de replicación, LOC wired) | **$4,860,671** (rango $3,240,447–$6,480,894) |
 | Valor realizable hoy (DCF wedges) | **$1,895,828** (rango $147,643–$7,339,769) |
-| Escenario seed (piso + negocio si hay GTM) | **$6,706,315** |
+| Escenario seed (piso + negocio si hay GTM) | **$6,756,499** |
 | ARR real medido | **$0 — medido en cero** |
 
 ## Repo (verified, disco)
-- **1,103,925 líneas** en 3,730 archivos de código
-- LOC por área: rust-workspace=561,633 · server-express=213,157 · frontend-next=233,159 · packages=1,205 · scripts=69,828 · contracts-solidity=1,555 · specs=19,348 · generated-apps=4,040 · crates-extra=0
-- Archivos de test: 242
+- **1,115,441 líneas** en 3,764 archivos de código
+- LOC por área: rust-workspace=570,476 · server-express=215,115 · frontend-next=233,090 · packages=1,205 · scripts=70,612 · contracts-solidity=1,555 · specs=19,348 · generated-apps=4,040 · crates-extra=0
+- Archivos de test: 247
 - Wiring: `reports/wiring-audit-fresh-check.json`
 - Runtime: 11/11 servicios UP (landing-next, express-server, rust-dev-core-gateway, rust-sidecar, rust-media-sidecar, rust-autonomous-sidecar, ws-server, rust-prediction-sidecar, rust-game-dev-sidecar, rust-sidecar-core, rust-llm-sidecar)
 - Billing live: undefined (sin detalle)
 
 ## Censo de superficie (S12 — todo conteo verified)
-- **Frontend**: 204 páginas (57 dashboard en 41 verticales, 37 admin, 4 IDE) · 644 componentes · 38 hooks
-- **Backend**: 284 route files · ~1488 endpoints Express · 1147 route defs Rust · 254 services
-- **Datos**: 110 migraciones · ~297 CREATE TABLE · canonical battery 583MB / 75 archivos
-- **Agentes**: 66 módulos subagentes · 9 skills · 11 sidecars
-- **Tests/deps/docs**: 242 test files · 1121 docs · 569 scripts · 415 markers TODO/FIXME
+- **Frontend**: 209 páginas (58 dashboard en 42 verticales, 39 admin, 4 IDE) · 643 componentes · 38 hooks
+- **Backend**: 288 route files · ~1504 endpoints Express · 1183 route defs Rust · 256 services
+- **Datos**: 111 migraciones · ~298 CREATE TABLE · canonical battery 557MB / 75 archivos
+- **Agentes**: 68 módulos subagentes · 9 skills · 11 sidecars
+- **Tests/deps/docs**: 247 test files · 1129 docs · 573 scripts · 419 markers TODO/FIXME
 
 ## Wedges (escenarios DCF — NO son forecasts)
 | Wedge | Estado | DCF mid USD | Nota |

@@ -3,7 +3,7 @@
   "info": {
     "title": "ByeBut API",
     "version": "1.0.0",
-    "description": "## ByeBut Public API\n\nControl digital wellness across your organization with ByeBut's enterprise API.\n\n### Authentication\nAll protected endpoints require a **Bearer JWT** token in the `Authorization` header:\n```\nAuthorization: Bearer <your-token>\n```\n\nServer-to-server / device-agent calls may use an **API Key** instead:\n```\nX-API-Key: <your-api-key>\n```\n\n### Multi-Tenancy\nPass `X-Tenant-ID` on every request to scope data to your organization:\n```\nX-Tenant-ID: org_xxxxxxxxxxxx\n```\n\n### Rate Limits\n- General: 100 req/min per IP\n- Auth endpoints: 5 req/15min per IP\n- Webhooks: 200 req/min\n- Device heartbeat: 1 req/30s per device\n\n### Environments\n| Environment | Base URL |\n|---|---|\n| Production | `https://api.byebut.com` |\n| Staging | `https://api-staging.byebut.com` |\n| Local | `http://localhost:3102` |",
+    "description": "## ByeBut API Reference\n\nThis specification documents selected ByeBut API operations. The OpenAPI JSON and Swagger UI routes are admin-gated; the documented operations retain the authentication requirements shown per operation.\n\n### Authentication\nProtected endpoints require the authentication scheme documented for that operation. Bearer JWT examples use the `Authorization` header:\n```\nAuthorization: Bearer <your-token>\n```\n\nOrganization-scoped product endpoints may accept an **API Key** only when the operation lists that scheme:\n```\nX-API-Key: <your-api-key>\n```\n\n### Multi-Tenancy\nPass `X-Tenant-ID` only on endpoints that document organization scoping:\n```\nX-Tenant-ID: org_xxxxxxxxxxxx\n```\n\n### Rate Limits\n- General: 100 req/min per IP\n- Auth endpoints: 5 req/15min per IP\n- Webhooks: 200 req/min\n- Device heartbeat: 1 req/30s per device\n\n### Environments\n| Environment | Base URL |\n|---|---|\n| Production | `https://api.byebut.com` |\n| Staging | `https://api-staging.byebut.com` |\n| Local | `http://localhost:3102` |",
     "contact": {
       "name": "ByeBut Support",
       "email": "dev@byebut.com",
@@ -14,7 +14,7 @@
       "url": "https://byebut.com/terms"
     },
     "x-logo": {
-      "url": "https://byebut.com/logo.png"
+      "url": "https://byebut.com/byebut-logo.svg"
     }
   },
   "servers": [
@@ -48,7 +48,7 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-API-Key",
-        "description": "API Key for device agents and server-to-server calls. Obtain from Dashboard → API Keys."
+        "description": "Organization-scoped product key; accepted only by operations listing this scheme."
       }
     },
     "schemas": {
@@ -915,24 +915,6 @@
           }
         }
       },
-      "StripeCheckoutRequest": {
-        "type": "object",
-        "required": ["customerName", "seats"],
-        "properties": {
-          "customerName": {
-            "type": "string"
-          },
-          "seats": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "billingCycle": {
-            "type": "string",
-            "enum": ["monthly", "annual"],
-            "default": "monthly"
-          }
-        }
-      },
       "CarbonCredit": {
         "type": "object",
         "properties": {
@@ -1021,6 +1003,97 @@
             }
           }
         }
+      },
+      "LandingContentMeta": {
+        "type": "object",
+        "required": ["segment", "version", "updated_at"],
+        "properties": {
+          "segment": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LandingContentResponse": {
+        "type": "object",
+        "required": ["success", "segment", "locale", "sections", "meta", "generated_at"],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "segment": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "sections": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LandingContentMeta"
+            }
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LandingNavigationEventRequest": {
+        "type": "object",
+        "required": ["sessionId", "section", "action"],
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "section": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": ["view", "scroll", "click", "hover", "form_submit", "abandon"]
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "LandingNavigationEventResponse": {
+        "type": "object",
+        "required": ["success", "message"],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "message": {
+            "type": "string",
+            "example": "Navigation event tracked"
+          }
+        }
       }
     }
   },
@@ -1079,6 +1152,157 @@
                   "properties": {
                     "ok": {
                       "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/landing/content": {
+      "get": {
+        "tags": ["Landing"],
+        "summary": "Read published landing content",
+        "description": "Returns live sections only, merging the requested segment over the global '*' fallback. This endpoint is public; draft and approval routes require an administrator.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "segment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "*"
+            },
+            "description": "Segment to load; '*' selects global content."
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "es"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Published content and per-section metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandingContentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid segment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "error"],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failed to load landing content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "error"],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/landing/intelligence/track": {
+      "post": {
+        "tags": ["Landing"],
+        "summary": "Record a landing navigation event",
+        "description": "Public endpoint used by the home page. The current client sends a random per-tab session UUID, section, action, route and aggregate interaction metadata; it does not send userId.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LandingNavigationEventRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Event accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandingNavigationEventResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "error"],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failed to track navigation event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "error"],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "error": {
+                      "type": "string"
                     }
                   }
                 }
@@ -1705,13 +1929,10 @@
       "post": {
         "tags": ["Devices (Unified)"],
         "summary": "Register or update a device (upsert)",
-        "description": "Registers a new device or updates an existing one by `device_id`. Returns 201 for new devices and 200 for updates.\n\nAccepts both **Bearer JWT** and **X-API-Key** authentication.",
+        "description": "Registers a new device or updates an existing one by `device_id`. Returns 201 for new devices and 200 for updates.\n\nRequires the authenticated account owner’s Bearer JWT.",
         "security": [
           {
             "bearerAuth": []
-          },
-          {
-            "apiKeyAuth": []
           }
         ],
         "requestBody": {
@@ -1764,7 +1985,7 @@
             }
           },
           "401": {
-            "description": "Unauthorized — missing or invalid JWT/API-Key",
+            "description": "Unauthorized — missing or invalid user JWT",
             "content": {
               "application/json": {
                 "schema": {
@@ -1810,13 +2031,10 @@
       "post": {
         "tags": ["Devices (Unified)"],
         "summary": "Device heartbeat (update last_heartbeat timestamp)",
-        "description": "Called by device agents every 30 seconds. Updates `last_heartbeat` and returns the current enforcement state for the device.",
+        "description": "Requires a Device JWT Bearer token. The device identifier and owner are read from the token; they are not supplied in the request body.",
         "security": [
           {
             "bearerAuth": []
-          },
-          {
-            "apiKeyAuth": []
           }
         ],
         "requestBody": {
@@ -1825,13 +2043,17 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["device_id"],
                 "properties": {
-                  "device_id": {
+                  "status": {
                     "type": "string",
-                    "example": "android-abc123"
+                    "enum": ["online", "offline", "locked", "suspended"]
                   },
-                  "status_payload": {
+                  "battery_level": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "metadata": {
                     "type": "object",
                     "additionalProperties": true
                   }
@@ -1848,17 +2070,33 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "ok": {
+                    "message": {
+                      "type": "string",
+                      "example": "Heartbeat received"
+                    },
+                    "device": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": ["online", "offline", "locked", "suspended"]
+                        },
+                        "last_heartbeat": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "metadata": {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      }
+                    },
+                    "cached": {
                       "type": "boolean",
                       "example": true
-                    },
-                    "enforcement_status": {
-                      "type": "string",
-                      "enum": ["unlocked", "locked", "pending"]
-                    },
-                    "last_heartbeat": {
-                      "type": "string",
-                      "format": "date-time"
                     }
                   }
                 }
@@ -2287,7 +2525,7 @@
             }
           },
           "403": {
-            "description": "Forbidden — insufficient permissions",
+            "description": "Access restricted to institution admin",
             "content": {
               "application/json": {
                 "schema": {
@@ -2749,7 +2987,7 @@
             }
           },
           "403": {
-            "description": "Forbidden — insufficient permissions",
+            "description": "Access restricted to institution admin",
             "content": {
               "application/json": {
                 "schema": {
@@ -2956,6 +3194,100 @@
                           },
                           "description": "SHA-256 Merkle proof hashes"
                         }
+                      },
+                      "/api/v1/esg/certificates/{id}/audit": {
+                        "parameters": [
+                          {
+                            "name": "id",
+                            "in": "path",
+                            "required": true,
+                            "schema": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          }
+                        ],
+                        "get": {
+                          "tags": ["ESG Certificates"],
+                          "summary": "Publicly verify an ESG certificate",
+                          "description": "Public, shareable verification endpoint. Returns certificate status, revocation state, validity dates and proof metadata.",
+                          "security": [],
+                          "responses": {
+                            "200": {
+                              "description": "Certificate and verification result",
+                              "content": {
+                                "application/json": {
+                                  "schema": {
+                                    "type": "object",
+                                    "required": ["certificate", "verification"],
+                                    "properties": {
+                                      "certificate": {
+                                        "$ref": "#/components/schemas/ESGCertificate"
+                                      },
+                                      "verification": {
+                                        "type": "object",
+                                        "required": [
+                                          "certificate_id",
+                                          "status",
+                                          "is_revoked",
+                                          "audited_at"
+                                        ],
+                                        "properties": {
+                                          "certificate_id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          },
+                                          "status": {
+                                            "type": "string",
+                                            "enum": ["valid", "revoked", "expired"]
+                                          },
+                                          "is_revoked": {
+                                            "type": "boolean"
+                                          },
+                                          "merkle_root": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "merkle_proof_present": {
+                                            "type": "boolean"
+                                          },
+                                          "issued_date": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "valid_until": {
+                                            "type": "string",
+                                            "nullable": true
+                                          },
+                                          "co2_claimed_kg": {
+                                            "type": "number",
+                                            "nullable": true
+                                          },
+                                          "data_source": {
+                                            "type": "string"
+                                          },
+                                          "audited_at": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "400": {
+                              "description": "Invalid certificate id"
+                            },
+                            "404": {
+                              "description": "Certificate not found"
+                            },
+                            "500": {
+                              "description": "Internal server error"
+                            }
+                          }
+                        }
                       }
                     }
                   ]
@@ -2998,6 +3330,730 @@
           },
           "500": {
             "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/predictions/ensemble/predict": {
+      "post": {
+        "tags": ["Predictions"],
+        "summary": "Run the prediction ensemble",
+        "description": "Runs registered prediction backends. Evidence gates may return insufficient_evidence without a decision-grade estimate.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["domain"],
+                "properties": {
+                  "domain": {
+                    "type": "string",
+                    "example": "EnergySystems"
+                  },
+                  "features": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "number"
+                    }
+                  },
+                  "timestamp": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "allow_low_evidence": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "horizons": {
+                    "type": "array",
+                    "description": "Optional days-ahead horizons. Values are clamped to 1..730 and at most four unique values are evaluated.",
+                    "items": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ensemble votes, fused prediction, evidence and optional horizon coherence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status", "domain"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["ok", "insufficient_evidence", "no_backends"]
+                    },
+                    "domain": {
+                      "type": "string"
+                    },
+                    "members": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "fused": {
+                      "type": ["object", "null"]
+                    },
+                    "multi_horizon": {
+                      "type": ["object", "null"]
+                    },
+                    "evidence_samples": {
+                      "type": "integer"
+                    },
+                    "min_samples": {
+                      "type": "integer"
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized — missing or invalid JWT/API-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Prediction sidecar unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/predictions/ensemble/weights": {
+      "get": {
+        "tags": ["Predictions"],
+        "summary": "Get learned ensemble weights by domain",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Weights grouped by domain and backend",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "weights_by_domain": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized — missing or invalid JWT/API-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Prediction sidecar unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/predictions/ensemble/drift": {
+      "get": {
+        "tags": ["Predictions"],
+        "summary": "Get ensemble drift indicators",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Drift statistics for tracked prediction dimensions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "drift": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized — missing or invalid JWT/API-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Prediction sidecar unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/predictions/ml/status": {
+      "get": {
+        "tags": ["Predictions"],
+        "summary": "Get registered ML model status",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Registered models and training metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "models": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized — missing or invalid JWT/API-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Prediction sidecar unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/predictions/calibration/latest": {
+      "get": {
+        "tags": ["Predictions"],
+        "summary": "Get the latest calibration report",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Calibration report with its verification references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized — missing or invalid JWT/API-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Prediction sidecar unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/predictions/oracles/status": {
+      "get": {
+        "tags": ["Predictions"],
+        "summary": "Get outcome-oracle registry and scheduler status",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Enabled oracles, pending outcomes, per-oracle statistics and last cycle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["engine", "enabled", "interval_secs", "pending_total", "oracles"],
+                  "properties": {
+                    "engine": {
+                      "type": "string",
+                      "const": "outcome_oracles"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "interval_secs": {
+                      "type": "integer"
+                    },
+                    "pending_total": {
+                      "type": "integer"
+                    },
+                    "pending_by_oracle": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer"
+                      }
+                    },
+                    "pending_by_domain": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer"
+                      }
+                    },
+                    "oracle_codes": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    },
+                    "oracle_stats": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object"
+                      }
+                    },
+                    "oracles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "env_key",
+                          "domain",
+                          "enabled",
+                          "delay_secs",
+                          "min_create_interval_secs"
+                        ]
+                      }
+                    },
+                    "last_cycle": {
+                      "type": ["object", "null"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized — missing or invalid JWT/API-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Prediction sidecar unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/predictions/oracles/run": {
+      "post": {
+        "tags": ["Predictions"],
+        "summary": "Run one outcome-oracle cycle",
+        "description": "Admin-only. Resolves mature outcomes and may query eligible upstream data providers, subject to each oracle’s cadence, health gate and pending cap.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-roles": ["admin", "super_admin", "owner"],
+        "responses": {
+          "200": {
+            "description": "Cycle summary with resolved, failed, dropped, created and pending counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "engine",
+                    "resolved",
+                    "resolve_failed",
+                    "dropped",
+                    "created",
+                    "pending"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "engine": {
+                      "type": "string",
+                      "const": "outcome_oracles"
+                    },
+                    "resolved": {
+                      "type": "integer"
+                    },
+                    "resolve_failed": {
+                      "type": "integer"
+                    },
+                    "dropped": {
+                      "type": "integer"
+                    },
+                    "created": {
+                      "type": "integer"
+                    },
+                    "created_by_oracle": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer"
+                      }
+                    },
+                    "pending": {
+                      "type": "integer"
+                    },
+                    "pending_by_oracle": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer"
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized — missing or invalid JWT/API-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden — insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Prediction sidecar unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -3288,7 +4344,7 @@
             }
           },
           "400": {
-            "description": "Validation error",
+            "description": "Validation error or market is closed",
             "content": {
               "application/json": {
                 "schema": {
@@ -3409,143 +4465,6 @@
         "summary": "MercadoPago webhook receiver",
         "security": [],
         "description": "MercadoPago signs requests with X-Signature header. Do not call this directly.",
-        "responses": {
-          "200": {
-            "description": "Webhook acknowledged"
-          }
-        }
-      }
-    },
-    "/api/stripe/config": {
-      "get": {
-        "tags": ["Payments — Stripe (International / USD)"],
-        "summary": "Get Stripe public config and pricing tiers",
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "Config returned"
-          }
-        }
-      }
-    },
-    "/api/stripe/checkout": {
-      "post": {
-        "tags": ["Payments — Stripe (International / USD)"],
-        "summary": "Create a Stripe Checkout Session (USD subscription)",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StripeCheckoutRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Checkout session created with redirect URL"
-          },
-          "400": {
-            "description": "Validation error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authenticated account required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An active or pending paid subscription already exists",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/stripe/portal": {
-      "post": {
-        "tags": ["Payments — Stripe (International / USD)"],
-        "summary": "Open Stripe Customer Portal (self-serve billing)",
-        "responses": {
-          "200": {
-            "description": "Portal session URL returned"
-          },
-          "400": {
-            "description": "Validation error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized — missing or invalid JWT/API-Key",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden — insufficient permissions",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/stripe/webhook": {
-      "post": {
-        "tags": ["Payments — Stripe (International / USD)"],
-        "summary": "Stripe webhook receiver",
-        "security": [],
-        "description": "Stripe signs requests with Stripe-Signature header. Do not call this directly.",
         "responses": {
           "200": {
             "description": "Webhook acknowledged"
@@ -4498,7 +5417,7 @@
             }
           },
           "403": {
-            "description": "Forbidden — insufficient permissions",
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -4559,6 +5478,10 @@
   },
   "tags": [
     {
+      "name": "Landing",
+      "description": "Public landing content and navigation telemetry"
+    },
+    {
       "name": "Health",
       "description": "Liveness and readiness probes"
     },
@@ -4576,7 +5499,7 @@
     },
     {
       "name": "Devices (Unified)",
-      "description": "Unified device registry (`devices_unified` table) — replaces legacy /child-devices and /smart-tv. Supports `Bearer JWT` and `X-API-Key` (device agents)."
+      "description": "Unified device registry (`devices_unified` table). Registration uses a user JWT; heartbeat uses a Device JWT."
     },
     {
       "name": "Schools (Vertical)",
@@ -4593,10 +5516,6 @@
     {
       "name": "Payments — MercadoPago (LATAM)",
       "description": "Subscriptions in ARS/BRL/MXN/UYU via MercadoPago"
-    },
-    {
-      "name": "Payments — Stripe (International / USD)",
-      "description": "Subscriptions in USD via Stripe — for US, EU, and international clients"
     },
     {
       "name": "Payments — dLocal (UY)",

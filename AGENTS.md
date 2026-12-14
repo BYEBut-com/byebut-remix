@@ -31,6 +31,9 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | Análisis 48h + roadmap (2026-11-20)                                 | `docs/ANALISIS_48H_ROADMAP_2026-11-20.md`                                  |
 | Template para análisis futuros                                      | `~/.devin/skills/byebut-analysis/SKILL.md`                                 |
 | Destilar conocimiento de la sesión a la battery RAG canónica        | `.agents/skills/byebut-knowledge-distill/`                                 |
+| Dirección de sesión (cómo el humano guía al agente)                 | `.agents/rules/session-direction.md`                                       |
+| Oracle-first design (consultar al predictor antes de decidir)      | `.agents/rules/oracle-first-design.md`                                     |
+| Motor de universos paralelos (simulador determinista, spec)        | `docs/UNIVERSE_SIM_SPEC.md`                                                |
 
 ## Reglas de mantenimiento de este archivo
 
