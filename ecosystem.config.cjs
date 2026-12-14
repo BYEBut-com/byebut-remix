@@ -332,6 +332,22 @@ module.exports = {
       ...logs('dev-gateway'),
     },
     {
+      // Motor analítico in-memory (Arrow2/DataFusion) — telemetría predictiva
+      // real en RAM + SQL endpoint. Patrón "HANA open-source" (Fase 1, 2026-12-14).
+      name: 'byebut-analytics-engine',
+      cwd: path.join(ROOT, 'rust-analytics-engine'),
+      script: path.join(ROOT, 'rust-analytics-engine', 'target', 'release', 'serve.exe'),
+      env: {
+        ...cleanProxyEnv,
+        ANALYTICS_PORT: '8093',
+        ANALYTICS_JSONL_PATH: path.join(ROOT, '.agents', 'state', 'prediction_execution_records.jsonl'),
+        RUST_LOG: 'info',
+        ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
+      },
+      ...base,
+      ...logs('analytics'),
+    },
+    {
       // SCRIBE daemon — escritor único del observer (hooks → curl POST /event).
       // Si está down, los hooks caen a capture.mjs (mismo ingest local).
       name: 'byebut-scribe',
