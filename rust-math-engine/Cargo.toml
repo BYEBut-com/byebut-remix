@@ -1,0 +1,12 @@
+[package]
+name = "rust-math-engine"
+version = "0.1.0"
+edition = "2021"
+description = "Pure, deterministic mathematical primitives for the ByeBut prediction/oracle layer"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+rand = { workspace = true }

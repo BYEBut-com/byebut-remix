@@ -13,6 +13,8 @@ members = [
     "rust-sidecar",
     "rust-patent-forge",
     "rust-llm-sidecar",
+    "rust-math-engine",
+    "rust-sim-engine",
     "byebut-lab",
 ]
 # Legacy monoliths and uncompilable crates are excluded

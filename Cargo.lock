@@ -7565,6 +7565,7 @@ dependencies = [
  "redis 0.25.5",
  "regex",
  "reqwest 0.12.28",
+ "rust-math-engine",
  "rust-shared-modules",
  "serde",
  "serde_json",
@@ -7669,6 +7670,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "rust-math-engine"
+version = "0.1.0"
+dependencies = [
+ "rand 0.8.8",
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
+]
+
+[[package]]
 name = "rust-media-sidecar"
 version = "0.1.0"
 dependencies = [
@@ -7706,7 +7717,9 @@ dependencies = [
  "regex",
  "reqwest 0.12.28",
  "rusqlite",
+ "rust-math-engine",
  "rust-shared-modules",
+ "rust-sim-engine",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -7828,6 +7841,14 @@ dependencies = [
  "validator",
  "walkdir",
  "zeroize",
+]
+
+[[package]]
+name = "rust-sim-engine"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "thiserror 1.0.69",
 ]
 
 [[package]]

@@ -1,0 +1,10 @@
+[package]
+name = "rust-sim-engine"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic discrete-event simulation engine with forkable universes for the ByeBut oracle layer"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+serde = { workspace = true }
+thiserror = { workspace = true }
