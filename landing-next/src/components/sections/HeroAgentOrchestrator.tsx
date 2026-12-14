@@ -13,27 +13,7 @@
  */
 
 import Link from 'next/link';
-import Image from 'next/image';
-import {
-  ArrowRight,
-  Cloud,
-  Monitor,
-  Terminal,
-  Smartphone,
-  AtSign,
-  Shield,
-  Zap,
-  Globe,
-  Sparkles,
-} from 'lucide-react';
-
-const PRODUCTS = [
-  { name: 'ByeBut Cloud', icon: Cloud, desc: 'Dashboards, agentes y APIs en un solo lugar' },
-  { name: 'ByeBut Agent', icon: Monitor, desc: 'Tus reglas corren en tu PC, no en la nube' },
-  { name: 'ByeBut CLI', icon: Terminal, desc: 'Control total del sistema desde la terminal' },
-  { name: 'ByeBut Mobile', icon: Smartphone, desc: 'Próximamente', soon: true },
-  { name: '@ByeBut', icon: AtSign, desc: 'Próximamente', soon: true },
-] as const;
+import { ArrowRight, Shield, Zap, Globe, Sparkles } from 'lucide-react';
 
 export function HeroAgentOrchestrator() {
   return (
@@ -107,38 +87,6 @@ export function HeroAgentOrchestrator() {
               <Globe className="w-4 h-4 text-emerald-500" />
               <span>IA que corre en tu dispositivo</span>
             </div>
-          </div>
-        </div>
-
-        {/* Products showcase - grid de iconos estilo Devin con glassmorphism */}
-        <div className="mt-16 sm:mt-20">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6">
-            {PRODUCTS.map((product) => {
-              const IconComponent = product.icon;
-              return (
-                <div
-                  key={product.name}
-                  className="group relative p-6 rounded-xl border border-zinc-800/50 bg-zinc-900/30 backdrop-blur-sm hover:border-emerald-500/60 hover:bg-zinc-900/50 transition-all duration-200 cursor-default hover:-translate-y-0.5"
-                >
-                  <div className="flex flex-col items-center text-center space-y-3">
-                    <div className="w-12 h-12 rounded-xl bg-zinc-950/60 border border-zinc-800/80 flex items-center justify-center group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10 transition-colors duration-200 shadow-lg">
-                      <IconComponent className="w-6 h-6 text-zinc-400 group-hover:text-emerald-400 transition-colors" />
-                    </div>
-                    <div>
-                      <h3 className="font-display text-sm font-semibold text-zinc-200 group-hover:text-emerald-300 transition-colors">
-                        {product.name}
-                      </h3>
-                      <p className="text-[11px] text-zinc-500 mt-1 leading-snug">{product.desc}</p>
-                      {'soon' in product && product.soon && (
-                        <span className="inline-block mt-1.5 px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide text-amber-300/90 bg-amber-400/10 border border-amber-400/20">
-                          Pronto
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
           </div>
         </div>
       </div>
