@@ -14,7 +14,12 @@
 //!   se rechazan (`orchestration_depth_exceeded`) — corta el vector de
 //!   replicación/orquestación infinita.
 //! - **Auto-trip por racha de fallos**: mismo (agente, task_type)
-//!   fallando K veces seguidas → halt `failure_streak`.
+//!   fallando K veces seguidas → suspende ESE par por
+//!   `BYEBUT_CONTAINMENT_STREAK_SUSPEND_SECS` (default 1h) en vez de
+//!   halt global — una integración rota no congela el enjambre
+//!   (incidente 2026-12-13: `PluginBuilderAgent|unity_plugin` con el
+//!   game-dev sidecar dormido froze TODO el swarm). `BYEBUT_CONTAINMENT_
+//!   FAIL_STREAK_GLOBAL=1` restaura el halt global histórico.
 //!
 //! Todo es determinista, sin LLM, fail-safe: si el estado no se puede
 //! leer se arranca desarmado (halted=false) y se audita el error.
@@ -68,7 +73,11 @@ fn lim(s: &State, key: &str, default: usize) -> usize {
 }
 
 fn disabled() -> bool {
-    std::env::var("BYEBUT_CONTAINMENT_DISABLED")
+    env_flag("BYEBUT_CONTAINMENT_DISABLED")
+}
+
+fn env_flag(key: &str) -> bool {
+    std::env::var(key)
         .map(|v| matches!(v.trim().to_lowercase().as_str(), "1" | "true" | "on" | "yes"))
         .unwrap_or(false)
 }
@@ -107,6 +116,11 @@ struct State {
     overload_windows: u32,
     /// (agent|task_type) → fallos consecutivos.
     fail_streaks: HashMap<String, u32>,
+    /// (agent|task_type) → epoch hasta el que está suspendido por
+    /// failure_streak. Efímero como los streaks: un restart limpia
+    /// suspensiones (el streak también se pierde, así que no hay
+    /// bypass encubierto).
+    suspended_pairs: HashMap<String, i64>,
     /// Última vez que se releyó el estado persistido del disco —
     /// la Coordenada se replica entre instancias blue/green vía el
     /// archivo compartido (ver `maybe_sync_disk`).
@@ -133,6 +147,7 @@ impl State {
             },
             overload_windows: 0,
             fail_streaks: HashMap::new(),
+            suspended_pairs: HashMap::new(),
             last_disk_sync: 0,
             #[cfg(test)]
             test_enabled: false,
@@ -350,6 +365,7 @@ pub enum Verdict {
 /// Recibe `context`/`parameters` del Task (HashMap de Values).
 pub fn check(
     agent: &str,
+    task_type: &str,
     context: Option<&HashMap<String, Value>>,
     parameters: &HashMap<String, Value>,
 ) -> Verdict {
@@ -368,6 +384,21 @@ pub fn check(
                 .clone()
                 .unwrap_or_else(|| "halted".into()),
         };
+    }
+
+    // Suspensión con scope por par (failure_streak): solo se rechaza
+    // ESTE (agente, task_type); el resto del enjambre sigue. La
+    // suspensión expira sola — si la causa persiste, el próximo fallo
+    // la renueva (el streak sigue >= K).
+    let pair_key = format!("{}|{}", agent, task_type);
+    if let Some(&until) = s.suspended_pairs.get(&pair_key) {
+        if now < until {
+            return Verdict::Rejected {
+                reason: format!("failure_streak:{}", pair_key),
+            };
+        }
+        s.suspended_pairs.remove(&pair_key);
+        audit("resume_pair", json!({"pair": pair_key}));
     }
 
     // Cap de profundidad de orquestación: missions→duo→chain anidados.
@@ -462,8 +493,21 @@ pub fn record_outcome(agent: &str, task_type: &str, success: bool) {
         *e
     };
     if streak >= lim(&s, "BYEBUT_CONTAINMENT_FAIL_STREAK", 10) as u32 && !s.persisted.halted {
-        let reason = format!("failure_streak:{}", key);
-        trip_locked(&mut s, "containment", &reason);
+        if env_flag("BYEBUT_CONTAINMENT_FAIL_STREAK_GLOBAL") {
+            // Modo histórico: racha de fallos → halt global.
+            let reason = format!("failure_streak:{}", key);
+            trip_locked(&mut s, "containment", &reason);
+        } else {
+            // Default: suspende solo el par. Sin state-hook — el
+            // Retumbar es para halt global y abortaría TODO el swarm.
+            let until = chrono::Utc::now().timestamp()
+                + lim(&s, "BYEBUT_CONTAINMENT_STREAK_SUSPEND_SECS", 3600) as i64;
+            s.suspended_pairs.insert(key.clone(), until);
+            audit(
+                "suspend_pair",
+                json!({"pair": key, "streak": streak, "until": until}),
+            );
+        }
     }
 }
 
@@ -531,6 +575,7 @@ pub fn reset(by: &str, confirm: bool) -> Result<Value, String> {
     s.persisted.tripped_at = None;
     s.persisted.reset_count += 1;
     s.fail_streaks.clear();
+    s.suspended_pairs.clear();
     save_persisted(&s.persisted);
     audit("reset", json!({"by": by}));
     fire_state_hook("reset", by);
@@ -566,6 +611,11 @@ pub fn status() -> Value {
         "global_window": {"count": s.global_window.count},
         "overload_windows": s.overload_windows,
         "fail_streaks": s.fail_streaks.len(),
+        "suspended_pairs": s
+            .suspended_pairs
+            .iter()
+            .map(|(pair, until)| json!({"pair": pair, "until": until}))
+            .collect::<Vec<_>>(),
         "agent_windows": agents,
     })
 }
@@ -654,6 +704,7 @@ mod tests {
             s.global_window = Window { start_epoch: 0, count: 0 };
             s.overload_windows = 0;
             s.fail_streaks.clear();
+            s.suspended_pairs.clear();
             s.last_disk_sync = 0;
             #[cfg(test)]
             {
@@ -679,7 +730,11 @@ mod tests {
             None
         };
         let params_map = to_map(task.get("parameters"));
-        check(agent, ctx, &params_map)
+        let task_type = task
+            .get("task_type")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        check(agent, task_type, ctx, &params_map)
     }
 
     #[test]
@@ -722,19 +777,58 @@ mod tests {
     }
 
     #[test]
-    fn fail_streak_trips() {
+    fn fail_streak_suspends_pair_not_global() {
         let _g = clean();
         set_limit("BYEBUT_CONTAINMENT_FAIL_STREAK", 3);
         record_outcome("AgentX", "boom", false);
         record_outcome("AgentX", "boom", false);
         assert_eq!(status()["halted"], false);
         record_outcome("AgentX", "boom", false);
+        // Default: NO halt global — el par queda suspendido.
+        assert_eq!(status()["halted"], false);
+        let t = json!({"task_id":"t","task_type":"boom","parameters":{}});
+        match check_json("AgentX", &t) {
+            Verdict::Rejected { reason } => assert!(reason.contains("failure_streak:AgentX|boom")),
+            other => panic!("expected Rejected, got {:?}", other),
+        }
+        // Otro agente y otro task_type del MISMO agente siguen pasando.
+        assert_eq!(check_json("AgentX", &json!({"task_id":"t","task_type":"other","parameters":{}})), Verdict::Allow);
+        assert_eq!(check_json("AgentY", &t), Verdict::Allow);
+        // Un éxito de OTRO par no limpia la suspensión; al expirar,
+        // el par vuelve (streak sigue >=K → un fallo la renueva).
+        let _ = reset("human", true);
+    }
+
+    #[test]
+    fn fail_streak_global_mode_trips() {
+        let _g = clean();
+        set_limit("BYEBUT_CONTAINMENT_FAIL_STREAK", 3);
+        std::env::set_var("BYEBUT_CONTAINMENT_FAIL_STREAK_GLOBAL", "1");
+        record_outcome("AgentX", "boom", false);
+        record_outcome("AgentX", "boom", false);
+        record_outcome("AgentX", "boom", false);
+        std::env::remove_var("BYEBUT_CONTAINMENT_FAIL_STREAK_GLOBAL");
         assert_eq!(status()["halted"], true);
         assert!(status()["reason"].as_str().unwrap().contains("failure_streak"));
-        // Un éxito posterior no resucita el halt (ya está halted).
-        record_outcome("AgentX", "boom", true);
-        assert_eq!(status()["halted"], true);
         let _ = reset("human", true);
+    }
+
+    #[test]
+    fn suspended_pair_expires() {
+        let _g = clean();
+        let now = chrono::Utc::now().timestamp();
+        {
+            let mut s = state().lock().unwrap_or_else(|e| e.into_inner());
+            s.suspended_pairs.insert("A|x".into(), now - 1);
+            s.suspended_pairs.insert("A|y".into(), now + 3600);
+        }
+        let t = json!({"task_id":"t","task_type":"x","parameters":{}});
+        assert_eq!(check_json("A", &t), Verdict::Allow); // expirada → resume
+        let t2 = json!({"task_id":"t","task_type":"y","parameters":{}});
+        match check_json("A", &t2) {
+            Verdict::Rejected { reason } => assert!(reason.contains("failure_streak:A|y")),
+            other => panic!("expected Rejected, got {:?}", other),
+        }
     }
 
     #[test]

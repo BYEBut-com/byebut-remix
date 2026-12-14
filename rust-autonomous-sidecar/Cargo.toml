@@ -65,6 +65,7 @@ sysinfo.workspace = true
 
 # Rust Shared Modules - Common functionality for 42 subagents
 rust-shared-modules = { path = "../rust-shared-modules" }
+rust-math-engine = { path = "../rust-math-engine" }
 
 # Hash blake3 para dedup keys del auto-curriculum
 blake3.workspace = true

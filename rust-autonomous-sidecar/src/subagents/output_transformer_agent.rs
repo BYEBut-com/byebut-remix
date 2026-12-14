@@ -357,7 +357,9 @@ impl Subagent for OutputTransformerAgent {
         let task_type = task.task_type.as_str();
 
         match task_type {
-            "transform_output" => {
+            // Aliases declarados en el contrato (agent_contracts.rs) —
+            // antes caían al branch `_` y devolvían failure.
+            "transform_output" | "output_transform" | "shit_to_cake" => {
                 let output = task
                     .parameters
                     .get("output")

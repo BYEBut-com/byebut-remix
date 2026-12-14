@@ -139,6 +139,25 @@ pub struct VcIssuanceRequest {
     pub expiration_days: Option<u32>,
 }
 
+/// VC issuance request para documentos/sujetos no-usuario
+/// (certificados de calibración, diplomas, attestations).
+/// A diferencia de `VcIssuanceRequest`, el `subject_id` es explícito —
+/// no se deriva de un user_id ni se reescribe a un user DID.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VcDocumentIssuanceRequest {
+    /// Identificador del sujeto (URN, hash, certificate_id…).
+    pub subject_id: String,
+    /// `credentialSubject.type` (ej. "CalibrationCertificate").
+    pub subject_type: String,
+    /// Tipo W3C del VC (segundo elemento de `type[]`).
+    pub vc_type: String,
+    /// Claims arbitrarios que van a `credentialSubject` vía flatten.
+    #[serde(default)]
+    pub claims: serde_json::Map<String, serde_json::Value>,
+    pub certificate_id: Option<String>,
+    pub expiration_days: Option<u32>,
+}
+
 /// VC issuance response
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VcIssuanceResponse {
@@ -389,6 +408,45 @@ impl VerifiableCredentialsEngine {
         let mut credential_subject = request.credential_subject.clone();
         credential_subject.id = self.user_did(request.user_id);
 
+        self.issue_signed_vc(request.vc_type, credential_subject, request.expiration_days)
+    }
+
+    /// Emite un VC para un sujeto documento (no usuario): subject_id
+    /// explícito + claims arbitrarios. Mismo pipeline de firma JWS
+    /// Ed25519 y persistencia que `issue_credential`.
+    pub fn issue_document_credential(
+        &self,
+        request: VcDocumentIssuanceRequest,
+    ) -> VcResult<VcIssuanceResponse> {
+        if request.subject_id.trim().is_empty() || request.subject_id.len() > 512 {
+            return Err(VcError::Internal(
+                "subject_id must be 1-512 chars".to_string(),
+            ));
+        }
+        if request.vc_type.trim().is_empty() || request.subject_type.trim().is_empty() {
+            return Err(VcError::Internal(
+                "vc_type and subject_type are required".to_string(),
+            ));
+        }
+        // Las claims no pueden pisar los campos estructurales del subject.
+        let mut extra: HashMap<String, serde_json::Value> = request
+            .claims
+            .into_iter()
+            .collect();
+        for reserved in ["id", "type", "issued_date", "certificate_id"] {
+            extra.remove(reserved);
+        }
+        let credential_subject = CredentialSubject {
+            id: request.subject_id,
+            type_: request.subject_type,
+            co2_saved_kg: None,
+            energy_saved_kwh: None,
+            merkle_root: None,
+            organization_id: None,
+            issued_date: Utc::now(),
+            certificate_id: request.certificate_id,
+            extra,
+        };
         self.issue_signed_vc(request.vc_type, credential_subject, request.expiration_days)
     }
 
@@ -1035,6 +1093,64 @@ mod tests {
         assert!(verify_response
             .subject
             .starts_with("did:web:byebut.com:users:"));
+    }
+
+    #[test]
+    fn test_issue_document_credential() {
+        let engine = test_engine();
+        let mut claims = serde_json::Map::new();
+        claims.insert("canonical_hash".to_string(), serde_json::json!("ab".repeat(32)));
+        claims.insert("verdict".to_string(), serde_json::json!("conforme"));
+        // Claims reservadas no deben pisar campos estructurales.
+        claims.insert("id".to_string(), serde_json::json!("evil"));
+        claims.insert("type".to_string(), serde_json::json!("evil"));
+
+        let response = engine
+            .issue_document_credential(VcDocumentIssuanceRequest {
+                subject_id: "urn:byebut:metrology:mc_test".to_string(),
+                subject_type: "CalibrationCertificate".to_string(),
+                vc_type: "CalibrationCertificate".to_string(),
+                claims,
+                certificate_id: Some("mc_test".to_string()),
+                expiration_days: Some(30),
+            })
+            .unwrap();
+
+        let vc = &response.verifiable_credential;
+        assert_eq!(vc.type_, vec!["VerifiableCredential".to_string(), "CalibrationCertificate".to_string()]);
+        // Subject explícito (NO un user DID) y claims preservadas.
+        assert_eq!(vc.credential_subject.id, "urn:byebut:metrology:mc_test");
+        assert_eq!(vc.credential_subject.type_, "CalibrationCertificate");
+        assert_eq!(
+            vc.credential_subject.extra.get("canonical_hash").unwrap(),
+            &serde_json::json!("ab".repeat(32))
+        );
+        assert_eq!(
+            vc.credential_subject.certificate_id.as_deref(),
+            Some("mc_test")
+        );
+        // Firma JWS real de 3 segmentos + verificable.
+        assert_eq!(vc.proof.jws.split('.').count(), 3);
+        let verify = engine
+            .verify_credential(VcVerificationRequest {
+                verifiable_credential: vc.clone(),
+            })
+            .unwrap();
+        assert!(verify.is_valid);
+    }
+
+    #[test]
+    fn test_issue_document_credential_rejects_empty_subject() {
+        let engine = test_engine();
+        let result = engine.issue_document_credential(VcDocumentIssuanceRequest {
+            subject_id: "  ".to_string(),
+            subject_type: "CalibrationCertificate".to_string(),
+            vc_type: "CalibrationCertificate".to_string(),
+            claims: serde_json::Map::new(),
+            certificate_id: None,
+            expiration_days: None,
+        });
+        assert!(result.is_err());
     }
 
     #[test]

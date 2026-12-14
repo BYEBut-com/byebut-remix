@@ -4,8 +4,8 @@
 //! Integrates with VerifiableCredentialsEngine module
 
 use crate::modules::verifiable_credentials::{
-    VcError, VcIssuanceRequest, VcRevocationRequest, VcVerificationRequest,
-    VerifiableCredentialsEngine,
+    VcDocumentIssuanceRequest, VcError, VcIssuanceRequest, VcRevocationRequest,
+    VcVerificationRequest, VerifiableCredentialsEngine,
 };
 use actix_web::{web, HttpResponse, Responder};
 use uuid::Uuid;
@@ -25,6 +25,32 @@ async fn issue_credential(
         Err(VcError::Internal(msg)) => {
             HttpResponse::InternalServerError().json(serde_json::json!({
                 "error": "internal_error",
+                "message": msg
+            }))
+        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "issuance_error",
+            "message": e.to_string()
+        })),
+    }
+}
+
+/// Issue a VC for a document subject (no user DID): certificates,
+/// diplomas, attestations. Body = `VcDocumentIssuanceRequest`.
+#[actix_web::post("/issue-document")]
+async fn issue_document_credential(
+    engine: web::Data<VerifiableCredentialsEngine>,
+    req: web::Json<VcDocumentIssuanceRequest>,
+) -> impl Responder {
+    match engine.issue_document_credential(req.into_inner()) {
+        Ok(response) => HttpResponse::Ok().json(serde_json::json!({
+            "vc_id": response.vc_id,
+            "verifiable_credential": response.verifiable_credential,
+            "issued_at": response.issued_at,
+        })),
+        Err(VcError::Internal(msg)) => {
+            HttpResponse::BadRequest().json(serde_json::json!({
+                "error": "issuance_error",
                 "message": msg
             }))
         }
@@ -323,6 +349,7 @@ pub fn configure_vc_routes(cfg: &mut web::ServiceConfig) {
     // ORDER MATTERS: /health must precede /{vc_id} or "health" matches as an id.
     cfg.service(health_check)
         .service(issue_credential)
+        .service(issue_document_credential)
         .service(verify_credential)
         .service(issue_agent_credential)
         .service(list_agent_credentials)

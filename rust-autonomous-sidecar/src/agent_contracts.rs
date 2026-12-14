@@ -610,7 +610,12 @@ pub const CONTRACTS: &[AgentContract] = &[
         inputs: &["task.parameters (raw output)"],
         outputs: &["transformed_output", "route"],
         limits: &["Prioridad 95 — corre antes que el resto en routing"],
-        write_scope: "llm_generate",
+        // NO es llm_generate: el transform es determinista (regex) y solo
+        // escribe ejemplos de self-training — scope honesto workspace_write.
+        // Con llm_generate entraba al pool de verifiers del swarm_trainer,
+        // que le manda task_type "verify" → fallo garantizado →
+        // failure_streak → CONTAINMENT_HALT global (visto 2026-12-11/13).
+        write_scope: "workspace_write",
         fallback: None,
         references: &[REGISTRY_DOC, "docs/OUTPUT_TRANSFORMER_AGENT_2026-11-11.md"],
     },
@@ -799,6 +804,25 @@ pub const CONTRACTS: &[AgentContract] = &[
         references: &[REGISTRY_DOC],
     },
     AgentContract {
+        agent: "SimScenarioAgent",
+        purpose: "What-ifs del oráculo: corre escenarios UniverseSim (:8087) con ensemble consult y reporta outcomes para cerrar el loop de aprendizaje.",
+        task_types: &["sim_scenario", "sim_run", "what_if", "sim_outcome"],
+        inputs: &[
+            "preset (infra_resilience) | spec (ScenarioSpec custom)",
+            "seed, consult_ensemble, live_health, domain",
+            "sim_outcome: scenario_id, branch, actual_impact/outcomes{dim:actual}",
+        ],
+        outputs: &["reports[]", "diffs[]", "violations", "ensemble[]", "scenario_id", "prediction_ids[]"],
+        limits: &[
+            "Proxy HTTP a :8087 con x-sidecar-key; wake-on-demand via power::ensure",
+            "live_health probea /health real de los 9 sidecars (espejo dev.mjs)",
+            "Timeout BYEBUT_SIM_TIMEOUT_SECS (default 60s)",
+        ],
+        write_scope: "delegates_http",
+        fallback: Some("POST directo a :8087 /api/v1/simulations/scenarios"),
+        references: &[REGISTRY_DOC, "docs/UNIVERSE_SIM_SPEC.md"],
+    },
+    AgentContract {
         agent: "UptimeSentryAgent",
         purpose: "Proof-of-Uptime: sweep periódico de /health//ready de los servicios del mesh, check hasheado SHA-256 + encadenado (prev_hash) + firmado Ed25519, persistido vía ingest interno de Express.",
         task_types: &["uptime", "status", "sentry", "availability", "proof_of_uptime"],
@@ -969,6 +993,22 @@ pub const CONTRACTS: &[AgentContract] = &[
         fallback: Some("SecurityAgent para auditoría de código; heurísticas propias si el LLM sidecar está caído"),
         references: &[REGISTRY_DOC],
     },
+    AgentContract {
+        agent: "MathPrimitivesAgent",
+        purpose: "Primitivas matemáticas ejecutables (rust-math-engine): optimización, Bayes, mínimos cuadrados, VAN/Kelly/Monte Carlo, integración física, FFT, PID, Kirchhoff, genético. Read-only, determinístico (seed).",
+        task_types: &["math_optimize_gd", "math_bayes", "math_least_squares", "math_npv", "math_kelly", "math_montecarlo", "math_integrate", "math_vector", "math_fft", "math_pid", "math_kirchhoff", "math_genetic"],
+        inputs: &["parameters del tool (ver docs/MATH_PRIMITIVES_ENGINE_SPEC.md §3)", "seed (opcional, default 42)"],
+        outputs: &["result (JSON del tool: theta/loss, posterior, coeffs, npv, fraction, mean/percentiles, trajectory summary, peaks, output, voltages, best_genes)"],
+        limits: &[
+            "max_iter<=10_000; montecarlo.n<=1_000_000; fft.signal<=2^20 potencia de 2; genetic pop/gens<=10_000",
+            "expression objectives PROHIBIDAS — solo builtins (quadratic/rosenbrock/rastrigin/sphere)",
+            "integrate/genetic solo con force/fitness builtin nombrados (gravity|spring|constant / sphere_neg|rastrigin_neg|target_neg)",
+            "read_only: no toca filesystem, red ni servicios — compute puro",
+        ],
+        write_scope: "read_only",
+        fallback: Some("responder error tipado math_engine_unavailable si el crate falla — nunca inventar números"),
+        references: &["docs/MATH_PRIMITIVES_ENGINE_SPEC.md"],
+    },
 ];
 
 /// Contrato estático de un agente, si existe.
@@ -1136,6 +1176,20 @@ pub const SMOKE_PROBES: &[SmokeProbe] = &[
         // Step mínimo: ContextAgent es el agente más liviano del swarm
         // (~ms, determinista, sin servicios) — self-call HTTP barato.
         parameters: r#"{"steps":["ContextAgent"],"timeout_ms":30000}"#,
+    },
+    SmokeProbe {
+        agent: "MathPrimitivesAgent",
+        task_type: "math_npv",
+        // Compute puro en rust-math-engine — milisegundos, sin servicios.
+        parameters: r#"{"cashflows":[30,40,50],"rate":0.1,"initial_investment":100}"#,
+    },
+    SmokeProbe {
+        agent: "SimScenarioAgent",
+        task_type: "sim_scenario",
+        // Escenario mínimo sin ensemble ni live_health: la sim es
+        // CPU-bound determinista (~ms) y consult_ensemble:false no
+        // registra pending — cero escritura en :8087.
+        parameters: r#"{"preset":"infra_resilience","seed":1,"consult_ensemble":false,"live_health":false}"#,
     },
 ];
 
@@ -1354,14 +1408,13 @@ pub const MAINTENANCE_PROBES: &[SmokeProbe] = &[
         task_type: "creativity",
         parameters: r#"{"prompt":"sugerir una mejora de DX para el IDE interno"}"#,
     },
-    SmokeProbe {
-        agent: "OutputTransformerAgent",
-        task_type: "transform_output",
-        parameters: r#"{"input":"reporte de estado del swarm","target":"dashboard"}"#,
-    },
+    // OutputTransformerAgent QUEDA AFUERA del sweep: su write_scope
+    // honesto es workspace_write (append_example de self-training en cada
+    // transform_output) — un probe de mantenimiento mutaría el dataset.
     // Agentes event-driven/gated que SÍ admiten modo read-only — el
     // sweep les da demanda real sin mutar nada. Los que quedan afuera
     // a propósito: WarningCleanerAgent (rustfmt/clippy --fix escribe),
+    // OutputTransformerAgent (append_example de self-training escribe),
     // ServiceGuardian restart_sidecar (process_control), y los runners
     // pesados Accessibility/E2E/Integration/PerformanceTest (browser/
     // load — necesitan demanda humana, no sweep).

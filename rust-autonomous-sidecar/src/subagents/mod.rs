@@ -44,6 +44,7 @@ pub mod goal_pipeline;
 pub mod ground_truth_agent;
 pub mod guardian_briefing_agent;
 pub mod improvement_discovery_agent;
+pub mod math_primitives_agent;
 pub mod middleware;
 pub mod migration_validator_agent;
 pub mod mission_deducer;
@@ -58,6 +59,7 @@ pub mod planning_agent;
 mod planning_agent_tests;
 pub mod prediction_validation_agent;
 pub mod service_guardian_agent;
+pub mod sim_scenario_agent;
 pub mod supervisor;
 pub mod predictions;
 pub mod repo_inspector_agent;
@@ -427,6 +429,11 @@ impl AgentRegistry {
             vec!["argos".to_string(), "social_guard".to_string(), "detect_manipulation".to_string(), "honeypot".to_string(), "fraud_check".to_string(), "psychological_analysis".to_string(), "assess_resistance".to_string(), "scan_batch".to_string()],
         );
 
+        agents.insert(
+            "MathPrimitivesAgent".to_string(),
+            vec!["math_optimize_gd".to_string(), "math_bayes".to_string(), "math_least_squares".to_string(), "math_npv".to_string(), "math_kelly".to_string(), "math_montecarlo".to_string(), "math_integrate".to_string(), "math_vector".to_string(), "math_fft".to_string(), "math_pid".to_string(), "math_kirchhoff".to_string(), "math_genetic".to_string()],
+        );
+
         Self { agents }
     }
 
@@ -549,6 +556,20 @@ impl AgentRegistry {
             || normalized.contains("assess_resistance") || normalized.contains("scan_batch")
         {
             return Some("ArgosAgent".to_string());
+        }
+
+        // MathPrimitivesAgent (2026-12-13) — primitivas ejecutables del
+        // rust-math-engine. task_types namespaced math_*: matchean por
+        // prefijo exacto para no colisionar con genéricos.
+        if normalized.starts_with("math_") {
+            return Some("MathPrimitivesAgent".to_string());
+        }
+
+        // SimScenarioAgent (fase 4 UniverseSim) — what-ifs del oráculo.
+        // task_types namespaced sim_* / what_if: antes que cualquier
+        // regla genérica ("simulation" podría colisionar).
+        if normalized.starts_with("sim_") || normalized == "what_if" {
+            return Some("SimScenarioAgent".to_string());
         }
 
         // Fase 1: Prioridad alta para agentes críticos
@@ -1297,6 +1318,10 @@ impl SubagentOrchestrator {
 
         agents.insert("ArgosAgent".to_string(), Box::new(argos_agent::ArgosAgent::new()));
 
+        agents.insert("MathPrimitivesAgent".to_string(), Box::new(math_primitives_agent::MathPrimitivesAgent::new()));
+
+        agents.insert("SimScenarioAgent".to_string(), Box::new(sim_scenario_agent::SimScenarioAgent::new()));
+
         // Alloy 3e: validar el grafo de deps agente→agente una vez por
         // proceso (topo_order sin ciclos ni deps faltantes; warn-only,
         // las deps son declarativas y no bloquean el registro).
@@ -1790,6 +1815,7 @@ impl SubagentOrchestrator {
         // + HashMap, sin I/O en el hot path salvo trip/reset/audit.
         match crate::containment::check(
             &agent_name,
+            &task.task_type,
             task.context.as_ref(),
             &task.parameters,
         ) {
