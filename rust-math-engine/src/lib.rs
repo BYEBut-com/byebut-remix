@@ -8,6 +8,7 @@
 //!   números afuera. La semántica la pone el caller.
 
 pub mod bayes;
+pub mod bigint;
 pub mod changepoint;
 pub mod conformal;
 pub mod control;
@@ -35,3 +36,4 @@ pub use genetic::{genetic_optimize, GeneticConfig, GeneticResult};
 pub use isotonic::IsotonicCalibrator;
 pub use conformal::{conformal_halfwidth, empirical_coverage};
 pub use changepoint::{cusum_detect, CusumDirection, CusumResult};
+pub use bigint::{bigint_operation, BigIntOp, BigIntResult};

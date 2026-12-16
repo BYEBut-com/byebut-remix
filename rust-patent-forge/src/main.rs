@@ -67,6 +67,11 @@ enum Commands {
         /// still work and are recorded in egress-log.jsonl.
         #[arg(long)]
         offline: bool,
+        /// Base dir for the seal ledger (default: scanned repo root —
+        /// writes `<repo>/.patent-forge/ledger.jsonl` inside the target).
+        /// Point this elsewhere when the scanned repo must stay pristine.
+        #[arg(long)]
+        ledger_dir: Option<PathBuf>,
     },
     /// Compute the cryptographic seal only (merkle root + ledger [+ TSA]).
     Vault {
@@ -166,6 +171,7 @@ fn main() -> Result<()> {
             battery,
             expand_corpus,
             offline,
+            ledger_dir,
         } => {
             let opts = patent_forge::report::ScanOptions {
                 focus: focus.unwrap_or_default(),
@@ -174,6 +180,7 @@ fn main() -> Result<()> {
                 battery,
                 expand_corpus,
                 offline,
+                ledger_dir,
             };
             let report = run_scan(
                 &path,

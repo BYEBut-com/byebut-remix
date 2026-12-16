@@ -193,6 +193,7 @@ async fn main() -> std::io::Result<()> {
             )
             .configure(configure_routes)
             .route("/health", web::get().to(health_check))
+            .route("/live", web::get().to(liveness_check))
             .route("/metrics", web::get().to(prometheus_metrics))
     })
     .bind(bind_address)?
@@ -211,6 +212,16 @@ async fn prometheus_metrics() -> HttpResponse {
     HttpResponse::Ok()
         .content_type("text/plain; version=0.0.4; charset=utf-8")
         .body(body)
+}
+
+/// Liveness probe: 200 sin dependencias — para monitores de latencia
+/// (session:check forecast, speed:bench). /health sigue siendo el reporte
+/// completo del servicio.
+async fn liveness_check() -> impl Responder {
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "service": "rust-game-dev-sidecar",
+    }))
 }
 
 async fn health_check() -> impl Responder {

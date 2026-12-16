@@ -45,11 +45,11 @@ fn scan_file_markers(
 ) {
     // Regex for debt markers: TODO, FIXME, HACK, XXX
     let marker_regex = Regex::new(r"(TODO|FIXME|HACK|XXX)[:\s]+(.+?)(?:\n|$)")
-        .unwrap_or_else(|_| Regex::new(r"TODO").unwrap());
+        .unwrap_or_else(|_| Regex::new(r"TODO").expect("|_| Regex::new(r'TODO') must succeed"));
 
     // Regex for #[allow(unused)]
     let allow_regex =
-        Regex::new(r"#\[allow\(unused\)\]").unwrap_or_else(|_| Regex::new(r"allow").unwrap());
+        Regex::new(r"#\[allow\(unused\)\]").unwrap_or_else(|_| Regex::new(r"allow").expect("|_| Regex::new(r'allow') must succeed"));
 
     for (line_num, line) in content.lines().enumerate() {
         // Check for debt markers

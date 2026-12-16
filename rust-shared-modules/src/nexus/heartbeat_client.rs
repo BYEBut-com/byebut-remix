@@ -29,7 +29,7 @@ impl HeartbeatClient {
         let client = reqwest::Client::builder()
             .timeout(Duration::from_secs(5))
             .build()
-            .unwrap();
+            .expect("value must succeed");
 
         Self {
             gateway_url,

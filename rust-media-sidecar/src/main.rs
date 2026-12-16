@@ -4,10 +4,12 @@ use chrono::{DateTime, Utc};
 use rust_shared_modules::meta_orchestrator::MetaOrchestrator;
 use serde::{Deserialize, Serialize};
 use std::env;
+use std::path::PathBuf;
 use std::sync::{Arc, OnceLock}; // Wave 4 Task 6.2: Meta-Orchestrator integration
 
 pub mod fusion_api;
 pub mod modules;
+mod audio_recorder;
 mod service_bridge_example;
 
 use modules::adaptive_video::{
@@ -25,6 +27,7 @@ use modules::media_learning_engine::{MediaLearningBridge, MediaLearningEngine};
 use modules::sovereign_render_engine::{
     generate_image as bsre_generate_image, generate_video as bsre_generate_video, SovereignRequest,
 };
+use audio_recorder::AudioRecorder;
 
 const DEFAULT_HOST: &str = "127.0.0.1";
 const DEFAULT_PORT: u16 = 8083;
@@ -46,6 +49,178 @@ async fn prometheus_metrics() -> HttpResponse {
     HttpResponse::Ok()
         .content_type("text/plain; version=0.0.4; charset=utf-8")
         .body(body)
+}
+
+// === Audio Recording Endpoints ===
+
+#[derive(Deserialize)]
+struct StartRecordingRequest {
+    #[serde(default)]
+    sample_rate: Option<u32>,
+    #[serde(default)]
+    channels: Option<u16>,
+    #[serde(default)]
+    duration_seconds: Option<u64>,
+    /// STT en tiempo real via stt_server.py (transcript JSONL, sin guardar audio si save_audio=false)
+    #[serde(default)]
+    stt: bool,
+    /// false → no escribe WAV (modo solo-transcripción, cero espacio en disco)
+    #[serde(default = "default_true")]
+    save_audio: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Serialize)]
+struct RecordingSessionResponse {
+    id: String,
+    started_at: DateTime<Utc>,
+    sample_rate: u32,
+    channels: u16,
+    file_path: String,
+    transcript_path: String,
+    stt_enabled: bool,
+    save_audio: bool,
+}
+
+fn session_response(s: &audio_recorder::RecordingSession) -> RecordingSessionResponse {
+    RecordingSessionResponse {
+        id: s.id.clone(),
+        started_at: s.started_at,
+        sample_rate: s.sample_rate,
+        channels: s.channels,
+        file_path: s.file_path.to_string_lossy().to_string(),
+        transcript_path: s.transcript_path.to_string_lossy().to_string(),
+        stt_enabled: s.stt_enabled,
+        save_audio: s.save_audio,
+    }
+}
+
+/// POST /api/v1/audio/record/start - Inicia grabación del mic
+async fn start_recording(
+    recorder: web::Data<AudioRecorder>,
+    req: web::Json<StartRecordingRequest>,
+) -> HttpResponse {
+    match recorder.start_recording(req.duration_seconds, req.stt, req.save_audio) {
+        Ok(session) => {
+            let response = session_response(&session);
+            HttpResponse::Ok().json(response)
+        }
+        Err(e) => {
+            tracing::error!("Failed to start recording: {}", e);
+            HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": format!("Failed to start recording: {}", e)
+            }))
+        }
+    }
+}
+
+/// POST /api/v1/audio/record/stop - Detiene grabación
+async fn stop_recording(
+    recorder: web::Data<AudioRecorder>,
+    path: web::Path<String>,
+) -> HttpResponse {
+    let id = path.into_inner();
+    match recorder.stop_recording(&id) {
+        Ok(session) => {
+            let response = session_response(&session);
+            HttpResponse::Ok().json(response)
+        }
+        Err(e) => {
+            tracing::error!("Failed to stop recording: {}", e);
+            HttpResponse::NotFound().json(serde_json::json!({
+                "error": format!("Recording not found: {}", e)
+            }))
+        }
+    }
+}
+
+/// GET /api/v1/audio/record/list - Lista grabaciones activas
+async fn list_recordings(recorder: web::Data<AudioRecorder>) -> HttpResponse {
+    let sessions = recorder.list_active_sessions();
+    let response: Vec<RecordingSessionResponse> = sessions
+        .iter()
+        .map(session_response)
+        .collect();
+    HttpResponse::Ok().json(response)
+}
+
+/// GET /api/v1/audio/record/{id}/transcript - Transcript STT acumulado (JSONL → texto)
+async fn get_recording_transcript(
+    recorder: web::Data<AudioRecorder>,
+    path: web::Path<String>,
+) -> HttpResponse {
+    let id = path.into_inner();
+    // El transcript puede existir aunque la sesión ya no esté activa (post-stop)
+    let transcript_path = match recorder.get_session(&id) {
+        Some(s) => s.transcript_path.clone(),
+        None => {
+            // Buscar archivo por convención recording_<id>.transcript.jsonl
+            let dir = recorder_output_dir_fallback();
+            dir.join(format!("recording_{}.transcript.jsonl", id))
+        }
+    };
+    match std::fs::read_to_string(&transcript_path) {
+        Ok(content) => {
+            let mut full_text = String::new();
+            let mut segments = Vec::new();
+            for line in content.lines() {
+                if let Ok(v) = serde_json::from_str::<serde_json::Value>(line) {
+                    if let Some(t) = v.get("text").and_then(|t| t.as_str()) {
+                        if !t.is_empty() {
+                            if !full_text.is_empty() {
+                                full_text.push(' ');
+                            }
+                            full_text.push_str(t);
+                            segments.push(v);
+                        }
+                    }
+                }
+            }
+            HttpResponse::Ok().json(serde_json::json!({
+                "id": id,
+                "transcript_path": transcript_path.to_string_lossy().to_string(),
+                "text": full_text,
+                "segments": segments,
+            }))
+        }
+        Err(_) => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "Transcript not found (STT disabled or still recording)"
+        })),
+    }
+}
+
+fn recorder_output_dir_fallback() -> PathBuf {
+    std::env::current_dir()
+        .unwrap_or_else(|_| PathBuf::from("."))
+        .join("recordings")
+}
+
+/// GET /api/v1/audio/record/{id} - Descarga grabación por ID
+async fn download_recording(
+    recorder: web::Data<AudioRecorder>,
+    path: web::Path<String>,
+    req: actix_web::HttpRequest,
+) -> HttpResponse {
+    let id = path.into_inner();
+    match recorder.get_session(&id) {
+        Some(session) => {
+            match actix_files::NamedFile::open(session.file_path) {
+                Ok(file) => file.into_response(&req),
+                Err(e) => {
+                    tracing::error!("Failed to open recording file: {}", e);
+                    HttpResponse::NotFound().json(serde_json::json!({
+                        "error": "Recording file not found"
+                    }))
+                }
+            }
+        }
+        None => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "Recording session not found"
+        })),
+    }
 }
 
 async fn sidecar_api_key_guard(
@@ -1024,6 +1199,7 @@ async fn main() -> std::io::Result<()> {
     };
 
     let adaptive_video_engine = web::Data::new(AdaptiveVideoEngine::new());
+    let audio_recorder = web::Data::new(AudioRecorder::default());
     let meta_orchestrator_clone = meta_orchestrator.clone(); // Wave 4 Task 6.2
     HttpServer::new(move || {
         let cors = Cors::permissive();
@@ -1036,6 +1212,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(adaptive_video_engine.clone())
             .app_data(web::Data::new(engine))
             .app_data(web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.2: Meta-Orchestrator registration
+            .app_data(audio_recorder.clone())
             .route("/live", web::get().to(liveness_check))
             .route("/ready", web::get().to(health_check))
             .route("/health", web::get().to(health_check))
@@ -1078,6 +1255,14 @@ async fn main() -> std::io::Result<()> {
                     .route("/metrics", web::get().to(get_media_learning_metrics))
                     .route("/insights", web::get().to(get_media_learning_insights))
                     .route("/sync", web::post().to(sync_media_learning)),
+            )
+            .service(
+                web::scope("/api/v1/audio")
+                    .route("/record/start", web::post().to(start_recording))
+                    .route("/record/stop/{id}", web::post().to(stop_recording))
+                    .route("/record/list", web::get().to(list_recordings))
+                    .route("/record/{id}", web::get().to(download_recording))
+                    .route("/record/{id}/transcript", web::get().to(get_recording_transcript)),
             )
             // Service Bridge → rust-autonomous-sidecar (:8084), real (2026-11-18)
             .configure(service_bridge_example::configure_service_bridge_routes)

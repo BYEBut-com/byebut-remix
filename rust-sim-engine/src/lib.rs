@@ -11,6 +11,7 @@
 //! Consumidor primario: `rust-prediction-sidecar` (:8087) — fase 3.
 
 pub mod bridge;
+pub mod duo;
 pub mod engine;
 pub mod entities;
 pub mod error;
@@ -23,6 +24,13 @@ pub mod types;
 pub mod world;
 
 pub use bridge::{EntityBridge, LocalQueueBridge, SystemBridge};
+pub use duo::{
+    duo_bridge_factory, duo_initial_blob, duo_invariants, duo_scenario, parse_duo_state,
+    verifier_id, DEFAULT_MAX_ROUNDS, DEFAULT_PROPOSER_LATENCY, DEFAULT_VERIFIER_LATENCY,
+    DUO_ORCHESTRATOR_ID, FIRST_VERIFIER_ID, PROPOSER_ID, DuoConvergenceInvariant, DuoEntity,
+    DuoState, DuoVerdict, DuoView, Proposal, ProposerEntity, ProposerState, VerifierEntity,
+    VerifierState,
+};
 pub use engine::{SimulationLoop, UniverseRuntime};
 pub use infra::{
     default_sidecar_ids, infra_bridge_factory, infra_invariants, infra_initial_blob, infra_scenario,

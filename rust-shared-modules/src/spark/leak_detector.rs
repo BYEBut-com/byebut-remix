@@ -91,8 +91,8 @@ impl LeakDetector {
             };
         }
 
-        let first = self.samples.front().unwrap();
-        let last = self.samples.back().unwrap();
+        let first = self.samples.front().expect("self.samples.front() must succeed");
+        let last = self.samples.back().expect("self.samples.back() must succeed");
         let measured_sec = (last.timestamp - first.timestamp).num_milliseconds() as f64 / 1000.0;
         let total_time_sec = if measured_sec > 0.0 {
             measured_sec
@@ -107,7 +107,7 @@ impl LeakDetector {
 
         // Count consecutive increases
         let mut consecutive_growth = 0;
-        let mut prev = self.samples.front().unwrap().resident_bytes;
+        let mut prev = self.samples.front().expect("self.samples.front() must succeed").resident_bytes;
         for s in self.samples.iter().skip(1) {
             if s.resident_bytes > prev {
                 consecutive_growth += 1;

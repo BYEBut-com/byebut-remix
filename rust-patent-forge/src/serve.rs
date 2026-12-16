@@ -41,6 +41,10 @@ struct ScanRequest {
     /// Air-gap mode: no ambient egress during the scan.
     #[serde(default)]
     offline: bool,
+    /// Base dir for the seal ledger — set when the scanned repo must
+    /// stay pristine (default: repo root, writes inside the target).
+    #[serde(default)]
+    ledger_dir: Option<String>,
 }
 
 /// Simple per-IP sliding-window rate limiter for `/api/v1/*`.
@@ -122,6 +126,7 @@ async fn scan(
         battery: r.battery,
         expand_corpus: r.expand_corpus,
         offline: r.offline,
+        ledger_dir: r.ledger_dir.as_deref().map(PathBuf::from),
     };
     let root = PathBuf::from(&r.path);
     if !root.is_dir() {

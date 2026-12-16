@@ -280,8 +280,8 @@ impl Polynomial {
     /// C = INTT(Basemul(NTT(A), NTT(B))) sobre Z_Q[X]/(X^256+1), Q=3329.
     /// Verificado contra mul_negacyclic_classical (diff=0).
     pub fn mul_negacyclic_ntt(a: &Self, b: &Self) -> Self {
-        let ac: [i32; RING_DIMENSION] = a.coeffs.as_slice().try_into().unwrap();
-        let bc: [i32; RING_DIMENSION] = b.coeffs.as_slice().try_into().unwrap();
+        let ac: [i32; RING_DIMENSION] = a.coeffs.as_slice().try_into().expect("a.coeffs.as_slice().try_into() must succeed");
+        let bc: [i32; RING_DIMENSION] = b.coeffs.as_slice().try_into().expect("b.coeffs.as_slice().try_into() must succeed");
         let at = Self::ntt_forward(&ac);
         let bt = Self::ntt_forward(&bc);
         let ct = Self::ntt_basemul(&at, &bt);

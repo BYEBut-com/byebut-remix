@@ -13,7 +13,7 @@ use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use sha2::Digest;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Per-module-cluster novelty summary (Phase 2 metrics).
 #[derive(Debug, Serialize)]
@@ -48,6 +48,12 @@ pub struct ScanOptions {
     /// expansion, hashing embedder). Equivalent to
     /// `PATENT_FORGE_OFFLINE=1`.
     pub offline: bool,
+    /// Base dir for the append-only seal ledger
+    /// (`<dir>/.patent-forge/ledger.jsonl`). Default: the scanned repo
+    /// root (writes inside the target repo). Set this when scanning a
+    /// foreign repo whose tree must stay pristine — the seal record then
+    /// lands in the caller's storage instead.
+    pub ledger_dir: Option<PathBuf>,
 }
 
 /// Chain-of-custody manifest tying the analysis outputs to the exact repo
@@ -122,7 +128,11 @@ pub fn run_scan(
     if files.is_empty() {
         anyhow::bail!("no ingestable source files found under {}", root.display());
     }
-    let seal = vault::seal_repo(&files, &base_dir, &base_dir, tsa_url)?;
+    let ledger_base = opts
+        .ledger_dir
+        .clone()
+        .unwrap_or_else(|| base_dir.clone());
+    let seal = vault::seal_repo(&files, &base_dir, &ledger_base, tsa_url)?;
 
     // Núcleo 1: invariant extraction.
     let t1 = std::time::Instant::now();

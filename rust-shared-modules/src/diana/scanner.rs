@@ -143,7 +143,7 @@ impl DebtScanner {
             deprecated_regex: Regex::new(
                 r"(?i)(?://|#|/\*|--)\s*(?:DEPRECATED|@deprecated)(?::|\s+)(.*)",
             )
-            .unwrap(),
+            .expect("value must succeed"),
             rust_unwrap_regex: Regex::new(r"\.unwrap\(\)").expect("rust_unwrap_regex: Regex::new(r'\\.unwrap\\(\\)') must succeed"),
             rust_panic_regex: Regex::new(r"\b(?:panic!|todo!|unimplemented!)\(").expect("r'\\b(?:panic!|todo!|unimplemented!)\\(') must succeed"),
             js_sync_io_regex: Regex::new(r"\b(?:readFileSync|writeFileSync|existsSync|execSync)\(")
