@@ -114,6 +114,15 @@ struct AgentStats {
     executions: u64,
     successes: u64,
     failures: u64,
+    /// Fallos atribuidos por scope de observador (hechos relacionales —
+    /// ver docs/QUANTUM_INSPIRATIONS_BYEBUT.md §1): cada ejecución fallida
+    /// se clasifica con `subagents::classify_failure_kind` y se estampa
+    /// como `payload.failure_kind` al publicar. Claves: agent_error,
+    /// caller_error, infra_error, unclassified, unstamped (eventos
+    /// remotos/legacy sin failure_kind — se tratan como unclassified).
+    /// Sin este desglose, un caller que manda input inválido o una
+    /// dependencia caída contaminaban el success_rate del agente (B2).
+    failure_scopes: BTreeMap<String, u64>,
     total_ms: u64,
     last_ts: String,
     /// Últimas N latencias observadas (execution_time_ms del evento) —
@@ -145,6 +154,41 @@ struct EventStats {
     seen_order: VecDeque<String>,
 }
 
+/// Eventos que representan el outcome de una ejecución de agente.
+/// `agent.completed` = resultado real (success true/false);
+/// `agent.pending_approval` = task frenada por capability gate
+/// (success=None → "undecided", fuera del denominador de success_rate).
+/// Todo otro `agent.*`/`verification.*` es señal de lifecycle, no una
+/// ejecución — no debe mover executions/successes/failures.
+fn is_execution_outcome(event: &str) -> bool {
+    matches!(event, "agent.completed" | "agent.pending_approval")
+}
+
+/// Fallos atribuibles al agente: todos menos los probados caller/infra.
+/// Computado por sustracción (no por suma de scopes) para que fallos
+/// legacy/unstamped — snapshots restaurados, eventos remotos sin
+/// failure_kind — sigan contando como atribuibles por conservador:
+/// la salud del agente no mejora por falta de evidencia en su contra.
+fn attributable_failures(s: &AgentStats) -> u64 {
+    let exonerated = s.failure_scopes.get("caller_error").copied().unwrap_or(0)
+        + s.failure_scopes.get("infra_error").copied().unwrap_or(0);
+    s.failures.saturating_sub(exonerated)
+}
+
+/// success_rate sobre outcomes decididos — TODOS los fallos.
+fn decided_success_rate(s: &AgentStats) -> Option<f64> {
+    let decided = s.successes + s.failures;
+    (decided > 0).then(|| s.successes as f64 / decided as f64)
+}
+
+/// success_rate atribuible: successes / (successes + fallos del agente).
+/// Responde "¿está roto ESTE agente?" sin que errores del caller o de
+/// infraestructura lo contaminen (gap B2 — hechos relacionales).
+fn attributable_success_rate(s: &AgentStats) -> Option<f64> {
+    let denom = s.successes + attributable_failures(s);
+    (denom > 0).then(|| s.successes as f64 / denom as f64)
+}
+
 /// Acumula un evento en un AgentStats (global o slice por repo).
 /// Extraído de `EventStats::record` para reutilizar en ambas vistas.
 fn accumulate_agent(stats: &mut AgentStats, event: &AgentEvent) {
@@ -169,7 +213,16 @@ fn accumulate_agent(stats: &mut AgentStats, event: &AgentEvent) {
     }
     match event.success {
         Some(true) => stats.successes += 1,
-        Some(false) => stats.failures += 1,
+        Some(false) => {
+            stats.failures += 1;
+            let scope = event
+                .payload
+                .get("failure_kind")
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.is_empty())
+                .unwrap_or("unclassified");
+            *stats.failure_scopes.entry(scope.to_string()).or_insert(0) += 1;
+        }
         None => {}
     }
     // Calibración predictiva: si el evento trae payload.prediction.score
@@ -227,17 +280,24 @@ impl EventStats {
                     .unwrap_or_else(|| "unscoped".to_string()),
             )
             .or_insert(0) += 1;
+        // Solo los eventos-outcome de ejecución alimentan AgentStats.
+        // `agent.failed` es notificación duplicada de `agent.completed`
+        // (misma ejecución, success=false → contaba doble), y eventos
+        // como `verification.rejected`/`handoff`/`write_intent` no son
+        // ejecuciones — antes contaminaban executions/failures.
         if let Some(agent) = &event.agent_name {
-            accumulate_agent(self.agents.entry(agent.clone()).or_default(), event);
-            // Slice por repo: misma acumulación scoped. Eventos sin repo
-            // declarado solo cuentan en la vista global.
-            if let Some(repo) = event.repo.as_deref() {
-                accumulate_agent(
-                    self.repo_agents
-                        .entry((repo.to_string(), agent.clone()))
-                        .or_default(),
-                    event,
-                );
+            if is_execution_outcome(&event.event) {
+                accumulate_agent(self.agents.entry(agent.clone()).or_default(), event);
+                // Slice por repo: misma acumulación scoped. Eventos sin repo
+                // declarado solo cuentan en la vista global.
+                if let Some(repo) = event.repo.as_deref() {
+                    accumulate_agent(
+                        self.repo_agents
+                            .entry((repo.to_string(), agent.clone()))
+                            .or_default(),
+                        event,
+                    );
+                }
             }
         }
         self.recent.push_back(event.clone());
@@ -533,6 +593,10 @@ pub fn publish_agent_outcome(
                 task_id,
             );
         }
+        // Scope de observador (B2): sellar failure_kind en el payload
+        // para que AgentStats pueda atribuir el fallo (agent vs caller
+        // vs infra) sin tener el error crudo en el evento completed.
+        let payload = stamp_failure_kind(payload, success, error);
         publish_agent_completed(
             task_id,
             agent_name,
@@ -544,6 +608,28 @@ pub fn publish_agent_outcome(
             payload,
         );
     }
+}
+
+/// Merge `failure_kind` (salida de `subagents::classify_failure_kind`)
+/// en el payload del evento `agent.completed`. Solo se sella en fallos;
+/// en éxito el payload queda intacto. `None` + fallo → "unclassified",
+/// mismo criterio que el classifier.
+fn stamp_failure_kind(
+    payload: Option<serde_json::Value>,
+    success: bool,
+    error: Option<&str>,
+) -> Option<serde_json::Value> {
+    if success {
+        return payload;
+    }
+    let kind = crate::subagents::classify_failure_kind(error).to_string();
+    let mut p = payload.unwrap_or_else(|| json!({}));
+    if let Some(obj) = p.as_object_mut() {
+        obj.insert("failure_kind".to_string(), json!(kind));
+    } else {
+        p = json!({ "failure_kind": kind });
+    }
+    Some(p)
 }
 
 /// Publica un `AgentEvent` arbitrario (no `agent.completed`): dispatch
@@ -592,6 +678,7 @@ pub fn publish_agent_failed(agent: &str, error: &str, task_id: &str) {
         repo: Some(rust_shared_modules::learning::repo_tag()),
         payload: json!({
             "error": error,
+            "failure_kind": crate::subagents::classify_failure_kind(Some(error)),
         }),
         timestamp: chrono::Utc::now().to_rfc3339(),
     };
@@ -748,11 +835,8 @@ fn prediction_block(p: &PredictionStats) -> Value {
 /// Fila de capacidad para un agente (global o slice de repo).
 fn capacity_row(name: &str, s: &AgentStats, repo: Option<&str>) -> Value {
     let decided = s.successes + s.failures;
-    let success_rate = if decided > 0 {
-        Some(s.successes as f64 / decided as f64)
-    } else {
-        None
-    };
+    let success_rate = decided_success_rate(s);
+    let attributable_rate = attributable_success_rate(s);
     let (p50, p95, p99) = latency_percentiles(&s.latencies_ms);
     let (wp50, wp95, wp99) = latency_percentiles(&s.wall_latencies_ms);
     let mut row = json!({
@@ -763,6 +847,15 @@ fn capacity_row(name: &str, s: &AgentStats, repo: Option<&str>) -> Value {
         "undecided": s.executions.saturating_sub(decided),
         "success_rate": success_rate,
         "capacity_pct": success_rate.map(|r| r * 100.0),
+        // Scope de observador (B2): desglose de fallos por causa y la
+        // tasa que responde "¿está roto el agente?" sin contaminación
+        // de caller/infra. `failure_scopes` incluye scopes históricos
+        // de snapshots viejos (vacío si nunca se selló failure_kind).
+        "failure_scopes": serde_json::to_value(&s.failure_scopes)
+            .unwrap_or(serde_json::Value::Null),
+        "agent_faults": attributable_failures(s),
+        "success_rate_attributable": attributable_rate,
+        "capacity_pct_attributable": attributable_rate.map(|r| r * 100.0),
         "avg_ms": if s.executions > 0 { s.total_ms as f64 / s.executions as f64 } else { 0.0 },
         "p50_ms": p50,
         "p95_ms": p95,
@@ -844,18 +937,19 @@ fn capacity_snapshot_scoped(repo: Option<&str>) -> Value {
                 let repos_json: serde_json::Map<String, Value> = repos
                     .into_iter()
                     .map(|(r, s)| {
-                        let decided = s.successes + s.failures;
-                        let success_rate = if decided > 0 {
-                            Some(s.successes as f64 / decided as f64)
-                        } else {
-                            None
-                        };
+                        let success_rate = decided_success_rate(s);
+                        let attributable_rate = attributable_success_rate(s);
                         (
                             r.clone(),
                             json!({
                                 "executions": s.executions,
                                 "success_rate": success_rate,
                                 "capacity_pct": success_rate.map(|x| x * 100.0),
+                                "success_rate_attributable": attributable_rate,
+                                "capacity_pct_attributable": attributable_rate.map(|x| x * 100.0),
+                                "failure_scopes": serde_json::to_value(&s.failure_scopes)
+                                    .unwrap_or(serde_json::Value::Null),
+                                "agent_faults": attributable_failures(s),
                                 "avg_ms": if s.executions > 0 { s.total_ms as f64 / s.executions as f64 } else { 0.0 },
                                 "p95_ms": latency_percentiles(&s.latencies_ms).1,
                                 "prediction": prediction_block(&s.prediction),
@@ -914,6 +1008,10 @@ pub fn stats_snapshot() -> Value {
                 "failures": s.failures,
                 "successes": s.successes,
                 "failure_rate": s.failures as f64 / s.executions as f64,
+                "failure_scopes": serde_json::to_value(&s.failure_scopes)
+                    .unwrap_or(serde_json::Value::Null),
+                "agent_faults": attributable_failures(s),
+                "success_rate_attributable": attributable_success_rate(s),
                 "avg_ms": if s.executions > 0 { s.total_ms as f64 / s.executions as f64 } else { 0.0 },
                 "last_event_at": s.last_ts,
             })
@@ -996,6 +1094,8 @@ fn agent_stats_to_json(s: &AgentStats) -> Value {
         "latencies_ms": s.latencies_ms.iter().copied().collect::<Vec<u64>>(),
         "total_wall_ms": s.total_wall_ms,
         "wall_latencies_ms": s.wall_latencies_ms.iter().copied().collect::<Vec<u64>>(),
+        "failure_scopes": serde_json::to_value(&s.failure_scopes)
+            .unwrap_or(serde_json::Value::Null),
         "prediction": {
             "samples": s.prediction.samples,
             "score_sum": s.prediction.score_sum,
@@ -1040,6 +1140,15 @@ fn agent_stats_from_json(v: &Value) -> Result<AgentStats, String> {
         latencies_ms: latencies_from_json(v.get("latencies_ms")),
         total_wall_ms: u64f("total_wall_ms"),
         wall_latencies_ms: latencies_from_json(v.get("wall_latencies_ms")),
+        failure_scopes: v
+            .get("failure_scopes")
+            .and_then(|m| m.as_object())
+            .map(|m| {
+                m.iter()
+                    .filter_map(|(k, val)| val.as_u64().map(|n| (k.clone(), n)))
+                    .collect()
+            })
+            .unwrap_or_default(),
         prediction: PredictionStats {
             samples: p_u64("samples"),
             score_sum: p_f64("score_sum"),
@@ -1378,5 +1487,68 @@ mod snapshot_tests {
     #[test]
     fn restore_rejects_malformed_snapshot() {
         assert!(restore_stats_snapshot(&json!({"version": 1})).is_err());
+    }
+
+    #[test]
+    fn failure_scopes_and_outcome_gating() {
+        // B2 / hechos relacionales: solo agent.completed y
+        // agent.pending_approval son ejecuciones; agent.failed es la
+        // notificación duplicada de la misma falla y verification.* /
+        // handoff son lifecycle — ninguno debe mover executions/failures.
+        let mut stats = EventStats::default();
+        let mk = |event: &str, task: &str, success: Option<bool>, kind: Option<&str>| {
+            let mut e = AgentEvent::new(event, "test");
+            e.agent_name = Some("AgentX".into());
+            e.task_id = Some(task.to_string());
+            e.success = success;
+            e.execution_time_ms = Some(10);
+            if let Some(k) = kind {
+                e.payload = json!({ "failure_kind": k });
+            }
+            e
+        };
+
+        stats.record(&mk("agent.completed", "t1", Some(true), None));
+        stats.record(&mk("agent.completed", "t2", Some(false), Some("caller_error")));
+        // Duplicado de t2 — no debe contar dos veces.
+        stats.record(&mk("agent.failed", "t2b", Some(false), Some("caller_error")));
+        // Lifecycle, no ejecución.
+        stats.record(&mk("verification.rejected", "t3", Some(false), Some("agent_error")));
+        stats.record(&mk("agent.pending_approval", "t4", None, None));
+
+        let s = &stats.agents["AgentX"];
+        assert_eq!(s.executions, 3, "completed x2 + pending_approval");
+        assert_eq!(s.successes, 1);
+        assert_eq!(s.failures, 1);
+        assert_eq!(s.failure_scopes.get("caller_error"), Some(&1));
+        // attributable = agent_error + unclassified = 0 → rate 1.0:
+        // el caller_error no ensucia la salud del agente.
+        assert_eq!(attributable_success_rate(s), Some(1.0));
+        assert_eq!(decided_success_rate(s), Some(0.5));
+    }
+
+    #[test]
+    fn agent_error_counts_as_attributable() {
+        let mut stats = EventStats::default();
+        let mut e = AgentEvent::new("agent.completed", "test");
+        e.agent_name = Some("AgentY".into());
+        e.task_id = Some("t1".into());
+        e.success = Some(false);
+        e.execution_time_ms = Some(10);
+        e.payload = json!({ "failure_kind": "agent_error" });
+        stats.record(&e);
+        let s = &stats.agents["AgentY"];
+        assert_eq!(attributable_failures(s), 1);
+        assert_eq!(attributable_success_rate(s), Some(0.0));
+        // Fallo sin failure_kind (evento remoto/legacy) → unclassified,
+        // que también es atribuible por conservador.
+        let mut e2 = AgentEvent::new("agent.completed", "test");
+        e2.agent_name = Some("AgentY".into());
+        e2.task_id = Some("t2".into());
+        e2.success = Some(false);
+        stats.record(&e2);
+        let s = &stats.agents["AgentY"];
+        assert_eq!(s.failure_scopes.get("unclassified"), Some(&1));
+        assert_eq!(attributable_failures(s), 2);
     }
 }

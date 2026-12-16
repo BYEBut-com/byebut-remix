@@ -214,6 +214,16 @@ pub const PANTHEON: &[PantheonEntry] = &[
         domain: "analisis",
     },
     PantheonEntry {
+        agent: "RepoProfilerAgent",
+        figure: "Eratóstenes",
+        domain: "tasacion",
+    },
+    PantheonEntry {
+        agent: "PatentForgeAgent",
+        figure: "Zenón",
+        domain: "tasacion",
+    },
+    PantheonEntry {
         agent: "InsightsAgent",
         figure: "Metis",
         domain: "analisis",
@@ -375,6 +385,22 @@ pub const PANTHEON: &[PantheonEntry] = &[
         agent: "ReleaseTesterAgent",
         figure: "Jano",
         domain: "testing",
+    },
+    // ── Simulación y matemáticas (Tiresias / Protágoras / Pitágoras) ──
+    PantheonEntry {
+        agent: "SimScenarioAgent",
+        figure: "Tiresias",
+        domain: "simulacion",
+    },
+    PantheonEntry {
+        agent: "DuoSimAgent",
+        figure: "Protágoras",
+        domain: "simulacion",
+    },
+    PantheonEntry {
+        agent: "MathPrimitivesAgent",
+        figure: "Pitágoras",
+        domain: "matematicas",
     },
     // ── IA y delegación (Einstein) ──────────────────────────────────
     PantheonEntry {

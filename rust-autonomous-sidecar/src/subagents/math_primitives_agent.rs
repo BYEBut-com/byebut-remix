@@ -13,6 +13,8 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use math::BigIntOp;
+
 pub struct MathPrimitivesAgent;
 
 impl MathPrimitivesAgent {
@@ -314,6 +316,11 @@ fn run(task: &Task) -> Result<Value, String> {
             }
             Ok(v)
         }
+        "math_bigint" => {
+            let op: BigIntOp = parse(p, "op")?;
+            let r = math::bigint_operation(op).map_err(math_err)?;
+            serde_json::to_value(r).map_err(|e| e.to_string())
+        }
         other => Err(format!("task_type no soportado: '{other}' — usar prefijo math_*")),
     }
 }
@@ -356,6 +363,7 @@ impl Subagent for MathPrimitivesAgent {
             "math_pid".into(),
             "math_kirchhoff".into(),
             "math_genetic".into(),
+            "math_bigint".into(),
         ]
     }
 

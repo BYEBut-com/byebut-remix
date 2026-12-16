@@ -94,6 +94,16 @@ pub const COMPOSITES: &[CompositeAgent] = &[
         members: &["forja_pipeline", "saneamiento"],
         budget_share: 0.85,
     },
+    // Tasación multi-repo (Astraea): perfil del repo → scan de
+    // originalidad/prior-art. Ambos agentes comparten resolve_target —
+    // el mismo `workspace`/`root` en parameters aplica a los dos pasos.
+    CompositeAgent {
+        name: "tasacion",
+        figure: "Astraea",
+        domain: "tasacion",
+        members: &["RepoProfilerAgent", "PatentForgeAgent"],
+        budget_share: 0.9,
+    },
 ];
 
 /// Busca un compuesto por nombre.

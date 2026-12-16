@@ -60,14 +60,18 @@ mod planning_agent_tests;
 pub mod prediction_validation_agent;
 pub mod service_guardian_agent;
 pub mod sim_scenario_agent;
+pub mod duo_sim_agent;
 pub mod supervisor;
 pub mod predictions;
 pub mod repo_inspector_agent;
+pub mod repo_profiler_agent;
+pub mod patent_forge_agent;
 pub mod browser_agent;
 pub mod search_agents;
 pub mod security_agent;
 pub mod semantic_review_agent;
 pub mod self_training;
+pub mod spec_chunker;
 pub mod staff_analysts;
 pub mod staff_ops;
 pub mod strategy_gate;
@@ -431,7 +435,7 @@ impl AgentRegistry {
 
         agents.insert(
             "MathPrimitivesAgent".to_string(),
-            vec!["math_optimize_gd".to_string(), "math_bayes".to_string(), "math_least_squares".to_string(), "math_npv".to_string(), "math_kelly".to_string(), "math_montecarlo".to_string(), "math_integrate".to_string(), "math_vector".to_string(), "math_fft".to_string(), "math_pid".to_string(), "math_kirchhoff".to_string(), "math_genetic".to_string()],
+            vec!["math_optimize_gd".to_string(), "math_bayes".to_string(), "math_least_squares".to_string(), "math_npv".to_string(), "math_kelly".to_string(), "math_montecarlo".to_string(), "math_integrate".to_string(), "math_vector".to_string(), "math_fft".to_string(), "math_pid".to_string(), "math_kirchhoff".to_string(), "math_genetic".to_string(), "math_bigint".to_string()],
         );
 
         Self { agents }
@@ -572,6 +576,12 @@ impl AgentRegistry {
             return Some("SimScenarioAgent".to_string());
         }
 
+        // DuoSimAgent — simulación del Duo Engine (dominio duo de UniverseSim).
+        // task_types namespaced duo_sim_* / duo_what_if.
+        if normalized.starts_with("duo_sim_") || normalized == "duo_what_if" {
+            return Some("DuoSimAgent".to_string());
+        }
+
         // Fase 1: Prioridad alta para agentes críticos
         if normalized.contains("route") || normalized.contains("routing") || normalized.contains("mesh") || normalized.contains("load_balance") || normalized.contains("microservice") {
             return Some("NexusAgent".to_string());
@@ -635,6 +645,27 @@ impl AgentRegistry {
             || normalized.contains("code_verification") || normalized == "inspect"
         {
             return Some("RepoInspectorAgent".to_string());
+        }
+        // RepoProfilerAgent — ANTES de los branches genéricos ("audit"→
+        // SecurityAgent, "test"→TestExecutionAgent): el perfil multi-repo
+        // y el plan de auditoría son el primer paso de cualquier tasación
+        // sobre un repo ajeno (Órbita, AbisaliS...).
+        if normalized.contains("repo_profile") || normalized.contains("profile_repo")
+            || normalized.contains("repo_domains") || normalized.contains("domain_map")
+            || normalized.contains("audit_plan") || normalized.contains("repo_audit_plan")
+            || normalized.contains("foreign_repo") || normalized.contains("repo_tasacion")
+        {
+            return Some("RepoProfilerAgent".to_string());
+        }
+        // PatentForgeAgent — scan de originalidad/prior-art vía
+        // rust-patent-forge (subproceso local). ANTES de genéricos:
+        // "patent"/"prior_art" no colisionan pero "originality" sí
+        // podría caer en genéricos de análisis.
+        if normalized.contains("patent") || normalized.contains("prior_art")
+            || normalized.contains("prior-art") || normalized.contains("originality")
+            || normalized.contains("ip_scan") || normalized.contains("forge_scan")
+        {
+            return Some("PatentForgeAgent".to_string());
         }
         if normalized.contains("web_search") || normalized.contains("search_web")
             || normalized.contains("research_web")
@@ -1112,6 +1143,16 @@ impl SubagentOrchestrator {
         // RepoInspectorAgent: grep determinista del workspace — verificación
         // real de endpoints/env vars para el wiring audit (2026-11-13).
         agents.insert("RepoInspectorAgent".to_string(), Box::new(repo_inspector_agent::RepoInspectorAgent));
+        // RepoProfilerAgent: perfil determinista multi-repo (identidad,
+        // stack, dominios, métricas) + plan de auditoría con criterios de
+        // aceptación medibles — agnóstico a la estructura del repo, para
+        // tasar repos ajenos (Órbita/ssgrok-workspace, AbisaliS...).
+        agents.insert("RepoProfilerAgent".to_string(), Box::new(repo_profiler_agent::RepoProfilerAgent));
+        // PatentForgeAgent: wrapper del crate rust-patent-forge — scan de
+        // originalidad/prior-art con sello Merkle por repo (multi-repo via
+        // resolve_target compartido). Artefactos a reports/, nunca dentro
+        // del repo escaneado (--out/--ledger-dir).
+        agents.insert("PatentForgeAgent".to_string(), Box::new(patent_forge_agent::PatentForgeAgent));
         // BrowserAgent: browser headless via Playwright (scripts/browser-agent.mjs)
         // — navigate/screenshot/console/eval/click/type. QA visual del swarm.
         agents.insert("BrowserAgent".to_string(), Box::new(browser_agent::BrowserAgent));
@@ -1321,6 +1362,8 @@ impl SubagentOrchestrator {
         agents.insert("MathPrimitivesAgent".to_string(), Box::new(math_primitives_agent::MathPrimitivesAgent::new()));
 
         agents.insert("SimScenarioAgent".to_string(), Box::new(sim_scenario_agent::SimScenarioAgent::new()));
+
+        agents.insert("DuoSimAgent".to_string(), Box::new(duo_sim_agent::DuoSimAgent::new()));
 
         // Alloy 3e: validar el grafo de deps agente→agente una vez por
         // proceso (topo_order sin ciclos ni deps faltantes; warn-only,
@@ -2114,6 +2157,42 @@ impl SubagentOrchestrator {
                 task
             }
         };
+        // Espejo multi-repo: el stage-2 strip de META_KEYS limpia
+        // `parameters` para agentes con schema estricto, pero
+        // workspace/root/repo son la ÚNICA declaración del repo target —
+        // sin espejo en `context` (que no se strippea) los agentes
+        // multi-repo (RepoProfiler/PatentForge) resolvían siempre el
+        // primary. Se copian las keys de namespacing a context SIN pisar
+        // valores ya declarados ahí (parameters gana sobre context).
+        let ws_mirror_storage;
+        let agent_task = {
+            const WS_MIRROR_KEYS: &[&str] = &[
+                "repo",
+                "workspace",
+                "project",
+                "repo_name",
+                "workspace_root",
+                "root",
+                "repo_root",
+                "target_path",
+                "target_workspace",
+            ];
+            let mirrored: Vec<(String, serde_json::Value)> = WS_MIRROR_KEYS
+                .iter()
+                .filter_map(|k| task.parameters.get(*k).map(|v| ((*k).to_string(), v.clone())))
+                .collect();
+            if mirrored.is_empty() {
+                agent_task
+            } else {
+                let mut t = (*agent_task).clone();
+                let ctx = t.context.get_or_insert_with(Default::default);
+                for (k, v) in mirrored {
+                    ctx.entry(k).or_insert(v);
+                }
+                ws_mirror_storage = t;
+                &ws_mirror_storage
+            }
+        };
         // Battery push (Fase C.2): inyección automática de few-shot
         // canónico en task.context — ver `rag_inject_context`.
         let rag_task_storage;
@@ -2702,6 +2781,9 @@ fn is_caller_error(err: Option<&str>) -> bool {
         "http 400",
         "http 401",
         "http 403",
+        // El caller pidió un agente que no existe — error de routing,
+        // no del agente (antes caía en agent_error y contaminaba B2).
+        "not registered in orchestrator",
     ];
     PATTERNS.iter().any(|p| e.contains(p))
 }
@@ -2743,6 +2825,13 @@ pub fn classify_failure_kind(err: Option<&str>) -> &'static str {
         "dns error",
         "tls handshake",
         "certificate",
+        // Middleware/orquestador (no el agente): shed de carga,
+        // circuit breaker propio y wall-clock budget. El agente no
+        // produjo el error — la plataforma lo cortó o lo frenó.
+        "rate_limited",
+        "circuit_open",
+        "wall_budget exceeded",
+        "deadline exceeded",
     ];
     if INFRASTRUCTURE_MARKERS
         .iter()

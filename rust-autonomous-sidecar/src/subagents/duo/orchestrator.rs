@@ -535,6 +535,7 @@ impl SubagentOrchestrator {
         let mut outcome = DuoOutcome::default();
         let timeout = duo_timeout();
         let mut feedback: Option<Vec<String>> = None;
+        let mut history: Vec<Value> = Vec::new();
 
         for round in 1..=resolved.max_rounds {
             if start.elapsed() > timeout {
@@ -570,6 +571,7 @@ impl SubagentOrchestrator {
                         .map(|f| json!(f))
                         .unwrap_or(Value::Null),
                 ),
+                ("duo_history", json!(history)),
             ];
             if let Some(pass) = duo_pass {
                 p_extra.push(("duo_pass", json!(pass)));
@@ -680,10 +682,18 @@ impl SubagentOrchestrator {
                 .iter()
                 .enumerate()
                 .map(|(i, v)| {
+                    let peer_verifiers: Vec<&str> = resolved
+                        .verifiers
+                        .iter()
+                        .filter(|pv| pv.as_str() != v.as_str())
+                        .map(|pv| pv.as_str())
+                        .collect();
                     let v_ctx = build_context(
                         task,
                         &[
                             ("duo_role", json!("verifier")),
+                            ("duo_proposer", json!(resolved.proposer)),
+                            ("duo_peer_verifiers", json!(peer_verifiers)),
                             ("duo_task", json!({
                                 "task_type": task.task_type,
                                 "task_id": task.task_id,
@@ -691,6 +701,14 @@ impl SubagentOrchestrator {
                             ("duo_proposal", proposal_ctx.clone()),
                             ("duo_round", json!(round)),
                             ("duo_index", json!(i)),
+                            (
+                                "duo_previous_feedback",
+                                feedback
+                                    .as_ref()
+                                    .map(|f| json!(f))
+                                    .unwrap_or(Value::Null),
+                            ),
+                            ("duo_history", json!(history)),
                         ],
                     );
                     let mut v_params = stripped_parameters(task);
@@ -773,9 +791,24 @@ impl SubagentOrchestrator {
                     break;
                 }
                 Verdict::Revise => {
+                    let stalled = !judged.objections.is_empty()
+                        && feedback.as_ref() == Some(&judged.objections);
+                    history.push(json!({
+                        "round": round,
+                        "verdict": "revise",
+                        "objections": judged.objections,
+                    }));
                     feedback = Some(judged.objections.clone());
                     outcome.objections = judged.objections;
                     outcome.warnings = judged.warnings;
+                    if stalled && round < resolved.max_rounds {
+                        outcome.final_verdict = "revise_exhausted".to_string();
+                        outcome.abort_reason = Some(format!(
+                            "debate estancado en ronda {}: las objeciones son idénticas a la ronda anterior",
+                            round
+                        ));
+                        break;
+                    }
                     if round == resolved.max_rounds {
                         outcome.final_verdict = "revise_exhausted".to_string();
                     }

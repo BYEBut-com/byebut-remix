@@ -728,6 +728,37 @@ pub const CONTRACTS: &[AgentContract] = &[
         references: &[REGISTRY_DOC],
     },
     AgentContract {
+        agent: "RepoProfilerAgent",
+        purpose: "Perfil determinista multi-repo: identidad, stack, mapa de dominios, métricas de tasación y plan de auditoría con criterios de aceptación medibles — agnóstico a la estructura del repo (sirve para Órbita/ssgrok-workspace y cualquier repo ajeno).",
+        task_types: &["repo_profile", "profile_repo", "repo_domains", "domain_map", "audit_plan", "repo_audit_plan", "foreign_repo", "repo_tasacion"],
+        inputs: &["workspace (nombre en WorkspaceRegistry)", "workspace_root|root|repo_root|target_path (path, solo lectura)", "mode (profile|plan|full)", "max_files"],
+        outputs: &["repo (is_primary_byebut, repo_tag)", "identity", "stack.frameworks", "domains[]", "metrics", "maturity", "audit_plan[]", "hygiene (mode=full)"],
+        limits: &[
+            "Solo lectura — nunca escribe ni emite valores de secretos (solo conteos)",
+            "Determinista, sin LLM; max_files cap 100k, LOC solo archivos <512KiB",
+            "maturity.score es heurístico declarado, NO probabilidad calibrada",
+        ],
+        write_scope: "read_only",
+        fallback: Some("RepoInspectorAgent para grep puntual; GroundTruthAgent solo entiende repos con estructura ByeBut"),
+        references: &[REGISTRY_DOC, "rust-autonomous-sidecar/src/repo_scope.rs", "rust-autonomous-sidecar/src/subagents/workspace_registry.rs"],
+    },
+    AgentContract {
+        agent: "PatentForgeAgent",
+        purpose: "Wrapper swarm-nativo de rust-patent-forge: scan de originalidad/prior-art de un repo (multi-repo via resolve_target compartido con RepoProfilerAgent) — invariantes, novelty delta, clusters de originalidad por módulo, FTO preliminar y sello Merkle. Segundo eslabón de la tasación: repo_profile → patent_scan → audit_plan.",
+        task_types: &["patent_scan", "prior_art", "originality_map", "ip_valuation", "forge_scan", "patent_forge"],
+        inputs: &["workspace|workspace_root|root|repo_root|target_path (repo target)", "focus (substring de path para acotar a un módulo/dominio)", "offline", "expand_corpus", "llm", "jurisdiction", "tsa_url", "timeout_secs"],
+        outputs: &["report.files_ingested", "report.invariants_extracted", "report.novelty_delta", "report.semantic_novelty_delta", "report.fto_risk", "report.clusters[] (originalidad por módulo)", "report.merkle_root", "report.claims", "out_dir"],
+        limits: &[
+            "Subproceso local patent-forge — requiere binario buildeado (cargo build -p patent-forge) o PATENT_FORGE_BIN",
+            "Artefactos SIEMPRE en <primary>/reports/patent-forge/<repo>/ + ledger en reports/patent-forge-ledger/ — nunca escribe dentro del repo escaneado",
+            "Scan pesado: ~6min debug medido en Órbita (426 files); timeout_secs default 1200 cap 7200",
+            "novelty lexical-only si el embedder semántico no engacha; draft.claims es template — la señal son los clusters",
+        ],
+        write_scope: "workspace_write",
+        fallback: Some("RepoProfilerAgent da dominios/métricas sin prior-art; RepoInspectorAgent para grep puntual"),
+        references: &[REGISTRY_DOC, "rust-patent-forge/README.md", "rust-patent-forge/src/report.rs"],
+    },
+    AgentContract {
         agent: "ReleaseTesterAgent",
         purpose: "Pipeline de regresión: ejecuta agentes reales del swarm vía POST :8084/api/v1/subagents/execute (steps explícitos o preset quick|full) y agrega pass/fail.",
         task_types: &["release_tester", "release_test", "regression_suite", "release_check"],
@@ -821,6 +852,25 @@ pub const CONTRACTS: &[AgentContract] = &[
         write_scope: "delegates_http",
         fallback: Some("POST directo a :8087 /api/v1/simulations/scenarios"),
         references: &[REGISTRY_DOC, "docs/UNIVERSE_SIM_SPEC.md"],
+    },
+    AgentContract {
+        agent: "DuoSimAgent",
+        purpose: "Simulación del Duo Engine: corre variantes del dúo (baseline, fast_1round, strict_verifiers, etc.) en UniverseSim (:8087) con ensemble consult y reporta outcomes para calibrar predicciones de configuración óptima.",
+        task_types: &["duo_sim_scenario", "duo_what_if", "duo_sim_outcome"],
+        inputs: &[
+            "preset (duo-sim) | spec (ScenarioSpec custom)",
+            "seed, consult_ensemble, domain",
+            "duo_sim_outcome: scenario_id, branch, actual_impact/outcomes{dim:actual}",
+        ],
+        outputs: &["reports[]", "diffs[]", "violations", "ensemble[]", "scenario_id", "prediction_ids[]"],
+        limits: &[
+            "Proxy HTTP a :8087 con x-sidecar-key; wake-on-demand via power::ensure",
+            "Timeout BYEBUT_SIM_TIMEOUT_SECS (default 60s)",
+            "Variants: baseline, fast_1round, strict_verifiers, lenient_verifiers, high_quality, low_quality, many_verifiers, slow_latencies",
+        ],
+        write_scope: "delegates_http",
+        fallback: Some("POST directo a :8087 /api/v1/simulations/duo-scenarios"),
+        references: &[REGISTRY_DOC, "docs/UNIVERSE_SIM_SPEC.md", "docs/DUO_ENGINE.md"],
     },
     AgentContract {
         agent: "UptimeSentryAgent",
@@ -995,12 +1045,13 @@ pub const CONTRACTS: &[AgentContract] = &[
     },
     AgentContract {
         agent: "MathPrimitivesAgent",
-        purpose: "Primitivas matemáticas ejecutables (rust-math-engine): optimización, Bayes, mínimos cuadrados, VAN/Kelly/Monte Carlo, integración física, FFT, PID, Kirchhoff, genético. Read-only, determinístico (seed).",
-        task_types: &["math_optimize_gd", "math_bayes", "math_least_squares", "math_npv", "math_kelly", "math_montecarlo", "math_integrate", "math_vector", "math_fft", "math_pid", "math_kirchhoff", "math_genetic"],
+        purpose: "Primitivas matemáticas ejecutables (rust-math-engine): optimización, Bayes, mínimos cuadrados, VAN/Kelly/Monte Carlo, integración física, FFT, PID, Kirchhoff, genético, BigInt (precisión arbitraria). Read-only, determinístico (seed).",
+        task_types: &["math_optimize_gd", "math_bayes", "math_least_squares", "math_npv", "math_kelly", "math_montecarlo", "math_integrate", "math_vector", "math_fft", "math_pid", "math_kirchhoff", "math_genetic", "math_bigint"],
         inputs: &["parameters del tool (ver docs/MATH_PRIMITIVES_ENGINE_SPEC.md §3)", "seed (opcional, default 42)"],
-        outputs: &["result (JSON del tool: theta/loss, posterior, coeffs, npv, fraction, mean/percentiles, trajectory summary, peaks, output, voltages, best_genes)"],
+        outputs: &["result (JSON del tool: theta/loss, posterior, coeffs, npv, fraction, mean/percentiles, trajectory summary, peaks, output, voltages, best_genes, bigint value/digits/comparison)"],
         limits: &[
             "max_iter<=10_000; montecarlo.n<=1_000_000; fft.signal<=2^20 potencia de 2; genetic pop/gens<=10_000",
+            "bigint: exp<=100, base<=1_000_000 (caps anti-DoS)",
             "expression objectives PROHIBIDAS — solo builtins (quadratic/rosenbrock/rastrigin/sphere)",
             "integrate/genetic solo con force/fitness builtin nombrados (gravity|spring|constant / sphere_neg|rastrigin_neg|target_neg)",
             "read_only: no toca filesystem, red ni servicios — compute puro",
@@ -1190,6 +1241,14 @@ pub const SMOKE_PROBES: &[SmokeProbe] = &[
         // CPU-bound determinista (~ms) y consult_ensemble:false no
         // registra pending — cero escritura en :8087.
         parameters: r#"{"preset":"infra_resilience","seed":1,"consult_ensemble":false,"live_health":false}"#,
+    },
+    SmokeProbe {
+        agent: "DuoSimAgent",
+        task_type: "duo_sim_scenario",
+        // Escenario mínimo duo-sim sin ensemble: la sim es
+        // CPU-bound determinista (~ms) y consult_ensemble:false no
+        // registra pending — cero escritura en :8087.
+        parameters: r#"{"preset":"duo-sim","seed":1,"consult_ensemble":false}"#,
     },
 ];
 

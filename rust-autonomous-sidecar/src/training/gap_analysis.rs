@@ -11,7 +11,7 @@
 //! 2. Unknown unknowns del prediction engine (:8087 /learning/unknown-unknowns).
 //! 3. (opt-in) Preguntas generadas por el LLM local — `use_llm=true`.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -271,25 +271,95 @@ pub async fn gap_analysis() -> GapAnalysisReport {
     }
 }
 
+// ─── Temas prioritarios (curriculum dirigido) ────────────────────────────
+//
+// `.agents/data/curriculum/themes.json` declara temas que el humano/swarm
+// quiere que el sistema aprenda aunque el gap-analysis no los detecte como
+// thin (ej. calibración ML, observabilidad, control theory). Se inyectan
+// como preguntas semilla con source="priority_theme" AL FRENTE de las
+// derivadas de gaps — la prioridad declarada gana sobre la inferida.
+// Editar el JSON no requiere recompilar; archivo ausente/malformado = sin
+// temas prioritarios (fail-open, el curriculum sigue con gaps).
+
+#[derive(Debug, Deserialize)]
+struct ThemeFile {
+    #[serde(default)]
+    themes: Vec<PriorityTheme>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PriorityTheme {
+    id: String,
+    #[serde(default)]
+    title: String,
+    domain: String,
+    #[serde(default = "default_theme_priority")]
+    priority: u8,
+    #[serde(default = "default_true")]
+    enabled: bool,
+    #[serde(default)]
+    questions: Vec<String>,
+}
+
+fn default_theme_priority() -> u8 {
+    3
+}
+
+fn default_true() -> bool {
+    true
+}
+
+fn themes_path() -> PathBuf {
+    repo_root()
+        .join(".agents")
+        .join("data")
+        .join("curriculum")
+        .join("themes.json")
+}
+
+/// Lee los temas prioritarios declarados en disco. Fail-open: cualquier
+/// error de IO/parse devuelve lista vacía.
+fn load_priority_themes() -> Vec<PriorityTheme> {
+    let Ok(content) = fs::read_to_string(themes_path()) else {
+        return Vec::new();
+    };
+    serde_json::from_str::<ThemeFile>(&content)
+        .map(|f| f.themes)
+        .unwrap_or_default()
+}
+
 // ─── Generación de preguntas ─────────────────────────────────────────────
 
-/// Queries ya respondidas (self_training.jsonl) para no re-preguntar.
+/// Queries ya respondidas para no re-preguntar. Cubre dos fuentes:
+/// - `self_training.jsonl`: ejemplos SFT con `input.query`.
+/// - `curriculum_learnings.jsonl`: respuestas del propio auto-curriculum
+///   (`query` top-level) — sin esto, cada ciclo de 6h re-generaba y
+///   re-respondía las mismas preguntas (~25-60s de CPU c/u en el fast
+///   model) aunque el battery dedup_key descartara el record duplicado.
 fn existing_queries() -> HashSet<String> {
-    let path = canonical_dir()
-        .join("self_generated")
-        .join("self_training.jsonl");
-    let Ok(content) = fs::read_to_string(path) else {
-        return HashSet::new();
-    };
-    content
-        .lines()
-        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
-        .filter_map(|v| {
-            v.pointer("/input/query")
+    let mut seen = HashSet::new();
+    let dir = canonical_dir().join("self_generated");
+    for file in ["self_training.jsonl", "curriculum_learnings.jsonl"] {
+        let Ok(content) = fs::read_to_string(dir.join(file)) else {
+            continue;
+        };
+        for line in content.lines() {
+            let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+                continue;
+            };
+            // Ambos archivos se persisten vía battery/record → shape SFT
+            // {input.query}; se acepta también `query` top-level por si
+            // algún writer futuro usa QA shape.
+            let q = v
+                .pointer("/input/query")
                 .and_then(|q| q.as_str())
-                .map(normalize_question)
-        })
-        .collect()
+                .or_else(|| v.get("query").and_then(|q| q.as_str()));
+            if let Some(q) = q {
+                seen.insert(normalize_question(q));
+            }
+        }
+    }
+    seen
 }
 
 fn normalize_question(q: &str) -> String {
@@ -325,6 +395,35 @@ pub async fn generate_questions(limit: usize, use_llm: bool) -> Vec<TrainingQues
             source: source.to_string(),
         });
     };
+
+    // 0. Temas prioritarios declarados en themes.json — van primero porque
+    // son prioridad explícita del operador, no gaps inferidos.
+    for theme in load_priority_themes() {
+        if !theme.enabled {
+            continue;
+        }
+        let label = if theme.title.is_empty() {
+            theme.id.clone()
+        } else {
+            format!("{} ({})", theme.title, theme.id)
+        };
+        let context = format!("Tema prioritario del curriculum: {}", label);
+        for question in &theme.questions {
+            if questions.len() >= limit {
+                break;
+            }
+            push(
+                &theme.domain,
+                question.trim().to_string(),
+                &context,
+                theme.priority,
+                "priority_theme",
+                &mut questions,
+                &mut seen_q,
+                &mut counter,
+            );
+        }
+    }
 
     // 1. Preguntas desde unknown unknowns (las fallas reales del predictor).
     let unknowns = fetch_unknown_unknowns().await;
@@ -523,4 +622,30 @@ async fn llm_questions(
         }
     }
     Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn themes_json_parses_and_has_questions() {
+        let themes = load_priority_themes();
+        assert!(
+            !themes.is_empty(),
+            "themes.json ausente o vacío — el curriculum prioritario no cargaría"
+        );
+        for t in &themes {
+            assert!(!t.id.is_empty(), "theme sin id");
+            assert!(!t.domain.is_empty(), "theme {} sin domain", t.id);
+            assert!(
+                !t.questions.is_empty(),
+                "theme {} sin preguntas",
+                t.id
+            );
+            for q in &t.questions {
+                assert!(q.trim().len() > 15, "pregunta corta en {}: {:?}", t.id, q);
+            }
+        }
+    }
 }
