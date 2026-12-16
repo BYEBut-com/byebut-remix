@@ -140,6 +140,16 @@ caller vs del agente (:8084 `is_caller_error`) — falta **reporte por agente**
 de qué % de fails son caller vs agente, para distinguir "agente roto" de
 "contrato mal usado". Hoy el accuracy mezcla ambos.
 
+> ✅ **Implementado (2026-12-14)**: scope de observador en el event bus.
+> `publish_agent_outcome` sella `payload.failure_kind`
+> (`agent_error`/`caller_error`/`infra_error`/`unclassified`) y
+> `AgentStats` acumula `failure_scopes` + expone
+> `success_rate_attributable`/`capacity_pct_attributable`/`agent_faults`
+> en `/capacity` y `/events`. Además se dejó de contar eventos que no
+> son ejecuciones (`agent.failed` duplicaba `agent.completed`;
+> `verification.rejected`/`handoff` contaminaban failures). Inspiración:
+> `docs/QUANTUM_INSPIRATIONS_BYEBUT.md` §1 (hechos relacionales).
+
 ### B3. success_rate bajo-medio (50-80%)
 
 | Agente                | exec             | sr    | Gap probable                                              |

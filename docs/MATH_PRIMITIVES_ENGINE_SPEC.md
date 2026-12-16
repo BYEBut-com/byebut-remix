@@ -114,6 +114,7 @@ Cada tool = una función pura con firma JSON. Convención de I/O:
 | `math_pid`             | Paso de controlador PID            | `setpoint`, `measurement`, `state{integral,last_error}`, `Kp/Ki/Kd`, `dt` | `output`, `new_state`         | Control de dispositivos, TV fleet, domótica         |
 | `math_kirchhoff`       | Solver de redes (MNA)              | `nodes`, `edges{from,to,impedance}`                       | `voltages[]`, `currents[]`           | Circuitos, flujos de datos/dinero (analogía)        |
 | `math_genetic`         | Algoritmos genéticos               | `genes`, `fitness_fn` (param), `pop`, `gens`, `seed`      | `best`, `pareto?`, `history`         | Diseño mecánico, tuning de agentes, studio          |
+| `math_bigint`          | Aritmética de precisión arbitraria | `op` (Pow/AddPow/SubPow/CmpPow/ModPow), `base`, `exp`     | `value` (string), `digits`, `comparison?` | Near misses de Fermat, criptografía, potencias gigantes |
 
 ### 3.1 `objective` en `math_optimize_gd`
 
@@ -145,7 +146,7 @@ Contract {
     purpose: "Primitivas matemáticas ejecutables: optimización, simulación, FFT, control. Read-only, determinístico.",
     task_types: &["math_optimize_gd","math_bayes","math_least_squares","math_npv",
                  "math_kelly","math_montecarlo","math_integrate","math_vector",
-                 "math_fft","math_pid","math_kirchhoff","math_genetic"],
+                 "math_fft","math_pid","math_kirchhoff","math_genetic","math_bigint"],
     inputs: &["parameters", "seed"],
     outputs: &["result"],
     limits: &[
@@ -177,6 +178,7 @@ Ejemplos concretos dentro de ByeBut:
 | `math_montecarlo`    | Riesgo crediticio (fintech)       | Disponibilidad de flota TV (tv-fleet)   | Misma cola de distribución, distinto evento |
 | `math_kirchhoff`     | Circuito impreso (hardware)       | Flujo de dinero entre wallets           | MNA sobre grafos de impedancia abstracta |
 | `math_genetic`       | Diseño de piezas (game-dev)       | Tuning de prompts de agentes (studio)   | Fitness function distinta, mismo motor |
+| `math_bigint`        | Near misses de Fermat (educativo)  | Verificación de firmas criptográficas    | Potencias gigantes, módulo, comparación |
 
 **Regla de diseño**: ninguna primitiva puede hardcodear semántica de
 vertical. Reciben números, devuelven números. La semántica la pone el caller.

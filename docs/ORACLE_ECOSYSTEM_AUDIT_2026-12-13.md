@@ -159,3 +159,17 @@ Dominios válidos: cualquier variante de `DomainType` (`CivilEngineering`,
 > - Reporte completo: `C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-14T00-03-06Z.json`
 >
 > Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
+
+
+---
+
+## Auditoría de frescura — 2026-12-16 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-10-13
+> - Último commit del archivo: 2026-12-14
+> - Commits del repo en la ventana de auditoría: 414
+> - Reporte completo: `C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-16T03-04-03Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
