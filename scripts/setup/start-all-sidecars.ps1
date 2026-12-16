@@ -232,6 +232,10 @@ try {
 
   $cargoWrapper = Join-Path $env:USERPROFILE '.cargo\bin\cargo-serial.ps1'
   if (-not (Test-Path -LiteralPath $cargoWrapper)) {
+    # Fallback: wrapper canónico del repo (misma interfaz -CargoArguments).
+    $cargoWrapper = Join-Path $PSScriptRoot 'cargo-serial.ps1'
+  }
+  if (-not (Test-Path -LiteralPath $cargoWrapper)) {
     throw "No se encontró el wrapper serial de Cargo requerido: $cargoWrapper"
   }
 

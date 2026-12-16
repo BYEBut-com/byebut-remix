@@ -218,7 +218,7 @@ module.exports = {
         // root por nombre — allowlist de env, nunca paths arbitrarios.
         // Sin esta línea el swarm solo escribe en este monorepo.
         BYEBUT_WORKSPACE_ROOTS:
-          'abisalis=C:\\Users\\byebu\\Desktop\\AbisaliS',
+          'abisalis=C:\\Users\\byebu\\Desktop\\AbisaliS;orbita=C:\\Users\\byebu\\Desktop\\ssgrok-workspace',
         // DiffReviewAgent defaulteaba a qwen2.5-coder:7b (Ollama muerto → 503
         // en cohesion-remediate step 9). Apuntar al mesh :8092.
         BYEBUT_REVIEW_MODEL: 'gemini-flash-lite-latest',
@@ -377,7 +377,7 @@ module.exports = {
       name: 'duo-loop',
       cwd: ROOT,
       script: 'C:\\Program Files\\nodejs\\node.exe',
-      args: 'scripts/strategy/duo-loop.mjs --pair=plan-verify --instruction=Verificar drift docs vs disco --pattern=session:check --paths=docs,AGENTS.md',
+      args: 'scripts/strategy/duo-loop.mjs --pair=plan-verify --pattern=session:check --paths=docs,AGENTS.md',
       interpreter: 'none',
       cron_restart: '0 1 * * *',
       autorestart: false,

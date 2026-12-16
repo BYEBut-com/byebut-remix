@@ -171,11 +171,28 @@ async function checkSidecars() {
         await new Promise((r) => setTimeout(r, 400));
         ({ healthy, latencyMs } = await httpProbe(svc.health, 4000));
       }
+      // El forecast (atRisk) usa latencia de LIVENESS (/live), no de
+      // /health: /health es readiness profundo (deps: Postgres, media
+      // sidecar, HTTP entre sidecars) y bajo carga (RAM ~95%) toda la
+      // flota tarda >800ms → el umbral gritaba "9 sidecars por caer" con
+      // liveness real de 1-22ms (falso positivo sistémico 2026-12-16,
+      // medido con speed:bench). /live no toca dependencias. Si el
+      // sidecar no expone /live, se cae a la latencia de /health.
+      let liveMs = null;
+      try {
+        const liveUrl = new URL(svc.health);
+        liveUrl.pathname = '/live';
+        const liveProbe = await httpProbe(liveUrl.toString(), 2000);
+        if (liveProbe.healthy) liveMs = liveProbe.latencyMs;
+      } catch {
+        /* URL rara o sin /live → fallback a /health */
+      }
       return {
         name: svc.name,
         port: svc.port,
         healthy,
-        latencyMs,
+        latencyMs: liveMs ?? latencyMs,
+        healthLatencyMs: latencyMs,
       };
     })
   );
@@ -348,7 +365,9 @@ function recentCriticalAlerts() {
 //   - undocumented: slot corriendo sin entrada en el manifiesto (placa sin documentar)
 //   - phantom: slot del manifiesto que dev.mjs no gestiona (documentado pero no existe)
 //   - portDrift: puerto declarado distinto al real
-//   - atRisk (forecast): leading indicators de caída — latencia > 800ms o restarts >= 20
+//   - atRisk (forecast): leading indicators de caída — latencia de LIVENESS
+//     (/live) > 800ms o restarts >= 20. El /health profundo no cuenta: bajo
+//     carga todos los sidecars lo tienen lento sin estar por caer.
 // En modo --post, cualquier drift es crítico (el POST falla si la placa no coincide
 // con su documentación). Sin --post es warn: no bloquea iteración.
 function checkMotherboard(sidecars, pm2) {
@@ -542,7 +561,11 @@ if (JSON_OUT) {
   for (const s of sidecars) {
     const mark = s.healthy ? '✓' : s.asleep ? '💤' : '✗';
     const note = s.asleep ? ' (asleep — power governor, despierta on-demand)' : '';
-    console.log(`  ${mark} ${s.name} :${s.port} (${s.latencyMs}ms)${note}`);
+    // latencyMs = liveness (/live). Si el readiness profundo (/health)
+    // está degradado se muestra aparte — no confundir con "por caer".
+    const deepNote =
+      s.healthLatencyMs && s.healthLatencyMs > 800 ? ` · health profundo ${s.healthLatencyMs}ms` : '';
+    console.log(`  ${mark} ${s.name} :${s.port} (${s.latencyMs}ms)${note}${deepNote}`);
   }
   if (power.available) {
     console.log(`power        modo=${power.mode ?? '?'} · ${power.asleep?.length ?? 0} dormidos${power.asleep?.length ? ` (${power.asleep.map((s) => s.service).join(', ')})` : ''}`);
@@ -610,8 +633,9 @@ if (JSON_OUT) {
     console.log('✗ Críticos caídos:');
     for (const c of critical) console.log(`  - ${c}`);
     console.log('\nAcciones típicas:');
-    console.log('  sidecars down   → node scripts/setup/dev.mjs up --profile sidecars   (o pm2 resurrect)');
-    console.log('  pm2 stopped     → pm2 resurrect   |   web down → npm run dev:all');
+    console.log('  stack caído     → pm2 resurrect   (canónico: release + autorestart; auto-remediate lo hace solo si la flota entera cae)');
+    console.log('  sidecars down   → pm2 resurrect   |   dev.mjs up --profile sidecars SOLO para iterar Rust (debug, sin autorestart)');
+    console.log('  web down        → pm2 resurrect   |   npm run dev:all solo para debug del stack web');
     console.log('  Postgres/Redis  → levantar Docker Desktop / docker compose up');
   }
 }

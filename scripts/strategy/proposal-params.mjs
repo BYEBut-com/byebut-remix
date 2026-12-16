@@ -65,11 +65,11 @@ export function paramsFor(execName, proposal, root = process.cwd()) {
 
   switch (execName) {
     case 'AutoRepairAgent':
-      return { agent: 'AutoRepairAgent', type: 'auto_repair', params: { proposal, mode: 'propose', file_path: file || undefined } };
+      return { agent: 'AutoRepairAgent', type: 'repair', params: { proposal, mode: 'propose', file_path: file || undefined } };
     case 'SemanticReviewAgent':
       return { agent: 'SemanticReviewAgent', type: 'semantic_review', params: { max_files: 400 } };
     case 'CodeAnalysisAgent':
-      return { agent: 'CodeAnalysisAgent', type: 'code_analysis', params: { target_path: path.join(root, crateSrc || crateRoot || '.') } };
+      return { agent: 'CodeAnalysisAgent', type: 'analysis', params: { target_path: path.join(root, crateSrc || crateRoot || '.') } };
     case 'UnitTestAgent': {
       const isRustSidecar = crateRoot === 'rust-sidecar';
       return {

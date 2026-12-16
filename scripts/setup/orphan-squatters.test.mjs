@@ -155,6 +155,103 @@ test('classifySquatters: procesos ajenos al repo fuera de servicios se ignoran',
   assert.equal(squatters.length, 0);
 });
 
+test('classifySquatters: node.exe con cmdline de servicio del repo en puerto web es killable', () => {
+  const procs = new Map([
+    [
+      100312,
+      {
+        exe: NODE_EXE,
+        parentPid: 4,
+        rssBytes: 0,
+        cmdline: `"C:\\Program Files\\nodejs\\node.exe" "${ROOT}\\landing-next\\node_modules\\next\\dist\\server\\lib\\start-server.js"`,
+      },
+    ],
+  ]);
+  const squatters = classifySquatters({
+    listeners: [{ port: 3100, pid: 100312 }],
+    procs,
+    managedPids: new Set(),
+    servicePorts: new Set([3100]),
+    root: ROOT,
+    killEnabled: true,
+  });
+  assert.equal(squatters.length, 1);
+  assert.equal(squatters[0].kind, 'repo_process_on_service_port');
+  assert.equal(squatters[0].killable, true);
+});
+
+test('classifySquatters: node.exe con cmdline de express server/index.ts en :3102 es killable', () => {
+  const procs = new Map([
+    [
+      10384,
+      {
+        exe: NODE_EXE,
+        parentPid: 4,
+        rssBytes: 0,
+        cmdline: `"node" --require "${ROOT}\\node_modules\\tsx\\dist\\preflight.cjs" server/index.ts`,
+      },
+    ],
+  ]);
+  const squatters = classifySquatters({
+    listeners: [{ port: 3102, pid: 10384 }],
+    procs,
+    managedPids: new Set(),
+    servicePorts: new Set([3102]),
+    root: ROOT,
+    killEnabled: true,
+  });
+  assert.equal(squatters[0].kind, 'repo_process_on_service_port');
+  assert.equal(squatters[0].killable, true);
+});
+
+test('classifySquatters: node.exe con script del repo NO-entrypoint en puerto de servicio → warn sin kill', () => {
+  const procs = new Map([
+    [
+      55,
+      {
+        exe: NODE_EXE,
+        parentPid: 4,
+        rssBytes: 0,
+        cmdline: `"node" "${ROOT}\\scripts\\probe-algo.mjs"`,
+      },
+    ],
+  ]);
+  const squatters = classifySquatters({
+    listeners: [{ port: 3100, pid: 55 }],
+    procs,
+    managedPids: new Set(),
+    servicePorts: new Set([3100]),
+    root: ROOT,
+    killEnabled: true,
+  });
+  assert.equal(squatters[0].kind, 'repo_process_on_service_port');
+  assert.equal(squatters[0].killable, false);
+});
+
+test('classifySquatters: node.exe ajeno al repo en puerto de servicio → foreign sin kill', () => {
+  const procs = new Map([
+    [
+      77,
+      {
+        exe: NODE_EXE,
+        parentPid: 4,
+        rssBytes: 0,
+        cmdline: '"node" "C:\\otra-app\\server.js"',
+      },
+    ],
+  ]);
+  const squatters = classifySquatters({
+    listeners: [{ port: 3100, pid: 77 }],
+    procs,
+    managedPids: new Set(),
+    servicePorts: new Set([3100]),
+    root: ROOT,
+    killEnabled: true,
+  });
+  assert.equal(squatters[0].kind, 'foreign_on_service_port');
+  assert.equal(squatters[0].killable, false);
+});
+
 test('classifyResourceHogs: solo exes de target\ no-managed sobre el umbral', () => {
   const big = 2 * 1024 * 1024 * 1024;
   const procs = new Map([

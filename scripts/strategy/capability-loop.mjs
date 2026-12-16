@@ -288,8 +288,15 @@ async function improveFromProposals(cap, proposals, capReport, patternStats, see
     const taskId = `cap-loop-${TS}-${cap.id.replace(/[^a-zA-Z0-9-]/g, '-')}-p${index}`;
     const execution = await exec(mapped.agent, mapped.type, mapped.params, taskId);
     const result = resultFrom(execution);
-    const outcome = classifyExecutionOutcome(execution, result);
-    const record = await exec(
+    // pending_approval del capability gate = propuesta mutante que espera
+    // decisión humana (repair-approvals). No es fallo del executor ni del
+    // patrón: se reporta deferred y NO se graba en el bandit (record_outcome
+    // solo acepta implemented|rejected|failed y 'failed' envenenaría el
+    // circuit_open con >=4 fallos).
+    const pendingApproval = !execution.ok
+      && /pending_approval/.test(JSON.stringify(execution.body || {}));
+    const outcome = pendingApproval ? 'pending_human' : classifyExecutionOutcome(execution, result);
+    const record = pendingApproval ? { ok: true, skipped: 'pending_human' } : await exec(
       'ImprovementDiscoveryAgent',
       'improvement',
       { mode: 'record_outcome', pattern_id: patternId, outcome },
@@ -300,6 +307,7 @@ async function improveFromProposals(cap, proposals, capReport, patternStats, see
       pattern_id: patternId,
       executor: mapped.agent,
       ok: execution.ok,
+      pending_human: pendingApproval || undefined,
       outcome,
       record_ok: record.ok,
       error: execution.ok ? undefined : extractError(execution.body),
@@ -460,7 +468,8 @@ console.log(`\nLoop finalizado. Reporte guardado en ${outPath}`);
 if (
   !discovery.scan.ok
   || reports.some(report => report.error || report.verification?.ok === false
-    || report.proposals.some(proposal => (proposal.ok === false) || proposal.record_ok === false))
+    || report.proposals.some(proposal => !proposal.pending_human
+      && ((proposal.ok === false) || proposal.record_ok === false)))
 ) {
   process.exitCode = 1;
 }

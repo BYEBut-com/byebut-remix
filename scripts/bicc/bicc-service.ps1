@@ -86,6 +86,10 @@ function Start-BiccService {
     $buildArgs = @('build', '-p', 'rust-shared-modules', '--bin', 'bicc-http-service')
     if ($Configuration -eq 'release') { $buildArgs += '--release' }
     $cargoWrapper = Join-Path $env:USERPROFILE '.cargo/bin/cargo-serial.ps1'
+    if (-not (Test-Path $cargoWrapper)) {
+      # Fallback: wrapper canónico del repo (misma interfaz -CargoArguments).
+      $cargoWrapper = Join-Path $PSScriptRoot '..\setup\cargo-serial.ps1'
+    }
     Push-Location $root
     try {
       if (Test-Path $cargoWrapper) {

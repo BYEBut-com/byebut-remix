@@ -38,12 +38,14 @@ import {
   openSync,
   readFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
 import { request } from 'node:http';
 import { request as httpsRequest } from 'node:https';
+import { connect } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SIDECARS } from './dev.mjs';
@@ -84,6 +86,89 @@ function loadSidecarKey() {
 
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
+}
+
+/** TCP connect a 127.0.0.1:port — true si algo acepta (servicio vivo). */
+function portAccepting(port, host = '127.0.0.1', timeoutMs = 1500) {
+  return new Promise((resolvePort) => {
+    const sock = connect({ host, port, timeout: timeoutMs });
+    sock.once('connect', () => {
+      sock.destroy();
+      resolvePort(true);
+    });
+    sock.once('timeout', () => {
+      sock.destroy();
+      resolvePort(false);
+    });
+    sock.once('error', () => resolvePort(false));
+  });
+}
+
+/** Espera a que el puerto quede libre tras `pm2 stop` — en Windows el
+ *  proceso tarda en morir del todo y el exe sigue lockeado (EBUSY) aunque
+ *  pm2 ya reporta 'stopped'. Incidente 2026-12-13: copyfile al slot green
+ *  falló con EBUSY después del flip de tráfico → slot caído sin standby. */
+async function waitForPortFree(port, timeoutMs = 20_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (!(await portAccepting(port))) return true;
+    await sleep(500);
+  }
+  return !(await portAccepting(port));
+}
+
+/** copyFileSync con retry para locks transitorios de Windows (EBUSY/EPERM/
+ *  EACCES mientras el proceso viejo termina de liberar el exe). */
+async function copyWithRetry(src, dest, { attempts = 10, delayMs = 1000, label = '' } = {}) {
+  for (let i = 1; ; i++) {
+    try {
+      copyFileSync(src, dest);
+      return;
+    } catch (e) {
+      const transient = /EBUSY|EPERM|EACCES/i.test(e.code ?? '') || /being used|denied|lock/i.test(e.message ?? '');
+      if (!transient || i >= attempts) {
+        if (transient) {
+          throw new Error(`copy ${label || src} → ${dest} sigue lockeado tras ${attempts} intentos (${e.code ?? e.message})`);
+        }
+        throw e;
+      }
+      console.log(`[rebuild] copy lockeado (${e.code ?? e.message}) — reintento ${i}/${attempts} en ${delayMs}ms...`);
+      await sleep(delayMs);
+    }
+  }
+}
+
+/** Instala src sobre dest. Si dest está lockeado de forma PERMANENTE —
+ *  otro proceso corre el mismo exe (ej. byebut-sidecar-l1 comparte
+ *  byebut-sidecar.exe con byebut-sidecar) — Windows permite RENOMBRAR un
+ *  ejecutable en ejecución: se mueve a dest.replaced-<ts> y el nuevo queda
+ *  en el path. El proceso viejo sigue corriendo la imagen renombrada
+ *  hasta que lo reinicien (hay que reiniciar TAMBIÉN ese proceso para que
+ *  tome el binario nuevo). */
+async function installExe(src, dest, { label = '' } = {}) {
+  try {
+    await copyWithRetry(src, dest, { label });
+    return 'copied';
+  } catch (e) {
+    if (!existsSync(dest)) throw e;
+    const aside = `${dest}.replaced-${Date.now().toString(36)}${IS_WINDOWS ? '.exe' : ''}`;
+    renameSync(dest, aside);
+    try {
+      copyFileSync(src, dest);
+    } catch (e2) {
+      try {
+        renameSync(aside, dest);
+      } catch {
+        /* ignore */
+      }
+      throw e2;
+    }
+    console.log(
+      `[rebuild] ${label || dest}: exe bloqueado por otro proceso — rename-aside a ${aside.split(/[\\/]/).pop()} ` +
+        `(el proceso viejo sigue con el binario anterior hasta su restart)`
+    );
+    return 'rename-aside';
+  }
 }
 
 // Default 25min: varios sidecars pueden encolar rebuilds (watcher dispara en
@@ -518,24 +603,69 @@ async function waitForHealth(sidecar, apiKey, timeoutMs = 60_000) {
 // candidato no levanta, el deploy se aborta con el estable intacto.
 
 function sidecarTargetDir(s, release) {
-  const base = s.dir === 'rust-sidecar' ? join(ROOT, 'rust-sidecar') : ROOT;
-  return join(base, 'target', release ? 'release' : 'debug');
+  // TODO el workspace compila a ROOT/target (rust-sidecar es miembro —
+  // `cargo metadata` lo confirma; rust-sidecar/target no existe). El
+  // special-case anterior buscaba artefactos en un dir inexistente y el
+  // fallback de "exe lockeado" nunca encontraba el deps/ fresco → deploys
+  // de byebut-sidecar/ws-server abortaban como "sin binario deployable".
+  return join(ROOT, 'target', release ? 'release' : 'debug');
 }
 
-/** Artefacto fresco en deps/ — cargo escribe deps/<bin>-<hash>.exe antes
- *  del copiado final a <bin>.exe (que falla en Windows si el exe corre). */
+/** Artefacto fresco deployable tras `cargo build`. Dos ubicaciones reales:
+ *  1. deps/<bin_us>.exe y deps/<bin_us>-<hash>.exe (mayoría de crates).
+ *  2. build/<pkg>/<metahash>/out/<bin_us>.exe — los paquetes CON build.rs
+ *     (rust-sidecar) depositan ahí el exe linkeado; la búsqueda vieja solo
+ *     miraba deps/ con prefijo "bin-" y NUNCA matcheaba (bug: deploys del
+ *     monolito abortaban como "sin binario deployable" aunque el build
+ *     hubiera compilado perfecto — incidente 2026-12-16).
+ *  Devuelve el mas nuevo con mtime >= sinceMs-10s. */
 function findDepsArtifact(s, release, sinceMs) {
-  const depsDir = join(sidecarTargetDir(s, release), 'deps');
-  if (!existsSync(depsDir)) return null;
-  const prefix = `${s.bin.replace(/-/g, '_')}-`;
+  const targetDir = sidecarTargetDir(s, release);
   const exeSuffix = IS_WINDOWS ? '.exe' : '';
+  const binUs = s.bin.replace(/-/g, '_');
+  const isArtifact = (f) =>
+    f === `${binUs}${exeSuffix}` || (f.startsWith(`${binUs}-`) && f.endsWith(exeSuffix));
   let best = null;
-  for (const f of readdirSync(depsDir)) {
-    if (!f.startsWith(prefix) || !f.endsWith(exeSuffix)) continue;
-    const p = join(depsDir, f);
-    const st = statSync(p);
-    if (st.mtimeMs < sinceMs - 10_000) continue;
-    if (!best || st.mtimeMs > best.mtimeMs) best = { path: p, mtimeMs: st.mtimeMs };
+  const consider = (p) => {
+    try {
+      const st = statSync(p);
+      if (st.mtimeMs < sinceMs - 10_000) return;
+      if (!best || st.mtimeMs > best.mtimeMs) best = { path: p, mtimeMs: st.mtimeMs };
+    } catch {
+      /* archivo desapareció entre readdir y stat */
+    }
+  };
+  const scanDir = (dir) => {
+    let files;
+    try {
+      files = readdirSync(dir);
+    } catch {
+      return;
+    }
+    for (const f of files) if (isArtifact(f)) consider(join(dir, f));
+  };
+  scanDir(join(targetDir, 'deps'));
+  // build/<pkg>/<metahash>/out/ — 2 niveles fijos, no hace falta recursion.
+  const buildDir = join(targetDir, 'build');
+  let pkgDirs;
+  try {
+    pkgDirs = readdirSync(buildDir, { withFileTypes: true });
+  } catch {
+    pkgDirs = [];
+  }
+  for (const pkg of pkgDirs) {
+    if (!pkg.isDirectory()) continue;
+    const pkgPath = join(buildDir, pkg.name);
+    let metaDirs;
+    try {
+      metaDirs = readdirSync(pkgPath, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const meta of metaDirs) {
+      if (!meta.isDirectory()) continue;
+      scanDir(join(pkgPath, meta.name, 'out'));
+    }
   }
   return best?.path ?? null;
 }
@@ -560,9 +690,22 @@ function resolveGreenSource(s, release, buildStart, cargo) {
   if (cargo.ok) return { path: exePath };
   const artifact = findDepsArtifact(s, release, buildStart);
   if (artifact) return { path: artifact, note: 'usando artefacto deps/ fresco' };
+  // Si el build falló por errores de compilación REALES, el exe existente
+  // es código viejo — deployarlo "como si fuera deploy nuevo" fue el bug
+  // del binario stale en :8087 (2026-12-13). Abortar con error claro.
+  // OJO: no usar /error:/ genérico — "error: failed to remove file" es el
+  // propio lock de Windows y no es un error de compilación.
+  const compileErr =
+    /error\[E\d+\]|could not compile|aborting due to|error: linking with|error: failed to run custom build/i.test(
+      cargo.output
+    );
+  if (compileErr) return null;
   const lockErr = /failed to remove file|Access is denied|os error 5|being used by another process/i.test(cargo.output);
   if (lockErr && existsSync(exePath)) {
-    return { path: exePath, note: 'exe lockeado y sin recompilación — deployando binario existente (build sin cambios)' };
+    return {
+      path: exePath,
+      note: 'exe lockeado y sin artefacto fresco ni errores de compilación — deployando binario existente (build sin cambios)',
+    };
   }
   return null;
 }
@@ -913,6 +1056,13 @@ async function blueGreenLiveDeploy(s, apiKey, release, pm2NameA) {
     if (pm2AppExists(slot.pm2)) {
       console.log(`[rebuild] pm2 stop ${slot.pm2} (slot ${slot.key}, ${mode})...`);
       run('pm2', ['stop', slot.pm2]);
+      // pm2 reporta 'stopped' antes de que el proceso libere el exe/puerto
+      // (Windows tarda en cerrar) — sin esta espera el copyFileSync pega
+      // EBUSY y el deploy muere con el tráfico ya flipeado (incidente
+      // 2026-12-13, slot green caído).
+      if (!(await waitForPortFree(slot.port, 20_000))) {
+        console.log(`[rebuild] WARN: :${slot.port} sigue aceptando conexiones tras stop — sigo igual (el retry del copy cubre)`);
+      }
     }
     // Self-copy guard: si greenSource ES el exe del slot (no hubo
     // recompilación y el fallback devolvió el mismo archivo), copiarlo
@@ -926,7 +1076,7 @@ async function blueGreenLiveDeploy(s, apiKey, release, pm2NameA) {
     const needSeed = !copyExe && !existsSync(slot.exePath);
     if ((copyExe || needSeed) && resolve(greenSource) !== resolve(slot.exePath)) {
       if (needSeed) console.log(`[rebuild] slot ${slot.key}: ${slot.exePath} no existía — seed con greenSource`);
-      copyFileSync(greenSource, slot.exePath);
+      await copyWithRetry(greenSource, slot.exePath, { label: `${s.name} slot-${slot.key}` });
     }
     const okStart = pm2DeployApp({
       name: slot.pm2,
@@ -1017,7 +1167,7 @@ async function blueGreenDeploy(s, apiKey, release, pm2Name) {
 
   const targetDir = sidecarTargetDir(s, release);
   const greenExe = join(targetDir, `${s.bin}-green${IS_WINDOWS ? '.exe' : ''}`);
-  copyFileSync(greenSource, greenExe);
+  await copyWithRetry(greenSource, greenExe, { label: `${s.name} greenExe` });
 
   const port = candidatePort(s);
   const env = {
@@ -1074,10 +1224,19 @@ async function blueGreenDeploy(s, apiKey, release, pm2Name) {
     console.error(`[rebuild] no se pudo detener ${pm2Name} — estable sigue con binario viejo`);
     return false;
   }
-  copyFileSync(greenExe, exePath);
+  // El proceso puede seguir liberando el exe un rato después del stop —
+  // esperar puerto libre + retry en el copy (mismo fix EBUSY que slots).
+  await waitForPortFree(s.port, 20_000);
+  try {
+    await installExe(greenExe, exePath, { label: `${s.name} swap` });
+  } catch (e) {
+    console.error(`[rebuild] no se pudo copiar el binario nuevo sobre ${exePath}: ${e.message} — reintentando pm2 restart con exe actual`);
+    run('pm2', ['restart', pm2Name]);
+    return false;
+  }
   if (!run('pm2', ['restart', pm2Name])) {
     console.error(`[rebuild] pm2 restart falló — intentando rollback...`);
-    if (existsSync(backupPath)) copyFileSync(backupPath, exePath);
+    if (existsSync(backupPath)) await installExe(backupPath, exePath, { label: `${s.name} rollback` });
     run('pm2', ['restart', pm2Name]);
     return false;
   }
@@ -1091,7 +1250,7 @@ async function blueGreenDeploy(s, apiKey, release, pm2Name) {
   // Rollback: restaurar exe backup y reiniciar.
   console.error(`[rebuild] ${s.name} no levantó tras el swap — rollback a ${backupPath}`);
   if (existsSync(backupPath)) {
-    copyFileSync(backupPath, exePath);
+    await installExe(backupPath, exePath, { label: `${s.name} rollback` });
     run('pm2', ['restart', pm2Name]);
     const rolledBack = await waitForHealth(s, apiKey, 60_000);
     console.log(`[rebuild] rollback ${rolledBack ? 'OK — estable restaurado' : 'FALLÓ — revisar pm2 logs'}`);

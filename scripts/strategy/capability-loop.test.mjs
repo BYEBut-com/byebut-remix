@@ -26,7 +26,7 @@ test('maps proposals using proposal-loop executor contracts', () => {
     files: ['rust-sidecar/src/lib.rs'],
   }, 'C:\\repo');
   assert.equal(mapped.agent, 'AutoRepairAgent');
-  assert.equal(mapped.type, 'auto_repair');
+  assert.equal(mapped.type, 'repair');
   assert.equal(mapped.params.mode, 'propose');
   assert.equal(mapped.params.file_path, 'rust-sidecar/src/lib.rs');
 });

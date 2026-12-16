@@ -72,6 +72,7 @@
     "dev:up:detach": "node scripts/setup/dev.mjs up --profile all --detach-web",
     "dev:status": "node scripts/setup/dev.mjs status",
     "session:check": "node scripts/setup/session-check.mjs",
+    "speed:bench": "node scripts/speed/benchmark.mjs",
     "patent:scan": "cargo run -p patent-forge -- scan",
     "patent:vault": "cargo run -p patent-forge -- vault",
     "patent:ledger": "cargo run -p patent-forge -- ledger",

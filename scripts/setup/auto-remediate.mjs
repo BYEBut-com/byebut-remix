@@ -274,6 +274,34 @@ async function sweep() {
     escalate('pm2', 'pm2 jlist no disponible — no se puede verificar ni actuar');
   }
 
+  // ── 1b. Flota pm2 muerta del todo → resurrect ─────────────────────
+  // Si TODAS las apps persistentes (no-cron, no-scheduler) están
+  // stopped/errored — típico post-reboot sin resurrect o tras un flap de
+  // puertos que dejó todo en max_restarts — `pm2 resurrect` restaura el
+  // dump guardado. Es LA recuperación documentada (session-check la
+  // sugiere) y solo dispara con la flota completa caída: un lean mode
+  // parcial sigue siendo decisión del humano (queda en escalation).
+  if (list) {
+    const persistent = list.filter((p) => !isCronJob(p) && !isHealthyScheduledIdle(p));
+    const allDown =
+      persistent.length > 0 &&
+      persistent.every((p) => ['stopped', 'errored'].includes(p.pm2_env?.status));
+    const empty = list.length === 0;
+    if (allDown || empty) {
+      detections.push({ kind: 'pm2_fleet_down', target: 'pm2', apps: persistent.length });
+      if (!inCooldown('pm2:fleet')) {
+        actions.push({
+          target: 'pm2:fleet',
+          action: 'pm2_resurrect',
+          run: () => pm2(['resurrect']),
+          why: empty
+            ? 'pm2 jlist vacío con dump.pm2 disponible'
+            : `flota caída: ${persistent.length}/${persistent.length} apps stopped/errored`,
+        });
+      }
+    }
+  }
+
   // ── 2. Web: :3100 landing / :3102 api ─────────────────────────────
   const webTargets = [
     { name: 'byebut-landing', port: 3100 },

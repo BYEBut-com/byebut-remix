@@ -510,3 +510,6 @@ config/.last_config_hash
 
 # Scratch local de agentes (oráculos, missions dump, queries) — no va al repo
 /tmp/
+
+# Output del generador de debates (audio + guiones generados)
+/debates/

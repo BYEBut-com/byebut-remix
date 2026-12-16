@@ -103,6 +103,10 @@ try {
 
   $rustDirectory = Join-Path $root 'rust-sidecar'
   $cargoWrapper = Join-Path $env:USERPROFILE '.cargo/bin/cargo-serial.ps1'
+  if (-not (Test-Path $cargoWrapper)) {
+    # Fallback: wrapper canónico del repo (misma interfaz -CargoArguments).
+    $cargoWrapper = Join-Path $PSScriptRoot 'cargo-serial.ps1'
+  }
   if (-not (Test-Path $cargoWrapper)) { throw "No se encontró el wrapper serial de Cargo: $cargoWrapper" }
   Push-Location $rustDirectory
   & $cargoWrapper -CargoArguments @('build', '--bin', 'byebut-sidecar')

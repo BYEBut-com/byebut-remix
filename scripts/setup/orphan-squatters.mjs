@@ -17,11 +17,13 @@
  *
  * Clasificación de listeners no-managed:
  *   - repo_binary_on_service_port: exe del repo en target\{debug,release}
- *     escuchando un puerto de SIDECARS → `killable` (auto-remediate lo mata;
+ *     escuchando un puerto de servicio → `killable` (auto-remediate lo mata;
  *     el canónico siempre es pm2 o un state file — un binario de build
  *     ocupando puerto de servicio es por definición no-canónico)
- *   - repo_process_on_service_port: exe dentro del repo pero no de target\
- *     (scripts, etc.) → detección, nunca kill
+ *   - repo_process_on_service_port: proceso del repo (exe en root o cmdline
+ *     con entrypoint de servicio conocido: next/express/scribe/dev.mjs) en
+ *     puerto de servicio → killable SOLO si el cmdline matchea un
+ *     entrypoint conocido; si no, detección sin kill
  *   - foreign_on_service_port: exe ajeno al repo en puerto de servicio →
  *     detección + escalación (no se mata nada que no sea nuestro)
  *   - repo_unmanaged_listener: exe del repo en puerto NO de servicio →
@@ -51,7 +53,14 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const RUNTIME_DIR = join(ROOT, '.local-runtime');
 const IS_WIN = process.platform === 'win32';
 
-export const SERVICE_PORTS = new Set(SIDECARS.map((s) => s.port));
+// Puertos del stack web + scribe: no son sidecars Rust pero son servicios
+// canónicos pm2 igual. Incidente 2026-12-14: `next dev` y `server/index.ts`
+// huérfanos (padre muerto, fuera de state files) ocuparon :3100/:3102 —
+// pm2 byebut-landing/byebut-api crash-loop EADDRINUSE hasta max_restarts y
+// la web quedaba "caída" aunque el puerto respondía 200 (health daba verde
+// con el binario equivocado). Ahora se detectan por cmdline y se matan.
+export const WEB_SERVICE_PORTS = new Set([3100, 3102, 8790]);
+export const SERVICE_PORTS = new Set([...SIDECARS.map((s) => s.port), ...WEB_SERVICE_PORTS]);
 export const KILL_ENABLED = !/^(off|0|false|no)$/i.test(process.env.BYEBUT_ORPHAN_KILL ?? '');
 const RSS_HOG_BYTES = Number(process.env.BYEBUT_ORPHAN_RSS_MB || 1024) * 1024 * 1024;
 
@@ -81,6 +90,28 @@ export function isRepoBinary(exePath) {
   return /[\\/]target[\\/](debug|release)[\\/][^\\/]+$/i.test(String(exePath ?? ''));
 }
 
+/** cmdline referencia el repo (node.exe/scrips viven fuera del root). */
+export function cmdlineInRoot(cmdline, root = ROOT) {
+  if (typeof cmdline !== 'string' || !cmdline) return false;
+  const norm = (p) => p.replace(/\//g, '\\').toLowerCase();
+  const c = norm(cmdline);
+  const r = norm(root.endsWith('\\') ? root : root + '\\');
+  return c.includes(r) || c.includes(norm(root).replace(/\\$/, ''));
+}
+
+/**
+ * El cmdline corresponde a un entrypoint de servicio conocido del stack
+ * (next dev/start, Express, scribe daemon, dev.mjs). Solo estos procesos
+ * node-style son killable en puertos de servicio — un `node script-cualquiera.js`
+ * del usuario en :3100 también es squatter, pero ante la duda se escala.
+ */
+export function isRepoServiceCmdline(cmdline, root = ROOT) {
+  if (!cmdlineInRoot(cmdline, root)) return false;
+  return /next[\\/]dist[\\/]|server[\\/]index\.ts|agent-observer[\\/]daemon\.mjs|start-local\.mjs|setup[\\/]dev\.mjs/i.test(
+    String(cmdline)
+  );
+}
+
 /**
  * Clasifica listeners. `procs`: Map pid → {exe, parentPid, rssBytes}.
  * `managedPids`: Set de pids legítimos (pm2 + state files).
@@ -106,7 +137,10 @@ export function classifySquatters({ listeners, procs, managedPids, servicePorts 
 
     const proc = procs.get(l.pid);
     const exe = proc?.exe ?? null;
-    const inRoot = isInsideRoot(exe, root);
+    const cmdline = proc?.cmdline ?? null;
+    // Pertenencia al repo: por exe (binarios cargo) O por cmdline (node.exe
+    // corre scripts del repo desde Program Files — el exe no delata nada).
+    const inRoot = isInsideRoot(exe, root) || cmdlineInRoot(cmdline, root);
     const svcPort = servicePorts.has(l.port);
     if (!inRoot && !svcPort) continue; // ni nuestro ni de un servicio nuestro
 
@@ -115,8 +149,14 @@ export function classifySquatters({ listeners, procs, managedPids, servicePorts 
     if (!inRoot) {
       kind = 'foreign_on_service_port';
     } else if (svcPort) {
-      kind = isRepoBinary(exe) ? 'repo_binary_on_service_port' : 'repo_process_on_service_port';
-      killable = kind === 'repo_binary_on_service_port';
+      kind = isRepoBinary(exe)
+        ? 'repo_binary_on_service_port'
+        : 'repo_process_on_service_port';
+      // Killable: binario de build del repo, o proceso node con cmdline de
+      // servicio conocido (next/express/scribe/dev.mjs). Otros procesos del
+      // repo en puerto de servicio → warn sin kill.
+      killable =
+        kind === 'repo_binary_on_service_port' || isRepoServiceCmdline(cmdline, root);
     } else {
       kind = 'repo_unmanaged_listener';
     }
