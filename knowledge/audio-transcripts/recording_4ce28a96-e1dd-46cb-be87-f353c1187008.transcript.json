@@ -1,0 +1,13 @@
+{
+  "source": "recording_4ce28a96-e1dd-46cb-be87-f353c1187008",
+  "source_file": "rust-media-sidecar\\recordings\\recording_4ce28a96-e1dd-46cb-be87-f353c1187008.wav",
+  "model": "tiny",
+  "language": "en",
+  "language_probability": 0.26,
+  "duration_seconds": 9.89,
+  "transcribed_at": "2026-12-14T13:04:29-0300",
+  "processing_seconds": 0.4,
+  "realtime_factor": 0.04,
+  "segments": [],
+  "transcript": ""
+}

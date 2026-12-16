@@ -1,0 +1,4004 @@
+{
+  "source": "recording_d8960a25-1587-43c8-8b86-d39b39f472e8",
+  "source_file": "rust-media-sidecar\\recordings\\recording_d8960a25-1587-43c8-8b86-d39b39f472e8.wav",
+  "model": "tiny",
+  "language": "es",
+  "language_probability": 0.962,
+  "duration_seconds": 4720.38,
+  "transcribed_at": "2026-12-14T13:13:24-0300",
+  "processing_seconds": 241.0,
+  "realtime_factor": 0.05,
+  "segments": [
+    {
+      "index": 0,
+      "start_s": 4.14,
+      "end_s": 16.3,
+      "text": "Igualas, y Wuxiech Zurich, propusieron argumentos ingeniosos para derivar la regla del cuadrado a partir de cómo debería razonar un observador racional dentro de esas ramas."
+    },
+    {
+      "index": 1,
+      "start_s": 16.3,
+      "end_s": 24.9,
+      "text": "Sus críticos sostienen que de una forma o otra, esos argumentos introducen la regla de contrabando en sus propias premisas."
+    },
+    {
+      "index": 2,
+      "start_s": 24.9,
+      "end_s": 28.1,
+      "text": "El debate sigue abierto mientras tanto."
+    },
+    {
+      "index": 3,
+      "start_s": 28.1,
+      "end_s": 36.06,
+      "text": "los experimentos buscan gretas en 2010, un equipo encabezado por urbasi sina en el instituto"
+    },
+    {
+      "index": 4,
+      "start_s": 36.06,
+      "end_s": 42.22,
+      "text": "de computación cuantica de Warner de Buen Canadá y su pasar fotones por tres rendíjas"
+    },
+    {
+      "index": 5,
+      "start_s": 42.22,
+      "end_s": 48.5,
+      "text": "en lugar de dos. Si la rígla del cuadrado fuera solo una aproximación, aparecería un tipo"
+    },
+    {
+      "index": 6,
+      "start_s": 48.5,
+      "end_s": 55.06,
+      "text": "de interferencia adicional que involucraría a las tres rendíjas a la vez y que la teoría"
+    },
+    {
+      "index": 7,
+      "start_s": 55.06,
+      "end_s": 61.9,
+      "text": "Prohíbe, no apareció, uroevas posteriores cada vez más finas, tampoco le encontraron."
+    },
+    {
+      "index": 8,
+      "start_s": 61.9,
+      "end_s": 65.42,
+      "text": "La regla entonces es perfecta y uerfana."
+    },
+    {
+      "index": 9,
+      "start_s": 65.42,
+      "end_s": 70.66,
+      "text": "Sabemos que funciona con una precisión extraordinaria, pero no de dónde viene."
+    },
+    {
+      "index": 10,
+      "start_s": 70.66,
+      "end_s": 76.94,
+      "text": "Es como si encontramos una cerradura que se abre con una única llave, sin saber quién la fabricó,"
+    },
+    {
+      "index": 11,
+      "start_s": 76.94,
+      "end_s": 84.22,
+      "text": "ni por qué tiene esa forma. Por cierto, si te está gustando este recorrido por lo más extraño de la física,"
+    },
+    {
+      "index": 12,
+      "start_s": 84.22,
+      "end_s": 95.22,
+      "text": "Un me gusta, y una suscripción no es interferencia al cuadrado, no pueden ser números como tan clic mencionado, para que la interferencia funciona en todos los casos."
+    },
+    {
+      "index": 13,
+      "start_s": 95.22,
+      "end_s": 101.22,
+      "text": "Las amplitudes que se suman antes de elevarse al cuadrado, no pueden ser números comunes."
+    },
+    {
+      "index": 14,
+      "start_s": 101.22,
+      "end_s": 108.82,
+      "text": "Tienen que ser números que, en principio, no deberían existir ningún número que haya"
+    },
+    {
+      "index": 15,
+      "start_s": 108.82,
+      "end_s": 115.62,
+      "text": "asusado alguna vez, multiplicado por si mismo da un resultado negativo, dos por dos es"
+    },
+    {
+      "index": 16,
+      "start_s": 115.62,
+      "end_s": 121.82,
+      "text": "cuatro, menos dos por menos dos también es cuatro, por eso la raíz cuadrada de menos uno"
+    },
+    {
+      "index": 17,
+      "start_s": 121.82,
+      "end_s": 130.62,
+      "text": "no tiene en apariencia ningún sentido, no cuenta objetos, no mide distancias, no expresa"
+    },
+    {
+      "index": 18,
+      "start_s": 130.62,
+      "end_s": 136.58,
+      "text": "temperaturas ni velocidades. Preciado todo, ese número imposible este escrito en el corazón"
+    },
+    {
+      "index": 19,
+      "start_s": 136.58,
+      "end_s": 143.1,
+      "text": "de la ecuación más importante de la física contica, su historia comenzó con incomodidad."
+    },
+    {
+      "index": 20,
+      "start_s": 143.1,
+      "end_s": 151.02,
+      "text": "En 1545, el matemático italiano Gerolamo Cardano publicó un método para resolver ecuaciones"
+    },
+    {
+      "index": 21,
+      "start_s": 151.02,
+      "end_s": 159.02,
+      "text": "de tercer grado y descubrió que, en ciertos casos, el camino hacia la respuesta obligaba a pasar"
+    },
+    {
+      "index": 22,
+      "start_s": 159.02,
+      "end_s": 164.66,
+      "text": "por raíces de números negativos. Las trató como sutiles asinútiles."
+    },
+    {
+      "index": 23,
+      "start_s": 164.66,
+      "end_s": 170.3,
+      "text": "Unas décadas después, Rafael Bonbelli se atrevió a operar con ella siguiendo reglas"
+    },
+    {
+      "index": 24,
+      "start_s": 170.3,
+      "end_s": 175.86,
+      "text": "precizas y comprobó que, al final de los cálculos, desaparecían y dejaban soluciones"
+    },
+    {
+      "index": 25,
+      "start_s": 175.86,
+      "end_s": 185.14,
+      "text": "perfectamente reales. En 1637, rene de cartlas ya muy imaginarias, y el nombre tenía algo"
+    },
+    {
+      "index": 26,
+      "start_s": 185.14,
+      "end_s": 193.66,
+      "text": "de desprecio, más de un ciclo después. Leo Hard Euler, les dio el símbolo que todavía usamos,"
+    },
+    {
+      "index": 27,
+      "start_s": 193.66,
+      "end_s": 200.14,
+      "text": "una simple letra y, y con el tiempo se volvieron herramientas habituales, los ingenieros la"
+    },
+    {
+      "index": 28,
+      "start_s": 200.14,
+      "end_s": 205.74,
+      "text": "usan para calcular corrientes alternas, los físicos para describir ondas en el agua o en el"
+    },
+    {
+      "index": 29,
+      "start_s": 205.74,
+      "end_s": 214.33,
+      "text": "aire, pero siempre con una condición implícita, son un recurso de calculo, al final, la parte"
+    },
+    {
+      "index": 30,
+      "start_s": 214.33,
+      "end_s": 222.13,
+      "text": "imaginaría se descarta y solo queda la parte real, la que corresponde algo medible. La mecánica"
+    },
+    {
+      "index": 31,
+      "start_s": 222.13,
+      "end_s": 230.13,
+      "text": "cuantica rompió es a costumbre. En 1926, Erwin Schrodinger escribió la ecuación que"
+    },
+    {
+      "index": 32,
+      "start_s": 230.13,
+      "end_s": 236.05,
+      "text": "describe cómo evolución a la función de onda y la letraía parecía en ella de forma"
+    },
+    {
+      "index": 33,
+      "start_s": 236.05,
+      "end_s": 242.57,
+      "text": "explicita sin posibilidad de descartar la al final. Las amplitudes de las que hablaba la regla"
+    },
+    {
+      "index": 34,
+      "start_s": 242.57,
+      "end_s": 249.97,
+      "text": "de Born no eran números comunes sino números complejos con una parte real y una parte imaginaria"
+    },
+    {
+      "index": 35,
+      "start_s": 249.97,
+      "end_s": 255.97,
+      "text": "entre lasadas a Shreddinger no le gustó. En una carta de junio de ese mismo año al físico"
+    },
+    {
+      "index": 36,
+      "start_s": 255.97,
+      "end_s": 262.77,
+      "text": "Nérlandes Henry Clorens confesó que lo desagradable y hasta objetable era precisamente"
+    },
+    {
+      "index": 37,
+      "start_s": 262.77,
+      "end_s": 268.17,
+      "text": "el uso de los números complejos. Estaba convencido de que la función de onda de Vía Cél"
+    },
+    {
+      "index": 38,
+      "start_s": 268.17,
+      "end_s": 275.17,
+      "text": "en el fondo, una magnitud real, y esperaba encontrar una formulación que presentiera de ellos."
+    },
+    {
+      "index": 39,
+      "start_s": 275.17,
+      "end_s": 278.97,
+      "text": "Nunca la encontró durante buena parte del siglo XX."
+    },
+    {
+      "index": 40,
+      "start_s": 278.97,
+      "end_s": 283.17,
+      "text": "Muchos físicos supusieron que esa esperanza no era del todo ingenua."
+    },
+    {
+      "index": 41,
+      "start_s": 283.17,
+      "end_s": 290.17,
+      "text": "En 1960, el físico Suiso Ernst Stokkelberg mostró que era posible"
+    },
+    {
+      "index": 42,
+      "start_s": 290.17,
+      "end_s": 296.93,
+      "text": "escribir la mecánica cuántica usando solamente números reales a cambio de duplicar la cantidad"
+    },
+    {
+      "index": 43,
+      "start_s": 296.93,
+      "end_s": 303.09,
+      "text": "de variables. La versión real resultaba más en gorrosa, pero así a las mismas predicciones para"
+    },
+    {
+      "index": 44,
+      "start_s": 303.09,
+      "end_s": 309.17,
+      "text": "cualquier sistema hislado. Si dos teorías predicen lo mismo, la elección entre ellas parece"
+    },
+    {
+      "index": 45,
+      "start_s": 309.17,
+      "end_s": 315.85,
+      "text": "una cuestión de gusto, los números imaginarios quedaron una vez más. Con la etiqueta de atajo"
+    },
+    {
+      "index": 46,
+      "start_s": 315.85,
+      "end_s": 320.85,
+      "text": "conveniente, esa tranquilidad terminó en diciembre de 2021."
+    },
+    {
+      "index": 47,
+      "start_s": 320.85,
+      "end_s": 326.85,
+      "text": "Un grupo de 8 investigadores entre ellos, Marco Livier Renú, Nicolas Gisín, Antonio"
+    },
+    {
+      "index": 48,
+      "start_s": 326.85,
+      "end_s": 329.05,
+      "text": "Asin y Miguel Navasqués."
+    },
+    {
+      "index": 49,
+      "start_s": 329.05,
+      "end_s": 332.69,
+      "text": "Cúblico en la revista nature, un trabajo que encontró la grieta."
+    },
+    {
+      "index": 50,
+      "start_s": 332.69,
+      "end_s": 336.85,
+      "text": "La clave estaba en cómo se combina varios sistemas independientes."
+    },
+    {
+      "index": 51,
+      "start_s": 336.85,
+      "end_s": 341.37,
+      "text": "Imaginaron una red con tres participantes y dos fuentes que producian pares de"
+    },
+    {
+      "index": 52,
+      "start_s": 341.37,
+      "end_s": 346.41,
+      "text": "partículas entre lasadas por separado, el participante del medio recibía una partícula"
+    },
+    {
+      "index": 53,
+      "start_s": 346.41,
+      "end_s": 352.45,
+      "text": "de cada fuente y las media juntas. Mientras los otros dos media las suyas, los autores"
+    },
+    {
+      "index": 54,
+      "start_s": 352.45,
+      "end_s": 358.89,
+      "text": "demostraron que, y en ese escenario, la mecánica cuántica con números complejos, predice"
+    },
+    {
+      "index": 55,
+      "start_s": 358.89,
+      "end_s": 365.33,
+      "text": "correlaciones que ninguna versión construida, solo con números reales puede reproducir,"
+    },
+    {
+      "index": 56,
+      "start_s": 365.33,
+      "end_s": 371.33,
+      "text": "siempre que se mantenga las reglas habituales para combinar sistemas. La diferencia,"
+    },
+    {
+      "index": 57,
+      "start_s": 371.33,
+      "end_s": 378.61,
+      "text": "de la iglesia. Era una predicción concreta, que un laboratorio podía comprobar la comprobación"
+    },
+    {
+      "index": 58,
+      "start_s": 378.61,
+      "end_s": 385.37,
+      "text": "llegó muy rápido. Acomienzos de 2022, 12 equipos en China realizaron el experimento por"
+    },
+    {
+      "index": 59,
+      "start_s": 385.37,
+      "end_s": 391.09,
+      "text": "caminos distintos. Uno de ellos dirigido por Jan Way Pán y su grupo en la Universidad"
+    },
+    {
+      "index": 60,
+      "start_s": 391.09,
+      "end_s": 396.65,
+      "text": "de Sienzas y Technology de China utilizó silcuitos superconductores, el otro trabajo"
+    },
+    {
+      "index": 61,
+      "start_s": 396.65,
+      "end_s": 403.01,
+      "text": "confotones. Ambos obtuvieron el mismo crédito. Las correlaciones superaban el límite que permite"
+    },
+    {
+      "index": 62,
+      "start_s": 403.01,
+      "end_s": 409.89,
+      "text": "la teoría real y coincidían con las predicciones de la teoría compleja. La naturaleza, al menos"
+    },
+    {
+      "index": 63,
+      "start_s": 409.89,
+      "end_s": 416.57,
+      "text": "tal como la describimos hoy, necesita la reis cuadrada de menos uno, edan matices. Algunos"
+    },
+    {
+      "index": 64,
+      "start_s": 416.57,
+      "end_s": 421.89,
+      "text": "teóricos señalan que una formulación real podría sobrevivir si se modifica las reglas"
+    },
+    {
+      "index": 65,
+      "start_s": 421.89,
+      "end_s": 427.19,
+      "text": "para combinar sistemas, aunque eso tendría consecuencias extrañas sobre la independencia de"
+    },
+    {
+      "index": 66,
+      "start_s": 427.19,
+      "end_s": 432.77,
+      "text": "particulas lejanas. El experimento no progíbe todas las versiones reales imaginables,"
+    },
+    {
+      "index": 67,
+      "start_s": 432.77,
+      "end_s": 438.05,
+      "text": "pero sí la más natural, la que durante décadas se consideró equivalente."
+    },
+    {
+      "index": 68,
+      "start_s": 438.05,
+      "end_s": 442.77,
+      "text": "Versiste además una pregunta que inquieta tanto amatemáticos como físicos."
+    },
+    {
+      "index": 69,
+      "start_s": 442.77,
+      "end_s": 450.37,
+      "text": "Ninguna para toda medición entrega jamás un número imaginario, las posiciones. Las energías,"
+    },
+    {
+      "index": 70,
+      "start_s": 450.37,
+      "end_s": 456.49,
+      "text": "los tiempos y los recuentes de partículas son siempre números reales. La parte de imaginaria"
+    },
+    {
+      "index": 71,
+      "start_s": 456.49,
+      "end_s": 463.73,
+      "text": "nunca aparece en el resultado final, pero resulta imprescindible en el proceso que conduce a"
+    },
+    {
+      "index": 72,
+      "start_s": 463.73,
+      "end_s": 470.53,
+      "text": "él. Es como una pieza que no se ve en el reloj terminado, pero sin la cual las agujas no se"
+    },
+    {
+      "index": 73,
+      "start_s": 470.53,
+      "end_s": 479.25,
+      "text": "Oberiana, en 1960, el físico Eugen Weigner, escribió un ensayo sobre la irrasonable eficacia"
+    },
+    {
+      "index": 74,
+      "start_s": 479.25,
+      "end_s": 482.25,
+      "text": "de las matemáticas en las ciencias naturales."
+    },
+    {
+      "index": 75,
+      "start_s": 482.25,
+      "end_s": 489.03,
+      "text": "Se preguntaba ¿por qué estructuras inventadas por puracuriosidad describen el mundo con"
+    },
+    {
+      "index": 76,
+      "start_s": 489.03,
+      "end_s": 490.87,
+      "text": "tanta exactitud?"
+    },
+    {
+      "index": 77,
+      "start_s": 490.87,
+      "end_s": 494.77,
+      "text": "Los números imaginarios son quizá el caso más extremo."
+    },
+    {
+      "index": 78,
+      "start_s": 494.77,
+      "end_s": 500.57,
+      "text": "nacieron como un estor buena ecuaciones del siglo XVI, fueron bautizados con un nombre"
+    },
+    {
+      "index": 79,
+      "start_s": 500.57,
+      "end_s": 506.77,
+      "text": "despectivo, y 400 años después, resultaron formar parte de la estructura misma de la"
+    },
+    {
+      "index": 80,
+      "start_s": 506.77,
+      "end_s": 512.21,
+      "text": "realidad, porque un número que no humiden ninguna cantidad seria indispensable para"
+    },
+    {
+      "index": 81,
+      "start_s": 512.21,
+      "end_s": 518.05,
+      "text": "describir lo que existe. Una pista parcial es que los números imaginarios están profundamente"
+    },
+    {
+      "index": 82,
+      "start_s": 518.05,
+      "end_s": 524.45,
+      "text": "ligados a las rotaciones. Multiplicar poríe equivale a girar un cuarto de vuelta en el plano,"
+    },
+    {
+      "index": 83,
+      "start_s": 524.45,
+      "end_s": 529.29,
+      "text": "Y en el mundo cuántico existe una rotación que no se comporta como ninguna otra que"
+    },
+    {
+      "index": 84,
+      "start_s": 529.29,
+      "end_s": 530.29,
+      "text": "conozcamos."
+    },
+    {
+      "index": 85,
+      "start_s": 530.29,
+      "end_s": 531.29,
+      "text": "Frankfurt."
+    },
+    {
+      "index": 86,
+      "start_s": 531.29,
+      "end_s": 535.25,
+      "text": "Febrero de 1992"
+    },
+    {
+      "index": 87,
+      "start_s": 535.25,
+      "end_s": 541.41,
+      "text": "Walter Gerlach saca de su aparato una pequeña placa de vidrio y la examina con atención."
+    },
+    {
+      "index": 88,
+      "start_s": 541.41,
+      "end_s": 547.01,
+      "text": "Sobre ella debería verse el rastro de unas de átomos de plata, pero el depósito"
+    },
+    {
+      "index": 89,
+      "start_s": 547.01,
+      "end_s": 550.17,
+      "text": "es tan tenue que no aparecen nada."
+    },
+    {
+      "index": 90,
+      "start_s": 550.17,
+      "end_s": 555.17,
+      "text": "A su lado, Otto Stern se inclina para mirar más de cerca."
+    },
+    {
+      "index": 91,
+      "start_s": 555.17,
+      "end_s": 564.17,
+      "text": "Stern fumaba a sigar los baratos cargados de a sufre, porque su suelo de profesor joven no le alcanzaba para otros mejores."
+    },
+    {
+      "index": 92,
+      "start_s": 564.17,
+      "end_s": 572.17,
+      "text": "Su aliento cae sobre el vídeo, el a sufre reacciona con la plata y la convierten suelfuro de plata."
+    },
+    {
+      "index": 93,
+      "start_s": 572.17,
+      "end_s": 574.17,
+      "text": "Una sustancia negra."
+    },
+    {
+      "index": 94,
+      "start_s": 574.17,
+      "end_s": 579.97,
+      "text": "poco a poco sobre la placa, empieza a dibujarse una marca, lo que apareció no fue la"
+    },
+    {
+      "index": 95,
+      "start_s": 579.97,
+      "end_s": 585.81,
+      "text": "mancha que todos esperaban, el experimento consistía en hacer pasarátomos de plata a través de"
+    },
+    {
+      "index": 96,
+      "start_s": 585.81,
+      "end_s": 591.85,
+      "text": "un campo magnético de sigual, más intenso de un lado que de el otro, cada átomos se comporta"
+    },
+    {
+      "index": 97,
+      "start_s": 591.85,
+      "end_s": 598.13,
+      "text": "como un imán de minuto, y un imán dentro de un campo así, recibe un empujón que depende de"
+    },
+    {
+      "index": 98,
+      "start_s": 598.13,
+      "end_s": 604.29,
+      "text": "desorientación, si los imanesatómicos apuntaran en cualquier dirección, como agujas de brujulas"
+    },
+    {
+      "index": 99,
+      "start_s": 604.29,
+      "end_s": 610.01,
+      "text": "hueltas, los empujones tendrían todos los valores posibles, y el az debería abrirse"
+    },
+    {
+      "index": 100,
+      "start_s": 610.01,
+      "end_s": 616.53,
+      "text": "en una franja continua sobre la placa, pero la plata de jodos marcas separadas, mitidas,"
+    },
+    {
+      "index": 101,
+      "start_s": 616.53,
+      "end_s": 622.8,
+      "text": "con un hueco vacío entre ellas. Los atomos solo habían elegido entre dos opciones, hacia"
+    },
+    {
+      "index": 102,
+      "start_s": 622.8,
+      "end_s": 626.24,
+      "text": "arriba o hacia abajo. Nada en el medio."
+    },
+    {
+      "index": 103,
+      "start_s": 626.24,
+      "end_s": 632.8,
+      "text": "Jerlick envió a Niels Bohr, una postal con la fotografía de la placa y una frase de felicitación"
+    },
+    {
+      "index": 104,
+      "start_s": 632.8,
+      "end_s": 638.96,
+      "text": "convencido de haber confirmado la teoría de Bohr sobre las órbitas electrónicas. Se equivocaba"
+    },
+    {
+      "index": 105,
+      "start_s": 638.96,
+      "end_s": 644.48,
+      "text": "en la causa. La verdadera explicación llegaría tres años más tarde. Y sería mucho más"
+    },
+    {
+      "index": 106,
+      "start_s": 644.48,
+      "end_s": 653.52,
+      "text": "extraña. En 1925, en la Universidad de Ley de En dos estudiantes George Ullenbeck y Samuel"
+    },
+    {
+      "index": 107,
+      "start_s": 653.52,
+      "end_s": 660.28,
+      "text": "Gautzmet, propusieron que el eletrompo sea un magnetismo propio como si girara sobre si mismo"
+    },
+    {
+      "index": 108,
+      "start_s": 660.28,
+      "end_s": 664.28,
+      "text": "igual que un tronpo. A ese giro lo llamaron Spin."
+    },
+    {
+      "index": 109,
+      "start_s": 664.28,
+      "end_s": 670.48,
+      "text": "La idea explicaba de golpe varios enigmas, incluidas las dos marcas de plata, su director"
+    },
+    {
+      "index": 110,
+      "start_s": 670.48,
+      "end_s": 679.68,
+      "text": "Paul Erenfest, le sugiró consultar al gran físico Hendrik Lawrence, Lawrence hizo las cuentas y encontró un problema serio."
+    },
+    {
+      "index": 111,
+      "start_s": 679.68,
+      "end_s": 694.08,
+      "text": "Para producir ese magnetismo, la superficie del electrón tendría que girar a una velocidad muy superior a la de la luz, algo que la relatividad prohíbe, los dos jóvenes, alarmados, quisieron retirar el artículo."
+    },
+    {
+      "index": 112,
+      "start_s": 694.08,
+      "end_s": 702.58,
+      "text": "Era infestles respondió que ya lo había enviado a la revista, y que ambos eran lo bastante jóvenes como para permitirse una tontería."
+    },
+    {
+      "index": 113,
+      "start_s": 702.58,
+      "end_s": 704.58,
+      "text": "No era una tontería."
+    },
+    {
+      "index": 114,
+      "start_s": 704.58,
+      "end_s": 707.58,
+      "text": "Era algo para lo que no existían palabras."
+    },
+    {
+      "index": 115,
+      "start_s": 707.58,
+      "end_s": 712.08,
+      "text": "El electron tiene spin, de eso no hay ninguna duda."
+    },
+    {
+      "index": 116,
+      "start_s": 712.08,
+      "end_s": 714.58,
+      "text": "Pero no gira, no puede girar."
+    },
+    {
+      "index": 117,
+      "start_s": 714.58,
+      "end_s": 718.58,
+      "text": "Porque hasta donde muestran los experimentos no tiene tamaño."
+    },
+    {
+      "index": 118,
+      "start_s": 718.58,
+      "end_s": 720.88,
+      "text": "Se comporta como un punto,"
+    },
+    {
+      "index": 119,
+      "start_s": 720.88,
+      "end_s": 724.04,
+      "text": "Y un punto no tiene superficie que pueda rotar."
+    },
+    {
+      "index": 120,
+      "start_s": 724.04,
+      "end_s": 731.88,
+      "text": "El spin es una cantidad de giro que pertenece la partícula de forma intrinsica, como su carga o su masa."
+    },
+    {
+      "index": 121,
+      "start_s": 731.88,
+      "end_s": 738.88,
+      "text": "Sin que nada esté dando vueltas, lo llamamos giro porque se suma y se conserva como el giro de un trombo."
+    },
+    {
+      "index": 122,
+      "start_s": 738.88,
+      "end_s": 743.48,
+      "text": "Pero ahí termina el parecido en 1928."
+    },
+    {
+      "index": 123,
+      "start_s": 743.48,
+      "end_s": 746.28,
+      "text": "El físico británico Paul de Rack."
+    },
+    {
+      "index": 124,
+      "start_s": 746.28,
+      "end_s": 750.68,
+      "text": "escribió una ecuación para el electrón que combinaba la mecánica cuántica con la"
+    },
+    {
+      "index": 125,
+      "start_s": 750.68,
+      "end_s": 756.6,
+      "text": "relatividad y el espina pareció en ella por sí solo, sin que nadie lo introdujera."
+    },
+    {
+      "index": 126,
+      "start_s": 756.6,
+      "end_s": 762.24,
+      "text": "Fue una señal de que el espina está ligado a la estructura misma del espacio y del tiempo,"
+    },
+    {
+      "index": 127,
+      "start_s": 762.24,
+      "end_s": 769.28,
+      "text": "pero que surja de las ecuaciones no significa que se entienda que es, y entonces aparece su rasgo"
+    },
+    {
+      "index": 128,
+      "start_s": 769.28,
+      "end_s": 775.9,
+      "text": "más desconcertante. Un objeto común, una tasa, un planeta, una llave, vuelve a"
+    },
+    {
+      "index": 129,
+      "start_s": 775.9,
+      "end_s": 781.16,
+      "text": "es exactamente el mismo después de girar una vuelta completa, con el electrónico o"
+    },
+    {
+      "index": 130,
+      "start_s": 781.16,
+      "end_s": 787.54,
+      "text": "corre así, según la teoría, al rotarlo una vuelta entera su función de onda que da"
+    },
+    {
+      "index": 131,
+      "start_s": 787.54,
+      "end_s": 796.26,
+      "text": "invertida, con el signo cambiado, hace falta una segunda vuelta completa, 720° en total,"
+    },
+    {
+      "index": 132,
+      "start_s": 796.26,
+      "end_s": 801.42,
+      "text": "para que regrese a su estado original durante décadas, muchos pensaron que esa inversión"
+    },
+    {
+      "index": 133,
+      "start_s": 801.42,
+      "end_s": 806.58,
+      "text": "era un artificio matemático, porque el cambio de signo no altera ninguna probabilidad"
+    },
+    {
+      "index": 134,
+      "start_s": 806.58,
+      "end_s": 810.88,
+      "text": "por si solo, pero la regla de Born guarda una sutilesa."
+    },
+    {
+      "index": 135,
+      "start_s": 810.88,
+      "end_s": 816.8,
+      "text": "Las amplitudes, se suman antes de elevarse al cuadrado, si una partícula se divide en"
+    },
+    {
+      "index": 136,
+      "start_s": 816.8,
+      "end_s": 822.36,
+      "text": "dos caminos y solo en uno de ellos se la asejirar, el signo invertido debería notarse"
+    },
+    {
+      "index": 137,
+      "start_s": 822.36,
+      "end_s": 831.22,
+      "text": "al recombinarlos. En 1975, 12 equipos lo pusieron a prueba de forma independiente, uno dirigido"
+    },
+    {
+      "index": 138,
+      "start_s": 831.22,
+      "end_s": 839.34,
+      "text": "por Helmut Routch en Vienna y otro por Samuel Werner en Estados Unidos usaron neutrones,"
+    },
+    {
+      "index": 139,
+      "start_s": 839.34,
+      "end_s": 845.79,
+      "text": "que también tienen este tipo de spin y los hicieron pasar por un interferometro."
+    },
+    {
+      "index": 140,
+      "start_s": 845.79,
+      "end_s": 852.63,
+      "text": "Un cristal de silicio tallado que divide cada neutron en dos caminos y luego los reúne."
+    },
+    {
+      "index": 141,
+      "start_s": 852.63,
+      "end_s": 858.83,
+      "text": "En uno de los caminos, un campo magnético hacia rotar el spin al variar la intensidad del"
+    },
+    {
+      "index": 142,
+      "start_s": 858.83,
+      "end_s": 868.11,
+      "text": "campo, las franjas de interferencia cambiaban y el patrón no se repetía cada 360 grados de rotación,"
+    },
+    {
+      "index": 143,
+      "start_s": 868.11,
+      "end_s": 876.59,
+      "text": "sino cada 720. La doble vuelta era real, existe una forma de intuir algo parecido con"
+    },
+    {
+      "index": 144,
+      "start_s": 876.59,
+      "end_s": 882.79,
+      "text": "el propio cuerpo, sosten un vaso de agua sobre la palma abierta y hazlo girar una vuelta"
+    },
+    {
+      "index": 145,
+      "start_s": 882.79,
+      "end_s": 888.59,
+      "text": "completa sin soltarlo. Pasando el brazo por debajo de la axila, el vaso vuelve a puntar"
+    },
+    {
+      "index": 146,
+      "start_s": 888.59,
+      "end_s": 894.03,
+      "text": "hacia el mismo lado. Pero tu brazo queda torcido de manera incómoda. Si sigue girando en"
+    },
+    {
+      "index": 147,
+      "start_s": 894.03,
+      "end_s": 899.07,
+      "text": "el mismo sentido o otra vuelta más, pasando el vaso por encima de la cabeza, el brazo se"
+    },
+    {
+      "index": 148,
+      "start_s": 899.07,
+      "end_s": 905.87,
+      "text": "desenreda por completo. El vaso giro dos veces y sólo entonces todo quedó como al principio."
+    },
+    {
+      "index": 149,
+      "start_s": 905.87,
+      "end_s": 912.03,
+      "text": "Esa pena es una analogía, pero sugire que nuestro espacio existe una diferencia a su tílen"
+    },
+    {
+      "index": 150,
+      "start_s": 912.03,
+      "end_s": 916.97,
+      "text": "entre una vuelta y dos. Hoy el spin está en todas partes."
+    },
+    {
+      "index": 151,
+      "start_s": 916.97,
+      "end_s": 921.43,
+      "text": "Explica por qué algunos metales se convierten en imanes y permite las imágenes por"
+    },
+    {
+      "index": 152,
+      "start_s": 921.43,
+      "end_s": 926.39,
+      "text": "resonancia magnética, que le en el comportamiento del spin de los núcleos de hidrógeno"
+    },
+    {
+      "index": 153,
+      "start_s": 926.39,
+      "end_s": 930.47,
+      "text": "dentro del cuerpo. Lo usamos con total confianza."
+    },
+    {
+      "index": 154,
+      "start_s": 930.47,
+      "end_s": 960.15,
+      "text": "aún así, no sabemos representarnos que es, se parece a un giro, se suma como un giro, se llama giro, y no es un giro, es una propiedad sin equivalente en ningún objeto que podamos obtener en la mano, y no es la única propiedad que los electrones comparten de un modo inquietante, cada eletron de la universo tiene exactamente el mismo spin, la misma carga y la misma masa, sin la misma variación,"
+    },
+    {
+      "index": 155,
+      "start_s": 960.15,
+      "end_s": 967.55,
+      "text": "Como si todos hubieran salido del mismo molde, piensa en un electrón que en este momento forma parte de la llema de tu dedo,"
+    },
+    {
+      "index": 156,
+      "start_s": 967.55,
+      "end_s": 976.15,
+      "text": "y ahora piensa en otro que orbitaba un átomo de hidrógeno en una galaxia alejana hace 10 mil millones de años,"
+    },
+    {
+      "index": 157,
+      "start_s": 976.15,
+      "end_s": 979.15,
+      "text": "cuando la tierra todavía no existía."
+    },
+    {
+      "index": 158,
+      "start_s": 979.15,
+      "end_s": 987.95,
+      "text": "Si pudieras ponerlos uno al lado del otro, no habría manera de distinguirlos, no tendrían rayones ni desgaste ni un número de serie."
+    },
+    {
+      "index": 159,
+      "start_s": 987.95,
+      "end_s": 991.31,
+      "text": "Serían dos copias perfectas sin la menor diferencia."
+    },
+    {
+      "index": 160,
+      "start_s": 991.31,
+      "end_s": 993.47,
+      "text": "Esto no es una subosición."
+    },
+    {
+      "index": 161,
+      "start_s": 993.47,
+      "end_s": 999.19,
+      "text": "La luz que llega de galaxias remotas traen las huellas de los átomos que atravesó."
+    },
+    {
+      "index": 162,
+      "start_s": 999.19,
+      "end_s": 1005.87,
+      "text": "Una es línea suscuras en su espectro que dependen de cómo se comportan los electrones dentro de esos átomos."
+    },
+    {
+      "index": 163,
+      "start_s": 1005.87,
+      "end_s": 1014.19,
+      "text": "Las líneas que vemos en la luz de hace miles de millones de años coinciden con las que se mide no y en cualquier laboratorio."
+    },
+    {
+      "index": 164,
+      "start_s": 1014.19,
+      "end_s": 1021.31,
+      "text": "En la tierra, las propiedades de la elección se han medido con una precisión mejor que una parte en un billón,"
+    },
+    {
+      "index": 165,
+      "start_s": 1021.31,
+      "end_s": 1026.35,
+      "text": "y no se ha encontrado jamás un electrón ligeramente distinto de los demás."
+    },
+    {
+      "index": 166,
+      "start_s": 1026.35,
+      "end_s": 1032.59,
+      "text": "Los objetos fabricados, por más parecidos que sean, siempre conservan alguna diferencia."
+    },
+    {
+      "index": 167,
+      "start_s": 1032.59,
+      "end_s": 1036.51,
+      "text": "Dos monedas recién acunadas pueden lucir iguales."
+    },
+    {
+      "index": 168,
+      "start_s": 1036.51,
+      "end_s": 1041.91,
+      "text": "Pero una tienen una impureza microscopica, un átomo de más en el borde."
+    },
+    {
+      "index": 169,
+      "start_s": 1041.91,
+      "end_s": 1045.91,
+      "text": "En principio, podría seguir a cada una y saber cuál es cuál,"
+    },
+    {
+      "index": 170,
+      "start_s": 1045.91,
+      "end_s": 1050.91,
+      "text": "con los electrones eso no es posible y no por falta de instrumentos."
+    },
+    {
+      "index": 171,
+      "start_s": 1050.91,
+      "end_s": 1056.91,
+      "text": "La mecánica cuantica establece que intercambiar dos electrones no produce una situación nueva."
+    },
+    {
+      "index": 172,
+      "start_s": 1056.91,
+      "end_s": 1062.91,
+      "text": "No existe un primer electronio, un segundo electron, existe una cantidad de electrones."
+    },
+    {
+      "index": 173,
+      "start_s": 1062.91,
+      "end_s": 1067.91,
+      "text": "Inadmas, esa identidad absoluta, tiene consecuencias medibles."
+    },
+    {
+      "index": 174,
+      "start_s": 1067.91,
+      "end_s": 1076.91,
+      "text": "En 1924, el físico Indios atiendra Naft Boes, que enseñaban la universidad de DACA, intentó deducir"
+    },
+    {
+      "index": 175,
+      "start_s": 1076.91,
+      "end_s": 1083.25,
+      "text": "las leyes de la radiación térmica, contando de cuántas maneras podía repartirse la luz entre distintos"
+    },
+    {
+      "index": 176,
+      "start_s": 1083.25,
+      "end_s": 1089.59,
+      "text": "estados, hizo el cálculo como si los fotones fueran indistinguibles, de modo que intercambiar"
+    },
+    {
+      "index": 177,
+      "start_s": 1089.59,
+      "end_s": 1095.99,
+      "text": "dos de ellos no contaba como una configuración diferente. Algunos colegas consideraron que era"
+    },
+    {
+      "index": 178,
+      "start_s": 1095.99,
+      "end_s": 1101.57,
+      "text": "un error. Lo cierto es que el resultado coincidía perfectamente con las observaciones."
+    },
+    {
+      "index": 179,
+      "start_s": 1101.57,
+      "end_s": 1107.31,
+      "text": "Boa usen vio su trabajo Albert Einstein, que lo tradujo a la alemán. Lo hizo publicar"
+    },
+    {
+      "index": 180,
+      "start_s": 1107.31,
+      "end_s": 1113.41,
+      "text": "y extendió la idea a los átomos contar partículas como si fueran intercambiables no era"
+    },
+    {
+      "index": 181,
+      "start_s": 1113.41,
+      "end_s": 1119.75,
+      "text": "un descuido. Era la forma correcta de contar, quedan entonces la pregunta de fondo."
+    },
+    {
+      "index": 182,
+      "start_s": 1119.75,
+      "end_s": 1127.23,
+      "text": "porque todos los electrones son iguales. En la primavera de 1940, el físico estadounidense"
+    },
+    {
+      "index": 183,
+      "start_s": 1127.23,
+      "end_s": 1133.79,
+      "text": "John Wheeler llamó por teléfono a su estudiante de doctorado en Princeton, un joven de 21"
+    },
+    {
+      "index": 184,
+      "start_s": 1133.79,
+      "end_s": 1139.75,
+      "text": "años llamado Richard Feynman, según el propio Feynman relataría en su discurso del premio"
+    },
+    {
+      "index": 185,
+      "start_s": 1139.75,
+      "end_s": 1146.39,
+      "text": "Nobel, Wheeler le dijo que ya sabía porque todos los electrones tenían la misma carga y la misma"
+    },
+    {
+      "index": 186,
+      "start_s": 1146.39,
+      "end_s": 1154.07,
+      "text": "masa, porque eran todos el mismo elector, la idea era tan audaz como elegante. Imagina la"
+    },
+    {
+      "index": 187,
+      "start_s": 1154.07,
+      "end_s": 1159.11,
+      "text": "historia completa de una partícula dibujada como una línea a través del tiempo, o"
+    },
+    {
+      "index": 188,
+      "start_s": 1159.11,
+      "end_s": 1164.47,
+      "text": "iler propuso que un único elector podía recorrer esa línea hacia adelante, luego darme"
+    },
+    {
+      "index": 189,
+      "start_s": 1164.47,
+      "end_s": 1169.67,
+      "text": "de vuelta y viajar hacia atrás en el tiempo y luego volver a girar una y otra vez,"
+    },
+    {
+      "index": 190,
+      "start_s": 1169.67,
+      "end_s": 1177.31,
+      "text": "dejiendo un enorme ovilio a lo largo de toda la historia del universo. Nosotros, que sólo"
+    },
+    {
+      "index": 191,
+      "start_s": 1177.31,
+      "end_s": 1184.59,
+      "text": "vemos un instante a la vez, cortaríamos ese ovilio en una rebanada y encontraríamos muchísimos"
+    },
+    {
+      "index": 192,
+      "start_s": 1184.59,
+      "end_s": 1191.71,
+      "text": "electrones, pero todos serían cortes de una misma trayectoria. Payman encontró en seguida una"
+    },
+    {
+      "index": 193,
+      "start_s": 1191.71,
+      "end_s": 1197.83,
+      "text": "objeción. Cuando el electron viajara hacia atrás en el tiempo, desde nuestra perspectiva"
+    },
+    {
+      "index": 194,
+      "start_s": 1197.83,
+      "end_s": 1202.63,
+      "text": "aparecería una partícula con carga opuesta, un positron,"
+    },
+    {
+      "index": 195,
+      "start_s": 1202.63,
+      "end_s": 1204.87,
+      "text": "lanti partícula de la Electoron,"
+    },
+    {
+      "index": 196,
+      "start_s": 1204.87,
+      "end_s": 1208.67,
+      "text": "si el universo fuera el obillo de un único electrón,"
+    },
+    {
+      "index": 197,
+      "start_s": 1208.67,
+      "end_s": 1212.78,
+      "text": "debería ver tantos positrones como electrones."
+    },
+    {
+      "index": 198,
+      "start_s": 1212.78,
+      "end_s": 1217.1,
+      "text": "Y no lo saí, la materia ordinaria está repleta de electrones,"
+    },
+    {
+      "index": 199,
+      "start_s": 1217.1,
+      "end_s": 1220.74,
+      "text": "mientras que los positrones son escasos y efímeros."
+    },
+    {
+      "index": 200,
+      "start_s": 1220.74,
+      "end_s": 1225.1,
+      "text": "Uyla el sugirio que quizás estuvían escondidos en alguna parte,"
+    },
+    {
+      "index": 201,
+      "start_s": 1225.1,
+      "end_s": 1231.6,
+      "text": "Dentro de los prontones, por ejemplo, la propuesta no prosperó, pero una parte de la idea sobrevivió."
+    },
+    {
+      "index": 202,
+      "start_s": 1231.6,
+      "end_s": 1233.3,
+      "text": "Años más tarde."
+    },
+    {
+      "index": 203,
+      "start_s": 1233.3,
+      "end_s": 1240.6,
+      "text": "Feynman convertió la intuición de que un positron puede describirse como un eletron que se mueve hacia atrás en el tiempo."
+    },
+    {
+      "index": 204,
+      "start_s": 1240.6,
+      "end_s": 1247.9,
+      "text": "En una herramienta de cálculo, sus célebre de agramas, que oy usa cualquier físico de particulas,"
+    },
+    {
+      "index": 205,
+      "start_s": 1247.9,
+      "end_s": 1250.6,
+      "text": "la incorporaron de forma natural."
+    },
+    {
+      "index": 206,
+      "start_s": 1250.6,
+      "end_s": 1253.96,
+      "text": "La explicación que hoy aceptan los físicos es otra,"
+    },
+    {
+      "index": 207,
+      "start_s": 1253.96,
+      "end_s": 1257.76,
+      "text": "y no menos asombrosa, según la teoría cuántica de campus"
+    },
+    {
+      "index": 208,
+      "start_s": 1257.76,
+      "end_s": 1262.8,
+      "text": "desarrollada al olargo de las décadas de 1930 y 40,"
+    },
+    {
+      "index": 209,
+      "start_s": 1262.8,
+      "end_s": 1266.6,
+      "text": "el universo está lleno de campus que ocupan todo el espacio,"
+    },
+    {
+      "index": 210,
+      "start_s": 1266.6,
+      "end_s": 1269.0,
+      "text": "incluso el vacío más absoluto."
+    },
+    {
+      "index": 211,
+      "start_s": 1269.0,
+      "end_s": 1273.4,
+      "text": "Existe un campo electrónico que se extiende por cada rincón del cosmos."
+    },
+    {
+      "index": 212,
+      "start_s": 1273.4,
+      "end_s": 1275.68,
+      "text": "Un electrón no es una bolita independiente,"
+    },
+    {
+      "index": 213,
+      "start_s": 1275.68,
+      "end_s": 1278.24,
+      "text": "sino una excitación de ese campo."
+    },
+    {
+      "index": 214,
+      "start_s": 1278.24,
+      "end_s": 1284.72,
+      "text": "Una pequeña vibración con una cantidad mínima y precisa de energía, desde esta perspectiva,"
+    },
+    {
+      "index": 215,
+      "start_s": 1284.72,
+      "end_s": 1289.94,
+      "text": "que todos los electrones sean idénticos deja de ser una coincidencia."
+    },
+    {
+      "index": 216,
+      "start_s": 1289.94,
+      "end_s": 1295.32,
+      "text": "Sunidénticos por la misma razón, que todas las ondulaciones de un mismo estanque,"
+    },
+    {
+      "index": 217,
+      "start_s": 1295.32,
+      "end_s": 1297.28,
+      "text": "están hechas de la misma agua."
+    },
+    {
+      "index": 218,
+      "start_s": 1297.28,
+      "end_s": 1304.44,
+      "text": "Cada electrones una manifestación local de una única entidad que llena el universo."
+    },
+    {
+      "index": 219,
+      "start_s": 1304.44,
+      "end_s": 1312.5,
+      "text": "En cierto sentido, Wheeler no estaba tan lejos, no hay un solo elektron, pero sí hay un solo campo."
+    },
+    {
+      "index": 220,
+      "start_s": 1312.5,
+      "end_s": 1315.84,
+      "text": "La explicación sin embargo se detiene en ese punto."
+    },
+    {
+      "index": 221,
+      "start_s": 1315.84,
+      "end_s": 1320.5,
+      "text": "La teoría de escribir con precisión como se comporta el campo del elektron,"
+    },
+    {
+      "index": 222,
+      "start_s": 1320.5,
+      "end_s": 1322.62,
+      "text": "pero no dice por qué existe."
+    },
+    {
+      "index": 223,
+      "start_s": 1322.62,
+      "end_s": 1324.98,
+      "text": "Tampoco predice su masa."
+    },
+    {
+      "index": 224,
+      "start_s": 1324.98,
+      "end_s": 1330.14,
+      "text": "Ese valor se mide, se anota, y se introducen las ecuaciones a mano."
+    },
+    {
+      "index": 225,
+      "start_s": 1330.14,
+      "end_s": 1336.14,
+      "text": "junto con otras dos de cenas de números que nadie sabe de ducir, para complicar más las cosas,"
+    },
+    {
+      "index": 226,
+      "start_s": 1336.14,
+      "end_s": 1342.14,
+      "text": "la naturaleza fabricó dos copias más pesadas de electron, el mon y el tao,"
+    },
+    {
+      "index": 227,
+      "start_s": 1342.14,
+      "end_s": 1349.14,
+      "text": "identicas en carga y espímpero cientos y miles de veces más masivas, cuando se descubrió el mon,"
+    },
+    {
+      "index": 228,
+      "start_s": 1349.14,
+      "end_s": 1356.14,
+      "text": "en los años 30, el físico y sido rabil, resunió el desconcierto con una pregunta,"
+    },
+    {
+      "index": 229,
+      "start_s": 1356.14,
+      "end_s": 1357.94,
+      "text": "¿Quién había pedido eso?"
+    },
+    {
+      "index": 230,
+      "start_s": 1357.94,
+      "end_s": 1360.14,
+      "text": "Seguimos sin saberlo."
+    },
+    {
+      "index": 231,
+      "start_s": 1360.14,
+      "end_s": 1364.14,
+      "text": "Tenemos una explicación de porqué los electrones son idénticos."
+    },
+    {
+      "index": 232,
+      "start_s": 1364.14,
+      "end_s": 1369.44,
+      "text": "Pero no de por qué el universo contiene precisamente este campo, con estas propiedades."
+    },
+    {
+      "index": 233,
+      "start_s": 1369.44,
+      "end_s": 1370.34,
+      "text": "No otro."
+    },
+    {
+      "index": 234,
+      "start_s": 1370.34,
+      "end_s": 1376.64,
+      "text": "Y esa identidad perfecta tiene una consecuencia que experimenta, cada vez que te sientas en una silla,"
+    },
+    {
+      "index": 235,
+      "start_s": 1376.64,
+      "end_s": 1378.64,
+      "text": "o apoyas los pies en el suelo."
+    },
+    {
+      "index": 236,
+      "start_s": 1378.64,
+      "end_s": 1385.34,
+      "text": "Si se pudiera eliminar todo el espacio vacío que hay dentro de los átomos de cada ser humano vivo."
+    },
+    {
+      "index": 237,
+      "start_s": 1385.34,
+      "end_s": 1391.54,
+      "text": "La humanidad entera, más de 8 mil millones de personas, cabría en algo del tamaño"
+    },
+    {
+      "index": 238,
+      "start_s": 1391.54,
+      "end_s": 1397.82,
+      "text": "de un terrón de azúcar, ese terrón pesaría tanto como todos nosotros juntos, la materia"
+    },
+    {
+      "index": 239,
+      "start_s": 1397.82,
+      "end_s": 1405.42,
+      "text": "que nos rodea es casi en su totalidad, mas y o un átomo está formado por un núcleo"
+    },
+    {
+      "index": 240,
+      "start_s": 1405.42,
+      "end_s": 1411.54,
+      "text": "diminuto y una nube de electrones que lo rodea a gran distancia, si el núcleo fue un gran"
+    },
+    {
+      "index": 241,
+      "start_s": 1411.54,
+      "end_s": 1418.14,
+      "text": "de arroz, el átomo completo tendría unos 500 metros de diámetro, y entre uno y otro no habría"
+    },
+    {
+      "index": 242,
+      "start_s": 1418.14,
+      "end_s": 1425.74,
+      "text": "prácticamente nada, tu mano está hecho de átomos así, la mesa también y aún así, cuando"
+    },
+    {
+      "index": 243,
+      "start_s": 1425.74,
+      "end_s": 1434.38,
+      "text": "apoyes la mano sobre la mesa no la atraviesa, la materia, hecha de vacío, se comporta como algo"
+    },
+    {
+      "index": 244,
+      "start_s": 1434.38,
+      "end_s": 1441.1,
+      "text": "sólido, firme, impenetable, la explicación intuitiva suele ser que las cargas negativas de"
+    },
+    {
+      "index": 245,
+      "start_s": 1441.1,
+      "end_s": 1447.34,
+      "text": "los electrones se repelen entre sí. Es parte de la respuesta, pero no alcanza. Las fuerzas"
+    },
+    {
+      "index": 246,
+      "start_s": 1447.34,
+      "end_s": 1453.22,
+      "text": "eléctricas por sí solas no inviden que los átomos se comprima a Nicolabsen. La razón"
+    },
+    {
+      "index": 247,
+      "start_s": 1453.22,
+      "end_s": 1459.82,
+      "text": "de fondo es otra. Inació de un problema que en apariencia no tenía nada que ver. Acomienzos"
+    },
+    {
+      "index": 248,
+      "start_s": 1459.82,
+      "end_s": 1467.26,
+      "text": "de los años 20, los físicos intentaban entender la tabla periódica, donde las propiedades"
+    },
+    {
+      "index": 249,
+      "start_s": 1467.26,
+      "end_s": 1473.42,
+      "text": "de los elementos se repetían en ciclos, todo indicaba que los electrones se acomodaban incapaz"
+    },
+    {
+      "index": 250,
+      "start_s": 1473.42,
+      "end_s": 1479.86,
+      "text": "alrededor del núcleo, pero nadie sabía porque no se amontonaban todos en la capa más baja,"
+    },
+    {
+      "index": 251,
+      "start_s": 1479.86,
+      "end_s": 1486.38,
+      "text": "la de menor energía como haría cualquier objeto que cae hacia el fondo de un boso, en 1925"
+    },
+    {
+      "index": 252,
+      "start_s": 1486.38,
+      "end_s": 1492.78,
+      "text": "el físico a Austria con Wolf Campauley, que entonces tenía 24 años, propuso una regla tan"
+    },
+    {
+      "index": 253,
+      "start_s": 1492.78,
+      "end_s": 1498.78,
+      "text": "simple como misteriosa. Dos electrones no pueden ocupar el mismo estado cuántico al mismo tiempo."
+    },
+    {
+      "index": 254,
+      "start_s": 1498.78,
+      "end_s": 1507.78,
+      "text": "Cada eletron de un atomo queda definido por un pequeño conjunto de valores y no puede haber dos que compartan todos esos valores a la vez,"
+    },
+    {
+      "index": 255,
+      "start_s": 1507.78,
+      "end_s": 1515.81,
+      "text": "como el spin solo a un teto sorientaciones. Cada nivel de energía puede alojar como máximo dos electrones,"
+    },
+    {
+      "index": 256,
+      "start_s": 1515.81,
+      "end_s": 1523.4,
+      "text": "letrones, uno con el espinas y arriba y otro hacia abajo cuando un ve el se llena,"
+    },
+    {
+      "index": 257,
+      "start_s": 1523.4,
+      "end_s": 1529.32,
+      "text": "el siguiente letrón está obligado a ocupar uno superior con este regla, la tabla periodica"
+    },
+    {
+      "index": 258,
+      "start_s": 1529.32,
+      "end_s": 1535.78,
+      "text": "entera cobró sentido, las capas, los ciclos, la química de cada elemento, la forma en que"
+    },
+    {
+      "index": 259,
+      "start_s": 1535.78,
+      "end_s": 1541.44,
+      "text": "los átomos se unen para formar moléculas, todo derivaba de la prohibición de Pauli, le"
+    },
+    {
+      "index": 260,
+      "start_s": 1541.44,
+      "end_s": 1545.34,
+      "text": "evaluó el premio Nobel de Física en 1945."
+    },
+    {
+      "index": 261,
+      "start_s": 1545.34,
+      "end_s": 1550.9,
+      "text": "Más tarde se entendió que la regla no se aplica solo a los electrones, afecta a todas las"
+    },
+    {
+      "index": 262,
+      "start_s": 1550.9,
+      "end_s": 1557.56,
+      "text": "partículas cuyo espines fraccionario, como el electron, el protono, el neutron, que los físicos"
+    },
+    {
+      "index": 263,
+      "start_s": 1557.56,
+      "end_s": 1565.08,
+      "text": "llaman fermiones. Las partículas de spin entero, los bosones, como los fotones, hacen"
+    },
+    {
+      "index": 264,
+      "start_s": 1565.08,
+      "end_s": 1571.92,
+      "text": "contrario, tienden a gluparse en el mismo estado. Gracias a eso, existen los láceres."
+    },
+    {
+      "index": 265,
+      "start_s": 1571.92,
+      "end_s": 1580.0,
+      "text": "La naturaleza tiene por así decirlo, particular solitarias y particular gregarias y la materia"
+    },
+    {
+      "index": 266,
+      "start_s": 1580.0,
+      "end_s": 1585.54,
+      "text": "solida está hecha de las solitarias. Cuando presió las la mano contra la mesa intentas"
+    },
+    {
+      "index": 267,
+      "start_s": 1585.54,
+      "end_s": 1590.52,
+      "text": "forzar a los electrones de tu piel, ocupar los mismos estados que los electrones de la madera."
+    },
+    {
+      "index": 268,
+      "start_s": 1590.52,
+      "end_s": 1595.4,
+      "text": "La regla de Paul y la un pide, rachedosa tomosa superpondan."
+    },
+    {
+      "index": 269,
+      "start_s": 1595.4,
+      "end_s": 1600.3,
+      "text": "Su selectoron estendrían que subiran y veles de energía mucho más altos."
+    },
+    {
+      "index": 270,
+      "start_s": 1600.3,
+      "end_s": 1606.14,
+      "text": "Y ese costo enorme se manifiesta como una resistencia, lo que es sientes como solidez."
+    },
+    {
+      "index": 271,
+      "start_s": 1606.14,
+      "end_s": 1611.58,
+      "text": "Es en buena medida, la negativa de los electrones a compartir su lugar."
+    },
+    {
+      "index": 272,
+      "start_s": 1611.58,
+      "end_s": 1616.92,
+      "text": "Durante décadas, nadie demostró con rigor que esa regla fuera suficiente para garantizar"
+    },
+    {
+      "index": 273,
+      "start_s": 1616.92,
+      "end_s": 1618.9,
+      "text": "que la materia es estable."
+    },
+    {
+      "index": 274,
+      "start_s": 1618.9,
+      "end_s": 1626.5,
+      "text": "Older en Festa había planteado la pregunta en los años 30, la respuesta llegó en 1967."
+    },
+    {
+      "index": 275,
+      "start_s": 1626.5,
+      "end_s": 1635.62,
+      "text": "Cuando el físico británico Freeman Dyson y el matemático Andrew Leonard publicaron una demostración extensa y extremadamente complicada,"
+    },
+    {
+      "index": 276,
+      "start_s": 1635.62,
+      "end_s": 1644.5,
+      "text": "robaron que gracias al principio de exclusión, la materia ocupaba un volumen proporcionada la cantidad de partículas que contiene."
+    },
+    {
+      "index": 277,
+      "start_s": 1644.5,
+      "end_s": 1651.5,
+      "text": "y por eso dos rocas pueden juntarse sin consecuencias, Dyson, estudió además el escenario contrario."
+    },
+    {
+      "index": 278,
+      "start_s": 1651.5,
+      "end_s": 1657.5,
+      "text": "Si los electrones no hubes decieran la regla de Pauli, la materia sería inestable."
+    },
+    {
+      "index": 279,
+      "start_s": 1657.5,
+      "end_s": 1667.5,
+      "text": "Cuando más grande fuera un objeto, más se comprimiría y alunir dos trozos de materia se liberaría una cantidad de energía comparable a una explosión."
+    },
+    {
+      "index": 280,
+      "start_s": 1667.5,
+      "end_s": 1675.7,
+      "text": "Escalacózmica, las reglas sostienes treyas enteras, cuando un estrella como el sol, agota su combustible."
+    },
+    {
+      "index": 281,
+      "start_s": 1675.7,
+      "end_s": 1683.14,
+      "text": "Su núcleo se contrae, hasta formar una enana blanca, un objeto del tamaño de la tierra con una más"
+    },
+    {
+      "index": 282,
+      "start_s": 1683.14,
+      "end_s": 1688.9,
+      "text": "acomparable a la del sol, lo único que impide que siga aplastándose es la resistencia de sus"
+    },
+    {
+      "index": 283,
+      "start_s": 1688.9,
+      "end_s": 1695.74,
+      "text": "electrones a ocupar los mismos estados, así que la regla funciona. Se usa todos los días"
+    },
+    {
+      "index": 284,
+      "start_s": 1695.74,
+      "end_s": 1701.58,
+      "text": "en química, en física de materiales, en astrofísica y los experimentos que buscan la más"
+    },
+    {
+      "index": 285,
+      "start_s": 1701.58,
+      "end_s": 1707.5,
+      "text": "misma violación no han encontrado ninguna, lo que falta es entender por qué existe."
+    },
+    {
+      "index": 286,
+      "start_s": 1707.5,
+      "end_s": 1715.78,
+      "text": "En 1940, el propio Pauli demostró que la conexión entre el Espínde una partícula y su comportamiento"
+    },
+    {
+      "index": 287,
+      "start_s": 1715.78,
+      "end_s": 1721.74,
+      "text": "colectivo se deduce de la combinación de la mecánica cuántica con la relatividad, pero la"
+    },
+    {
+      "index": 288,
+      "start_s": 1721.74,
+      "end_s": 1727.46,
+      "text": "de mostraciones abstractas. Y muchos entieron que no tocaba el fondo de la sulto. Richard"
+    },
+    {
+      "index": 289,
+      "start_s": 1727.46,
+      "end_s": 1732.46,
+      "text": "Feynman escribió en sus celebre selecciones que lamentaban no poder ofrecer una explicación"
+    },
+    {
+      "index": 290,
+      "start_s": 1732.46,
+      "end_s": 1738.06,
+      "text": "sencilla de esta regla. Y que eso probablemente significaba que no entendíamos del todo el"
+    },
+    {
+      "index": 291,
+      "start_s": 1738.06,
+      "end_s": 1743.98,
+      "text": "principio que hay detrás. El enigma se volvió más curioso cuando se comprobó que…"
+    },
+    {
+      "index": 292,
+      "start_s": 1743.98,
+      "end_s": 1751.14,
+      "text": "en sistemas estrictamente planos. O de en existir partículas que no son nifermiones ni bosones,"
+    },
+    {
+      "index": 293,
+      "start_s": 1751.14,
+      "end_s": 1758.14,
+      "text": "no algo intermedio, en 2020, equicos en Francia y en Estados Unidos lograron detectarlas."
+    },
+    {
+      "index": 294,
+      "start_s": 1758.14,
+      "end_s": 1765.24,
+      "text": "La división entre particular solitaria y asigregarias parece depender, de algún modo, de las"
+    },
+    {
+      "index": 295,
+      "start_s": 1765.24,
+      "end_s": 1770.04,
+      "text": "dimensiones del espacio, porque vivimos en un espacio donde la materia está hecha de"
+    },
+    {
+      "index": 296,
+      "start_s": 1770.04,
+      "end_s": 1775.48,
+      "text": "partículas que se excluyen, sin que siendo una pregunta abier, la regla de Pauli explica"
+    },
+    {
+      "index": 297,
+      "start_s": 1775.48,
+      "end_s": 1781.78,
+      "text": "calar quitectura de los átomos, pero el tamaño de esa arquitectura. La fuerza con que el núcleo"
+    },
+    {
+      "index": 298,
+      "start_s": 1781.78,
+      "end_s": 1787.94,
+      "text": "retiene a sus electrones, depende de otro número. Uno que obsesionó a generaciones"
+    },
+    {
+      "index": 299,
+      "start_s": 1787.94,
+      "end_s": 1793.22,
+      "text": "de físicos, hay un número que aparece una y otra vez en la física sin que nadie se"
+    },
+    {
+      "index": 300,
+      "start_s": 1793.22,
+      "end_s": 1800.26,
+      "text": "va a explicar su origen. Su valor ha aproximado de su uno dividido por 137. No tiene unidades,"
+    },
+    {
+      "index": 301,
+      "start_s": 1800.26,
+      "end_s": 1805.74,
+      "text": "no depende de si medimos en metros o en pulgadas en segundo su enáñoso."
+    },
+    {
+      "index": 302,
+      "start_s": 1805.74,
+      "end_s": 1811.7,
+      "text": "Sería exactamente el mismo para cualquier civilización del universo que se tomara el trabajo"
+    },
+    {
+      "index": 303,
+      "start_s": 1811.7,
+      "end_s": 1814.7,
+      "text": "de medirlo y de él depende."
+    },
+    {
+      "index": 304,
+      "start_s": 1814.7,
+      "end_s": 1820.78,
+      "text": "Entre muchas otras cosas que existan los átomos, la química y la luz de las estrellas"
+    },
+    {
+      "index": 305,
+      "start_s": 1820.78,
+      "end_s": 1822.82,
+      "text": "tal como las conocemos."
+    },
+    {
+      "index": 306,
+      "start_s": 1822.82,
+      "end_s": 1826.98,
+      "text": "Los físicos lo llaman constante de estructura fina."
+    },
+    {
+      "index": 307,
+      "start_s": 1826.98,
+      "end_s": 1835.86,
+      "text": "El nombre es un resto histórico en 1996. El físico alemán Arnold Summerfield intentaba"
+    },
+    {
+      "index": 308,
+      "start_s": 1835.86,
+      "end_s": 1842.42,
+      "text": "explicar por qué las líneas del espectro de líder ofser simples aparecían divididas en"
+    },
+    {
+      "index": 309,
+      "start_s": 1842.42,
+      "end_s": 1847.54,
+      "text": "pares de líneas muy cercanas cuando se las observaba con instrumentos precisos."
+    },
+    {
+      "index": 310,
+      "start_s": 1847.54,
+      "end_s": 1853.98,
+      "text": "Esta división se llamaba estructura fina y para describirla, Summerfield necesito introducir"
+    },
+    {
+      "index": 311,
+      "start_s": 1853.98,
+      "end_s": 1861.4,
+      "text": "un número nuevo, lo construyó, combinando la carga del electrón, la velocidad de la luz y"
+    },
+    {
+      "index": 312,
+      "start_s": 1861.4,
+      "end_s": 1868.2,
+      "text": "la constante de Planck, que fija la escala de los fenómenos cuánticos, a la ser la cuenta,"
+    },
+    {
+      "index": 313,
+      "start_s": 1868.2,
+      "end_s": 1875.64,
+      "text": "las unidades se cancelaban y quedaban valor puro, cercano a unos sobre 137 con el tiempo"
+    },
+    {
+      "index": 314,
+      "start_s": 1875.64,
+      "end_s": 1881.92,
+      "text": "senten dió que ese número mide algo fundamental, la intensidad con que la luz y la materia"
+    },
+    {
+      "index": 315,
+      "start_s": 1881.92,
+      "end_s": 1888.92,
+      "text": "interactual. Es la fuerza del electromagnetismo expresada, sin ninguna convención humana,"
+    },
+    {
+      "index": 316,
+      "start_s": 1888.92,
+      "end_s": 1894.68,
+      "text": "tiene además una interpretación sorprendentemente completa, en la imagen más simple de"
+    },
+    {
+      "index": 317,
+      "start_s": 1894.68,
+      "end_s": 1901.26,
+      "text": "la atomo de hidrógeno, el electrón se mueve alrededor del núcleo, a una velocidad exactamente"
+    },
+    {
+      "index": 318,
+      "start_s": 1901.26,
+      "end_s": 1908.2,
+      "text": "137 veces menor que la de la luz, ese valor determina el tamaño de los átomos, la energía"
+    },
+    {
+      "index": 319,
+      "start_s": 1908.2,
+      "end_s": 1913.74,
+      "text": "de los enlas esquímicos. Los colores de las sustancias y la manera en que las estrellas"
+    },
+    {
+      "index": 320,
+      "start_s": 1913.74,
+      "end_s": 1920.2,
+      "text": "fabrican elementos. Diversos cálculos sugieren que con una cifra apenas distinta, la química"
+    },
+    {
+      "index": 321,
+      "start_s": 1920.2,
+      "end_s": 1925.68,
+      "text": "y la producción de carbono en las estrellas cambiaría tanto que quizás la vida no podría"
+    },
+    {
+      "index": 322,
+      "start_s": 1925.68,
+      "end_s": 1931.32,
+      "text": "existir, lo que nadie sabe es de dónde sale. La teoría que describe la interacción entre"
+    },
+    {
+      "index": 323,
+      "start_s": 1931.32,
+      "end_s": 1938.2,
+      "text": "la luz y la materia, la electrodinámica cuantica es la más precisa jamás construida, pero"
+    },
+    {
+      "index": 324,
+      "start_s": 1938.2,
+      "end_s": 1944.76,
+      "text": "la constante de estructura fina no surge de ella, hay que medirla en el laboratorio, e introducir"
+    },
+    {
+      "index": 325,
+      "start_s": 1944.76,
+      "end_s": 1953.74,
+      "text": "la mano en las ecuaciones. Ninguna teoría conocida predice que deba valer unos sobre 137 y no"
+    },
+    {
+      "index": 326,
+      "start_s": 1953.74,
+      "end_s": 1961.46,
+      "text": "uno sobre Sien, o uno sobre 200. Richard Feynman, uno de los creadores de esa teoría,"
+    },
+    {
+      "index": 327,
+      "start_s": 1961.46,
+      "end_s": 1968.78,
+      "text": "escribió en 1985 que se trataba de uno de los mayores misterios de la física, un número"
+    },
+    {
+      "index": 328,
+      "start_s": 1968.78,
+      "end_s": 1974.58,
+      "text": "mágico que llega hasta nosotros sin que lo entendamos, sugirió que todo buen físico teórico"
+    },
+    {
+      "index": 329,
+      "start_s": 1974.58,
+      "end_s": 1980.22,
+      "text": "debería tenerlo presente y preocuparse por él, algunos se preocuparon demasiado. En los años"
+    },
+    {
+      "index": 330,
+      "start_s": 1980.22,
+      "end_s": 1985.58,
+      "text": "23 de las tropísicas británico Arthur Edenton intentó deducir la constante a partir de"
+    },
+    {
+      "index": 331,
+      "start_s": 1985.58,
+      "end_s": 1990.86,
+      "text": "las sonamientos puramente abstractos. Primero concluyó que su inversa debía ser exactamente"
+    },
+    {
+      "index": 332,
+      "start_s": 1990.86,
+      "end_s": 1998.58,
+      "text": "136. Cuando las mediciones mostraron que se acercaba más a 137. Encontro un argumento para"
+    },
+    {
+      "index": 333,
+      "start_s": 1998.58,
+      "end_s": 2005.26,
+      "text": "sumarle uno. Desde entonces, la búsqueda de una fórmula secreta quedó asociada a la numerología."
+    },
+    {
+      "index": 334,
+      "start_s": 2005.26,
+      "end_s": 2010.5,
+      "text": "mientras tanto, los laboratorios se dedicaron a medirla con una precisión cada vez mayor."
+    },
+    {
+      "index": 335,
+      "start_s": 2010.5,
+      "end_s": 2017.54,
+      "text": "En diciembre de 2020, un equipo de laboratorio Cásler Rosal, en París, encabezado por Saida Guellatti"
+    },
+    {
+      "index": 336,
+      "start_s": 2017.54,
+      "end_s": 2021.62,
+      "text": "Kélifa, publicó la medición más preciso obtenida hasta entonces."
+    },
+    {
+      "index": 337,
+      "start_s": 2021.62,
+      "end_s": 2025.62,
+      "text": "Enfríaron átomos de Rubí de Yocacias del Cero Absoluto."
+    },
+    {
+      "index": 338,
+      "start_s": 2025.62,
+      "end_s": 2031.54,
+      "text": "Los hicieron absorber fotones y midieron con extrema finura cuánto retrocedía cada átomo,"
+    },
+    {
+      "index": 339,
+      "start_s": 2031.54,
+      "end_s": 2033.98,
+      "text": "al recibir ese pequeño golpe de luz."
+    },
+    {
+      "index": 340,
+      "start_s": 2033.98,
+      "end_s": 2037.46,
+      "text": "A partir de ese retroceso calcularon la constante,"
+    },
+    {
+      "index": 341,
+      "start_s": 2037.46,
+      "end_s": 2049.28,
+      "text": "he resultado para su inversa fue 137,003,5, 9, 9, 9, 9, 2,06,"
+    },
+    {
+      "index": 342,
+      "start_s": 2049.28,
+      "end_s": 2052.12,
+      "text": "con una incertidumbre de apenas 80,"
+    },
+    {
+      "index": 343,
+      "start_s": 2052.12,
+      "end_s": 2056.76,
+      "text": "y una parte es por Villón, la medición parecina trajo una sorpresa."
+    },
+    {
+      "index": 344,
+      "start_s": 2056.76,
+      "end_s": 2061.64,
+      "text": "Dos años antes, un equipo de la Universidad de California in Berkeley,"
+    },
+    {
+      "index": 345,
+      "start_s": 2061.64,
+      "end_s": 2067.6,
+      "text": "Había medido el mismo número con átomos de sesión, y los dos resultados no coinciden."
+    },
+    {
+      "index": 346,
+      "start_s": 2067.6,
+      "end_s": 2073.0,
+      "text": "Las diferencias aparecen en los últimos decimales, pero son mayores de lo que permiten"
+    },
+    {
+      "index": 347,
+      "start_s": 2073.0,
+      "end_s": 2078.82,
+      "text": "los margenes de error de ambos experimentos, o es detratarse de un efecto no detectado en"
+    },
+    {
+      "index": 348,
+      "start_s": 2078.82,
+      "end_s": 2084.24,
+      "text": "alguno de los dos laboratorios, o de una pista de física desconocida."
+    },
+    {
+      "index": 349,
+      "start_s": 2084.24,
+      "end_s": 2089.9,
+      "text": "Por ahora, nadie lo sabe, hay otra pregunta inquietante."
+    },
+    {
+      "index": 350,
+      "start_s": 2089.9,
+      "end_s": 2099.74,
+      "text": "Si la constante fue siempre la misma, durante años algunos astrónomos estudiaron la luz de cuáles lejanos en busca de pequeñas variaciones,"
+    },
+    {
+      "index": 351,
+      "start_s": 2099.74,
+      "end_s": 2105.98,
+      "text": "y ciertos análisis llegaron a sugerir cambios mínimos, aunque los resultados siguen siendo discutidos."
+    },
+    {
+      "index": 352,
+      "start_s": 2105.98,
+      "end_s": 2109.24,
+      "text": "Una pista más firme viene de un lugar inesperado."
+    },
+    {
+      "index": 353,
+      "start_s": 2109.24,
+      "end_s": 2115.88,
+      "text": "O no, en Cabón, donde hace unos dos mil millones de años un ya cimiento de uranio"
+    },
+    {
+      "index": 354,
+      "start_s": 2115.88,
+      "end_s": 2118.58,
+      "text": "funcionó como un reactor nuclear natural."
+    },
+    {
+      "index": 355,
+      "start_s": 2118.58,
+      "end_s": 2125.98,
+      "text": "Los residuos que dejó permiten comprobar que, desde entonces, la constante no ha cambiado de manera apreciable"
+    },
+    {
+      "index": 356,
+      "start_s": 2125.98,
+      "end_s": 2127.9,
+      "text": "para complicar el panorama."
+    },
+    {
+      "index": 357,
+      "start_s": 2127.9,
+      "end_s": 2130.42,
+      "text": "En los grandes aceleradores de partículas."
+    },
+    {
+      "index": 358,
+      "start_s": 2130.42,
+      "end_s": 2134.66,
+      "text": "Aenergías muy altas, la interacción se intensifica."
+    },
+    {
+      "index": 359,
+      "start_s": 2134.66,
+      "end_s": 2143.02,
+      "text": "Y la constante se acerca a unos sobre 128, el celebré 137 su valor en el mundo cotidiano."
+    },
+    {
+      "index": 360,
+      "start_s": 2143.02,
+      "end_s": 2146.44,
+      "text": "Y el misterio de porqué parte de ahí siguiente,"
+    },
+    {
+      "index": 361,
+      "start_s": 2146.44,
+      "end_s": 2151.54,
+      "text": "Wogan Paul y fue uno de los físicos más fascinados por esta cifra."
+    },
+    {
+      "index": 362,
+      "start_s": 2151.54,
+      "end_s": 2155.38,
+      "text": "Paso años conversando sobre ella con el psicólogo Carl Jong,"
+    },
+    {
+      "index": 363,
+      "start_s": 2155.38,
+      "end_s": 2160.5,
+      "text": "convencido de que es con vi algo profundo sobre la relación entre la mente y la materia."
+    },
+    {
+      "index": 364,
+      "start_s": 2160.5,
+      "end_s": 2168.22,
+      "text": "En diciembre de 1958, gravemente enfermo, fue internado en un hospital de su leche."
+    },
+    {
+      "index": 365,
+      "start_s": 2168.22,
+      "end_s": 2174.26,
+      "text": "Según contaron sus colaboradores, al ver el número de su habitación se mostró en quieto, era"
+    },
+    {
+      "index": 366,
+      "start_s": 2174.26,
+      "end_s": 2176.26,
+      "text": "la 137."
+    },
+    {
+      "index": 367,
+      "start_s": 2176.26,
+      "end_s": 2179.5,
+      "text": "Murió allí, o bus días después."
+    },
+    {
+      "index": 368,
+      "start_s": 2179.5,
+      "end_s": 2184.46,
+      "text": "Lo que no pudo explicar en vida, lo acompañó al menos hasta la puerta."
+    },
+    {
+      "index": 369,
+      "start_s": 2184.46,
+      "end_s": 2188.26,
+      "text": "No lo que hemos visto hasta ahora son las reglas del juego."
+    },
+    {
+      "index": 370,
+      "start_s": 2188.26,
+      "end_s": 2193.8,
+      "text": "como se comportan las partículas, como se suman sus posibilidades, que en un de los las"
+    },
+    {
+      "index": 371,
+      "start_s": 2193.8,
+      "end_s": 2199.02,
+      "text": "gobierna, pero esas reglas describen lo que ocurre mientras nadie mira."
+    },
+    {
+      "index": 372,
+      "start_s": 2199.02,
+      "end_s": 2204.96,
+      "text": "Lo verdaderamente desconsertante empiezan el instante en que alguien decide mirar Oxford,"
+    },
+    {
+      "index": 373,
+      "start_s": 2204.96,
+      "end_s": 2207.92,
+      "text": "verano de 1935."
+    },
+    {
+      "index": 374,
+      "start_s": 2207.92,
+      "end_s": 2213.48,
+      "text": "Edwin Schrodinger, exilgado de Alemania desde la llegada del Nazismo, intercambia cartas"
+    },
+    {
+      "index": 375,
+      "start_s": 2213.48,
+      "end_s": 2219.7,
+      "text": "con Albert Einstein que viví en Princeton, ambos desconfiían de la manera en que sus colegas"
+    },
+    {
+      "index": 376,
+      "start_s": 2219.7,
+      "end_s": 2226.4,
+      "text": "interpretan la nueva física y en una de esas cartas Einstein propone un ejemplo provocadora."
+    },
+    {
+      "index": 377,
+      "start_s": 2226.4,
+      "end_s": 2231.76,
+      "text": "Un barril de Paul War II, según la teoría, quedaría en una mezcla de Estado explotado y"
+    },
+    {
+      "index": 378,
+      "start_s": 2231.76,
+      "end_s": 2234.48,
+      "text": "no he explotado hasta que alguien lo observara."
+    },
+    {
+      "index": 379,
+      "start_s": 2234.48,
+      "end_s": 2240.3,
+      "text": "Shreddinger toma la idea y la convierte en algo más inquietante en noviembre de ese año."
+    },
+    {
+      "index": 380,
+      "start_s": 2240.3,
+      "end_s": 2244.3,
+      "text": "publica un largo artículo sobre la situación de la mecánica cuánica."
+    },
+    {
+      "index": 381,
+      "start_s": 2244.3,
+      "end_s": 2247.3,
+      "text": "Y en medio de Ed describe lo que llama un caso ridículo."
+    },
+    {
+      "index": 382,
+      "start_s": 2247.3,
+      "end_s": 2252.3,
+      "text": "Un gato es encerrado en una cámara de acero junto con un mecanismo diabólico."
+    },
+    {
+      "index": 383,
+      "start_s": 2252.3,
+      "end_s": 2256.3,
+      "text": "Una cantidad de minutas de sustancia radiativa."
+    },
+    {
+      "index": 384,
+      "start_s": 2256.3,
+      "end_s": 2263.3,
+      "text": "Tampé queña que en el transcuso de una hora quizás se desintegró uno de sus átomos o quizás ninguno,"
+    },
+    {
+      "index": 385,
+      "start_s": 2263.3,
+      "end_s": 2265.3,
+      "text": "con igual probabilidad."
+    },
+    {
+      "index": 386,
+      "start_s": 2265.3,
+      "end_s": 2272.62,
+      "text": "Si una tomó se desintegra, un detector lo registra, activa un martillo. Y el martillo rompe"
+    },
+    {
+      "index": 387,
+      "start_s": 2272.62,
+      "end_s": 2277.7,
+      "text": "un frasco de veneno. Al cabo de una hora, según las reglas de la teoría, la función"
+    },
+    {
+      "index": 388,
+      "start_s": 2277.7,
+      "end_s": 2282.94,
+      "text": "de onda del sistema completo tendría al gato vivo y al gato muerto mezclados en partes"
+    },
+    {
+      "index": 389,
+      "start_s": 2282.94,
+      "end_s": 2287.62,
+      "text": "iguales. Shreddinger no creía que eso ocurriera de verdad."
+    },
+    {
+      "index": 390,
+      "start_s": 2287.62,
+      "end_s": 2294.42,
+      "text": "Quería mostrar el absurdo. Si la mecánica cuántica se aplicara sin límites, la indefinición"
+    },
+    {
+      "index": 391,
+      "start_s": 2294.42,
+      "end_s": 2301.02,
+      "text": "del mundo atomico podría contagiarse a un objeto visible, a un animal, a cualquier cosa,"
+    },
+    {
+      "index": 392,
+      "start_s": 2301.02,
+      "end_s": 2307.1,
+      "text": "y nadie habisto jamás, un gato a medias, el experimento imaginario fue pensado como"
+    },
+    {
+      "index": 393,
+      "start_s": 2307.1,
+      "end_s": 2313.58,
+      "text": "una burla, y terminó convertido en el símbolo más famoso de la teoría que intentaba cuestionar,"
+    },
+    {
+      "index": 394,
+      "start_s": 2313.58,
+      "end_s": 2318.46,
+      "text": "para entender por qué molestate tanto. Aquí mirar cómo funciona la mecánica cuántica"
+    },
+    {
+      "index": 395,
+      "start_s": 2318.46,
+      "end_s": 2322.58,
+      "text": "por dentro. La ecuación de Sredinger de Escrive la evolución de cualquier sistema de"
+    },
+    {
+      "index": 396,
+      "start_s": 2322.58,
+      "end_s": 2328.58,
+      "text": "manera suave y continua. Sin automuestra en su perposición de desintegrado y no desintegrado,"
+    },
+    {
+      "index": 397,
+      "start_s": 2328.58,
+      "end_s": 2334.61,
+      "text": "la ecuación lleva esa superposición intacta hacia todo lo que interactúa con él."
+    },
+    {
+      "index": 398,
+      "start_s": 2334.61,
+      "end_s": 2342.61,
+      "text": "El detector, el martillo, el frasco, el gato, nunca produce por si misma un resultado único."
+    },
+    {
+      "index": 399,
+      "start_s": 2342.61,
+      "end_s": 2356.61,
+      "text": "Pero cada vez que alguien vive algo obtiene exactamente uno en 1932, el matemático un garot John Bonneumann, por de no esta situación con precisión."
+    },
+    {
+      "index": 400,
+      "start_s": 2356.61,
+      "end_s": 2360.41,
+      "text": "mostró que la teoría necesita dos procesos distintos."
+    },
+    {
+      "index": 401,
+      "start_s": 2360.41,
+      "end_s": 2364.43,
+      "text": "No, es la evolución suave que dicta la ecuación."
+    },
+    {
+      "index": 402,
+      "start_s": 2364.43,
+      "end_s": 2367.07,
+      "text": "El otro es un salto brusco."
+    },
+    {
+      "index": 403,
+      "start_s": 2367.07,
+      "end_s": 2373.11,
+      "text": "El colapso, que ocurre al medir y el híjio un resultado entre todos los posibles."
+    },
+    {
+      "index": 404,
+      "start_s": 2373.11,
+      "end_s": 2375.95,
+      "text": "El primer o sederuse de la ecuación."
+    },
+    {
+      "index": 405,
+      "start_s": 2375.95,
+      "end_s": 2381.31,
+      "text": "El segundo se agrega a mano, como una instrucción adicional."
+    },
+    {
+      "index": 406,
+      "start_s": 2381.31,
+      "end_s": 2385.43,
+      "text": "La pregunta inevitable es en qué momento exacto ocurre ese salto."
+    },
+    {
+      "index": 407,
+      "start_s": 2385.43,
+      "end_s": 2397.03,
+      "text": "Verder Highson bergablo de un corte, una línea divisoria entre el sistema cuántico que se estudia y el aparato que lo mide, al que se describe con la física de siempre."
+    },
+    {
+      "index": 408,
+      "start_s": 2397.03,
+      "end_s": 2403.79,
+      "text": "Con neuman demostró algo desconcertante sobre esa línea, puede trazarse en casi cualquier lugar."
+    },
+    {
+      "index": 409,
+      "start_s": 2403.79,
+      "end_s": 2411.91,
+      "text": "Se puede ubicar entre el átomo y el detector, o entre el detector y el martillo, o entre el gato y la persona que abre la caja."
+    },
+    {
+      "index": 410,
+      "start_s": 2411.91,
+      "end_s": 2417.59,
+      "text": "y las predicciones son las mismas, la teoría funciona sin decir dónde está la frontera."
+    },
+    {
+      "index": 411,
+      "start_s": 2417.59,
+      "end_s": 2421.55,
+      "text": "Para Nios War, eso no era un problema."
+    },
+    {
+      "index": 412,
+      "start_s": 2421.55,
+      "end_s": 2429.91,
+      "text": "Los aparatos de medición debían describirse con conceptos clásicos y preguntar qué ocurre en más allá a carecía de sentido."
+    },
+    {
+      "index": 413,
+      "start_s": 2429.91,
+      "end_s": 2436.18,
+      "text": "Otros no se conformaron, si la cadena puede extenderse siempre un eslabón más,"
+    },
+    {
+      "index": 414,
+      "start_s": 2436.18,
+      "end_s": 2441.94,
+      "text": "del detector al ojo, del ojo al nervio, del nervio al cerebro,"
+    },
+    {
+      "index": 415,
+      "start_s": 2441.94,
+      "end_s": 2449.34,
+      "text": "donde termina algunos físicos llegaron a proponer que el colapso ocurre en la conciencia del observador."
+    },
+    {
+      "index": 416,
+      "start_s": 2449.34,
+      "end_s": 2455.62,
+      "text": "Una idea que hoy, la mayoría rechaza, en nuestro documental sobre el efecto observador,"
+    },
+    {
+      "index": 417,
+      "start_s": 2455.62,
+      "end_s": 2460.54,
+      "text": "vimos que observar en física no requiere ojos nimentes,"
+    },
+    {
+      "index": 418,
+      "start_s": 2460.54,
+      "end_s": 2465.18,
+      "text": "basta con cualquier interacción que deje un registro del resultado,"
+    },
+    {
+      "index": 419,
+      "start_s": 2465.18,
+      "end_s": 2470.3,
+      "text": "Pero esa aclaración no resuelve el enigma de fondo, sólo lo desplaza."
+    },
+    {
+      "index": 420,
+      "start_s": 2470.3,
+      "end_s": 2476.38,
+      "text": "Seguimos sin saber en qué punto una interacción deja de ser parte de la superposición"
+    },
+    {
+      "index": 421,
+      "start_s": 2476.38,
+      "end_s": 2478.94,
+      "text": "y pasa a producir un hecho definido."
+    },
+    {
+      "index": 422,
+      "start_s": 2478.94,
+      "end_s": 2483.66,
+      "text": "A partir de los años 70, el físico alemán Dieter C."
+    },
+    {
+      "index": 423,
+      "start_s": 2483.66,
+      "end_s": 2489.5,
+      "text": "Y luego, hoy Siegge Surec, desarrollaron una idea que cambió la discusión."
+    },
+    {
+      "index": 424,
+      "start_s": 2489.5,
+      "end_s": 2491.1,
+      "text": "La decoderencia."
+    },
+    {
+      "index": 425,
+      "start_s": 2491.1,
+      "end_s": 2493.6,
+      "text": "Un objeto grande nunca está eslado,"
+    },
+    {
+      "index": 426,
+      "start_s": 2493.6,
+      "end_s": 2496.26,
+      "text": "moléculas de aire fotones y vibraciones,"
+    },
+    {
+      "index": 427,
+      "start_s": 2496.26,
+      "end_s": 2499.2,
+      "text": "luego el P.A.N. sin cesar cada choque."
+    },
+    {
+      "index": 428,
+      "start_s": 2499.2,
+      "end_s": 2501.76,
+      "text": "Se lleva información sobre su estado."
+    },
+    {
+      "index": 429,
+      "start_s": 2501.76,
+      "end_s": 2506.12,
+      "text": "Y en una fracción de tiempo inimaginablemente breve,"
+    },
+    {
+      "index": 430,
+      "start_s": 2506.12,
+      "end_s": 2508.86,
+      "text": "la superposición se dispersa en el entorno"
+    },
+    {
+      "index": 431,
+      "start_s": 2508.86,
+      "end_s": 2511.16,
+      "text": "hasta volverse imposible de detectar,"
+    },
+    {
+      "index": 432,
+      "start_s": 2511.16,
+      "end_s": 2514.84,
+      "text": "por eso nunca veremos un gato vivo y muerto a la vez."
+    },
+    {
+      "index": 433,
+      "start_s": 2514.84,
+      "end_s": 2519.5,
+      "text": "El aire de la caja ya lo habría del atado mucho antes de que alguien labriera."
+    },
+    {
+      "index": 434,
+      "start_s": 2519.5,
+      "end_s": 2524.5,
+      "text": "La decoderencia explica porque el mundo cotidiano parece clásico."
+    },
+    {
+      "index": 435,
+      "start_s": 2524.5,
+      "end_s": 2531.5,
+      "text": "Pero muchos físicos señalan que no explica por qué, al final, obtenemos un solo resultado."
+    },
+    {
+      "index": 436,
+      "start_s": 2531.5,
+      "end_s": 2536.5,
+      "text": "Las dos posibilidades siguen en la descripción matemática aunque ya no puedan interferir."
+    },
+    {
+      "index": 437,
+      "start_s": 2536.5,
+      "end_s": 2541.5,
+      "text": "Para pasar de ahí, a un gato definitivamente vivo, definitivamente muerto."
+    },
+    {
+      "index": 438,
+      "start_s": 2541.5,
+      "end_s": 2543.5,
+      "text": "Tú había se falta algo más."
+    },
+    {
+      "index": 439,
+      "start_s": 2543.5,
+      "end_s": 2550.62,
+      "text": "¿Y en qué consiste algo es justamente lo que se discute? En 1990, o cuantes de"
+    },
+    {
+      "index": 440,
+      "start_s": 2550.62,
+      "end_s": 2556.62,
+      "text": "movil. Enficion, Joe Bell, escribí un salio contra el uso descuidado de la palabra"
+    },
+    {
+      "index": 441,
+      "start_s": 2556.62,
+      "end_s": 2561.58,
+      "text": "medición. Preguntaba con ironía, si la función de onda del universo había esperado miles"
+    },
+    {
+      "index": 442,
+      "start_s": 2561.58,
+      "end_s": 2566.82,
+      "text": "de millones de años, a que apareciera un organismo un celular para colapsar. O sea, había tenido"
+    },
+    {
+      "index": 443,
+      "start_s": 2566.82,
+      "end_s": 2569.58,
+      "text": "que aguardará alguien con un doctorado en física."
+    },
+    {
+      "index": 444,
+      "start_s": 2569.58,
+      "end_s": 2575.8,
+      "text": "de los 90 años después del gato, el enigma sigue sin respuesta, y la encuesta de la revista"
+    },
+    {
+      "index": 445,
+      "start_s": 2575.8,
+      "end_s": 2581.74,
+      "text": "nature en el centenario de la teoría, lo mostró con toda la etapa ante la pregunta"
+    },
+    {
+      "index": 446,
+      "start_s": 2581.74,
+      "end_s": 2589.04,
+      "text": "de si existe una frontera entre los objetos cuanticos y los clásicos, 45 de cada 100 respondieron"
+    },
+    {
+      "index": 447,
+      "start_s": 2589.04,
+      "end_s": 2597.22,
+      "text": "que sí, otros 45 que no, y el resto dijo no estar seguro, la comunidad que mejor conoce"
+    },
+    {
+      "index": 448,
+      "start_s": 2597.22,
+      "end_s": 2602.74,
+      "text": "la teoría está dividida en dos bandos idénticos sobre su cuestión más elemental, mientras"
+    },
+    {
+      "index": 449,
+      "start_s": 2602.74,
+      "end_s": 2611.0,
+      "text": "tanto los laboratorios empujan esa supuesta frontera hacia objetos cada vez mayores, y hasta"
+    },
+    {
+      "index": 450,
+      "start_s": 2611.0,
+      "end_s": 2618.1,
+      "text": "ahora no la han encontrado, pero todo este problema es gira alrededor de un objeto matemático,"
+    },
+    {
+      "index": 451,
+      "start_s": 2618.1,
+      "end_s": 2625.78,
+      "text": "la función de onda que se expande, se superepone y en algún momento parece colapsar y sobre"
+    },
+    {
+      "index": 452,
+      "start_s": 2625.78,
+      "end_s": 2630.86,
+      "text": "que es exactamente ese objeto los físicos tampoco se ponen de acuerdo."
+    },
+    {
+      "index": 453,
+      "start_s": 2630.86,
+      "end_s": 2635.58,
+      "text": "El igual al día es una pequeña isla de roca rojiza en el mar del norte,"
+    },
+    {
+      "index": 454,
+      "start_s": 2635.58,
+      "end_s": 2640.26,
+      "text": "frente la costa de Alemania, en junio de 1925."
+    },
+    {
+      "index": 455,
+      "start_s": 2640.26,
+      "end_s": 2644.98,
+      "text": "En juven físico de 23 años llamado Werner Haysonberg,"
+    },
+    {
+      "index": 456,
+      "start_s": 2644.98,
+      "end_s": 2648.9,
+      "text": "Jim Chippa va a recuperarse de una fuerte alergia al bolen,"
+    },
+    {
+      "index": 457,
+      "start_s": 2648.9,
+      "end_s": 2652.7,
+      "text": "entre caminatas y versos de guete, trabajo sin descanso."
+    },
+    {
+      "index": 458,
+      "start_s": 2652.7,
+      "end_s": 2658.8,
+      "text": "Una madrugada cerca de las tres, terminó un cálculo y comprendió que había encontrado al volvamo."
+    },
+    {
+      "index": 459,
+      "start_s": 2658.8,
+      "end_s": 2664.8,
+      "text": "De mas yado agitado para dormir subió a una roca junto al mar y espero en la manera."
+    },
+    {
+      "index": 460,
+      "start_s": 2664.8,
+      "end_s": 2673.2,
+      "text": "Esas páginas fueron el primer esposo de la mecánica cuantica, 100 años después, en junio de 2025,"
+    },
+    {
+      "index": 461,
+      "start_s": 2673.2,
+      "end_s": 2681.2,
+      "text": "cerca de 300 físicos, entre ellos varios premios Nobel, viajaron a la misma isla para celebrar el centenario"
+    },
+    {
+      "index": 462,
+      "start_s": 2681.2,
+      "end_s": 2689.0,
+      "text": "y el lugar de un festejo tranquilo, tuvo una discusión, el físico Ustría Cuanto en Seylinger,"
+    },
+    {
+      "index": 463,
+      "start_s": 2689.0,
+      "end_s": 2697.6,
+      "text": "galardornado por sus experimentos compartículas entre lasadas, sostuvo ante la auditorio que no existe un mundo cuántico,"
+    },
+    {
+      "index": 464,
+      "start_s": 2697.6,
+      "end_s": 2704.4,
+      "text": "y que los Estados cuánticos solo existen en su cabeza, como descripciones de información y no de la realidad."
+    },
+    {
+      "index": 465,
+      "start_s": 2704.4,
+      "end_s": 2712.9,
+      "text": "El físico francés a la inaspente que había compartido con él el 9 de 2012 respondió sin rodeos que no estaba de acuerdo."
+    },
+    {
+      "index": 466,
+      "start_s": 2712.9,
+      "end_s": 2719.96,
+      "text": "Dos de los experimentadores más importantes del siglo, distinguidos puntos por el mismo trabajo,"
+    },
+    {
+      "index": 467,
+      "start_s": 2719.96,
+      "end_s": 2725.24,
+      "text": "no coinciden sobre qué describe la teoría la que dedicaron su vida."
+    },
+    {
+      "index": 468,
+      "start_s": 2725.24,
+      "end_s": 2729.72,
+      "text": "El centro de la disputa es la función de onda."
+    },
+    {
+      "index": 469,
+      "start_s": 2729.72,
+      "end_s": 2737.24,
+      "text": "es el objeto matemático que contiene todo lo que la mecánica cuántica puede decir sobre un sistema,"
+    },
+    {
+      "index": 470,
+      "start_s": 2737.24,
+      "end_s": 2745.88,
+      "text": "a partir de ella, se calculan las probabilidades de cada resultado y su evolución está gobernada por la ecuación de Shreddinger."
+    },
+    {
+      "index": 471,
+      "start_s": 2745.88,
+      "end_s": 2754.64,
+      "text": "Sin ella no hay teoría, pero nadie puede decir con certeza que es una posibilidad de que sea algo real."
+    },
+    {
+      "index": 472,
+      "start_s": 2754.64,
+      "end_s": 2758.2,
+      "text": "una entidad física que existen la naturaleza."
+    },
+    {
+      "index": 473,
+      "start_s": 2758.2,
+      "end_s": 2761.12,
+      "text": "Del mismo modo que una olah existe en mi bar."
+    },
+    {
+      "index": 474,
+      "start_s": 2761.12,
+      "end_s": 2766.0,
+      "text": "Desde este punto de vista, cuando un electron pasa por dos rendijas,"
+    },
+    {
+      "index": 475,
+      "start_s": 2766.0,
+      "end_s": 2769.32,
+      "text": "algo concreto se propaga por ambos caminos."
+    },
+    {
+      "index": 476,
+      "start_s": 2769.32,
+      "end_s": 2771.76,
+      "text": "Es la postura más intuitiva."
+    },
+    {
+      "index": 477,
+      "start_s": 2771.76,
+      "end_s": 2773.64,
+      "text": "Pero tiene un problema serio."
+    },
+    {
+      "index": 478,
+      "start_s": 2773.64,
+      "end_s": 2780.24,
+      "text": "La función de onda de una sola particular se extiende por el espacio de tres dimensiones que conocemos."
+    },
+    {
+      "index": 479,
+      "start_s": 2780.24,
+      "end_s": 2784.6,
+      "text": "Pero la de dos partículas no vive en esa espación."
+    },
+    {
+      "index": 480,
+      "start_s": 2784.6,
+      "end_s": 2791.08,
+      "text": "sino en uno de seis dimensiones y la de tres partículas en uno de nueve."
+    },
+    {
+      "index": 481,
+      "start_s": 2791.08,
+      "end_s": 2793.6,
+      "text": "Para describir un simple grano de arena,"
+    },
+    {
+      "index": 482,
+      "start_s": 2793.6,
+      "end_s": 2797.6,
+      "text": "haría falta un espacio con más dimensiones que a todos tienen grano."
+    },
+    {
+      "index": 483,
+      "start_s": 2797.6,
+      "end_s": 2805.2,
+      "text": "Si la función de onda es real, la realidad sería un objeto inmenso en un espacio abstracto,"
+    },
+    {
+      "index": 484,
+      "start_s": 2805.2,
+      "end_s": 2811.0,
+      "text": "que nadie ha visto nunca, la alternativa es, que sea información."
+    },
+    {
+      "index": 485,
+      "start_s": 2811.0,
+      "end_s": 2827.0,
+      "text": "Desde esta perspectiva, la función de onda no describe al el eletrón, sino lo que sabemos sobre él, sería parecida a un pronóstico del tiempo, un cálculo de probabilidades que se actualiza, cuando llega a un dato nuevo."
+    },
+    {
+      "index": 486,
+      "start_s": 2827.0,
+      "end_s": 2834.0,
+      "text": "Esta visión tiene una ventaja enorme. El colapso deja de ser un salto misterioso de la naturaleza."
+    },
+    {
+      "index": 487,
+      "start_s": 2834.0,
+      "end_s": 2840.0,
+      "text": "Y se convierte en algo tan cotidiano como cambiar de opinión cuando se conoce el resultado de un sorteo."
+    },
+    {
+      "index": 488,
+      "start_s": 2840.0,
+      "end_s": 2848.0,
+      "text": "Durante décadas, ambas posturas convivieron como opciones filosóficas imposibles de distinguir en un laboratorio."
+    },
+    {
+      "index": 489,
+      "start_s": 2848.0,
+      "end_s": 2857.0,
+      "text": "hasta que en noviembre de 2011, tres físicos británicos, Matthew Pussy, Jonathan Barrett y Terry Roolef,"
+    },
+    {
+      "index": 490,
+      "start_s": 2857.0,
+      "end_s": 2860.0,
+      "text": "difundieron un trabajo que provocó un pequeño terremoto."
+    },
+    {
+      "index": 491,
+      "start_s": 2860.0,
+      "end_s": 2867.0,
+      "text": "La revista Nature lo comentó con un titular que hablaba de un deorema capaz de sacudirlos cimientos de la física cuantica,"
+    },
+    {
+      "index": 492,
+      "start_s": 2867.0,
+      "end_s": 2873.0,
+      "text": "fue publicado formalmente en 2012, el razonamiento partida de una pregunta concreta,"
+    },
+    {
+      "index": 493,
+      "start_s": 2873.0,
+      "end_s": 2877.0,
+      "text": "supongamos que cada sistema tiene un estado físico real,"
+    },
+    {
+      "index": 494,
+      "start_s": 2877.0,
+      "end_s": 2879.5,
+      "text": "aunque no podamos verlo por completo."
+    },
+    {
+      "index": 495,
+      "start_s": 2879.5,
+      "end_s": 2884.2,
+      "text": "Y que la función de onda es solo nuestro conocimiento en completo sobre ese estado."
+    },
+    {
+      "index": 496,
+      "start_s": 2884.2,
+      "end_s": 2889.0,
+      "text": "En ese caso, dos funciones de onda distintas podrían a veces"
+    },
+    {
+      "index": 497,
+      "start_s": 2889.0,
+      "end_s": 2892.0,
+      "text": "corresponder a una misma realidad su ya seente"
+    },
+    {
+      "index": 498,
+      "start_s": 2892.0,
+      "end_s": 2896.0,
+      "text": "y cualquier dos pronósticos diferentes pueden referirse al mismo cielo."
+    },
+    {
+      "index": 499,
+      "start_s": 2896.0,
+      "end_s": 2903.5,
+      "text": "Los autores demostraron que, si se aceptan ciertas suposiciones razonables, eso es imposible."
+    },
+    {
+      "index": 500,
+      "start_s": 2903.5,
+      "end_s": 2909.3,
+      "text": "Dos funciones de onda distintas siempre corresponden a Estados físicos distintos."
+    },
+    {
+      "index": 501,
+      "start_s": 2909.3,
+      "end_s": 2915.6,
+      "text": "La función de onda no puede ser un simple resumen de nuestra ignorancia sobre algo más profundo."
+    },
+    {
+      "index": 502,
+      "start_s": 2915.6,
+      "end_s": 2918.2,
+      "text": "Tiene que ser en algún sentido."
+    },
+    {
+      "index": 503,
+      "start_s": 2918.2,
+      "end_s": 2924.3,
+      "text": "Parte de la realidad, el teorema se runa puerte importante pero de otras abiertas."
+    },
+    {
+      "index": 504,
+      "start_s": 2924.3,
+      "end_s": 2930.5,
+      "text": "Su conclusión depende de que existe a un estado físico real por debajo de la función de onda."
+    },
+    {
+      "index": 505,
+      "start_s": 2930.5,
+      "end_s": 2939.02,
+      "text": "si se niega esa premisa, el argumento pierde su fuerza, y eso es exactamente lo que hacen algunas interpretaciones."
+    },
+    {
+      "index": 506,
+      "start_s": 2939.02,
+      "end_s": 2947.26,
+      "text": "Una de ellas, conocida como bellesianismo cuántico, y desarrollada por Christopher Fox y Ruger Shack."
+    },
+    {
+      "index": 507,
+      "start_s": 2947.26,
+      "end_s": 2955.74,
+      "text": "sostiene que la función de Honda expresa las expectativas personales de quien la usa y que no tiene sentido preguntar qué hay debajo."
+    },
+    {
+      "index": 508,
+      "start_s": 2955.74,
+      "end_s": 2964.74,
+      "text": "Para esta visión la teoría no describe el mundo, sino que orienda cada persona sobre lo que va a experimentar en el extremo opuesto,"
+    },
+    {
+      "index": 509,
+      "start_s": 2964.74,
+      "end_s": 2970.74,
+      "text": "la interpretación de los muchos mundos sostiene que la función de onda es lo único que existe"
+    },
+    {
+      "index": 510,
+      "start_s": 2970.74,
+      "end_s": 2975.74,
+      "text": "y que todo lo demás incluidos nosotros forma parte de ella."
+    },
+    {
+      "index": 511,
+      "start_s": 2975.74,
+      "end_s": 2981.74,
+      "text": "La encuesta de Nature preguntó directamente a los investigadores que es la función de onda."
+    },
+    {
+      "index": 512,
+      "start_s": 2981.74,
+      "end_s": 2988.74,
+      "text": "algo más de un tercio respondió que representa algo real, otros la consideraron una herramienta útil sin significado físico."
+    },
+    {
+      "index": 513,
+      "start_s": 2989.74,
+      "end_s": 2992.74,
+      "text": "Y otros, una expresión de conocimiento de creencias,"
+    },
+    {
+      "index": 514,
+      "start_s": 2992.74,
+      "end_s": 2995.74,
+      "text": "muchos admitieron que su respuesta era provisional,"
+    },
+    {
+      "index": 515,
+      "start_s": 2995.74,
+      "end_s": 2999.74,
+      "text": "un lugar donde detenérse mientras no haya algo mejor,"
+    },
+    {
+      "index": 516,
+      "start_s": 2999.74,
+      "end_s": 3002.74,
+      "text": "el resultado es extraordinario."
+    },
+    {
+      "index": 517,
+      "start_s": 3002.74,
+      "end_s": 3007.74,
+      "text": "El objeto central de la teoría más exitosa de la historia de la ciencia,"
+    },
+    {
+      "index": 518,
+      "start_s": 3007.74,
+      "end_s": 3016.24,
+      "text": "No tiene una definición aceptada por todos. Los físicos lo escriben, lo calcula, ni lo usan para diseñar computadoras y las eres."
+    },
+    {
+      "index": 519,
+      "start_s": 3016.24,
+      "end_s": 3025.74,
+      "text": "Pero no saben si están describiendo el mundo, describiendo lo que saben de él. Y esa diferencia, que parece un matiz filosófico."
+    },
+    {
+      "index": 520,
+      "start_s": 3025.74,
+      "end_s": 3033.74,
+      "text": "Se vuelve dramática cuando hay más de uno observador en la habitación. Si la función de onda es conocimiento,"
+    },
+    {
+      "index": 521,
+      "start_s": 3033.74,
+      "end_s": 3038.3,
+      "text": "Dos personas pueden tener funciones de onda distintas para el mismo sistema,"
+    },
+    {
+      "index": 522,
+      "start_s": 3038.3,
+      "end_s": 3042.14,
+      "text": "lo que nadie esperaba es que en ciertos casos,"
+    },
+    {
+      "index": 523,
+      "start_s": 3042.14,
+      "end_s": 3045.58,
+      "text": "eso llevará que cada una vivir a hechos diferentes,"
+    },
+    {
+      "index": 524,
+      "start_s": 3045.58,
+      "end_s": 3049.18,
+      "text": "imagina un laboratorio completamente aislado,"
+    },
+    {
+      "index": 525,
+      "start_s": 3049.18,
+      "end_s": 3051.18,
+      "text": "sin ventanas,"
+    },
+    {
+      "index": 526,
+      "start_s": 3051.18,
+      "end_s": 3057.74,
+      "text": "se llado de tal manera que ninguna señal pueda entrar ni salir."
+    },
+    {
+      "index": 527,
+      "start_s": 3057.74,
+      "end_s": 3061.1,
+      "text": "Dentro, a la persona y una toma,"
+    },
+    {
+      "index": 528,
+      "start_s": 3061.1,
+      "end_s": 3067.42,
+      "text": "La persona mí delato voy a notar resultado, digamos que el encontró en el estado de arriba."
+    },
+    {
+      "index": 529,
+      "start_s": 3067.42,
+      "end_s": 3070.78,
+      "text": "Para ella, el asunto está resuelno."
+    },
+    {
+      "index": 530,
+      "start_s": 3070.78,
+      "end_s": 3075.73,
+      "text": "Vio, lo que vio, fuera frente a la puerta cerrada."
+    },
+    {
+      "index": 531,
+      "start_s": 3075.73,
+      "end_s": 3078.13,
+      "text": "Espera un segundo físico."
+    },
+    {
+      "index": 532,
+      "start_s": 3078.13,
+      "end_s": 3084.33,
+      "text": "El sabe que en el interior se hizo una medición, pero no conoce el resultado."
+    },
+    {
+      "index": 533,
+      "start_s": 3084.33,
+      "end_s": 3096.65,
+      "text": "Y si aplica la mecánica cuántica la bora torna enterro, con su contenido completo, incluida la persona que está dentro, la teoría le dice que todo ese sistema se encuentra en su pervocición."
+    },
+    {
+      "index": 534,
+      "start_s": 3096.65,
+      "end_s": 3103.61,
+      "text": "Adomo arriba y oléga con lo bio arriba, combinado con átomo abajo, con lega que lo vio abajo."
+    },
+    {
+      "index": 535,
+      "start_s": 3103.61,
+      "end_s": 3108.29,
+      "text": "Para eso, nada se ha definido todavía, quien tiene razón."
+    },
+    {
+      "index": 536,
+      "start_s": 3108.29,
+      "end_s": 3115.09,
+      "text": "Este escenario fue planteado en 1960 y uno por el físico un caro y el fin weaver."
+    },
+    {
+      "index": 537,
+      "start_s": 3115.09,
+      "end_s": 3120.89,
+      "text": "Premium no ve dos años más tarde, en un ensayo sobre la relación entre la mente y el cuerpo."
+    },
+    {
+      "index": 538,
+      "start_s": 3120.89,
+      "end_s": 3125.29,
+      "text": "La persona del interior pasó a la historia como el amigo de Weagner."
+    },
+    {
+      "index": 539,
+      "start_s": 3125.29,
+      "end_s": 3132.69,
+      "text": "Para Weagner, la situación mostraba que la teoría no podía aplicarse a ser conscientes de la misma manera que los átomos."
+    },
+    {
+      "index": 540,
+      "start_s": 3132.69,
+      "end_s": 3139.69,
+      "text": "Le parecía absurdo que su amigo quedara suspendido entre dos recuerdos incompatibles hasta que alguien abriera la puerta,"
+    },
+    {
+      "index": 541,
+      "start_s": 3139.69,
+      "end_s": 3146.69,
+      "text": "concluyó que la conciencia debía tener un papel especial en el colapso, años más tarde abandonó esa idea,"
+    },
+    {
+      "index": 542,
+      "start_s": 3146.69,
+      "end_s": 3149.69,
+      "text": "pero el problema que había planteado que do intacto."
+    },
+    {
+      "index": 543,
+      "start_s": 3149.69,
+      "end_s": 3155.69,
+      "text": "Lo inquietantes que de acuerdo con la teoría, ninguno de los dos está equivocado."
+    },
+    {
+      "index": 544,
+      "start_s": 3155.69,
+      "end_s": 3162.33,
+      "text": "la descripción de la amiga es correcta desde dentro y la de Wigner es correcta desde"
+    },
+    {
+      "index": 545,
+      "start_s": 3162.33,
+      "end_s": 3169.49,
+      "text": "fuera y en principio si Wigner tuviera un control absoluto sobre el laboratorio podría"
+    },
+    {
+      "index": 546,
+      "start_s": 3169.49,
+      "end_s": 3175.25,
+      "text": "realizar una medición sobre el sistema entero que revelara interferencias es decir,"
+    },
+    {
+      "index": 547,
+      "start_s": 3175.25,
+      "end_s": 3182.05,
+      "text": "que demostrar que la superposición seguía ahí, en ese caso el resultado que vio el amigo"
+    },
+    {
+      "index": 548,
+      "start_s": 3182.05,
+      "end_s": 3189.05,
+      "text": "no sería un hecho definitivo para todos, durante décadas, esto pareció un rompe cabeza filosófico"
+    },
+    {
+      "index": 549,
+      "start_s": 3189.05,
+      "end_s": 3195.29,
+      "text": "sin consecuencias prácticas. Nadie puede aislar a una persona hasta ese extremo, pero"
+    },
+    {
+      "index": 550,
+      "start_s": 3195.29,
+      "end_s": 3201.81,
+      "text": "en 2018 dos físicos de la escuela política federal de su rici, Daniela Fraudchiger y Renato"
+    },
+    {
+      "index": 551,
+      "start_s": 3201.81,
+      "end_s": 3207.41,
+      "text": "Rener. Oblicaron un artículo con un título provocador, la teoría cuántica no puede describir"
+    },
+    {
+      "index": 552,
+      "start_s": 3207.41,
+      "end_s": 3213.51,
+      "text": "de manera consistente su propio uso, su versión del experimento duplicaba la escena, había dos"
+    },
+    {
+      "index": 553,
+      "start_s": 3213.51,
+      "end_s": 3222.11,
+      "text": "amigos cada uno en su laboratorio y dos observadores externos, cada participante, usaba la teoria"
+    },
+    {
+      "index": 554,
+      "start_s": 3222.11,
+      "end_s": 3227.65,
+      "text": "para razonar también sobre lo que sabían los demás, los autores partieron de tres supuestos"
+    },
+    {
+      "index": 555,
+      "start_s": 3227.65,
+      "end_s": 3232.97,
+      "text": "que parecen inofensivos, que la teoria vale para cualquier sistema incluidos quienes la"
+    },
+    {
+      "index": 556,
+      "start_s": 3232.97,
+      "end_s": 3238.97,
+      "text": "que las conclusiones correctas de distintos participantes pueden combinarse sin contradicción"
+    },
+    {
+      "index": 557,
+      "start_s": 3238.97,
+      "end_s": 3246.45,
+      "text": "y que cada medición tiene un un corresultado, seguiendo esas reglas paso a paso, el"
+    },
+    {
+      "index": 558,
+      "start_s": 3246.45,
+      "end_s": 3253.27,
+      "text": "razonamiento conducía a una situación imposible. En ciertas rondas, un participante podía"
+    },
+    {
+      "index": 559,
+      "start_s": 3253.27,
+      "end_s": 3259.67,
+      "text": "deducir con total certeza, un resultado que según el razonamiento de otro nunca podía ocurrir."
+    },
+    {
+      "index": 560,
+      "start_s": 3259.67,
+      "end_s": 3266.39,
+      "text": "La conclusión era tajante, al menos uno de los tres supuestos tenía que ser falso."
+    },
+    {
+      "index": 561,
+      "start_s": 3266.39,
+      "end_s": 3270.19,
+      "text": "Todavía hoy no hay acuerdo sobre cuál abandonar."
+    },
+    {
+      "index": 562,
+      "start_s": 3270.19,
+      "end_s": 3277.03,
+      "text": "Casio al mismo tiempo, el físico chas la Prana, en fina, se preguntó si podían existiles"
+    },
+    {
+      "index": 563,
+      "start_s": 3277.03,
+      "end_s": 3280.03,
+      "text": "y independientes de quién nos observa."
+    },
+    {
+      "index": 564,
+      "start_s": 3280.03,
+      "end_s": 3286.39,
+      "text": "La pregunta que suena filosofía pura resultó comprobable, un equipo de la Universidad"
+    },
+    {
+      "index": 565,
+      "start_s": 3286.39,
+      "end_s": 3294.39,
+      "text": "Griffith, en Australia, formado entre otros por Cocoa and Bong, Howard Weissman, Eric Cavacanti"
+    },
+    {
+      "index": 566,
+      "start_s": 3294.39,
+      "end_s": 3301.31,
+      "text": "and Joff Pride, diseñó una prueba más rigurosa, combinó el escenario de Weigner, con la lógica"
+    },
+    {
+      "index": 567,
+      "start_s": 3301.31,
+      "end_s": 3308.14,
+      "text": "de los experimentos de Bella y definió un conjunto de supuestos al que llamó a mi estatal local."
+    },
+    {
+      "index": 568,
+      "start_s": 3308.14,
+      "end_s": 3314.42,
+      "text": "Incluye tres ideas que casi cualquiera daría por centadas, que lo que uno observador ve es un"
+    },
+    {
+      "index": 569,
+      "start_s": 3314.42,
+      "end_s": 3320.8,
+      "text": "en hecho real, valido para todos, que los experimentadores pueden elegir libremente que me"
+    },
+    {
+      "index": 570,
+      "start_s": 3320.8,
+      "end_s": 3327.14,
+      "text": "dira y que ninguna influencia vía jamás rápido que la luz. Si esas tres ideas fueran"
+    },
+    {
+      "index": 571,
+      "start_s": 3327.14,
+      "end_s": 3335.06,
+      "text": "verdaderas a la vez, ciertas correlaciones, no podrían superar un límite. En agosto de 2020"
+    },
+    {
+      "index": 572,
+      "start_s": 3335.06,
+      "end_s": 3341.9,
+      "text": "publicaron el resultado, en su experimento, con parez de fotones, el límite se superó,"
+    },
+    {
+      "index": 573,
+      "start_s": 3341.9,
+      "end_s": 3349.7,
+      "text": "a mi estatal fue violada. Hay una abertencia importante. En ese experimento, los amigos no eran"
+    },
+    {
+      "index": 574,
+      "start_s": 3349.7,
+      "end_s": 3356.62,
+      "text": "personas, sino fotones o más precisamente, el camino que seguía un fotón. Utilizado para"
+    },
+    {
+      "index": 575,
+      "start_s": 3356.62,
+      "end_s": 3363.26,
+      "text": "registrar el resultado de una medición, nadie diría que un fotón es un observador en el sentido"
+    },
+    {
+      "index": 576,
+      "start_s": 3363.26,
+      "end_s": 3369.54,
+      "text": "humano. Por eso, los propios autores reconocen que la prueba es solo un primer paso."
+    },
+    {
+      "index": 577,
+      "start_s": 3369.54,
+      "end_s": 3376.9,
+      "text": "Wiseman y sus colaboradores han propuesto una versión futura en la que la amigo sería una inteligencia artificial avanzada,"
+    },
+    {
+      "index": 578,
+      "start_s": 3376.9,
+      "end_s": 3382.1,
+      "text": "funcionando dentro de una computadora cuántica capaz de mantenerla en su perposición,"
+    },
+    {
+      "index": 579,
+      "start_s": 3382.1,
+      "end_s": 3386.58,
+      "text": "aún con esa limitación, el resultado es difícil de digerir."
+    },
+    {
+      "index": 580,
+      "start_s": 3386.58,
+      "end_s": 3395.96,
+      "text": "Si la teoría sigue valiendo para asistemas cada vez más complejos, al menos una de nuestras certezas más básicas sobre la realidad,"
+    },
+    {
+      "index": 581,
+      "start_s": 3395.96,
+      "end_s": 3401.96,
+      "text": "Tiene que caer y esas las elecciones de los experimentadores no son tan libres como creemos,"
+    },
+    {
+      "index": 582,
+      "start_s": 3401.96,
+      "end_s": 3406.96,
+      "text": "y esas existen influencias instantáneas a distancia."
+    },
+    {
+      "index": 583,
+      "start_s": 3406.96,
+      "end_s": 3412.96,
+      "text": "O quizás, y esta es la posibilidad que más inquieta, los hechos no son absolutos."
+    },
+    {
+      "index": 584,
+      "start_s": 3412.96,
+      "end_s": 3416.96,
+      "text": "Esta última opción tiene defensores serios."
+    },
+    {
+      "index": 585,
+      "start_s": 3416.96,
+      "end_s": 3423.96,
+      "text": "La mecánica cuantica relacional, propuesta en 1994 por el físico italiano Carlos Roveli,"
+    },
+    {
+      "index": 586,
+      "start_s": 3423.96,
+      "end_s": 3430.16,
+      "text": "robeli, sostiene que las propiedades de un sistema solo existen en relación con otro sistema,"
+    },
+    {
+      "index": 587,
+      "start_s": 3430.16,
+      "end_s": 3436.66,
+      "text": "un resultado puede ser un hecho para el amigo y no serlo todavía para Wigner, del mismo modo"
+    },
+    {
+      "index": 588,
+      "start_s": 3436.66,
+      "end_s": 3442.16,
+      "text": "que la velocidad de un tren depende de si se la mide desde el Andén o desde otro tren,"
+    },
+    {
+      "index": 589,
+      "start_s": 3442.16,
+      "end_s": 3448.46,
+      "text": "no habría una única descripción del mundo vista desde ninguna parte, sino una red de perspectivas"
+    },
+    {
+      "index": 590,
+      "start_s": 3448.46,
+      "end_s": 3452.36,
+      "text": "que no siempre encajan entre sí. Si eso fuera así,"
+    },
+    {
+      "index": 591,
+      "start_s": 3452.36,
+      "end_s": 3459.2,
+      "text": "dos observadores podrían no compartir los mismos hechos, no porque uno se equivoque, sino"
+    },
+    {
+      "index": 592,
+      "start_s": 3459.2,
+      "end_s": 3465.96,
+      "text": "porque la realidad en su nivel más profundo, no ofrece un único relato valido para todos,"
+    },
+    {
+      "index": 593,
+      "start_s": 3465.96,
+      "end_s": 3472.52,
+      "text": "pero mirar, no sólo puede poner en duda que es un hecho, en ciertos casos, mirar con su"
+    },
+    {
+      "index": 594,
+      "start_s": 3472.52,
+      "end_s": 3477.2,
+      "text": "suficiente insistencia, basta para que algo deje de cambiar."
+    },
+    {
+      "index": 595,
+      "start_s": 3477.2,
+      "end_s": 3483.76,
+      "text": "Hace casi 2.5 años en la colonia griega de ELEA, en el sur de Italia."
+    },
+    {
+      "index": 596,
+      "start_s": 3483.76,
+      "end_s": 3490.12,
+      "text": "El filoso fuce no un planteo una paradoja que desconsertó a generaciones de pensadores."
+    },
+    {
+      "index": 597,
+      "start_s": 3490.12,
+      "end_s": 3494.32,
+      "text": "Imagina una flecha en pleno vuelo en cada instante preciso."
+    },
+    {
+      "index": 598,
+      "start_s": 3494.32,
+      "end_s": 3499.16,
+      "text": "La flecha ocupa un lugar exacto del espacio, igual a su propio tamaño."
+    },
+    {
+      "index": 599,
+      "start_s": 3499.16,
+      "end_s": 3505.0,
+      "text": "En ese instante no se mueve porque un instante no tiene duración y si el tiempo está"
+    },
+    {
+      "index": 600,
+      "start_s": 3505.0,
+      "end_s": 3512.16,
+      "text": "hecho de instantes, y en cada uno la flecha está quieta cuando se mueve durante siglos,"
+    },
+    {
+      "index": 601,
+      "start_s": 3512.16,
+      "end_s": 3518.28,
+      "text": "la paradoja se consideró un juego de lógica, resulto finalmente por el cálculo infinitesimal,"
+    },
+    {
+      "index": 602,
+      "start_s": 3518.28,
+      "end_s": 3524.84,
+      "text": "pero en el siglo XX, la mecánica cuantica le dio una versión inesperada y esta vez no era"
+    },
+    {
+      "index": 603,
+      "start_s": 3524.84,
+      "end_s": 3533.0,
+      "text": "juego, sino un fenómeno medible, un viejo dicho asegura que una olla observaba nunca llerbe."
+    },
+    {
+      "index": 604,
+      "start_s": 3533.0,
+      "end_s": 3538.2,
+      "text": "En el mundo cuántico, algo muy parecido es literalmente cierto."
+    },
+    {
+      "index": 605,
+      "start_s": 3538.2,
+      "end_s": 3543.88,
+      "text": "La primera intuición del fenómeno se atribuye al matemático británico Alan Turing,"
+    },
+    {
+      "index": 606,
+      "start_s": 3543.88,
+      "end_s": 3550.12,
+      "text": "que a comienzos de los años 50 no toques según la teoría, un sistema observado de manera"
+    },
+    {
+      "index": 607,
+      "start_s": 3550.12,
+      "end_s": 3556.86,
+      "text": "continua no podría evolucionar, pero la formulación precisa llegó a 977, cuando dos"
+    },
+    {
+      "index": 608,
+      "start_s": 3556.86,
+      "end_s": 3562.36,
+      "text": "físicos de la Universidad de Texas, veían atmismo George Soudarchen, firmaron un trabajo"
+    },
+    {
+      "index": 609,
+      "start_s": 3562.36,
+      "end_s": 3568.6,
+      "text": "cuyotítulo rendía homenaje al filósofo griego, la paradoja de cenón en la teoría guántica,"
+    },
+    {
+      "index": 610,
+      "start_s": 3568.6,
+      "end_s": 3574.6,
+      "text": "el lanzamiento parte de una propiedad sutil de los sistemas cuanticos. Pensemos en un atomo"
+    },
+    {
+      "index": 611,
+      "start_s": 3574.6,
+      "end_s": 3581.98,
+      "text": "que está en un estado inicial y que, con el tiempo, puede pasar a otro estado durante los primeros"
+    },
+    {
+      "index": 612,
+      "start_s": 3581.98,
+      "end_s": 3588.82,
+      "text": "instantes, la probabilidad de que haya cambiado no crece de forma pareja, sino mucho más"
+    },
+    {
+      "index": 613,
+      "start_s": 3588.82,
+      "end_s": 3595.64,
+      "text": "despacio, proporcionada el cuadrado del tiempo transcurrido. Si pasa la mitad de tiempo, la"
+    },
+    {
+      "index": 614,
+      "start_s": 3595.64,
+      "end_s": 3603.02,
+      "text": "probabilidad no se reduce a la mitad, sino a la cuarta parte. Si pasa la décima parte, se reduce"
+    },
+    {
+      "index": 615,
+      "start_s": 3603.02,
+      "end_s": 3609.02,
+      "text": "a la Sente Sima, ahora supongamos que medimos el átomo una y otra vez a intervalos muy cortos."
+    },
+    {
+      "index": 616,
+      "start_s": 3609.02,
+      "end_s": 3616.02,
+      "text": "Cada medición le pregunta si sigue en el estado inicial, casi siempre la respuesta es si."
+    },
+    {
+      "index": 617,
+      "start_s": 3616.02,
+      "end_s": 3622.02,
+      "text": "Porque en tampoco tiempo la probabilidad de cambio es minúscula y cada vez que responde si."
+    },
+    {
+      "index": 618,
+      "start_s": 3622.02,
+      "end_s": 3626.02,
+      "text": "La medición lo devuelve por completo al estado de partida,"
+    },
+    {
+      "index": 619,
+      "start_s": 3626.02,
+      "end_s": 3629.02,
+      "text": "como si el relóg de su evolución se reiniciara,"
+    },
+    {
+      "index": 620,
+      "start_s": 3629.02,
+      "end_s": 3634.22,
+      "text": "cuantas más mediciones se hacen, más cortos son los intervalos y más pequeñas la"
+    },
+    {
+      "index": 621,
+      "start_s": 3634.22,
+      "end_s": 3639.66,
+      "text": "probabilidad acumulada de que el átomo llegue a cambiar. En el límite de una observación"
+    },
+    {
+      "index": 622,
+      "start_s": 3639.66,
+      "end_s": 3645.42,
+      "text": "continua del cambio no ocurre nunca el sistema queda congelado, la teoría lo predecia,"
+    },
+    {
+      "index": 623,
+      "start_s": 3645.42,
+      "end_s": 3651.82,
+      "text": "pero así afalta comprobarlo. En 1990, un equipo del Instituto Nacional de"
+    },
+    {
+      "index": 624,
+      "start_s": 3651.82,
+      "end_s": 3659.82,
+      "text": "de estandares y tecnología en Boulder, colorado, formado por Huenitano Daniel Heisen, John"
+    },
+    {
+      "index": 625,
+      "start_s": 3659.82,
+      "end_s": 3666.9,
+      "text": "Bullinger, and David Weinland, lo puso a prueba, atraparon unos 5 miliones de verí o mediante"
+    },
+    {
+      "index": 626,
+      "start_s": 3666.9,
+      "end_s": 3673.34,
+      "text": "campo selecticos y magnéticos y los iluminaron con una onda de radio cuidadosamente calinada,"
+    },
+    {
+      "index": 627,
+      "start_s": 3673.34,
+      "end_s": 3678.54,
+      "text": "sin interrupciones, esa onda llevaba a todos los lociones de un nivel de energía a otro"
+    },
+    {
+      "index": 628,
+      "start_s": 3678.54,
+      "end_s": 3684.26,
+      "text": "en aproximadamente un cuarto de segundo después repitieron el experimento, pero esta vez"
+    },
+    {
+      "index": 629,
+      "start_s": 3684.26,
+      "end_s": 3689.18,
+      "text": "interrumpieron el proceso con breves de estellos de luz ultravioleta. Cada destello"
+    },
+    {
+      "index": 630,
+      "start_s": 3689.18,
+      "end_s": 3696.38,
+      "text": "funcionaba como una medición, preguntaba a los siones en qué nivel se encontraban, con"
+    },
+    {
+      "index": 631,
+      "start_s": 3696.38,
+      "end_s": 3702.9,
+      "text": "pocas mediciones, la mayoría de los siones completaba el cambio, a medida que aumentaba"
+    },
+    {
+      "index": 632,
+      "start_s": 3702.9,
+      "end_s": 3710.58,
+      "text": "los destellos, cada vez menos llones lo lograban. Con 64 mediciones, la transición quedó"
+    },
+    {
+      "index": 633,
+      "start_s": 3710.58,
+      "end_s": 3717.9,
+      "text": "prácticamente su primidad, los llones, observados con insistencia, se negaban a cambiar"
+    },
+    {
+      "index": 634,
+      "start_s": 3717.9,
+      "end_s": 3723.7,
+      "text": "Whyland recibiría años más tarde el premio Nobel de Física por sus técnicas para manipular"
+    },
+    {
+      "index": 635,
+      "start_s": 3723.7,
+      "end_s": 3731.58,
+      "text": "particulares individuales. Este efecto tiene una consecuencia que matiza algo que vimos anteriormente."
+    },
+    {
+      "index": 636,
+      "start_s": 3731.58,
+      "end_s": 3736.98,
+      "text": "Nosotros átomos radiativos no envejesen deseamos y su probabilidad de desintegrarse siempre"
+    },
+    {
+      "index": 637,
+      "start_s": 3736.98,
+      "end_s": 3737.98,
+      "text": "la misma."
+    },
+    {
+      "index": 638,
+      "start_s": 3737.98,
+      "end_s": 3744.06,
+      "text": "Eso es cierto casi siempre, pero no en los primeros instantes después de formarse, cuando"
+    },
+    {
+      "index": 639,
+      "start_s": 3744.06,
+      "end_s": 3748.18,
+      "text": "el cambio crece de esa manera lenta y cuadrática."
+    },
+    {
+      "index": 640,
+      "start_s": 3748.18,
+      "end_s": 3752.26,
+      "text": "Esa breve desviación es la puerta por la que entra el efecto senón."
+    },
+    {
+      "index": 641,
+      "start_s": 3752.26,
+      "end_s": 3760.22,
+      "text": "En 1997, un grupo de la Universidad de Tejas dirigido por Mark Mason logró observar"
+    },
+    {
+      "index": 642,
+      "start_s": 3760.22,
+      "end_s": 3762.74,
+      "text": "la directamente en átomos de Sordio."
+    },
+    {
+      "index": 643,
+      "start_s": 3762.74,
+      "end_s": 3771.3,
+      "text": "Entonces llegó una sorpresa, los teóricos Abraham Coffman y Kershon Kriesky, del Instituto"
+    },
+    {
+      "index": 644,
+      "start_s": 3771.3,
+      "end_s": 3778.94,
+      "text": "Weisman, en Israel, mostraron en 2000 que, en ciertas condiciones, miraron por día producir"
+    },
+    {
+      "index": 645,
+      "start_s": 3778.94,
+      "end_s": 3782.98,
+      "text": "el efecto contrario, acelerar el cambio lugar de frenarlo."
+    },
+    {
+      "index": 646,
+      "start_s": 3782.98,
+      "end_s": 3785.66,
+      "text": "Lo llamaron efecto artisanón."
+    },
+    {
+      "index": 647,
+      "start_s": 3785.66,
+      "end_s": 3790.82,
+      "text": "Al año siguiente, el mismo grupo de Rais en lo comprobó, atraparon átomos de sodio en una"
+    },
+    {
+      "index": 648,
+      "start_s": 3790.82,
+      "end_s": 3796.3,
+      "text": "red del uso de la que podían escapar por efecto túnel. Cuando los medían cada millones"
+    },
+    {
+      "index": 649,
+      "start_s": 3796.3,
+      "end_s": 3803.14,
+      "text": "y más de segundo, la fuga se frenaba, cuando los medían cada 5 millones y más se aceleraba."
+    },
+    {
+      "index": 650,
+      "start_s": 3803.14,
+      "end_s": 3809.38,
+      "text": "El mismo acto de observar, con un ritmo distinto, producía consecuencias opuestas, hoy estos"
+    },
+    {
+      "index": 651,
+      "start_s": 3809.38,
+      "end_s": 3816.82,
+      "text": "efectos no son solo curiosidades. Los ingenieros que construyen computadoras cuanticas, estudian"
+    },
+    {
+      "index": 652,
+      "start_s": 3816.82,
+      "end_s": 3822.86,
+      "text": "cómo usar mediciones frecuentes para proteger la información frágil de sus circuitos,"
+    },
+    {
+      "index": 653,
+      "start_s": 3822.86,
+      "end_s": 3828.7,
+      "text": "congelando los estados que quieren conservar. Pero ¿qué de la pregunta que das sentido a todo esto?"
+    },
+    {
+      "index": 654,
+      "start_s": 3828.7,
+      "end_s": 3834.7,
+      "text": "¿Qué hace exactamente la medición para tener tanto poder? Algunos físicos tienen que no hay nada"
+    },
+    {
+      "index": 655,
+      "start_s": 3834.7,
+      "end_s": 3841.38,
+      "text": "misterioso. Los destellos de luz perturban físicamente a los átomos, y el congelamiento"
+    },
+    {
+      "index": 656,
+      "start_s": 3841.38,
+      "end_s": 3847.5,
+      "text": "es una consecuencia de esa interacción. Sin es necesidad de hablar de colapsos, otros responden"
+    },
+    {
+      "index": 657,
+      "start_s": 3847.5,
+      "end_s": 3852.58,
+      "text": "que el efecto aparece incluso cuando nadie le he resultado, y que lo esenciales que el"
+    },
+    {
+      "index": 658,
+      "start_s": 3852.58,
+      "end_s": 3858.46,
+      "text": "entorno que de marcado por la información, ambas descripciones predicen lo mismo en el laboratorio."
+    },
+    {
+      "index": 659,
+      "start_s": 3858.46,
+      "end_s": 3862.26,
+      "text": "Pero cuéntan historias muy distintas sobre lo que ocurre."
+    },
+    {
+      "index": 660,
+      "start_s": 3862.26,
+      "end_s": 4526.97,
+      "text": "lo que sí está claro es que mirar en él pero mucho ahí manda a energía"
+    },
+    {
+      "index": 661,
+      "start_s": 4526.97,
+      "end_s": 4536.67,
+      "text": "bueno, no bro de me veo mucho que te haya salido y compartiendo ahí de manera"
+    },
+    {
+      "index": 662,
+      "start_s": 4536.67,
+      "end_s": 4570.11,
+      "text": "en fiel el foto bomba por el camino libre y como la bomba obstruye la otra ruta ya no hay dos"
+    },
+    {
+      "index": 663,
+      "start_s": 4570.11,
+      "end_s": 4593.3,
+      "text": "trayectos que se convienen ya no hay interferencia a ver comentar en sobre la segunda"
+    },
+    {
+      "index": 664,
+      "start_s": 4593.3,
+      "end_s": 4601.9,
+      "text": "gravación, cuantos tiempo grabos y a ver qué información tenemos esto."
+    }
+  ],
+  "transcript": "Igualas, y Wuxiech Zurich, propusieron argumentos ingeniosos para derivar la regla del cuadrado a partir de cómo debería razonar un observador racional dentro de esas ramas. Sus críticos sostienen que de una forma o otra, esos argumentos introducen la regla de contrabando en sus propias premisas. El debate sigue abierto mientras tanto. los experimentos buscan gretas en 2010, un equipo encabezado por urbasi sina en el instituto de computación cuantica de Warner de Buen Canadá y su pasar fotones por tres rendíjas en lugar de dos. Si la rígla del cuadrado fuera solo una aproximación, aparecería un tipo de interferencia adicional que involucraría a las tres rendíjas a la vez y que la teoría Prohíbe, no apareció, uroevas posteriores cada vez más finas, tampoco le encontraron. La regla entonces es perfecta y uerfana. Sabemos que funciona con una precisión extraordinaria, pero no de dónde viene. Es como si encontramos una cerradura que se abre con una única llave, sin saber quién la fabricó, ni por qué tiene esa forma. Por cierto, si te está gustando este recorrido por lo más extraño de la física, Un me gusta, y una suscripción no es interferencia al cuadrado, no pueden ser números como tan clic mencionado, para que la interferencia funciona en todos los casos. Las amplitudes que se suman antes de elevarse al cuadrado, no pueden ser números comunes. Tienen que ser números que, en principio, no deberían existir ningún número que haya asusado alguna vez, multiplicado por si mismo da un resultado negativo, dos por dos es cuatro, menos dos por menos dos también es cuatro, por eso la raíz cuadrada de menos uno no tiene en apariencia ningún sentido, no cuenta objetos, no mide distancias, no expresa temperaturas ni velocidades. Preciado todo, ese número imposible este escrito en el corazón de la ecuación más importante de la física contica, su historia comenzó con incomodidad. En 1545, el matemático italiano Gerolamo Cardano publicó un método para resolver ecuaciones de tercer grado y descubrió que, en ciertos casos, el camino hacia la respuesta obligaba a pasar por raíces de números negativos. Las trató como sutiles asinútiles. Unas décadas después, Rafael Bonbelli se atrevió a operar con ella siguiendo reglas precizas y comprobó que, al final de los cálculos, desaparecían y dejaban soluciones perfectamente reales. En 1637, rene de cartlas ya muy imaginarias, y el nombre tenía algo de desprecio, más de un ciclo después. Leo Hard Euler, les dio el símbolo que todavía usamos, una simple letra y, y con el tiempo se volvieron herramientas habituales, los ingenieros la usan para calcular corrientes alternas, los físicos para describir ondas en el agua o en el aire, pero siempre con una condición implícita, son un recurso de calculo, al final, la parte imaginaría se descarta y solo queda la parte real, la que corresponde algo medible. La mecánica cuantica rompió es a costumbre. En 1926, Erwin Schrodinger escribió la ecuación que describe cómo evolución a la función de onda y la letraía parecía en ella de forma explicita sin posibilidad de descartar la al final. Las amplitudes de las que hablaba la regla de Born no eran números comunes sino números complejos con una parte real y una parte imaginaria entre lasadas a Shreddinger no le gustó. En una carta de junio de ese mismo año al físico Nérlandes Henry Clorens confesó que lo desagradable y hasta objetable era precisamente el uso de los números complejos. Estaba convencido de que la función de onda de Vía Cél en el fondo, una magnitud real, y esperaba encontrar una formulación que presentiera de ellos. Nunca la encontró durante buena parte del siglo XX. Muchos físicos supusieron que esa esperanza no era del todo ingenua. En 1960, el físico Suiso Ernst Stokkelberg mostró que era posible escribir la mecánica cuántica usando solamente números reales a cambio de duplicar la cantidad de variables. La versión real resultaba más en gorrosa, pero así a las mismas predicciones para cualquier sistema hislado. Si dos teorías predicen lo mismo, la elección entre ellas parece una cuestión de gusto, los números imaginarios quedaron una vez más. Con la etiqueta de atajo conveniente, esa tranquilidad terminó en diciembre de 2021. Un grupo de 8 investigadores entre ellos, Marco Livier Renú, Nicolas Gisín, Antonio Asin y Miguel Navasqués. Cúblico en la revista nature, un trabajo que encontró la grieta. La clave estaba en cómo se combina varios sistemas independientes. Imaginaron una red con tres participantes y dos fuentes que producian pares de partículas entre lasadas por separado, el participante del medio recibía una partícula de cada fuente y las media juntas. Mientras los otros dos media las suyas, los autores demostraron que, y en ese escenario, la mecánica cuántica con números complejos, predice correlaciones que ninguna versión construida, solo con números reales puede reproducir, siempre que se mantenga las reglas habituales para combinar sistemas. La diferencia, de la iglesia. Era una predicción concreta, que un laboratorio podía comprobar la comprobación llegó muy rápido. Acomienzos de 2022, 12 equipos en China realizaron el experimento por caminos distintos. Uno de ellos dirigido por Jan Way Pán y su grupo en la Universidad de Sienzas y Technology de China utilizó silcuitos superconductores, el otro trabajo confotones. Ambos obtuvieron el mismo crédito. Las correlaciones superaban el límite que permite la teoría real y coincidían con las predicciones de la teoría compleja. La naturaleza, al menos tal como la describimos hoy, necesita la reis cuadrada de menos uno, edan matices. Algunos teóricos señalan que una formulación real podría sobrevivir si se modifica las reglas para combinar sistemas, aunque eso tendría consecuencias extrañas sobre la independencia de particulas lejanas. El experimento no progíbe todas las versiones reales imaginables, pero sí la más natural, la que durante décadas se consideró equivalente. Versiste además una pregunta que inquieta tanto amatemáticos como físicos. Ninguna para toda medición entrega jamás un número imaginario, las posiciones. Las energías, los tiempos y los recuentes de partículas son siempre números reales. La parte de imaginaria nunca aparece en el resultado final, pero resulta imprescindible en el proceso que conduce a él. Es como una pieza que no se ve en el reloj terminado, pero sin la cual las agujas no se Oberiana, en 1960, el físico Eugen Weigner, escribió un ensayo sobre la irrasonable eficacia de las matemáticas en las ciencias naturales. Se preguntaba ¿por qué estructuras inventadas por puracuriosidad describen el mundo con tanta exactitud? Los números imaginarios son quizá el caso más extremo. nacieron como un estor buena ecuaciones del siglo XVI, fueron bautizados con un nombre despectivo, y 400 años después, resultaron formar parte de la estructura misma de la realidad, porque un número que no humiden ninguna cantidad seria indispensable para describir lo que existe. Una pista parcial es que los números imaginarios están profundamente ligados a las rotaciones. Multiplicar poríe equivale a girar un cuarto de vuelta en el plano, Y en el mundo cuántico existe una rotación que no se comporta como ninguna otra que conozcamos. Frankfurt. Febrero de 1992 Walter Gerlach saca de su aparato una pequeña placa de vidrio y la examina con atención. Sobre ella debería verse el rastro de unas de átomos de plata, pero el depósito es tan tenue que no aparecen nada. A su lado, Otto Stern se inclina para mirar más de cerca. Stern fumaba a sigar los baratos cargados de a sufre, porque su suelo de profesor joven no le alcanzaba para otros mejores. Su aliento cae sobre el vídeo, el a sufre reacciona con la plata y la convierten suelfuro de plata. Una sustancia negra. poco a poco sobre la placa, empieza a dibujarse una marca, lo que apareció no fue la mancha que todos esperaban, el experimento consistía en hacer pasarátomos de plata a través de un campo magnético de sigual, más intenso de un lado que de el otro, cada átomos se comporta como un imán de minuto, y un imán dentro de un campo así, recibe un empujón que depende de desorientación, si los imanesatómicos apuntaran en cualquier dirección, como agujas de brujulas hueltas, los empujones tendrían todos los valores posibles, y el az debería abrirse en una franja continua sobre la placa, pero la plata de jodos marcas separadas, mitidas, con un hueco vacío entre ellas. Los atomos solo habían elegido entre dos opciones, hacia arriba o hacia abajo. Nada en el medio. Jerlick envió a Niels Bohr, una postal con la fotografía de la placa y una frase de felicitación convencido de haber confirmado la teoría de Bohr sobre las órbitas electrónicas. Se equivocaba en la causa. La verdadera explicación llegaría tres años más tarde. Y sería mucho más extraña. En 1925, en la Universidad de Ley de En dos estudiantes George Ullenbeck y Samuel Gautzmet, propusieron que el eletrompo sea un magnetismo propio como si girara sobre si mismo igual que un tronpo. A ese giro lo llamaron Spin. La idea explicaba de golpe varios enigmas, incluidas las dos marcas de plata, su director Paul Erenfest, le sugiró consultar al gran físico Hendrik Lawrence, Lawrence hizo las cuentas y encontró un problema serio. Para producir ese magnetismo, la superficie del electrón tendría que girar a una velocidad muy superior a la de la luz, algo que la relatividad prohíbe, los dos jóvenes, alarmados, quisieron retirar el artículo. Era infestles respondió que ya lo había enviado a la revista, y que ambos eran lo bastante jóvenes como para permitirse una tontería. No era una tontería. Era algo para lo que no existían palabras. El electron tiene spin, de eso no hay ninguna duda. Pero no gira, no puede girar. Porque hasta donde muestran los experimentos no tiene tamaño. Se comporta como un punto, Y un punto no tiene superficie que pueda rotar. El spin es una cantidad de giro que pertenece la partícula de forma intrinsica, como su carga o su masa. Sin que nada esté dando vueltas, lo llamamos giro porque se suma y se conserva como el giro de un trombo. Pero ahí termina el parecido en 1928. El físico británico Paul de Rack. escribió una ecuación para el electrón que combinaba la mecánica cuántica con la relatividad y el espina pareció en ella por sí solo, sin que nadie lo introdujera. Fue una señal de que el espina está ligado a la estructura misma del espacio y del tiempo, pero que surja de las ecuaciones no significa que se entienda que es, y entonces aparece su rasgo más desconcertante. Un objeto común, una tasa, un planeta, una llave, vuelve a es exactamente el mismo después de girar una vuelta completa, con el electrónico o corre así, según la teoría, al rotarlo una vuelta entera su función de onda que da invertida, con el signo cambiado, hace falta una segunda vuelta completa, 720° en total, para que regrese a su estado original durante décadas, muchos pensaron que esa inversión era un artificio matemático, porque el cambio de signo no altera ninguna probabilidad por si solo, pero la regla de Born guarda una sutilesa. Las amplitudes, se suman antes de elevarse al cuadrado, si una partícula se divide en dos caminos y solo en uno de ellos se la asejirar, el signo invertido debería notarse al recombinarlos. En 1975, 12 equipos lo pusieron a prueba de forma independiente, uno dirigido por Helmut Routch en Vienna y otro por Samuel Werner en Estados Unidos usaron neutrones, que también tienen este tipo de spin y los hicieron pasar por un interferometro. Un cristal de silicio tallado que divide cada neutron en dos caminos y luego los reúne. En uno de los caminos, un campo magnético hacia rotar el spin al variar la intensidad del campo, las franjas de interferencia cambiaban y el patrón no se repetía cada 360 grados de rotación, sino cada 720. La doble vuelta era real, existe una forma de intuir algo parecido con el propio cuerpo, sosten un vaso de agua sobre la palma abierta y hazlo girar una vuelta completa sin soltarlo. Pasando el brazo por debajo de la axila, el vaso vuelve a puntar hacia el mismo lado. Pero tu brazo queda torcido de manera incómoda. Si sigue girando en el mismo sentido o otra vuelta más, pasando el vaso por encima de la cabeza, el brazo se desenreda por completo. El vaso giro dos veces y sólo entonces todo quedó como al principio. Esa pena es una analogía, pero sugire que nuestro espacio existe una diferencia a su tílen entre una vuelta y dos. Hoy el spin está en todas partes. Explica por qué algunos metales se convierten en imanes y permite las imágenes por resonancia magnética, que le en el comportamiento del spin de los núcleos de hidrógeno dentro del cuerpo. Lo usamos con total confianza. aún así, no sabemos representarnos que es, se parece a un giro, se suma como un giro, se llama giro, y no es un giro, es una propiedad sin equivalente en ningún objeto que podamos obtener en la mano, y no es la única propiedad que los electrones comparten de un modo inquietante, cada eletron de la universo tiene exactamente el mismo spin, la misma carga y la misma masa, sin la misma variación, Como si todos hubieran salido del mismo molde, piensa en un electrón que en este momento forma parte de la llema de tu dedo, y ahora piensa en otro que orbitaba un átomo de hidrógeno en una galaxia alejana hace 10 mil millones de años, cuando la tierra todavía no existía. Si pudieras ponerlos uno al lado del otro, no habría manera de distinguirlos, no tendrían rayones ni desgaste ni un número de serie. Serían dos copias perfectas sin la menor diferencia. Esto no es una subosición. La luz que llega de galaxias remotas traen las huellas de los átomos que atravesó. Una es línea suscuras en su espectro que dependen de cómo se comportan los electrones dentro de esos átomos. Las líneas que vemos en la luz de hace miles de millones de años coinciden con las que se mide no y en cualquier laboratorio. En la tierra, las propiedades de la elección se han medido con una precisión mejor que una parte en un billón, y no se ha encontrado jamás un electrón ligeramente distinto de los demás. Los objetos fabricados, por más parecidos que sean, siempre conservan alguna diferencia. Dos monedas recién acunadas pueden lucir iguales. Pero una tienen una impureza microscopica, un átomo de más en el borde. En principio, podría seguir a cada una y saber cuál es cuál, con los electrones eso no es posible y no por falta de instrumentos. La mecánica cuantica establece que intercambiar dos electrones no produce una situación nueva. No existe un primer electronio, un segundo electron, existe una cantidad de electrones. Inadmas, esa identidad absoluta, tiene consecuencias medibles. En 1924, el físico Indios atiendra Naft Boes, que enseñaban la universidad de DACA, intentó deducir las leyes de la radiación térmica, contando de cuántas maneras podía repartirse la luz entre distintos estados, hizo el cálculo como si los fotones fueran indistinguibles, de modo que intercambiar dos de ellos no contaba como una configuración diferente. Algunos colegas consideraron que era un error. Lo cierto es que el resultado coincidía perfectamente con las observaciones. Boa usen vio su trabajo Albert Einstein, que lo tradujo a la alemán. Lo hizo publicar y extendió la idea a los átomos contar partículas como si fueran intercambiables no era un descuido. Era la forma correcta de contar, quedan entonces la pregunta de fondo. porque todos los electrones son iguales. En la primavera de 1940, el físico estadounidense John Wheeler llamó por teléfono a su estudiante de doctorado en Princeton, un joven de 21 años llamado Richard Feynman, según el propio Feynman relataría en su discurso del premio Nobel, Wheeler le dijo que ya sabía porque todos los electrones tenían la misma carga y la misma masa, porque eran todos el mismo elector, la idea era tan audaz como elegante. Imagina la historia completa de una partícula dibujada como una línea a través del tiempo, o iler propuso que un único elector podía recorrer esa línea hacia adelante, luego darme de vuelta y viajar hacia atrás en el tiempo y luego volver a girar una y otra vez, dejiendo un enorme ovilio a lo largo de toda la historia del universo. Nosotros, que sólo vemos un instante a la vez, cortaríamos ese ovilio en una rebanada y encontraríamos muchísimos electrones, pero todos serían cortes de una misma trayectoria. Payman encontró en seguida una objeción. Cuando el electron viajara hacia atrás en el tiempo, desde nuestra perspectiva aparecería una partícula con carga opuesta, un positron, lanti partícula de la Electoron, si el universo fuera el obillo de un único electrón, debería ver tantos positrones como electrones. Y no lo saí, la materia ordinaria está repleta de electrones, mientras que los positrones son escasos y efímeros. Uyla el sugirio que quizás estuvían escondidos en alguna parte, Dentro de los prontones, por ejemplo, la propuesta no prosperó, pero una parte de la idea sobrevivió. Años más tarde. Feynman convertió la intuición de que un positron puede describirse como un eletron que se mueve hacia atrás en el tiempo. En una herramienta de cálculo, sus célebre de agramas, que oy usa cualquier físico de particulas, la incorporaron de forma natural. La explicación que hoy aceptan los físicos es otra, y no menos asombrosa, según la teoría cuántica de campus desarrollada al olargo de las décadas de 1930 y 40, el universo está lleno de campus que ocupan todo el espacio, incluso el vacío más absoluto. Existe un campo electrónico que se extiende por cada rincón del cosmos. Un electrón no es una bolita independiente, sino una excitación de ese campo. Una pequeña vibración con una cantidad mínima y precisa de energía, desde esta perspectiva, que todos los electrones sean idénticos deja de ser una coincidencia. Sunidénticos por la misma razón, que todas las ondulaciones de un mismo estanque, están hechas de la misma agua. Cada electrones una manifestación local de una única entidad que llena el universo. En cierto sentido, Wheeler no estaba tan lejos, no hay un solo elektron, pero sí hay un solo campo. La explicación sin embargo se detiene en ese punto. La teoría de escribir con precisión como se comporta el campo del elektron, pero no dice por qué existe. Tampoco predice su masa. Ese valor se mide, se anota, y se introducen las ecuaciones a mano. junto con otras dos de cenas de números que nadie sabe de ducir, para complicar más las cosas, la naturaleza fabricó dos copias más pesadas de electron, el mon y el tao, identicas en carga y espímpero cientos y miles de veces más masivas, cuando se descubrió el mon, en los años 30, el físico y sido rabil, resunió el desconcierto con una pregunta, ¿Quién había pedido eso? Seguimos sin saberlo. Tenemos una explicación de porqué los electrones son idénticos. Pero no de por qué el universo contiene precisamente este campo, con estas propiedades. No otro. Y esa identidad perfecta tiene una consecuencia que experimenta, cada vez que te sientas en una silla, o apoyas los pies en el suelo. Si se pudiera eliminar todo el espacio vacío que hay dentro de los átomos de cada ser humano vivo. La humanidad entera, más de 8 mil millones de personas, cabría en algo del tamaño de un terrón de azúcar, ese terrón pesaría tanto como todos nosotros juntos, la materia que nos rodea es casi en su totalidad, mas y o un átomo está formado por un núcleo diminuto y una nube de electrones que lo rodea a gran distancia, si el núcleo fue un gran de arroz, el átomo completo tendría unos 500 metros de diámetro, y entre uno y otro no habría prácticamente nada, tu mano está hecho de átomos así, la mesa también y aún así, cuando apoyes la mano sobre la mesa no la atraviesa, la materia, hecha de vacío, se comporta como algo sólido, firme, impenetable, la explicación intuitiva suele ser que las cargas negativas de los electrones se repelen entre sí. Es parte de la respuesta, pero no alcanza. Las fuerzas eléctricas por sí solas no inviden que los átomos se comprima a Nicolabsen. La razón de fondo es otra. Inació de un problema que en apariencia no tenía nada que ver. Acomienzos de los años 20, los físicos intentaban entender la tabla periódica, donde las propiedades de los elementos se repetían en ciclos, todo indicaba que los electrones se acomodaban incapaz alrededor del núcleo, pero nadie sabía porque no se amontonaban todos en la capa más baja, la de menor energía como haría cualquier objeto que cae hacia el fondo de un boso, en 1925 el físico a Austria con Wolf Campauley, que entonces tenía 24 años, propuso una regla tan simple como misteriosa. Dos electrones no pueden ocupar el mismo estado cuántico al mismo tiempo. Cada eletron de un atomo queda definido por un pequeño conjunto de valores y no puede haber dos que compartan todos esos valores a la vez, como el spin solo a un teto sorientaciones. Cada nivel de energía puede alojar como máximo dos electrones, letrones, uno con el espinas y arriba y otro hacia abajo cuando un ve el se llena, el siguiente letrón está obligado a ocupar uno superior con este regla, la tabla periodica entera cobró sentido, las capas, los ciclos, la química de cada elemento, la forma en que los átomos se unen para formar moléculas, todo derivaba de la prohibición de Pauli, le evaluó el premio Nobel de Física en 1945. Más tarde se entendió que la regla no se aplica solo a los electrones, afecta a todas las partículas cuyo espines fraccionario, como el electron, el protono, el neutron, que los físicos llaman fermiones. Las partículas de spin entero, los bosones, como los fotones, hacen contrario, tienden a gluparse en el mismo estado. Gracias a eso, existen los láceres. La naturaleza tiene por así decirlo, particular solitarias y particular gregarias y la materia solida está hecha de las solitarias. Cuando presió las la mano contra la mesa intentas forzar a los electrones de tu piel, ocupar los mismos estados que los electrones de la madera. La regla de Paul y la un pide, rachedosa tomosa superpondan. Su selectoron estendrían que subiran y veles de energía mucho más altos. Y ese costo enorme se manifiesta como una resistencia, lo que es sientes como solidez. Es en buena medida, la negativa de los electrones a compartir su lugar. Durante décadas, nadie demostró con rigor que esa regla fuera suficiente para garantizar que la materia es estable. Older en Festa había planteado la pregunta en los años 30, la respuesta llegó en 1967. Cuando el físico británico Freeman Dyson y el matemático Andrew Leonard publicaron una demostración extensa y extremadamente complicada, robaron que gracias al principio de exclusión, la materia ocupaba un volumen proporcionada la cantidad de partículas que contiene. y por eso dos rocas pueden juntarse sin consecuencias, Dyson, estudió además el escenario contrario. Si los electrones no hubes decieran la regla de Pauli, la materia sería inestable. Cuando más grande fuera un objeto, más se comprimiría y alunir dos trozos de materia se liberaría una cantidad de energía comparable a una explosión. Escalacózmica, las reglas sostienes treyas enteras, cuando un estrella como el sol, agota su combustible. Su núcleo se contrae, hasta formar una enana blanca, un objeto del tamaño de la tierra con una más acomparable a la del sol, lo único que impide que siga aplastándose es la resistencia de sus electrones a ocupar los mismos estados, así que la regla funciona. Se usa todos los días en química, en física de materiales, en astrofísica y los experimentos que buscan la más misma violación no han encontrado ninguna, lo que falta es entender por qué existe. En 1940, el propio Pauli demostró que la conexión entre el Espínde una partícula y su comportamiento colectivo se deduce de la combinación de la mecánica cuántica con la relatividad, pero la de mostraciones abstractas. Y muchos entieron que no tocaba el fondo de la sulto. Richard Feynman escribió en sus celebre selecciones que lamentaban no poder ofrecer una explicación sencilla de esta regla. Y que eso probablemente significaba que no entendíamos del todo el principio que hay detrás. El enigma se volvió más curioso cuando se comprobó que… en sistemas estrictamente planos. O de en existir partículas que no son nifermiones ni bosones, no algo intermedio, en 2020, equicos en Francia y en Estados Unidos lograron detectarlas. La división entre particular solitaria y asigregarias parece depender, de algún modo, de las dimensiones del espacio, porque vivimos en un espacio donde la materia está hecha de partículas que se excluyen, sin que siendo una pregunta abier, la regla de Pauli explica calar quitectura de los átomos, pero el tamaño de esa arquitectura. La fuerza con que el núcleo retiene a sus electrones, depende de otro número. Uno que obsesionó a generaciones de físicos, hay un número que aparece una y otra vez en la física sin que nadie se va a explicar su origen. Su valor ha aproximado de su uno dividido por 137. No tiene unidades, no depende de si medimos en metros o en pulgadas en segundo su enáñoso. Sería exactamente el mismo para cualquier civilización del universo que se tomara el trabajo de medirlo y de él depende. Entre muchas otras cosas que existan los átomos, la química y la luz de las estrellas tal como las conocemos. Los físicos lo llaman constante de estructura fina. El nombre es un resto histórico en 1996. El físico alemán Arnold Summerfield intentaba explicar por qué las líneas del espectro de líder ofser simples aparecían divididas en pares de líneas muy cercanas cuando se las observaba con instrumentos precisos. Esta división se llamaba estructura fina y para describirla, Summerfield necesito introducir un número nuevo, lo construyó, combinando la carga del electrón, la velocidad de la luz y la constante de Planck, que fija la escala de los fenómenos cuánticos, a la ser la cuenta, las unidades se cancelaban y quedaban valor puro, cercano a unos sobre 137 con el tiempo senten dió que ese número mide algo fundamental, la intensidad con que la luz y la materia interactual. Es la fuerza del electromagnetismo expresada, sin ninguna convención humana, tiene además una interpretación sorprendentemente completa, en la imagen más simple de la atomo de hidrógeno, el electrón se mueve alrededor del núcleo, a una velocidad exactamente 137 veces menor que la de la luz, ese valor determina el tamaño de los átomos, la energía de los enlas esquímicos. Los colores de las sustancias y la manera en que las estrellas fabrican elementos. Diversos cálculos sugieren que con una cifra apenas distinta, la química y la producción de carbono en las estrellas cambiaría tanto que quizás la vida no podría existir, lo que nadie sabe es de dónde sale. La teoría que describe la interacción entre la luz y la materia, la electrodinámica cuantica es la más precisa jamás construida, pero la constante de estructura fina no surge de ella, hay que medirla en el laboratorio, e introducir la mano en las ecuaciones. Ninguna teoría conocida predice que deba valer unos sobre 137 y no uno sobre Sien, o uno sobre 200. Richard Feynman, uno de los creadores de esa teoría, escribió en 1985 que se trataba de uno de los mayores misterios de la física, un número mágico que llega hasta nosotros sin que lo entendamos, sugirió que todo buen físico teórico debería tenerlo presente y preocuparse por él, algunos se preocuparon demasiado. En los años 23 de las tropísicas británico Arthur Edenton intentó deducir la constante a partir de las sonamientos puramente abstractos. Primero concluyó que su inversa debía ser exactamente 136. Cuando las mediciones mostraron que se acercaba más a 137. Encontro un argumento para sumarle uno. Desde entonces, la búsqueda de una fórmula secreta quedó asociada a la numerología. mientras tanto, los laboratorios se dedicaron a medirla con una precisión cada vez mayor. En diciembre de 2020, un equipo de laboratorio Cásler Rosal, en París, encabezado por Saida Guellatti Kélifa, publicó la medición más preciso obtenida hasta entonces. Enfríaron átomos de Rubí de Yocacias del Cero Absoluto. Los hicieron absorber fotones y midieron con extrema finura cuánto retrocedía cada átomo, al recibir ese pequeño golpe de luz. A partir de ese retroceso calcularon la constante, he resultado para su inversa fue 137,003,5, 9, 9, 9, 9, 2,06, con una incertidumbre de apenas 80, y una parte es por Villón, la medición parecina trajo una sorpresa. Dos años antes, un equipo de la Universidad de California in Berkeley, Había medido el mismo número con átomos de sesión, y los dos resultados no coinciden. Las diferencias aparecen en los últimos decimales, pero son mayores de lo que permiten los margenes de error de ambos experimentos, o es detratarse de un efecto no detectado en alguno de los dos laboratorios, o de una pista de física desconocida. Por ahora, nadie lo sabe, hay otra pregunta inquietante. Si la constante fue siempre la misma, durante años algunos astrónomos estudiaron la luz de cuáles lejanos en busca de pequeñas variaciones, y ciertos análisis llegaron a sugerir cambios mínimos, aunque los resultados siguen siendo discutidos. Una pista más firme viene de un lugar inesperado. O no, en Cabón, donde hace unos dos mil millones de años un ya cimiento de uranio funcionó como un reactor nuclear natural. Los residuos que dejó permiten comprobar que, desde entonces, la constante no ha cambiado de manera apreciable para complicar el panorama. En los grandes aceleradores de partículas. Aenergías muy altas, la interacción se intensifica. Y la constante se acerca a unos sobre 128, el celebré 137 su valor en el mundo cotidiano. Y el misterio de porqué parte de ahí siguiente, Wogan Paul y fue uno de los físicos más fascinados por esta cifra. Paso años conversando sobre ella con el psicólogo Carl Jong, convencido de que es con vi algo profundo sobre la relación entre la mente y la materia. En diciembre de 1958, gravemente enfermo, fue internado en un hospital de su leche. Según contaron sus colaboradores, al ver el número de su habitación se mostró en quieto, era la 137. Murió allí, o bus días después. Lo que no pudo explicar en vida, lo acompañó al menos hasta la puerta. No lo que hemos visto hasta ahora son las reglas del juego. como se comportan las partículas, como se suman sus posibilidades, que en un de los las gobierna, pero esas reglas describen lo que ocurre mientras nadie mira. Lo verdaderamente desconsertante empiezan el instante en que alguien decide mirar Oxford, verano de 1935. Edwin Schrodinger, exilgado de Alemania desde la llegada del Nazismo, intercambia cartas con Albert Einstein que viví en Princeton, ambos desconfiían de la manera en que sus colegas interpretan la nueva física y en una de esas cartas Einstein propone un ejemplo provocadora. Un barril de Paul War II, según la teoría, quedaría en una mezcla de Estado explotado y no he explotado hasta que alguien lo observara. Shreddinger toma la idea y la convierte en algo más inquietante en noviembre de ese año. publica un largo artículo sobre la situación de la mecánica cuánica. Y en medio de Ed describe lo que llama un caso ridículo. Un gato es encerrado en una cámara de acero junto con un mecanismo diabólico. Una cantidad de minutas de sustancia radiativa. Tampé queña que en el transcuso de una hora quizás se desintegró uno de sus átomos o quizás ninguno, con igual probabilidad. Si una tomó se desintegra, un detector lo registra, activa un martillo. Y el martillo rompe un frasco de veneno. Al cabo de una hora, según las reglas de la teoría, la función de onda del sistema completo tendría al gato vivo y al gato muerto mezclados en partes iguales. Shreddinger no creía que eso ocurriera de verdad. Quería mostrar el absurdo. Si la mecánica cuántica se aplicara sin límites, la indefinición del mundo atomico podría contagiarse a un objeto visible, a un animal, a cualquier cosa, y nadie habisto jamás, un gato a medias, el experimento imaginario fue pensado como una burla, y terminó convertido en el símbolo más famoso de la teoría que intentaba cuestionar, para entender por qué molestate tanto. Aquí mirar cómo funciona la mecánica cuántica por dentro. La ecuación de Sredinger de Escrive la evolución de cualquier sistema de manera suave y continua. Sin automuestra en su perposición de desintegrado y no desintegrado, la ecuación lleva esa superposición intacta hacia todo lo que interactúa con él. El detector, el martillo, el frasco, el gato, nunca produce por si misma un resultado único. Pero cada vez que alguien vive algo obtiene exactamente uno en 1932, el matemático un garot John Bonneumann, por de no esta situación con precisión. mostró que la teoría necesita dos procesos distintos. No, es la evolución suave que dicta la ecuación. El otro es un salto brusco. El colapso, que ocurre al medir y el híjio un resultado entre todos los posibles. El primer o sederuse de la ecuación. El segundo se agrega a mano, como una instrucción adicional. La pregunta inevitable es en qué momento exacto ocurre ese salto. Verder Highson bergablo de un corte, una línea divisoria entre el sistema cuántico que se estudia y el aparato que lo mide, al que se describe con la física de siempre. Con neuman demostró algo desconcertante sobre esa línea, puede trazarse en casi cualquier lugar. Se puede ubicar entre el átomo y el detector, o entre el detector y el martillo, o entre el gato y la persona que abre la caja. y las predicciones son las mismas, la teoría funciona sin decir dónde está la frontera. Para Nios War, eso no era un problema. Los aparatos de medición debían describirse con conceptos clásicos y preguntar qué ocurre en más allá a carecía de sentido. Otros no se conformaron, si la cadena puede extenderse siempre un eslabón más, del detector al ojo, del ojo al nervio, del nervio al cerebro, donde termina algunos físicos llegaron a proponer que el colapso ocurre en la conciencia del observador. Una idea que hoy, la mayoría rechaza, en nuestro documental sobre el efecto observador, vimos que observar en física no requiere ojos nimentes, basta con cualquier interacción que deje un registro del resultado, Pero esa aclaración no resuelve el enigma de fondo, sólo lo desplaza. Seguimos sin saber en qué punto una interacción deja de ser parte de la superposición y pasa a producir un hecho definido. A partir de los años 70, el físico alemán Dieter C. Y luego, hoy Siegge Surec, desarrollaron una idea que cambió la discusión. La decoderencia. Un objeto grande nunca está eslado, moléculas de aire fotones y vibraciones, luego el P.A.N. sin cesar cada choque. Se lleva información sobre su estado. Y en una fracción de tiempo inimaginablemente breve, la superposición se dispersa en el entorno hasta volverse imposible de detectar, por eso nunca veremos un gato vivo y muerto a la vez. El aire de la caja ya lo habría del atado mucho antes de que alguien labriera. La decoderencia explica porque el mundo cotidiano parece clásico. Pero muchos físicos señalan que no explica por qué, al final, obtenemos un solo resultado. Las dos posibilidades siguen en la descripción matemática aunque ya no puedan interferir. Para pasar de ahí, a un gato definitivamente vivo, definitivamente muerto. Tú había se falta algo más. ¿Y en qué consiste algo es justamente lo que se discute? En 1990, o cuantes de movil. Enficion, Joe Bell, escribí un salio contra el uso descuidado de la palabra medición. Preguntaba con ironía, si la función de onda del universo había esperado miles de millones de años, a que apareciera un organismo un celular para colapsar. O sea, había tenido que aguardará alguien con un doctorado en física. de los 90 años después del gato, el enigma sigue sin respuesta, y la encuesta de la revista nature en el centenario de la teoría, lo mostró con toda la etapa ante la pregunta de si existe una frontera entre los objetos cuanticos y los clásicos, 45 de cada 100 respondieron que sí, otros 45 que no, y el resto dijo no estar seguro, la comunidad que mejor conoce la teoría está dividida en dos bandos idénticos sobre su cuestión más elemental, mientras tanto los laboratorios empujan esa supuesta frontera hacia objetos cada vez mayores, y hasta ahora no la han encontrado, pero todo este problema es gira alrededor de un objeto matemático, la función de onda que se expande, se superepone y en algún momento parece colapsar y sobre que es exactamente ese objeto los físicos tampoco se ponen de acuerdo. El igual al día es una pequeña isla de roca rojiza en el mar del norte, frente la costa de Alemania, en junio de 1925. En juven físico de 23 años llamado Werner Haysonberg, Jim Chippa va a recuperarse de una fuerte alergia al bolen, entre caminatas y versos de guete, trabajo sin descanso. Una madrugada cerca de las tres, terminó un cálculo y comprendió que había encontrado al volvamo. De mas yado agitado para dormir subió a una roca junto al mar y espero en la manera. Esas páginas fueron el primer esposo de la mecánica cuantica, 100 años después, en junio de 2025, cerca de 300 físicos, entre ellos varios premios Nobel, viajaron a la misma isla para celebrar el centenario y el lugar de un festejo tranquilo, tuvo una discusión, el físico Ustría Cuanto en Seylinger, galardornado por sus experimentos compartículas entre lasadas, sostuvo ante la auditorio que no existe un mundo cuántico, y que los Estados cuánticos solo existen en su cabeza, como descripciones de información y no de la realidad. El físico francés a la inaspente que había compartido con él el 9 de 2012 respondió sin rodeos que no estaba de acuerdo. Dos de los experimentadores más importantes del siglo, distinguidos puntos por el mismo trabajo, no coinciden sobre qué describe la teoría la que dedicaron su vida. El centro de la disputa es la función de onda. es el objeto matemático que contiene todo lo que la mecánica cuántica puede decir sobre un sistema, a partir de ella, se calculan las probabilidades de cada resultado y su evolución está gobernada por la ecuación de Shreddinger. Sin ella no hay teoría, pero nadie puede decir con certeza que es una posibilidad de que sea algo real. una entidad física que existen la naturaleza. Del mismo modo que una olah existe en mi bar. Desde este punto de vista, cuando un electron pasa por dos rendijas, algo concreto se propaga por ambos caminos. Es la postura más intuitiva. Pero tiene un problema serio. La función de onda de una sola particular se extiende por el espacio de tres dimensiones que conocemos. Pero la de dos partículas no vive en esa espación. sino en uno de seis dimensiones y la de tres partículas en uno de nueve. Para describir un simple grano de arena, haría falta un espacio con más dimensiones que a todos tienen grano. Si la función de onda es real, la realidad sería un objeto inmenso en un espacio abstracto, que nadie ha visto nunca, la alternativa es, que sea información. Desde esta perspectiva, la función de onda no describe al el eletrón, sino lo que sabemos sobre él, sería parecida a un pronóstico del tiempo, un cálculo de probabilidades que se actualiza, cuando llega a un dato nuevo. Esta visión tiene una ventaja enorme. El colapso deja de ser un salto misterioso de la naturaleza. Y se convierte en algo tan cotidiano como cambiar de opinión cuando se conoce el resultado de un sorteo. Durante décadas, ambas posturas convivieron como opciones filosóficas imposibles de distinguir en un laboratorio. hasta que en noviembre de 2011, tres físicos británicos, Matthew Pussy, Jonathan Barrett y Terry Roolef, difundieron un trabajo que provocó un pequeño terremoto. La revista Nature lo comentó con un titular que hablaba de un deorema capaz de sacudirlos cimientos de la física cuantica, fue publicado formalmente en 2012, el razonamiento partida de una pregunta concreta, supongamos que cada sistema tiene un estado físico real, aunque no podamos verlo por completo. Y que la función de onda es solo nuestro conocimiento en completo sobre ese estado. En ese caso, dos funciones de onda distintas podrían a veces corresponder a una misma realidad su ya seente y cualquier dos pronósticos diferentes pueden referirse al mismo cielo. Los autores demostraron que, si se aceptan ciertas suposiciones razonables, eso es imposible. Dos funciones de onda distintas siempre corresponden a Estados físicos distintos. La función de onda no puede ser un simple resumen de nuestra ignorancia sobre algo más profundo. Tiene que ser en algún sentido. Parte de la realidad, el teorema se runa puerte importante pero de otras abiertas. Su conclusión depende de que existe a un estado físico real por debajo de la función de onda. si se niega esa premisa, el argumento pierde su fuerza, y eso es exactamente lo que hacen algunas interpretaciones. Una de ellas, conocida como bellesianismo cuántico, y desarrollada por Christopher Fox y Ruger Shack. sostiene que la función de Honda expresa las expectativas personales de quien la usa y que no tiene sentido preguntar qué hay debajo. Para esta visión la teoría no describe el mundo, sino que orienda cada persona sobre lo que va a experimentar en el extremo opuesto, la interpretación de los muchos mundos sostiene que la función de onda es lo único que existe y que todo lo demás incluidos nosotros forma parte de ella. La encuesta de Nature preguntó directamente a los investigadores que es la función de onda. algo más de un tercio respondió que representa algo real, otros la consideraron una herramienta útil sin significado físico. Y otros, una expresión de conocimiento de creencias, muchos admitieron que su respuesta era provisional, un lugar donde detenérse mientras no haya algo mejor, el resultado es extraordinario. El objeto central de la teoría más exitosa de la historia de la ciencia, No tiene una definición aceptada por todos. Los físicos lo escriben, lo calcula, ni lo usan para diseñar computadoras y las eres. Pero no saben si están describiendo el mundo, describiendo lo que saben de él. Y esa diferencia, que parece un matiz filosófico. Se vuelve dramática cuando hay más de uno observador en la habitación. Si la función de onda es conocimiento, Dos personas pueden tener funciones de onda distintas para el mismo sistema, lo que nadie esperaba es que en ciertos casos, eso llevará que cada una vivir a hechos diferentes, imagina un laboratorio completamente aislado, sin ventanas, se llado de tal manera que ninguna señal pueda entrar ni salir. Dentro, a la persona y una toma, La persona mí delato voy a notar resultado, digamos que el encontró en el estado de arriba. Para ella, el asunto está resuelno. Vio, lo que vio, fuera frente a la puerta cerrada. Espera un segundo físico. El sabe que en el interior se hizo una medición, pero no conoce el resultado. Y si aplica la mecánica cuántica la bora torna enterro, con su contenido completo, incluida la persona que está dentro, la teoría le dice que todo ese sistema se encuentra en su pervocición. Adomo arriba y oléga con lo bio arriba, combinado con átomo abajo, con lega que lo vio abajo. Para eso, nada se ha definido todavía, quien tiene razón. Este escenario fue planteado en 1960 y uno por el físico un caro y el fin weaver. Premium no ve dos años más tarde, en un ensayo sobre la relación entre la mente y el cuerpo. La persona del interior pasó a la historia como el amigo de Weagner. Para Weagner, la situación mostraba que la teoría no podía aplicarse a ser conscientes de la misma manera que los átomos. Le parecía absurdo que su amigo quedara suspendido entre dos recuerdos incompatibles hasta que alguien abriera la puerta, concluyó que la conciencia debía tener un papel especial en el colapso, años más tarde abandonó esa idea, pero el problema que había planteado que do intacto. Lo inquietantes que de acuerdo con la teoría, ninguno de los dos está equivocado. la descripción de la amiga es correcta desde dentro y la de Wigner es correcta desde fuera y en principio si Wigner tuviera un control absoluto sobre el laboratorio podría realizar una medición sobre el sistema entero que revelara interferencias es decir, que demostrar que la superposición seguía ahí, en ese caso el resultado que vio el amigo no sería un hecho definitivo para todos, durante décadas, esto pareció un rompe cabeza filosófico sin consecuencias prácticas. Nadie puede aislar a una persona hasta ese extremo, pero en 2018 dos físicos de la escuela política federal de su rici, Daniela Fraudchiger y Renato Rener. Oblicaron un artículo con un título provocador, la teoría cuántica no puede describir de manera consistente su propio uso, su versión del experimento duplicaba la escena, había dos amigos cada uno en su laboratorio y dos observadores externos, cada participante, usaba la teoria para razonar también sobre lo que sabían los demás, los autores partieron de tres supuestos que parecen inofensivos, que la teoria vale para cualquier sistema incluidos quienes la que las conclusiones correctas de distintos participantes pueden combinarse sin contradicción y que cada medición tiene un un corresultado, seguiendo esas reglas paso a paso, el razonamiento conducía a una situación imposible. En ciertas rondas, un participante podía deducir con total certeza, un resultado que según el razonamiento de otro nunca podía ocurrir. La conclusión era tajante, al menos uno de los tres supuestos tenía que ser falso. Todavía hoy no hay acuerdo sobre cuál abandonar. Casio al mismo tiempo, el físico chas la Prana, en fina, se preguntó si podían existiles y independientes de quién nos observa. La pregunta que suena filosofía pura resultó comprobable, un equipo de la Universidad Griffith, en Australia, formado entre otros por Cocoa and Bong, Howard Weissman, Eric Cavacanti and Joff Pride, diseñó una prueba más rigurosa, combinó el escenario de Weigner, con la lógica de los experimentos de Bella y definió un conjunto de supuestos al que llamó a mi estatal local. Incluye tres ideas que casi cualquiera daría por centadas, que lo que uno observador ve es un en hecho real, valido para todos, que los experimentadores pueden elegir libremente que me dira y que ninguna influencia vía jamás rápido que la luz. Si esas tres ideas fueran verdaderas a la vez, ciertas correlaciones, no podrían superar un límite. En agosto de 2020 publicaron el resultado, en su experimento, con parez de fotones, el límite se superó, a mi estatal fue violada. Hay una abertencia importante. En ese experimento, los amigos no eran personas, sino fotones o más precisamente, el camino que seguía un fotón. Utilizado para registrar el resultado de una medición, nadie diría que un fotón es un observador en el sentido humano. Por eso, los propios autores reconocen que la prueba es solo un primer paso. Wiseman y sus colaboradores han propuesto una versión futura en la que la amigo sería una inteligencia artificial avanzada, funcionando dentro de una computadora cuántica capaz de mantenerla en su perposición, aún con esa limitación, el resultado es difícil de digerir. Si la teoría sigue valiendo para asistemas cada vez más complejos, al menos una de nuestras certezas más básicas sobre la realidad, Tiene que caer y esas las elecciones de los experimentadores no son tan libres como creemos, y esas existen influencias instantáneas a distancia. O quizás, y esta es la posibilidad que más inquieta, los hechos no son absolutos. Esta última opción tiene defensores serios. La mecánica cuantica relacional, propuesta en 1994 por el físico italiano Carlos Roveli, robeli, sostiene que las propiedades de un sistema solo existen en relación con otro sistema, un resultado puede ser un hecho para el amigo y no serlo todavía para Wigner, del mismo modo que la velocidad de un tren depende de si se la mide desde el Andén o desde otro tren, no habría una única descripción del mundo vista desde ninguna parte, sino una red de perspectivas que no siempre encajan entre sí. Si eso fuera así, dos observadores podrían no compartir los mismos hechos, no porque uno se equivoque, sino porque la realidad en su nivel más profundo, no ofrece un único relato valido para todos, pero mirar, no sólo puede poner en duda que es un hecho, en ciertos casos, mirar con su suficiente insistencia, basta para que algo deje de cambiar. Hace casi 2.5 años en la colonia griega de ELEA, en el sur de Italia. El filoso fuce no un planteo una paradoja que desconsertó a generaciones de pensadores. Imagina una flecha en pleno vuelo en cada instante preciso. La flecha ocupa un lugar exacto del espacio, igual a su propio tamaño. En ese instante no se mueve porque un instante no tiene duración y si el tiempo está hecho de instantes, y en cada uno la flecha está quieta cuando se mueve durante siglos, la paradoja se consideró un juego de lógica, resulto finalmente por el cálculo infinitesimal, pero en el siglo XX, la mecánica cuantica le dio una versión inesperada y esta vez no era juego, sino un fenómeno medible, un viejo dicho asegura que una olla observaba nunca llerbe. En el mundo cuántico, algo muy parecido es literalmente cierto. La primera intuición del fenómeno se atribuye al matemático británico Alan Turing, que a comienzos de los años 50 no toques según la teoría, un sistema observado de manera continua no podría evolucionar, pero la formulación precisa llegó a 977, cuando dos físicos de la Universidad de Texas, veían atmismo George Soudarchen, firmaron un trabajo cuyotítulo rendía homenaje al filósofo griego, la paradoja de cenón en la teoría guántica, el lanzamiento parte de una propiedad sutil de los sistemas cuanticos. Pensemos en un atomo que está en un estado inicial y que, con el tiempo, puede pasar a otro estado durante los primeros instantes, la probabilidad de que haya cambiado no crece de forma pareja, sino mucho más despacio, proporcionada el cuadrado del tiempo transcurrido. Si pasa la mitad de tiempo, la probabilidad no se reduce a la mitad, sino a la cuarta parte. Si pasa la décima parte, se reduce a la Sente Sima, ahora supongamos que medimos el átomo una y otra vez a intervalos muy cortos. Cada medición le pregunta si sigue en el estado inicial, casi siempre la respuesta es si. Porque en tampoco tiempo la probabilidad de cambio es minúscula y cada vez que responde si. La medición lo devuelve por completo al estado de partida, como si el relóg de su evolución se reiniciara, cuantas más mediciones se hacen, más cortos son los intervalos y más pequeñas la probabilidad acumulada de que el átomo llegue a cambiar. En el límite de una observación continua del cambio no ocurre nunca el sistema queda congelado, la teoría lo predecia, pero así afalta comprobarlo. En 1990, un equipo del Instituto Nacional de de estandares y tecnología en Boulder, colorado, formado por Huenitano Daniel Heisen, John Bullinger, and David Weinland, lo puso a prueba, atraparon unos 5 miliones de verí o mediante campo selecticos y magnéticos y los iluminaron con una onda de radio cuidadosamente calinada, sin interrupciones, esa onda llevaba a todos los lociones de un nivel de energía a otro en aproximadamente un cuarto de segundo después repitieron el experimento, pero esta vez interrumpieron el proceso con breves de estellos de luz ultravioleta. Cada destello funcionaba como una medición, preguntaba a los siones en qué nivel se encontraban, con pocas mediciones, la mayoría de los siones completaba el cambio, a medida que aumentaba los destellos, cada vez menos llones lo lograban. Con 64 mediciones, la transición quedó prácticamente su primidad, los llones, observados con insistencia, se negaban a cambiar Whyland recibiría años más tarde el premio Nobel de Física por sus técnicas para manipular particulares individuales. Este efecto tiene una consecuencia que matiza algo que vimos anteriormente. Nosotros átomos radiativos no envejesen deseamos y su probabilidad de desintegrarse siempre la misma. Eso es cierto casi siempre, pero no en los primeros instantes después de formarse, cuando el cambio crece de esa manera lenta y cuadrática. Esa breve desviación es la puerta por la que entra el efecto senón. En 1997, un grupo de la Universidad de Tejas dirigido por Mark Mason logró observar la directamente en átomos de Sordio. Entonces llegó una sorpresa, los teóricos Abraham Coffman y Kershon Kriesky, del Instituto Weisman, en Israel, mostraron en 2000 que, en ciertas condiciones, miraron por día producir el efecto contrario, acelerar el cambio lugar de frenarlo. Lo llamaron efecto artisanón. Al año siguiente, el mismo grupo de Rais en lo comprobó, atraparon átomos de sodio en una red del uso de la que podían escapar por efecto túnel. Cuando los medían cada millones y más de segundo, la fuga se frenaba, cuando los medían cada 5 millones y más se aceleraba. El mismo acto de observar, con un ritmo distinto, producía consecuencias opuestas, hoy estos efectos no son solo curiosidades. Los ingenieros que construyen computadoras cuanticas, estudian cómo usar mediciones frecuentes para proteger la información frágil de sus circuitos, congelando los estados que quieren conservar. Pero ¿qué de la pregunta que das sentido a todo esto? ¿Qué hace exactamente la medición para tener tanto poder? Algunos físicos tienen que no hay nada misterioso. Los destellos de luz perturban físicamente a los átomos, y el congelamiento es una consecuencia de esa interacción. Sin es necesidad de hablar de colapsos, otros responden que el efecto aparece incluso cuando nadie le he resultado, y que lo esenciales que el entorno que de marcado por la información, ambas descripciones predicen lo mismo en el laboratorio. Pero cuéntan historias muy distintas sobre lo que ocurre. lo que sí está claro es que mirar en él pero mucho ahí manda a energía bueno, no bro de me veo mucho que te haya salido y compartiendo ahí de manera en fiel el foto bomba por el camino libre y como la bomba obstruye la otra ruta ya no hay dos trayectos que se convienen ya no hay interferencia a ver comentar en sobre la segunda gravación, cuantos tiempo grabos y a ver qué información tenemos esto."
+}

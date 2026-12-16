@@ -1,0 +1,32 @@
+{
+  "source": "recording_f9428f12-c916-4ae5-ab13-c2bef38dd5d5",
+  "source_file": "rust-media-sidecar\\recordings\\recording_f9428f12-c916-4ae5-ab13-c2bef38dd5d5.wav",
+  "model": "tiny",
+  "language": "es",
+  "language_probability": 0.785,
+  "duration_seconds": 14.97,
+  "transcribed_at": "2026-12-14T13:04:12-0300",
+  "processing_seconds": 1.4,
+  "realtime_factor": 0.1,
+  "segments": [
+    {
+      "index": 0,
+      "start_s": 0.0,
+      "end_s": 5.42,
+      "text": "con la posible descasificación y como el reconocimiento de que han encontrado algo"
+    },
+    {
+      "index": 1,
+      "start_s": 5.42,
+      "end_s": 10.72,
+      "text": "van a leer a dos que se han filtrado que la verdadera revelación va a venir por luce a inchina"
+    },
+    {
+      "index": 2,
+      "start_s": 10.72,
+      "end_s": 15.92,
+      "text": "de hecho estados uidos, temes, cirrusia y chima de"
+    }
+  ],
+  "transcript": "con la posible descasificación y como el reconocimiento de que han encontrado algo van a leer a dos que se han filtrado que la verdadera revelación va a venir por luce a inchina de hecho estados uidos, temes, cirrusia y chima de"
+}
