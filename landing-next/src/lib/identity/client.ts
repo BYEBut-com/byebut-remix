@@ -33,11 +33,20 @@ export interface IdentitySetupResult {
   identity: {
     user_id: string;
     did: string;
-    vault_seed?: string; // solo en el response de setup (una sola vez)
+    vault_commitment?: string;
     created_at: string;
   };
-  recovery_package?: unknown;
-  shares?: { index: number; share: string }[];
+  /** Solo presente en el response de setup (una sola vez, no se persiste). */
+  vault_seed_hex?: string;
+  vault_signing_key_seed_hex?: string;
+  recovery_package?: {
+    shares: { index: number; data_hex: string; commitment: string }[];
+    threshold: number;
+    total: number;
+    secret_hash: string;
+    created_at: string;
+  } | null;
+  warning?: string;
   [key: string]: unknown;
 }
 

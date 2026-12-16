@@ -23,7 +23,6 @@ import {
 } from './editorPreferences';
 import type { IDEEditorPreferences } from './editorPreferences';
 import { QuantumHandAtomLogo } from '@/components/brand/QuantumHandAtomLogo';
-import { Avatar3D } from '@/components/avatar3d/Avatar3D';
 // IDE Excellence Components
 import { InlineHints } from './InlineHints';
 import { CommandSuggestions } from './TerminalCommandPrediction';
@@ -120,6 +119,13 @@ const SettingsPanel = dynamic(() => import('./SettingsPanel').then((m) => m.Sett
 const MultiversePanel = dynamic(() => import('./MultiversePanel').then((m) => m.MultiversePanel), {
   loading: () => (
     <div className="p-4 text-xs font-mono text-slate-400">Sintonizando Multiverso Cuántico...</div>
+  ),
+  ssr: false,
+});
+
+const AudioRecorderWidget = dynamic(() => import('./AudioRecorderWidget'), {
+  loading: () => (
+    <div className="p-4 text-xs font-mono text-slate-400">Cargando Audio Recorder...</div>
   ),
   ssr: false,
 });
@@ -257,6 +263,7 @@ const SIDEBAR_TITLES: Record<SidebarMode, string> = {
   'nervio-monitor': 'Monitor Nervio',
   metrics: 'Métricas de Rendimiento',
   'voice-commands': 'Comandos de Voz',
+  'audio-recorder': 'Grabador de Audio',
   'panel-order': 'Orden de Paneles',
 };
 
@@ -3480,6 +3487,8 @@ export function IDEDashboard() {
               Explorador
             </div>
             <input
+              id="ide-explorer-filter"
+              name="explorer-filter"
               aria-label="Filtrar archivos del explorador"
               value={treeSearchQuery}
               onChange={(event) => setTreeSearchQuery(event.target.value)}
@@ -3507,6 +3516,8 @@ export function IDEDashboard() {
               Buscar archivos
             </div>
             <input
+              id="ide-search-files"
+              name="search-files"
               aria-label="Buscar archivos del workspace"
               value={treeSearchQuery}
               onChange={(event) => setTreeSearchQuery(event.target.value)}
@@ -3741,6 +3752,12 @@ export function IDEDashboard() {
         return (
           <Suspense fallback={<PanelLoadingFallback name="Local Rust" />}>
             <LocalRustPanel />
+          </Suspense>
+        );
+      case 'audio-recorder':
+        return (
+          <Suspense fallback={<PanelLoadingFallback name="Audio Recorder" />}>
+            <AudioRecorderWidget />
           </Suspense>
         );
       case 'full-stack':
@@ -4083,7 +4100,7 @@ export function IDEDashboard() {
               height: sidebarMaximized ? '100%' : 'auto',
               zIndex: sidebarMaximized ? 40 : 'auto',
             }}
-            className="border-r border-white/[0.08] bg-[#0F1422] flex flex-col shrink-0 select-none transition-all duration-150"
+            className="border-r-2 border-slate-700/60 bg-[#0F1422] flex flex-col shrink-0 select-none transition-all duration-150 shadow-lg"
           >
             {/* Clean Sidebar Panel Header */}
             <div className="flex h-9 items-center justify-between px-3 border-b border-white/[0.06] bg-[#0B0F19]/60 shrink-0">
@@ -4136,7 +4153,7 @@ export function IDEDashboard() {
         <main
           id="ide-main-content"
           tabIndex={-1}
-          className="flex-1 flex flex-col overflow-hidden bg-[#07090E] min-w-0"
+          className="flex-1 flex flex-col overflow-hidden bg-[#07090E] min-w-0 border-x border-slate-800/40"
           style={{ minHeight: 0 }}
         >
           {/* Tabs Bar */}
@@ -5038,7 +5055,7 @@ export function IDEDashboard() {
               bottom: agentMaximized ? 0 : 'auto',
               height: agentMaximized ? '100%' : 'auto',
             }}
-            className="border-l border-slate-800/80 bg-[#0B0F19] flex flex-col shrink-0 shadow-2xl z-10"
+            className="border-l-2 border-slate-700/60 bg-[#0B0F19] flex flex-col shrink-0 shadow-2xl z-10"
           >
             {/* Agent resize handle (left edge) */}
             {!agentMaximized && (
@@ -5797,10 +5814,6 @@ export function IDEDashboard() {
           onClose={() => setSettingsOpen(false)}
         />
       )}
-
-      {/* Espíritu del repo: avatar 3D consciente del estado del código.
-          Flota por toda la pantalla (portal a body), arrastrable. */}
-      <Avatar3D soul="code" storageKey="byebut:avatar3d:code-pos" />
     </div>
   );
 }

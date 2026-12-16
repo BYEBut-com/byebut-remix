@@ -19,6 +19,8 @@ import { Home, Building2, Terminal, ArrowRight } from 'lucide-react';
 const HeroAgentOrchestrator = dynamic(() =>
   import('@/components/sections/HeroAgentOrchestrator').then((m) => m.HeroAgentOrchestrator)
 );
+import { IntentNavigator } from '@/components/interactive/IntentNavigator';
+import { RevealOnScroll, ScrollProgressBar } from '@/components/interactive/MotionPrimitives';
 const ProductsSurface = dynamic(() =>
   import('@/components/sections/ProductsSurface').then((m) => m.ProductsSurface)
 );
@@ -43,10 +45,6 @@ const LandingFAQ = dynamic(() =>
 const FooterPremium = dynamic(() =>
   import('@/components/sections/FooterPremium').then((m) => m.FooterPremium)
 );
-// Mascota 3D flotante (drag + chat). Three.js pesado → solo cliente, nunca SSR.
-const Avatar3D = dynamic(() => import('@/components/avatar3d/Avatar3D').then((m) => m.Avatar3D), {
-  ssr: false,
-});
 
 // Experiencias de entrada — el mismo motor (control + ahorro + soberanía)
 // con un payoff distinto por audiencia. Cada card es una puerta real a una
@@ -150,12 +148,16 @@ export default function LandingPageClient() {
       <BreadcrumbSchema />
 
       <UnfoldingHeader />
+      <ScrollProgressBar />
       {/* Publicidad propia no intrusiva — solo si NEXT_PUBLIC_ANNOUNCEMENTS=on */}
       <AnnouncementSlot segment={null} />
       <div className="relative z-10">
         {/* Hero: narrativa del ecosistema/agents */}
         <ScrollReveal>
           <HeroAgentOrchestrator />
+          <RevealOnScroll delayMs={80}>
+            <IntentNavigator />
+          </RevealOnScroll>
         </ScrollReveal>
 
         {/* Experiencias: caminos de entrada (no verticales) */}
@@ -270,9 +272,6 @@ export default function LandingPageClient() {
 
       {/* Barra de conversión sticky: aparece tras el hero, descartable */}
       <StickyCTA />
-
-      {/* Mascota interactiva: draggable + chat. Se oculta sola en <640px. */}
-      <Avatar3D landing />
     </main>
   );
 }

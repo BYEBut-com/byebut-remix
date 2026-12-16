@@ -17,7 +17,6 @@
  * 10. PricingReal      → planes personales (audienceLock=families) + tabla comparativa
  * 11. LandingFAQ       → preguntas frecuentes
  * 12. FooterPremium    → enlaces y legal
- * 13. Avatar3D         → mascota 3D flotante (drag + chat, oculta en móvil)
  *
  * Structured data JSON-LD: Organization + WebSite los emite el layout raíz
  * (`src/components/seo/StructuredData.tsx`, único schema Organization del

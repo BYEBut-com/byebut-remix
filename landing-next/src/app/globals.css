@@ -730,7 +730,7 @@ body:has(.public-page) {
 }
 
 /* ==========================================================================
-   Avatar3D — mascota flotante draggable (landing principal)
+   Avatar3D — mascota flotante draggable (dashboards, IDE, admin)
    ========================================================================== */
 
 .avatar3d-wrap {
@@ -749,13 +749,6 @@ body:has(.public-page) {
 
 .avatar3d-wrap.avatar3d-dragging {
   cursor: grabbing;
-}
-
-@media (max-width: 639px) {
-  .avatar3d-wrap.avatar3d-landing,
-  .avatar3d-restore.avatar3d-landing {
-    display: none !important;
-  }
 }
 
 .avatar3d-canvas {
@@ -965,10 +958,6 @@ body:has(.public-page) {
 .avatar3d-wrap:hover .avatar3d-toolbar,
 .avatar3d-wrap:focus-within .avatar3d-toolbar {
   opacity: 1;
-}
-
-.avatar3d-wrap.avatar3d-landing .avatar3d-toolbar {
-  top: calc(100% - 56px);
 }
 
 .avatar3d-toolbar button {
@@ -1421,4 +1410,20 @@ body:has(.public-page) {
 .casino-reel-blur {
   filter: blur(1.6px) saturate(1.15) brightness(1.05);
   transition: filter 0.18s ease-out;
+}
+
+@keyframes byebut-scroll-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [style*="byebut-scroll-progress"] {
+    animation: none !important;
+    transform: scaleX(1);
+  }
 }

@@ -138,7 +138,7 @@ export default function ChildProfileManager(_props: ChildProfileManagerProps) {
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-xl font-bold flex items-center gap-2">
             <User className="w-5 h-5" />
-            Perfiles de Hijos
+            Perfiles y Dispositivos Conectados
           </h3>
           <button
             onClick={() => setShowAddModal(true)}

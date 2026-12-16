@@ -116,7 +116,6 @@ export const ChatAvatar3D = forwardRef<ChatAvatar3DHandle, ChatAvatar3DProps>(
             storageKey="chat-avatar-embedded"
             defaultSkinId={character}
             contextHint="chat de agentes"
-            landing={false}
           />
         </div>
       </div>

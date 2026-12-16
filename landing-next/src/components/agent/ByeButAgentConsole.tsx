@@ -62,10 +62,10 @@ import { AgentActionCard } from './AgentActionCard';
 import { CodeInspectionPanel } from './CodeInspectionPanel';
 import { SecuritySentryBadge } from './SecuritySentryBadge';
 import { useSpeechVoices } from '@/hooks/useSpeechVoices';
+import { speakWithPiper } from '@/lib/piperTtsClient';
 import { ActionsPopover } from './ActionsPopover';
 import { ChatBuildPanel } from './ChatBuildPanel';
 import { VectorHandAtom } from '@/components/brand/QuantumHandAtomLogo';
-import { ChatAvatar3D, type ChatAvatar3DHandle } from './ChatAvatar3D';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -663,7 +663,6 @@ export function ByeButAgentConsole({ headerExtras }: { headerExtras?: ReactNode 
   const voiceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const retryCountRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const chatAvatarRef = useRef<ChatAvatar3DHandle>(null);
 
   // Inject premium styles on component mount
   useEffect(() => {
@@ -723,26 +722,6 @@ export function ByeButAgentConsole({ headerExtras }: { headerExtras?: ReactNode 
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
-
-  // Avatar 3D: animaciones según estado del chat
-  useEffect(() => {
-    if (!chatAvatarRef.current) return;
-
-    // Disparar emote según workingState
-    if (workingState === 'thinking' || workingState === 'analyzing') {
-      chatAvatarRef.current.play('thinking');
-    } else if (workingState === 'executing' || workingState === 'writing') {
-      chatAvatarRef.current.play('wave');
-    } else if (isSpeaking) {
-      chatAvatarRef.current.play('happy'); // 'speaking' no existe, usar 'happy' para TTS
-    } else if (workingState === 'idle' && !isSpeaking) {
-      // Volver a idle después de 2s sin actividad
-      const timer = setTimeout(() => {
-        chatAvatarRef.current?.play('idle');
-      }, 2000);
-      return () => clearTimeout(timer);
-    }
-  }, [workingState, isSpeaking]);
 
   // Load history from localStorage
   useEffect(() => {
@@ -980,20 +959,66 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           agent_name: selectedAgent ?? undefined, // Agente del Panteón si está seleccionado
         };
 
-        const res = await fetch(AGENT_URL, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify(requestBody),
-        });
+        // Retry con backoff cuando el circuit breaker está abierto (503)
+        let res: Response | null = null;
+        let lastError: Error | null = null;
+        const maxRetries = 3;
+        const baseDelay = 1500;
 
-        // setOperationLog(prev => [...prev, `[${timestamp}] Procesando: Esperando respuesta del motor Rust...`);
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          try {
+            res = await fetch(AGENT_URL, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              },
+              body: JSON.stringify(requestBody),
+            });
+
+            if (res.ok) break;
+
+            // Si es 503 (circuit breaker abierto), reintentar con backoff
+            if (res.status === 503 && attempt < maxRetries) {
+              const delay = baseDelay * Math.pow(2, attempt) + Math.random() * 500;
+              console.warn(
+                `[AgentChat] 503 recibido, reintentando en ${Math.round(delay)}ms (intento ${attempt + 1}/${maxRetries})`
+              );
+              await new Promise((resolve) => setTimeout(resolve, delay));
+              continue;
+            }
+
+            // Otros errores: no reintentar
+            break;
+          } catch (fetchError) {
+            lastError = fetchError instanceof Error ? fetchError : new Error(String(fetchError));
+            if (attempt < maxRetries) {
+              const delay = baseDelay * Math.pow(2, attempt) + Math.random() * 500;
+              console.warn(
+                `[AgentChat] Error de red, reintentando en ${Math.round(delay)}ms (intento ${attempt + 1}/${maxRetries})`
+              );
+              await new Promise((resolve) => setTimeout(resolve, delay));
+              continue;
+            }
+            throw lastError;
+          }
+        }
+
+        if (!res) {
+          throw lastError || new Error('No response from agent');
+        }
+
+        // setOperationLog(prev => [...prev, `[${timestamp}] Procesando: Esperando respuesta del motor Rust...`]);
 
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          throw new Error(err?.error ?? `HTTP ${res.status}`);
+          const errorMsg = err?.error ?? `HTTP ${res.status}`;
+          if (res.status === 503) {
+            throw new Error(
+              'Servicio temporalmente no disponible (circuit breaker). El motor Rust se está recuperando. Reintentá en unos segundos.'
+            );
+          }
+          throw new Error(errorMsg);
         }
 
         const response: AgentChatResponse = await res.json();
@@ -1057,16 +1082,26 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           }
         }
 
-        // Text-to-speech con hook mejorado
+        // Text-to-speech: intenta Piper TTS (voz rioplatense) primero, fallback a browser
         if (isTtsEnabled && agentMsg.content && !voicesLoading) {
           const plain = agentMsg.content.replace(/[#*`]/g, '').slice(0, 450);
           setIsSpeaking(true);
-          const success = await speak(plain, selectedVoice, { rate: speechRate });
-          setIsSpeaking(false);
 
-          if (!success) {
-            console.warn('Speech synthesis failed, falling back to default');
+          // Intentar Piper TTS (voz rioplatense es_AR-daniela-high)
+          const piperSuccess = await speakWithPiper(plain, {
+            voice_profile: { accent: 'spanish', gender: 'female' },
+            speed: speechRate,
+          });
+
+          if (!piperSuccess) {
+            // Fallback a window.speechSynthesis
+            const success = await speak(plain, selectedVoice, { rate: speechRate });
+            if (!success) {
+              console.warn('Speech synthesis failed, falling back to default');
+            }
           }
+
+          setIsSpeaking(false);
         }
 
         setWorkingState('idle');
@@ -2164,16 +2199,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
           />
         </div>
 
-        {/* Avatar 3D del agente - compacto */}
-        <div className="shrink-0 flex items-center">
-          <ChatAvatar3D
-            ref={chatAvatarRef}
-            workingState={workingState}
-            isSpeaking={isSpeaking}
-            figure={selectedAgent ?? undefined}
-            skinId="bye"
-          />
-        </div>
+        {/* Avatar 3D deshabilitado por preferencia del usuario */}
 
         {/* Connection status - premium glow */}
         <div

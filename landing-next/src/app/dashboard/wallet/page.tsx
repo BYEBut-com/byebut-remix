@@ -18,8 +18,6 @@ import { MetricCard } from '@/components/dashboard/widgets/MetricCard';
 import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
 import { authenticatedFetch } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
-import { DashboardAvatar } from '@/components/avatar3d/DashboardAvatar';
-
 interface WalletData {
   address: string;
   balance: number;
@@ -659,8 +657,6 @@ export default function WalletDashboardPage() {
           </div>
         )}
       </div>
-
-      <DashboardAvatar vertical="wallet" />
     </div>
   );
 }

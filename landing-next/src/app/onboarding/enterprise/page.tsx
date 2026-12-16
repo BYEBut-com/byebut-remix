@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronRight, ChevronLeft } from 'lucide-react';
 import { markOnboardingCompleted } from '@/lib/onboarding';
+import { VerticalOnboardingBanner } from '@/components/onboarding/VerticalOnboardingBanner';
 
 type Step =
   'welcome' | 'company' | 'employees' | 'policies' | 'features' | 'integrations' | 'complete';
@@ -95,6 +96,7 @@ export default function EnterpriseOnboardingWizard() {
   return (
     <div className="min-h-screen bg-zinc-900 from-indigo-50 to-purple-100 py-12 px-4">
       <div className="max-w-4xl mx-auto">
+        <VerticalOnboardingBanner vertical="enterprise" />
         {/* Progress Steps */}
         <div className="mb-8">
           <div className="flex items-center justify-between">

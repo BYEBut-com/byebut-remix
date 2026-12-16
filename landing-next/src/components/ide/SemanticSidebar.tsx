@@ -400,6 +400,25 @@ const MessageSquare = ({ size = 16, className = '' }: { size?: number; className
   </svg>
 );
 
+const Mic = ({ size = 16, className = '' }: { size?: number; className?: string }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+    <line x1="12" y1="19" x2="12" y2="23" />
+    <line x1="8" y1="23" x2="16" y2="23" />
+  </svg>
+);
+
 export type SidebarMode =
   | 'explorer'
   | 'search'
@@ -430,6 +449,7 @@ export type SidebarMode =
   | 'nervio-monitor'
   | 'metrics'
   | 'voice-commands'
+  | 'audio-recorder'
   | 'panel-order';
 
 export interface SemanticSidebarProps {
@@ -524,6 +544,7 @@ const ACTIVITY_GROUPS: Array<{ items: ActivityItem[] }> = [
       { panel: 'nervio-monitor', label: 'Nervio', icon: <Activity size={17} /> },
       { panel: 'metrics', label: 'Métricas', icon: <Activity size={17} /> },
       { panel: 'voice-commands', label: 'Voz', icon: <Sparkles size={17} /> },
+      { panel: 'audio-recorder', label: 'Audio', icon: <Mic size={17} /> },
     ],
   },
   {

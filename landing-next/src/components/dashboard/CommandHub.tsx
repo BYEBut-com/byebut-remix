@@ -139,11 +139,11 @@ const ENTRIES: HubEntry[] = [
   },
   {
     href: '/dashboard/identity',
-    label: 'Identidad',
-    description: 'DID soberano, credenciales y recovery',
+    label: 'Identidad digital',
+    description: 'Identidad verificable propia: credenciales y recuperación',
     icon: Fingerprint,
     accent: 'text-emerald-400',
-    keywords: 'identidad did credenciales soberana recovery',
+    keywords: 'identidad did credenciales soberana recovery digital',
     group: 'ecosistema',
   },
   // ── Gestión: operación y cuenta ──────────────────────────────────────────

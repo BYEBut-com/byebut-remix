@@ -134,8 +134,6 @@ interface Avatar3DProps {
   defaultSkinId?: string;
   /** Contexto del vertical para el system prompt de la mascota. */
   contextHint?: string;
-  /** Oculta la mascota en móviles para evitar solapamientos con el hero. */
-  landing?: boolean;
 }
 
 export function Avatar3D({
@@ -143,7 +141,6 @@ export function Avatar3D({
   storageKey,
   defaultSkinId,
   contextHint,
-  landing = false,
 }: Avatar3DProps = {}) {
   const router = useRouter();
   const posStorageKey = storageKey ?? STORAGE_KEY;
@@ -277,7 +274,7 @@ export function Avatar3D({
   const avatarCharacter = avatarSpec.character ?? 'robot';
 
   // Portal a <body>: el avatar es position:fixed y NO debe quedar atrapado
-  // por overflow/transform de las secciones de la landing que lo montan.
+  // por overflow/transform de las secciones que lo montan.
   useEffect(() => setMounted(true), []);
 
   // Catálogo de voces + voice packs para el picker.
@@ -537,7 +534,7 @@ export function Avatar3D({
             emoteStart = clock.getElapsedTime();
             return;
           }
-          // FAQs de la landing sin LLM: en producción no hay sidecar de
+          // Preguntas frecuentes sin LLM: en producción no hay sidecar de
           // lenguaje alcanzable, así que el cerebro local responde al
           // instante y el LLM queda para preguntas abiertas.
           const localReply = tryAvatarLocalReply(text, {
@@ -1104,7 +1101,7 @@ export function Avatar3D({
         chatApiRef.current = null;
       };
     })().catch(() => {
-      /* Sin WebGL: fallback silencioso, la landing sigue igual. */
+      /* Sin WebGL: fallback silencioso. */
       wrap.style.display = 'none';
     });
 
@@ -1390,7 +1387,7 @@ export function Avatar3D({
     <>
       <div
         ref={wrapRef}
-        className={`avatar3d-wrap${landing ? ' avatar3d-landing' : ''}`}
+        className="avatar3d-wrap"
         role="button"
         aria-label="Avatar ByeBut 3D — arrastralo o tocá para que reaccione"
         onPointerDown={onPointerDown}
@@ -1415,7 +1412,7 @@ export function Avatar3D({
             className="avatar3d-chatpanel"
             style={{
               position: 'absolute',
-              bottom: landing ? 'calc(100% - 16px)' : 'calc(100% + 6px)',
+              bottom: 'calc(100% + 6px)',
               left: 0,
               width: chatW,
               display: 'flex',
@@ -1939,7 +1936,7 @@ export function Avatar3D({
       {closed && (
         <button
           type="button"
-          className={`avatar3d-restore${landing ? ' avatar3d-landing' : ''}`}
+          className="avatar3d-restore"
           style={{
             left: posRef.current.x,
             top: posRef.current.y,

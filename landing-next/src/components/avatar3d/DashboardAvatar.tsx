@@ -7,7 +7,7 @@
  * cuando nunca eligió personaje.
  *
  * Posición persistida por vertical (storageKey propio) para que no
- * pise la posición de la landing ni la de otros dashboards.
+ * pise la posición de otros dashboards ni del IDE/admin.
  */
 
 import { Avatar3D } from './Avatar3D';

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check } from 'lucide-react';
 import { markOnboardingCompleted } from '@/lib/onboarding';
+import { VerticalOnboardingBanner } from '@/components/onboarding/VerticalOnboardingBanner';
 
 type Step = 'welcome' | 'venue' | 'ecoDimming' | 'energyTracking' | 'features' | 'complete';
 
@@ -51,6 +52,7 @@ export default function EcoTimingOnboardingWizard() {
   return (
     <div className="min-h-screen bg-zinc-900 from-yellow-50 to-orange-100 py-12 px-4">
       <div className="max-w-4xl mx-auto">
+        <VerticalOnboardingBanner vertical="eco-timing" />
         <div className="mb-8">
           <div className="flex items-center justify-between">
             {steps.map((step, index) => (

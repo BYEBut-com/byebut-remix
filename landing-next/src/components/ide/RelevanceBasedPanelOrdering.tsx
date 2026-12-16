@@ -135,6 +135,17 @@ const DEFAULT_PANELS: PanelMetadata[] = [
       errorPatterns: ['todo', 'fixme', 'hack', 'deprecated'],
     },
   },
+  {
+    id: 'audio-recorder',
+    name: 'Audio Recorder',
+    category: 'development',
+    basePriority: 15,
+    relevantLanguages: ['typescript', 'javascript', 'rust'],
+    relevantTaskTypes: ['coding', 'debugging'],
+    relevanceSignals: {
+      filePatterns: ['*.rs', '*.ts', '*.tsx'],
+    },
+  },
 ];
 
 interface UseRelevanceBasedOrderingOptions {

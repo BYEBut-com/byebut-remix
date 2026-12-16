@@ -22,7 +22,7 @@ const AVAILABLE = [
   },
   {
     title: 'Identidad propia — "tus datos, tus reglas"',
-    body: 'Capa de identidad soberana: credenciales verificables, comprobantes privados y llaves de repuesto. Disponible en el panel y verificable en /verify.',
+    body: 'Capa de identidad digital propia: credenciales verificables, comprobaciones privadas y llaves de repuesto. Disponible en el panel y verificable en /verify.',
   },
 ];
 

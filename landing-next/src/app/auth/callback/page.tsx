@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useAuthStore, type MfaMethod } from '@/contexts/auth-store';
 import { supabase, getCurrentSession } from '@/lib/supabase';
+import { resolveUserDestination } from '@/lib/vertical-routing';
 import { Logo } from '@/components/brand';
 import MfaChallengeStep from '@/components/auth/mfa-challenge-step';
 
@@ -184,8 +185,9 @@ function AuthCallbackContent() {
           setStatus('success');
           setMessage('¡Sesión verificada exitosamente!');
 
-          setTimeout(() => {
-            router.push('/dashboard');
+          setTimeout(async () => {
+            const current = await getCurrentSession();
+            router.push(resolveUserDestination(current?.user?.user_metadata));
           }, 1200);
           return;
         }
@@ -211,8 +213,9 @@ function AuthCallbackContent() {
             mode === 'register' ? '¡Cuenta creada exitosamente!' : '¡Sesión iniciada correctamente!'
           );
 
-          setTimeout(() => {
-            router.push('/dashboard');
+          setTimeout(async () => {
+            const current = await getCurrentSession();
+            router.push(resolveUserDestination(current?.user?.user_metadata));
           }, 1200);
           return;
         }
@@ -229,8 +232,9 @@ function AuthCallbackContent() {
           setStatus('success');
           setMessage('¡Sesión verificada correctamente!');
 
-          setTimeout(() => {
-            router.push('/dashboard');
+          setTimeout(async () => {
+            const current = await getCurrentSession();
+            router.push(resolveUserDestination(current?.user?.user_metadata));
           }, 1200);
         } else {
           setStatus('error');
@@ -264,7 +268,10 @@ function AuthCallbackContent() {
         {mfaPending && (
           <div className="text-left">
             <MfaChallengeStep
-              onSuccess={() => router.push('/dashboard')}
+              onSuccess={async () => {
+                const current = await getCurrentSession();
+                router.push(resolveUserDestination(current?.user?.user_metadata));
+              }}
               onCancel={() => router.push('/auth?mode=login')}
             />
           </div>

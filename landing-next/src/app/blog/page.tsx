@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { UnfoldingHeader } from '@/components/interactive/UnfoldingHeader';
+import { ScrollProgressBar } from '@/components/interactive/MotionPrimitives';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import { BlogListContainer } from '@/components/sections/BlogListContainer';
 import { BLOG_POSTS } from '@/data/blogPosts';

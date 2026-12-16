@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check } from 'lucide-react';
 import { markOnboardingCompleted } from '@/lib/onboarding';
+import { VerticalOnboardingBanner } from '@/components/onboarding/VerticalOnboardingBanner';
 
 type Step =
   'welcome' | 'hospital' | 'patientEnvironment' | 'staffWellbeing' | 'features' | 'complete';
@@ -72,6 +73,7 @@ export default function HealthcareOnboardingWizard() {
   return (
     <div className="min-h-screen bg-zinc-900 from-pink-50 to-red-100 py-12 px-4">
       <div className="max-w-4xl mx-auto">
+        <VerticalOnboardingBanner vertical="healthcare" />
         <div className="mb-8">
           <div className="flex items-center justify-between">
             {steps.map((step, index) => (

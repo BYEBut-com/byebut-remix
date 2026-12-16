@@ -82,6 +82,10 @@ export default function IdentityDashboardPage() {
 
   // Setup
   const [setupMsg, setSetupMsg] = useState<string | null>(null);
+  const [setupBundle, setSetupBundle] = useState<{
+    package: unknown;
+    vault_seed_hex: string | null;
+  } | null>(null);
   const [recoveryK, setRecoveryK] = useState(2);
   const [recoveryN, setRecoveryN] = useState(3);
 
@@ -145,16 +149,20 @@ export default function IdentityDashboardPage() {
     setSetupMsg(null);
     try {
       const res = await setupIdentity({ threshold: recoveryK, total: recoveryN });
-      const shares = (res as { shares?: unknown[] }).shares;
+      const pkg = res.recovery_package;
+      const shareCount = pkg?.shares?.length;
+      setSetupBundle(
+        pkg && shareCount ? { package: pkg, vault_seed_hex: res.vault_seed_hex ?? null } : null
+      );
       setSetupMsg(
-        `Identidad creada. DID: ${(res.identity as { did?: string })?.did ?? 'ok'}` +
-          (Array.isArray(shares)
-            ? ` — ${shares.length} shares de recovery generadas (guardalas, no se vuelven a mostrar).`
+        `Identidad creada. Tu DID: ${res.identity?.did ?? 'ok'}` +
+          (shareCount
+            ? ` — se generaron ${shareCount} copias de seguridad. Guardalas ahora: no se vuelven a mostrar.`
             : '')
       );
       await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Setup falló');
+      setError(e instanceof Error ? e.message : 'No se pudo crear la identidad');
     }
   };
 
@@ -197,7 +205,7 @@ export default function IdentityDashboardPage() {
       const res = await attestWeb(attestTemplate, params);
       setAttestResult(res);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Atestación falló');
+      setError(e instanceof Error ? e.message : 'No se pudo generar la credencial');
     }
   };
 
@@ -206,11 +214,11 @@ export default function IdentityDashboardPage() {
     setEscrowMsg(null);
     try {
       const shares = JSON.parse(sharesJson);
-      if (!Array.isArray(shares)) throw new Error('shares debe ser un array JSON');
+      if (!Array.isArray(shares)) throw new Error('las copias deben ser un array JSON');
       const res = (await escrowShares(shares, escrowDelay)) as Record<string, unknown>;
-      setEscrowMsg(`Escrow depositado: ${JSON.stringify(res).slice(0, 300)}`);
+      setEscrowMsg(`Custodia guardada: ${JSON.stringify(res).slice(0, 300)}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Escrow falló');
+      setError(e instanceof Error ? e.message : 'No se pudo guardar en custodia');
     }
   };
 
@@ -220,11 +228,11 @@ export default function IdentityDashboardPage() {
     try {
       const pkg = JSON.parse(reconPackage);
       const shares = JSON.parse(reconShares);
-      if (!Array.isArray(shares)) throw new Error('shares debe ser un array JSON');
+      if (!Array.isArray(shares)) throw new Error('las copias deben ser un array JSON');
       const res = await reconstructVaultSeed(pkg, shares);
       setVaultSeed(res.vault_seed);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Reconstrucción falló');
+      setError(e instanceof Error ? e.message : 'No se pudo reconstruir la identidad');
     }
   };
 
@@ -246,16 +254,20 @@ export default function IdentityDashboardPage() {
     setError(null);
     try {
       const res = (await claimEscrow()) as { shares?: unknown };
-      setEscrowMsg(`Claim ejecutado: ${JSON.stringify(res).slice(0, 200)}`);
+      setEscrowMsg(`Reclamo ejecutado: ${JSON.stringify(res).slice(0, 200)}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Claim falló (timelock no vencido o sin escrow)');
+      setError(
+        e instanceof Error
+          ? e.message
+          : 'No se pudo reclamar (la espera no venció o no hay custodia)'
+      );
     }
   };
 
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center text-slate-400">
-        <RefreshCw className="mr-2 animate-spin" size={18} /> Cargando identidad soberana…
+        <RefreshCw className="mr-2 animate-spin" size={18} /> Cargando tu identidad…
       </div>
     );
   }
@@ -266,10 +278,11 @@ export default function IdentityDashboardPage() {
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-white">
             <ShieldCheck className="text-emerald-400" size={26} />
-            Identidad Soberana
+            Mi identidad digital
           </h1>
           <p className="mt-1 text-sm text-slate-400">
-            DID propio, credenciales verificables, selective disclosure y recovery social.
+            Tu identidad verificable, bajo tu control: probá quién sos sin entregar tus datos y
+            elegí qué compartís.
           </p>
         </div>
         <button
@@ -288,52 +301,128 @@ export default function IdentityDashboardPage() {
       )}
 
       {notFound ? (
-        <Card title="Activar identidad soberana" icon={<KeyRound size={16} />}>
-          <p className="mb-4 text-sm text-slate-400">
-            Todavía no tenés una identidad soberana. Al crearla se genera un DID{' '}
-            <code>did:web</code> con clave Ed25519 real y opcionalmente shares de recovery Shamir
-            (k-de-n).
-          </p>
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="text-xs text-slate-400">
-              Threshold (k)
-              <input
-                type="number"
-                min={1}
-                max={9}
-                value={recoveryK}
-                onChange={(e) => setRecoveryK(Number(e.target.value))}
-                className="mt-1 block w-20 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-sm text-white"
-              />
-            </label>
-            <label className="text-xs text-slate-400">
-              Shares (n)
-              <input
-                type="number"
-                min={recoveryK}
-                max={10}
-                value={recoveryN}
-                onChange={(e) => setRecoveryN(Number(e.target.value))}
-                className="mt-1 block w-20 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-sm text-white"
-              />
-            </label>
-            <button
-              type="button"
-              onClick={handleSetup}
-              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500"
-            >
-              Crear identidad
-            </button>
+        <>
+          <div className="grid gap-4 md:grid-cols-3">
+            <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+              <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-200">
+                <Fingerprint size={16} className="text-emerald-400" />
+                ¿Qué es?
+              </h2>
+              <p className="text-sm leading-relaxed text-slate-400">
+                Tu <strong className="text-slate-200">DNI digital</strong>: un identificador único y
+                verificable que te pertenece. Se genera con una clave criptográfica que solo vos
+                tenés — nadie puede usarla ni hacerse pasar por vos.
+              </p>
+            </section>
+            <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+              <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-200">
+                <ShieldCheck size={16} className="text-emerald-400" />
+                ¿Para qué me sirve?
+              </h2>
+              <ul className="list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-slate-400">
+                <li>Probá quién sos sin mostrar tu documento ni tus datos.</li>
+                <li>Compartí solo lo que te piden, nada más.</li>
+                <li>Si perdés el acceso, la recuperás con copias de seguridad que repartís.</li>
+                <li>Separá contextos: una identidad para el trabajo, otra para el juego.</li>
+              </ul>
+            </section>
+            <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+              <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-200">
+                <KeyRound size={16} className="text-emerald-400" />
+                ¿Cómo funciona?
+              </h2>
+              <ol className="list-decimal space-y-1.5 pl-4 text-sm leading-relaxed text-slate-400">
+                <li>Creás tu identidad (un clic, tarda segundos).</li>
+                <li>Sumás credenciales: datos verificados de la web o pruebas zkTLS.</li>
+                <li>
+                  Cuando algo te pide verificar quién sos, compartís solo lo necesario desde acá.
+                </li>
+              </ol>
+            </section>
           </div>
-          {setupMsg && (
-            <p className="mt-3 rounded bg-emerald-950/40 px-3 py-2 text-xs text-emerald-300">
-              {setupMsg}
+
+          <Card title="Crear mi identidad" icon={<KeyRound size={16} />}>
+            <p className="mb-4 text-sm text-slate-400">
+              Al crearla se genera tu DID (identificador descentralizado, tu dirección pública en la
+              red de identidad) y, si querés, copias de seguridad para recuperarla si perdés el
+              acceso. Las copias se muestran una sola vez — guardalas en un lugar seguro.
             </p>
-          )}
-        </Card>
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="text-xs text-slate-400">
+                Copias necesarias para recuperar (k)
+                <input
+                  type="number"
+                  min={1}
+                  max={9}
+                  value={recoveryK}
+                  onChange={(e) => setRecoveryK(Number(e.target.value))}
+                  className="mt-1 block w-20 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-sm text-white"
+                />
+              </label>
+              <label className="text-xs text-slate-400">
+                Copias totales a generar (n)
+                <input
+                  type="number"
+                  min={recoveryK}
+                  max={10}
+                  value={recoveryN}
+                  onChange={(e) => setRecoveryN(Number(e.target.value))}
+                  className="mt-1 block w-20 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-sm text-white"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={handleSetup}
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500"
+              >
+                Crear mi identidad
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-slate-500">
+              Con {recoveryK} de {recoveryN} copias alcanza para reconstruir tu identidad. Podés
+              dejar los valores por defecto.
+            </p>
+            {setupMsg && (
+              <p className="mt-3 rounded bg-emerald-950/40 px-3 py-2 text-xs text-emerald-300">
+                {setupMsg}
+              </p>
+            )}
+            {setupBundle && (
+              <div className="mt-3 rounded border border-amber-800/60 bg-amber-950/30 p-3">
+                <p className="mb-2 text-xs font-medium text-amber-300">
+                  Este es tu paquete de recuperación completo — se muestra una sola vez. Guardalo o
+                  descargalo ahora; sin él no vas a poder recuperar tu identidad.
+                </p>
+                <pre className="max-h-64 overflow-auto rounded bg-slate-950 p-3 text-xs text-slate-300">
+                  {JSON.stringify(setupBundle, null, 2)}
+                </pre>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const blob = new Blob([JSON.stringify(setupBundle, null, 2)], {
+                      type: 'application/json',
+                    });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'byebut-identity-recovery.json';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="mt-2 rounded-lg border border-amber-700 px-3 py-1.5 text-xs font-medium text-amber-200 hover:bg-amber-900/40"
+                >
+                  Descargar paquete de recuperación
+                </button>
+              </div>
+            )}
+          </Card>
+        </>
       ) : (
         <>
-          <Card title="Tu DID" icon={<Fingerprint size={16} />}>
+          <Card title="Tu identificador (DID)" icon={<Fingerprint size={16} />}>
+            <p className="mb-2 text-xs text-slate-500">
+              Tu dirección pública en la red de identidad. Podés compartirla: no revela tus datos.
+            </p>
             <div className="flex items-center gap-2">
               <code className="rounded bg-slate-800 px-2 py-1 text-xs text-emerald-300">
                 {identity?.identity?.did ?? didDoc?.id ?? '—'}
@@ -348,7 +437,11 @@ export default function IdentityDashboardPage() {
             )}
           </Card>
 
-          <Card title="Sub-identidades (personas)" icon={<Users size={16} />}>
+          <Card title="Identidades por contexto (personas)" icon={<Users size={16} />}>
+            <p className="mb-3 text-xs text-slate-500">
+              Alias separados para distintos ámbitos de tu vida (trabajo, gaming, etc.). Cada uno
+              puede tener sus propias credenciales sin mezclar contextos.
+            </p>
             <div className="mb-3 flex flex-wrap items-end gap-2">
               <input
                 value={alias}
@@ -381,21 +474,24 @@ export default function IdentityDashboardPage() {
                 </li>
               ))}
               {(identity?.personas ?? []).length === 0 && (
-                <li className="text-xs text-slate-500">Sin personas todavía.</li>
+                <li className="text-xs text-slate-500">
+                  Todavía no creaste identidades por contexto.
+                </li>
               )}
             </ul>
           </Card>
 
-          <Card title="Selective disclosure" icon={<Share2 size={16} />}>
+          <Card title="Compartir solo lo necesario" icon={<Share2 size={16} />}>
             <p className="mb-3 text-xs text-slate-400">
-              Presentá una VC revelando solo los campos necesarios. El verificador recibe un holder
-              nullifier anti-sybil sin ver tu identidad completa.
+              Generá una presentación que revela únicamente los campos que el verificador necesita.
+              Recibe una prueba de que sos vos (un identificador anti-duplicados) sin ver tu
+              identidad completa.
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
               <input
                 value={vcId}
                 onChange={(e) => setVcId(e.target.value)}
-                placeholder="vc_id"
+                placeholder="ID de la credencial (vc_id)"
                 className="rounded border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-white"
               />
               <input
@@ -425,9 +521,10 @@ export default function IdentityDashboardPage() {
             )}
           </Card>
 
-          <Card title="Atestaciones web (zkTLS roadmap)" icon={<Globe size={16} />}>
+          <Card title="Credenciales desde la web" icon={<Globe size={16} />}>
             <p className="mb-3 text-xs text-slate-400">
-              Fetch HTTPS real a fuentes públicas → claims extraídos → VC firmada Ed25519.
+              Verificamos un dato público en internet (por ejemplo, tu perfil de GitHub) y lo
+              convertimos en una credencial firmada que después podés presentar como prueba.
             </p>
             <div className="flex flex-wrap items-end gap-2">
               <select
@@ -453,7 +550,7 @@ export default function IdentityDashboardPage() {
                 onClick={handleAttest}
                 className="rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white hover:bg-violet-600"
               >
-                Atestar
+                Crear credencial
               </button>
             </div>
             {attestResult && (
@@ -463,12 +560,13 @@ export default function IdentityDashboardPage() {
             )}
           </Card>
 
-          <Card title="Atestación zkTLS (Reclaim Protocol)" icon={<Globe size={16} />}>
+          <Card title="Prueba zkTLS (Reclaim)" icon={<Globe size={16} />}>
             {reclaimCfg?.configured ? (
               <>
                 <p className="mb-3 text-xs text-slate-400">
-                  Prueba criptográfica real de que el dato vino de una sesión TLS auténtica (notario
-                  Reclaim + TEE). El proof vuelve directo al servidor — nunca pasa por el browser.
+                  Prueba criptográfica de que un dato proviene de una sesión web auténtica (un
+                  notario descentralizado + entorno seguro). La prueba vuelve directo al servidor —
+                  nunca pasa por el navegador.
                 </p>
                 <div className="flex flex-wrap items-end gap-2">
                   <input
@@ -483,13 +581,13 @@ export default function IdentityDashboardPage() {
                     disabled={reclaimBusy || !reclaimProvider.trim()}
                     className="rounded-lg bg-cyan-700 px-4 py-2 text-sm font-medium text-white hover:bg-cyan-600 disabled:opacity-50"
                   >
-                    {reclaimBusy ? 'Generando…' : 'Iniciar witness zkTLS'}
+                    {reclaimBusy ? 'Generando…' : 'Iniciar prueba zkTLS'}
                   </button>
                 </div>
                 {reclaimUrl && (
                   <div className="mt-3 rounded bg-cyan-950/40 p-3 text-xs">
                     <p className="mb-2 text-cyan-300">
-                      Abrí este link para completar la atestación (firma + witness TLS):
+                      Abrí este enlace para completar la prueba (firma + testigo TLS):
                     </p>
                     <a
                       href={reclaimUrl}
@@ -500,29 +598,30 @@ export default function IdentityDashboardPage() {
                       {reclaimUrl}
                     </a>
                     <p className="mt-2 text-slate-400">
-                      Al terminar, la VC <code>ZkTLSAttestation</code> se emite sola — refrescá para
-                      verla en tus credenciales.
+                      Al terminar, la credencial <code>ZkTLSAttestation</code> se emite sola —
+                      actualizá la página para verla en tus credenciales.
                     </p>
                   </div>
                 )}
               </>
             ) : (
               <p className="text-xs text-slate-400">
-                zkTLS no configurado en este entorno. Requiere <code>RECLAIM_APP_ID</code> +{' '}
+                zkTLS no está configurado en este entorno. Requiere <code>RECLAIM_APP_ID</code> +{' '}
                 <code>RECLAIM_APP_SECRET</code> (portal de Reclaim Developer) y URLs públicas para
-                el callback (<code>RECLAIM_CALLBACK_URL</code>). Mientras tanto, las atestaciones
-                web de arriba cubren el caso de uso con prueba de integridad (no zkTLS).
+                el retorno (<code>RECLAIM_CALLBACK_URL</code>). Mientras tanto, las credenciales web
+                de arriba cubren el caso de uso con prueba de integridad (no zkTLS).
               </p>
             )}
           </Card>
 
-          <Card title="Recovery social" icon={<KeyRound size={16} />}>
+          <Card title="Recuperación de emergencia" icon={<KeyRound size={16} />}>
             <p className="mb-3 text-xs text-slate-400">
-              Shares Shamir (GF 2⁸, k-de-n) + escrow con timelock. El claim libera las shares solo
-              después del delay.
+              Si perdés tu clave, podés reconstruir tu identidad juntando las copias de seguridad
+              que generaste al crearla (mínimo k de n). El «escrow» es una custodia temporal con
+              tiempo de espera, para que nadie pueda llevarse tus copias antes de tiempo.
             </p>
             <label className="mb-2 block text-xs text-slate-400">
-              Shares JSON (array de {`{index, data_hex, commitment}`})
+              Copias de seguridad (JSON, array de {`{index, data_hex, commitment}`})
               <textarea
                 value={sharesJson}
                 onChange={(e) => setSharesJson(e.target.value)}
@@ -533,7 +632,7 @@ export default function IdentityDashboardPage() {
             </label>
             <div className="flex flex-wrap items-end gap-2">
               <label className="text-xs text-slate-400">
-                Delay escrow (seg)
+                Espera antes de reclamar (seg)
                 <input
                   type="number"
                   value={escrowDelay}
@@ -546,24 +645,24 @@ export default function IdentityDashboardPage() {
                 onClick={handleEscrow}
                 className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-medium text-white hover:bg-amber-600"
               >
-                Depositar escrow
+                Guardar en custodia
               </button>
               <button
                 type="button"
                 onClick={handleClaim}
                 className="rounded-lg border border-slate-600 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800"
               >
-                Reclamar escrow
+                Reclamar custodia
               </button>
             </div>
             {escrowMsg && <p className="mt-2 text-xs text-slate-400">{escrowMsg}</p>}
 
             <div className="mt-4 border-t border-slate-800 pt-4">
               <p className="mb-2 text-xs font-medium text-slate-300">
-                Reconstruir vault_seed (k shares + recovery package)
+                Reconstruir la semilla maestra (k copias + paquete de recuperación)
               </p>
               <label className="mb-2 block text-xs text-slate-400">
-                Recovery package JSON
+                Paquete de recuperación (JSON)
                 <textarea
                   value={reconPackage}
                   onChange={(e) => setReconPackage(e.target.value)}
@@ -573,7 +672,7 @@ export default function IdentityDashboardPage() {
                 />
               </label>
               <label className="mb-2 block text-xs text-slate-400">
-                Shares JSON (k elementos)
+                Copias de seguridad (JSON, k elementos)
                 <textarea
                   value={reconShares}
                   onChange={(e) => setReconShares(e.target.value)}
@@ -591,7 +690,7 @@ export default function IdentityDashboardPage() {
               </button>
               {vaultSeed && (
                 <p className="mt-2 rounded bg-emerald-950/40 px-3 py-2 font-mono text-xs text-emerald-300">
-                  vault_seed: {vaultSeed}
+                  Semilla maestra: {vaultSeed}
                 </p>
               )}
             </div>

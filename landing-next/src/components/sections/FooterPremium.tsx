@@ -188,23 +188,13 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 </Link>
               </li>
               <li>
-                <a
-                  href={`${process.env.NEXT_PUBLIC_API_URL ?? ''}/api/docs`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-emerald-400 transition-colors"
-                >
+                <Link href="/developers" className="hover:text-emerald-400 transition-colors">
                   API Reference
-                </a>
+                </Link>
               </li>
               <li>
                 <Link href="/developers" className="hover:text-emerald-400 transition-colors">
                   Carbon API
-                </Link>
-              </li>
-              <li>
-                <Link href="/roadmap" className="hover:text-emerald-400 transition-colors">
-                  Roadmap
                 </Link>
               </li>
               <li>
@@ -232,35 +222,8 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/legal/data-processing"
-                  className="hover:text-emerald-400 transition-colors"
-                >
-                  Procesamiento de Datos
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/legal/data-requests"
-                  className="hover:text-emerald-400 transition-colors"
-                >
-                  Solicitudes de Datos
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/legal/data-portability"
-                  className="hover:text-emerald-400 transition-colors"
-                >
-                  Portabilidad de Datos
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/legal/data-deletion"
-                  className="hover:text-emerald-400 transition-colors"
-                >
-                  Eliminación de Datos
+                <Link href="/legal/dpa" className="hover:text-emerald-400 transition-colors">
+                  Procesamiento de Datos (DPA)
                 </Link>
               </li>
             </ul>

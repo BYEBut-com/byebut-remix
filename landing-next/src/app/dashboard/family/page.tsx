@@ -19,7 +19,6 @@ import SpecialModesManager from '@/components/dashboard/dashboard/SpecialModesMa
 import ChildProfileManager from '@/components/dashboard/dashboard/ChildProfileManager';
 import FamilyCalendarManager from '@/components/dashboard/dashboard/FamilyCalendarManager';
 import FamilyChatSystem from '@/components/dashboard/dashboard/FamilyChatSystem';
-import { DashboardAvatar } from '@/components/avatar3d/DashboardAvatar';
 
 interface DrpStatus {
   current_phase: string;
@@ -256,7 +255,7 @@ export default function FamilyDashboard() {
       >
         {[
           { id: 'today' as FamilyTab, label: 'Hoy (Resumen)' },
-          { id: 'children' as FamilyTab, label: 'Hijos y Modos' },
+          { id: 'children' as FamilyTab, label: 'Dispositivos y Modos' },
           { id: 'agreements' as FamilyTab, label: 'Acuerdos y Hábitos' },
           { id: 'calendar-chat' as FamilyTab, label: 'Calendario y Chat' },
         ].map((tab) => {
@@ -429,9 +428,6 @@ export default function FamilyDashboard() {
           </div>
         )}
       </div>
-
-      {/* ── Avatar del vertical (flota, draggable) ────────────── */}
-      <DashboardAvatar vertical="family" />
     </div>
   );
 }

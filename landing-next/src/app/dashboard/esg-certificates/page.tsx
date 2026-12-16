@@ -8,6 +8,7 @@ import { Download, CheckCircle, Loader2 } from 'lucide-react';
 import { pdf } from '@react-pdf/renderer';
 import { ESGReportDocument } from '@/components/esg/ESGReportDocument';
 import type { ESGReportData } from '@/components/esg/ESGReportDocument';
+import { DuoAuditBadge } from '@/components/duo/DuoAuditBadge';
 
 interface EsgCertificate {
   id: string;
@@ -343,6 +344,13 @@ export default function EsgCertificatesPage() {
           <li>✓ Exportables en PDF para reportes corporativos</li>
           <li>✓ Válidos por 1 año desde emisión</li>
         </ul>
+        <div className="mt-4">
+          <DuoAuditBadge
+            taskId="esg-certificates-audit"
+            taskType="duo_facts"
+            label="Auditar certificados con Dúo"
+          />
+        </div>
       </div>
     </div>
   );

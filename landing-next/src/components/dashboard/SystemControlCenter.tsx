@@ -20,7 +20,6 @@ import {
   SystemLogsPanel,
 } from '@/components/dashboard/SystemOpsPanels';
 import { SystemCodePanel } from '@/components/dashboard/SystemCodePanel';
-import { Avatar3D } from '@/components/avatar3d/Avatar3D';
 import { Activity, Bot, Code2, Compass, Database, FileText, Gauge, Ruler } from 'lucide-react';
 
 type Tab = 'compass' | 'escuadra' | 'pulso' | 'agentes' | 'eventos' | 'logs' | 'battery' | 'codigo';
@@ -70,9 +69,6 @@ export function SystemControlCenter({ isAdmin }: { isAdmin: boolean }) {
       {activeTab === 'logs' && isAdmin && <SystemLogsPanel />}
       {activeTab === 'battery' && isAdmin && <SystemBatteryPanel />}
       {activeTab === 'codigo' && isAdmin && <SystemCodePanel />}
-
-      {/* Espíritu del repo: avatar 3D consciente del estado del código. */}
-      <Avatar3D soul="code" storageKey="byebut:avatar3d:code-pos" />
     </div>
   );
 }
