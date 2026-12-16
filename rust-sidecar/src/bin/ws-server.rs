@@ -17,7 +17,8 @@
 //! ## Endpoints
 //! - `GET  /ws`        — WebSocket upgrade; clients connect here
 //! - `POST /broadcast` — Internal; Express backend pushes events here
-//! - `GET  /health`    — Liveness probe
+//! - `GET  /health`    — Health check
+//! - `GET  /live`      — Liveness probe (sin dependencias)
 //!
 //! ## Usage
 //! ```bash
@@ -92,10 +93,8 @@ async fn main() {
     // ── Router ────────────────────────────────────────────────────────────
     // Start with the dashboard real-time routes (/ws + /broadcast) then add
     // the shared health check.
-    let app = build_router(state).merge(Router::new().route(
-        "/health",
-        get(|| async { Json(json!({ "status": "ok", "service": "ws-server" })) }),
-    ));
+    let health = || async { Json(json!({ "status": "ok", "service": "ws-server" })) };
+    let app = build_router(state).merge(Router::new().route("/health", get(health)).route("/live", get(health)));
 
     // ── Serve ─────────────────────────────────────────────────────────────
     info!("ByeBut WS server starting on ws://{addr}/ws");

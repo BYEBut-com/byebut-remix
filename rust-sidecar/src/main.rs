@@ -2429,6 +2429,7 @@ async fn main() -> std::io::Result<()> {
             .wrap(middleware::Logger::default())
             .wrap(middleware::Compress::default())
             .wrap(middleware::from_fn(sidecar_api_key_guard))
+            .app_data(web::JsonConfig::default().limit(50 * 1024 * 1024)) // 50MB para audio
             .app_data(web::Data::new(relay_state.clone()))
             .app_data(web::Data::new(agent_processor.clone()))
             .app_data(web::Data::new(chat_interface.clone()))
@@ -2526,6 +2527,7 @@ async fn main() -> std::io::Result<()> {
             // Expose the canonical media paths; the nested legacy mount remains below.
             .configure(api::neural_media::configure)
             .route("/health", web::get().to(api::health::health_check))
+            .route("/live", web::get().to(api::health::liveness_check))
             // FIX 7: Prometheus metrics endpoint
             .service(api::prometheus_metrics::prometheus_metrics_routes())
             .route(

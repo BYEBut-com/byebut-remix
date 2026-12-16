@@ -38,6 +38,17 @@ pub async fn health_check(
     })
 }
 
+/// Liveness probe: responde 200 sin tocar dependencias ni métricas del
+/// orchestrator. Lo usan los monitores de latencia (session:check, speed:bench)
+/// — /health es readiness profundo y bajo carga no sirve para forecast.
+pub async fn liveness_check() -> impl Responder {
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "service": "byebut-sidecar",
+        "version": crate::VERSION,
+    }))
+}
+
 pub fn health_routes() -> actix_web::Scope {
     web::scope("/health").route("", web::get().to(health_check))
 }

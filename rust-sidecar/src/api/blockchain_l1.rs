@@ -1648,11 +1648,60 @@ async fn wasm_state(
 }
 
 /// GET /v1/blockchain-l1/vai — Value Anchor Index (Pilar 4: Anti-Frinkcoin)
+///
+/// v2 (2026-12-14): proxy al motor medido en rust-prediction-sidecar :8087
+/// (`GET /api/v1/predictions/vai`). El cálculo legacy por env vars
+/// (`value_anchor_index.rs`) queda como referencia histórica — una sola
+/// fuente de verdad evita dos VAI divergentes. Si :8087 no responde,
+/// 503 honesto — nunca números de calibración disfrazados de medición.
 #[actix_web::get("/vai")]
 pub async fn get_value_anchor_index() -> impl Responder {
-    let calculator = crate::modules::value_anchor_index::ValueAnchorCalculator::new();
-    let index = calculator.compute();
-    HttpResponse::Ok().json(index)
+    let base = std::env::var("RUST_PREDICTION_SIDECAR_URL")
+        .or_else(|_| std::env::var("PREDICTION_SIDECAR_URL"))
+        .unwrap_or_else(|_| "http://127.0.0.1:8087".to_string());
+
+    let client = match reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(30))
+        .build()
+    {
+        Ok(c) => c,
+        Err(e) => {
+            return HttpResponse::ServiceUnavailable().json(serde_json::json!({
+                "error": "vai_engine_unavailable",
+                "message": format!("http client init failed: {}", e),
+            }));
+        }
+    };
+
+    let mut req = client.get(format!("{}/api/v1/predictions/vai", base.trim_end_matches('/')));
+    if let Ok(key) = std::env::var("SIDECAR_API_KEY") {
+        if !key.is_empty() {
+            req = req.header("x-sidecar-key", key);
+        }
+    }
+
+    match req.send().await {
+        Ok(resp) => {
+            let status = resp.status();
+            match resp.json::<serde_json::Value>().await {
+                Ok(body) if status.is_success() => HttpResponse::Ok().json(body),
+                Ok(body) => HttpResponse::build(
+                    actix_web::http::StatusCode::from_u16(status.as_u16())
+                        .unwrap_or(actix_web::http::StatusCode::BAD_GATEWAY),
+                )
+                .json(body),
+                Err(e) => HttpResponse::BadGateway().json(serde_json::json!({
+                    "error": "vai_upstream_bad_response",
+                    "message": e.to_string(),
+                })),
+            }
+        }
+        Err(e) => HttpResponse::ServiceUnavailable().json(serde_json::json!({
+            "error": "vai_engine_unavailable",
+            "message": format!("prediction sidecar unreachable: {}", e),
+            "upstream": base,
+        })),
+    }
 }
 
 // ============================================================================

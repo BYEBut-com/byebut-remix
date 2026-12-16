@@ -54,10 +54,18 @@ pub struct PredictionTrackingSystem {
 
 impl PredictionTrackingSystem {
     pub fn new() -> Self {
+        // Umbral de recalibración como hiperparámetro (efecto Zenón:
+        // medir/calibrar demasiado seguido induce ruido; tunable por env).
+        // BYEBUT_RECALIBRATION_THRESHOLD = fracción de error (default 0.10).
+        let recalibration_threshold = std::env::var("BYEBUT_RECALIBRATION_THRESHOLD")
+            .ok()
+            .and_then(|v| v.trim().parse::<f64>().ok())
+            .filter(|v| *v > 0.0 && *v <= 1.0)
+            .unwrap_or(0.10);
         Self {
             records: Arc::new(RwLock::new(HashMap::new())),
             metrics: Arc::new(RwLock::new(HashMap::new())),
-            recalibration_threshold: 0.10, // 10%
+            recalibration_threshold,
         }
     }
 
