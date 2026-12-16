@@ -506,6 +506,29 @@ router.get('/health', async (_req: Request, res: Response) => {
 });
 
 /**
+ * GET /api/agent/circuit-breaker
+ * Devuelve el estado del circuit breaker sin hacer request al sidecar.
+ * Útil para diagnóstico cuando el agente devuelve 503.
+ */
+router.get('/circuit-breaker', async (_req: Request, res: Response) => {
+  try {
+    const metrics = rustBridge.getCircuitBreakerMetrics();
+    const sidecarStatus = await rustBridge.getSidecarStatus().catch(() => null);
+    return res.json({
+      circuit_breaker: metrics,
+      sidecar_status: sidecarStatus,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error('Circuit breaker status failed:', error);
+    return res.status(500).json({
+      error: 'Failed to get circuit breaker status',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
  * POST /api/agent/chat or /api/v1/agent/chat
  * Primary conversation endpoint for ByeBut AI Agent with Voice & Text
  */

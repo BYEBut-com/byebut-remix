@@ -604,12 +604,24 @@ export class RustSidecarBridge {
       sidecarUnreachableCount: 0,
     };
 
-    // Initialize Circuit Breaker with conservative defaults
+    // Initialize Circuit Breaker — hiperparámetros por env (efecto
+    // Zenón/anti-Zenón: la frecuencia de probes y los umbrales son
+    // tunables, no constantes). Defaults = comportamiento histórico.
+    //   CIRCUIT_BREAKER_FAILURE_THRESHOLD   fallos consecutivos → OPEN (5)
+    //   CIRCUIT_BREAKER_SUCCESS_THRESHOLD   éxitos en HALF_OPEN → CLOSED (3)
+    //   CIRCUIT_BREAKER_TIMEOUT_MS          cooldown OPEN→HALF_OPEN (60000)
+    //   CIRCUIT_BREAKER_HALF_OPEN_CALLS     probes simultáneos en HALF_OPEN (3)
+    const envInt = (name: string, fallback: number): number => {
+      const raw = process.env[name];
+      if (raw === undefined || raw.trim() === '') return fallback;
+      const n = Number.parseInt(raw, 10);
+      return Number.isFinite(n) && n > 0 ? n : fallback;
+    };
     this.circuitBreaker = new CircuitBreaker({
-      failureThreshold: 5, // Open after 5 consecutive failures
-      successThreshold: 3, // Close after 3 consecutive successes
-      timeoutMs: 60000, // Stay open for 1 minute
-      halfOpenMaxCalls: 3, // Allow 3 test calls in half-open
+      failureThreshold: envInt('CIRCUIT_BREAKER_FAILURE_THRESHOLD', 5),
+      successThreshold: envInt('CIRCUIT_BREAKER_SUCCESS_THRESHOLD', 3),
+      timeoutMs: envInt('CIRCUIT_BREAKER_TIMEOUT_MS', 60000),
+      halfOpenMaxCalls: envInt('CIRCUIT_BREAKER_HALF_OPEN_CALLS', 3),
     });
   }
 
@@ -1432,13 +1444,20 @@ export class RustSidecarBridge {
     }
     try {
       this.trackRequest();
-      const response = await this.client.post<AgentChatMessage>('/api/agent/chat', {
-        message,
-        user_tier: tier,
-        session_id: sessionId,
-        audio_seconds: audioSeconds,
-        agent_name: agentName,
-      });
+      const response = await retryWithBackoff(
+        async () => {
+          return await this.client.post<AgentChatMessage>('/api/agent/chat', {
+            message,
+            user_tier: tier,
+            session_id: sessionId,
+            audio_seconds: audioSeconds,
+            agent_name: agentName,
+          });
+        },
+        3, // max retries
+        1000, // base delay 1s
+        10000 // max delay 10s — chat necesita respuesta rápida
+      );
       this.trackSuccess(Date.now() - startTime);
       this.circuitBreaker.recordSuccess();
       return response.data;

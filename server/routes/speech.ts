@@ -19,10 +19,11 @@ import {
 } from '../services/rustBridge.js';
 import { isPiperAvailable, listPiperVoices, synthesizeWithPiper } from '../services/piperTts.js';
 import { listVoicePacks } from '../services/voicePacks.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, optionalAuth } from '../middleware/auth.js';
 
 const router = Router();
 const rustBridge = new RustSidecarBridge(process.env.RUST_SIDECAR_URL || 'http://localhost:8080');
+const isDevelopment = process.env.NODE_ENV === 'development';
 
 // ============================================================================
 // ZOD SCHEMAS
@@ -163,20 +164,22 @@ const handleError = (res: Response, error: unknown, endpoint: string): Response 
 // ROUTES
 // ============================================================================
 
-// POST /api/v1/speech/transcribe — compute del sidecar (Whisper): requireAuth.
-// Los consumidores son internos (IDE VoiceRecorder, agent-test); el rate
-// limit general solo no alcanza para cómputo GPU.
-router.post('/transcribe', requireAuth, async (req: Request, res: Response) => {
-  try {
-    const body = TranscribeSchema.parse(req.body);
+// POST /api/v1/speech/transcribe — en desarrollo no requiere auth
+router.post(
+  '/transcribe',
+  isDevelopment ? optionalAuth : requireAuth,
+  async (req: Request, res: Response) => {
+    try {
+      const body = TranscribeSchema.parse(req.body);
 
-    const data = await rustBridge.proxyRequest('POST', '/api/v1/speech/transcribe', body, 30000);
+      const data = await rustBridge.proxyRequest('POST', '/api/v1/speech/transcribe', body, 30000);
 
-    res.json(data);
-  } catch (error: any) {
-    handleError(res, error, 'transcribe');
+      res.json(data);
+    } catch (error: any) {
+      handleError(res, error, 'transcribe');
+    }
   }
-});
+);
 
 // GET /api/v1/speech/voices — catálogo de voces Piper disponibles.
 router.get('/voices', (_req: Request, res: Response) => {
@@ -187,38 +190,42 @@ router.get('/voices', (_req: Request, res: Response) => {
   });
 });
 
-// POST /api/v1/speech/synthesize — TTS local/remoto: mismo criterio que transcribe.
-router.post('/synthesize', requireAuth, async (req: Request, res: Response) => {
-  try {
-    const body = SynthesizeSchema.parse(req.body);
+// POST /api/v1/speech/synthesize — TTS local/remoto: en desarrollo no requiere auth
+router.post(
+  '/synthesize',
+  isDevelopment ? optionalAuth : requireAuth,
+  async (req: Request, res: Response) => {
+    try {
+      const body = SynthesizeSchema.parse(req.body);
 
-    // Voces en español: Piper local (tools/piper). Flite :8080 solo habla
-    // inglés — mandar español ahí devuelve UnsupportedVoice.
-    if (body.config?.voice_profile?.accent === 'spanish') {
-      if (!isPiperAvailable()) {
-        return res.status(503).json({
-          error: 'Piper TTS no disponible en este entorno',
-          contract: 'byebut.speech.synthesize.v1',
-        });
+      // Voces en español: Piper local (tools/piper). Flite :8080 solo habla
+      // inglés — mandar español ahí devuelve UnsupportedVoice.
+      if (body.config?.voice_profile?.accent === 'spanish') {
+        if (!isPiperAvailable()) {
+          return res.status(503).json({
+            error: 'Piper TTS no disponible en este entorno',
+            contract: 'byebut.speech.synthesize.v1',
+          });
+        }
+        try {
+          const audio = await synthesizeWithPiper(body.text, body.config);
+          return res.json({
+            audio_base64: audio.toString('base64'),
+            content_type: 'audio/wav',
+            contract: 'byebut.speech.synthesize.v1',
+          });
+        } catch (error) {
+          return handleError(res, error, 'synthesize-piper');
+        }
       }
-      try {
-        const audio = await synthesizeWithPiper(body.text, body.config);
-        return res.json({
-          audio_base64: audio.toString('base64'),
-          content_type: 'audio/wav',
-          contract: 'byebut.speech.synthesize.v1',
-        });
-      } catch (error) {
-        return handleError(res, error, 'synthesize-piper');
-      }
+
+      const data = await rustBridge.proxyRequest('POST', '/api/v1/speech/synthesize', body, 10000);
+
+      return res.json(data);
+    } catch (error: any) {
+      return handleError(res, error, 'synthesize');
     }
-
-    const data = await rustBridge.proxyRequest('POST', '/api/v1/speech/synthesize', body, 10000);
-
-    return res.json(data);
-  } catch (error: any) {
-    return handleError(res, error, 'synthesize');
   }
-});
+);
 
 export default router;

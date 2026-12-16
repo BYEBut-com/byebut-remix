@@ -12,8 +12,8 @@
  *  - `asleep`/`unknown` en signals no entran al score — el forecast
  *    hereda esa honestidad.
  *
- * Futuro: enchufar :8087 (meta_orchestrator/business_oracle) cuando
- * haya suficiente historia — el endpoint ya existe, falta el adapter.
+ * Adapter hacia :8087 (`/api/v1/predictions/unified/predict`) wired en
+ * `forecastSummaryWithSidecar`, con fallback determinista a `local_linreg`.
  */
 
 import fs from 'node:fs';
@@ -182,7 +182,7 @@ export async function forecastSummaryWithSidecar(fields: CompassField[]): Promis
       : 0;
 
   try {
-    const res = await fetch(`http://127.0.0.1:${port}/api/v1/unified/predict`, {
+    const res = await fetch(`http://127.0.0.1:${port}/api/v1/predictions/unified/predict`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -201,13 +201,25 @@ export async function forecastSummaryWithSidecar(fields: CompassField[]): Promis
     });
     if (!res.ok) return { ...base, source: 'local_linreg' };
     const data = (await res.json()) as Record<string, any>;
+    const topPred = Array.isArray(data.predictions) ? data.predictions[0] : undefined;
+    const confidence =
+      typeof data.confidence === 'number'
+        ? data.confidence
+        : typeof topPred?.confidence_pct === 'number'
+          ? Math.round((topPred.confidence_pct / 100) * 1000) / 1000
+          : undefined;
+    const predictedValue =
+      typeof data.predicted_value === 'number'
+        ? data.predicted_value
+        : typeof topPred?.priority_score === 'number'
+          ? topPred.priority_score
+          : undefined;
     return {
       ...base,
       source: 'prediction_sidecar',
       sidecar_prediction: {
-        confidence: typeof data.confidence === 'number' ? data.confidence : undefined,
-        predicted_value:
-          typeof data.predicted_value === 'number' ? data.predicted_value : undefined,
+        confidence,
+        predicted_value: predictedValue,
       },
     };
   } catch {

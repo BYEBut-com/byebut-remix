@@ -560,6 +560,47 @@ router.get('/duo/trace/:id', async (req: Request, res: Response) => {
   );
 });
 
+/**
+ * GET /api/v1/autonomous-rust/duo/certificate/:id
+ * Artefacto de auditoría verificable para cliente/producto: resume la traza
+ * determinista del debate (proposer, verifiers, rondas, veredicto, objeciones).
+ */
+router.get('/duo/certificate/:id', async (req: Request, res: Response) => {
+  const id = encodeURIComponent(String(req.params.id));
+  const baseUrl = process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://127.0.0.1:8084';
+  try {
+    const upstream = await fetch(`${baseUrl}/api/v1/subagents/duo/trace/${id}`);
+    if (!upstream.ok) {
+      return res.status(upstream.status).json({
+        success: false,
+        error: `No se pudo obtener la traza del dúo (${upstream.status})`,
+      });
+    }
+    const trace = (await upstream.json()) as Record<string, unknown>;
+    const rounds = Array.isArray(trace.rounds) ? trace.rounds : [];
+    const certificate = {
+      certificate_version: '1.0',
+      task_id: trace.task_id ?? req.params.id,
+      pair: trace.pair ?? trace.name ?? 'unknown',
+      proposer: trace.proposer ?? null,
+      verifiers: Array.isArray(trace.verifiers) ? trace.verifiers : [],
+      rounds_run: trace.rounds_run ?? rounds.length,
+      converged: Boolean(trace.converged),
+      final_verdict: trace.final_verdict ?? 'unknown',
+      warnings: Array.isArray(trace.warnings) ? trace.warnings : [],
+      objections: Array.isArray(trace.objections) ? trace.objections : [],
+      issued_at: new Date().toISOString(),
+    };
+    res.setHeader('X-Duo-Certificate', 'true');
+    return res.json({ success: true, certificate });
+  } catch (err) {
+    return res.status(502).json({
+      success: false,
+      error: err instanceof Error ? err.message : 'Error consultando el sidecar de dúo',
+    });
+  }
+});
+
 // ============ EXECUTOR ============
 // El executor/roadmap engine vive en _attic/ del sidecar (no está en el
 // build) y no existen rutas upstream en :8084 — proxear devolvía 404.

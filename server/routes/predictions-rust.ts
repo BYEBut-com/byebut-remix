@@ -93,6 +93,25 @@ router.get('/crypto/health', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/predictions/crypto/health', req, res);
 });
 
+/**
+ * GET /api/v1/predictions/vai
+ * Value Anchor Index 2.0 — score medido (CO₂ Supabase, compute horas
+ * del enjambre, soberanía por probes) con provenance + data_quality.
+ * Las fuentes live (Supabase/Binance/probes) pueden tardar varios
+ * segundos → timeout amplio.
+ */
+router.get('/vai', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/vai', req, res, 'GET', 30000);
+});
+
+/**
+ * GET /api/v1/predictions/vai/history?n=90
+ * Serie de snapshots VAI persistidos en el sidecar.
+ */
+router.get('/vai/history', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/vai/history', req, res, 'GET', 15000);
+});
+
 // ============ LANDING PAGE (público — visitantes anónimos) ============
 // Estas rutas van ANTES de requireAuth: la landing llama sin sesión
 // (anonFetch). El sidecar :8087 sigue protegido por x-sidecar-key,

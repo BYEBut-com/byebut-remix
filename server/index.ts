@@ -200,8 +200,9 @@ app.use(
 );
 
 // ─── Body parsers ──────────────────────────────────────────────────────────
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// Límite aumentado para endpoints de audio/speech que envían samples grandes
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // ─── Cookies (httpOnly session tokens) ──────────────────────────────────────
 import cookieParser from 'cookie-parser';
