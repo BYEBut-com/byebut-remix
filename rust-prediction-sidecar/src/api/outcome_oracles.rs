@@ -48,7 +48,7 @@ use crate::api::oracles::{
     PendingOutcome,
 };
 use crate::prediction_modules::ensemble_forecaster::PredictionContext;
-use crate::prediction_modules::learning_engine::PredictionExecutionRecord;
+use crate::prediction_modules::outcome_bus::{dispatch_outcome, OutcomeEnvelope, OutcomeStream};
 
 // ============================================================================
 // PENDING STORE
@@ -340,7 +340,8 @@ async fn resolve_pending(
                 // "costo" y "horas") → unknown_unknowns del 100% y votes
                 // de members envenenados. Convención self_play: par
                 // pred/actual en 0 = "no predije/medí esto" → no vota.
-                let record = PredictionExecutionRecord {
+                let _ack = dispatch_outcome(OutcomeEnvelope {
+                    source_stream: OutcomeStream::DevOutcome,
                     prediction_id: p.prediction_id,
                     domain: p.domain,
                     predicted_impact: p.predicted_impact,
@@ -365,8 +366,7 @@ async fn resolve_pending(
                     },
                     ensemble_members: p.ensemble_members.clone(),
                     outcomes,
-                };
-                learning_engine_shared().record_execution(record);
+                });
                 bump(&oid, |s| s.resolved += 1);
                 resolved += 1;
             }

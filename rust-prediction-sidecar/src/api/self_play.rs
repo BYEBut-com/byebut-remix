@@ -41,7 +41,7 @@ use uuid::Uuid;
 use crate::api::domain_predictors::{ensemble_shared, learning_engine_shared, timing_shared};
 use crate::prediction_modules::domain_type::DomainType;
 use crate::prediction_modules::ensemble_forecaster::PredictionContext;
-use crate::prediction_modules::learning_engine::PredictionExecutionRecord;
+use crate::prediction_modules::outcome_bus::{dispatch_outcome, OutcomeEnvelope, OutcomeStream};
 use rust_shared_modules::learning::{BatteryEntry, BatteryRecorder};
 
 // ============================================================================
@@ -1233,7 +1233,8 @@ pub async fn run_cycle() -> serde_json::Value {
                 m.predicted_cost = 0.0;
             }
 
-            let record = PredictionExecutionRecord {
+            let _ack = dispatch_outcome(OutcomeEnvelope {
+                source_stream: OutcomeStream::SelfPlay,
                 prediction_id: Uuid::new_v4(),
                 domain: record_domain,
                 predicted_impact: pi,
@@ -1249,8 +1250,7 @@ pub async fn run_cycle() -> serde_json::Value {
                 features,
                 ensemble_members,
                 outcomes: std::collections::BTreeMap::new(),
-            };
-            learning_engine_shared().record_execution(record);
+            });
             record_battery(&probe.name, pred.predicted_ms, actual_ms, ok);
             records_written += 1;
             entry["predicted_ms"] = json!(pred.predicted_ms);

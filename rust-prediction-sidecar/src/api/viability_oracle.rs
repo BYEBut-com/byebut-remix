@@ -37,8 +37,9 @@ use crate::api::domain_predictors::{ensemble_shared, learning_engine_shared};
 use crate::prediction_modules::domain_type::DomainType;
 use crate::prediction_modules::ensemble_forecaster::PredictionContext;
 use crate::prediction_modules::learning_engine::{
-    EnsembleMember, PredictionExecutionRecord,
+    EnsembleMember, OutcomePair,
 };
+use crate::prediction_modules::outcome_bus::{dispatch_outcome, OutcomeEnvelope, OutcomeStream};
 
 // ============================================================================
 // TIPOS
@@ -553,7 +554,21 @@ fn record_resolution(p: &PendingViability, outcome: &ViabilityOutcome) {
     // numérico — el texto completo no entra al dataset ML).
     features.insert("subject_len".to_string(), p.subject.len() as f64);
 
-    let mut record = PredictionExecutionRecord {
+    let mut outcomes = BTreeMap::new();
+    outcomes.insert(
+        metric_dim(&p.metric),
+        OutcomePair {
+            predicted: p.predicted_value,
+            actual: outcome.value,
+        },
+    );
+    let method_label = if p.method_id.is_empty() {
+        "manual"
+    } else {
+        &p.method_id
+    };
+    let _ack = dispatch_outcome(OutcomeEnvelope {
+        source_stream: OutcomeStream::ViabilityOracle,
         prediction_id: p.id,
         domain: p.domain,
         predicted_impact: p.predicted_value,
@@ -565,23 +580,11 @@ fn record_resolution(p: &PendingViability, outcome: &ViabilityOutcome) {
         confidence_pct: p.confidence_pct,
         was_successful,
         executed_at: outcome.reported_at,
-        method_id: Some(format!(
-            "viability_oracle:{}",
-            if p.method_id.is_empty() {
-                "manual"
-            } else {
-                &p.method_id
-            }
-        )),
+        method_id: Some(method_label.to_string()),
         features,
         ensemble_members: p.ensemble_members.clone(),
-        outcomes: BTreeMap::new(),
-    };
-    // La métrica de viabilidad es una dimensión nombrada propia
-    // (viability_score, cost_estimate_usd, custom_x...): el outcome real
-    // alimenta metrics/Hedge/ML/searcher por dim sin depender del triple.
-    record.set_outcome(&metric_dim(&p.metric), p.predicted_value, outcome.value);
-    learning_engine_shared().record_execution(record);
+        outcomes,
+    });
 }
 
 /// GET /api/v1/viability/status — pendientes + outcomes + accuracy por dominio.

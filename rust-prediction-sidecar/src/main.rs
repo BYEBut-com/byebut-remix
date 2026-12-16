@@ -519,6 +519,7 @@ async fn main() -> std::io::Result<()> {
             // /api/v1/predictions/* y devolvía 404 a /crypto/* (actix no
             // hace fallthrough entre scopes — gana el primero registrado).
             .configure(rust_prediction_sidecar::api::configure_crypto_health)
+            .configure(rust_prediction_sidecar::api::configure_vai)
             .configure(rust_prediction_sidecar::api::configure_ollama_inference)
             .configure(rust_prediction_sidecar::api::configure_meta_orchestrator)
             .configure(move |cfg| {

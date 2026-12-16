@@ -18,6 +18,7 @@ pub mod market_research_engine;
 pub mod ml_backend;
 pub mod multi_domain;
 pub mod neural_learning_types;
+pub mod outcome_bus;
 pub mod prediction_engine;
 pub mod prediction_types;
 pub mod repo_context;
@@ -26,6 +27,7 @@ pub mod strategic;
 pub mod strategy_registry;
 pub mod timing;
 pub mod unified_engine;
+pub mod vai_engine;
 pub mod validation;
 pub mod web_research;
 

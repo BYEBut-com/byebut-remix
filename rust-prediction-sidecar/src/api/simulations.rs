@@ -865,11 +865,228 @@ pub async fn report_scenario_outcome(
     }))
 }
 
+/// POST /api/v1/simulations/duo-scenarios — ejecuta escenarios del dominio Duo Engine.
+///
+/// Variantes del dúo simulado:
+/// - baseline: default (3 rondas, 2 verifiers, calidad 0.7)
+/// - fast_1round: 1 ronda máxima
+/// - strict_verifiers: verifiers más estrictos (strictness 0.8)
+/// - lenient_verifiers: verifiers más permisivos (strictness 0.2)
+/// - high_quality: proposer de alta calidad (0.9)
+/// - low_quality: proposer de baja calidad (0.4)
+/// - many_verifiers: 3 verifiers en vez de 2
+/// - slow_latencies: latencias altas (proposer 10, verifier 8)
+///
+/// Consulta al ensemble (oracle-first) con consult_ensemble=true.
+pub async fn run_duo_scenario(body: web::Json<SimScenarioRequest>) -> impl Responder {
+    let req = body.into_inner();
+
+    // Resolver spec + nombre de preset.
+    let is_custom = req.spec.is_some();
+    let (mut spec, preset_name) = match req.spec {
+        Some(s) => (s, req.preset.clone().unwrap_or_else(|| "custom".into())),
+        None => match req.preset.as_deref() {
+            Some("duo-sim") | None => (
+                rust_sim_engine::duo_scenario(req.seed.unwrap_or(DEFAULT_SEED)),
+                "duo-sim".into(),
+            ),
+            Some(other) => {
+                return HttpResponse::BadRequest().json(serde_json::json!({
+                    "ok": false,
+                    "error": format!("preset desconocido: {} (disponibles: duo-sim)", other)
+                }));
+            }
+        },
+    };
+
+    // Validaciones de límites del endpoint.
+    if spec.until_time > max_until() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "ok": false,
+            "error": format!(
+                "until_time {} excede BYEBUT_SIM_MAX_UNTIL={}",
+                spec.until_time,
+                max_until()
+            )
+        }));
+    }
+    if spec.branches.len() > max_branches() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "ok": false,
+            "error": format!(
+                "{} branches exceden BYEBUT_SIM_MAX_BRANCHES={}",
+                spec.branches.len(),
+                max_branches()
+            )
+        }));
+    }
+    if spec.branches.is_empty() {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "ok": false,
+            "error": "spec sin branches"
+        }));
+    }
+
+    let branch_names: Vec<String> = spec.branches.iter().map(|b| b.name.clone()).collect();
+    let consult = req.consult_ensemble;
+    let domain = req.domain.unwrap_or(DomainType::SystemsEngineering);
+    let scenario_name = spec.name.clone();
+    let seed = spec.seed;
+    let until_time = spec.until_time;
+
+    // La corrida es CPU-bound y determinista — fuera del worker async.
+    let run_result = web::block(move || {
+        let started = std::time::Instant::now();
+        let mut sim = SimulationLoop::new();
+        for inv in rust_sim_engine::duo_invariants() {
+            sim.add_invariant(inv);
+        }
+        let factory = rust_sim_engine::duo_bridge_factory;
+        let result = ScenarioRunner::run(&mut sim, &spec, &factory);
+        (result, sim, started.elapsed().as_millis())
+    })
+    .await;
+
+    let (result, sim, wall_ms) = match run_result {
+        Ok(v) => v,
+        Err(e) => {
+            return HttpResponse::InternalServerError().json(serde_json::json!({
+                "ok": false,
+                "error": format!("blocking task: {}", e)
+            }));
+        }
+    };
+
+    let result = match result {
+        Ok(r) => r,
+        Err(e) => {
+            return HttpResponse::BadRequest().json(serde_json::json!({
+                "ok": false,
+                "error": format!("sim engine: {}", e)
+            }));
+        }
+    };
+
+    // consult_ensemble: un FusedPrediction por rama con features del mundo duo.
+    let mut scenario_id_out: Option<uuid::Uuid> = None;
+    let mut prediction_ids_out: Option<Vec<Option<uuid::Uuid>>> = None;
+    let ensemble = if consult {
+        let fc = ensemble_shared();
+        let mut per_branch = Vec::with_capacity(result.reports.len());
+        let mut pending_branches: Vec<PendingBranch> = Vec::new();
+        let mut prediction_ids: Vec<Option<uuid::Uuid>> = Vec::with_capacity(result.reports.len());
+        for (idx, rep) in result.reports.iter().enumerate() {
+            let blob = sim
+                .universe(rep.universe)
+                .map(|u| u.world.state_blob.clone())
+                .unwrap_or_default();
+
+            // Features específicos del dominio Duo.
+            let mut features = std::collections::HashMap::new();
+            if let Some(duo_view) = rust_sim_engine::parse_duo_state(&blob) {
+                features.insert("duo_converged".into(), if duo_view.converged { 1.0 } else { 0.0 });
+                features.insert("duo_rounds".into(), duo_view.current_round as f64);
+                features.insert("duo_max_rounds".into(), duo_view.max_rounds as f64);
+                features.insert("duo_proposals".into(), duo_view.total_proposals as f64);
+                features.insert("duo_verdicts".into(), duo_view.total_verdicts as f64);
+                features.insert("duo_final_verdict_approve".into(), if duo_view.final_verdict == rust_sim_engine::DuoVerdict::Approve { 1.0 } else { 0.0 });
+            }
+            features.insert("sim_delivered_events".into(), rep.delivered_events as f64);
+            features.insert("sim_dropped_events".into(), rep.dropped_events as f64);
+            features.insert("sim_violations".into(), rep.violations.len() as f64);
+            features.insert("sim_final_time".into(), rep.final_time as f64);
+
+            // Llamada al ensemble (mismo patrón que infra_resilience).
+            // Simulamos un conjunto vacío de members para la rama inicial.
+            let members: Vec<EnsembleMember> = vec![];
+
+            match fc.fuse(Some(domain.clone()), &members) {
+                Some(fused) => {
+                    let pred_id = uuid::Uuid::new_v4();
+                    prediction_ids.push(Some(pred_id));
+
+                    // FusedPrediction no expone members crudos en esta versión.
+                    // Usamos members vacíos para el outcome loop.
+                    let members_collected: Vec<EnsembleMember> = vec![];
+
+                    let fused_outcomes: BTreeMap<String, f64> = fused
+                        .outcomes
+                        .iter()
+                        .map(|(k, v)| (k.clone(), *v))
+                        .collect();
+
+                    pending_branches.push(PendingBranch {
+                        branch: branch_names[idx].clone(),
+                        branch_index: idx,
+                        prediction_id: pred_id,
+                        members: members_collected,
+                        fused_impact: fused.predicted_impact,
+                        fused_cost: fused.predicted_cost,
+                        fused_time_hours: fused.predicted_time_hours,
+                        fused_outcomes,
+                        confidence_pct: fused.confidence_pct,
+                        features: features.clone(),
+                        reported_at: None,
+                    });
+
+                    per_branch.push(Some(fused));
+                }
+                None => {
+                    prediction_ids.push(None);
+                    per_branch.push(None);
+                }
+            }
+        }
+
+        if !pending_branches.is_empty() {
+            let scenario_id = uuid::Uuid::new_v4();
+            let sc = PendingScenario {
+                scenario_id,
+                scenario_name: scenario_name.clone(),
+                domain,
+                created_at: Utc::now(),
+                branches: pending_branches,
+            };
+            scenario_id_out = Some(scenario_id);
+            prediction_ids_out = Some(prediction_ids);
+            register_pending(sc);
+        }
+
+        Some(per_branch)
+    } else {
+        None
+    };
+
+    HttpResponse::Ok().json(SimScenarioResponse {
+        ok: true,
+        scenario_name,
+        seed,
+        until_time,
+        branch_names,
+        reports: result.reports,
+        diffs: result.diffs,
+        ensemble,
+        scenario_id: scenario_id_out,
+        prediction_ids: prediction_ids_out,
+        meta: SimScenarioMeta {
+            preset: Some(preset_name),
+            custom_spec: is_custom,
+            consult_ensemble: consult,
+            wall_ms,
+            live_health: None,
+        },
+    })
+}
+
 /// Registra la ruta. El guard `x-sidecar-key` es middleware global del App.
 pub fn configure_simulations(cfg: &mut web::ServiceConfig) {
     cfg.route(
         "/api/v1/simulations/scenarios",
         web::post().to(run_scenario),
+    )
+    .route(
+        "/api/v1/simulations/duo-scenarios",
+        web::post().to(run_duo_scenario),
     )
     .route(
         "/api/v1/simulations/scenarios/{scenario_id}/outcome",

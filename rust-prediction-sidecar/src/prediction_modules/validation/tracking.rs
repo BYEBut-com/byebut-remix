@@ -86,10 +86,17 @@ pub struct PredictionTrackingSystem {
 
 impl PredictionTrackingSystem {
     pub fn new() -> Self {
+        // Umbral de recalibración como hiperparámetro (mismo env var que
+        // rust-sidecar para comportamiento consistente entre sidecars).
+        let recalibration_threshold = std::env::var("BYEBUT_RECALIBRATION_THRESHOLD")
+            .ok()
+            .and_then(|v| v.trim().parse::<f64>().ok())
+            .filter(|v| *v > 0.0 && *v <= 1.0)
+            .unwrap_or(0.10);
         Self {
             records: Arc::new(RwLock::new(HashMap::new())),
             metrics: Arc::new(RwLock::new(HashMap::new())),
-            recalibration_threshold: 0.10,
+            recalibration_threshold,
             pool: None,
             cleanup_counter: Arc::new(AtomicUsize::new(0)),
         }

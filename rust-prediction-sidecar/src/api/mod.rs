@@ -33,6 +33,8 @@ pub mod simulations;
 pub mod state;
 pub mod statistical_backends;
 pub mod validation;
+pub mod vai;
+pub mod vai_store;
 pub mod viability_oracle;
 
 pub use business_oracle::configure_business_oracle;
@@ -48,5 +50,6 @@ pub use ollama_inference::configure as configure_ollama_inference;
 pub use predictions::configure_predictions;
 pub use simulations::configure_simulations;
 pub use state::configure_state;
+pub use vai::configure_vai;
 pub use validation::configure_validation;
 pub use viability_oracle::configure_viability_oracle;

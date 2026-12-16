@@ -44,11 +44,7 @@ pub async fn get_crypto_health_score(
         .map(|v| v == "true" || v == "1")
         .unwrap_or(false);
 
-    let score: CryptoHealthScore = if live {
-        engine.compute_score_with_live_research().await
-    } else {
-        engine.compute_score()
-    };
+    let score: CryptoHealthScore = engine.compute_score_measured(live).await;
 
     HttpResponse::Ok().json(score)
 }
