@@ -1,0 +1,187 @@
+{
+  "repo_root": "\\\\?\\C:\\Users\\byebu\\Desktop\\ssgrok-workspace",
+  "generated_at": "2026-12-16T07:09:01.100003100Z",
+  "files_ingested": 426,
+  "invariants_extracted": 3424,
+  "patent_public_units": 3364,
+  "trade_secret_units": 60,
+  "seal": {
+    "timestamp": "2026-12-16T07:08:56.496210400Z",
+    "merkle_root": "9a569fde4e34b7485da578ef506d3131ddc932d40cfa4bcb50272c039ccb418d",
+    "file_count": 426,
+    "total_bytes": 7168232
+  },
+  "prior_art": {
+    "cpc_codes": [
+      "A63F 13/00",
+      "G06F 11/30",
+      "G06F 11/34",
+      "G06F 11/36",
+      "G06F 12/08",
+      "G06F 16/21",
+      "G06F 16/22",
+      "G06F 16/245",
+      "G06F 16/30",
+      "G06F 16/953",
+      "G06F 21/55",
+      "G06F 30/20",
+      "G06F 8/30",
+      "G06F 8/70",
+      "G06F 8/71",
+      "G06F 9/50",
+      "G06F 9/54",
+      "G06K 9/62",
+      "G06N 20/00",
+      "G06Q 20/00",
+      "G06Q 20/40",
+      "G06Q 50/18",
+      "G06T 15/00",
+      "G06T 9/00",
+      "H04L 9/32"
+    ],
+    "novelty_delta": 0.9946072,
+    "fto_risk": "low",
+    "top_matches": [],
+    "potentially_obvious": [],
+    "semantic_novelty_delta": 0.88181424,
+    "embedder_used": "hashing-tfidf"
+  },
+  "draft": {
+    "title": "System and method for signal-poll-candidate with prior-art differentiation and cryptographic claim synthesis",
+    "abstract_text": "A computer-implemented system and method directed to signal-poll-candidate implemented across 69 source units in 1 file(s) under `lib/multiplayer`, evaluated for non-obviousness against a prior-art corpus (novelty delta 0.99) and classified under CPC/IPC (A63F 13/00, G06F 11/30, G06F 11/34, G06F 11/36, G06F 12/08, G06F 16/21, G06F 16/22, G06F 16/245, G06F 16/30, G06F 16/953, G06F 21/55, G06F 30/20, G06F 8/30, G06F 8/70, G06F 8/71, G06F 9/50, G06F 9/54, G06K 9/62, G06N 20/00, G06Q 20/00, G06Q 20/40, G06Q 50/18, G06T 15/00, G06T 9/00, H04L 9/32), with claims synthesized under USPTO/EPO conventions and sealed by a SHA-256 repository-state anchor.",
+    "background": "The present disclosure relates generally to automated intellectual-property generation from source code, and more particularly to local-first systems that extract technical invariants, evaluate their non-obviousness against prior art, and synthesize patent claims with cryptographic priority anchoring.",
+    "summary": "The disclosed subject matter comprises the technical units clustered under `lib/multiplayer`: 69 public-layer invariants whose aggregate novelty score is 0.88, including the most novel functions, data structures and interfaces driving the claimed method and system.",
+    "detailed_description": "## Detailed Description — Invention Cluster\n\n### `SignalKind` (TypeAlias, novelty 0.88)\n\n`type SignalKind = \"offer\" | \"answer\" | \"ice\";`\n\nFile: `src/lib/multiplayer/p2p.ts`\n\n### `PeerRow` (Interface, novelty 0.88)\n\n`interface PeerRow {`\n\nFile: `src/lib/multiplayer/p2p.ts`\n\n### `SignalRow` (Interface, novelty 0.88)\n\n`interface SignalRow {`\n\nFile: `src/lib/multiplayer/p2p.ts`\n\n### `RtcPollResponse` (Interface, novelty 0.88)\n\n`interface RtcPollResponse {`\n\nFile: `src/lib/multiplayer/p2p.ts`\n\n### `PeerInfo` (Interface, novelty 0.88)\n\n`interface PeerInfo {`\n\nFile: `src/lib/multiplayer/p2p.ts`\n\n### `P2PRoomOptions` (Interface, novelty 0.88)\n\n`interface P2PRoomOptions {`\n\nFile: `src/lib/multiplayer/p2p.ts`\n\n### `defaultIceServers` (Function, novelty 0.88)\n\n`function defaultIceServers(): RTCIceServer[] {`\n\nFile: `src/lib/multiplayer/p2p.ts`\n\n### `urls` (Function, novelty 0.88)\n\n`urls = (import.meta.env.VITE_STUN_URLS as string | undefined)`\n\nFile: `src/lib/multiplayer/p2p.ts`\n\n### `P2PRoom` (Class, novelty 0.88)\n\n`class P2PRoom {`\n\nFile: `src/lib/multiplayer/p2p.ts`\n\n### `constructor` (Method, novelty 0.88)\n\n`constructor(opts: P2PRoomOptions) {`\n\nFile: `src/lib/multiplayer/p2p.ts`\n\n### `join` (Method, novelty 0.88)\n\n`async join(): Promise<void> {`\n\nFile: `src/lib/multiplayer/p2p.ts`\n\nDocumentation: The first poll IS the join: it registers this peer and returns the roster. A failed first poll (cold DB, offline tab) must not strand the room: the loop and timers start regardless and the next poll retries. /\n\n### `close` (Method, novelty 0.88)\n\n`close(): void {`\n\nFile: `src/lib/multiplayer/p2p.ts`\n\n### `broadcast` (Method, novelty 0.88)\n\n`broadcast(data: unknown): void {`\n\nFile: `src/lib/multiplayer/p2p.ts`\n\nDocumentation:  Send on the unreliable game-state channel (drops stale packets). \n\n### `wire` (Function, novelty 0.88)\n\n`wire = JSON.stringify({ t: \"d\", d: data })`\n\nFile: `src/lib/multiplayer/p2p.ts`\n\n### `send` (Method, novelty 0.88)\n\n`send(data: unknown, peerId?: string): void {`\n\nFile: `src/lib/multiplayer/p2p.ts`\n\nDocumentation:  Send reliably (ordered) to one peer, or to all when peerId is omitted. \n\n",
+    "claims": [
+      {
+        "number": 1,
+        "kind": "independent",
+        "preamble": "A computer-implemented method for signal-poll-candidate",
+        "body": "(a) performing peerList; (b) performing wire; (c) performing schedulePoll; (d) performing pollOnce; (e) performing poll; and (f) performing candidate"
+      },
+      {
+        "number": 2,
+        "kind": "independent",
+        "preamble": "A system for signal-poll-candidate",
+        "body": "comprising (a) a interface `PeerRow`; (b) a interface `SignalRow`; (c) a interface `RtcPollResponse`; (d) a interface `PeerInfo`; (e) a interface `P2PRoomOptions`; (f) a class `P2PRoom`"
+      },
+      {
+        "number": 3,
+        "kind": "independent",
+        "preamble": "A non-transitory computer-readable medium storing instructions that, when executed by one or more processors, cause the one or more processors to perform operations comprising",
+        "body": "the method of claim 1 for signal-poll-candidate"
+      },
+      {
+        "number": 4,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a typealias `SignalKind` implemented in typescript source (`src/lib/multiplayer/p2p.ts`), operative features including signal, kind"
+      },
+      {
+        "number": 5,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a interface `PeerRow` implemented in typescript source (`src/lib/multiplayer/p2p.ts`), operative features including peer, row"
+      },
+      {
+        "number": 6,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a interface `SignalRow` implemented in typescript source (`src/lib/multiplayer/p2p.ts`), operative features including signal, row"
+      },
+      {
+        "number": 7,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a interface `RtcPollResponse` implemented in typescript source (`src/lib/multiplayer/p2p.ts`), operative features including rtc, poll, response"
+      },
+      {
+        "number": 8,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a interface `PeerInfo` implemented in typescript source (`src/lib/multiplayer/p2p.ts`), operative features including peer, info"
+      },
+      {
+        "number": 9,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a interface `P2PRoomOptions` implemented in typescript source (`src/lib/multiplayer/p2p.ts`), operative features including p2, p, room"
+      },
+      {
+        "number": 10,
+        "kind": "dependent",
+        "depends_on": 2,
+        "preamble": "system",
+        "body": "wherein the system further comprises a class `P2PRoom` (`src/lib/multiplayer/p2p.ts`)"
+      }
+    ],
+    "enablement": {
+      "sufficient": true,
+      "checks": [
+        "3 independent claim(s) define the monopoly perimeter.",
+        "Claim categories cover method, system and computer-readable medium.",
+        "7 dependent claims provide fallback positions.",
+        "Abstract within 150-word limit (95 words).",
+        "69 public-layer units support the claimed subject matter."
+      ],
+      "warnings": [
+        "Independent claim body is thin — add more limitations.",
+        "Independent claim body is thin — add more limitations.",
+        "Independent claim body is thin — add more limitations.",
+        "Detailed description does not reference concrete code units.",
+        "No pseudocode/algorithm section — enablement risk under § 112(a)."
+      ]
+    },
+    "cpc_codes": [
+      "A63F 13/00",
+      "G06F 11/30",
+      "G06F 11/34",
+      "G06F 11/36",
+      "G06F 12/08",
+      "G06F 16/21",
+      "G06F 16/22",
+      "G06F 16/245",
+      "G06F 16/30",
+      "G06F 16/953",
+      "G06F 21/55",
+      "G06F 30/20",
+      "G06F 8/30",
+      "G06F 8/70",
+      "G06F 8/71",
+      "G06F 9/50",
+      "G06F 9/54",
+      "G06K 9/62",
+      "G06N 20/00",
+      "G06Q 20/00",
+      "G06Q 20/40",
+      "G06Q 50/18",
+      "G06T 15/00",
+      "G06T 9/00",
+      "H04L 9/32"
+    ],
+    "trade_secret_excluded": 60,
+    "jurisdiction": "uspto"
+  },
+  "clusters": [
+    {
+      "key": "lib/multiplayer",
+      "units": 69,
+      "mean_novelty": 0.8808059,
+      "novelty_delta": 0.99747473,
+      "top_unit": "fingerprint"
+    }
+  ],
+  "analysis_manifest": {
+    "repo_merkle_root": "9a569fde4e34b7485da578ef506d3131ddc932d40cfa4bcb50272c039ccb418d",
+    "corpus_sha256": "9cfbda243591f3cdc4ef1856ee168dee382b85c4e1e6d7a0c6dbb371bbb57355",
+    "corpus_entries": 18,
+    "forge_version": "0.1.0",
+    "offline_mode": true
+  }
+}

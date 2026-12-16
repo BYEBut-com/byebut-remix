@@ -1,0 +1,194 @@
+{
+  "repo_root": "\\\\?\\C:\\Users\\byebu\\Desktop\\ssgrok-workspace",
+  "generated_at": "2026-12-16T07:09:27.576911500Z",
+  "files_ingested": 426,
+  "invariants_extracted": 3424,
+  "patent_public_units": 3364,
+  "trade_secret_units": 60,
+  "seal": {
+    "timestamp": "2026-12-16T07:09:23.211030900Z",
+    "merkle_root": "9a569fde4e34b7485da578ef506d3131ddc932d40cfa4bcb50272c039ccb418d",
+    "file_count": 426,
+    "total_bytes": 7168232
+  },
+  "prior_art": {
+    "cpc_codes": [
+      "A63F 13/00",
+      "G06F 11/30",
+      "G06F 11/34",
+      "G06F 11/36",
+      "G06F 12/08",
+      "G06F 16/21",
+      "G06F 16/22",
+      "G06F 16/245",
+      "G06F 16/30",
+      "G06F 16/953",
+      "G06F 21/55",
+      "G06F 30/20",
+      "G06F 8/30",
+      "G06F 8/70",
+      "G06F 8/71",
+      "G06F 9/50",
+      "G06F 9/54",
+      "G06K 9/62",
+      "G06N 20/00",
+      "G06Q 20/00",
+      "G06Q 20/40",
+      "G06Q 50/18",
+      "G06T 15/00",
+      "G06T 9/00",
+      "H04L 9/32"
+    ],
+    "novelty_delta": 0.9946072,
+    "fto_risk": "low",
+    "top_matches": [],
+    "potentially_obvious": [],
+    "semantic_novelty_delta": 0.88181424,
+    "embedder_used": "hashing-tfidf"
+  },
+  "draft": {
+    "title": "System and method for gate-user-identity with prior-art differentiation and cryptographic claim synthesis",
+    "abstract_text": "A computer-implemented system and method directed to gate-user-identity implemented across 117 source units in 16 file(s) under `lib/auth`, evaluated for non-obviousness against a prior-art corpus (novelty delta 0.99) and classified under CPC/IPC (A63F 13/00, G06F 11/30, G06F 11/34, G06F 11/36, G06F 12/08, G06F 16/21, G06F 16/22, G06F 16/245, G06F 16/30, G06F 16/953, G06F 21/55, G06F 30/20, G06F 8/30, G06F 8/70, G06F 8/71, G06F 9/50, G06F 9/54, G06K 9/62, G06N 20/00, G06Q 20/00, G06Q 20/40, G06Q 50/18, G06T 15/00, G06T 9/00, H04L 9/32), with claims synthesized under USPTO/EPO conventions and sealed by a SHA-256 repository-state anchor.",
+    "background": "The present disclosure relates generally to automated intellectual-property generation from source code, and more particularly to local-first systems that extract technical invariants, evaluate their non-obviousness against prior art, and synthesize patent claims with cryptographic priority anchoring.",
+    "summary": "The disclosed subject matter comprises the technical units clustered under `lib/auth`: 117 public-layer invariants whose aggregate novelty score is 0.58, including the most novel functions, data structures and interfaces driving the claimed method and system.",
+    "detailed_description": "## Detailed Description — Invention Cluster\n\n### `GATE_PROVIDER_ID` (Function, novelty 0.76)\n\n`GATE_PROVIDER_ID = \"grok-gate\"`\n\nFile: `src/lib/auth/gate-session.server.ts`\n\n### `gateIdentitySessions` (Function, novelty 0.76)\n\n`function gateIdentitySessions() {`\n\nFile: `src/lib/auth/gate-session.server.ts`\n\n### `inbound` (Function, novelty 0.76)\n\n`inbound = ctx.request?.headers ?? ctx.headers`\n\nFile: `src/lib/auth/gate-session.server.ts`\n\n### `identity` (Function, novelty 0.76)\n\n`identity = await gateIdentityFromHeaders(inbound)`\n\nFile: `src/lib/auth/gate-session.server.ts`\n\n### `cookieHeader` (Function, novelty 0.76)\n\n`cookieHeader = inbound.get(\"cookie\") ?? \"\"`\n\nFile: `src/lib/auth/gate-session.server.ts`\n\n### `existing` (Function, novelty 0.76)\n\n`existing = await getSessionFromCtx(ctx).catch((err) => {`\n\nFile: `src/lib/auth/gate-session.server.ts`\n\n### `result` (Function, novelty 0.76)\n\n`result = await handleOAuthUserInfo(ctx, {`\n\nFile: `src/lib/auth/gate-session.server.ts`\n\n### `sessionValue` (Function, novelty 0.76)\n\n`sessionValue = await emitSessionCookie(`\n\nFile: `src/lib/auth/gate-session.server.ts`\n\n### `sessionDataCookie` (Function, novelty 0.76)\n\n`sessionDataCookie = ctx.context.authCookies.sessionData`\n\nFile: `src/lib/auth/gate-session.server.ts`\n\n### `headers` (Function, novelty 0.76)\n\n`headers = new Headers(`\n\nFile: `src/lib/auth/gate-session.server.ts`\n\n### `authClient` (Function, novelty 0.72)\n\n`authClient = createAuthClient({`\n\nFile: `src/lib/auth/client.ts`\n\n### `onRequest` (Method, novelty 0.72)\n\n`onRequest(ctx) {`\n\nFile: `src/lib/auth/client.ts`\n\n### `authEnabled` (Function, novelty 0.72)\n\n`authEnabled = import.meta.env.VITE_AUTH_ENABLED !== \"false\"`\n\nFile: `src/lib/auth/client.ts`\n\n### `signIn` (Function, novelty 0.72)\n\n`async function signIn(`\n\nFile: `src/lib/auth/client.ts`\n\n### `callbackURL` (Function, novelty 0.72)\n\n`callbackURL = opts.callbackURL ?? \"/\"`\n\nFile: `src/lib/auth/client.ts`\n\n",
+    "claims": [
+      {
+        "number": 1,
+        "kind": "independent",
+        "preamble": "A computer-implemented method for gate-user-identity",
+        "body": "(a) performing sessionBoundToGateIdentity; (b) performing gateIdentityUserInfo; (c) performing gateIdentitySessions; (d) performing GATE IDENTITY HEADER; (e) performing GATE JWKS PATH; (f) performing gateIdentityEnabled; and (g) performing gateIdentityFromHeaders"
+      },
+      {
+        "number": 2,
+        "kind": "independent",
+        "preamble": "A system for gate-user-identity",
+        "body": "comprising (a) a class `UnauthorizedError`; (b) a class `CrossSiteRequestError`"
+      },
+      {
+        "number": 3,
+        "kind": "independent",
+        "preamble": "A non-transitory computer-readable medium storing instructions that, when executed by one or more processors, cause the one or more processors to perform operations comprising",
+        "body": "the method of claim 1 for gate-user-identity"
+      },
+      {
+        "number": 4,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `GATE_PROVIDER_ID` implemented in typescript source (`src/lib/auth/gate-session.server.ts`), operative features including gate, provider, id"
+      },
+      {
+        "number": 5,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `gateIdentitySessions` implemented in typescript source (`src/lib/auth/gate-session.server.ts`), operative features including gate, identity, sessions"
+      },
+      {
+        "number": 6,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `inbound` implemented in typescript source (`src/lib/auth/gate-session.server.ts`), operative features including inbound"
+      },
+      {
+        "number": 7,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `identity` implemented in typescript source (`src/lib/auth/gate-session.server.ts`), operative features including identity"
+      },
+      {
+        "number": 8,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `cookieHeader` implemented in typescript source (`src/lib/auth/gate-session.server.ts`), operative features including cookie, header"
+      },
+      {
+        "number": 9,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `existing` implemented in typescript source (`src/lib/auth/gate-session.server.ts`), operative features including existing"
+      },
+      {
+        "number": 10,
+        "kind": "dependent",
+        "depends_on": 2,
+        "preamble": "system",
+        "body": "wherein the system further comprises a class `UnauthorizedError` (`src/lib/auth/verify.server.ts`)"
+      },
+      {
+        "number": 11,
+        "kind": "dependent",
+        "depends_on": 2,
+        "preamble": "system",
+        "body": "wherein the system further comprises a class `CrossSiteRequestError` (`src/lib/auth/isolation.server.ts`)"
+      }
+    ],
+    "enablement": {
+      "sufficient": true,
+      "checks": [
+        "3 independent claim(s) define the monopoly perimeter.",
+        "Claim categories cover method, system and computer-readable medium.",
+        "Independent claim recites a detailed limitation set.",
+        "8 dependent claims provide fallback positions.",
+        "Abstract within 150-word limit (95 words).",
+        "117 public-layer units support the claimed subject matter."
+      ],
+      "warnings": [
+        "Independent claim body is thin — add more limitations.",
+        "Independent claim body is thin — add more limitations.",
+        "Detailed description does not reference concrete code units.",
+        "No pseudocode/algorithm section — enablement risk under § 112(a)."
+      ]
+    },
+    "cpc_codes": [
+      "A63F 13/00",
+      "G06F 11/30",
+      "G06F 11/34",
+      "G06F 11/36",
+      "G06F 12/08",
+      "G06F 16/21",
+      "G06F 16/22",
+      "G06F 16/245",
+      "G06F 16/30",
+      "G06F 16/953",
+      "G06F 21/55",
+      "G06F 30/20",
+      "G06F 8/30",
+      "G06F 8/70",
+      "G06F 8/71",
+      "G06F 9/50",
+      "G06F 9/54",
+      "G06K 9/62",
+      "G06N 20/00",
+      "G06Q 20/00",
+      "G06Q 20/40",
+      "G06Q 50/18",
+      "G06T 15/00",
+      "G06T 9/00",
+      "H04L 9/32"
+    ],
+    "trade_secret_excluded": 60,
+    "jurisdiction": "uspto"
+  },
+  "clusters": [
+    {
+      "key": "lib/auth",
+      "units": 117,
+      "mean_novelty": 0.5844547,
+      "novelty_delta": 0.9922801,
+      "top_unit": "headers"
+    }
+  ],
+  "analysis_manifest": {
+    "repo_merkle_root": "9a569fde4e34b7485da578ef506d3131ddc932d40cfa4bcb50272c039ccb418d",
+    "corpus_sha256": "9cfbda243591f3cdc4ef1856ee168dee382b85c4e1e6d7a0c6dbb371bbb57355",
+    "corpus_entries": 18,
+    "forge_version": "0.1.0",
+    "offline_mode": true
+  }
+}

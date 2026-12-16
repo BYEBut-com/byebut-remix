@@ -1,0 +1,201 @@
+{
+  "repo_root": "\\\\?\\C:\\Users\\byebu\\Desktop\\ssgrok-workspace",
+  "generated_at": "2026-12-16T07:10:10.137089500Z",
+  "files_ingested": 426,
+  "invariants_extracted": 3424,
+  "patent_public_units": 3364,
+  "trade_secret_units": 60,
+  "seal": {
+    "timestamp": "2026-12-16T07:10:05.510523600Z",
+    "merkle_root": "9a569fde4e34b7485da578ef506d3131ddc932d40cfa4bcb50272c039ccb418d",
+    "file_count": 426,
+    "total_bytes": 7168232
+  },
+  "prior_art": {
+    "cpc_codes": [
+      "A63F 13/00",
+      "G06F 11/30",
+      "G06F 11/34",
+      "G06F 11/36",
+      "G06F 12/08",
+      "G06F 16/21",
+      "G06F 16/22",
+      "G06F 16/245",
+      "G06F 16/30",
+      "G06F 16/953",
+      "G06F 21/55",
+      "G06F 30/20",
+      "G06F 8/30",
+      "G06F 8/70",
+      "G06F 8/71",
+      "G06F 9/50",
+      "G06F 9/54",
+      "G06K 9/62",
+      "G06N 20/00",
+      "G06Q 20/00",
+      "G06Q 20/40",
+      "G06Q 50/18",
+      "G06T 15/00",
+      "G06T 9/00",
+      "H04L 9/32"
+    ],
+    "novelty_delta": 0.9946072,
+    "fto_risk": "low",
+    "top_matches": [],
+    "potentially_obvious": [],
+    "semantic_novelty_delta": 0.88181424,
+    "embedder_used": "hashing-tfidf"
+  },
+  "draft": {
+    "title": "System and method for head-grok-parse with prior-art differentiation and cryptographic claim synthesis",
+    "abstract_text": "A computer-implemented system and method directed to head-grok-parse implemented across 317 source units in 18 file(s) under `scripts`, evaluated for non-obviousness against a prior-art corpus (novelty delta 0.99) and classified under CPC/IPC (A63F 13/00, G06F 11/30, G06F 11/34, G06F 11/36, G06F 12/08, G06F 16/21, G06F 16/22, G06F 16/245, G06F 16/30, G06F 16/953, G06F 21/55, G06F 30/20, G06F 8/30, G06F 8/70, G06F 8/71, G06F 9/50, G06F 9/54, G06K 9/62, G06N 20/00, G06Q 20/00, G06Q 20/40, G06Q 50/18, G06T 15/00, G06T 9/00, H04L 9/32), with claims synthesized under USPTO/EPO conventions and sealed by a SHA-256 repository-state anchor.",
+    "background": "The present disclosure relates generally to automated intellectual-property generation from source code, and more particularly to local-first systems that extract technical invariants, evaluate their non-obviousness against prior art, and synthesize patent claims with cryptographic priority anchoring.",
+    "summary": "The disclosed subject matter comprises the technical units clustered under `scripts`: 317 public-layer invariants whose aggregate novelty score is 0.48, including the most novel functions, data structures and interfaces driving the claimed method and system.",
+    "detailed_description": "## Detailed Description — Invention Cluster\n\n### `parsePreviewArgs` (Function, novelty 0.80)\n\n`function parsePreviewArgs(argv) {`\n\nFile: `scripts/preview.mjs`\n\n### `[action, ...rest]` (Function, novelty 0.80)\n\n`[action, ...rest] = argv`\n\nFile: `scripts/preview.mjs`\n\n### `parsePid` (Function, novelty 0.80)\n\n`function parsePid(text) {`\n\nFile: `scripts/preview.mjs`\n\n### `pid` (Function, novelty 0.80)\n\n`pid = Number.parseInt(String(text ?? \"\").trim(), 10)`\n\nFile: `scripts/preview.mjs`\n\n### `parsePgid` (Function, novelty 0.80)\n\n`function parsePgid(stat) {`\n\nFile: `scripts/preview.mjs`\n\n### `line` (Function, novelty 0.80)\n\n`line = String(stat ?? \"\")`\n\nFile: `scripts/preview.mjs`\n\n### `end` (Function, novelty 0.80)\n\n`end = line.lastIndexOf(\") \")`\n\nFile: `scripts/preview.mjs`\n\n### `pgid` (Function, novelty 0.80)\n\n`pgid = Number.parseInt(line.slice(end + 2).split(/\\s+/)[2], 10)`\n\nFile: `scripts/preview.mjs`\n\n### `parseListenerInodes` (Function, novelty 0.80)\n\n`function parseListenerInodes(procNetTcp, port) {`\n\nFile: `scripts/preview.mjs`\n\n### `wanted` (Function, novelty 0.80)\n\n`wanted = `:${port.toString(16).toUpperCase().padStart(4, \"0\")}``\n\nFile: `scripts/preview.mjs`\n\n### `inodes` (Function, novelty 0.80)\n\n`inodes = []`\n\nFile: `scripts/preview.mjs`\n\n### `cols` (Function, novelty 0.80)\n\n`cols = line.trim().split(/\\s+/)`\n\nFile: `scripts/preview.mjs`\n\n### `looksLikePreviewProcess` (Function, novelty 0.80)\n\n`function looksLikePreviewProcess(cmdline) {`\n\nFile: `scripts/preview.mjs`\n\n### `argv` (Function, novelty 0.80)\n\n`argv = String(cmdline ?? \"\")`\n\nFile: `scripts/preview.mjs`\n\n### `previewOwners` (Function, novelty 0.80)\n\n`function previewOwners({ portPids, pidFilePid, cmdlineOf }) {`\n\nFile: `scripts/preview.mjs`\n\n",
+    "claims": [
+      {
+        "number": 1,
+        "kind": "independent",
+        "preamble": "A computer-implemented method for head-grok-parse",
+        "body": "(a) performing grokPwaHeadTags; (b) performing grokXCreatorHeadTags; (c) performing grokExtensionsHeadTags; and (d) performing grokOgHeadTags"
+      },
+      {
+        "number": 2,
+        "kind": "independent",
+        "preamble": "A system for head-grok-parse",
+        "body": "comprising (a) a processing engine"
+      },
+      {
+        "number": 3,
+        "kind": "independent",
+        "preamble": "A non-transitory computer-readable medium storing instructions that, when executed by one or more processors, cause the one or more processors to perform operations comprising",
+        "body": "the method of claim 1 for head-grok-parse"
+      },
+      {
+        "number": 4,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `parsePreviewArgs` implemented in typescript source (`scripts/preview.mjs`), operative features including parse, preview, args"
+      },
+      {
+        "number": 5,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `[action, ...rest]` implemented in typescript source (`scripts/preview.mjs`), operative features including [action,, ...rest]"
+      },
+      {
+        "number": 6,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `parsePid` implemented in typescript source (`scripts/preview.mjs`), operative features including parse, pid"
+      },
+      {
+        "number": 7,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `pid` implemented in typescript source (`scripts/preview.mjs`), operative features including pid"
+      },
+      {
+        "number": 8,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `parsePgid` implemented in typescript source (`scripts/preview.mjs`), operative features including parse, pgid"
+      },
+      {
+        "number": 9,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `line` implemented in typescript source (`scripts/preview.mjs`), operative features including line"
+      }
+    ],
+    "enablement": {
+      "sufficient": true,
+      "checks": [
+        "3 independent claim(s) define the monopoly perimeter.",
+        "Claim categories cover method, system and computer-readable medium.",
+        "6 dependent claims provide fallback positions.",
+        "Detailed description anchors 2 extracted code units.",
+        "Abstract within 150-word limit (95 words).",
+        "317 public-layer units support the claimed subject matter."
+      ],
+      "warnings": [
+        "Independent claim body is thin — add more limitations.",
+        "Independent claim body is thin — add more limitations.",
+        "Independent claim body is thin — add more limitations.",
+        "No pseudocode/algorithm section — enablement risk under § 112(a)."
+      ]
+    },
+    "cpc_codes": [
+      "A63F 13/00",
+      "G06F 11/30",
+      "G06F 11/34",
+      "G06F 11/36",
+      "G06F 12/08",
+      "G06F 16/21",
+      "G06F 16/22",
+      "G06F 16/245",
+      "G06F 16/30",
+      "G06F 16/953",
+      "G06F 21/55",
+      "G06F 30/20",
+      "G06F 8/30",
+      "G06F 8/70",
+      "G06F 8/71",
+      "G06F 9/50",
+      "G06F 9/54",
+      "G06K 9/62",
+      "G06N 20/00",
+      "G06Q 20/00",
+      "G06Q 20/40",
+      "G06Q 50/18",
+      "G06T 15/00",
+      "G06T 9/00",
+      "H04L 9/32"
+    ],
+    "trade_secret_excluded": 60,
+    "jurisdiction": "uspto"
+  },
+  "clusters": [
+    {
+      "key": "scripts",
+      "units": 251,
+      "mean_novelty": 0.47755724,
+      "novelty_delta": 0.9914821,
+      "top_unit": "message"
+    },
+    {
+      "key": "generate2dsprite/scripts",
+      "units": 25,
+      "mean_novelty": 0.63219327,
+      "novelty_delta": 1.0,
+      "top_unit": "main"
+    },
+    {
+      "key": "video2dsprite/scripts",
+      "units": 19,
+      "mean_novelty": 0.42783824,
+      "novelty_delta": 0.99473685,
+      "top_unit": "main"
+    },
+    {
+      "key": "generate2dmap/scripts",
+      "units": 22,
+      "mean_novelty": 0.34482124,
+      "novelty_delta": 0.9965035,
+      "top_unit": "main"
+    }
+  ],
+  "analysis_manifest": {
+    "repo_merkle_root": "9a569fde4e34b7485da578ef506d3131ddc932d40cfa4bcb50272c039ccb418d",
+    "corpus_sha256": "9cfbda243591f3cdc4ef1856ee168dee382b85c4e1e6d7a0c6dbb371bbb57355",
+    "corpus_entries": 18,
+    "forge_version": "0.1.0",
+    "offline_mode": true
+  }
+}

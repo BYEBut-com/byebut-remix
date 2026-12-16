@@ -1,11 +1,11 @@
 {
   "schema": "capability-ledger/v1",
-  "generated_at": "2026-12-13T06:00:15.000Z",
+  "generated_at": "2026-12-16T10:21:28.013Z",
   "sources": [
     "http://127.0.0.1:8084/api/v1/subagents/contracts",
     "reports\\wiring-audit-fresh-check.json",
     "reports/improvement-pattern-stats.json",
-    "reports\\doc-freshness-2026-12-13T05-53-08Z.json"
+    "reports\\doc-freshness-2026-12-16T10-07-36Z.json"
   ],
   "capabilities": [
     {
@@ -21,14 +21,14 @@
           "value": 0,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.02,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [
@@ -54,14 +54,14 @@
           "value": 0,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.04,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [
@@ -87,42 +87,42 @@
           "value": 0.7692307692307693,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 0.23076923076923078,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 0,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.66,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -135,51 +135,51 @@
       "id": "agent-OutputTransformerAgent",
       "kind": "agent",
       "title": "Mierda → pastel: transforma outputs crudos/malos en resultados presentables y rutea automáticamente. Prioridad máxima.",
-      "score": 38,
+      "score": 37.78,
       "rank": 4,
       "priority": "high",
       "signals": [
         {
           "name": "agent_error_rate",
-          "value": 0.928,
+          "value": 0.9323308270676691,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 0.072,
+          "value": 0.06766917293233082,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.22,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -192,23 +192,23 @@
       "id": "system:improvement-engine",
       "kind": "system",
       "title": "Motor de mejoras",
-      "score": 45.42,
+      "score": 44.96,
       "rank": 5,
       "priority": "medium",
       "signals": [
         {
           "name": "pattern_health",
-          "value": 0.22033208020050127,
+          "value": 0.2137855142056823,
           "weight": 0.7,
           "source": "reports/improvement-pattern-stats.json",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "outcome_coverage",
           "value": 1,
           "weight": 0.3,
           "source": "reports/improvement-pattern-stats.json",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -239,21 +239,21 @@
           "value": 0.5412897578056609,
           "weight": 0.4,
           "source": "reports\\wiring-audit-fresh-check.json",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "frontend_coverage_pct",
           "value": 0.5156113218558507,
           "weight": 0.4,
           "source": "reports\\wiring-audit-fresh-check.json",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "rust_orphan_health",
           "value": 0.5375188131584605,
           "weight": 0.2,
           "source": "reports\\wiring-audit-fresh-check.json",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -273,7 +273,7 @@
       "id": "agent-IntegrationTestAgent",
       "kind": "agent",
       "title": "Tests de integración con runners reales (APIs, DB, servicios).",
-      "score": 57.6,
+      "score": 56.21,
       "rank": 7,
       "priority": "medium",
       "signals": [
@@ -282,42 +282,42 @@
           "value": 0.4090909090909091,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 0.5909090909090909,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 0.625,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.32,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
-          "value": 0.9151944535024155,
+          "value": 0.7768726952495975,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -339,28 +339,28 @@
           "value": 0.25,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 0.75,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.24,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [
@@ -376,51 +376,51 @@
       "id": "agent-CompilerFixAgent",
       "kind": "agent",
       "title": "Parsea UN error de rustc/cargo puntual y sugiere el fix — NO es un runner genérico de cargo check.",
-      "score": 62.61,
+      "score": 63.76,
       "rank": 9,
       "priority": "medium",
       "signals": [
         {
           "name": "agent_error_rate",
-          "value": 0.3404255319148936,
+          "value": 0.3333333333333333,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
-          "value": 0.8245614035087719,
+          "value": 0.8275862068965517,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 0.6595744680851063,
+          "value": 0.6666666666666666,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.4615384615384615,
+          "value": 0.48148148148148145,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
-          "value": 0.52,
+          "value": 0.54,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -433,51 +433,51 @@
       "id": "agent-CodeGenerationAgent",
       "kind": "agent",
       "title": "Generación de código local vía Ollama + digestión determinista de specs grandes con subtareas por sección y escritura acotada al workspace.",
-      "score": 62.91,
+      "score": 66.76,
       "rank": 10,
       "priority": "medium",
       "signals": [
         {
           "name": "agent_error_rate",
-          "value": 0.3973509933774834,
+          "value": 0.3202614379084967,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
-          "value": 0.648068669527897,
+          "value": 0.6428571428571428,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 0.6026490066225165,
+          "value": 0.6013071895424836,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.1388888888888889,
+          "value": 0.13850415512465375,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -499,28 +499,28 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.04,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [
@@ -545,28 +545,28 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.04,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [
@@ -591,28 +591,28 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.06,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [
@@ -628,7 +628,7 @@
       "id": "agent-OracleScribeAgent",
       "kind": "agent",
       "title": "Agente de prueba del forge — escribe actas de decisiones.",
-      "score": 73.2,
+      "score": 73.16,
       "rank": 14,
       "priority": "low",
       "signals": [
@@ -637,42 +637,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 0.5,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.16,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
-          "value": 1,
+          "value": 0.9963161881038648,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -682,10 +682,10 @@
       "improve_with": []
     },
     {
-      "id": "agent-MathPrimitivesAgent",
+      "id": "agent-WarningCleanerAgent",
       "kind": "agent",
-      "title": "Primitivas matemáticas ejecutables (rust-math-engine): optimización, Bayes, mínimos cuadrados, VAN/Kelly/Monte Carlo, integración física, FFT, PID, Kirchhoff, genético. Read-only, determinístico (seed).",
-      "score": 73.49,
+      "title": "Limpieza de warnings: rustfmt + clippy --fix con conteo real de warnings antes/después.",
+      "score": 76.11,
       "rank": 15,
       "priority": "low",
       "signals": [
@@ -694,156 +694,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 0.45454545454545453,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 0.22,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "MathPrimitivesAgent"
-      ],
-      "improve_with": []
-    },
-    {
-      "id": "agent-DiffReviewAgent",
-      "kind": "agent",
-      "title": "Review de diffs reales vía ByeBut LLM Engine (:8092): git diff / diff literal / files-scoped → veredicto + issues con severidad. Cubre el rol 'review these changes' que SemanticReviewAgent no cubre.",
-      "score": 76.95,
-      "rank": 16,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0.23076923076923078,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 0.6923076923076923,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 0.4242424242424242,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 1,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "DiffReviewAgent"
-      ],
-      "improve_with": []
-    },
-    {
-      "id": "agent-WarningCleanerAgent",
-      "kind": "agent",
-      "title": "Limpieza de warnings: rustfmt + clippy --fix con conteo real de warnings antes/después.",
-      "score": 77.49,
-      "rank": 17,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 0.8571428571428572,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 0.75,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.16,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
-          "value": 0.9291097242351047,
+          "value": 0.7907879659822866,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -856,16 +742,16 @@
       "id": "system:docs-freshness",
       "kind": "system",
       "title": "Frescura docs",
-      "score": 77.5,
-      "rank": 18,
+      "score": 77,
+      "rank": 16,
       "priority": "low",
       "signals": [
         {
           "name": "fresh_pct",
-          "value": 0.775,
+          "value": 0.77,
           "weight": 1,
-          "source": "reports\\doc-freshness-2026-12-13T05-53-08Z.json",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "source": "reports\\doc-freshness-2026-12-16T10-07-36Z.json",
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -877,11 +763,68 @@
       }
     },
     {
+      "id": "agent-DiffReviewAgent",
+      "kind": "agent",
+      "title": "Review de diffs reales vía ByeBut LLM Engine (:8092): git diff / diff literal / files-scoped → veredicto + issues con severidad. Cubre el rol 'review these changes' que SemanticReviewAgent no cubre.",
+      "score": 77.43,
+      "rank": 17,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0.22115384615384615,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 0.6923076923076923,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.4242424242424242,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "DiffReviewAgent"
+      ],
+      "improve_with": []
+    },
+    {
       "id": "system:env-hygiene",
       "kind": "system",
       "title": "Higiene env vars",
       "score": 78.25,
-      "rank": 19,
+      "rank": 18,
       "priority": "low",
       "signals": [
         {
@@ -889,14 +832,14 @@
           "value": 0.9530201342281879,
           "weight": 0.6,
           "source": "reports\\wiring-audit-fresh-check.json",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "default_only_penalty",
           "value": 0.5266666666666666,
           "weight": 0.4,
           "source": "reports\\wiring-audit-fresh-check.json",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -910,68 +853,11 @@
       }
     },
     {
-      "id": "agent-PatchAgent",
-      "kind": "agent",
-      "title": "Edición quirúrgica search/replace sobre archivos del workspace — la capacidad de auto-modificación del swarm.",
-      "score": 79.3,
-      "rank": 20,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0.20967741935483872,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 0.7903225806451613,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 0.489051094890511,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 1,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "PatchAgent"
-      ],
-      "improve_with": []
-    },
-    {
       "id": "agent-MigrationValidatorAgent",
       "kind": "agent",
       "title": "Valida migraciones SQL (Postgres/SQLite/MySQL): sintaxis, orden y compatibilidad antes de aplicar.",
       "score": 80.66,
-      "rank": 21,
+      "rank": 19,
       "priority": "low",
       "signals": [
         {
@@ -979,42 +865,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 0.19999999999999996,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 0.35294117647058826,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.68,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -1028,7 +914,7 @@
       "kind": "agent",
       "title": "Cuellos de botella de latencia: p50/p95 por agente y por event_type desde dev_outcomes, con sugerencias heurísticas de optimización.",
       "score": 80.8,
-      "rank": 22,
+      "rank": 20,
       "priority": "low",
       "signals": [
         {
@@ -1036,42 +922,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.04,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -1085,7 +971,7 @@
       "kind": "agent",
       "title": "Detecta dónde se atasca el trabajo de desarrollo: fallos y latencia por agente desde dev_outcomes + top failure_kinds + stuck_points heurísticos.",
       "score": 81.6,
-      "rank": 23,
+      "rank": 21,
       "priority": "low",
       "signals": [
         {
@@ -1093,42 +979,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.08,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -1138,11 +1024,68 @@
       "improve_with": []
     },
     {
+      "id": "agent-PatchAgent",
+      "kind": "agent",
+      "title": "Edición quirúrgica search/replace sobre archivos del workspace — la capacidad de auto-modificación del swarm.",
+      "score": 81.77,
+      "rank": 22,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0.17142857142857143,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 0.8142857142857143,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.5172413793103449,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "PatchAgent"
+      ],
+      "improve_with": []
+    },
+    {
       "id": "agent-DataAnalystAgent",
       "kind": "agent",
       "title": "Responde preguntas sobre datos del swarm: mode summary|query|top sobre dev_outcomes con filtros agent_name/event_type/success/since.",
       "score": 82.4,
-      "rank": 24,
+      "rank": 23,
       "priority": "low",
       "signals": [
         {
@@ -1150,42 +1093,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.12,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -1199,7 +1142,7 @@
       "kind": "agent",
       "title": "Analiza gaps de cobertura (código sin tests ni docs y rutas desprotegidas) sobre listas explícitas o escaneando target_dir.",
       "score": 82.8,
-      "rank": 25,
+      "rank": 24,
       "priority": "low",
       "signals": [
         {
@@ -1207,42 +1150,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.14,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -1252,68 +1195,11 @@
       "improve_with": []
     },
     {
-      "id": "agent-SecurityAgent",
-      "kind": "agent",
-      "title": "GUARDIAN: auditoría SAST multi-archivo/archivo (mode: audit_file | scan_dir | audit_and_propose) + evaluación de capacidades vía GuardianEngine.",
-      "score": 82.97,
-      "rank": 26,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0.043478260869565216,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 0.5974025974025974,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 0.9565217391304348,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 0.3170731707317073,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 0.94,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "SecurityAgent"
-      ],
-      "improve_with": []
-    },
-    {
       "id": "agent-GroundTruthAgent",
       "kind": "agent",
       "title": "Ejecuta/reporta el Ground Truth Engine (scripts/ground-truth/collect.mjs): valuación canónica del repo — métricas verified/claimed/dead + DCF de wedges. Determinista, sin LLM.",
       "score": 83.2,
-      "rank": 27,
+      "rank": 25,
       "priority": "low",
       "signals": [
         {
@@ -1321,42 +1207,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.16,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -1366,11 +1252,68 @@
       "improve_with": []
     },
     {
+      "id": "agent-SecurityAgent",
+      "kind": "agent",
+      "title": "GUARDIAN: auditoría SAST multi-archivo/archivo (mode: audit_file | scan_dir | audit_and_propose) + evaluación de capacidades vía GuardianEngine.",
+      "score": 83.36,
+      "rank": 26,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0.043478260869565216,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 0.5974025974025974,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 0.9565217391304348,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.2765957446808511,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "SecurityAgent"
+      ],
+      "improve_with": []
+    },
+    {
       "id": "agent-PerformanceTestAgent",
       "kind": "agent",
       "title": "Tests de performance/load con runners reales (k6, artillery).",
       "score": 84,
-      "rank": 28,
+      "rank": 27,
       "priority": "low",
       "signals": [
         {
@@ -1378,42 +1321,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.2,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -1423,10 +1366,67 @@
       "improve_with": []
     },
     {
+      "id": "agent-TestExecutionAgent",
+      "kind": "agent",
+      "title": "OMNI-TEST: ejecución integral de tests — integración, flaky detection y generación.",
+      "score": 85.07,
+      "rank": 28,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 0.28,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 0.9472300035225443,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "TestExecutionAgent"
+      ],
+      "improve_with": []
+    },
+    {
       "id": "agent-ComplianceAgent",
       "kind": "agent",
       "title": "Evidencia estructural de controles: docs/schema/telemetría/tests del repo → controls[] con status evidence|gap + score_pct. NO es auditoría ISO/SOC2.",
-      "score": 84.8,
+      "score": 85.16,
       "rank": 29,
       "priority": "low",
       "signals": [
@@ -1435,42 +1435,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 1,
+          "value": 0.8181818181818182,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
-          "value": 0.24,
+          "value": 0.44,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -1492,42 +1492,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.28,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -1549,42 +1549,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.28,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -1594,10 +1594,10 @@
       "improve_with": []
     },
     {
-      "id": "agent-TestExecutionAgent",
+      "id": "agent-AccessibilityTestAgent",
       "kind": "agent",
-      "title": "OMNI-TEST: ejecución integral de tests — integración, flaky detection y generación.",
-      "score": 85.6,
+      "title": "Auditoría de accesibilidad (WCAG) sobre el workspace con runners reales.",
+      "score": 86,
       "rank": 32,
       "priority": "low",
       "signals": [
@@ -1606,156 +1606,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 0.28,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "TestExecutionAgent"
-      ],
-      "improve_with": []
-    },
-    {
-      "id": "agent-UnitTestAgent",
-      "kind": "agent",
-      "title": "Tests unitarios con runners reales (cargo test, npm test, pytest, go test). Doble función: gate de compilación del lib.",
-      "score": 85.92,
-      "rank": 33,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0.1864406779661017,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 0.9993726474278545,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 0.8135593220338984,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 0.7620253164556963,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 1,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "UnitTestAgent"
-      ],
-      "improve_with": []
-    },
-    {
-      "id": "agent-AccessibilityTestAgent",
-      "kind": "agent",
-      "title": "Auditoría de accesibilidad (WCAG) sobre el workspace con runners reales.",
-      "score": 86,
-      "rank": 34,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 1,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.3,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -1765,11 +1651,11 @@
       "improve_with": []
     },
     {
-      "id": "agent-MarketAgent",
+      "id": "agent-DuoSimAgent",
       "kind": "agent",
-      "title": "Análisis de mercado: tendencias, benchmarking y oportunidades citando solo el corpus canónico (PanelRag).",
-      "score": 86.59,
-      "rank": 35,
+      "title": "Simulación del Duo Engine: corre variantes del dúo (baseline, fast_1round, strict_verifiers, etc.) en UniverseSim (:8087) con ensemble consult y reporta outcomes para calibrar predicciones de configuración óptima.",
+      "score": 86.55,
+      "rank": 33,
       "priority": "low",
       "signals": [
         {
@@ -1777,47 +1663,161 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 1,
+          "value": 0.96,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.8695652173913043,
+          "value": 0.9473684210526315,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
-          "value": 0.46,
+          "value": 0.38,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "DuoSimAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-MarketAgent",
+      "kind": "agent",
+      "title": "Análisis de mercado: tendencias, benchmarking y oportunidades citando solo el corpus canónico (PanelRag).",
+      "score": 86.59,
+      "rank": 34,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.8695652173913043,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 0.46,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
       "agents": [
         "MarketAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-UnitTestAgent",
+      "kind": "agent",
+      "title": "Tests unitarios con runners reales (cargo test, npm test, pytest, go test). Doble función: gate de compilación del lib.",
+      "score": 87.09,
+      "rank": 35,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0.15924567836563647,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 0.9994764397905759,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 0.8402304871660555,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.752851711026616,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "UnitTestAgent"
       ],
       "improve_with": []
     },
@@ -1834,42 +1834,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 0.9523809523809522,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.42,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -1891,42 +1891,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 0.38,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -1948,42 +1948,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 0.30000000000000004,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 0.410958904109589,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -1993,111 +1993,54 @@
       "improve_with": []
     },
     {
-      "id": "agent-AutoDiscoveryAgent",
+      "id": "agent-AssetGeneratorAgent",
       "kind": "agent",
-      "title": "Scan de descubrimiento del repo: dependencias, cobertura de tests, gaps de arquitectura, config y vulnerabilidades.",
-      "score": 88.4,
+      "title": "Generación de assets de juego mediante rust-game-dev-sidecar:8090 y media-sidecar:8083.",
+      "score": 88.35,
       "rank": 39,
       "priority": "low",
       "signals": [
         {
           "name": "agent_error_rate",
-          "value": 0,
+          "value": 0.06043956043956044,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 1,
+          "value": 0.7032967032967034,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 1,
+          "value": 0.5685185185185185,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 0.42,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "AutoDiscoveryAgent"
-      ],
-      "improve_with": []
-    },
-    {
-      "id": "agent-AssetGeneratorAgent",
-      "kind": "agent",
-      "title": "Generación de assets de juego mediante rust-game-dev-sidecar:8090 y media-sidecar:8083.",
-      "score": 88.52,
-      "rank": 40,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0.07105263157894737,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 0.7236842105263158,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 0.6036269430051814,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -2107,54 +2050,225 @@
       "improve_with": []
     },
     {
-      "id": "agent-ImprovementDiscoveryAgent",
+      "id": "agent-AutoDiscoveryAgent",
       "kind": "agent",
-      "title": "Motor de descubrimiento de mejoras determinístico: señales del workspace + catálogo de patrones + stats de outcomes → proposal cards rankeadas con predicted_effect verificable. Sin LLM.",
-      "score": 92.02,
-      "rank": 41,
+      "title": "Scan de descubrimiento del repo: dependencias, cobertura de tests, gaps de arquitectura, config y vulnerabilidades.",
+      "score": 88.4,
+      "rank": 40,
       "priority": "low",
       "signals": [
         {
           "name": "agent_error_rate",
-          "value": 0.0041841004184100415,
+          "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 0.99581589958159,
+          "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.6116207951070336,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 0.42,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "AutoDiscoveryAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-RepoProfilerAgent",
+      "kind": "agent",
+      "title": "Perfil determinista multi-repo: identidad, stack, mapa de dominios, métricas de tasación y plan de auditoría con criterios de aceptación medibles — agnóstico a la estructura del repo (sirve para Órbita/ssgrok-workspace y cualquier repo ajeno).",
+      "score": 88.4,
+      "rank": 41,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 0.42,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "RepoProfilerAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-PatentForgeAgent",
+      "kind": "agent",
+      "title": "Wrapper swarm-nativo de rust-patent-forge: scan de originalidad/prior-art de un repo (multi-repo via resolve_target compartido con RepoProfilerAgent) — invariantes, novelty delta, clusters de originalidad por módulo, FTO preliminar y sello Merkle. Segundo eslabón de la tasación: repo_profile → patent_scan → audit_plan.",
+      "score": 89.22,
+      "rank": 42,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0.05555555555555555,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 0.9444444444444444,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 0.6,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "PatentForgeAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-ImprovementDiscoveryAgent",
+      "kind": "agent",
+      "title": "Motor de descubrimiento de mejoras determinístico: señales del workspace + catálogo de patrones + stats de outcomes → proposal cards rankeadas con predicted_effect verificable. Sin LLM.",
+      "score": 90.85,
+      "rank": 43,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0.004098360655737705,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 0.9959016393442623,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.5525606469002695,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -2167,51 +2281,51 @@
       "id": "agent-PluginBuilderAgent",
       "kind": "agent",
       "title": "Construye manifiestos de integración Unity/Godot delegando generación base a rust-game-dev-sidecar:8090.",
-      "score": 92.65,
-      "rank": 42,
+      "score": 91.91,
+      "rank": 44,
       "priority": "low",
       "signals": [
         {
           "name": "agent_error_rate",
-          "value": 0.002785515320334262,
+          "value": 0.001953125,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 0.7799442896935933,
+          "value": 0.748046875,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.639344262295082,
+          "value": 0.6003937007874016,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -2221,54 +2335,111 @@
       "improve_with": []
     },
     {
-      "id": "agent-DocsVerifierAgent",
+      "id": "agent-AutoRepairAgent",
       "kind": "agent",
-      "title": "Verificación factual E2E de claims/docs propios contra :8087 /api/v1/factcheck + propuestas de corrección y registro en battery.",
-      "score": 93.32,
-      "rank": 43,
+      "title": "SPARK: pipeline de análisis y propuestas accionables de reparación (lee workspace real, detecta unwrap/TODO/leaks/OOM y propone parches).",
+      "score": 92.4,
+      "rank": 45,
       "priority": "low",
       "signals": [
         {
           "name": "agent_error_rate",
-          "value": 0.06309751434034416,
+          "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
-          "value": 0.9775700934579439,
+          "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 0.8661567877629063,
+          "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.8236514522821576,
+          "value": 0.6198125836680054,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "AutoRepairAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-DocsVerifierAgent",
+      "kind": "agent",
+      "title": "Verificación factual E2E de claims/docs propios contra :8087 /api/v1/factcheck + propuestas de corrección y registro en battery.",
+      "score": 93.27,
+      "rank": 46,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0.049107142857142856,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 0.9739130434782609,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 0.8898809523809523,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.7862969004893964,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -2278,45 +2449,11 @@
       "improve_with": []
     },
     {
-      "id": "system:agent-fleet",
-      "kind": "system",
-      "title": "Flota sidecars y agentes",
-      "score": 93.33,
-      "rank": 44,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "sidecars_up_pct",
-          "value": 0.8888888888888888,
-          "weight": 0.6,
-          "source": "health-check",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "agents_executed_pct",
-          "value": 1,
-          "weight": 0.4,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [],
-      "agent_stats_available": true,
-      "agents_without_stats": [],
-      "agents_with_zero_executions": [],
-      "improve_with": {
-        "patterns": [],
-        "verify_agent": "UptimeSentryAgent",
-        "verify_params": {}
-      }
-    },
-    {
       "id": "agent-DocFreshnessAgent",
       "kind": "agent",
       "title": "Auditoría de frescura: docs canónicos vs actividad real del repo + learnings dormidos en la battery.",
-      "score": 93.62,
-      "rank": 45,
+      "score": 93.69,
+      "rank": 47,
       "priority": "low",
       "signals": [
         {
@@ -2324,42 +2461,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.6808510638297872,
+          "value": 0.6845124282982792,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -2369,111 +2506,54 @@
       "improve_with": []
     },
     {
-      "id": "agent-NexusAgent",
-      "kind": "agent",
-      "title": "Routing/mesh: balanceo de carga, descubrimiento de servicios, auto-healing y orquestación de pipelines.",
-      "score": 94,
-      "rank": 46,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 1,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 0.7,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "NexusAgent"
-      ],
-      "improve_with": []
-    },
-    {
       "id": "agent-RepoInspectorAgent",
       "kind": "agent",
       "title": "Grep determinista del workspace: verificación real de endpoints, env vars y patrones para wiring audit.",
-      "score": 94.49,
-      "rank": 47,
+      "score": 94.58,
+      "rank": 48,
       "priority": "low",
       "signals": [
         {
           "name": "agent_error_rate",
-          "value": 0.07511737089201878,
+          "value": 0.06990014265335236,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 0.9248826291079812,
+          "value": 0.9300998573466477,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.9125412541254125,
+          "value": 0.9039634146341463,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -2487,7 +2567,7 @@
       "kind": "agent",
       "title": "Análisis estático del repo: complejidad, deuda, métricas AST (panel de predicciones).",
       "score": 94.62,
-      "rank": 48,
+      "rank": 49,
       "priority": "low",
       "signals": [
         {
@@ -2495,42 +2575,42 @@
           "value": 0.09166666666666666,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 0.9083333333333333,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 0.96,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -2540,67 +2620,10 @@
       "improve_with": []
     },
     {
-      "id": "agent-SecurityTestAgent",
-      "kind": "agent",
-      "title": "Scans de seguridad de dependencias/código con runners reales (cargo audit, npm audit).",
-      "score": 95.19,
-      "rank": 49,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 0.7597402597402598,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 1,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "SecurityTestAgent"
-      ],
-      "improve_with": []
-    },
-    {
       "id": "agent-ChronosAgent",
       "kind": "agent",
       "title": "Orquestación de builds: resolución de dependencias, predicción de conflictos, DAG y manifiesto BICC (default auto_workspace si no se pasan inputs manuales).",
-      "score": 95.8,
+      "score": 94.77,
       "rank": 50,
       "priority": "low",
       "signals": [
@@ -2609,42 +2632,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
-          "value": 0.8303167420814479,
+          "value": 0.8466257668711656,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.7900262467191601,
+          "value": 0.7387387387387387,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -2654,54 +2677,225 @@
       "improve_with": []
     },
     {
-      "id": "agent-WiringAuditAgent",
+      "id": "agent-MathPrimitivesAgent",
       "kind": "agent",
-      "title": "Detector de wiriado real: delega en GET /api/v1/wiring-audit de Express (:3102) que corre scripts/wiring-audit.",
-      "score": 96.9,
+      "title": "Primitivas matemáticas ejecutables (rust-math-engine): optimización, Bayes, mínimos cuadrados, VAN/Kelly/Monte Carlo, integración física, FFT, PID, Kirchhoff, genético, BigInt (precisión arbitraria). Read-only, determinístico (seed).",
+      "score": 95.22,
       "rank": 51,
       "priority": "low",
       "signals": [
         {
           "name": "agent_error_rate",
-          "value": 0.00202757502027575,
+          "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 0.9793187347931873,
+          "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.8499325236167341,
+          "value": 0.7611940298507462,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "MathPrimitivesAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-SecurityTestAgent",
+      "kind": "agent",
+      "title": "Scans de seguridad de dependencias/código con runners reales (cargo audit, npm audit).",
+      "score": 95.3,
+      "rank": 52,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.7650485436893204,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "SecurityTestAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-NexusAgent",
+      "kind": "agent",
+      "title": "Routing/mesh: balanceo de carga, descubrimiento de servicios, auto-healing y orquestación de pipelines.",
+      "score": 96.22,
+      "rank": 53,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.9111111111111111,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 0.9,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "NexusAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-WiringAuditAgent",
+      "kind": "agent",
+      "title": "Detector de wiriado real: delega en GET /api/v1/wiring-audit de Express (:3102) que corre scripts/wiring-audit.",
+      "score": 96.25,
+      "rank": 54,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0.0010337698139214334,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 0.9645072363886974,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.8151382823871907,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -2711,68 +2905,11 @@
       "improve_with": []
     },
     {
-      "id": "agent-EnvMeshAgent",
+      "id": "agent-SimScenarioAgent",
       "kind": "agent",
-      "title": "Auditor de variables de entorno: drift entre .env locales, Vercel y Railway contra envs/envs.json (secrets inventory).",
-      "score": 97.99,
-      "rank": 52,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0.025735294117647058,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 0.9742647058823529,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 0.9636752136752136,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 1,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "EnvMeshAgent"
-      ],
-      "improve_with": []
-    },
-    {
-      "id": "agent-AutoRepairAgent",
-      "kind": "agent",
-      "title": "SPARK: pipeline de análisis y propuestas accionables de reparación (lee workspace real, detecta unwrap/TODO/leaks/OOM y propone parches).",
-      "score": 98.19,
-      "rank": 53,
+      "title": "What-ifs del oráculo: corre escenarios UniverseSim (:8087) con ensemble consult y reporta outcomes para cerrar el loop de aprendizaje.",
+      "score": 96.52,
+      "rank": 55,
       "priority": "low",
       "signals": [
         {
@@ -2780,104 +2917,47 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 1,
+          "value": 0.9791666666666666,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.9095477386934674,
+          "value": 0.826086956521739,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
       "agents": [
-        "AutoRepairAgent"
-      ],
-      "improve_with": []
-    },
-    {
-      "id": "agent-WebSearchAgent",
-      "kind": "agent",
-      "title": "Búsqueda web multi-fuente real vía :8087 research/query → 19 proveedores (académico, noticias, dev, datos, comunidad) con query planner + corroboración.",
-      "score": 98.26,
-      "rank": 54,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 0.9618556701030928,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 0.9131238447319778,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 1,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "WebSearchAgent"
+        "SimScenarioAgent"
       ],
       "improve_with": []
     },
@@ -2885,51 +2965,51 @@
       "id": "agent-BrowserAgent",
       "kind": "agent",
       "title": "Browser headless real via Playwright: navigate, screenshot, console logs, eval JS, click/type/hover — QA visual y verificación de páginas del swarm.",
-      "score": 98.31,
-      "rank": 55,
+      "score": 97.6,
+      "rank": 56,
       "priority": "low",
       "signals": [
         {
           "name": "agent_error_rate",
-          "value": 0.02631578947368421,
+          "value": 0.021638330757341576,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 0.9736842105263158,
+          "value": 0.9783616692426584,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.9811320754716981,
+          "value": 0.9339449541284404,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -2939,54 +3019,282 @@
       "improve_with": []
     },
     {
-      "id": "agent-InsightsAgent",
+      "id": "agent-EnvMeshAgent",
       "kind": "agent",
-      "title": "Insights de arquitectura, patrones de diseño y recomendaciones concretas (PanelRag + corpus canónico).",
-      "score": 98.33,
-      "rank": 56,
+      "title": "Auditor de variables de entorno: drift entre .env locales, Vercel y Railway contra envs/envs.json (secrets inventory).",
+      "score": 97.8,
+      "rank": 57,
       "priority": "low",
       "signals": [
         {
           "name": "agent_error_rate",
-          "value": 0.0031545741324921135,
+          "value": 0.017080745341614908,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 0.943217665615142,
+          "value": 0.9642857142857143,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.9244060475161987,
+          "value": 0.9325842696629213,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "EnvMeshAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-CompassAgent",
+      "kind": "agent",
+      "title": "Delegate del ByeBut Compass (Express /api/v1/compass/*): sentido direccional del swarm — estado, sweep, gaps, estrategia, acciones. Auth service-to-service x-sidecar-key.",
+      "score": 97.88,
+      "rank": 58,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0.0010131712259371835,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 0.9574468085106383,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.8966455122393472,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "CompassAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-WebSearchAgent",
+      "kind": "agent",
+      "title": "Búsqueda web multi-fuente real vía :8087 research/query → 19 proveedores (académico, noticias, dev, datos, comunidad) con query planner + corroboración.",
+      "score": 97.96,
+      "rank": 59,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0.0008658008658008658,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 0.9627705627705627,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.9000564652738566,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "WebSearchAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-ReleaseTesterAgent",
+      "kind": "agent",
+      "title": "Pipeline de regresión: ejecuta agentes reales del swarm vía POST :8084/api/v1/subagents/execute (steps explícitos o preset quick|full) y agrega pass/fail.",
+      "score": 98.11,
+      "rank": 60,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.9054054054054054,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "ReleaseTesterAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-InsightsAgent",
+      "kind": "agent",
+      "title": "Insights de arquitectura, patrones de diseño y recomendaciones concretas (PanelRag + corpus canónico).",
+      "score": 98.23,
+      "rank": 61,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0.0022271714922048997,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 0.9599109131403119,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.9171717171717172,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -2999,8 +3307,8 @@
       "id": "agent-DocumentationAgent",
       "kind": "agent",
       "title": "Búsqueda de documentación técnica multi-fuente vía :8087 research/query (API refs, crate docs).",
-      "score": 98.59,
-      "rank": 57,
+      "score": 98.29,
+      "rank": 62,
       "priority": "low",
       "signals": [
         {
@@ -3008,42 +3316,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 0.963677639046538,
+          "value": 0.9652844744455159,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.9296052631578946,
+          "value": 0.9143377885783718,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -3056,51 +3364,51 @@
       "id": "agent-CasinoGameAgent",
       "kind": "agent",
       "title": "Juegos de casino play-money/B2B: delega en rust-game-dev-sidecar:8090 (motor determinista, RNG provably-fair commit-reveal).",
-      "score": 98.91,
-      "rank": 58,
+      "score": 98.59,
+      "rank": 63,
       "priority": "low",
       "signals": [
         {
           "name": "agent_error_rate",
-          "value": 0.0011961722488038277,
+          "value": 0.0010570824524312897,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 0.9605263157894737,
+          "value": 0.959830866807611,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.9487179487179486,
+          "value": 0.93205317577548,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -3113,51 +3421,51 @@
       "id": "agent-DebtTrackerAgent",
       "kind": "agent",
       "title": "DIANA: tracking de deuda técnica — scan AST, cálculo, priorización y reporting.",
-      "score": 99.06,
-      "rank": 59,
+      "score": 98.67,
+      "rank": 64,
       "priority": "low",
       "signals": [
         {
           "name": "agent_error_rate",
-          "value": 0.011574074074074073,
+          "value": 0.010570824524312896,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 0.9884259259259259,
+          "value": 0.9894291754756871,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.9819121447028424,
+          "value": 0.9597156398104265,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -3167,168 +3475,54 @@
       "improve_with": []
     },
     {
-      "id": "agent-CompassAgent",
-      "kind": "agent",
-      "title": "Delegate del ByeBut Compass (Express /api/v1/compass/*): sentido direccional del swarm — estado, sweep, gaps, estrategia, acciones. Auth service-to-service x-sidecar-key.",
-      "score": 99.2,
-      "rank": 60,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0.0035087719298245615,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 0.9719298245614035,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 0.9687825182101978,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 1,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "CompassAgent"
-      ],
-      "improve_with": []
-    },
-    {
-      "id": "agent-FusionDelegateAgent",
-      "kind": "agent",
-      "title": "Delega sesiones multi-turno al servicio Fusion (:8092): crea sesión, turnos y delegación agente-a-agente vía HTTP.",
-      "score": 99.2,
-      "rank": 61,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0.0011135857461024498,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 0.9643652561247216,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 0.9630166787527193,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 1,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "FusionDelegateAgent"
-      ],
-      "improve_with": []
-    },
-    {
       "id": "agent-PredictionValidationAgent",
       "kind": "agent",
       "title": "Validador de la política NO ESPECULACIÓN: verifica que los predictores solo usen datos reales antes de integrar la capa de validación.",
-      "score": 99.22,
-      "rank": 62,
+      "score": 98.75,
+      "rank": 65,
       "priority": "low",
       "signals": [
         {
           "name": "agent_error_rate",
-          "value": 0.012542759407069556,
+          "value": 0.010576923076923078,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 0.9874572405929305,
+          "value": 0.989423076923077,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.9922145328719724,
+          "value": 0.9640203363316386,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -3338,54 +3532,111 @@
       "improve_with": []
     },
     {
-      "id": "agent-ContextAgent",
+      "id": "agent-FusionDelegateAgent",
       "kind": "agent",
-      "title": "Ensamblado de contexto canónico determinista (~ms, sin LLM): few-shot listo desde el dataset canónico.",
-      "score": 99.54,
-      "rank": 63,
+      "title": "Delega sesiones multi-turno al servicio Fusion (:8092): crea sesión, turnos y delegación agente-a-agente vía HTTP.",
+      "score": 98.79,
+      "rank": 66,
       "priority": "low",
       "signals": [
         {
           "name": "agent_error_rate",
-          "value": 0.004987531172069825,
+          "value": 0.000968054211035818,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 0.9950124688279302,
+          "value": 0.9593417231364957,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.9893048128342246,
+          "value": 0.942154255319149,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "FusionDelegateAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-ContextAgent",
+      "kind": "agent",
+      "title": "Ensamblado de contexto canónico determinista (~ms, sin LLM): few-shot listo desde el dataset canónico.",
+      "score": 98.82,
+      "rank": 67,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0.004434589800443459,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 0.9955654101995566,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.9520383693045563,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -3398,51 +3649,51 @@
       "id": "agent-ContextBrokerAgent",
       "kind": "agent",
       "title": "Broker multi-fuente: canónico + web (:8087 research/query) en paralelo, merge con provenance y handoff vía chain.",
-      "score": 99.71,
-      "rank": 64,
+      "score": 98.92,
+      "rank": 68,
       "priority": "low",
       "signals": [
         {
           "name": "agent_error_rate",
-          "value": 0.002575107296137339,
+          "value": 0.0014534883720930232,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
-          "value": 0.9974248927038627,
+          "value": 0.9963662790697675,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.9917061611374407,
+          "value": 0.9496855345911951,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -3452,238 +3703,10 @@
       "improve_with": []
     },
     {
-      "id": "agent-WorkflowAgent",
-      "kind": "agent",
-      "title": "Análisis de workflows del repo: cuellos de botella y optimizaciones medibles (PanelRag).",
-      "score": 99.72,
-      "rank": 65,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 0.9861111111111112,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 1,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "WorkflowAgent"
-      ],
-      "improve_with": []
-    },
-    {
-      "id": "agent-PlanningAgent",
-      "kind": "agent",
-      "title": "Planificación estratégica: descomposición de goals, asignación de agentes, evaluación de riesgo y paralelización (consulta al predictor :8087).",
-      "score": 99.74,
-      "rank": 66,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0.005154639175257732,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 0.9948453608247423,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 1,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 1,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "PlanningAgent"
-      ],
-      "improve_with": []
-    },
-    {
-      "id": "agent-ReleaseTesterAgent",
-      "kind": "agent",
-      "title": "Pipeline de regresión: ejecuta agentes reales del swarm vía POST :8084/api/v1/subagents/execute (steps explícitos o preset quick|full) y agrega pass/fail.",
-      "score": 99.77,
-      "rank": 67,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 0.9884393063583815,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 1,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "ReleaseTesterAgent"
-      ],
-      "improve_with": []
-    },
-    {
-      "id": "agent-UptimeSentryAgent",
-      "kind": "agent",
-      "title": "Proof-of-Uptime: sweep periódico de /health//ready de los servicios del mesh, check hasheado SHA-256 + encadenado (prev_hash) + firmado Ed25519, persistido vía ingest interno de Express.",
-      "score": 99.81,
-      "rank": 68,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 0.9907407407407408,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 1,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "UptimeSentryAgent"
-      ],
-      "improve_with": []
-    },
-    {
       "id": "agent-GuardianBriefingAgent",
       "kind": "agent",
       "title": "Agregador del estado del sistema en un briefing criollo priorizado para el operador (solo lectura, sin LLM).",
-      "score": 99.89,
+      "score": 99.49,
       "rank": 69,
       "priority": "low",
       "signals": [
@@ -3692,42 +3715,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.9944134078212289,
+          "value": 0.9746192893401016,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -3737,10 +3760,10 @@
       "improve_with": []
     },
     {
-      "id": "agent-PredictionsAgent",
+      "id": "agent-ObservabilityAgent",
       "kind": "agent",
-      "title": "Panel de predicciones: bug/regression/performance prediction con datos reales del predictor :8087.",
-      "score": 99.95,
+      "title": "Cierra el loop write-only de Prometheus/Alertmanager: lee alertas + stats del event bus y propone o dispara remediación.",
+      "score": 99.54,
       "rank": 70,
       "priority": "low",
       "signals": [
@@ -3749,99 +3772,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 0.997620464009518,
+          "value": 0.9770554493307838,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        }
-      ],
-      "missing_signals": [],
-      "agents": [
-        "PredictionsAgent"
-      ],
-      "improve_with": []
-    },
-    {
-      "id": "agent-ObservabilityAgent",
-      "kind": "agent",
-      "title": "Cierra el loop write-only de Prometheus/Alertmanager: lee alertas + stats del event bus y propone o dispara remediación.",
-      "score": 99.96,
-      "rank": 71,
-      "priority": "low",
-      "signals": [
-        {
-          "name": "agent_error_rate",
-          "value": 0,
-          "weight": 0.5,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "caller_health",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "success_rate",
-          "value": 1,
-          "weight": 0,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "capacity_pct",
-          "value": 0.9979253112033194,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "executions",
-          "value": 1,
-          "weight": 0.2,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
-        },
-        {
-          "name": "freshness",
-          "value": 1,
-          "weight": 0.1,
-          "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -3851,10 +3817,67 @@
       "improve_with": []
     },
     {
-      "id": "agent-AssetDiscoveryAgent",
+      "id": "agent-PredictionsAgent",
       "kind": "agent",
-      "title": "Descubre rutas, subagentes y componentes no trackeados del workspace.",
-      "score": 100,
+      "title": "Panel de predicciones: bug/regression/performance prediction con datos reales del predictor :8087.",
+      "score": 99.65,
+      "rank": 71,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.9824849480021893,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "PredictionsAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-WorkflowAgent",
+      "kind": "agent",
+      "title": "Análisis de workflows del repo: cuellos de botella y optimizaciones medibles (PanelRag).",
+      "score": 99.67,
       "rank": 72,
       "priority": "low",
       "signals": [
@@ -3863,42 +3886,213 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
-          "value": 1,
+          "value": 0.9837133550488599,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "WorkflowAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-UptimeSentryAgent",
+      "kind": "agent",
+      "title": "Proof-of-Uptime: sweep periódico de /health//ready de los servicios del mesh, check hasheado SHA-256 + encadenado (prev_hash) + firmado Ed25519, persistido vía ingest interno de Express.",
+      "score": 99.82,
+      "rank": 73,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 0.990909090909091,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "UptimeSentryAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-PlanningAgent",
+      "kind": "agent",
+      "title": "Planificación estratégica: descomposición de goals, asignación de agentes, evaluación de riesgo y paralelización (consulta al predictor :8087).",
+      "score": 99.85,
+      "rank": 74,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0.0030581039755351682,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 0.9969418960244648,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [
+        "PlanningAgent"
+      ],
+      "improve_with": []
+    },
+    {
+      "id": "agent-AssetDiscoveryAgent",
+      "kind": "agent",
+      "title": "Descubre rutas, subagentes y componentes no trackeados del workspace.",
+      "score": 100,
+      "rank": 75,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "agent_error_rate",
+          "value": 0,
+          "weight": 0.5,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "caller_health",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "success_rate",
+          "value": 1,
+          "weight": 0,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "capacity_pct",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "executions",
+          "value": 1,
+          "weight": 0.2,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "freshness",
+          "value": 1,
+          "weight": 0.1,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -3912,7 +4106,7 @@
       "kind": "agent",
       "title": "Valida revenue readiness de un producto/plataforma (endpoints billing, pricing config, checkout y webhooks).",
       "score": 100,
-      "rank": 73,
+      "rank": 76,
       "priority": "low",
       "signals": [
         {
@@ -3920,42 +4114,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -3969,7 +4163,7 @@
       "kind": "agent",
       "title": "Review semántica de código muerto: clasifica archivos unreachable por intención (wire_* vs prune_* vs keep_test).",
       "score": 100,
-      "rank": 74,
+      "rank": 77,
       "priority": "low",
       "signals": [
         {
@@ -3977,42 +4171,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -4026,7 +4220,7 @@
       "kind": "agent",
       "title": "Auto-reparación real acotada: restart de sidecars allowlisteados con circuit breaker persistido + verificación /health.",
       "score": 100,
-      "rank": 75,
+      "rank": 78,
       "priority": "low",
       "signals": [
         {
@@ -4034,42 +4228,42 @@
           "value": 0,
           "weight": 0.5,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "caller_health",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "success_rate",
           "value": 1,
           "weight": 0,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "capacity_pct",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "executions",
           "value": 1,
           "weight": 0.2,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         },
         {
           "name": "freshness",
           "value": 1,
           "weight": 0.1,
           "source": "subagents/contracts",
-          "observed_at": "2026-12-13T06:00:15.000Z"
+          "observed_at": "2026-12-16T10:21:28.013Z"
         }
       ],
       "missing_signals": [],
@@ -4077,6 +4271,40 @@
         "ServiceGuardianAgent"
       ],
       "improve_with": []
+    },
+    {
+      "id": "system:agent-fleet",
+      "kind": "system",
+      "title": "Flota sidecars y agentes",
+      "score": 100,
+      "rank": 79,
+      "priority": "low",
+      "signals": [
+        {
+          "name": "sidecars_up_pct",
+          "value": 1,
+          "weight": 0.6,
+          "source": "health-check",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        },
+        {
+          "name": "agents_executed_pct",
+          "value": 1,
+          "weight": 0.4,
+          "source": "subagents/contracts",
+          "observed_at": "2026-12-16T10:21:28.013Z"
+        }
+      ],
+      "missing_signals": [],
+      "agents": [],
+      "agent_stats_available": true,
+      "agents_without_stats": [],
+      "agents_with_zero_executions": [],
+      "improve_with": {
+        "patterns": [],
+        "verify_agent": "UptimeSentryAgent",
+        "verify_params": {}
+      }
     }
   ],
   "leaderboard": [
@@ -4153,15 +4381,15 @@
       "rank": 6
     },
     {
-      "id": "agent-ComplianceAgent",
-      "score": 84.8,
+      "id": "agent-TestExecutionAgent",
+      "score": 85.07,
       "leaderboardScore": 0.9,
       "successRate": 1,
       "agentErrorRate": 0,
       "callerHealth": 1,
       "capacityPct": 1,
       "p95Ms": 0,
-      "executions": 0.24,
+      "executions": 0.28,
       "rank": 7
     },
     {
@@ -4189,18 +4417,6 @@
       "rank": 9
     },
     {
-      "id": "agent-TestExecutionAgent",
-      "score": 85.6,
-      "leaderboardScore": 0.9,
-      "successRate": 1,
-      "agentErrorRate": 0,
-      "callerHealth": 1,
-      "capacityPct": 1,
-      "p95Ms": 0,
-      "executions": 0.28,
-      "rank": 10
-    },
-    {
       "id": "agent-AccessibilityTestAgent",
       "score": 86,
       "leaderboardScore": 0.9,
@@ -4210,7 +4426,7 @@
       "capacityPct": 1,
       "p95Ms": 0,
       "executions": 0.3,
-      "rank": 11
+      "rank": 10
     },
     {
       "id": "agent-TechnologyAgent",
@@ -4222,7 +4438,7 @@
       "capacityPct": 1,
       "p95Ms": 0,
       "executions": 0.38,
-      "rank": 12
+      "rank": 11
     },
     {
       "id": "agent-AutoDiscoveryAgent",
@@ -4234,23 +4450,35 @@
       "capacityPct": 1,
       "p95Ms": 0,
       "executions": 0.42,
-      "rank": 13
+      "rank": 12
     },
     {
-      "id": "agent-NexusAgent",
-      "score": 94,
+      "id": "agent-RepoProfilerAgent",
+      "score": 88.4,
       "leaderboardScore": 0.9,
       "successRate": 1,
       "agentErrorRate": 0,
       "callerHealth": 1,
       "capacityPct": 1,
       "p95Ms": 0,
-      "executions": 0.7,
+      "executions": 0.42,
+      "rank": 13
+    },
+    {
+      "id": "agent-WorkflowAgent",
+      "score": 99.67,
+      "leaderboardScore": 0.9,
+      "successRate": 1,
+      "agentErrorRate": 0,
+      "callerHealth": 1,
+      "capacityPct": 0.98,
+      "p95Ms": 0,
+      "executions": 1,
       "rank": 14
     },
     {
-      "id": "agent-ContextBrokerAgent",
-      "score": 99.71,
+      "id": "agent-UptimeSentryAgent",
+      "score": 99.82,
       "leaderboardScore": 0.9,
       "successRate": 1,
       "agentErrorRate": 0,
@@ -4261,88 +4489,16 @@
       "rank": 15
     },
     {
-      "id": "agent-WorkflowAgent",
-      "score": 99.72,
+      "id": "agent-PlanningAgent",
+      "score": 99.85,
       "leaderboardScore": 0.9,
       "successRate": 1,
       "agentErrorRate": 0,
       "callerHealth": 1,
-      "capacityPct": 0.99,
+      "capacityPct": 1,
       "p95Ms": 0,
       "executions": 1,
       "rank": 16
-    },
-    {
-      "id": "agent-PlanningAgent",
-      "score": 99.74,
-      "leaderboardScore": 0.9,
-      "successRate": 0.99,
-      "agentErrorRate": 0.01,
-      "callerHealth": 1,
-      "capacityPct": 1,
-      "p95Ms": 0,
-      "executions": 1,
-      "rank": 17
-    },
-    {
-      "id": "agent-ReleaseTesterAgent",
-      "score": 99.77,
-      "leaderboardScore": 0.9,
-      "successRate": 1,
-      "agentErrorRate": 0,
-      "callerHealth": 1,
-      "capacityPct": 0.99,
-      "p95Ms": 0,
-      "executions": 1,
-      "rank": 18
-    },
-    {
-      "id": "agent-UptimeSentryAgent",
-      "score": 99.81,
-      "leaderboardScore": 0.9,
-      "successRate": 1,
-      "agentErrorRate": 0,
-      "callerHealth": 1,
-      "capacityPct": 0.99,
-      "p95Ms": 0,
-      "executions": 1,
-      "rank": 19
-    },
-    {
-      "id": "agent-GuardianBriefingAgent",
-      "score": 99.89,
-      "leaderboardScore": 0.9,
-      "successRate": 1,
-      "agentErrorRate": 0,
-      "callerHealth": 1,
-      "capacityPct": 0.99,
-      "p95Ms": 0,
-      "executions": 1,
-      "rank": 20
-    },
-    {
-      "id": "agent-PredictionsAgent",
-      "score": 99.95,
-      "leaderboardScore": 0.9,
-      "successRate": 1,
-      "agentErrorRate": 0,
-      "callerHealth": 1,
-      "capacityPct": 1,
-      "p95Ms": 0,
-      "executions": 1,
-      "rank": 21
-    },
-    {
-      "id": "agent-ObservabilityAgent",
-      "score": 99.96,
-      "leaderboardScore": 0.9,
-      "successRate": 1,
-      "agentErrorRate": 0,
-      "callerHealth": 1,
-      "capacityPct": 1,
-      "p95Ms": 0,
-      "executions": 1,
-      "rank": 22
     },
     {
       "id": "agent-AssetDiscoveryAgent",
@@ -4354,7 +4510,7 @@
       "capacityPct": 1,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 23
+      "rank": 17
     },
     {
       "id": "agent-RevenueValidatorAgent",
@@ -4366,7 +4522,7 @@
       "capacityPct": 1,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 24
+      "rank": 18
     },
     {
       "id": "agent-SemanticReviewAgent",
@@ -4378,7 +4534,7 @@
       "capacityPct": 1,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 25
+      "rank": 19
     },
     {
       "id": "agent-ServiceGuardianAgent",
@@ -4390,7 +4546,7 @@
       "capacityPct": 1,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 26
+      "rank": 20
     },
     {
       "id": "agent-CreativityAgent",
@@ -4402,106 +4558,58 @@
       "capacityPct": 0.95,
       "p95Ms": 0,
       "executions": 0.42,
-      "rank": 27
+      "rank": 21
     },
     {
-      "id": "agent-DebtTrackerAgent",
-      "score": 99.06,
+      "id": "agent-GuardianBriefingAgent",
+      "score": 99.49,
       "leaderboardScore": 0.89,
-      "successRate": 0.99,
-      "agentErrorRate": 0.01,
-      "callerHealth": 1,
-      "capacityPct": 0.98,
-      "p95Ms": 0,
-      "executions": 1,
-      "rank": 28
-    },
-    {
-      "id": "agent-CompassAgent",
-      "score": 99.2,
-      "leaderboardScore": 0.89,
-      "successRate": 0.97,
+      "successRate": 1,
       "agentErrorRate": 0,
       "callerHealth": 1,
       "capacityPct": 0.97,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 29
+      "rank": 22
     },
     {
-      "id": "agent-FusionDelegateAgent",
-      "score": 99.2,
-      "leaderboardScore": 0.89,
-      "successRate": 0.96,
-      "agentErrorRate": 0,
-      "callerHealth": 1,
-      "capacityPct": 0.96,
-      "p95Ms": 0,
-      "executions": 1,
-      "rank": 30
-    },
-    {
-      "id": "agent-PredictionValidationAgent",
-      "score": 99.22,
-      "leaderboardScore": 0.89,
-      "successRate": 0.99,
-      "agentErrorRate": 0.01,
-      "callerHealth": 1,
-      "capacityPct": 0.99,
-      "p95Ms": 0,
-      "executions": 1,
-      "rank": 31
-    },
-    {
-      "id": "agent-ContextAgent",
+      "id": "agent-ObservabilityAgent",
       "score": 99.54,
       "leaderboardScore": 0.89,
       "successRate": 1,
       "agentErrorRate": 0,
       "callerHealth": 1,
-      "capacityPct": 0.99,
+      "capacityPct": 0.98,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 32
+      "rank": 23
     },
     {
-      "id": "agent-EnvMeshAgent",
-      "score": 97.99,
-      "leaderboardScore": 0.88,
-      "successRate": 0.97,
-      "agentErrorRate": 0.03,
-      "callerHealth": 1,
-      "capacityPct": 0.96,
-      "p95Ms": 0,
-      "executions": 1,
-      "rank": 33
-    },
-    {
-      "id": "agent-BrowserAgent",
-      "score": 98.31,
-      "leaderboardScore": 0.88,
-      "successRate": 0.97,
-      "agentErrorRate": 0.03,
+      "id": "agent-PredictionsAgent",
+      "score": 99.65,
+      "leaderboardScore": 0.89,
+      "successRate": 1,
+      "agentErrorRate": 0,
       "callerHealth": 1,
       "capacityPct": 0.98,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 34
+      "rank": 24
     },
     {
-      "id": "agent-InsightsAgent",
-      "score": 98.33,
+      "id": "agent-DuoSimAgent",
+      "score": 86.55,
       "leaderboardScore": 0.88,
-      "successRate": 0.94,
+      "successRate": 0.96,
       "agentErrorRate": 0,
       "callerHealth": 1,
-      "capacityPct": 0.92,
+      "capacityPct": 0.95,
       "p95Ms": 0,
-      "executions": 1,
-      "rank": 35
+      "executions": 0.38,
+      "rank": 25
     },
     {
-      "id": "agent-DocumentationAgent",
+      "id": "agent-CasinoGameAgent",
       "score": 98.59,
       "leaderboardScore": 0.88,
       "successRate": 0.96,
@@ -4510,23 +4618,143 @@
       "capacityPct": 0.93,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 36
+      "rank": 26
     },
     {
-      "id": "agent-CasinoGameAgent",
-      "score": 98.91,
+      "id": "agent-DebtTrackerAgent",
+      "score": 98.67,
+      "leaderboardScore": 0.88,
+      "successRate": 0.99,
+      "agentErrorRate": 0.01,
+      "callerHealth": 1,
+      "capacityPct": 0.96,
+      "p95Ms": 0,
+      "executions": 1,
+      "rank": 27
+    },
+    {
+      "id": "agent-PredictionValidationAgent",
+      "score": 98.75,
+      "leaderboardScore": 0.88,
+      "successRate": 0.99,
+      "agentErrorRate": 0.01,
+      "callerHealth": 1,
+      "capacityPct": 0.96,
+      "p95Ms": 0,
+      "executions": 1,
+      "rank": 28
+    },
+    {
+      "id": "agent-FusionDelegateAgent",
+      "score": 98.79,
       "leaderboardScore": 0.88,
       "successRate": 0.96,
+      "agentErrorRate": 0,
+      "callerHealth": 1,
+      "capacityPct": 0.94,
+      "p95Ms": 0,
+      "executions": 1,
+      "rank": 29
+    },
+    {
+      "id": "agent-ContextAgent",
+      "score": 98.82,
+      "leaderboardScore": 0.88,
+      "successRate": 1,
       "agentErrorRate": 0,
       "callerHealth": 1,
       "capacityPct": 0.95,
       "p95Ms": 0,
       "executions": 1,
+      "rank": 30
+    },
+    {
+      "id": "agent-ContextBrokerAgent",
+      "score": 98.92,
+      "leaderboardScore": 0.88,
+      "successRate": 1,
+      "agentErrorRate": 0,
+      "callerHealth": 1,
+      "capacityPct": 0.95,
+      "p95Ms": 0,
+      "executions": 1,
+      "rank": 31
+    },
+    {
+      "id": "agent-PatentForgeAgent",
+      "score": 89.22,
+      "leaderboardScore": 0.87,
+      "successRate": 0.94,
+      "agentErrorRate": 0.06,
+      "callerHealth": 1,
+      "capacityPct": 1,
+      "p95Ms": 0,
+      "executions": 0.6,
+      "rank": 32
+    },
+    {
+      "id": "agent-NexusAgent",
+      "score": 96.22,
+      "leaderboardScore": 0.87,
+      "successRate": 1,
+      "agentErrorRate": 0,
+      "callerHealth": 1,
+      "capacityPct": 0.91,
+      "p95Ms": 0,
+      "executions": 0.9,
+      "rank": 33
+    },
+    {
+      "id": "agent-BrowserAgent",
+      "score": 97.6,
+      "leaderboardScore": 0.87,
+      "successRate": 0.98,
+      "agentErrorRate": 0.02,
+      "callerHealth": 1,
+      "capacityPct": 0.93,
+      "p95Ms": 0,
+      "executions": 1,
+      "rank": 34
+    },
+    {
+      "id": "agent-EnvMeshAgent",
+      "score": 97.8,
+      "leaderboardScore": 0.87,
+      "successRate": 0.96,
+      "agentErrorRate": 0.02,
+      "callerHealth": 1,
+      "capacityPct": 0.93,
+      "p95Ms": 0,
+      "executions": 1,
+      "rank": 35
+    },
+    {
+      "id": "agent-CompassAgent",
+      "score": 97.88,
+      "leaderboardScore": 0.87,
+      "successRate": 0.96,
+      "agentErrorRate": 0,
+      "callerHealth": 1,
+      "capacityPct": 0.9,
+      "p95Ms": 0,
+      "executions": 1,
+      "rank": 36
+    },
+    {
+      "id": "agent-WebSearchAgent",
+      "score": 97.96,
+      "leaderboardScore": 0.87,
+      "successRate": 0.96,
+      "agentErrorRate": 0,
+      "callerHealth": 1,
+      "capacityPct": 0.9,
+      "p95Ms": 0,
+      "executions": 1,
       "rank": 37
     },
     {
-      "id": "agent-AutoRepairAgent",
-      "score": 98.19,
+      "id": "agent-ReleaseTesterAgent",
+      "score": 98.11,
       "leaderboardScore": 0.87,
       "successRate": 1,
       "agentErrorRate": 0,
@@ -4537,16 +4765,28 @@
       "rank": 38
     },
     {
-      "id": "agent-WebSearchAgent",
-      "score": 98.26,
+      "id": "agent-InsightsAgent",
+      "score": 98.23,
       "leaderboardScore": 0.87,
       "successRate": 0.96,
+      "agentErrorRate": 0,
+      "callerHealth": 1,
+      "capacityPct": 0.92,
+      "p95Ms": 0,
+      "executions": 1,
+      "rank": 39
+    },
+    {
+      "id": "agent-DocumentationAgent",
+      "score": 98.29,
+      "leaderboardScore": 0.87,
+      "successRate": 0.97,
       "agentErrorRate": 0,
       "callerHealth": 1,
       "capacityPct": 0.91,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 39
+      "rank": 40
     },
     {
       "id": "agent-MarketAgent",
@@ -4558,31 +4798,43 @@
       "capacityPct": 0.87,
       "p95Ms": 0,
       "executions": 0.46,
-      "rank": 40
+      "rank": 41
     },
     {
-      "id": "agent-WiringAuditAgent",
-      "score": 96.9,
+      "id": "agent-ComplianceAgent",
+      "score": 85.16,
+      "leaderboardScore": 0.85,
+      "successRate": 1,
+      "agentErrorRate": 0,
+      "callerHealth": 1,
+      "capacityPct": 0.82,
+      "p95Ms": 0,
+      "executions": 0.44,
+      "rank": 42
+    },
+    {
+      "id": "agent-SimScenarioAgent",
+      "score": 96.52,
       "leaderboardScore": 0.85,
       "successRate": 0.98,
       "agentErrorRate": 0,
       "callerHealth": 1,
-      "capacityPct": 0.85,
+      "capacityPct": 0.83,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 41
+      "rank": 43
     },
     {
       "id": "agent-RepoInspectorAgent",
-      "score": 94.49,
+      "score": 94.58,
       "leaderboardScore": 0.84,
-      "successRate": 0.92,
-      "agentErrorRate": 0.08,
+      "successRate": 0.93,
+      "agentErrorRate": 0.07,
       "callerHealth": 1,
-      "capacityPct": 0.91,
+      "capacityPct": 0.9,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 42
+      "rank": 44
     },
     {
       "id": "agent-CodeAnalysisAgent",
@@ -4594,23 +4846,23 @@
       "capacityPct": 0.96,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 43
+      "rank": 45
     },
     {
-      "id": "agent-ChronosAgent",
-      "score": 95.8,
+      "id": "agent-WiringAuditAgent",
+      "score": 96.25,
       "leaderboardScore": 0.84,
-      "successRate": 1,
+      "successRate": 0.96,
       "agentErrorRate": 0,
-      "callerHealth": 0.83,
-      "capacityPct": 0.79,
+      "callerHealth": 1,
+      "capacityPct": 0.82,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 44
+      "rank": 46
     },
     {
       "id": "agent-WarningCleanerAgent",
-      "score": 77.49,
+      "score": 76.11,
       "leaderboardScore": 0.83,
       "successRate": 1,
       "agentErrorRate": 0,
@@ -4618,11 +4870,11 @@
       "capacityPct": 0.75,
       "p95Ms": 0,
       "executions": 0.16,
-      "rank": 45
+      "rank": 47
     },
     {
-      "id": "agent-SecurityTestAgent",
-      "score": 95.19,
+      "id": "agent-MathPrimitivesAgent",
+      "score": 95.22,
       "leaderboardScore": 0.83,
       "successRate": 1,
       "agentErrorRate": 0,
@@ -4630,59 +4882,95 @@
       "capacityPct": 0.76,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 46
+      "rank": 48
+    },
+    {
+      "id": "agent-SecurityTestAgent",
+      "score": 95.3,
+      "leaderboardScore": 0.83,
+      "successRate": 1,
+      "agentErrorRate": 0,
+      "callerHealth": 1,
+      "capacityPct": 0.77,
+      "p95Ms": 0,
+      "executions": 1,
+      "rank": 49
+    },
+    {
+      "id": "agent-ChronosAgent",
+      "score": 94.77,
+      "leaderboardScore": 0.82,
+      "successRate": 1,
+      "agentErrorRate": 0,
+      "callerHealth": 0.85,
+      "capacityPct": 0.74,
+      "p95Ms": 0,
+      "executions": 1,
+      "rank": 50
     },
     {
       "id": "agent-DocsVerifierAgent",
-      "score": 93.32,
-      "leaderboardScore": 0.82,
-      "successRate": 0.87,
-      "agentErrorRate": 0.06,
-      "callerHealth": 0.98,
-      "capacityPct": 0.82,
+      "score": 93.27,
+      "leaderboardScore": 0.81,
+      "successRate": 0.89,
+      "agentErrorRate": 0.05,
+      "callerHealth": 0.97,
+      "capacityPct": 0.79,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 47
+      "rank": 51
     },
     {
       "id": "agent-DocFreshnessAgent",
-      "score": 93.62,
-      "leaderboardScore": 0.8,
+      "score": 93.69,
+      "leaderboardScore": 0.81,
       "successRate": 1,
       "agentErrorRate": 0,
       "callerHealth": 1,
       "capacityPct": 0.68,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 48
+      "rank": 52
     },
     {
-      "id": "agent-PluginBuilderAgent",
-      "score": 92.65,
+      "id": "agent-AutoRepairAgent",
+      "score": 92.4,
       "leaderboardScore": 0.79,
-      "successRate": 0.78,
-      "agentErrorRate": 0,
-      "callerHealth": 1,
-      "capacityPct": 0.64,
-      "p95Ms": 0,
-      "executions": 1,
-      "rank": 49
-    },
-    {
-      "id": "agent-ImprovementDiscoveryAgent",
-      "score": 92.02,
-      "leaderboardScore": 0.78,
       "successRate": 1,
       "agentErrorRate": 0,
       "callerHealth": 1,
-      "capacityPct": 0.61,
+      "capacityPct": 0.62,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 50
+      "rank": 53
+    },
+    {
+      "id": "agent-PluginBuilderAgent",
+      "score": 91.91,
+      "leaderboardScore": 0.78,
+      "successRate": 0.75,
+      "agentErrorRate": 0,
+      "callerHealth": 1,
+      "capacityPct": 0.6,
+      "p95Ms": 0,
+      "executions": 1,
+      "rank": 54
+    },
+    {
+      "id": "agent-ImprovementDiscoveryAgent",
+      "score": 90.85,
+      "leaderboardScore": 0.76,
+      "successRate": 1,
+      "agentErrorRate": 0,
+      "callerHealth": 1,
+      "capacityPct": 0.55,
+      "p95Ms": 0,
+      "executions": 1,
+      "rank": 55
     },
     {
       "id": "agent-OracleScribeAgent",
-      "score": 73.2,
+      "score": 73.16,
       "leaderboardScore": 0.75,
       "successRate": 1,
       "agentErrorRate": 0,
@@ -4690,43 +4978,31 @@
       "capacityPct": 0.5,
       "p95Ms": 0,
       "executions": 0.16,
-      "rank": 51
-    },
-    {
-      "id": "agent-AssetGeneratorAgent",
-      "score": 88.52,
-      "leaderboardScore": 0.75,
-      "successRate": 0.72,
-      "agentErrorRate": 0.07,
-      "callerHealth": 1,
-      "capacityPct": 0.6,
-      "p95Ms": 0,
-      "executions": 1,
-      "rank": 52
-    },
-    {
-      "id": "agent-MathPrimitivesAgent",
-      "score": 73.49,
-      "leaderboardScore": 0.74,
-      "successRate": 1,
-      "agentErrorRate": 0,
-      "callerHealth": 1,
-      "capacityPct": 0.45,
-      "p95Ms": 0,
-      "executions": 0.22,
-      "rank": 53
+      "rank": 56
     },
     {
       "id": "agent-UnitTestAgent",
-      "score": 85.92,
-      "leaderboardScore": 0.74,
-      "successRate": 0.81,
-      "agentErrorRate": 0.19,
+      "score": 87.09,
+      "leaderboardScore": 0.75,
+      "successRate": 0.84,
+      "agentErrorRate": 0.16,
       "callerHealth": 1,
-      "capacityPct": 0.76,
+      "capacityPct": 0.75,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 54
+      "rank": 57
+    },
+    {
+      "id": "agent-AssetGeneratorAgent",
+      "score": 88.35,
+      "leaderboardScore": 0.74,
+      "successRate": 0.7,
+      "agentErrorRate": 0.06,
+      "callerHealth": 1,
+      "capacityPct": 0.57,
+      "p95Ms": 0,
+      "executions": 1,
+      "rank": 58
     },
     {
       "id": "agent-WorkspaceWriterAgent",
@@ -4738,7 +5014,7 @@
       "capacityPct": 0.41,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 55
+      "rank": 59
     },
     {
       "id": "agent-MigrationValidatorAgent",
@@ -4750,43 +5026,43 @@
       "capacityPct": 0.35,
       "p95Ms": 0,
       "executions": 0.68,
-      "rank": 56
-    },
-    {
-      "id": "agent-SecurityAgent",
-      "score": 82.97,
-      "leaderboardScore": 0.67,
-      "successRate": 0.96,
-      "agentErrorRate": 0.04,
-      "callerHealth": 0.6,
-      "capacityPct": 0.32,
-      "p95Ms": 0,
-      "executions": 0.94,
-      "rank": 57
+      "rank": 60
     },
     {
       "id": "agent-PatchAgent",
-      "score": 79.3,
-      "leaderboardScore": 0.64,
-      "successRate": 0.79,
-      "agentErrorRate": 0.21,
+      "score": 81.77,
+      "leaderboardScore": 0.67,
+      "successRate": 0.81,
+      "agentErrorRate": 0.17,
       "callerHealth": 1,
-      "capacityPct": 0.49,
+      "capacityPct": 0.52,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 58
+      "rank": 61
+    },
+    {
+      "id": "agent-SecurityAgent",
+      "score": 83.36,
+      "leaderboardScore": 0.66,
+      "successRate": 0.96,
+      "agentErrorRate": 0.04,
+      "callerHealth": 0.6,
+      "capacityPct": 0.28,
+      "p95Ms": 0,
+      "executions": 1,
+      "rank": 62
     },
     {
       "id": "agent-DiffReviewAgent",
-      "score": 76.95,
-      "leaderboardScore": 0.61,
+      "score": 77.43,
+      "leaderboardScore": 0.62,
       "successRate": 0.69,
-      "agentErrorRate": 0.23,
+      "agentErrorRate": 0.22,
       "callerHealth": 1,
       "capacityPct": 0.42,
       "p95Ms": 0,
       "executions": 1,
-      "rank": 59
+      "rank": 63
     },
     {
       "id": "agent-ChiefOfStaffAgent",
@@ -4798,7 +5074,7 @@
       "capacityPct": 0,
       "p95Ms": 0,
       "executions": 0.04,
-      "rank": 60
+      "rank": 64
     },
     {
       "id": "agent-MigrationEngineerAgent",
@@ -4810,7 +5086,7 @@
       "capacityPct": 0,
       "p95Ms": 0,
       "executions": 0.04,
-      "rank": 61
+      "rank": 65
     },
     {
       "id": "agent-PrShepherdAgent",
@@ -4822,11 +5098,11 @@
       "capacityPct": 0,
       "p95Ms": 0,
       "executions": 0.06,
-      "rank": 62
+      "rank": 66
     },
     {
       "id": "agent-IntegrationTestAgent",
-      "score": 57.6,
+      "score": 56.21,
       "leaderboardScore": 0.58,
       "successRate": 0.59,
       "agentErrorRate": 0.41,
@@ -4834,19 +5110,19 @@
       "capacityPct": 0.63,
       "p95Ms": 0,
       "executions": 0.32,
-      "rank": 63
+      "rank": 67
     },
     {
       "id": "agent-CompilerFixAgent",
-      "score": 62.61,
-      "leaderboardScore": 0.57,
-      "successRate": 0.66,
-      "agentErrorRate": 0.34,
-      "callerHealth": 0.82,
-      "capacityPct": 0.46,
+      "score": 63.76,
+      "leaderboardScore": 0.58,
+      "successRate": 0.67,
+      "agentErrorRate": 0.33,
+      "callerHealth": 0.83,
+      "capacityPct": 0.48,
       "p95Ms": 0,
-      "executions": 0.52,
-      "rank": 64
+      "executions": 0.54,
+      "rank": 68
     },
     {
       "id": "agent-ArgosAgent",
@@ -4858,31 +5134,31 @@
       "capacityPct": 0,
       "p95Ms": 0,
       "executions": 0.24,
-      "rank": 65
+      "rank": 69
+    },
+    {
+      "id": "agent-CodeGenerationAgent",
+      "score": 66.76,
+      "leaderboardScore": 0.48,
+      "successRate": 0.6,
+      "agentErrorRate": 0.32,
+      "callerHealth": 0.64,
+      "capacityPct": 0.14,
+      "p95Ms": 0,
+      "executions": 1,
+      "rank": 70
     },
     {
       "id": "agent-OutputTransformerAgent",
-      "score": 38,
-      "leaderboardScore": 0.44,
+      "score": 37.78,
+      "leaderboardScore": 0.43,
       "successRate": 0.07,
       "agentErrorRate": 0.93,
       "callerHealth": 1,
       "capacityPct": 1,
       "p95Ms": 0,
       "executions": 0.22,
-      "rank": 66
-    },
-    {
-      "id": "agent-CodeGenerationAgent",
-      "score": 62.91,
-      "leaderboardScore": 0.44,
-      "successRate": 0.6,
-      "agentErrorRate": 0.4,
-      "callerHealth": 0.65,
-      "capacityPct": 0.14,
-      "p95Ms": 0,
-      "executions": 1,
-      "rank": 67
+      "rank": 71
     },
     {
       "id": "agent-WorkflowImporterAgent",
@@ -4894,7 +5170,7 @@
       "capacityPct": 0,
       "p95Ms": 0,
       "executions": 0.02,
-      "rank": 68
+      "rank": 72
     },
     {
       "id": "agent-InternalToolsAgent",
@@ -4906,7 +5182,7 @@
       "capacityPct": 0,
       "p95Ms": 0,
       "executions": 0.04,
-      "rank": 69
+      "rank": 73
     },
     {
       "id": "agent-E2ETestAgent",
@@ -4918,7 +5194,7 @@
       "capacityPct": 0,
       "p95Ms": 0,
       "executions": 0.66,
-      "rank": 70
+      "rank": 74
     }
   ]
 }
