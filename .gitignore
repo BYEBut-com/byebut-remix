@@ -513,3 +513,6 @@ config/.last_config_hash
 
 # Output del generador de debates (audio + guiones generados)
 /debates/
+
+# Grabaciones de audio locales (artefactos pesados, no van al repo)
+recordings/

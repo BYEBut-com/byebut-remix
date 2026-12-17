@@ -194,6 +194,20 @@ module.exports = {
         // humana por task. destructive (borrados) SIGUE gated siempre.
         // Sacar esta línea para volver al gate humano (mission-bridge).
         BYEBUT_REPAIR_REQUIRE_APPROVAL: 'off',
+        // Auto-aprobación destructive (2026-12-16, directiva usuario):
+        // 'smart' deja pasar todo lo que no huela a destrucción real
+        // (denylist: cleanup/delete/drop/reset/shutdown/kill/purge…).
+        // Lo genuinamente destructivo SIGUE yendo a cola humana.
+        // Auditoría append-only: .agents/data/repair_auto_approvals.jsonl
+        BYEBUT_REPAIR_AUTO_APPROVE: 'smart',
+        // Binning 2D + risk gate en enforce (2026-12-16, directiva usuario):
+        // el grade por (agente × task_family) ya no es advisory — un die
+        // bajo-spec es rechazado y el failover reroutea al siguiente
+        // mejor candidato; si ninguno sirve, SILICON REJECTED.
+        // failure_risk >= BYEBUT_RISK_HIGH (0.4) también bloquea tasks
+        // que exigen grado B+. Datos: would_reject=3, risk_would_reject=0.
+        BYEBUT_BINNING_MODE: 'enforce',
+        BYEBUT_RISK_GATE: 'enforce',
         // Loop self-heal (doctrina teaching): self-heal-scan cada 6h.
         // Primera corrida ~2min post-boot (warmup del scheduler).
         BYEBUT_MISSION_SCHEDULE: 'self-heal-scan:21600',
@@ -211,14 +225,14 @@ module.exports = {
         // Modo generativo ON: antes default 'fast' (template determinista)
         // porque Ollama local tardaba minutos; con :8092 remoto vuela.
         BYEBUT_PLANNING_MODE: 'llm',
-        BYEBUT_CODEGEN_MODEL: 'gemini-flash-lite-latest',
-        BYEBUT_CODEGEN_FALLBACK_MODEL: 'gemini-flash-lite-latest',
+        BYEBUT_CODEGEN_MODEL: 'qwen/qwen3.8-27b',
+        BYEBUT_CODEGEN_FALLBACK_MODEL: 'anthropic/claude-sonnet-5@default',
         // Multi-root (producto-sonda): roots extra de escritura para los
         // agentes mutantes. `workspace` en task.parameters selecciona el
         // root por nombre — allowlist de env, nunca paths arbitrarios.
         // Sin esta línea el swarm solo escribe en este monorepo.
         BYEBUT_WORKSPACE_ROOTS:
-          'abisalis=C:\\Users\\byebu\\Desktop\\AbisaliS;orbita=C:\\Users\\byebu\\Desktop\\ssgrok-workspace',
+          'abisalis=C:\\Users\\byebu\\Desktop\\AbisaliS;orbita=C:\\Users\\byebu\\Desktop\\ssgrok-workspace;opiticode=C:/Users/byebu/Downloads/opiticode',
         // DiffReviewAgent defaulteaba a qwen2.5-coder:7b (Ollama muerto → 503
         // en cohesion-remediate step 9). Apuntar al mesh :8092.
         BYEBUT_REVIEW_MODEL: 'gemini-flash-lite-latest',
@@ -283,6 +297,12 @@ module.exports = {
         BYEBUT_LLM_PARALLEL: '4',
         BYEBUT_FUSION_MAIN_MODEL: 'gemini-3.6-flash',
         BYEBUT_FUSION_SIDEKICK_MODEL: 'gemini-flash-lite-latest',
+        // Cadena de fallback cross-provider para remote:* (2026-12-16):
+        // si el primario falla a nivel HTTP, prueba estos en orden.
+        // Diversidad real de providers: kaggle → gemini → gemini-lite.
+        BYEBUT_LLM_REMOTE_FALLBACKS: '3',
+        BYEBUT_LLM_FALLBACK_MODELS:
+          'anthropic/claude-sonnet-5@default,gemini-3.5-flash,gemini-flash-lite-latest',
       },
       ...base,
       ...logs('llm'),
@@ -346,6 +366,34 @@ module.exports = {
       },
       ...base,
       ...logs('analytics'),
+    },
+    {
+      // TECH_LEAD — director técnico autónomo del swarm (observa agentes,
+      // diagnostica código Rust, propone/verifica/mejora con cargo check).
+      name: 'byebut-tech-lead',
+      cwd: path.join(ROOT, 'rust-tech-lead-sidecar'),
+      script: path.join(ROOT, 'target', 'release', 'rust-tech-lead-sidecar.exe'),
+      env: {
+        ...cleanProxyEnv,
+        BYEBUT_TECHLEAD_HOST: '127.0.0.1',
+        BYEBUT_TECHLEAD_PORT: '8094',
+        RUST_LOG: 'info',
+        BYEBUT_TECHLEAD_MODE: 'auto',
+        BYEBUT_TECHLEAD_INTERVAL_SECS: '1800',
+        // Routing off: el UCB1 del mesh manda techlead_* a gemini-3.6-flash
+        // (34s+ por prompt chico — timeout de 180s en prompts grandes).
+        // Con models pineados: diagnose=gemini-flash-lite (~1.5s),
+        // code=qwen3.8-27b (~1s). Más rápido y predecible.
+        BYEBUT_LLM_ROUTE_VIA_SIDECAR: 'off',
+        ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
+        // VC para llamar /api/v1/subagents/patch-edits del swarm
+        // (BYEBUT_AGENT_VC_MODE=enforce → sin x-agent-vc = 401).
+        ...(envFromFile('BYEBUT_AGENT_VC')
+          ? { BYEBUT_AGENT_VC: envFromFile('BYEBUT_AGENT_VC') }
+          : {}),
+      },
+      ...base,
+      ...logs('tech-lead'),
     },
     {
       // SCRIBE daemon — escritor único del observer (hooks → curl POST /event).
