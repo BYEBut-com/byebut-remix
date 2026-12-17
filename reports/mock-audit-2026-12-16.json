@@ -1,17 +1,17 @@
 {
- "generated_at": "2026-12-16T14:11:08.928Z",
+ "generated_at": "2026-12-16T23:30:30.530Z",
  "root": "C:\\Users\\byebu\\Desktop\\ByeBut Remix",
  "summary": {
-  "files_scanned": 2767,
-  "total_findings": 24,
+  "files_scanned": 2777,
+  "total_findings": 25,
   "critical": 0,
   "by_id": {
    "simulated_flag": 21,
-   "math_random": 3
+   "math_random": 4
   },
   "by_severity": {
    "info": 21,
-   "high": 3
+   "high": 4
   }
  },
  "findings": [
@@ -106,7 +106,7 @@
   {
    "id": "math_random",
    "file": "landing-next/src/components/agent/ByeButAgentConsole.tsx",
-   "line": 994,
+   "line": 996,
    "snippet": "const delay = baseDelay * Math.pow(2, attempt) + Math.random() * 500;",
    "severity": "high",
    "critical_path": false
@@ -117,6 +117,14 @@
    "line": 140,
    "snippet": "simulated: true,",
    "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "math_random",
+   "file": "landing-next/src/components/ide/StudioPanel.tsx",
+   "line": 111,
+   "snippet": "{ id: `${Date.now()}-${Math.random()}`, time, phase, message, file },",
+   "severity": "high",
    "critical_path": false
   },
   {

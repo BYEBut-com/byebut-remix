@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-16T14:10:58.634Z",
+  "generated_at": "2026-12-17T00:00:13.168Z",
   "summary": {
-    "express_routes": 3832,
+    "express_routes": 3844,
     "next_api_routes": 80,
     "frontend_api_calls": 435,
     "frontend_calls_missing_backend": 0,
@@ -9,11 +9,11 @@
     "express_routes_uncalled_anywhere": 12,
     "express_routes_uncalled_infra": 9,
     "express_routes_uncalled_review": 3,
-    "infra_api_call_sites": 952,
+    "infra_api_call_sites": 960,
     "express_routes_by_surface": {
       "public": 1212,
-      "admin": 1763,
-      "user": 836,
+      "admin": 1771,
+      "user": 840,
       "unknown": 21
     },
     "express_routes_uncalled_by_surface": {
@@ -22,8 +22,8 @@
       "unknown": 7
     },
     "env_vars_missing": 0,
-    "env_vars_default_only": 175,
-    "rust_orphan_items_total": 724
+    "env_vars_default_only": 179,
+    "rust_orphan_items_total": 725
   },
   "express_routes": [
     {
@@ -6268,6 +6268,18 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/media/analyze-media",
+      "file": "server/routes/neural_media.ts",
+      "surface": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/media/analyze-media/persistent/:id",
+      "file": "server/routes/neural_media.ts",
+      "surface": "user"
+    },
+    {
+      "method": "POST",
       "path": "/api/media/generate-image",
       "file": "server/routes/neural_media.ts",
       "surface": "user"
@@ -6311,6 +6323,18 @@
     {
       "method": "POST",
       "path": "/api/media/export-multi-platform",
+      "file": "server/routes/neural_media.ts",
+      "surface": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/media/analyze-media",
+      "file": "server/routes/neural_media.ts",
+      "surface": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/media/analyze-media/persistent/:id",
       "file": "server/routes/neural_media.ts",
       "surface": "user"
     },
@@ -7452,6 +7476,30 @@
       "method": "POST",
       "path": "/api/subagents/evolution/proposals/:id/decision",
       "file": "server/routes/subagents.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/oracle-flow/timeline",
+      "file": "server/routes/oracleFlow.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/oracle-flow/stages",
+      "file": "server/routes/oracleFlow.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/oracle-flow/timeline",
+      "file": "server/routes/oracleFlow.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/oracle-flow/stages",
+      "file": "server/routes/oracleFlow.ts",
       "surface": "admin"
     },
     {
@@ -14812,6 +14860,12 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/predictions/calibration",
+      "file": "server/routes/predictions-rust.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/predictions/oracles/status",
       "file": "server/routes/predictions-rust.ts",
       "surface": "admin"
@@ -15299,6 +15353,12 @@
     {
       "method": "GET",
       "path": "/api/predictions/calibration/latest",
+      "file": "server/routes/predictions-rust.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "GET",
+      "path": "/api/predictions/calibration",
       "file": "server/routes/predictions-rust.ts",
       "surface": "admin"
     },
@@ -17811,6 +17871,12 @@
       "surface": "admin"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/tokens/topup/:orderId/refund",
+      "file": "server/routes/tokens.ts",
+      "surface": "admin"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/tokens/spend/catalog",
       "file": "server/routes/tokens.ts",
@@ -17867,6 +17933,12 @@
     {
       "method": "GET",
       "path": "/api/tokens/topup/orders",
+      "file": "server/routes/tokens.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tokens/topup/:orderId/refund",
       "file": "server/routes/tokens.ts",
       "surface": "admin"
     },
@@ -24706,6 +24778,7 @@
       "/api/v1/subagents/maintenance/sweep",
       "/api/v1/subagents/mission/{name}",
       "/api/v1/subagents/missions",
+      "/api/v1/subagents/nervio/stats",
       "/api/v1/subagents/overview",
       "/api/v1/subagents/pantheon",
       "/api/v1/subagents/pipeline",
@@ -24714,6 +24787,7 @@
       "/api/v1/subagents/reload-dataset",
       "/api/v1/subagents/repair-approvals",
       "/api/v1/subagents/repair-approvals/{id}/decision",
+      "/api/v1/subagents/silicon/status",
       "/api/v1/subagents/smoke",
       "/api/v1/subagents/smoke/last",
       "/api/v1/subagents/strategy",
@@ -24947,6 +25021,7 @@
       "/api/v1/predictions/omni_test/health",
       "/api/v1/predictions/oracles/run",
       "/api/v1/predictions/oracles/status",
+      "/api/v1/predictions/outcomes/streams",
       "/api/v1/predictions/overview",
       "/api/v1/predictions/predictions/analyze",
       "/api/v1/predictions/prometheus",
@@ -25243,11 +25318,12 @@
     },
     "rust-autonomous-sidecar": {
       "port": 8084,
-      "rust_routes": 107,
-      "proxied_paths": 53,
+      "rust_routes": 109,
+      "proxied_paths": 25,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
         "/api/agent/capabilities",
+        "/api/health/dependencies",
         "/api/v1/acp",
         "/api/v1/architecture/patterns",
         "/api/v1/architecture/patterns/{id}",
@@ -25259,6 +25335,7 @@
         "/api/v1/autonomous/events",
         "/api/v1/autonomous/rag/pull",
         "/api/v1/autonomous/reload-dataset",
+        "/api/v1/autonomous/tasks",
         "/api/v1/autonomous/tasks/{task_id}",
         "/api/v1/autonomous/tasks/{task_id}/cancel",
         "/api/v1/autonomous/tasks/{task_id}/stream",
@@ -25267,8 +25344,14 @@
         "/api/v1/subagents/agents",
         "/api/v1/subagents/capabilities",
         "/api/v1/subagents/capacity",
+        "/api/v1/subagents/capacity/export",
+        "/api/v1/subagents/capacity/restore",
         "/api/v1/subagents/compose",
         "/api/v1/subagents/composites",
+        "/api/v1/subagents/contracts",
+        "/api/v1/subagents/dataset",
+        "/api/v1/subagents/dataset/examples",
+        "/api/v1/subagents/duo/stats",
         "/api/v1/subagents/duo/trace/{task_id}",
         "/api/v1/subagents/engine/{engine}/execute",
         "/api/v1/subagents/engine/{engine}/tasks",
@@ -25277,21 +25360,30 @@
         "/api/v1/subagents/evolution/proposals/{id}",
         "/api/v1/subagents/evolution/proposals/{id}/debate",
         "/api/v1/subagents/evolution/proposals/{id}/decision",
+        "/api/v1/subagents/execute",
         "/api/v1/subagents/feedback",
         "/api/v1/subagents/goal",
+        "/api/v1/subagents/guardian/briefing",
         "/api/v1/subagents/maintenance/last",
         "/api/v1/subagents/maintenance/probe",
         "/api/v1/subagents/maintenance/sweep",
         "/api/v1/subagents/mission/{name}",
+        "/api/v1/subagents/missions",
+        "/api/v1/subagents/nervio/stats",
         "/api/v1/subagents/overview",
         "/api/v1/subagents/pantheon",
         "/api/v1/subagents/pipeline",
         "/api/v1/subagents/rag/eval",
         "/api/v1/subagents/rag/pull",
+        "/api/v1/subagents/reload-dataset",
         "/api/v1/subagents/repair-approvals",
         "/api/v1/subagents/repair-approvals/{id}/decision",
+        "/api/v1/subagents/silicon/status",
+        "/api/v1/subagents/smoke",
+        "/api/v1/subagents/smoke/last",
         "/api/v1/subagents/strategy",
         "/api/v1/subagents/suggest",
+        "/api/v1/subagents/tasks",
         "/api/v1/subagents/tasks/{task_id}",
         "/api/v1/subagents/tasks/{task_id}/cancel",
         "/api/v1/subagents/tasks/{task_id}/stream",
@@ -25322,8 +25414,6 @@
         "/ready"
       ],
       "proxy_files": [
-        "server/routes/autonomous-rust.ts",
-        "server/routes/content-generation.ts",
         "server/routes/subagents.ts"
       ]
     },
@@ -25376,8 +25466,8 @@
     },
     "rust-prediction-sidecar": {
       "port": 8087,
-      "rust_routes": 214,
-      "proxied_paths": 86,
+      "rust_routes": 215,
+      "proxied_paths": 87,
       "proxied_but_missing_in_rust": [
         "/api/v1/business${path}"
       ],
@@ -25456,7 +25546,6 @@
         "/api/v1/predictions/blog/analyze",
         "/api/v1/predictions/blog/recommendations",
         "/api/v1/predictions/blog/trending",
-        "/api/v1/predictions/calibration",
         "/api/v1/predictions/category/{category}",
         "/api/v1/predictions/chronos/analyze",
         "/api/v1/predictions/code_analysis/analyze",
@@ -25481,7 +25570,8 @@
         "/api/v1/predictions/metrics/domain/{domain}",
         "/api/v1/predictions/ml/retrain",
         "/api/v1/predictions/nexus/analyze",
-        "/api/v1/predictions/omni_test/analyze"
+        "/api/v1/predictions/omni_test/analyze",
+        "/api/v1/predictions/outcomes/streams"
       ],
       "proxy_files": [
         "server/routes/content-generation.ts",
@@ -26698,8 +26788,8 @@
       "orphan_count": 84
     },
     "rust-autonomous-sidecar": {
-      "total_public_items": 1321,
-      "wired_in_main_or_lib": 917,
+      "total_public_items": 1335,
+      "wired_in_main_or_lib": 929,
       "orphans": [
         {
           "name": "adapt_plan",
@@ -26970,6 +27060,10 @@
           "file": "rust-autonomous-sidecar/src/services/service_bridge.rs"
         },
         {
+          "name": "interconnect_mode",
+          "file": "rust-autonomous-sidecar/src/silicon.rs"
+        },
+        {
           "name": "allow_file",
           "file": "rust-autonomous-sidecar/src/subagents/document_writer_agent.rs"
         },
@@ -27010,7 +27104,7 @@
           "file": "rust-autonomous-sidecar/src/testing_strategies.rs"
         }
       ],
-      "orphan_count": 77
+      "orphan_count": 78
     },
     "rust-media-sidecar": {
       "total_public_items": 118,
@@ -27036,8 +27130,8 @@
       "orphan_count": 4
     },
     "rust-prediction-sidecar": {
-      "total_public_items": 967,
-      "wired_in_main_or_lib": 785,
+      "total_public_items": 969,
+      "wired_in_main_or_lib": 787,
       "orphans": [
         {
           "name": "key_plan",
@@ -27907,17 +28001,6 @@
         ]
       },
       {
-        "name": "RUST_AUTONOMOUS_URL",
-        "defined_in": null,
-        "files": [
-          "server/services/assetSyncService.ts",
-          "scripts/strategy/disruptive-pipelines.mjs"
-        ],
-        "kinds": [
-          "node"
-        ]
-      },
-      {
         "name": "RUST_PREDICTION_URL",
         "defined_in": null,
         "files": [
@@ -28087,6 +28170,36 @@
         "defined_in": null,
         "files": [
           "server/services/marketReportService.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "MEDIA_AI_MODEL",
+        "defined_in": null,
+        "files": [
+          "server/services/mediaAiReview.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "MEDIA_AI_MAX_MB",
+        "defined_in": null,
+        "files": [
+          "server/services/mediaAiReview.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "MEDIA_AI_TIMEOUT_MS",
+        "defined_in": null,
+        "files": [
+          "server/services/mediaAiReview.ts"
         ],
         "kinds": [
           "node"
@@ -28877,6 +28990,16 @@
         ]
       },
       {
+        "name": "RUST_AUTONOMOUS_URL",
+        "defined_in": null,
+        "files": [
+          "scripts/strategy/disruptive-pipelines.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
         "name": "API_BASE_URL",
         "defined_in": null,
         "files": [
@@ -29140,6 +29263,16 @@
         ]
       },
       {
+        "name": "BYEBUT_TIMING_STALE_MS",
+        "defined_in": null,
+        "files": [
+          "rust-prediction-sidecar/src/prediction_modules/timing.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
         "name": "BYEBUT_CASINO_SELFPLAY_POLICY_PATH",
         "defined_in": null,
         "files": [
@@ -29205,6 +29338,16 @@
         "kinds": [
           "node",
           "rust"
+        ]
+      },
+      {
+        "name": "BYE_SCRUB_SCHEDULE",
+        "defined_in": ".env.example",
+        "files": [
+          "server/cron/byeLedgerScrubCron.ts"
+        ],
+        "kinds": [
+          "node"
         ]
       },
       {
@@ -29660,24 +29803,6 @@
         ]
       },
       {
-        "name": "RUST_AUTONOMOUS_SIDECAR_URL",
-        "defined_in": ".env.example",
-        "files": [
-          "server/routes/autonomous-rust.ts",
-          "server/routes/avatarCode.ts",
-          "server/routes/content-generation.ts",
-          "server/routes/socialGuard.ts",
-          "server/routes/speculative.ts",
-          "server/routes/subagents.ts",
-          "server/routes/training-feedback-loops.ts",
-          "server/routes/voice.ts"
-        ],
-        "kinds": [
-          "node",
-          "rust"
-        ]
-      },
-      {
         "name": "LLM_SIDECAR_URL",
         "defined_in": ".env.example",
         "files": [
@@ -29826,11 +29951,11 @@
           "server/routes/context.ts",
           "server/routes/studio.ts",
           "server/services/llmRepairLoop.ts",
+          "server/services/mediaAiReview.ts",
           "server/services/promptInterpreter.test.ts",
           "server/services/promptInterpreter.ts",
           "server/services/surgeonAgent.ts",
-          "scripts/eval_llm_rag.mjs",
-          "rust-sidecar/src/modules/ollama_client.rs"
+          "scripts/eval_llm_rag.mjs"
         ],
         "kinds": [
           "node",
@@ -30117,13 +30242,13 @@
         "defined_in": ".env.example",
         "files": [
           "server/routes/speculative.test.ts",
+          "server/services/mediaAiReview.ts",
           "server/services/speculativeExecutor.ts",
           "scripts/research/synthesize.mjs",
           "rust-sidecar/src/modules/ollama_client.rs",
           "rust-sidecar/src/modules/presentation_agent/llm_client.rs",
           "rust-sidecar/src/modules/unified_prediction_engine.rs",
-          "rust-autonomous-sidecar/src/bin/context_bench.rs",
-          "rust-autonomous-sidecar/src/main.rs"
+          "rust-autonomous-sidecar/src/bin/context_bench.rs"
         ],
         "kinds": [
           "node",
@@ -30157,8 +30282,27 @@
         "defined_in": ".env.example",
         "files": [
           "server/routes/speculative.test.ts",
+          "server/services/mediaAiReview.ts",
           "server/services/speculativeExecutor.ts",
           "rust-autonomous-sidecar/src/subagents/fusion_delegate_agent.rs"
+        ],
+        "kinds": [
+          "node",
+          "rust"
+        ]
+      },
+      {
+        "name": "RUST_AUTONOMOUS_SIDECAR_URL",
+        "defined_in": ".env.example",
+        "files": [
+          "server/routes/subagents.ts",
+          "server/services/activeSidecar.ts",
+          "server/services/autonomousAgent.ts",
+          "server/services/speculativeExecutor.ts",
+          "scripts/ground-truth/loop.mjs",
+          "scripts/strategy/caller-vs-agent-report.mjs",
+          "scripts/strategy/contract-check.mjs",
+          "scripts/strategy/smoke-probes-audit.mjs"
         ],
         "kinds": [
           "node",
@@ -30201,6 +30345,16 @@
         "defined_in": ".env.example",
         "files": [
           "server/routes/subagents.ts"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "BYE_VIABILITY_SPEND",
+        "defined_in": ".env.example",
+        "files": [
+          "server/routes/viability.ts"
         ],
         "kinds": [
           "node"
@@ -33444,6 +33598,16 @@
         ]
       },
       {
+        "name": "BYEBUT_SMOKE_QUARANTINE",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-autonomous-sidecar/src/containment.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
         "name": "BYEBUT_STATS_AUTORESTORE",
         "defined_in": ".env.example",
         "files": [
@@ -33637,6 +33801,16 @@
         ]
       },
       {
+        "name": "BYEBUT_ASYNC_CONCURRENCY",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-autonomous-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
         "name": "BYEBUT_AGENT_FSM",
         "defined_in": ".env.example",
         "files": [
@@ -33759,6 +33933,16 @@
         ]
       },
       {
+        "name": "BYEBUT_REPAIR_AUTO_APPROVE",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-autonomous-sidecar/src/repair_policy.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
         "name": "BYEBUT_DUO_PASS_TTL_SECS",
         "defined_in": ".env.example",
         "files": [
@@ -33783,6 +33967,46 @@
         "defined_in": ".env.example",
         "files": [
           "rust-autonomous-sidecar/src/services/predictor_service.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
+        "name": "BYEBUT_SILICON_DATA_DIR",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-autonomous-sidecar/src/silicon.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
+        "name": "BYEBUT_BINNING_MODE",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-autonomous-sidecar/src/silicon.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
+        "name": "BYEBUT_RISK_GATE",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-autonomous-sidecar/src/silicon.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
+        "name": "BYEBUT_SENESCENCE_ERR_RATE",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-autonomous-sidecar/src/silicon.rs"
         ],
         "kinds": [
           "rust"
@@ -33953,6 +34177,16 @@
         "defined_in": ".env.example",
         "files": [
           "rust-autonomous-sidecar/src/subagents/doc_freshness_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
+        "name": "BYEBUT_TX_WRITES",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/duo/mod.rs"
         ],
         "kinds": [
           "rust"
@@ -34919,6 +35153,36 @@
         ]
       },
       {
+        "name": "BYEBUT_GOVERNOR",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-prediction-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
+        "name": "BYEBUT_GOVERNOR_MS",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-prediction-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
+        "name": "BYEBUT_GOVERNOR_BURST",
+        "defined_in": ".env.example",
+        "files": [
+          "rust-prediction-sidecar/src/main.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
         "name": "BYEBUT_BATTERY_REGULATOR",
         "defined_in": ".env.example",
         "files": [
@@ -35471,7 +35735,7 @@
         ]
       }
     ],
-    "total_refs": 756,
-    "total_defined": 762
+    "total_refs": 773,
+    "total_defined": 788
   }
 }
