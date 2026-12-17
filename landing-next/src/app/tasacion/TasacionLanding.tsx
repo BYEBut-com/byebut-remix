@@ -823,10 +823,19 @@ export default function TasacionLanding() {
             real medida sobre resultados observados — no una confianza inventada.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-4">
-            <Link href="/signup?type=enterprise">
+            <a href="#demo">
               <Button
                 size="lg"
                 className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
+              >
+                <Calculator className="w-5 h-5 mr-2" /> Probar tasación en vivo
+              </Button>
+            </a>
+            <Link href="/signup?type=enterprise">
+              <Button
+                size="lg"
+                variant="outline"
+                className="border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/10"
               >
                 <Zap className="w-5 h-5 mr-2" /> Conseguir API key
               </Button>
@@ -878,7 +887,7 @@ export default function TasacionLanding() {
       </section>
 
       {/* Demo en vivo */}
-      <section className={`py-20 ${SPACING.section}`}>
+      <section id="demo" className={`py-20 ${SPACING.section}`}>
         <div className="max-w-4xl mx-auto px-6">
           <div className="text-center mb-10">
             <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
@@ -891,6 +900,20 @@ export default function TasacionLanding() {
               No te contamos qué hace el motor: te dejamos usarlo. Mismos datos, misma fusión, misma
               honestidad.
             </p>
+          </div>
+          <div className="mb-6 grid sm:grid-cols-3 gap-3 text-xs">
+            <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-white/80">
+              <span className="text-emerald-400 font-semibold">1. Perfilá tu negocio:</span>{' '}
+              segmento, tier y modelo de ingresos.
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-white/80">
+              <span className="text-emerald-400 font-semibold">2. Ajustá métricas:</span> usuarios,
+              churn, LTV/CAC y MRR actual.
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-white/80">
+              <span className="text-emerald-400 font-semibold">3. Leé el ensemble:</span>{' '}
+              proyecciones priorizadas con confianza calibrada.
+            </div>
           </div>
           <TasacionDemo />
         </div>

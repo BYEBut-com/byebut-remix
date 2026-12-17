@@ -48,9 +48,18 @@ interface GenerateResponse {
   elapsed_ms: number;
 }
 
+interface StudioEvent {
+  id: string;
+  time: string;
+  phase: 'interpret' | 'landing' | 'backend' | 'verify' | 'done' | 'error';
+  message: string;
+  file?: string;
+}
+
 export default function StudioPanel() {
   const [prompt, setPrompt] = useState('');
   const [style, setStyle] = useState('');
+  const [events, setEvents] = useState<StudioEvent[]>([]);
   const [interpreting, setInterpreting] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [interpretation, setInterpretation] = useState<InterpretResponse | null>(null);
@@ -87,20 +96,45 @@ export default function StudioPanel() {
     }
   };
 
+  const pushEvent = (phase: StudioEvent['phase'], message: string, file?: string) => {
+    const time = new Date().toLocaleTimeString('es-UY', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+    setEvents((prev) => [
+      ...prev,
+      { id: `${Date.now()}-${Math.random()}`, time, phase, message, file },
+    ]);
+  };
+
   const handleInterpret = async () => {
     setInterpreting(true);
     setError(null);
     setResult(null);
+    setEvents([]);
+    pushEvent('interpret', 'Interpretando prompt con Ollama local (PromptInterpreter)…');
     try {
       const res = await authenticatedFetch('/api/v1/studio/interpret', {
         method: 'POST',
-        body: JSON.stringify({ prompt, style: style || undefined }),
+        body: JSON.stringify({
+          prompt,
+          style: style || undefined,
+          include_landing: true,
+          landing_quality: 'premium',
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || data.details || 'Interpret failed');
       setInterpretation(data as InterpretResponse);
+      pushEvent(
+        'landing',
+        `Blueprint generado (${data.blueprint?.pages?.length ?? 0} páginas, ${data.blueprint?.endpoints?.length ?? 0} endpoints).`
+      );
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al interpretar');
+      const msg = e instanceof Error ? e.message : 'Error al interpretar';
+      pushEvent('error', msg);
+      setError(msg);
     } finally {
       setInterpreting(false);
     }
@@ -110,18 +144,39 @@ export default function StudioPanel() {
     if (!interpretation) return;
     setGenerating(true);
     setError(null);
+    pushEvent(
+      'landing',
+      'Escribiendo landing superior (Header, Hero, Features, Pricing, Footer)…',
+      'src/app/page.tsx'
+    );
+    pushEvent(
+      'backend',
+      'Generando rutas Express + esquema y handlers Rust…',
+      'server/routes/index.ts'
+    );
+    pushEvent('verify', 'Ejecutando verificationPipeline (typecheck, lint, tests)…');
     try {
       const res = await authenticatedFetch('/api/v1/studio/generate', {
         method: 'POST',
-        body: JSON.stringify({ blueprint: interpretation.blueprint }),
+        body: JSON.stringify({
+          blueprint: interpretation.blueprint,
+          include_landing: true,
+          landing_quality: 'premium',
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || data.details || 'Generation failed');
       setResult(data as GenerateResponse);
+      pushEvent(
+        'done',
+        `App ${data.app_name} generada (${data.manifest?.file_count ?? 0} archivos) en ${data.elapsed_ms ?? 0} ms.`
+      );
       setPublished(null);
       setPublishDesc('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al generar');
+      const msg = e instanceof Error ? e.message : 'Error al generar';
+      pushEvent('error', msg);
+      setError(msg);
     } finally {
       setGenerating(false);
     }
@@ -203,6 +258,44 @@ export default function StudioPanel() {
             </p>
           )}
         </div>
+
+        {events.length > 0 && (
+          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-4 space-y-2">
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span className="flex items-center gap-1.5 font-semibold text-cyan-300">
+                <Terminal size={14} /> Visualizador de eventos en vivo
+              </span>
+              <span>{events.length} eventos</span>
+            </div>
+            <div className="space-y-1.5 max-h-48 overflow-y-auto font-mono text-xs">
+              {events.map((ev) => (
+                <div
+                  key={ev.id}
+                  className="flex items-start justify-between gap-3 rounded-lg bg-slate-950/70 px-3 py-1.5 border border-slate-800/80"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-slate-500 shrink-0">{ev.time}</span>
+                    <span
+                      className={`uppercase text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                        ev.phase === 'error'
+                          ? 'bg-rose-500/20 text-rose-300'
+                          : ev.phase === 'done'
+                            ? 'bg-emerald-500/20 text-emerald-300'
+                            : 'bg-cyan-500/20 text-cyan-300'
+                      }`}
+                    >
+                      {ev.phase}
+                    </span>
+                    <span className="text-slate-200 truncate">{ev.message}</span>
+                  </div>
+                  {ev.file && (
+                    <span className="text-slate-400 shrink-0 text-[11px]">{ev.file}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {error && (
           <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 flex items-start gap-3">
@@ -372,6 +465,20 @@ export default function StudioPanel() {
         {/* Generadores Rust (sidecar :8080) — activos DevOps post-generación */}
         {result && (
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+            <div className="grid sm:grid-cols-3 gap-2 mb-3 text-xs">
+              <div className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-slate-300">
+                <span className="text-cyan-400 font-semibold">1. Definí el proyecto:</span> elegí
+                plantilla o describí tu app.
+              </div>
+              <div className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-slate-300">
+                <span className="text-cyan-400 font-semibold">2. Generá el stack:</span> código
+                full-stack con agentes.
+              </div>
+              <div className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-slate-300">
+                <span className="text-cyan-400 font-semibold">3. Sumá DevOps:</span> Docker, CI/CD y
+                observabilidad.
+              </div>
+            </div>
             <div className="flex items-center gap-2">
               <Container size={16} className="text-cyan-400" />
               <h2 className="text-base font-semibold">Activos DevOps</h2>

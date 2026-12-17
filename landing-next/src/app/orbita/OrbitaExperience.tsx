@@ -315,6 +315,17 @@ export default function OrbitaExperience() {
             <p className={styles.subtitle}>
               Explorá condiciones actuales y pronósticos meteorológicos de cualquier lugar.
             </p>
+            <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-300/90">
+              <span className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10">
+                1. Arrastrá el globo 3D
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10">
+                2. Tocá cualquier coordenada
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10">
+                3. Buscá ciudad o alterná unidades
+              </span>
+            </div>
           </div>
           <div className={styles.searchWrap}>
             <label className={styles.search}>

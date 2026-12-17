@@ -218,6 +218,23 @@ export default function EnergyLanding() {
             La calculadora usa supuestos de modelo declarados — es una estimación, no una promesa de
             ahorro.
           </p>
+          <div className="mt-10 grid sm:grid-cols-4 gap-3 text-left max-w-4xl mx-auto">
+            {[
+              { n: '1', t: 'Conectá dispositivo', d: 'PWA /tv o gateway edge' },
+              { n: '2', t: 'Medí consumo', d: 'Telemetría deduplicada' },
+              { n: '3', t: 'Aplicá eco-dim', d: 'Comandos remotos seguros' },
+              { n: '4', t: 'Exportá MRV', d: 'Evidencia verificable' },
+            ].map((s) => (
+              <div
+                key={s.n}
+                className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs"
+              >
+                <span className="text-emerald-400 font-bold mr-1.5">{s.n}.</span>
+                <span className="text-white font-semibold">{s.t}</span>
+                <p className="text-white/60 mt-0.5">{s.d}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 

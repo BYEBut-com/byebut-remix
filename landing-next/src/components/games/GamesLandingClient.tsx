@@ -212,6 +212,19 @@ export function GamesLandingClient() {
             </p>
           </div>
 
+          {/* Onboarding rápido */}
+          <div className="mx-auto mb-5 flex max-w-4xl flex-wrap items-center justify-center gap-2 text-xs text-zinc-300">
+            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">
+              1. Elegí categoría o juego
+            </span>
+            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">
+              2. Probá en modo play-money
+            </span>
+            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1">
+              3. Auditá cada ronda con blake3 commit-reveal
+            </span>
+          </div>
+
           {/* Featured tile grande */}
           <Link
             href="/games/casino"

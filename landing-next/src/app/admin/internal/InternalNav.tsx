@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/admin/internal/monitoring', label: 'Monitoreo' },
   { href: '/admin/internal/incidents', label: 'Incidentes' },
   { href: '/admin/internal/predictions', label: 'Predicciones' },
+  { href: '/admin/internal/oracle-flow', label: 'Oracle Flow' },
   { href: '/admin/internal/provenance', label: 'Provenance' },
   { href: '/admin/internal/valuation', label: 'Valuation' },
   { href: '/admin/internal/market-research', label: 'Research' },

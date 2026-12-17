@@ -353,10 +353,19 @@ export default function CarbonLanding() {
             atestaciones criptográficas con anclaje blockchain. Una API key y un GET.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-4">
-            <Link href="/developers">
+            <a href="#cbam-demo">
               <Button
                 size="lg"
                 className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold"
+              >
+                <Leaf className="w-5 h-5 mr-2" /> Simular huella / CBAM
+              </Button>
+            </a>
+            <Link href="/developers">
+              <Button
+                size="lg"
+                variant="outline"
+                className="border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/10"
               >
                 <Code2 className="w-5 h-5 mr-2" /> Ver documentación API
               </Button>
@@ -408,7 +417,7 @@ export default function CarbonLanding() {
       </section>
 
       {/* Calculadora CBAM */}
-      <section className={`py-20 ${SPACING.section}`}>
+      <section id="cbam-demo" className={`py-20 ${SPACING.section}`}>
         <div className="max-w-4xl mx-auto px-6">
           <div className="text-center mb-10">
             <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
@@ -421,6 +430,20 @@ export default function CarbonLanding() {
               Cemento, acero, aluminio, fertilizantes, hidrógeno y electricidad exportados a la UE
               pagan arancel de carbono. Mirá el número antes de que te lo cobren.
             </p>
+          </div>
+          <div className="mb-6 grid sm:grid-cols-3 gap-3 text-xs">
+            <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-white/80">
+              <span className="text-emerald-400 font-semibold">1. Elegí sector y origen:</span>{' '}
+              definí el tipo de actividad o importación.
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-white/80">
+              <span className="text-emerald-400 font-semibold">2. Cargá volumen:</span> toneladas o
+              consumo para aplicar factores trazables.
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-white/80">
+              <span className="text-emerald-400 font-semibold">3. Auditá el cálculo:</span>{' '}
+              intensidad, exposición CBAM y metodología.
+            </div>
           </div>
           <CbamDemo />
         </div>

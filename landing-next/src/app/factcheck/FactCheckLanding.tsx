@@ -1006,6 +1006,53 @@ export default function FactCheckLanding() {
             </p>
           </div>
 
+          <div className="mb-8 rounded-2xl border border-cyan-500/20 bg-cyan-500/5 p-4 sm:p-5">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-center gap-3 text-xs sm:text-sm text-zinc-200">
+                <span className="px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-200 font-semibold">
+                  Onboarding 1→2→3
+                </span>
+                <span>1. Elegí un caso de prueba · 2. Ajustá país/modo · 3. Auditá fuentes</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  {
+                    label: 'Macro UY',
+                    country: 'UY',
+                    text: 'La inflación interanual de Uruguay en 2025 cerró por debajo del 6% dentro del rango meta del BCU.',
+                  },
+                  {
+                    label: 'Finanzas',
+                    country: 'auto',
+                    text: 'El S&P 500 tuvo un rendimiento anual superior al 20% en 2024.',
+                  },
+                  {
+                    label: 'Energía',
+                    country: 'UY',
+                    text: 'Más del 90% de la generación eléctrica de Uruguay proviene de fuentes renovables.',
+                  },
+                  {
+                    label: 'Salud',
+                    country: 'auto',
+                    text: 'La OMS recomienda un máximo de 2 gramos de sodio por día para adultos.',
+                  },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      setDemoText(preset.text);
+                      setDemoCountry(preset.country);
+                    }}
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-cyan-500/20 border border-white/10 hover:border-cyan-400/40 text-zinc-200 transition-colors"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
           <div className="grid lg:grid-cols-5 gap-8 items-start">
             {/* Formulario */}
             <Card className="lg:col-span-2 bg-white/5 border-white/10">

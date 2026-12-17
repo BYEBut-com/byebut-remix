@@ -164,10 +164,60 @@ export function RoiSimulator() {
       <div className="grid lg:grid-cols-5 gap-6 items-start">
         {/* Formulario */}
         <div className="lg:col-span-2 bg-[#111827] border border-zinc-800 rounded-2xl p-6">
-          <h2 className="text-lg font-semibold text-white mb-5 flex items-center gap-2">
+          <h2 className="text-lg font-semibold text-white mb-3 flex items-center gap-2">
             <Building2 className="w-5 h-5 text-emerald-400" />
             Tus números
           </h2>
+
+          <div className="mb-5">
+            <p className="text-xs text-zinc-400 mb-2">Escenarios rápidos de onboarding:</p>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                {
+                  label: 'Sala (150)',
+                  screens: 150,
+                  industry: 'casino' as Industry,
+                  tarifa: 0.18,
+                  horas: 6,
+                },
+                {
+                  label: 'Hotel (80)',
+                  screens: 80,
+                  industry: 'hotel' as Industry,
+                  tarifa: 0.21,
+                  horas: 4,
+                },
+                {
+                  label: 'DOOH (300)',
+                  screens: 300,
+                  industry: 'dooh' as Industry,
+                  tarifa: 0.16,
+                  horas: 8,
+                },
+                {
+                  label: 'Corp (200)',
+                  screens: 200,
+                  industry: 'corporate' as Industry,
+                  tarifa: 0.15,
+                  horas: 3,
+                },
+              ].map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => {
+                    setScreens(p.screens);
+                    setIndustry(p.industry);
+                    setTarifa(p.tarifa);
+                    setHoras(p.horas);
+                  }}
+                  className="px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-emerald-500/20 border border-zinc-700 hover:border-emerald-500/40 text-zinc-200 transition-colors"
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
           <div className="space-y-4">
             <div>
