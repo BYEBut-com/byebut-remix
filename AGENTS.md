@@ -801,6 +801,7 @@ Recomiendo: [A|B] porque [razón técnica concreta]
 ### 8.2 Código
 
 - ❌ Ejecutar migraciones de `supabase/migrations.DEPRECATED/`
+- ❌ Aplicar SQL a mano contra el pooler de Supabase — todo cambio de schema va como archivo en `supabase/migrations/` y se aplica con `npm run migrate:remote` (dry-run) / `npm run migrate:remote:apply`. Un parche manual sin migración es deuda de reproducibilidad.
 - ❌ Mockear si hay Postgres/Redis alcanzable. Si no hay: fail-fast visible.
 - ❌ Crear tablas/columnas sin leer schema actual y comunicarlo al humano
 - ❌ Tocar código marcado `archived/`, `quantum/`, `nft-yield/` (salvo ticket explícito)

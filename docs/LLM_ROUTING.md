@@ -20,18 +20,32 @@ agentes/código → BYEBUT_LLM_URL (:8092 rust-llm-sidecar)
 - **Embeddings**: `BYEBUT_EMBED_MODEL=nomic-embed-text:latest` (768d). `gemini-embedding-001` (3072d) superaba la cuota free-tier (1000 req/día → `remote_error` 429).
 - **Concurrencia y fast-path de runner local (`runner.rs`, `config.rs`)**: `BYEBUT_LLM_PARALLEL=4` (`--parallel 4` en `llama-server`), fast-path de 10s reutilizando runner vivo sin bloquear con `/health`, 2 reintentos antes de marcar fallo y sin matar procesos ocupados en CPU.
 - **Fusion (`fusion.rs`)**: defaults remotos `BYEBUT_FUSION_MAIN_MODEL=gemini-3.6-flash` y `BYEBUT_FUSION_SIDEKICK_MODEL=gemini-flash-lite-latest`.
+- **Astra frontier (OpenAI, pago $8/$40)**: `gpt-6.3-astra` y `gpt-6.2-astra` se registran como `remote:openai` cuando hay `OPENAI_API_KEY`. **Nunca entran a `route_table` por default** (quemarían cuota paga) — se activan por request explícito o env `BYEBUT_LLM_ROUTE_<TASK_TYPE>=gpt-6.3-astra`. Superficie completa:
+  - `POST /v1/chat/completions` con `reasoning_effort` (`low|medium|high|xhigh|max`) y `service_tier` (Fast mode; NO Ultrafast/Pro) — solo se forwardean a remote.
+  - `POST /v1/responses` + `GET /v1/responses/{id}` — passthrough a la Responses API (video/audio understanding, tools: web/file search, code interpreter, MCP, computer use). Timeout `BYEBUT_LLM_RESPONSES_TIMEOUT_SECS` (default 1800s).
+  - `POST/GET/DELETE /v1/files[/{id}[/content]]` — Files API completa (uploads `purpose=user_data` para video/audio; el `file` se stremeá a temp en disco, cap `BYEBUT_LLM_MAX_UPLOAD_MB` default 4GB, timeout `BYEBUT_LLM_FILES_TIMEOUT_SECS` 900s).
+  - `POST /api/v1/persistent` + `GET /api/v1/persistent/{id}` — persistent reasoning como servicio: fuerza `background:true`+`store:true`, spawnea polling interno (`BYEBUT_LLM_PERSISTENT_POLL_SECS` 20s, techo `BYEBUT_LLM_PERSISTENT_MAX_SECS` 24h), resultado final persistido en llm_cache.
+  - `ChatMessage.content` acepta string u OpenAI content-parts (multimodal `image_url`).
+  - `model_quality("*astra*")=3` (tier premium).
+- **Consumer media**: `POST /api/v1/media/analyze-media` (JWT, `server/services/mediaAiReview.ts`) — sube video/audio a `/v1/files` y corre Responses API (`video_read` tool / `input_audio`). `persistent:true` para tareas largas + `GET /api/v1/media/analyze-media/persistent/:id`. Solo `url`/`base64` (nunca `path` local — anti-exfiltración). Requiere `OPENAI_API_KEY` en :8092.
+- **Caller swarm (persistent opt-in)**: `rust-shared-modules/src/llm/ollama.rs` — cuando `LLM_TASK_TYPE` (scoped por `execute_for_agent` en :8084) matchea `BYEBUT_LLM_PERSISTENT_TASKS` (CSV de substrings, vacío = nadie), `post_generate` va por `POST /api/v1/persistent` + polling `GET /api/v1/persistent/{id}` en vez de `/api/generate`. Knobs: `BYEBUT_LLM_PERSISTENT=off` (kill-switch), `BYEBUT_LLM_PERSISTENT_MODEL` (default `config.model` — debe ser `remote:openai`), `BYEBUT_LLM_PERSISTENT_DEADLINE_SECS` (1800), `BYEBUT_LLM_PERSISTENT_CLIENT_POLL_SECS` (15). **Fail-open**: cualquier error del camino persistente cae a `/api/generate` normal — el swarm nunca se rompe por Astra. Requiere `OPENAI_API_KEY` en :8092 (sin ella el endpoint rechaza y siempre cae al fallback).
 - **Kill-switch**: `BYEBUT_LLM_DISABLE=1` (o legacy `BYEBUT_OLLAMA_DISABLE`) → falla rápido.
 - **Observabilidad agregada**: `GET /api/v1/cache/stats` y `GET /api/v1/overview` (públicos, sin API key).
 
 ## 2. Route table + UCB1 (:8092, `api.rs`, `store.rs`)
 
-| `task_type`                               | Modelo por tabla           | Provider               |
-| ----------------------------------------- | -------------------------- | ---------------------- |
-| `code_*`, `repair`                        | `openai/gpt-oss-120b`      | Groq                   |
-| `audit`, `document`, `report`, `analysis` | `gemini-3.6-flash`         | Gemini                 |
-| `summary`, `classification`               | `gemini-flash-lite-latest` | Gemini (mayor RPM)     |
-| `chat`, `general`, `marketing`            | `gemini-3.6-flash`         | Gemini                 |
-| `embed`                                   | `nomic-embed-text:latest`  | Local (`llama-server`) |
+| `task_type`                                                  | Modelo por tabla                     | Provider                          |
+| ------------------------------------------------------------ | ------------------------------------ | --------------------------------- |
+| `code_*`, `repair`, `review`, `spec`                         | `qwen/qwen3.8-27b`                   | Groq                             |
+| `plan`, `architect`, `strateg`, `oracle`, `design`, `verify`, `duo*`, `debate*` | `anthropic/claude-sonnet-5@default` | Kaggle Model Proxy (premium) |
+| `audit`, `document`, `report`, `analysis`                    | `gemini-3.6-flash`                   | Gemini                            |
+| `summary`, `classification`                                  | `gemini-flash-lite-latest`           | Gemini (mayor RPM)                |
+| `chat`, `general`, `marketing`                               | `gemini-3.6-flash`                   | Gemini                            |
+| `embed`                                                      | `nomic-embed-text:latest`            | Local (`llama-server`)            |
+
+**Precedencia** (`route_model_internal`): `BYEBUT_LLM_ROUTE_<TASK_TYPE>` (env) > `model` explícito del request > **route_table** > UCB1 aprendido > default. La tabla va ANTES del UCB1 a propósito: el aprendizaje optimiza ok_rate+latencia, no calidad, y degradaría el tier premium al modelo más rápido. UCB1 sigue activo para task_types sin entrada en tabla (`selfplay_llm`, `fusion`, `llm_delegate`, etc.).
+
+**Tier premium — Kaggle Model Proxy** (`anthropic/*`, `openai/gpt-5*`, `google/gemini-3*`, `deepseek-ai/*`, `ibm/granite`): inferencia frontier **gratis** con cuota de ~$10/día + $100/mes. `MODEL_PROXY_API_KEY` se refresca sola cada 45min vía cron `kaggle-token-refresh` (el token dura ~2h; si cambia, reinicia `byebut-llm-sidecar`). Reservado a task_types de alto valor y bajo volumen — nunca bulk (`selfplay_llm`, embeddings, codegen). Fallback chain global: `BYEBUT_LLM_FALLBACK_MODELS=claude-sonnet-5 → gemini-3.5-flash → gemini-flash-lite` (`BYEBUT_LLM_REMOTE_FALLBACKS=3`).
 
 ### Routing aprendido (`UCB1`)
 

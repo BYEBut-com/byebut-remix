@@ -1,5 +1,44 @@
 # Subagent Registry
 
+## Workspaces multi-repo (2026-12-17 — `task_root` + pipeline workspace-aware)
+
+El swarm puede trabajar end-to-end sobre repos hermanos (AbisaliS,
+`orbita`, etc.) sin contaminar el monorepo ByeBut:
+
+- **Declaración**: `BYEBUT_WORKSPACE_ROOTS` (`nombre=path;…`, forward
+  slashes en pm2 — ver `docs/STATE.md` trampas de env) registra roots
+  extra en `subagents/workspace_registry.rs`. El primario es `"byebut"`.
+  OJO: `ecosystem.config.cjs` NO inyecta esta var a pm2 — hay que
+  relanzar los slots con `.local-runtime/pm2-eco/*/ecosystem.config.cjs`.
+- **Resolución por task**: `task_root(task)` lee
+  `parameters.workspace`/`target_workspace` (nombre del registry) o
+  `workspace_root`/`root`/`repo_root` (path que debe caer dentro de un
+  root registrado — fuera de la allowlist cae al primario con warn,
+  nunca path arbitrario). `root_from_maps` es la variante para callers
+  sin `Task` materializado.
+- **Agentes migrados**: RepoInspectorAgent, GapAnalyzerAgent,
+  DocFreshnessAgent, AutoRepairAgent, CompilerFixAgent, ChronosAgent,
+  testing agents (Unit/Integration/E2E/Perf/Security/A11y). Patrones:
+  `resolve_task_path(task, p)` para target/dir, `task_root(task)` para
+  roots de lectura/escritura. Quedan agentes con root hardcodeado
+  (ByeBut-infra: WiringAudit, staff_*, etc.) — migrables con el mismo
+  patrón.
+- **Goal pipeline**: `step_parameters.workspace` (o `workspace_root`)
+  se propaga a TODOS los steps y a los sintéticos (coverage writers,
+  repair reruns, wiring PatchAgent). `plan_to_pipeline_steps` resuelve
+  el root una vez y absolutiza `repo`/`target_path` contra ESE root —
+  antes un goal multi-repo hubiera anclado paths al monorepo
+  (contaminación). `goal_data_snapshot` usa el mismo root.
+- **Repair loop generalizado**: `execute_goal` reintenta steps fallidos
+  (`BYEBUT_REPAIR_ROUNDS`, default 1) no solo cuando hay
+  CodeGenerationAgent sino en cualquier plan con ≥1 agente writer —
+  los re-runs reciben `repair_errors`/`repair_round` y el codegen
+  repair preserva las keys de workspace. Planes puramente read-only no
+  reintentan (mismo input → mismo fallo).
+- **Aprendizaje namespaced**: `repo_scope` estampa `repo:"<nombre>"`
+  (basename del root o `parameters.repo`) en battery/records — el
+  conocimiento absorbido queda separado por codebase.
+
 ## Subagent: ArgosAgent (2026-12-11 — registry completo: **69 agentes**)
 
 - **ArgosAgent** (`subagents/argos_agent.rs`, figura Argos, dominio seguridad, `read_only`): guardia contra ingeniería social. Modos vía `parameters.mode` (o inferencia desde `task_type`):
@@ -427,6 +466,34 @@ stats_snapshot`, `reports/{doc-freshness,envmesh,wiring-audit}-*.json`,
   línea detectado en el archivo (CRLF↔LF en ambas direcciones). Antes fallaba
   con "aparece 0 veces" en archivos CRLF. Escritura atómica temp+rename —
   seguro para self-modification.
+- **WriteEngine unificado** (`subagents/write_engine.rs`): PatchAgent y
+  WorkspaceWriterAgent/DocumentWriterAgent delegan en el mismo ejecutor.
+  Ops: `write` (create/overwrite/append), `patch` (search/replace),
+  `insert_after`/`insert_before` (ancla única), `replace_lines`,
+  `regex_replace`. A nivel plan: `dry_run` (diff unificado sin escribir),
+  `verify` (codegen_verifier post-write con rollback automático),
+  `atomic` (default true — todo-o-nada multi-archivo). Backups
+  content-addressed + `rollback_entries[]` canónicas para
+  `apply_duo_rollback`. El engine NUNCA inventa contenido: lo aportan
+  callers vía `content`/`edits`/`ops` — la cadena de providers del goal
+  pipeline (`resolve_write_content_providers`) los resuelve vía
+  `content_provider` explícito u oráculo :8092 antes de caer en
+  `non_executable` honesto (`BYEBUT_WRITE_CONTENT=off` apaga).
+  Oráculo con archivos grandes (2026-12-17): `oracle_file_content` hace
+  plan de chunks (`{chunks:N}`) y genera por partes (~10K chars c/u con
+  cola de continuidad) — techo total 120K chars, sin el límite de 32KB
+  por llamada de `generate_with_system` (4096 tokens / 64KB response).
+  `oracle_patch_edits` recibe excerpt real del archivo
+  (`oracle_file_excerpt`, head+tail ~24K) para anchors `search` grounded;
+  writers cuyo `content` falla caen a `edits` grounded como fallback.
+- **Rescue multi-repo en writers** (2026-12-17): el stage-2 strip del
+  orchestrator mueve `workspace`/`workspace_root`/`root`/`repo_root` de
+  `parameters` a `context`. PatchAgent y DocumentWriterAgent(engine path)
+  rescatan desde context: nombre directo → `target_workspace`, o path →
+  `WorkspaceRegistry::name_containing()` (solo roots registrados). Sin
+  rescue, un caller que solo declaró `workspace`/`workspace_root`
+  escribía silenciosamente en el PRIMARY — footgun cerrado con tests
+  `context_workspace_*` en patch_agent.rs.
 - **CompilerFixAgent es advisory**: parsea errores rustc y sugiere fixes
   (`fix_applied` = string de sugerencia), NO escribe archivos. Para aplicar
   fixes usar PatchAgent.

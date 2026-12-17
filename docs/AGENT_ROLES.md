@@ -148,7 +148,7 @@
 ### Hefesto — PatchAgent
 
 - **Dominio**: forja · **Alcance**: `workspace_write`
-- **Rol**: edición quirúrgica search/replace sobre archivos del workspace — la capacidad de auto-modificación del swarm. EOL-tolerant (CRLF↔LF) y escritura atómica temp+rename. Pasa por el gate de Nervio.
+- **Rol**: edición quirúrgica search/replace sobre archivos del workspace — la capacidad de auto-modificación del swarm. EOL-tolerant (CRLF↔LF) y escritura atómica temp+rename. Pasa por el gate de Nervio. Delega en **WriteEngine** (`subagents/write_engine.rs`): además del contrato `file_path`+`edits` acepta `ops[]` unificadas (write/patch/insert_after/insert_before/replace_lines/regex_replace), `dry_run` (diff sin escribir), `verify` (codegen_verifier + rollback) y `atomic` multi-archivo.
 
 ### Hefesto — PluginBuilderAgent
 
@@ -376,7 +376,7 @@
 ### Prometeo — WorkspaceWriterAgent
 
 - **Dominio**: infraestructura · **Alcance**: `workspace_write`
-- **Rol**: escritura real de documentos/docs acotada al workspace (`WriteScope::Workspace` excluye archivos sensibles).
+- **Rol**: escritura real de documentos/docs acotada al workspace (`WriteScope::Workspace` excluye archivos sensibles). Delega en **WriteEngine**: mismo set de `ops[]`/`dry_run`/`verify`/`atomic` que PatchAgent — es el mismo ejecutor con otra policy de paths.
 
 ### Teseo — MigrationValidatorAgent
 
