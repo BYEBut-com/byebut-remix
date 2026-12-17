@@ -20,7 +20,19 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DRY = process.argv.includes('--dry-run');
 const TTL_H = parseFloat(process.env.APPROVAL_TTL_HOURS || '48');
 const TTL_MS = TTL_H * 3600_000;
-const BASE = process.env.SIDECAR_URL || 'http://127.0.0.1:8084';
+// Blue-green: las approvals viven en el slot ACTIVO (:9084 tras rebuild),
+// no en el standby silent (:8084). Mismo archivo que lee Express.
+function activeSidecarUrl() {
+  try {
+    const j = JSON.parse(
+      readFileSync(join(ROOT, '.local-runtime', 'subagent-active.json'), 'utf8')
+    );
+    const u = j?.active?.['rust-autonomous-sidecar'];
+    if (typeof u === 'string' && u.trim()) return u.trim().replace(/\/$/, '');
+  } catch {}
+  return null;
+}
+const BASE = process.env.SIDECAR_URL || activeSidecarUrl() || 'http://127.0.0.1:8084';
 
 function loadEnv() {
   try {

@@ -31,7 +31,12 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const RUNTIME_DIR = join(ROOT, '.local-runtime');
 const REBUILD_SCRIPT = join(ROOT, 'scripts', 'setup', 'rebuild-sidecar.mjs');
 const DEBOUNCE_MS = Number(process.env.BYEBUT_WATCH_DEBOUNCE_MS || 20_000);
-const MIN_INTERVAL_MS = Number(process.env.BYEBUT_WATCH_MIN_INTERVAL_MS || 90_000);
+// 2026-12-17: 90s era insuficiente — el swarm escribe src/ de forma casi
+// continua (misiones de auto-mejora) y cada rebuild = restart del slot
+// activo = goals en vuelo muertos (INTERRUPTED_BY_RESTART). 10min de
+// intervalo mínimo serializa los deploys a ~144/día por sidecar worst-case
+// sin perder el auto-deploy.
+const MIN_INTERVAL_MS = Number(process.env.BYEBUT_WATCH_MIN_INTERVAL_MS || 600_000);
 // fs.watch recursive en Windows dispara eventos fantasma (archivos que no
 // cambiaron, filenames null, renombres de directorios). Solo un archivo de
 // código con mtime realmente reciente cuenta como cambio.

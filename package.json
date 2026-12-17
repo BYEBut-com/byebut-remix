@@ -51,6 +51,8 @@
     "seed:demo-parent": "node --import tsx scripts/seed-demo-parent.ts",
     "migrate:db": "node --import tsx scripts/migrations/runAllMigrations.ts",
     "db:push:migration": "node scripts/migrations/pushSupabaseMigration.mjs",
+    "migrate:remote": "node scripts/migrate-remote.mjs --dry",
+    "migrate:remote:apply": "node scripts/migrate-remote.mjs --apply",
     "generate-secrets": "node --import tsx scripts/utils/generateSecrets.ts",
     "staging:test": "bash scripts/testing/run-e2e-staging.sh",
     "staging:test:win": "scripts\\testing\\run-e2e-staging.bat",

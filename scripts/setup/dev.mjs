@@ -105,6 +105,10 @@ export const SIDECARS = [
       // Intervalo en segundos (default 300=5min, 0=off)
       // Configurable en caliente: POST /api/v1/subagents/trainer/config {"interval_secs": N}
       BYEBUT_SWARM_TRAINER_INTERVAL_SECS: '300',
+      // Multi-root del swarm: OptiCode queda registrado como workspace
+      // escribible (`workspace:"opiticode"` en tasks/pipelines).
+      BYEBUT_WORKSPACE_ROOTS:
+        'abisalis=C:/Users/byebu/Desktop/AbisaliS;orbita=C:/Users/byebu/Desktop/ssgrok-workspace;opiticode=C:/Users/byebu/Downloads/opiticode',
     },
   },
   {
@@ -171,6 +175,26 @@ export const SIDECARS = [
       BYEBUT_LLM_SIDECAR_HOST: '127.0.0.1',
       BYEBUT_LLM_SIDECAR_PORT: '8092',
       RUST_LOG: 'info',
+    },
+  },
+  {
+    // TECH_LEAD — director técnico autónomo: observa agentes del swarm,
+    // diagnostica su código Rust, propone/mejora/verifica (cargo check)
+    // y registra en battery. Puerto 8094 (8093 = analytics-engine).
+    name: 'rust-tech-lead-sidecar',
+    portEnv: 'BYEBUT_TECHLEAD_PORT',
+    dir: 'rust-tech-lead-sidecar',
+    bin: 'rust-tech-lead-sidecar',
+    port: 8094,
+    health: 'http://127.0.0.1:8094/health',
+    env: {
+      BYEBUT_TECHLEAD_HOST: '127.0.0.1',
+      BYEBUT_TECHLEAD_PORT: '8094',
+      RUST_LOG: 'info',
+      // Mode auto: aplica patches que pasan cargo check; risk=high va a
+      // aprobación humana. Kill-switch: BYEBUT_TECHLEAD=off o HALT file.
+      BYEBUT_TECHLEAD_MODE: 'auto',
+      BYEBUT_TECHLEAD_INTERVAL_SECS: '1800',
     },
   },
 ];
@@ -441,6 +465,36 @@ async function buildSidecar(svc) {
   }
 }
 
+/**
+ * Apps pm2 que supervisan un binario (match por basename del exe, misma
+ * técnica que pm2AppsForSidecar en auto-remediate.mjs): cubre
+ * <bin>.exe, <bin>-blue.exe y <bin>-green.exe (slots blue-green).
+ * Devuelve [] si pm2 no responde — el caller decide el fallback.
+ */
+function pm2AppsForBin(bin) {
+  const exe = IS_WINDOWS ? '.exe' : '';
+  const names = new Set([`${bin}${exe}`, `${bin}-blue${exe}`, `${bin}-green${exe}`]);
+  const res = IS_WINDOWS
+    ? spawnSync('cmd.exe', ['/d', '/s', '/c', 'pm2 jlist'], { encoding: 'utf8', timeout: 20000, windowsHide: true })
+    : spawnSync('pm2', ['jlist'], { encoding: 'utf8', timeout: 20000 });
+  if (res.error || res.status !== 0) return [];
+  try {
+    const list = JSON.parse(res.stdout);
+    return (Array.isArray(list) ? list : []).filter((p) => {
+      const execPath = p.pm2_env?.pm_exec_path;
+      return typeof execPath === 'string' && names.has(execPath.split(/[\\/]/).pop());
+    });
+  } catch {
+    return [];
+  }
+}
+
+function pm2(args) {
+  return IS_WINDOWS
+    ? spawnSync('cmd.exe', ['/d', '/s', '/c', `pm2 ${args.join(' ')}`], { encoding: 'utf8', timeout: 30000, windowsHide: true })
+    : spawnSync('pm2', args, { encoding: 'utf8', timeout: 30000 });
+}
+
 async function startSidecars(selected, { build, noBuild }) {
   if (!hasJwtSecret() && selected.some((s) => s.name === 'rust-sidecar-core')) {
     throw new Error('rust-sidecar-core requiere JWT_SECRET en el entorno o en .env (raíz o rust-sidecar-core/.env).');
@@ -452,6 +506,34 @@ async function startSidecars(selected, { build, noBuild }) {
   for (const svc of selected) {
     if (await httpOk(svc.health)) {
       console.log(`  ${svc.name}: ya healthy en :${svc.port} — se reutiliza (no se registra).`);
+      continue;
+    }
+
+    // pm2 canónico primero: si ecosystem.config.cjs ya gestiona este
+    // binario, `dev.mjs up` NO debe spawnear un duplicado detached — ese
+    // binario queda fuera de pm2 y el orphan-sweeper (auto-remediate) lo
+    // mata como squatter en cuanto detecta el puerto de servicio, abriendo
+    // una guerra kill→respawn→kill (incidente 2026-12-17). Si el health
+    // falla pero hay app pm2, el lifecycle correcto es `pm2 restart`.
+    const pm2Apps = pm2AppsForBin(svc.bin);
+    if (pm2Apps.length > 0) {
+      const names = pm2Apps.map((a) => a.name ?? a.pm2_env?.name).filter(Boolean);
+      for (const name of names) {
+        const st = pm2Apps.find((a) => (a.name ?? a.pm2_env?.name) === name)?.pm2_env?.status;
+        console.log(`  ${svc.name}: pm2 gestiona ${name} (status ${st ?? '?'}) — restart canónico, sin spawn detached`);
+        pm2(['restart', name]);
+      }
+      const okDeadline = Date.now() + 60_000;
+      while (Date.now() < okDeadline) {
+        if (await httpOk(svc.health)) {
+          console.log(`  ${svc.name}: healthy en :${svc.port} tras pm2 restart.`);
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+      if (!(await httpOk(svc.health))) {
+        console.error(`  ${svc.name}: pm2 restart no levantó :${svc.port} — revisar pm2 logs ${names.join(',')}`);
+      }
       continue;
     }
 

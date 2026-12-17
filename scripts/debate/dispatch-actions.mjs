@@ -168,7 +168,10 @@ for (const [idx, action] of pending.entries()) {
     task: adapted
       ? undefined
       : `ACCION DE DEBATE ${action.priority}/${action.kind}: ${action.title}\n\nDetalle: ${action.detail}\nEvidencia del debate: "${action.evidence || ''}"\nRespondé con el resultado de la ejecución y qué mediste.`,
-    parameters: adapted?.parameters ?? { debate_action: true, action: taskPayload },
+    // Sin `adapted`: el contexto ya viaja en `task` — mandar
+    // {debate_action, action} rompía agentes con deny_unknown_fields
+    // (CodeGenerationAgent: "unknown field `debate_action`").
+    parameters: adapted?.parameters ?? {},
     ...(adapted?.required_capability ? { required_capability: adapted.required_capability } : {}),
     repo: 'byebut-remix',
   };
