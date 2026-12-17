@@ -18,6 +18,7 @@ import { Router, Request, Response } from 'express';
 import axios, { AxiosError } from 'axios';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { getRedisClient } from '../utils/redis.js';
+import { resolveAutonomousSidecarUrl } from '../services/activeSidecar.js';
 
 const router = Router();
 
@@ -404,7 +405,7 @@ router.post('/extract-unknown-unknowns', async (req: Request, res: Response) => 
         // /api/v1/subagents/dataset/examples → self_generated/self_training.jsonl
         // → reload del CanonicalDataset en memoria. Antes era un stub que
         // solo hacía console.log y el conocimiento se perdía.
-        const autonomousUrl = process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://localhost:8084';
+        const autonomousUrl = resolveAutonomousSidecarUrl();
         await axios
           .post(`${autonomousUrl}/api/v1/subagents/dataset/examples`, {
             query: sftEntry.input.query,
@@ -485,7 +486,7 @@ router.post('/train-agent', async (req: Request, res: Response) => {
     // 1. Llamar a rust-autonomous-sidecar para ejecutar training
     const rustResponse = await axios
       .post(
-        `${process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://localhost:8084'}/api/v1/training/train-agent`,
+        `${resolveAutonomousSidecarUrl()}/api/v1/training/train-agent`,
         task,
         { timeout: 300000 } // 5 min timeout
       )
@@ -611,12 +612,9 @@ router.post('/consolidate-metrics', async (req: Request, res: Response) => {
     // (Stub) Llamar al autonomous-sidecar (:8084) para métricas reales del
     // pipeline de entrenamiento (dataset, agentes, fingerprint).
     const rustResponse = await axios
-      .get(
-        `${process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://localhost:8084'}/api/v1/training/metrics`,
-        {
-          timeout: 60000,
-        }
-      )
+      .get(`${resolveAutonomousSidecarUrl()}/api/v1/training/metrics`, {
+        timeout: 60000,
+      })
       .catch((err) => {
         console.warn('[ConsolidateMetrics] Rust backend unavailable:', err.message);
         return null;
@@ -696,7 +694,7 @@ router.post('/cross-validate-example', async (req: Request, res: Response) => {
     // Llamar a Rust backend
     const rustResponse = await axios
       .post(
-        `${process.env.RUST_SIDECAR_URL || 'http://localhost:8084'}/api/v1/training/cross-validate`,
+        `${resolveAutonomousSidecarUrl()}/api/v1/training/cross-validate`,
         { example_id, domain },
         { timeout: 300000 }
       )

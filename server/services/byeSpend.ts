@@ -126,7 +126,7 @@ export interface SpendResult {
   required?: number;
 }
 
-function treasuryAddress(): string {
+export function treasuryAddress(): string {
   return (
     process.env.BYE_TREASURY_ADDRESS ||
     '0000000000000000000000000000000000000000000000000000000000000001'

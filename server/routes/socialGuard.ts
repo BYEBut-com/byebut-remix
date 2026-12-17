@@ -22,13 +22,12 @@ import { Router, Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import logger from '../services/logger.js';
 import { agentVcHeaders } from '../services/agentVc.js';
+import { resolveAutonomousSidecarUrl } from '../services/activeSidecar.js';
 
 const router = Router();
 
-const SIDECAR_URL = (process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://127.0.0.1:8084').replace(
-  /\/$/,
-  ''
-);
+// Blue-green: resolver por llamada — el slot activo puede ser :9084.
+const SIDECAR_URL = () => resolveAutonomousSidecarUrl();
 
 const MAX_TEXT_CHARS = 20_000;
 const MAX_MESSAGES = 50;
@@ -97,7 +96,7 @@ function sanitizeTexts(v: unknown): string[] | undefined {
 
 async function executeArgos(parameters: Record<string, unknown>, res: Response): Promise<void> {
   try {
-    const response = await fetch(`${SIDECAR_URL}/api/v1/autonomous/execute`, {
+    const response = await fetch(`${SIDECAR_URL()}/api/v1/autonomous/execute`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -201,7 +200,7 @@ router.post('/batch', async (req: Request, res: Response) => {
  */
 router.get('/health', async (_req: Request, res: Response) => {
   try {
-    const response = await fetch(`${SIDECAR_URL}/health`, {
+    const response = await fetch(`${SIDECAR_URL()}/health`, {
       signal: AbortSignal.timeout(5_000),
     });
     res.status(response.ok ? 200 : 503).json({

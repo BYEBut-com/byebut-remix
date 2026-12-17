@@ -7,6 +7,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { classifyMemory, type MemoryTier } from '../lib/memoryTier.js';
 
 export function repoRoot(): string {
   const cwd = process.cwd();
@@ -21,6 +22,9 @@ export interface BatteryFileStat {
   size_bytes: number;
   mtime: string;
   records?: number;
+  /** Tier de la jerarquía de memoria (memoryTier.ts) — l2_cache si está
+   *  caliente (<24h), disk si está frío. La battery ES el L2 del sistema. */
+  tier?: MemoryTier;
 }
 
 export interface BatteryStats {
@@ -56,10 +60,17 @@ export function getBatteryStats(withCounts = false): BatteryStats {
         if (entry.name !== 'quarantine') walk(full); // cuarentena no cuenta como battery activa
       } else if (entry.name.endsWith('.jsonl')) {
         const st = fs.statSync(full);
+        const ageHours = (Date.now() - st.mtimeMs) / 3600_000;
         const item: BatteryFileStat = {
           path: path.relative(root, full).replace(/\\/g, '/'),
           size_bytes: st.size,
           mtime: st.mtime.toISOString(),
+          // Jerarquía de memoria: archivos calientes (<24h) y <64MB son
+          // l2_cache (se sirven seguido); el resto es disco frío.
+          tier: classifyMemory({
+            accesses_per_hour: ageHours < 24 ? 2 : 0.01,
+            size_bytes: st.size,
+          }),
         };
         if (withCounts) {
           try {

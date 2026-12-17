@@ -9,6 +9,7 @@ import { Router, Request, Response } from 'express';
 import logger from '../services/logger.js';
 import { requireAdmin } from '../middleware/adminAuth.js';
 import { agentVcHeaders } from '../services/agentVc.js';
+import { resolveAutonomousSidecarUrl } from '../services/activeSidecar.js';
 
 const router = Router();
 
@@ -23,8 +24,10 @@ router.use((req, res, next) => {
   return requireAdmin(req, res, next);
 });
 
-const RUST_AUTONOMOUS_SIDECAR_URL =
-  process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://localhost:8084';
+// Blue-green: el slot activo puede ser :9084 tras un rebuild — resolver
+// por request vía .local-runtime/subagent-active.json (services/activeSidecar.ts).
+// Antes era const estática :8084 → el panel y los executes caían en el
+// standby silent y las métricas/ejecuciones no alimentaban el predictor.
 
 // ─── Circuit breaker por upstream ──────────────────────────────────────
 // Se abre tras 3 fallos consecutivos (red o 5xx) y deja pasar una prueba
@@ -86,8 +89,9 @@ function circuitOpenResponse(res: Response) {
  * Helper: Proxy request to Rust sidecar
  */
 async function proxyToSidecar(path: string, req: Request, res: Response, method: string = 'GET') {
-  const url = `${RUST_AUTONOMOUS_SIDECAR_URL}${path}`;
-  if (isCircuitOpen(RUST_AUTONOMOUS_SIDECAR_URL)) {
+  const sidecarUrl = resolveAutonomousSidecarUrl();
+  const url = `${sidecarUrl}${path}`;
+  if (isCircuitOpen(sidecarUrl)) {
     circuitOpenResponse(res);
     return;
   }
@@ -115,13 +119,13 @@ async function proxyToSidecar(path: string, req: Request, res: Response, method:
     const data = await response.json();
 
     if (response.status >= 500) {
-      recordCircuitFailure(RUST_AUTONOMOUS_SIDECAR_URL);
+      recordCircuitFailure(sidecarUrl);
     } else {
-      recordCircuitSuccess(RUST_AUTONOMOUS_SIDECAR_URL);
+      recordCircuitSuccess(sidecarUrl);
     }
     res.status(response.status).json(data);
   } catch (error) {
-    recordCircuitFailure(RUST_AUTONOMOUS_SIDECAR_URL);
+    recordCircuitFailure(sidecarUrl);
     logger.error('Failed to proxy to rust-autonomous-sidecar', { error, path });
     res.status(502).json({ error: 'Autonomous sidecar unavailable' });
   }
@@ -346,8 +350,9 @@ router.get('/tasks', async (req: Request, res: Response) => {
  * Necesita pipe crudo (fetch + ReadableStream), no el proxyToSidecar JSON.
  */
 router.get('/tasks/:taskId/stream', async (req: Request, res: Response) => {
-  const url = `${RUST_AUTONOMOUS_SIDECAR_URL}/api/v1/subagents/tasks/${encodeURIComponent(String(req.params.taskId))}/stream`;
-  if (isCircuitOpen(RUST_AUTONOMOUS_SIDECAR_URL)) {
+  const sidecarUrl = resolveAutonomousSidecarUrl();
+  const url = `${sidecarUrl}/api/v1/subagents/tasks/${encodeURIComponent(String(req.params.taskId))}/stream`;
+  if (isCircuitOpen(sidecarUrl)) {
     circuitOpenResponse(res);
     return;
   }
@@ -362,15 +367,15 @@ router.get('/tasks/:taskId/stream', async (req: Request, res: Response) => {
     });
 
     if (!upstream.ok || !upstream.body) {
-      if (upstream.status >= 500) recordCircuitFailure(RUST_AUTONOMOUS_SIDECAR_URL);
-      else recordCircuitSuccess(RUST_AUTONOMOUS_SIDECAR_URL);
+      if (upstream.status >= 500) recordCircuitFailure(sidecarUrl);
+      else recordCircuitSuccess(sidecarUrl);
       const data = await upstream.json().catch(() => ({
         error: `Sidecar respondió ${upstream.status}`,
       }));
       res.status(upstream.status).json(data);
       return;
     }
-    recordCircuitSuccess(RUST_AUTONOMOUS_SIDECAR_URL);
+    recordCircuitSuccess(sidecarUrl);
 
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
@@ -392,7 +397,7 @@ router.get('/tasks/:taskId/stream', async (req: Request, res: Response) => {
     }
     res.end();
   } catch (error) {
-    recordCircuitFailure(RUST_AUTONOMOUS_SIDECAR_URL);
+    recordCircuitFailure(sidecarUrl);
     logger.error('Failed to proxy SSE task stream', { error });
     if (!res.headersSent) {
       res.status(502).json({ error: 'Autonomous sidecar unavailable' });
@@ -567,7 +572,7 @@ router.get('/duo/trace/:id', async (req: Request, res: Response) => {
  */
 router.get('/duo/certificate/:id', async (req: Request, res: Response) => {
   const id = encodeURIComponent(String(req.params.id));
-  const baseUrl = process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://127.0.0.1:8084';
+  const baseUrl = resolveAutonomousSidecarUrl();
   try {
     const upstream = await fetch(`${baseUrl}/api/v1/subagents/duo/trace/${id}`);
     if (!upstream.ok) {

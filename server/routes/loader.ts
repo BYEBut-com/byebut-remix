@@ -149,6 +149,7 @@ import metrologyRoutes from './metrology.js';
 import groundTruthRoutes from './groundTruth.js';
 import viabilityRoutes from './viability.js';
 import autonomousRustRoutes from './autonomous-rust.js';
+import oracleFlowRoutes from './oracleFlow.js';
 import systemRoutes from './system.js';
 import compassRoutes from './compass.js';
 import squareRoutes from './square.js';
@@ -412,6 +413,9 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/ai', requireAdmin, aiOrchestratorRoutes);
   // Rust Subagents API (for IDE Predictive UX and Learning Loops)
   apiV1Router.use('/subagents', extractJWT(), authenticateUser(), subagentsRoutes);
+  // Oracle Flow — timeline/stats agregados del flujo predictivo (admin only,
+  // gate dentro del router). Solo lectura sobre JSONL del swarm.
+  apiV1Router.use('/oracle-flow', extractJWT(), authenticateUser(), oracleFlowRoutes);
   // Social Guard — detector de manipulación/ingeniería social self-service
   // (ArgosAgent mode=detect/scan_batch). Auth de usuario, no admin.
   apiV1Router.use('/social-guard', extractJWT(), authenticateUser(), socialGuardRoutes);

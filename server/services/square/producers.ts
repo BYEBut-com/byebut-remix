@@ -23,6 +23,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { repoRoot } from '../batteryStats.js';
 import { agentVcHeaders } from '../agentVc.js';
+import { resolveAutonomousSidecarUrl } from '../activeSidecar.js';
 
 export interface ProducerDef {
   check_id: string;
@@ -142,8 +143,8 @@ function runScript(def: ProducerDef): Promise<ProducerResult> {
 
 async function runAgent(def: ProducerDef): Promise<ProducerResult> {
   const started = Date.now();
-  const base =
-    process.env.RUST_AUTONOMOUS_SIDECAR_URL?.replace(/\/$/, '') ?? 'http://127.0.0.1:8084';
+  // Blue-green: slot activo puede ser :9084 tras un rebuild.
+  const base = resolveAutonomousSidecarUrl();
   const key = process.env.SIDECAR_API_KEY?.trim();
   try {
     const res = await fetch(`${base}/api/v1/subagents/execute`, {

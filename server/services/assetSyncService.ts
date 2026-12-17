@@ -12,9 +12,9 @@ import { promises as fs } from 'fs';
 import * as path from 'path';
 import { supabaseAdmin } from './supabaseClient.js';
 import axios from 'axios';
+import { resolveAutonomousSidecarUrl } from './activeSidecar.js';
 
 const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://127.0.0.1:8080';
-const RUST_AUTONOMOUS_URL = process.env.RUST_AUTONOMOUS_URL || 'http://127.0.0.1:8084';
 const EXPRESS_URL = process.env.EXPRESS_URL || 'http://127.0.0.1:3102';
 
 interface AssetCompleteness {
@@ -77,7 +77,7 @@ async function getVerticalStatus(): Promise<VerticalStatusResponse | null> {
  */
 async function getAgentCapacity(): Promise<AgentCapacityResponse | null> {
   try {
-    const response = await axios.get(`${RUST_AUTONOMOUS_URL}/api/v1/subagents/capacity`, {
+    const response = await axios.get(`${resolveAutonomousSidecarUrl()}/api/v1/subagents/capacity`, {
       timeout: 5000,
     });
     return response.data;
@@ -293,7 +293,7 @@ async function calculateSidecarDevCompleteness(key: string): Promise<number> {
   // Check si el sidecar compila y tiene health endpoint
   const sidecarUrls: Record<string, string> = {
     'rust-sidecar': RUST_SIDECAR_URL,
-    'rust-autonomous-sidecar': RUST_AUTONOMOUS_URL,
+    'rust-autonomous-sidecar': resolveAutonomousSidecarUrl(),
     'rust-game-dev-sidecar': 'http://127.0.0.1:8090',
     'rust-prediction-sidecar': 'http://127.0.0.1:8087',
     'rust-media-sidecar': 'http://127.0.0.1:8083',
@@ -311,7 +311,7 @@ async function calculateSidecarProdCompleteness(key: string): Promise<number> {
   // Check si corre en PM2 (asumimos que si responde health, está en prod)
   const sidecarUrls: Record<string, string> = {
     'rust-sidecar': RUST_SIDECAR_URL,
-    'rust-autonomous-sidecar': RUST_AUTONOMOUS_URL,
+    'rust-autonomous-sidecar': resolveAutonomousSidecarUrl(),
     'rust-game-dev-sidecar': 'http://127.0.0.1:8090',
     'rust-prediction-sidecar': 'http://127.0.0.1:8087',
     'rust-media-sidecar': 'http://127.0.0.1:8083',

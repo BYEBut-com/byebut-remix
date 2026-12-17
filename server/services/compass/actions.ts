@@ -19,11 +19,10 @@ import type { CompassAction, FieldId, NetworkSnapshot } from './types.js';
 import type { DuoSuggestion } from './duo.js';
 import { repoRoot } from '../batteryStats.js';
 import { agentVcHeaders } from '../agentVc.js';
+import { resolveAutonomousSidecarUrl } from '../activeSidecar.js';
 
-const AUTONOMOUS_URL = (process.env.RUST_AUTONOMOUS_SIDECAR_URL ?? 'http://127.0.0.1:8084').replace(
-  /\/$/,
-  ''
-);
+// Blue-green: resolver por llamada — el slot activo puede ser :9084.
+const AUTONOMOUS_URL = () => resolveAutonomousSidecarUrl();
 const SIDECAR_KEY = process.env.SIDECAR_API_KEY?.trim() || undefined;
 const AGENT_VC = agentVcHeaders();
 
@@ -223,7 +222,7 @@ export function deriveActions(
 // ─── Ejecución ─────────────────────────────────────────────────────────
 
 async function post(path: string, body: Record<string, unknown>, timeoutMs = 15_000) {
-  const res = await fetch(`${AUTONOMOUS_URL}${path}`, {
+  const res = await fetch(`${AUTONOMOUS_URL()}${path}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

@@ -18,7 +18,10 @@
  * governor está caído, todo degrada a "sin wake" (comportamiento previo).
  */
 
-const GOVERNOR_URL = process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://127.0.0.1:8084';
+import { resolveAutonomousSidecarUrl } from './activeSidecar.js';
+
+// Blue-green: resolver por llamada — el slot activo puede ser :9084.
+const GOVERNOR_URL = () => resolveAutonomousSidecarUrl();
 const POWER_TIMEOUT_MS = 35_000; // wake_timeout default del governor es 30s
 
 const PORT_TO_SERVICE: Record<number, string> = {
@@ -69,7 +72,7 @@ function sidecarHeaders(): Record<string, string> {
  */
 export async function powerEnsure(service: string): Promise<PowerEnsureResult | null> {
   try {
-    const res = await fetch(`${GOVERNOR_URL}/api/v1/power/ensure`, {
+    const res = await fetch(`${GOVERNOR_URL()}/api/v1/power/ensure`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...sidecarHeaders() },
       body: JSON.stringify({ service }),
@@ -90,7 +93,7 @@ export async function powerEnsure(service: string): Promise<PowerEnsureResult | 
  */
 export async function powerPeek(service: string): Promise<PowerEnsureResult | null> {
   try {
-    const res = await fetch(`${GOVERNOR_URL}/api/v1/power/ensure`, {
+    const res = await fetch(`${GOVERNOR_URL()}/api/v1/power/ensure`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...sidecarHeaders() },
       body: JSON.stringify({ service, observe: true }),
@@ -105,7 +108,7 @@ export async function powerPeek(service: string): Promise<PowerEnsureResult | nu
 
 /** Registra actividad observada sobre un servicio (fire-and-forget). */
 export function powerTouch(service: string): void {
-  fetch(`${GOVERNOR_URL}/api/v1/power/touch`, {
+  fetch(`${GOVERNOR_URL()}/api/v1/power/touch`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...sidecarHeaders() },
     body: JSON.stringify({ service }),

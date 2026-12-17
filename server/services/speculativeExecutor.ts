@@ -26,6 +26,7 @@ import crypto from 'crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { agentVcHeaders } from './agentVc.js';
+import { getActiveAutonomousSidecarUrl } from './activeSidecar.js';
 
 // ---------------------------------------------------------------------------
 // Tipos públicos
@@ -119,10 +120,15 @@ export interface SpeculativeRun {
 // ---------------------------------------------------------------------------
 
 function sidecarBaseUrl(): string {
-  const url =
-    process.env.RUST_AUTONOMOUS_SIDECAR_URL?.trim() ||
-    process.env.RUST_AUTONOMOUS_SIDECAR_URL_2?.trim() ||
-    'http://127.0.0.1:8084';
+  // Blue-green: el slot activo puede ser :9084 tras un rebuild — el env
+  // estático (:8084) apuntaría al standby silent.
+  const envUrl = [
+    process.env.RUST_AUTONOMOUS_SIDECAR_URL,
+    process.env.RUST_AUTONOMOUS_SIDECAR_URL_2,
+  ]
+    .map((v) => v?.trim())
+    .find((v): v is string => Boolean(v));
+  const url = getActiveAutonomousSidecarUrl() ?? envUrl ?? 'http://127.0.0.1:8084';
   return url.replace(/\/+$/, '');
 }
 

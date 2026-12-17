@@ -41,6 +41,7 @@ import { startDunningCron } from './scripts/dunningCronJob.js';
 import { startEmailCron } from './cron/emailCron.js';
 import { startStakingApyCron } from './cron/stakingApyCron.js';
 import { startPaymentReconciliationCron } from './cron/paymentReconciliation.js';
+import { startByeLedgerScrubCron } from './cron/byeLedgerScrubCron.js';
 import { startQueueProcessor } from './jobs/queue-processor.js';
 import { requireAuthDevBypass, requireAdmin } from './middleware/auth.js';
 import { openApiSpec } from './openapi.js';
@@ -833,6 +834,15 @@ async function startServer() {
       } catch (reconciliationError) {
         logger.warn(
           '⚠️  Payment reconciliation cron job initialization failed - continuing without automated payment reconciliation'
+        );
+      }
+
+      try {
+        startByeLedgerScrubCron();
+        logger.info('🧮 $BYE ledger scrub (ECC parity) cron initialized');
+      } catch (scrubError) {
+        logger.warn(
+          '⚠️  $BYE ledger scrub cron initialization failed - continuing without ECC scrub'
         );
       }
 

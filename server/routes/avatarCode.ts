@@ -15,6 +15,7 @@ import * as express from 'express';
 import axios from 'axios';
 import { execFile } from 'child_process';
 import { agentVcHeaders } from '../services/agentVc.js';
+import { resolveAutonomousSidecarUrl } from '../services/activeSidecar.js';
 import { issueGlyph, consumeGlyph } from '../services/glyphService.js';
 import { promisify } from 'util';
 import { randomUUID } from 'node:crypto';
@@ -24,10 +25,8 @@ import * as path from 'path';
 const execFileAsync = promisify(execFile);
 const router = express.Router();
 
-const SIDECAR_URL = (process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://127.0.0.1:8084').replace(
-  /\/$/,
-  ''
-);
+// Blue-green: resolver por llamada — el slot activo puede ser :9084.
+const SIDECAR_URL = () => resolveAutonomousSidecarUrl();
 const PREDICTION_URL = (process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087').replace(
   /\/$/,
   ''
@@ -153,10 +152,10 @@ async function collectCodeState(): Promise<CodeState> {
 
   const [healthRes, agentsRes, verdictRes, powerRes, predRes, llmRes, git, recentEvents] =
     await Promise.allSettled([
-      fetchJson(`${SIDECAR_URL}/health`),
-      fetchJson(`${SIDECAR_URL}/api/v1/autonomous/agents`),
-      fetchJson(`${SIDECAR_URL}/api/v1/subagents/verdict`),
-      fetchJson(`${SIDECAR_URL}/api/v1/power/status`),
+      fetchJson(`${SIDECAR_URL()}/health`),
+      fetchJson(`${SIDECAR_URL()}/api/v1/autonomous/agents`),
+      fetchJson(`${SIDECAR_URL()}/api/v1/subagents/verdict`),
+      fetchJson(`${SIDECAR_URL()}/api/v1/power/status`),
       fetchJson(`${PREDICTION_URL}/health`),
       fetchJson(`${LLM_URL}/health`),
       collectGitState(),
@@ -185,7 +184,7 @@ async function collectCodeState(): Promise<CodeState> {
   const state: CodeState = {
     captured_at: new Date().toISOString(),
     autonomous_sidecar: {
-      url: SIDECAR_URL,
+      url: SIDECAR_URL(),
       reachable: healthRes.status === 'fulfilled',
       agents_online: agents?.length,
       agents: agents?.slice(0, 50),
@@ -292,7 +291,7 @@ interface BriefingLite {
 
 async function fetchBriefing(): Promise<BriefingLite | null> {
   try {
-    const r = await sidecarClient.get(`${SIDECAR_URL}/api/v1/subagents/guardian/briefing`, {
+    const r = await sidecarClient.get(`${SIDECAR_URL()}/api/v1/subagents/guardian/briefing`, {
       timeout: 3_000,
     });
     return (r.data ?? null) as BriefingLite | null;
@@ -1223,7 +1222,7 @@ async function agentWriteScopes(): Promise<Map<string, string>> {
     return contractsCache.scopes;
   }
   try {
-    const r = await axios.get(`${SIDECAR_URL}/api/v1/subagents/contracts`, {
+    const r = await axios.get(`${SIDECAR_URL()}/api/v1/subagents/contracts`, {
       timeout: 4_000,
       headers: {
         ...(process.env.SIDECAR_API_KEY && { 'x-sidecar-key': process.env.SIDECAR_API_KEY }),
@@ -1338,7 +1337,7 @@ router.post('/auto-execute', async (req, res) => {
       console.warn('[Glyph] auto-exec delegation glyph failed:', e);
     }
     try {
-      const r = await agentExecClient.post(`${SIDECAR_URL}/api/v1/autonomous/execute`, {
+      const r = await agentExecClient.post(`${SIDECAR_URL()}/api/v1/autonomous/execute`, {
         agent_name: next.agent_name,
         description: next.description,
         priority: 1,
@@ -1389,7 +1388,7 @@ router.post('/auto-execute', async (req, res) => {
  */
 router.get('/briefing', async (_req, res) => {
   try {
-    const r = await sidecarClient.get(`${SIDECAR_URL}/api/v1/subagents/guardian/briefing`, {
+    const r = await sidecarClient.get(`${SIDECAR_URL()}/api/v1/subagents/guardian/briefing`, {
       timeout: 5_000,
     });
     res.json(r.data);

@@ -10,6 +10,7 @@
 import axios from 'axios';
 import { logger } from './logger.js';
 import { agentVcHeaders } from './agentVc.js';
+import { getActiveAutonomousSidecarUrl } from './activeSidecar.js';
 import { runtimeManager } from './runtimeManager.js';
 import { fileHandler, FileChange, ColumnDef } from './fileHandler.js';
 import { predictorBridge, PredictorResponse } from './predictorBridge.js';
@@ -536,7 +537,10 @@ export class AutonomousAgent {
     agent_name: string;
     error?: string;
   }> {
+    // Blue-green: el slot activo (:9084 tras rebuild) va primero — el env
+    // estático apunta al standby silent y las ejecuciones no se registran.
     const sidecarUrls = [
+      getActiveAutonomousSidecarUrl(),
       process.env.RUST_AUTONOMOUS_SIDECAR_URL,
       process.env.RUST_SIDECAR_URL,
       'http://127.0.0.1:8084',

@@ -15,8 +15,9 @@
  */
 
 import { supabaseAdmin } from './supabaseClient.js';
-import { createOrder } from './mercadoPago.js';
+import { createOrder, refundPayment } from './mercadoPago.js';
 import { getByeRatePerUsd } from './byePricing.js';
+import { treasuryAddress } from './byeSpend.js';
 import logger from './logger.js';
 
 // ─── Catálogo de packs (server-side, nunca confiar montos del cliente) ────
@@ -209,4 +210,115 @@ export async function creditTopupFromPayment(params: {
     });
   }
   return { ok: true, alreadyCredited: Boolean(result.already_credited) };
+}
+
+// ─── Reembolso del no consumido (spec §6.1) ────
+
+export interface TopupRefundResult {
+  ok: boolean;
+  alreadyRefunded?: boolean;
+  amountUsd?: number;
+  amountBye?: number;
+  txId?: string;
+  error?: string;
+}
+
+/**
+ * Reembolsa un top-up acreditado SI NUNCA fue consumido.
+ *
+ * Orden de operaciones (decisión consciente):
+ *   1. Pre-check TS de las condiciones (errores de negocio baratos).
+ *   2. Refund de dinero real en Mercado Pago.
+ *   3. RPC wallet_topup_refund_atomic — re-verifica TODO dentro de la tx
+ *      (consumo, outbound transfers, disponible) y hace el clawback del
+ *      BYE + status='refunded'.
+ *
+ * Si el paso 3 falla después del refund MP (carrera: el usuario gastó
+ * entre el checkout y el refund), el dinero ya volvió pero el BYE queda
+ * — se loguea CRITICAL para reconciliación manual. La ventana es mínima
+ * (requiere un spend deliberado en esos ms) y el resultado favorece al
+ * usuario, nunca le cobra dos veces.
+ */
+export async function refundTopupOrder(
+  userId: string,
+  orderId: string
+): Promise<TopupRefundResult> {
+  const { data: order, error } = await supabaseAdmin
+    .from('bye_topup_orders')
+    .select('id, user_id, pack_id, amount_bye, amount_usd, status, mp_payment_id')
+    .eq('id', orderId)
+    .maybeSingle();
+
+  if (error) {
+    logger.error('[ByeTopup] refund order query failed', { orderId, error: error.message });
+    throw new Error('REFUND_CHECK_FAILED');
+  }
+  if (!order || order.user_id !== userId) {
+    return { ok: false, error: 'ORDER_NOT_FOUND' };
+  }
+  if (order.status === 'refunded') {
+    return {
+      ok: true,
+      alreadyRefunded: true,
+      amountUsd: Number(order.amount_usd),
+      amountBye: Number(order.amount_bye),
+    };
+  }
+  if (order.status !== 'credited') {
+    return { ok: false, error: 'NOT_REFUNDABLE' };
+  }
+  if (!order.mp_payment_id) {
+    // Orden credited sin payment id = acreditada por vía no-MP o data
+    // inconsistente — no hay refund de dinero posible.
+    return { ok: false, error: 'NO_MP_PAYMENT' };
+  }
+
+  // 1) Refund MP (dinero real). Si falla, nada cambió en la DB.
+  try {
+    await refundPayment(order.mp_payment_id);
+  } catch (err) {
+    logger.error('[ByeTopup] MP refund failed', {
+      orderId,
+      mpPaymentId: order.mp_payment_id,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return { ok: false, error: 'MP_REFUND_FAILED' };
+  }
+
+  // 2) Clawback + status en una tx (re-verifica consumo/disponible).
+  const { data, error: rpcError } = await supabaseAdmin.rpc('wallet_topup_refund_atomic', {
+    p_order_id: orderId,
+    p_treasury_address: treasuryAddress(),
+  });
+
+  if (rpcError) {
+    logger.error('[ByeTopup] refund RPC transport error', {
+      orderId,
+      error: rpcError.message,
+    });
+    return { ok: false, error: 'RPC_ERROR' };
+  }
+
+  const result = (data ?? {}) as TopupRefundResult;
+  if (!result.ok) {
+    const errCode = result.error ?? 'UNKNOWN';
+    // MP ya devolvió el dinero pero el clawback no pasó — el usuario
+    // conserva el BYE. Crítico: reconciliar a mano (revertir MP o
+    // forzar clawback cuando el estado lo permita).
+    logger.error('[ByeTopup] CRITICAL: MP refund OK pero clawback rechazado', {
+      orderId,
+      mpPaymentId: order.mp_payment_id,
+      reason: errCode,
+    });
+    return { ok: false, error: `LEDGER_${errCode}` };
+  }
+
+  logger.info('[ByeTopup] top-up refunded', {
+    orderId,
+    userId,
+    amountUsd: result.amountUsd,
+    amountBye: result.amountBye,
+    alreadyRefunded: result.alreadyRefunded,
+  });
+  return result;
 }

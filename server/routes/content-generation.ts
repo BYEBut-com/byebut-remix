@@ -13,6 +13,7 @@ import { Router, Request, Response } from 'express';
 import axios from 'axios';
 import logger from '../services/logger.js';
 import { agentVcHeaders } from '../services/agentVc.js';
+import { resolveAutonomousSidecarUrl } from '../services/activeSidecar.js';
 import { v4 as uuidv4 } from 'uuid';
 
 const router = Router();
@@ -20,8 +21,8 @@ const router = Router();
 const RUST_PREDICTION_SIDECAR_URL =
   process.env.RUST_PREDICTION_SIDECAR_URL || 'http://localhost:8087';
 const RUST_MEDIA_SIDECAR_URL = process.env.RUST_MEDIA_SIDECAR_URL || 'http://localhost:8083';
-const RUST_AUTONOMOUS_SIDECAR_URL =
-  process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://localhost:8084';
+// Blue-green: resolver por llamada — el slot activo puede ser :9084.
+const RUST_AUTONOMOUS_SIDECAR_URL = () => resolveAutonomousSidecarUrl();
 
 const SIDECAR_KEY_HEADERS = (): Record<string, string> => ({
   ...(process.env.SIDECAR_API_KEY ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY } : {}),
@@ -104,7 +105,7 @@ router.post('/campaigns/generate', async (req: Request, res: Response) => {
     let brief;
     try {
       const briefRes = await axios.post(
-        `${RUST_AUTONOMOUS_SIDECAR_URL}/api/v1/subagents/execute`,
+        `${RUST_AUTONOMOUS_SIDECAR_URL()}/api/v1/subagents/execute`,
         {
           agent_name: 'MarketAgent',
           task_type: 'market_analysis',

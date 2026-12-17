@@ -254,6 +254,14 @@ router.get('/calibration/latest', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/predictions/calibration/latest', req, res);
 });
 
+/**
+ * GET /api/v1/predictions/calibration
+ * Calibration suite completa (Brier, curva, drift, isotonic) — :8087.
+ */
+router.get('/calibration', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/predictions/calibration', req, res);
+});
+
 router.get('/oracles/status', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/predictions/oracles/status', req, res);
 });

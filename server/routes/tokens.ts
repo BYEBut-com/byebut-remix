@@ -27,6 +27,7 @@ import {
   getTopupPack,
   createTopupCheckout,
   packByeAmount,
+  refundTopupOrder,
 } from '../services/byeTopup.js';
 import {
   BYE_SPEND_ITEMS,
@@ -422,6 +423,66 @@ router.get(
     }
 
     res.status(200).json({ orders: data || [] });
+  })
+);
+
+/** Reembolsos de top-up: 5 por hora por usuario (operación sensible, dinero real). */
+const refundLimiter = createLimiter(
+  5,
+  60,
+  rateLimitService.keyGenerators.user(),
+  'Too many refund attempts. Please try again later.'
+);
+
+/**
+ * POST /api/v1/tokens/topup/:orderId/refund
+ * Reembolsa un top-up acreditado SI NUNCA fue consumido (spec
+ * PAYMENTS_INTERNAL_SPEC §6.1): refund MP al valor pagado + clawback del
+ * BYE a Treasury, una sola vez. 409 si la orden no es refundable
+ * (pending/failed) o si hubo consumo; 404 si no existe/no es del usuario.
+ */
+router.post(
+  '/topup/:orderId/refund',
+  refundLimiter,
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const userId = req.user?.id;
+    if (!userId) {
+      throw new UnauthorizedError('No user authenticated', 'MISSING_USER_ID');
+    }
+
+    const orderId = String(req.params.orderId ?? '');
+    if (!/^[0-9a-fA-F-]{36}$/.test(orderId)) {
+      throw new BadRequestError('Invalid order id', 'INVALID_ORDER_ID');
+    }
+
+    const result = await refundTopupOrder(userId, orderId);
+    if (!result.ok) {
+      const err = result.error ?? 'UNKNOWN';
+      if (err === 'ORDER_NOT_FOUND') {
+        res.status(404).json({ success: false, error: 'ORDER_NOT_FOUND' });
+        return;
+      }
+      if (err === 'NOT_REFUNDABLE' || err.startsWith('LEDGER_')) {
+        res.status(409).json({
+          success: false,
+          error: err === 'NOT_REFUNDABLE' ? 'NOT_REFUNDABLE' : 'REFUND_LEDGER_REJECTED',
+          detail: err,
+        });
+        return;
+      }
+      if (err === 'MP_REFUND_FAILED') {
+        throw new Error('Failed to process refund with payment provider');
+      }
+      throw new Error('Failed to process refund');
+    }
+
+    res.status(result.alreadyRefunded ? 200 : 201).json({
+      success: true,
+      already_refunded: result.alreadyRefunded ?? false,
+      amount_usd: result.amountUsd,
+      amount_bye: result.amountBye,
+      tx_id: result.txId,
+    });
   })
 );
 

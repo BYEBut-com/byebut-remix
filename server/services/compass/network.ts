@@ -22,6 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { checkRedisHealth } from '../redisCheck.js';
 import { getBatteryStats, repoRoot } from '../batteryStats.js';
+import { resolveAutonomousSidecarUrl } from '../activeSidecar.js';
 import { runWiringAuditCached } from '../wiringAuditShared.js';
 import type {
   CompassField,
@@ -52,7 +53,12 @@ function envPort(name: string, fallback: number): number {
 }
 
 const URLS = {
-  autonomous: envUrl('RUST_AUTONOMOUS_SIDECAR_URL') ?? 'http://127.0.0.1:8084',
+  // Getter: resuelve el slot activo blue-green en cada acceso — un flip de
+  // rebuild-sidecar.mjs no requiere reiniciar Express ni deja el catálogo
+  // apuntando al standby silent.
+  get autonomous() {
+    return resolveAutonomousSidecarUrl();
+  },
   sidecarL1:
     envUrl('RUST_SIDECAR_URL', 'SIDECAR_URL', 'BYEBUT_SIDECAR_URL') ?? 'http://127.0.0.1:8080',
   prediction:
@@ -269,7 +275,7 @@ async function collectPowerGovernor(): Promise<{
   error?: string;
 }> {
   const byName = new Map<string, GovernorServiceRow>();
-  const out = await probeHttp(`${URLS.autonomous}/api/v1/power/status`, {
+  const out = await probeHttp(`${resolveAutonomousSidecarUrl()}/api/v1/power/status`, {
     timeoutMs: 6000,
     headers: sidecarHeaders(),
   });
@@ -292,7 +298,11 @@ async function collectServices(governor: Map<string, GovernorServiceRow>): Promi
     SERVICE_SPECS.map(async (spec) => {
       const gov = governor.get(spec.governor_name);
       const govState = (gov?.state as ServiceNode['governor_state']) ?? undefined;
-      const probe = await probeHttp(`${spec.url}${spec.health_path}`, { timeoutMs: 2500 });
+      // Blue-green: para el brain autónomo el health probe va al slot
+      // activo (:9084 tras rebuild), no al standby silent del env.
+      const probeUrl =
+        spec.service === 'rust-autonomous-sidecar' ? resolveAutonomousSidecarUrl() : spec.url;
+      const probe = await probeHttp(`${probeUrl}${spec.health_path}`, { timeoutMs: 2500 });
 
       // Estado efectivo: asleep del governor gana sobre un probe caído
       // (dormir no es falla). Un probe OK sobre governor=asleep = wake
@@ -333,7 +343,7 @@ async function collectServices(governor: Map<string, GovernorServiceRow>): Promi
 
 async function collectSwarmDev(): Promise<Record<string, unknown>> {
   const get = async (path: string, timeoutMs = 8000) => {
-    const r = await probeHttp(`${URLS.autonomous}${path}`, {
+    const r = await probeHttp(`${resolveAutonomousSidecarUrl()}${path}`, {
       timeoutMs,
       headers: sidecarHeaders(),
     });

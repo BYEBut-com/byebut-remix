@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { repoRoot } from '../batteryStats.js';
+import { resolveAutonomousSidecarUrl } from '../activeSidecar.js';
 import type { CheckStatus, SquareCheck, SquareFinding } from './types.js';
 
 const REPORTS_DIR = () => path.join(repoRoot(), 'reports');
@@ -509,8 +510,8 @@ function checkGroundTruth(): SquareCheck {
 // ─── B) Probes en vivo (:8084) ────────────────────────────────────────
 
 const SIDECAR_KEY = process.env.SIDECAR_API_KEY?.trim() || undefined;
-const AUTONOMOUS_URL =
-  process.env.RUST_AUTONOMOUS_SIDECAR_URL?.replace(/\/$/, '') ?? 'http://127.0.0.1:8084';
+// Blue-green: resolver por llamada — el slot activo puede ser :9084.
+const AUTONOMOUS_URL = () => resolveAutonomousSidecarUrl();
 
 async function probeJson(
   url: string,
@@ -538,7 +539,7 @@ async function checkAgentContracts(): Promise<SquareCheck> {
   const source = ':8084 /api/v1/subagents/contracts';
   const started = Date.now();
 
-  const res = await probeJson(`${AUTONOMOUS_URL}/api/v1/subagents/contracts`, 8000);
+  const res = await probeJson(`${AUTONOMOUS_URL()}/api/v1/subagents/contracts`, 8000);
   if (!res.ok || !res.data || typeof res.data !== 'object') {
     return {
       ...unknownCheck(id, label, weight, source),
@@ -617,7 +618,7 @@ async function checkSmoke(): Promise<SquareCheck> {
   const source = ':8084 /api/v1/subagents/smoke/last';
   const started = Date.now();
 
-  const res = await probeJson(`${AUTONOMOUS_URL}/api/v1/subagents/smoke/last`, 8000);
+  const res = await probeJson(`${AUTONOMOUS_URL()}/api/v1/subagents/smoke/last`, 8000);
   if (!res.ok || !res.data || typeof res.data !== 'object') {
     return {
       ...unknownCheck(id, label, weight, source),

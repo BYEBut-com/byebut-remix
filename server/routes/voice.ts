@@ -10,9 +10,11 @@ import { v4 as uuidv4 } from 'uuid';
 import axios from 'axios';
 import logger from '../services/logger.js';
 import { agentVcHeaders } from '../services/agentVc.js';
+import { resolveAutonomousSidecarUrl } from '../services/activeSidecar.js';
 
 const router = Router();
-const AUTONOMOUS_SIDECAR_URL = process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://127.0.0.1:8084';
+// Blue-green: resolver por llamada — el slot activo puede ser :9084.
+const AUTONOMOUS_SIDECAR_URL = () => resolveAutonomousSidecarUrl();
 
 export interface PendingDecision {
   decision_id: string;
@@ -158,7 +160,7 @@ router.post('/command', async (req: Request, res: Response) => {
   let confidence = 0.85;
   try {
     const planningRes = await axios.post(
-      `${AUTONOMOUS_SIDECAR_URL}/api/v1/autonomous/execute`,
+      `${AUTONOMOUS_SIDECAR_URL()}/api/v1/autonomous/execute`,
       {
         agent_name: 'PlanningAgent',
         task: 'plan_roadmap',
@@ -283,7 +285,7 @@ async function executeDecisionInBackground(decision: PendingDecision) {
     });
 
     const executionRes = await axios.post(
-      `${AUTONOMOUS_SIDECAR_URL}/api/v1/autonomous/execute`,
+      `${AUTONOMOUS_SIDECAR_URL()}/api/v1/autonomous/execute`,
       {
         agent_name: decision.target_agent,
         task: decision.task_type,

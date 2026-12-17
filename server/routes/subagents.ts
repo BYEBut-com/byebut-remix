@@ -8,9 +8,9 @@
 import * as express from 'express';
 import { randomUUID } from 'node:crypto';
 import axios, { AxiosError } from 'axios';
-import * as fs from 'fs';
 import * as path from 'path';
 import { requireAdmin } from '../middleware/adminAuth.js';
+import { getActiveAutonomousSidecarUrl } from '../services/activeSidecar.js';
 import { requireAdmin as requireAdminRole } from '../middleware/auth.js';
 import { agentVcHeaders } from '../services/agentVc.js';
 import { consumeGlyph, issueGlyph, verifyGlyph } from '../services/glyphService.js';
@@ -80,34 +80,9 @@ async function checkSidecarHealth(url: string): Promise<boolean> {
 
 // ── Blue-green traffic switch ──────────────────────────────────────────
 // rebuild-sidecar.mjs escribe .local-runtime/subagent-active.json al
-// promover un candidato:
-//   { "active": { "rust-autonomous-sidecar": "http://127.0.0.1:9084" } }
-// Se lee por request con cache por mtime — el switch de tráfico no
-// requiere reiniciar Express ni tocar env. Un URL activo ausente del
-// pool estático se registra dinámicamente en sidecarHealthMap.
-const ACTIVE_ROUTES_PATH = path.resolve(
-  process.cwd().endsWith('server') ? path.join(process.cwd(), '..') : process.cwd(),
-  '.local-runtime',
-  'subagent-active.json'
-);
-const AUTONOMOUS_KEY = 'rust-autonomous-sidecar';
-let activeRoutesCache: { mtimeMs: number; url?: string } | null = null;
-
-function getActiveSidecarUrl(): string | undefined {
-  try {
-    const stat = fs.statSync(ACTIVE_ROUTES_PATH);
-    if (activeRoutesCache && activeRoutesCache.mtimeMs === stat.mtimeMs) {
-      return activeRoutesCache.url;
-    }
-    const parsed = JSON.parse(fs.readFileSync(ACTIVE_ROUTES_PATH, 'utf8'));
-    const raw = parsed?.active?.[AUTONOMOUS_KEY];
-    const url = typeof raw === 'string' ? normalizeSidecarUrl(raw) : undefined;
-    activeRoutesCache = { mtimeMs: stat.mtimeMs, url };
-    return url;
-  } catch {
-    return undefined;
-  }
-}
+// promover un candidato. La resolución vive en services/activeSidecar.ts
+// (compartida con autonomous-rust.ts y demás consumidores del slot).
+const getActiveSidecarUrl = getActiveAutonomousSidecarUrl;
 
 function ensureSidecarHealth(url: string) {
   if (!sidecarHealthMap.has(url)) {

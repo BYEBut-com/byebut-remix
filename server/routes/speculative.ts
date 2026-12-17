@@ -26,6 +26,7 @@ import {
   listRuns,
   type SpeculativeRequest,
 } from '../services/speculativeExecutor.js';
+import { resolveAutonomousSidecarUrl } from '../services/activeSidecar.js';
 
 const router = Router();
 
@@ -111,9 +112,7 @@ router.get(
   '/agents',
   asyncHandler(async (_req: Request, res: Response) => {
     const rid = requestId(_req);
-    const base = (
-      process.env.RUST_AUTONOMOUS_SIDECAR_URL?.trim() || 'http://127.0.0.1:8084'
-    ).replace(/\/+$/, '');
+    const base = resolveAutonomousSidecarUrl();
     const key = process.env.SIDECAR_API_KEY?.trim();
     try {
       const response = await axios.get(`${base}/api/v1/autonomous/agents`, {

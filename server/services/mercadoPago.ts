@@ -649,8 +649,29 @@ export async function refundPayment(paymentId: string) {
   }
 
   try {
-    // Refund functionality not available in current SDK version
-    throw new Error('Refund functionality not available in current SDK version');
+    // MP refunds API: POST /v1/payments/{id}/refunds — body vacío = reembolso
+    // total. El SDK mercadopago@3.x no expone refunds; va por REST directo
+    // con el mismo access token (ensureValidAccessToken maneja OAuth dinámico).
+    const accessToken = await ensureValidAccessToken();
+    const res = await fetch(
+      `https://api.mercadopago.com/v1/payments/${encodeURIComponent(paymentId)}/refunds`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          'X-Idempotency-Key': `byebut-refund-${paymentId}`,
+        },
+        body: JSON.stringify({}),
+      }
+    );
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      const detail =
+        typeof data?.message === 'string' ? data.message : JSON.stringify(data).slice(0, 200);
+      throw new Error(`MP refund ${res.status}: ${detail}`);
+    }
+    return data;
   } catch (error) {
     console.error('[MercadoPago] Error refunding payment:', error);
     throw new Error(error instanceof Error ? error.message : 'Failed to refund payment');

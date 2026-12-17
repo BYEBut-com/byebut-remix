@@ -24,6 +24,7 @@ import {
   SidecarTimeoutError,
   SidecarUnavailableError,
 } from '../services/rustBridge.js';
+import { analyzeMedia, getPersistentTask } from '../services/mediaAiReview.js';
 
 const router = Router();
 const rustBridge = new RustSidecarBridge(
@@ -483,6 +484,70 @@ router.post(
       res.json(data);
     } catch (error: any) {
       handleError(res, error, 'export-multi-platform');
+    }
+  }
+);
+
+// ============================================================================
+// AI MEDIA ANALYSIS (Astra video/audio understanding vía :8092)
+// ============================================================================
+
+const AnalyzeMediaSchema = z.object({
+  kind: z.enum(['video', 'audio']),
+  source: z.object({
+    type: z.enum(['url', 'base64']),
+    value: z.string().min(1),
+    filename: z.string().max(255).optional(),
+    content_type: z.string().max(100).optional(),
+  }),
+  prompt: z.string().min(1).max(4000),
+  model: z.string().max(100).optional(),
+  keep_file: z.boolean().optional(),
+  persistent: z.boolean().optional(),
+});
+
+// POST /api/v1/media/analyze-media — sube el media a /v1/files del
+// llm-sidecar y corre la Responses API (video_read / input_audio).
+// persistent:true → background task; se consulta con el GET de abajo.
+router.post(
+  '/analyze-media',
+  extractJWT(),
+  authenticateUser(),
+  async (req: Request, res: Response) => {
+    try {
+      const body = AnalyzeMediaSchema.parse(req.body);
+      const result = await analyzeMedia(body);
+      res.json(result);
+    } catch (error: any) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: 'Invalid analyze-media request', issues: error.issues });
+      } else {
+        console.error('[analyze-media] Error:', message);
+        // 503 honesto cuando el provider openai no tiene key o el sidecar cae.
+        const status = /no API key|unavailable|ECONNREFUSED|fetch failed/i.test(message)
+          ? 503
+          : 502;
+        res.status(status).json({ error: 'Media AI analysis failed', message });
+      }
+    }
+  }
+);
+
+// GET /api/v1/media/analyze-media/persistent/:id — estado de una tarea
+// persistente (persistent reasoning, hasta 24h del lado de OpenAI).
+router.get(
+  '/analyze-media/persistent/:id',
+  extractJWT(),
+  authenticateUser(),
+  async (req: Request, res: Response) => {
+    try {
+      const data = await getPersistentTask(String(req.params.id));
+      res.json(data);
+    } catch (error: any) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('[analyze-media-persistent] Error:', message);
+      res.status(502).json({ error: 'Persistent task lookup failed', message });
     }
   }
 );
