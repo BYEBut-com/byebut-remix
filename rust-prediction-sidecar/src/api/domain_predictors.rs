@@ -433,7 +433,12 @@ async fn learning_feedback(
     body: web::Json<crate::prediction_modules::learning_engine::PredictionExecutionRecord>,
 ) -> impl Responder {
     let record = body.into_inner();
-    learning_engine().record_execution(record);
+    // OutcomeBus: stream `external` — record arbitrario del caller; se
+    // estampa source_stream_code sin tocar su method_id.
+    crate::prediction_modules::outcome_bus::dispatch_record(
+        crate::prediction_modules::outcome_bus::OutcomeStream::External,
+        record,
+    );
     HttpResponse::Ok().json(serde_json::json!({
         "status": "ok",
         "metrics": learning_engine().get_metrics(),
@@ -749,7 +754,10 @@ async fn learning_feedback_scalar(body: web::Json<ScalarFeedbackRequest>) -> imp
             }
         }
     }
-    learning_engine().record_execution(record);
+    crate::prediction_modules::outcome_bus::dispatch_record(
+        crate::prediction_modules::outcome_bus::OutcomeStream::External,
+        record,
+    );
     HttpResponse::Ok().json(serde_json::json!({
         "status": "ok",
         "metrics": learning_engine().get_metrics(),
@@ -1585,6 +1593,10 @@ pub fn configure_domain_predictors(
     .route(
         "/api/v1/predictions/oracles/status",
         web::get().to(crate::api::outcome_oracles::status),
+    )
+    .route(
+        "/api/v1/predictions/outcomes/streams",
+        web::get().to(crate::api::outcome_oracles::stream_stats),
     )
     // OJO: GET /api/v1/predictions/{id} (configure_predictions) capturaría
     // "/strategies" como UUID — el listado vive en /strategies/list.
@@ -2506,6 +2518,11 @@ pub struct BatterySftExportQuery {
     /// Si es true, excluye dominios selfplay (métricas de performance,
     /// no conocimiento SFT). Recomendado para el dataset de fine-tune.
     pub exclude_selfplay: Option<bool>,
+    /// Máximo de líneas NDJSON a emitir (default: todas). Permite probes
+    /// baratos — el health check `export_sft_valid` del self-play loop
+    /// antes bajaba el export COMPLETO (50-105MB) para validar la primera
+    /// línea, saturando CPU/RAM del sidecar cada pocos minutos.
+    pub limit: Option<usize>,
 }
 
 /// GET /api/v1/battery/export/sft?format=chatml|min_confidence=0.7&repo=local&exclude_selfplay=1 —
@@ -2524,31 +2541,39 @@ async fn battery_sft_export(query: web::Query<BatterySftExportQuery>) -> impl Re
     let format = query.format.as_deref().unwrap_or("chatml").to_string();
     let format_hdr = format.clone();
     let exclude_selfplay = query.exclude_selfplay.unwrap_or(false);
+    let limit = query.limit;
     let root = rust_shared_modules::learning::canonical_root();
     let (tx, rx) = tokio::sync::mpsc::channel::<actix_web::web::Bytes>(8);
     let _producer = tokio::task::spawn_blocking(move || {
         // Batch ~64KB por chunk (ver battery_export — misma razón).
         let mut buf = String::with_capacity(1 << 16);
+        let mut sent = 0usize;
         rust_shared_modules::learning::for_each_sft_record(
             &root,
             &format,
             min_conf,
             repo.as_deref(),
             exclude_selfplay,
-            |v| match serde_json::to_string(&v) {
-                Ok(line) => {
-                    buf.push_str(&line);
-                    buf.push('\n');
-                    if buf.len() >= (1 << 16)
-                        && tx
-                            .blocking_send(actix_web::web::Bytes::from(std::mem::take(&mut buf)))
-                            .is_err()
-                    {
-                        return false;
-                    }
-                    true
+            |v| {
+                if limit.is_some_and(|l| sent >= l) {
+                    return false;
                 }
-                Err(_) => true,
+                match serde_json::to_string(&v) {
+                    Ok(line) => {
+                        sent += 1;
+                        buf.push_str(&line);
+                        buf.push('\n');
+                        if buf.len() >= (1 << 16)
+                            && tx
+                                .blocking_send(actix_web::web::Bytes::from(std::mem::take(&mut buf)))
+                                .is_err()
+                        {
+                            return false;
+                        }
+                        true
+                    }
+                    Err(_) => true,
+                }
             },
         );
         if !buf.is_empty() {

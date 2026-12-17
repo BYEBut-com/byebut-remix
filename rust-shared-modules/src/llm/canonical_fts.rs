@@ -374,6 +374,7 @@ impl CanonicalFtsIndex {
     /// Devuelve la acción tomada (para stats del benchmark).
     ///
     /// Todo el decide+parseo+escritura corre dentro de UN
+// @debt(id="debt-979c459d0997c04a", rank=19, roi=0.4)
 // @debt(id="debt-979c459d0997c04a", rank=28, roi=0.4)
     /// `BEGIN IMMEDIATE`: la DB es compartida por varios sidecars y sin
     /// el lock de escritura dos rebuilds concurrentes leerían el mismo

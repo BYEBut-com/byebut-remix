@@ -37,6 +37,9 @@ struct ReactorState {
     struggle_emitted: HashMap<String, i64>,
     /// session.struggling emitidos recientemente (para el endpoint).
     struggling: VecDeque<Value>,
+    /// uptime healing: service_name → epoch del último restart despachado
+    /// (cooldown — un servicio caído no se reinicia en loop).
+    heal_last: HashMap<String, i64>,
 }
 
 
@@ -274,6 +277,120 @@ pub fn snapshot() -> Value {
     })
 }
 
+// ─── uptime.check → auto-healing ───────────────────────────────────────
+//
+// Cierra el TODO de main.rs (`subscribe_uptime_healing`): el UptimeSentry
+// publica `uptime.check` con `down_services[]`; por cada servicio caído
+// se despacha `AutoRepairAgent` en mode `restart_service` (pm2 restart),
+// con cooldown por servicio para no reiniciar en loop. Gate:
+// `BYEBUT_UPTIME_HEALING` (default on), cooldown
+// `BYEBUT_UPTIME_HEAL_COOLDOWN_SECS` (default 900).
+
+/// Nombre de probe del sentry → nombre(s) pm2. El sidecar autónomo es
+/// blue-green: hay que reiniciar los DOS slots (el activo y el standby).
+fn pm2_names(service: &str) -> Vec<String> {
+    match service {
+        "express" => vec!["byebut-api".to_string()],
+        "landing-next" => vec!["byebut-landing".to_string()],
+        "byebut-sidecar" => vec!["byebut-sidecar".to_string()],
+        "rust-sidecar-core" => vec!["byebut-sidecar-core".to_string()],
+        "rust-media-sidecar" => vec!["byebut-media-sidecar".to_string()],
+        "rust-autonomous-sidecar" => vec![
+            "byebut-autonomous-sidecar".to_string(),
+            "byebut-autonomous-sidecar-green".to_string(),
+        ],
+        "ws-server" => vec!["byebut-ws-server".to_string()],
+        "rust-prediction-sidecar" => vec!["byebut-prediction-sidecar".to_string()],
+        "rust-game-dev-sidecar" => vec!["byebut-game-dev-sidecar".to_string()],
+        "rust-llm-sidecar" => vec!["byebut-llm-sidecar".to_string()],
+        other => vec![other.to_string()],
+    }
+}
+
+fn on_uptime_check(event: &AgentEvent) {
+    if !env_on("BYEBUT_UPTIME_HEALING") {
+        return;
+    }
+    let payload = &event.payload;
+    let down = payload.get("down").and_then(|v| v.as_u64()).unwrap_or(0);
+    if down == 0 {
+        return;
+    }
+    let services: Vec<String> = payload
+        .get("down_services")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    if services.is_empty() {
+        return; // eventos viejos sin detalle — no adivinar qué caer
+    }
+
+    let now = chrono::Utc::now().timestamp();
+    let cooldown = env_u64("BYEBUT_UPTIME_HEAL_COOLDOWN_SECS", 900) as i64;
+    let mut st = state().lock().unwrap_or_else(|e| e.into_inner());
+    for svc in services {
+        let last = st.heal_last.get(&svc).copied().unwrap_or(0);
+        if now - last < cooldown {
+            continue;
+        }
+        st.heal_last.insert(svc.clone(), now);
+        drop(st);
+        dispatch_repair(&svc);
+        st = state().lock().unwrap_or_else(|e| e.into_inner());
+    }
+}
+
+/// Self-call fire-and-forget a AutoRepairAgent restart_service — mismo
+/// patrón que dispatch_planning (nunca bloquea el handler del bus).
+fn dispatch_repair(service: &str) {
+    let names = pm2_names(service);
+    if names.is_empty() {
+        return;
+    }
+    let service_name = names.join(" ");
+    let url = format!("{}/api/v1/subagents/execute", self_url());
+    let key = std::env::var("SIDECAR_API_KEY").unwrap_or_default();
+    let vc = std::env::var("BYEBUT_AGENT_VC_INTERNAL")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .or_else(|| {
+            std::env::var("BYEBUT_AGENT_VC")
+                .ok()
+                .filter(|v| !v.trim().is_empty())
+        });
+    let svc = service.to_string();
+    tokio::spawn(async move {
+        let client = match reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(15))
+            .build()
+        {
+            Ok(c) => c,
+            Err(_) => return,
+        };
+        let mut req = client.post(&url).json(&json!({
+            "task_type": "repair",
+            "agent_name": "AutoRepairAgent",
+            "parameters": {
+                "mode": "restart_service",
+                "service_name": service_name,
+                "source": "uptime_healing",
+                "uptime_service": svc,
+            },
+        }));
+        if !key.is_empty() {
+            req = req.header("X-Sidecar-Key", key);
+        }
+        if let Some(vc) = vc {
+            req = req.header("x-agent-vc", vc.trim());
+        }
+        let _ = req.send().await;
+    });
+}
+
 /// Registra los suscriptores en el hub global. Llamar una vez desde main
 /// después de `event_hub::init()`.
 pub fn init() {
@@ -286,5 +403,9 @@ pub fn init() {
         "session.turn_verified",
         Arc::new(on_turn_verified),
     );
-    tracing::info!("event reactor: suscrito a spec.candidate + session.turn_verified");
+    events.hub.subscribe(
+        "uptime.check",
+        Arc::new(on_uptime_check),
+    );
+    tracing::info!("event reactor: suscrito a spec.candidate + session.turn_verified + uptime.check");
 }

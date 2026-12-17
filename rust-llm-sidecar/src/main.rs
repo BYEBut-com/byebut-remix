@@ -35,6 +35,9 @@ pub struct AppState {
     pub started: Instant,
     /// ByeBut Fusion: sesiones multi-modelo main+sidekick.
     pub fusion: fusion::FusionRegistry,
+    /// Persistent reasoning: tasks /api/v1/persistent en curso
+    /// (background responses de OpenAI, polleadas hasta estado terminal).
+    pub persistent: Arc<std::sync::Mutex<std::collections::HashMap<String, api::PersistentTask>>>,
 }
 
 #[actix_web::main]
@@ -69,6 +72,7 @@ async fn main() -> std::io::Result<()> {
         cfg: cfg.clone(),
         pool,
         fusion: Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
+        persistent: Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
         // Timeout del cliente HTTP hacia los runners llama-server.
         // Generaciones largas en CPU (prompts RAG grandes) superan los 600s
         // por defecto y morían con "error sending request" — los agentes
@@ -96,7 +100,7 @@ async fn main() -> std::io::Result<()> {
     );
 
     HttpServer::new(move || {
-        App::new()
+        let app = App::new()
             .wrap(Cors::permissive())
             .wrap(middleware::from_fn(api::auth_guard))
             .app_data(web::Data::new(state.clone()))
@@ -117,6 +121,34 @@ async fn main() -> std::io::Result<()> {
                 web::post().to(api::openai_chat_completions),
             )
             .route("/v1/embeddings", web::post().to(api::openai_embeddings))
+            // Responses API (Astra): persistent reasoning, video/audio
+            // understanding, tools. POST crea, GET {id} pollea background.
+            .route("/v1/responses", web::post().to(api::openai_responses))
+            .route(
+                "/v1/responses/{id}",
+                web::get().to(api::openai_responses_get),
+            )
+            // Files API (uploads video/audio para understanding tools)
+            .route("/v1/files", web::post().to(api::openai_files_upload))
+            .route("/v1/files", web::get().to(api::openai_files_list))
+            .route("/v1/files/{id}", web::get().to(api::openai_files_get))
+            .route(
+                "/v1/files/{id}/content",
+                web::get().to(api::openai_files_get_content),
+            )
+            .route(
+                "/v1/files/{id}",
+                web::delete().to(api::openai_files_delete),
+            )
+            // Persistent reasoning: background responses + polling interno
+            .route(
+                "/api/v1/persistent",
+                web::post().to(api::persistent_create),
+            )
+            .route(
+                "/api/v1/persistent/{id}",
+                web::get().to(api::persistent_get),
+            )
             // Routing por agente
             .route("/api/v1/route", web::post().to(api::route_model))
             // ByeBut Fusion: sesiones multi-modelo main+sidekick
@@ -171,9 +203,45 @@ async fn main() -> std::io::Result<()> {
                 web::delete().to(api::admin_delete_key),
             )
             // Spec Digestion
-            .route("/api/v1/llm/digest-spec", web::post().to(api::digest_spec))
+            .route("/api/v1/llm/digest-spec", web::post().to(api::digest_spec));
+
+        // Rate-limit global (debate B5): las inferencias LLM son caras —
+        // un flood no debe saturar los runners ni el upstream. Defaults
+        // permisivos (10 rps sostenido, burst 50). `BYEBUT_GOVERNOR=off`
+        // lo desactiva (modo permissive); mismos knobs que :8087.
+        let conf = governor_config();
+        app.wrap(actix_governor::Governor::new(&conf))
     })
     .bind(&bind)?
     .run()
     .await
+}
+
+/// Config del rate-limit global (actix-governor). `BYEBUT_GOVERNOR=off`
+/// → modo permissive (nunca bloquea). `BYEBUT_GOVERNOR_MS` = ms mínimos
+/// entre requests por IP (default 100 → ~10 rps); `BYEBUT_GOVERNOR_BURST`
+/// = ráfaga permitida (default 50).
+fn governor_config() -> Box<actix_governor::GovernorConfig<
+    actix_governor::PeerIpKeyExtractor,
+    actix_governor::governor::middleware::NoOpMiddleware,
+>> {
+    let off = std::env::var("BYEBUT_GOVERNOR")
+        .map(|v| v.trim().eq_ignore_ascii_case("off"))
+        .unwrap_or(false);
+    let ms = std::env::var("BYEBUT_GOVERNOR_MS")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(100)
+        .max(1);
+    let burst = std::env::var("BYEBUT_GOVERNOR_BURST")
+        .ok()
+        .and_then(|v| v.parse::<u32>().ok())
+        .unwrap_or(50);
+    let mut builder = actix_governor::GovernorConfigBuilder::default();
+    builder.per_millisecond(ms).burst_size(burst).permissive(off);
+    Box::new(
+        builder
+            .finish()
+            .expect("GovernorConfigBuilder: invalid rate-limit configuration"),
+    )
 }

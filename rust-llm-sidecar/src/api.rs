@@ -619,7 +619,9 @@ async fn generate_via_chat(
 #[derive(Debug, Deserialize)]
 pub struct ChatMessage {
     pub role: String,
-    pub content: String,
+    /// String u OpenAI content-parts ([{type:"text"|"image_url"|...}]) —
+    /// los providers remotos multimodales (Astra, Gemini) aceptan ambos.
+    pub content: Value,
 }
 
 #[derive(Debug, Deserialize)]
@@ -675,7 +677,7 @@ pub async fn chat(
     let mut messages: Vec<Value> = body
         .messages
         .iter()
-        .map(|m| json!({"role": m.role, "content": m.content}))
+        .map(|m| json!({"role": m.role, "content": m.content.clone()}))
         .collect();
     // Si el request no trae system message, inyectar el del manifest
     // (byebut-mistral = system prompt canónico de ByeBut).
@@ -1077,6 +1079,15 @@ pub struct OpenAiChatReq {
     pub stream: Option<bool>,
     #[serde(default)]
     pub stop: Option<Value>,
+    /// Niveles de reasoning de modelos frontier (Astra: low|medium|high|
+    /// xhigh|max). Solo se forwardea a providers remotos — llama-server
+    /// local no lo entiende.
+    #[serde(default)]
+    pub reasoning_effort: Option<String>,
+    /// service_tier OpenAI ("auto"|"default"|"flex"|"priority"|"fast").
+    /// Astra soporta Fast mode; NO Ultrafast.
+    #[serde(default)]
+    pub service_tier: Option<String>,
     /// task_type opcional para routing aprendido (no es parte del shape
     /// OpenAI estándar; se ignora si el cliente no lo envía).
     #[serde(default)]
@@ -1132,7 +1143,7 @@ pub async fn openai_chat_completions(
     let mut messages: Vec<Value> = body
         .messages
         .iter()
-        .map(|m| json!({"role": m.role, "content": m.content}))
+        .map(|m| json!({"role": m.role, "content": m.content.clone()}))
         .collect();
     if !messages
         .iter()
@@ -1367,11 +1378,35 @@ fn route_table() -> Vec<(&'static str, &'static str)> {
     // muerto permanente; un route a modelo local = error seguro.
     // Orden: primer match gana — los patrones específicos van primero.
     vec![
-        ("code_generation", "openai/gpt-oss-120b"),
-        ("code_analysis", "openai/gpt-oss-120b"),
-        ("compiler_fix", "openai/gpt-oss-120b"),
-        ("repair", "openai/gpt-oss-120b"),
-        ("code", "openai/gpt-oss-120b"),
+        // Código/repair: qwen3.8-27b (Groq) — verificado 2026-12-16 con
+        // JSON de archivos válido y ~1-4s. gpt-oss-120b devolvía
+        // respuesta VACÍA en probes reales (el fallback la enmascaraba
+        // como ok) → codegen parseaba basura.
+        ("code_generation", "qwen/qwen3.8-27b"),
+        ("code_analysis", "qwen/qwen3.8-27b"),
+        ("compiler_fix", "qwen/qwen3.8-27b"),
+        ("repair", "qwen/qwen3.8-27b"),
+        ("code", "qwen/qwen3.8-27b"),
+        ("review", "qwen/qwen3.8-27b"),
+        // large_spec_handling = codegen de specs digestadas → mismo tier.
+        ("spec", "qwen/qwen3.8-27b"),
+        // Premium frontier (Kaggle Model Proxy: $10/día + $100/mes gratis,
+        // token auto-refrescado por kaggle-token-refresh): tareas de alto
+        // valor y bajo volumen — planificar, diseñar, oráculo, verificar.
+        // NUNCA para bulk (selfplay/embeddings/codegen) — la cuota es
+        // chica y claude-sonnet quema tokens rápido.
+        ("plan", "anthropic/claude-sonnet-5@default"),
+        ("architect", "anthropic/claude-sonnet-5@default"),
+        ("strateg", "anthropic/claude-sonnet-5@default"),
+        ("oracle", "anthropic/claude-sonnet-5@default"),
+        ("design", "anthropic/claude-sonnet-5@default"),
+        ("verify", "anthropic/claude-sonnet-5@default"),
+        // Dúos/debates: proposer+verifiers+judge razonan sobre el mismo
+        // task_type namespaced (duo_*, debate_*) — alto valor, volumen
+        // bajo (duo-loop nocturno + on-demand). Va DESPUÉS del grupo
+        // código para que duo_codegen-style siga en qwen.
+        ("duo", "anthropic/claude-sonnet-5@default"),
+        ("debate", "anthropic/claude-sonnet-5@default"),
         ("embed", "gemini-embedding-001"),
         ("embeddings", "gemini-embedding-001"),
         ("rag", "gemini-embedding-001"),
@@ -1406,7 +1441,21 @@ pub fn route_model_internal(
         model_name = explicit_model.map(str::to_string);
     }
 
-    // 3) Routing aprendido UCB1: stats de llm_requests por task_type
+    // 3) Tabla por task_type → substring match. VA ANTES del UCB1:
+    //    la tabla es la decisión curada de tiers (premium claude-sonnet
+    //    para plan/duo/verify, qwen para código bulk). El UCB1 optimiza
+    //    ok_rate+latencia, no calidad — si corriera primero degradaría
+    //    el tier premium al modelo más rápido disponible.
+    if model_name.is_none() {
+        for (pat, model) in route_table() {
+            if key_lower.contains(pat) {
+                model_name = Some(model.to_string());
+                break;
+            }
+        }
+    }
+
+    // 4) Routing aprendido UCB1: stats de llm_requests por task_type
     //    (endpoint inference real, no decisiones "route").
     //
     //    Score por brazo (modelo candidato):
@@ -1517,17 +1566,176 @@ pub fn route_model_internal(
         }
     }
 
-    // 4) Tabla por task_type → substring match
-    if model_name.is_none() {
-        for (pat, model) in route_table() {
-            if key_lower.contains(pat) {
-                model_name = Some(model.to_string());
-                break;
-            }
+    // 5) LLM wattage (mejora #5): el modelo más barato que cumple el
+    //    piso de calidad del task_type. Solo aplica a decisiones
+    //    automáticas (tabla/UCB) — env override y modelo explícito del
+    //    request siempre ganan. Modo `BYEBUT_LLM_WATTAGE`:
+    //    report (default: anota en la respuesta, no cambia) |
+    //    enforce (downgrade real) | off.
+    if model_name.is_some() && matches!(reason, "route_table" | "learned_ucb1" | "learned_ucb1_explore") {
+        let (adjusted, watt_debug) = wattage_adjust(cfg, &key_lower, model_name.as_deref().unwrap());
+        if let Some(m) = adjusted {
+            model_name = Some(m);
+            reason = "wattage";
+        }
+        if let Some(d) = watt_debug {
+            ucb_debug = Some(match ucb_debug {
+                Some(mut v) => {
+                    if let Some(obj) = v.as_object_mut() {
+                        obj.insert("wattage".to_string(), d);
+                    }
+                    v
+                }
+                None => json!({ "wattage": d }),
+            });
         }
     }
 
     (model_name, reason, ucb_debug)
+}
+
+// ─── LLM wattage: GPU/NPU/ASIC por dominio ─────────────────────────────
+//
+// Cada modelo declara dos ejes: `wattage` (costo/latencia — los "vatios"
+// que quema) y `quality` (tier de capacidad). El piso de calidad lo fija
+// el task_type; el router elige el modelo de MENOR wattage que lo cumple.
+// Es el equivalente LLM del binning del silicio: el die correcto para
+// cada tarea, no el flagship para todo.
+
+/// Wattage (costo) por modelo — unidades relativas, no dólares.
+/// Orden observado: flash-lite < flash < qwen-27b < claude-sonnet.
+fn model_wattage(model: &str) -> u64 {
+    let m = model.to_lowercase();
+    // Env override por modelo: BYEBUT_LLM_WATTAGE_<normalizado>
+    let norm = m.replace(|c: char| !c.is_ascii_alphanumeric(), "_");
+    if let Ok(v) = std::env::var(format!("BYEBUT_LLM_WATTAGE_{}", norm.to_uppercase())) {
+        if let Ok(n) = v.parse::<u64>() {
+            return n;
+        }
+    }
+    if m.contains("lite") {
+        10
+    } else if m.contains("flash") {
+        20
+    } else if m.contains("embed") {
+        5
+    } else if m.contains("qwen") || m.contains("oss") || m.contains("llama") {
+        30
+    } else if m.contains("sonnet") || m.contains("opus") || m.contains("gpt") {
+        100
+    } else {
+        40 // desconocido: costo medio-alto, no se premia ni se castiga
+    }
+}
+
+/// Tier de calidad del modelo (1=lite … 3=premium frontier).
+fn model_quality(model: &str) -> u8 {
+    let m = model.to_lowercase();
+    if m.contains("lite") {
+        1
+    } else if m.contains("flash") || m.contains("qwen") || m.contains("oss") || m.contains("llama") {
+        2
+    } else if m.contains("sonnet")
+        || m.contains("opus")
+        || m.contains("pro")
+        || m.contains("gpt-5")
+        || m.contains("astra")
+    {
+        3
+    } else {
+        2
+    }
+}
+
+/// Piso de calidad que el task_type exige.
+/// critical (verify/security/audit/billing/legal/guardian) → premium;
+/// trivial (summary/classify/embed/chat) → lite alcanza; resto → standard.
+fn required_model_quality(key_lower: &str) -> u8 {
+    const CRITICAL: &[&str] = &[
+        "verif", "secur", "audit", "billing", "legal", "compliance",
+        "guardian", "risk", "fraud", "kyc", "contract",
+    ];
+    const TRIVIAL: &[&str] = &[
+        "summary", "classif", "embed", "chat", "greeting", "title",
+        "tag", "sentiment", "extract",
+    ];
+    if CRITICAL.iter().any(|p| key_lower.contains(p)) {
+        3
+    } else if TRIVIAL.iter().any(|p| key_lower.contains(p)) {
+        1
+    } else {
+        2
+    }
+}
+
+/// Modelos chat remotos elegibles (misma vara que el UCB1).
+fn eligible_chat_models(cfg: &crate::config::Config) -> Vec<String> {
+    let mut arms: Vec<String> = models::discover(cfg)
+        .iter()
+        .filter(|m| {
+            m.kind == ModelKind::Chat
+                && crate::remote::is_remote(&m.source)
+                && crate::remote::provider_of(&m.source)
+                    .and_then(crate::remote::config_for)
+                    .is_some()
+        })
+        .map(|m| m.name.clone())
+        .collect();
+    arms.sort();
+    arms.dedup();
+    arms
+}
+
+/// Devuelve `(Some(model_mejor), debug)` si hay un candidato más barato
+/// que cumpla el piso; `(None, debug)` si el actual ya es óptimo o el
+/// modo es report/off (debug igual se emite para observabilidad).
+fn wattage_adjust(
+    cfg: &crate::config::Config,
+    key_lower: &str,
+    current: &str,
+) -> (Option<String>, Option<serde_json::Value>) {
+    let mode = std::env::var("BYEBUT_LLM_WATTAGE")
+        .ok()
+        .map(|v| v.trim().to_lowercase())
+        .unwrap_or_else(|| "report".to_string());
+    let floor = required_model_quality(key_lower);
+    let cur_w = model_wattage(current);
+    let cur_q = model_quality(current);
+
+    // Mejor alternativa: menor wattage entre modelos con quality >= floor
+    // y wattage < actual. Empate de wattage → mayor quality.
+    let mut best: Option<(String, u64, u8)> = None;
+    for m in eligible_chat_models(cfg) {
+        if m == current {
+            continue;
+        }
+        let (w, q) = (model_wattage(&m), model_quality(&m));
+        if q < floor || w >= cur_w {
+            continue;
+        }
+        let better = match &best {
+            None => true,
+            Some((_, bw, bq)) => w < *bw || (w == *bw && q > *bq),
+        };
+        if better {
+            best = Some((m, w, q));
+        }
+    }
+
+    let debug = json!({
+        "mode": mode,
+        "floor_quality": floor,
+        "current": { "model": current, "wattage": cur_w, "quality": cur_q },
+        "cheaper_meeting_floor": best.as_ref().map(|(m, w, q)| json!({
+            "model": m, "wattage": w, "quality": q,
+        })),
+    });
+
+    match mode.as_str() {
+        "enforce" => (best.map(|(m, _, _)| m), Some(debug)),
+        "report" => (None, Some(debug)),
+        _ => (None, None),
+    }
 }
 
 /// POST /api/v1/route {task_type|domain|agent, hint?} → modelo sugerido.
@@ -2069,7 +2277,7 @@ async fn chat_remote(
     let messages: Vec<Value> = body
         .messages
         .iter()
-        .map(|m| json!({"role": m.role, "content": m.content}))
+        .map(|m| json!({"role": m.role, "content": m.content.clone()}))
         .collect();
     // Cache key antes de mover `messages` al payload.
     let ck = if llm_cache_enabled() && !body.stream.unwrap_or(false) {
@@ -2195,7 +2403,7 @@ async fn openai_chat_remote(
     let messages: Vec<Value> = body
         .messages
         .iter()
-        .map(|m| json!({"role": m.role, "content": m.content}))
+        .map(|m| json!({"role": m.role, "content": m.content.clone()}))
         .collect();
     let stream = body.stream.unwrap_or(false);
     let mut payload = crate::remote::openai_payload(
@@ -2218,6 +2426,14 @@ async fn openai_chat_remote(
     );
     if let Some(tk) = dp_u64(&model, "top_k") {
         payload["top_k"] = json!(tk);
+    }
+    // Params frontier OpenAI (Astra): reasoning_effort low|medium|high|
+    // xhigh|max y service_tier (Fast mode). Solo remote — nunca al runner.
+    if let Some(e) = &body.reasoning_effort {
+        payload["reasoning_effort"] = json!(e);
+    }
+    if let Some(t) = &body.service_tier {
+        payload["service_tier"] = json!(t);
     }
     let RemoteChatOk {
         resp,
@@ -2274,6 +2490,812 @@ async fn openai_chat_remote(
         body.task_type.as_deref(),
     );
     Ok(HttpResponse::Ok().json(v))
+}
+
+// --- Responses API (Astra frontier) -----------------------------------------
+
+/// Timeout propio para /v1/responses: un reasoning "max" o persistent
+/// reasoning puede superar el remote_timeout default de 180s.
+fn responses_timeout() -> std::time::Duration {
+    std::time::Duration::from_secs(
+        std::env::var("BYEBUT_LLM_RESPONSES_TIMEOUT_SECS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .filter(|v| *v > 0)
+            .unwrap_or(1800),
+    )
+}
+
+/// POST /v1/responses — passthrough a la Responses API de OpenAI (solo
+/// provider `remote:openai`). Desbloquea lo que no entra en
+/// /chat/completions: persistent reasoning (hasta 24h en una sola
+/// tarea), video/audio understanding nativo, tools (web search, file
+/// search, code interpreter, MCP, computer use) y background mode con
+/// polling vía GET /v1/responses/{id}.
+pub async fn openai_responses(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+    body: web::Json<Value>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let start = Instant::now();
+    let auth = auth_ctx(&req, &state.cfg);
+    if auth.plan == "none" {
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key"));
+    }
+    if let Err(resp) = check_quota(&auth) {
+        return Ok(resp);
+    }
+    let model = match resolve_model(&state, body.get("model").and_then(|v| v.as_str()).unwrap_or("")) {
+        Ok(m) => m,
+        Err(r) => return Ok(r),
+    };
+    if crate::remote::provider_of(&model.source) != Some("openai") {
+        return Ok(HttpResponse::BadRequest().json(json!({
+            "error": {"message": format!("/v1/responses solo disponible para modelos remote:openai (recibido source '{}')", model.source), "type": "invalid_request_error"}
+        })));
+    }
+    let Some(rcfg) = crate::remote::config_for("openai") else {
+        record_task(&auth, &model.name, "responses", 0, 0, start, "remote_error", None);
+        return Ok(HttpResponse::ServiceUnavailable().json(json!({
+            "error": {"message": "remote model 'openai' has no API key configured", "type": "server_error"}
+        })));
+    };
+    let is_stream = body.get("stream").and_then(|v| v.as_bool()).unwrap_or(false);
+    let resp = state
+        .http
+        .post(format!("{}/responses", rcfg.base_url))
+        .bearer_auth(&rcfg.api_key)
+        .timeout(responses_timeout())
+        .json(&body.into_inner())
+        .send()
+        .await;
+    match resp {
+        Ok(r) if r.status().is_success() => {
+            if is_stream {
+                record(&auth, &model.name, "responses", 0, 0, start, "stream");
+                let mut byte_stream = r.bytes_stream();
+                let s = async_stream::stream! {
+                    while let Some(chunk) = byte_stream.next().await {
+                        match chunk {
+                            Ok(b) => yield Ok::<_, std::io::Error>(b),
+                            Err(e) => {
+                                yield Err(std::io::Error::other(e.to_string()));
+                                return;
+                            }
+                        }
+                    }
+                };
+                return Ok(HttpResponse::Ok()
+                    .content_type("text/event-stream")
+                    .streaming(s));
+            }
+            let v: Value = r.json().await.unwrap_or(json!({}));
+            // Responses API: usage.input_tokens / output_tokens.
+            let pt = v.pointer("/usage/input_tokens").and_then(|t| t.as_i64()).unwrap_or(0);
+            let ct = v.pointer("/usage/output_tokens").and_then(|t| t.as_i64()).unwrap_or(0);
+            record_task(&auth, &model.name, "responses", pt, ct, start, "ok", None);
+            Ok(HttpResponse::Ok().json(v))
+        }
+        Ok(r) => {
+            let status = r.status();
+            let text = r.text().await.unwrap_or_default();
+            record_task(&auth, &model.name, "responses", 0, 0, start, "remote_error", None);
+            Ok(HttpResponse::BadGateway().json(json!({
+                "error": {"message": format!("openai responses {}: {}", status, &text[..text.len().min(500)]), "type": "server_error"}
+            })))
+        }
+        Err(e) => {
+            record_task(&auth, &model.name, "responses", 0, 0, start, "error", None);
+            Ok(HttpResponse::BadGateway().json(json!({
+                "error": {"message": format!("openai responses request failed: {e}"), "type": "server_error"}
+            })))
+        }
+    }
+}
+
+/// GET /v1/responses/{id} — polling de responses en background
+/// (persistent reasoning / background mode). Forwardea query string
+/// completa (include[]=..., etc.).
+pub async fn openai_responses_get(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+    path: web::Path<String>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let auth = auth_ctx(&req, &state.cfg);
+    if auth.plan == "none" {
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key"));
+    }
+    let Some(rcfg) = crate::remote::config_for("openai") else {
+        return Ok(HttpResponse::ServiceUnavailable().json(json!({
+            "error": {"message": "remote provider 'openai' has no API key configured", "type": "server_error"}
+        })));
+    };
+    let id = path.into_inner();
+    let qs = req.query_string();
+    let url = if qs.is_empty() {
+        format!("{}/responses/{}", rcfg.base_url, id)
+    } else {
+        format!("{}/responses/{}?{}", rcfg.base_url, id, qs)
+    };
+    match state
+        .http
+        .get(url)
+        .bearer_auth(&rcfg.api_key)
+        .timeout(responses_timeout())
+        .send()
+        .await
+    {
+        Ok(r) => {
+            let status = r.status();
+            let v: Value = r.json().await.unwrap_or(json!({}));
+            Ok(HttpResponse::build(actix_web::http::StatusCode::from_u16(status.as_u16()).unwrap_or(actix_web::http::StatusCode::OK)).json(v))
+        }
+        Err(e) => Ok(HttpResponse::BadGateway().json(json!({
+            "error": {"message": format!("openai responses get failed: {e}"), "type": "server_error"}
+        }))),
+    }
+}
+
+// --- Files API (uploads para video/audio understanding) ---------------------
+
+/// Timeout de uploads/descargas de files — más generoso que el de chat:
+/// un video de minutos son cientos de MB. BYEBUT_LLM_FILES_TIMEOUT_SECS.
+fn files_timeout() -> std::time::Duration {
+    std::time::Duration::from_secs(
+        std::env::var("BYEBUT_LLM_FILES_TIMEOUT_SECS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .filter(|v| *v > 0)
+            .unwrap_or(900),
+    )
+}
+
+/// Resuelve el provider openai o devuelve la respuesta de error honesta.
+fn require_openai(
+    auth: &AuthCtx,
+    start: Instant,
+    endpoint: &str,
+) -> Result<crate::remote::RemoteConfig, HttpResponse> {
+    let Some(rcfg) = crate::remote::config_for("openai") else {
+        record_task(auth, "openai", endpoint, 0, 0, start, "remote_error", None);
+        return Err(HttpResponse::ServiceUnavailable().json(json!({
+            "error": {"message": "remote provider 'openai' has no API key configured", "type": "server_error"}
+        })));
+    };
+    Ok(rcfg)
+}
+
+/// POST /v1/files — upload multipart (purpose=user_data) hacia OpenAI
+/// Files API. El campo `file` se stremeá a un temp file en disco (los
+/// videos superan la RAM); el resto de campos viajan como text.
+pub async fn openai_files_upload(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+    mut payload: actix_multipart::Multipart,
+) -> Result<HttpResponse, actix_web::Error> {
+    let start = Instant::now();
+    let auth = auth_ctx(&req, &state.cfg);
+    if auth.plan == "none" {
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key"));
+    }
+    if let Err(resp) = check_quota(&auth) {
+        return Ok(resp);
+    }
+    let rcfg = match require_openai(&auth, start, "files_upload") {
+        Ok(c) => c,
+        Err(r) => return Ok(r),
+    };
+
+    // Cap de tamaño del upload (default 4GB — los videos Astra son pesados).
+    let max_bytes = std::env::var("BYEBUT_LLM_MAX_UPLOAD_MB")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(4096)
+        * 1024
+        * 1024;
+
+    let mut texts: Vec<(String, String)> = Vec::new();
+    let mut file_tmp: Option<(std::path::PathBuf, String, String)> = None;
+    let mut upload_error: Option<String> = None;
+
+    // actix-multipart 0.6: Multipart es Stream<Item=Result<Field,_>>;
+    // Field::name() -> &str, content_type() -> Option<&Mime>.
+    while let Some(item) = payload.next().await {
+        let mut field = match item {
+            Ok(f) => f,
+            Err(e) => {
+                upload_error = Some(format!("multipart field error: {e}"));
+                break;
+            }
+        };
+        let name = field.name().to_string();
+        if name == "file" {
+            let fname = field
+                .content_disposition()
+                .get_filename()
+                .unwrap_or("upload")
+                .to_string();
+            let fct = field
+                .content_type()
+                .map(|m| m.to_string())
+                .unwrap_or_else(|| "application/octet-stream".to_string());
+            // Extensión original en el temp file: Part::file adivina el
+            // mime por extensión (mime_guess) y eso es lo que viaja a
+            // OpenAI aunque el content-type del multipart sea raro.
+            let ext = std::path::Path::new(&fname)
+                .extension()
+                .and_then(|e| e.to_str())
+                .unwrap_or("");
+            let tmp = std::env::temp_dir().join(format!(
+                "byebut-upload-{}{}",
+                uuid::Uuid::new_v4(),
+                if ext.is_empty() {
+                    String::new()
+                } else {
+                    format!(".{ext}")
+                }
+            ));
+            let mut write_err: Option<String> = None;
+            match tokio::fs::File::create(&tmp).await {
+                Ok(mut f) => {
+                    use tokio::io::AsyncWriteExt;
+                    let mut size: u64 = 0;
+                    while let Some(chunk) = field.next().await {
+                        match chunk {
+                            Ok(bytes) => {
+                                size += bytes.len() as u64;
+                                if size > max_bytes {
+                                    write_err = Some(format!(
+                                        "upload exceeds BYEBUT_LLM_MAX_UPLOAD_MB ({max_bytes} bytes)"
+                                    ));
+                                    break;
+                                }
+                                if let Err(e) = f.write_all(&bytes).await {
+                                    write_err = Some(format!("temp write failed: {e}"));
+                                    break;
+                                }
+                            }
+                            Err(e) => {
+                                write_err = Some(format!("file field read failed: {e}"));
+                                break;
+                            }
+                        }
+                    }
+                    if write_err.is_none() {
+                        if let Err(e) = f.flush().await {
+                            write_err = Some(format!("temp flush failed: {e}"));
+                        }
+                    }
+                }
+                Err(e) => write_err = Some(format!("temp create failed: {e}")),
+            }
+            match write_err {
+                None => file_tmp = Some((tmp, fname, fct)),
+                Some(e) => {
+                    let _ = tokio::fs::remove_file(&tmp).await;
+                    upload_error = Some(e);
+                    break;
+                }
+            }
+        } else {
+            let mut s = String::new();
+            while let Some(chunk) = field.next().await {
+                match chunk {
+                    Ok(b) => s.push_str(&String::from_utf8_lossy(&b)),
+                    Err(e) => {
+                        upload_error = Some(format!("field '{name}' read failed: {e}"));
+                        break;
+                    }
+                }
+            }
+            if upload_error.is_some() {
+                break;
+            }
+            texts.push((name, s));
+        }
+    }
+
+    if let Some(e) = upload_error {
+        record_task(&auth, "openai", "files_upload", 0, 0, start, "error", None);
+        return Ok(HttpResponse::BadRequest().json(json!({
+            "error": {"message": e, "type": "invalid_request_error"}
+        })));
+    }
+    let Some((tmp_path, fname, fct)) = file_tmp else {
+        record_task(&auth, "openai", "files_upload", 0, 0, start, "invalid", None);
+        return Ok(HttpResponse::BadRequest().json(json!({
+            "error": {"message": "missing 'file' multipart field", "type": "invalid_request_error"}
+        })));
+    };
+
+    let mut form = match reqwest::multipart::Part::file(&tmp_path).await {
+        Ok(p) => {
+            let p = p.file_name(fname);
+            // mime_str consume el Part y devuelve Result — solo lo
+            // llamamos si el content-type tiene forma mime válida
+            // (type/subtype ASCII). Si no, queda el mime_guess por
+            // extensión del temp file, que es igual de correcto.
+            let looks_like_mime = {
+                let mut it = fct.split('/');
+                matches!((it.next(), it.next(), it.next()), (Some(t), Some(s), None)
+                    if !t.is_empty() && !s.is_empty()
+                        && fct.is_ascii()
+                        && fct.len() < 100
+                        && fct.chars().all(|c| c.is_ascii_alphanumeric()
+                            || matches!(c, '/' | '+' | '-' | '.')))
+            };
+            let p = if looks_like_mime {
+                match p.mime_str(&fct) {
+                    Ok(p2) => p2,
+                    // mime.parse rechazó algo inesperado: el Part se
+                    // consumió, reconstruir desde disco.
+                    Err(_) => match reqwest::multipart::Part::file(&tmp_path).await {
+                        Ok(p3) => p3.file_name("upload"),
+                        Err(_) => return Ok(HttpResponse::BadGateway().json(json!({
+                            "error": {"message": "temp file part failed", "type": "server_error"}
+                        }))),
+                    },
+                }
+            } else {
+                p
+            };
+            reqwest::multipart::Form::new().part("file", p)
+        }
+        Err(e) => {
+            let _ = tokio::fs::remove_file(&tmp_path).await;
+            record_task(&auth, "openai", "files_upload", 0, 0, start, "error", None);
+            return Ok(HttpResponse::BadGateway().json(json!({
+                "error": {"message": format!("temp file part failed: {e}"), "type": "server_error"}
+            })));
+        }
+    };
+    for (n, v) in texts {
+        form = form.text(n, v);
+    }
+
+    let resp = state
+        .http
+        .post(format!("{}/files", rcfg.base_url))
+        .bearer_auth(&rcfg.api_key)
+        .timeout(files_timeout())
+        .multipart(form)
+        .send()
+        .await;
+    let _ = tokio::fs::remove_file(&tmp_path).await;
+
+    match resp {
+        Ok(r) if r.status().is_success() => {
+            let v: Value = r.json().await.unwrap_or(json!({}));
+            record_task(&auth, "openai", "files_upload", 0, 0, start, "ok", None);
+            Ok(HttpResponse::Ok().json(v))
+        }
+        Ok(r) => {
+            let status = r.status();
+            let text = r.text().await.unwrap_or_default();
+            record_task(&auth, "openai", "files_upload", 0, 0, start, "remote_error", None);
+            Ok(HttpResponse::BadGateway().json(json!({
+                "error": {"message": format!("openai files {}: {}", status, &text[..text.len().min(500)]), "type": "server_error"}
+            })))
+        }
+        Err(e) => {
+            record_task(&auth, "openai", "files_upload", 0, 0, start, "error", None);
+            Ok(HttpResponse::BadGateway().json(json!({
+                "error": {"message": format!("openai files request failed: {e}"), "type": "server_error"}
+            })))
+        }
+    }
+}
+
+/// Forward GET/DELETE simple a {base}/files... — JSON o stream.
+async fn openai_files_forward(
+    state: &web::Data<AppState>,
+    auth: &AuthCtx,
+    start: Instant,
+    method: reqwest::Method,
+    url_path: String,
+    endpoint: &str,
+) -> Result<HttpResponse, actix_web::Error> {
+    let rcfg = match require_openai(auth, start, endpoint) {
+        Ok(c) => c,
+        Err(r) => return Ok(r),
+    };
+    let resp = state
+        .http
+        .request(method, format!("{}{}", rcfg.base_url, url_path))
+        .bearer_auth(&rcfg.api_key)
+        .timeout(files_timeout())
+        .send()
+        .await;
+    match resp {
+        Ok(r) if r.status().is_success() => {
+            // /content devuelve binario (audio/video/imagen) — stream crudo
+            // con el content-type upstream. El resto es JSON.
+            let is_content = url_path.contains("/content");
+            if is_content {
+                record(auth, "openai", endpoint, 0, 0, start, "stream");
+                let ct = r
+                    .headers()
+                    .get(reqwest::header::CONTENT_TYPE)
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("application/octet-stream")
+                    .to_string();
+                let mut byte_stream = r.bytes_stream();
+                let s = async_stream::stream! {
+                    while let Some(chunk) = byte_stream.next().await {
+                        match chunk {
+                            Ok(b) => yield Ok::<_, std::io::Error>(b),
+                            Err(e) => {
+                                yield Err(std::io::Error::other(e.to_string()));
+                                return;
+                            }
+                        }
+                    }
+                };
+                return Ok(HttpResponse::Ok().content_type(ct).streaming(s));
+            }
+            let v: Value = r.json().await.unwrap_or(json!({}));
+            record_task(auth, "openai", endpoint, 0, 0, start, "ok", None);
+            Ok(HttpResponse::Ok().json(v))
+        }
+        Ok(r) => {
+            let status = r.status();
+            let text = r.text().await.unwrap_or_default();
+            record_task(auth, "openai", endpoint, 0, 0, start, "remote_error", None);
+            let code = actix_web::http::StatusCode::from_u16(status.as_u16())
+                .unwrap_or(actix_web::http::StatusCode::BAD_GATEWAY);
+            Ok(HttpResponse::build(code).json(json!({
+                "error": {"message": format!("openai files {}: {}", status, &text[..text.len().min(500)]), "type": "server_error"}
+            })))
+        }
+        Err(e) => {
+            record_task(auth, "openai", endpoint, 0, 0, start, "error", None);
+            Ok(HttpResponse::BadGateway().json(json!({
+                "error": {"message": format!("openai files request failed: {e}"), "type": "server_error"}
+            })))
+        }
+    }
+}
+
+/// GET /v1/files — lista files (query string se forwardea: purpose, ...).
+pub async fn openai_files_list(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+) -> Result<HttpResponse, actix_web::Error> {
+    let start = Instant::now();
+    let auth = auth_ctx(&req, &state.cfg);
+    if auth.plan == "none" {
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key"));
+    }
+    if let Err(resp) = check_quota(&auth) {
+        return Ok(resp);
+    }
+    let qs = req.query_string();
+    let path = if qs.is_empty() {
+        "/files".to_string()
+    } else {
+        format!("/files?{}", qs)
+    };
+    openai_files_forward(&state, &auth, start, reqwest::Method::GET, path, "files_list").await
+}
+
+/// GET /v1/files/{id}.
+pub async fn openai_files_get(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+    path: web::Path<String>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let start = Instant::now();
+    let auth = auth_ctx(&req, &state.cfg);
+    if auth.plan == "none" {
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key"));
+    }
+    if let Err(resp) = check_quota(&auth) {
+        return Ok(resp);
+    }
+    openai_files_forward(
+        &state,
+        &auth,
+        start,
+        reqwest::Method::GET,
+        format!("/files/{}", path.into_inner()),
+        "files_get",
+    )
+    .await
+}
+
+/// GET /v1/files/{id}/content — bytes crudos del archivo.
+pub async fn openai_files_get_content(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+    path: web::Path<String>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let start = Instant::now();
+    let auth = auth_ctx(&req, &state.cfg);
+    if auth.plan == "none" {
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key"));
+    }
+    if let Err(resp) = check_quota(&auth) {
+        return Ok(resp);
+    }
+    openai_files_forward(
+        &state,
+        &auth,
+        start,
+        reqwest::Method::GET,
+        format!("/files/{}/content", path.into_inner()),
+        "files_content",
+    )
+    .await
+}
+
+/// DELETE /v1/files/{id}.
+pub async fn openai_files_delete(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+    path: web::Path<String>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let start = Instant::now();
+    let auth = auth_ctx(&req, &state.cfg);
+    if auth.plan == "none" {
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key"));
+    }
+    if let Err(resp) = check_quota(&auth) {
+        return Ok(resp);
+    }
+    openai_files_forward(
+        &state,
+        &auth,
+        start,
+        reqwest::Method::DELETE,
+        format!("/files/{}", path.into_inner()),
+        "files_delete",
+    )
+    .await
+}
+
+// --- Persistent reasoning (background responses + polling interno) ----------
+
+/// Task persistente en curso o terminado. En memoria (se pierde en
+/// restart del sidecar — los completados quedan en llm_cache vía
+/// store::cache_put para sobrevivir).
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct PersistentTask {
+    pub response_id: String,
+    pub model: String,
+    /// running | completed | failed | incomplete | cancelled
+    pub status: String,
+    pub created_at: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub response: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// POST /api/v1/persistent — crea una Response en background (persistent
+/// reasoning de Astra: hasta 24h en una sola tarea) y spawnea el loop de
+/// polling interno. El cliente solo hace GET /api/v1/persistent/{id}.
+///
+/// Body = cualquier shape de Responses API (model, input, tools,
+/// reasoning...). Se fuerza `background:true` + `store:true` (requerido
+/// para retrieve) y se eliminan `stream`/`previous_response_id`.
+pub async fn persistent_create(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+    body: web::Json<Value>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let start = Instant::now();
+    let auth = auth_ctx(&req, &state.cfg);
+    if auth.plan == "none" {
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key"));
+    }
+    if let Err(resp) = check_quota(&auth) {
+        return Ok(resp);
+    }
+    let model = match resolve_model(
+        &state,
+        body.get("model").and_then(|v| v.as_str()).unwrap_or(""),
+    ) {
+        Ok(m) => m,
+        Err(r) => return Ok(r),
+    };
+    if crate::remote::provider_of(&model.source) != Some("openai") {
+        return Ok(HttpResponse::BadRequest().json(json!({
+            "error": {"message": "persistent reasoning solo disponible para modelos remote:openai", "type": "invalid_request_error"}
+        })));
+    }
+    let rcfg = match require_openai(&auth, start, "persistent_create") {
+        Ok(c) => c,
+        Err(r) => return Ok(r),
+    };
+
+    // poll_interval_secs es knob nuestro, no va a OpenAI — se lee ANTES
+    // de consumir el body.
+    let poll_secs = body
+        .get("poll_interval_secs")
+        .and_then(|v| v.as_u64())
+        .map(|s| s.clamp(5, 300))
+        .unwrap_or_else(|| {
+            std::env::var("BYEBUT_LLM_PERSISTENT_POLL_SECS")
+                .ok()
+                .and_then(|v| v.parse::<u64>().ok())
+                .unwrap_or(20)
+        });
+    // Que no viaje a OpenAI.
+    let mut upstream = match body.into_inner() {
+        Value::Object(mut o) => {
+            o.remove("poll_interval_secs");
+            Value::Object(o)
+        }
+        v => v,
+    };
+    if let Some(obj) = upstream.as_object_mut() {
+        obj.insert("background".to_string(), json!(true));
+        obj.insert("store".to_string(), json!(true));
+        obj.remove("stream");
+        obj.remove("previous_response_id");
+    }
+    let max_secs = std::env::var("BYEBUT_LLM_PERSISTENT_MAX_SECS")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(86_400); // 24h — el techo de persistent reasoning
+
+    let resp = state
+        .http
+        .post(format!("{}/responses", rcfg.base_url))
+        .bearer_auth(&rcfg.api_key)
+        .timeout(responses_timeout())
+        .json(&upstream)
+        .send()
+        .await;
+    let created: Value = match resp {
+        Ok(r) if r.status().is_success() => r.json().await.unwrap_or(json!({})),
+        Ok(r) => {
+            let status = r.status();
+            let text = r.text().await.unwrap_or_default();
+            record_task(&auth, &model.name, "persistent", 0, 0, start, "remote_error", None);
+            return Ok(HttpResponse::BadGateway().json(json!({
+                "error": {"message": format!("openai responses {}: {}", status, &text[..text.len().min(500)]), "type": "server_error"}
+            })));
+        }
+        Err(e) => {
+            record_task(&auth, &model.name, "persistent", 0, 0, start, "error", None);
+            return Ok(HttpResponse::BadGateway().json(json!({
+                "error": {"message": format!("openai responses request failed: {e}"), "type": "server_error"}
+            })));
+        }
+    };
+
+    let Some(response_id) = created.get("id").and_then(|v| v.as_str()).map(str::to_string) else {
+        record_task(&auth, &model.name, "persistent", 0, 0, start, "remote_error", None);
+        return Ok(HttpResponse::BadGateway().json(json!({
+            "error": {"message": "openai responses create devolvió sin id", "type": "server_error"}
+        })));
+    };
+
+    let task = PersistentTask {
+        response_id: response_id.clone(),
+        model: model.name.clone(),
+        status: created
+            .get("status")
+            .and_then(|v| v.as_str())
+            .unwrap_or("queued")
+            .to_string(),
+        created_at: now_ts(),
+        response: None,
+        error: None,
+    };
+    state
+        .persistent
+        .lock()
+        .unwrap()
+        .insert(response_id.clone(), task.clone());
+
+    // Loop de polling en background — sobrevive al response HTTP.
+    {
+        let http = state.http.clone();
+        let base = rcfg.base_url.clone();
+        let key = rcfg.api_key.clone();
+        let model_name = model.name.clone();
+        let map = state.persistent.clone();
+        let rid = response_id.clone();
+        tokio::spawn(async move {
+            let response_id = rid;
+            let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(max_secs);
+            let terminal = ["completed", "failed", "incomplete", "cancelled"];
+            loop {
+                tokio::time::sleep(std::time::Duration::from_secs(poll_secs)).await;
+                if tokio::time::Instant::now() > deadline {
+                    if let Some(t) = map.lock().unwrap().get_mut(&response_id) {
+                        t.status = "failed".to_string();
+                        t.error = Some("persistent task deadline exceeded".to_string());
+                    }
+                    return;
+                }
+                let get = http
+                    .get(format!("{}/responses/{}", base, response_id))
+                    .bearer_auth(&key)
+                    .timeout(files_timeout())
+                    .send()
+                    .await;
+                let v: Value = match get {
+                    Ok(r) if r.status().is_success() => r.json().await.unwrap_or(json!({})),
+                    _ => continue, // error transitorio de poll → reintenta
+                };
+                let status = v.get("status").and_then(|s| s.as_str()).unwrap_or("").to_string();
+                let done = terminal.contains(&status.as_str());
+                if let Some(t) = map.lock().unwrap().get_mut(&response_id) {
+                    t.status = if status.is_empty() { "running".to_string() } else { status.clone() };
+                    if done {
+                        t.response = Some(v.clone());
+                        if status != "completed" {
+                            t.error = v
+                                .get("error")
+                                .or_else(|| v.get("incomplete_details"))
+                                .cloned()
+                                .map(|e| e.to_string());
+                        }
+                    }
+                }
+                if done {
+                    // Durabilidad: el resultado final sobrevive al restart.
+                    let _ = store::cache_put(
+                        &format!("persistent:{response_id}"),
+                        "responses",
+                        &model_name,
+                        &v.to_string(),
+                    );
+                    return;
+                }
+            }
+        });
+    }
+
+    record_task(&auth, &model.name, "persistent", 0, 0, start, "ok", None);
+    Ok(HttpResponse::Ok().json(json!({
+        "task_id": response_id,
+        "response_id": response_id,
+        "status": task.status,
+        "model": model.name,
+        "poll": format!("GET /api/v1/persistent/{{id}}"),
+    })))
+}
+
+/// GET /api/v1/persistent/{id} — estado de una task persistente.
+/// Memoria primero; si no está (post-restart), cache persistida.
+pub async fn persistent_get(
+    state: web::Data<AppState>,
+    req: HttpRequest,
+    path: web::Path<String>,
+) -> Result<HttpResponse, actix_web::Error> {
+    let auth = auth_ctx(&req, &state.cfg);
+    if auth.plan == "none" {
+        return Err(actix_web::error::ErrorUnauthorized("invalid API key"));
+    }
+    let id = path.into_inner();
+    if let Some(t) = state.persistent.lock().unwrap().get(&id).cloned() {
+        return Ok(HttpResponse::Ok().json(json!({
+            "task_id": t.response_id,
+            "response_id": t.response_id,
+            "status": t.status,
+            "model": t.model,
+            "created_at": t.created_at,
+            "response": t.response,
+            "error": t.error,
+        })));
+    }
+    if let Some(cached) = store::cache_get(&format!("persistent:{id}")) {
+        if let Ok(v) = serde_json::from_str::<Value>(&cached) {
+            return Ok(HttpResponse::Ok().json(json!({
+                "task_id": id,
+                "response_id": id,
+                "status": v.get("status").and_then(|s| s.as_str()).unwrap_or("completed"),
+                "response": v,
+            })));
+        }
+    }
+    Ok(HttpResponse::NotFound().json(json!({
+        "error": {"message": format!("persistent task '{id}' not found"), "type": "not_found"}
+    })))
 }
 
 fn stream_sse(
@@ -2366,4 +3388,32 @@ pub async fn digest_spec(
         "total_chunks": result.total_chunks,
         "total_bytes": result.total_bytes,
     }))
+}
+
+#[cfg(test)]
+mod wattage_tests {
+    use super::*;
+
+    #[test]
+    fn wattage_orders_models_by_cost() {
+        assert!(model_wattage("gemini-flash-lite-latest") < model_wattage("gemini-3.6-flash"));
+        assert!(model_wattage("gemini-3.6-flash") < model_wattage("qwen/qwen3.8-27b"));
+        assert!(model_wattage("qwen/qwen3.8-27b") < model_wattage("anthropic/claude-sonnet-5@default"));
+    }
+
+    #[test]
+    fn quality_tiers_match_route_table_intent() {
+        assert_eq!(model_quality("gemini-flash-lite-latest"), 1);
+        assert_eq!(model_quality("gemini-3.6-flash"), 2);
+        assert_eq!(model_quality("anthropic/claude-sonnet-5@default"), 3);
+    }
+
+    #[test]
+    fn required_quality_floors() {
+        assert_eq!(required_model_quality("security_audit_task"), 3);
+        assert_eq!(required_model_quality("billing_charge"), 3);
+        assert_eq!(required_model_quality("doc_summary_generate"), 1);
+        assert_eq!(required_model_quality("code_review"), 2);
+        assert_eq!(required_model_quality("random_unknown"), 2);
+    }
 }

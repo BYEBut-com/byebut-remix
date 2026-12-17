@@ -38,7 +38,7 @@ use serde_json::json;
 use tracing::{info, warn};
 use uuid::Uuid;
 
-use crate::api::domain_predictors::{ensemble_shared, learning_engine_shared, timing_shared};
+use crate::api::domain_predictors::{ensemble_shared, timing_shared};
 use crate::prediction_modules::domain_type::DomainType;
 use crate::prediction_modules::ensemble_forecaster::PredictionContext;
 use crate::prediction_modules::outcome_bus::{dispatch_outcome, OutcomeEnvelope, OutcomeStream};

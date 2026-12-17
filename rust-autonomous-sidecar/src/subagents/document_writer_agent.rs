@@ -683,6 +683,110 @@ impl Subagent for DocumentWriterAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
         let start_time = std::time::Instant::now();
 
+        // Plan unificado WriteEngine: si parameters trae `ops`/`operations`,
+        // `edits`/`patches`, o flags `dry_run`/`verify`, la escritura pasa
+        // por el engine compartido con PatchAgent — mismas garantías
+        // (atómico, backups, rollback canónico) más ops avanzadas
+        // (insert_after/before, replace_lines, regex_replace) y
+        // verificación post-write. Sin esas keys → DocumentWriteTask
+        // legacy (contrato intacto para callers existentes).
+        let has_engine_plan = ["ops", "operations", "edits", "patches", "dry_run", "verify"]
+            .iter()
+            .any(|k| task.parameters.contains_key(*k));
+
+        if has_engine_plan {
+            let mut params_map: serde_json::Map<String, serde_json::Value> =
+                task.parameters.clone().into_iter().collect();
+            // Espejo multi-repo (mismo rescue que PatchAgent): el strip
+            // stage-2 mueve `workspace`/`workspace_root`/`root`/`repo_root`
+            // a context — sin este fallback un caller que solo declaró
+            // `workspace` (nombre) o `workspace_root` (path) escribiría en
+            // PRIMARY. Nombre directo o path → nombre vía name_containing.
+            if !params_map.contains_key("target_workspace")
+                && !params_map.contains_key("workspace")
+            {
+                let ctx = task.context.as_ref();
+                let name = ctx
+                    .and_then(|c| {
+                        c.get("workspace")
+                            .or_else(|| c.get("target_workspace"))
+                            .and_then(|v| v.as_str())
+                    })
+                    .map(str::to_string)
+                    .or_else(|| {
+                        ctx.and_then(|c| {
+                            ["workspace_root", "root", "repo_root"]
+                                .iter()
+                                .find_map(|k| c.get(*k).and_then(|v| v.as_str()))
+                        })
+                        .and_then(|p| self.roots.name_containing(std::path::Path::new(p)))
+                    });
+                if let Some(ws) = name {
+                    params_map.insert("target_workspace".to_string(), serde_json::json!(ws));
+                }
+            }
+            return match super::write_engine::plan_from_parameters(&params_map) {
+                Ok(plan) => {
+                    let (policy, allowed) = match &self.write_scope {
+                        WriteScope::AllowList(set) => (
+                            super::write_engine::WritePolicy::AllowList,
+                            Some(set),
+                        ),
+                        WriteScope::Workspace => (super::write_engine::WritePolicy::Workspace, None),
+                    };
+                    let engine = super::write_engine::WriteEngine::new(
+                        self.roots.clone(),
+                        &self.name(),
+                    );
+                    let result = engine.execute(&plan, policy, allowed);
+                    let elapsed_ms = start_time.elapsed().as_millis() as u64;
+                    let mut value = serde_json::to_value(&result)
+                        .unwrap_or(serde_json::Value::Null);
+                    if let Some(obj) = value.as_object_mut() {
+                        let rollbacks: Vec<serde_json::Value> = result
+                            .files
+                            .iter()
+                            .filter_map(|f| f.rollback.clone())
+                            .collect();
+                        obj.insert(
+                            "rollback_entries".to_string(),
+                            serde_json::Value::Array(rollbacks.clone()),
+                        );
+                        if result.files.len() == 1 {
+                            let f = &result.files[0];
+                            obj.insert("written".to_string(), serde_json::json!(result.success));
+                            obj.insert("path".to_string(), serde_json::json!(f.file_path));
+                            obj.insert("bytes_written".to_string(), serde_json::json!(f.bytes));
+                        }
+                        if let Some(rb) = rollbacks.into_iter().next() {
+                            obj.insert("rollback".to_string(), rb);
+                        }
+                    }
+                    if result.success {
+                        SubagentResult::success(
+                            task.task_id.clone(),
+                            self.name(),
+                            value,
+                            elapsed_ms,
+                        )
+                    } else {
+                        SubagentResult::failure(
+                            task.task_id.clone(),
+                            self.name(),
+                            result.error.clone().unwrap_or_else(|| "write plan falló".to_string()),
+                            elapsed_ms,
+                        )
+                    }
+                }
+                Err(e) => SubagentResult::failure(
+                    task.task_id.clone(),
+                    self.name(),
+                    format!("Error parseando write plan: {e}"),
+                    start_time.elapsed().as_millis() as u64,
+                ),
+            };
+        }
+
         // Deserializar tarea como DocumentWriteTask desde parameters
         let parameters = serde_json::Value::Object(task.parameters.clone().into_iter().collect());
         let doc_task: DocumentWriteTask = match serde_json::from_value(parameters) {

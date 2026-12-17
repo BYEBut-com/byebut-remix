@@ -64,6 +64,62 @@ fn nervio_url() -> String {
         .to_string()
 }
 
+// ============================================================================
+// MÉTRICAS DEL GATE (visibilidad NERVIO — B7)
+// ============================================================================
+//
+// Contadores atómicos del hook: qué decide la médula sobre los write_intent
+// y cuánto tarda el POST. Antes el gate era una caja negra — un reject o un
+// fail-closed solo dejaba un tracing::warn/error. `gate_stats()` los expone
+// en GET /api/v1/subagents/nervio/stats.
+
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static GATE_INTENTS: AtomicU64 = AtomicU64::new(0); // write_intent que llegaron a la médula
+static GATE_ADMITTED: AtomicU64 = AtomicU64::new(0);
+static GATE_REJECTED: AtomicU64 = AtomicU64::new(0);
+static GATE_FAIL_CLOSED: AtomicU64 = AtomicU64::new(0); // transporte/HTTP error → write bloqueado
+static GATE_ADVISORY: AtomicU64 = AtomicU64::new(0); // gate off: fire-and-forget
+static GATE_READ_INTENTS: AtomicU64 = AtomicU64::new(0); // read_intent (no bloquea)
+static GATE_LOCAL_REJECTS: AtomicU64 = AtomicU64::new(0); // writer sin paths (reject local, sin POST)
+static GATE_LATENCY_US_SUM: AtomicU64 = AtomicU64::new(0);
+static GATE_LATENCY_COUNT: AtomicU64 = AtomicU64::new(0);
+static GATE_REPORTS: AtomicU64 = AtomicU64::new(0); // agent:execute reportados
+
+fn record_gate_latency(start: std::time::Instant) {
+    GATE_LATENCY_US_SUM.fetch_add(start.elapsed().as_micros() as u64, Ordering::Relaxed);
+    GATE_LATENCY_COUNT.fetch_add(1, Ordering::Relaxed);
+}
+
+/// Snapshot de las métricas del gate NERVIO para el endpoint de status.
+pub fn gate_stats() -> serde_json::Value {
+    let intents = GATE_INTENTS.load(Ordering::Relaxed);
+    let latency_n = GATE_LATENCY_COUNT.load(Ordering::Relaxed);
+    let latency_avg_ms = if latency_n > 0 {
+        GATE_LATENCY_US_SUM.load(Ordering::Relaxed) as f64 / latency_n as f64 / 1000.0
+    } else {
+        0.0
+    };
+    serde_json::json!({
+        "hook_enabled": hook_enabled(),
+        "gate_enabled": gate_enabled(),
+        "nervio_url": nervio_url(),
+        "write_intents": intents,
+        "admitted": GATE_ADMITTED.load(Ordering::Relaxed),
+        "rejected": GATE_REJECTED.load(Ordering::Relaxed),
+        "fail_closed": GATE_FAIL_CLOSED.load(Ordering::Relaxed),
+        "advisory": GATE_ADVISORY.load(Ordering::Relaxed),
+        "read_intents": GATE_READ_INTENTS.load(Ordering::Relaxed),
+        "local_rejects": GATE_LOCAL_REJECTS.load(Ordering::Relaxed),
+        "agent_reports": GATE_REPORTS.load(Ordering::Relaxed),
+        "reject_rate": if intents > 0 {
+            GATE_REJECTED.load(Ordering::Relaxed) as f64 / intents as f64
+        } else { 0.0 },
+        "gate_latency_avg_ms": latency_avg_ms,
+        "gate_latency_samples": latency_n,
+    })
+}
+
 /// Extrae paths de `parameters` para una lista de keys (array o CSV).
 fn paths_from_keys(task: &Task, keys: &[&str]) -> Vec<String> {
     let mut out = Vec::new();
@@ -377,24 +433,52 @@ pub async fn post_event(payload: serde_json::Value) -> Result<serde_json::Value,
     }
 }
 
-/// ¿La respuesta del endpoint trae una decisión `reject`?
-/// El endpoint devuelve `decisions: [{"kind": "admit"|"reject"|..., "reasons": [...]}]`.
-fn has_reject(resp: &serde_json::Value) -> bool {
+/// Razones de las decisiones `reject` en la respuesta del endpoint.
+/// El endpoint devuelve `decisions: [{"kind": "admit"|"reject"|..., "reason": "...", "reasons": [...]}]`.
+fn reject_reasons(resp: &serde_json::Value) -> Vec<String> {
     resp.get("decisions")
         .and_then(|d| d.as_array())
         .map(|arr| {
             arr.iter()
-                .any(|d| d.get("kind").and_then(|k| k.as_str()) == Some("reject"))
+                .filter(|d| d.get("kind").and_then(|k| k.as_str()) == Some("reject"))
+                .filter_map(|d| {
+                    d.get("reason")
+                        .and_then(|r| r.as_str())
+                        .map(str::to_string)
+                        .or_else(|| {
+                            d.get("reasons")
+                                .and_then(|r| r.as_array())
+                                .map(|rs| {
+                                    rs.iter()
+                                        .filter_map(|x| x.as_str())
+                                        .collect::<Vec<_>>()
+                                        .join("; ")
+                                })
+                        })
+                })
+                .collect()
         })
-        .unwrap_or(false)
+        .unwrap_or_default()
+}
+
+/// ¿El reject es por conflicto de commitment (transitorio, otro task
+/// tiene el lease)? Esos sí valen retry — ownership/unknown cell son
+/// permanentes y reintentar solo quema budget.
+fn is_commitment_conflict(reasons: &[String]) -> bool {
+    reasons.iter().any(|r| {
+        r.contains("conflict") || r.contains("commitment") || r.contains("open commitment")
+    })
 }
 
 /// Pre-ejecución: los writers requieren paths y admisión de la médula.
-/// Devuelve `true` si la ejecución puede seguir. Con gate off el POST es
-/// advisory; con gate on espera la respuesta y bloquea ante reject/error.
-pub(crate) async fn maybe_intent(task: &Task, agent_name: &str) -> bool {
+/// `Ok(())` si la ejecución puede seguir; `Err(reason)` si la médula
+/// rechazó ("rejected: ...") o no respondió ("unreachable: ...") —
+/// el caller distingue política de infraestructura en el mensaje.
+/// Con gate off el POST es advisory; con gate on espera la respuesta
+/// y bloquea ante reject/error (fail-closed tras agotar retries).
+pub(crate) async fn maybe_intent(task: &Task, agent_name: &str) -> Result<(), String> {
     if !hook_enabled() {
-        return true;
+        return Ok(());
     }
     let (intent, paths) = io_intent(task, agent_name);
     if paths.is_empty() || intent == IoIntent::None {
@@ -412,15 +496,17 @@ pub(crate) async fn maybe_intent(task: &Task, agent_name: &str) -> bool {
                 agent_name,
                 task.task_id
             );
-            return false;
+            GATE_LOCAL_REJECTS.fetch_add(1, Ordering::Relaxed);
+            return Err("no_declared_paths".to_string());
         }
-        return true;
+        return Ok(());
     }
     let from = cell_for(task);
 
     // Lectura: evento Custom — la médula solo le hace routing, no
     // decide_write_intent → no hay reject por ownership falso.
     if intent == IoIntent::Read {
+        GATE_READ_INTENTS.fetch_add(1, Ordering::Relaxed);
         let payload = json!({
             "from": from,
             "kind": "custom:agent:read_intent",
@@ -433,7 +519,7 @@ pub(crate) async fn maybe_intent(task: &Task, agent_name: &str) -> bool {
                 tracing::debug!("nervio hook: read_intent failed (non-blocking): {}", e);
             }
         });
-        return true;
+        return Ok(());
     }
 
     let payload = json!({
@@ -444,31 +530,92 @@ pub(crate) async fn maybe_intent(task: &Task, agent_name: &str) -> bool {
         "note": format!("agent:{agent_name} task_type:{}", task.task_type),
     });
     if !gate_enabled() {
+        GATE_ADVISORY.fetch_add(1, Ordering::Relaxed);
         tokio::spawn(async move {
             if let Err(e) = post_event(payload).await {
                 tracing::debug!("nervio hook: intent failed (non-blocking): {}", e);
             }
         });
-        return true;
+        return Ok(());
     }
-    match post_event(payload).await {
-        Ok(resp) => {
-            if has_reject(&resp) {
-                tracing::warn!(
-                    "nervio gate: write_intent rechazado para {} ({})",
+    GATE_INTENTS.fetch_add(1, Ordering::Relaxed);
+    let gate_start = std::time::Instant::now();
+    // Conflictos de commitment son transitorios: otro task tiene el
+    // write-intent lease sobre paths solapados y lo libera al terminar
+    // (o por TTL 3h). Reintentar con backoff convierte la mayoría de los
+    // rejects en éxitos demorados en vez de fallos instantáneos —
+    // ImprovementDiscoveryAgent/OracleScribeAgent/ChiefOfStaffAgent
+    // perdían ejecuciones enteras por una colisión de segundos.
+    // Rejects permanentes (ownership, unknown cell) fallan sin retry.
+    // Errores de transporte (médula reiniciando/ocupada) SÍ reintentan:
+    // fail-closed sigue vigente pero solo tras agotar los intentos —
+    // antes un restart de :8080 de segundos mataba writes legítimos.
+    const GATE_RETRY_ATTEMPTS: u32 = 3;
+    const GATE_RETRY_DELAY_MS: u64 = 20_000;
+    let mut last_reasons: Vec<String> = Vec::new();
+    let mut last_transport_err: Option<String> = None;
+    for attempt in 0..=GATE_RETRY_ATTEMPTS {
+        if attempt > 0 {
+            tokio::time::sleep(std::time::Duration::from_millis(GATE_RETRY_DELAY_MS)).await;
+        }
+        match post_event(payload.clone()).await {
+            Ok(resp) => {
+                record_gate_latency(gate_start);
+                let reasons = reject_reasons(&resp);
+                if reasons.is_empty() {
+                    GATE_ADMITTED.fetch_add(1, Ordering::Relaxed);
+                    return Ok(());
+                }
+                last_reasons = reasons;
+                last_transport_err = None;
+                if !is_commitment_conflict(&last_reasons) || attempt == GATE_RETRY_ATTEMPTS {
+                    break;
+                }
+                tracing::info!(
+                    "nervio gate: write_intent en conflicto de commitment para {} ({}) — retry {}/{}",
                     task.task_id,
-                    agent_name
+                    agent_name,
+                    attempt + 1,
+                    GATE_RETRY_ATTEMPTS
                 );
-                false
-            } else {
-                true
+            }
+            Err(e) => {
+                record_gate_latency(gate_start);
+                last_transport_err = Some(e.clone());
+                if attempt == GATE_RETRY_ATTEMPTS {
+                    GATE_FAIL_CLOSED.fetch_add(1, Ordering::Relaxed);
+                    tracing::error!(
+                        "nervio gate: intent check failed (fail-closed tras {} intentos): {}",
+                        GATE_RETRY_ATTEMPTS + 1,
+                        e
+                    );
+                    return Err(format!("unreachable: {e}"));
+                }
+                tracing::warn!(
+                    "nervio gate: intent check sin respuesta para {} ({}) — retry {}/{}: {}",
+                    task.task_id,
+                    agent_name,
+                    attempt + 1,
+                    GATE_RETRY_ATTEMPTS,
+                    e
+                );
             }
         }
-        Err(e) => {
-            tracing::error!("nervio gate: intent check failed (fail-closed): {}", e);
-            false
+    }
+    if let Some(e) = last_transport_err {
+        if last_reasons.is_empty() {
+            GATE_FAIL_CLOSED.fetch_add(1, Ordering::Relaxed);
+            return Err(format!("unreachable: {e}"));
         }
     }
+    GATE_REJECTED.fetch_add(1, Ordering::Relaxed);
+    tracing::warn!(
+        "nervio gate: write_intent rechazado para {} ({}) — {:?}",
+        task.task_id,
+        agent_name,
+        last_reasons
+    );
+    Err(format!("rejected: {}", last_reasons.join("; ")))
 }
 
 /// Libera los write-intents Nervio de tasks interrumpidas por restart:
@@ -534,6 +681,7 @@ pub(crate) fn maybe_report(task: &Task, agent_name: &str, result: &SubagentResul
     if !hook_enabled() {
         return;
     }
+    GATE_REPORTS.fetch_add(1, Ordering::Relaxed);
     let note = json!({
         "agent": agent_name,
         "task_type": task.task_type,

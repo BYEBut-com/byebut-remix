@@ -413,6 +413,11 @@ struct AgentExecutionRequest {
     /// silencio y el request corría síncrono colgando al cliente.
     #[serde(default)]
     background: bool,
+    /// Prioridad explícita de cola async (0-9, mayor = antes). Si falta,
+    /// se deriva del grado que el task_type exige en silicon
+    /// (A→7, B→5, C→3) — las tasks críticas adelantan a las triviales.
+    #[serde(default)]
+    priority: Option<u8>,
 }
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
@@ -513,6 +518,7 @@ async fn decide_repair_approval(
             .then(|| "local_code_generation".to_string()),
         repo: None,
         background: false,
+        priority: None,
     };
     let execution = execute_agent_request(request).await;
     let exec_result = serde_json::json!({
@@ -573,6 +579,10 @@ async fn containment_reset(payload: web::Json<ContainmentResetRequest>) -> HttpR
     }
 }
 
+async fn nervio_gate_stats() -> HttpResponse {
+    HttpResponse::Ok().json(rust_autonomous_sidecar::subagents::nervio_hook::gate_stats())
+}
+
 async fn containment_audit(
     query: web::Query<std::collections::HashMap<String, String>>,
 ) -> HttpResponse {
@@ -583,6 +593,12 @@ async fn containment_audit(
     HttpResponse::Ok().json(serde_json::json!({
         "entries": rust_autonomous_sidecar::containment::audit_tail(limit.min(500)),
     }))
+}
+
+/// Silicon status — bins, wattage/$BYE, estado térmico, senescencia
+/// y métricas NoC del enjambre (2026-12-16, docs/MICROCHIP_ARCHITECTURE.md).
+async fn silicon_status() -> HttpResponse {
+    HttpResponse::Ok().json(rust_autonomous_sidecar::silicon::status())
 }
 
 /// El Retumbar — propagación del containment halt por TODOS los Caminos.
@@ -766,9 +782,61 @@ async fn execute_duo_endpoint(req: HttpRequest, payload: web::Json<DuoRequest>) 
         required_capability: req.required_capability,
         repo: req.repo,
         background: req.background,
+        priority: None,
     };
     // Gate VC ya aplicado al entrar al handler (scope subagents:execute).
     execute_agent_dispatch(web::Json(exec)).await
+}
+
+/// POST /api/v1/subagents/patch-edits — oráculo generando edits
+/// {search, replace} para un archivo. TECH_LEAD (y cualquier caller
+/// externo) usa esta capacidad en vez de un LLM propose propio:
+/// mismo prompt probado de goal_pipeline, anchor-check exactly-once,
+/// retry con feedback, modelo rápido (BYEBUT_ORACLE_MODEL, default
+/// gemini-flash-lite). Fail-open: sin edits válidos → edits:null.
+#[derive(Debug, Deserialize, serde::Serialize)]
+struct OraclePatchEditsRequest {
+    /// Path del archivo (informativo para el prompt).
+    file_path: String,
+    /// Qué cambio implementar (diagnóstico + mejora).
+    instruction: String,
+    /// Briefing opcional del oráculo.
+    #[serde(default)]
+    briefing: Option<String>,
+    /// Contenido/excerpt real del archivo — los anchors `search` deben
+    /// copiarse TEXTUAL de acá.
+    #[serde(default)]
+    excerpt: Option<String>,
+}
+
+async fn oracle_patch_edits_endpoint(
+    req: HttpRequest,
+    payload: web::Json<OraclePatchEditsRequest>,
+) -> HttpResponse {
+    if let Err(resp) = rust_autonomous_sidecar::agent_vc::check_agent_scope_with_payload(
+        &req,
+        "subagents:execute",
+        Some(&*payload),
+    )
+    .await
+    {
+        return resp;
+    }
+    let body = payload.into_inner();
+    match rust_autonomous_sidecar::subagents::goal_pipeline::oracle_patch_edits(
+        &body.file_path,
+        &body.instruction,
+        body.briefing.as_deref(),
+        body.excerpt.as_deref(),
+    )
+    .await
+    {
+        Some(edits) => HttpResponse::Ok().json(serde_json::json!({ "edits": edits })),
+        None => HttpResponse::Ok().json(serde_json::json!({
+            "edits": serde_json::Value::Null,
+            "error": "oracle no produjo edits válidos"
+        })),
+    }
 }
 
 /// GET /api/v1/subagents/duo/pairs — pares proposer↔verifier declarados
@@ -1667,7 +1735,7 @@ static SMOKE_LAST_RUN_TS: AtomicI64 = AtomicI64::new(0);
 /// servicios no son dormibles por diseño.
 fn delegate_probe_ports(agent: &str) -> &'static [u16] {
     match agent {
-        "CasinoGameAgent" => &[8090],
+        "CasinoGameAgent" | "AssetGeneratorAgent" | "PluginBuilderAgent" => &[8090],
         "ContextBrokerAgent" | "DocumentationAgent" | "PredictionsAgent" | "WebSearchAgent" => {
             &[8087]
         }
@@ -1809,6 +1877,7 @@ async fn run_smoke_report_inner() -> serde_json::Value {
                         required_capability: None,
                         repo: None,
                         background: false,
+                        priority: None,
                     };
                     match tokio::time::timeout(SMOKE_TIMEOUT, execute_agent_request(request)).await
                     {
@@ -1918,6 +1987,12 @@ fn publish_smoke_report(report: &serde_json::Value) {
     SMOKE_LAST_FAILED.store(report["failed"].as_i64().unwrap_or(-1), Ordering::Relaxed);
     SMOKE_LAST_PASSED.store(report["passed"].as_i64().unwrap_or(0), Ordering::Relaxed);
     SMOKE_LAST_RUN_TS.store(chrono::Utc::now().timestamp(), Ordering::Relaxed);
+    // Cuarentena pre-flight: los agentes que fallaron el smoke quedan
+    // bloqueados en containment::check hasta volver a pasar (se limpia
+    // solo en la próxima corrida verde; skipped_asleep no indulta).
+    if let Some(results) = report["results"].as_array() {
+        rust_autonomous_sidecar::containment::apply_smoke_results(results);
+    }
     let failed_agents: Vec<String> = report["results"]
         .as_array()
         .map(|arr| {
@@ -1968,6 +2043,7 @@ fn publish_smoke_report(report: &serde_json::Value) {
                     required_capability: None,
                     repo: None,
                     background: false,
+                    priority: None,
                 })
                 .await;
             });
@@ -2201,6 +2277,7 @@ async fn compose_agents(req: HttpRequest, payload: web::Json<ComposeRequest>) ->
         required_capability: None,
         repo: body.repo,
         background: false,
+        priority: None,
     }))
     .await
 }
@@ -2524,6 +2601,7 @@ async fn run_maintenance_report_for(
                         required_capability: None,
                         repo: None,
                         background: false,
+                        priority: None,
                     };
                     match tokio::time::timeout(MAINTENANCE_TIMEOUT, execute_agent_request(request))
                         .await
@@ -3800,6 +3878,7 @@ async fn train_agent(payload: web::Json<TrainAgentRequest>) -> HttpResponse {
         required_capability: None,
         repo: None,
         background: false,
+        priority: None,
     };
 
     let pass_id = Uuid::new_v4().to_string();
@@ -6275,6 +6354,147 @@ fn async_tasks() -> &'static RwLock<AsyncTaskStore> {
     TASKS.get_or_init(|| RwLock::new(load_async_tasks()))
 }
 
+// ─── Priority gate (preemption de cola, mejora #7) ────────────────────
+//
+// Las tasks async spawnean al instante pero NO ejecutan hasta tener
+// permit: un semáforo con prioridades. Una task grado A (billing,
+// security, guardian) que llega con la cola llena le gana el próximo
+// permit a cualquier C en espera — preemption cooperativa de cola.
+// Las tasks corriendo no se abortan (sus writes no son seguros de
+// matar a mitad de camino); el efecto real es que el backlog trivial
+// nunca le roba el turno al trabajo crítico.
+// `BYEBUT_ASYNC_CONCURRENCY` fija los permits (default 16, mín 1).
+
+struct GateWaiter {
+    priority: u8,
+    seq: u64,
+    tx: tokio::sync::oneshot::Sender<()>,
+}
+
+impl PartialEq for GateWaiter {
+    fn eq(&self, other: &Self) -> bool {
+        self.priority == other.priority && self.seq == other.seq
+    }
+}
+impl Eq for GateWaiter {}
+impl PartialOrd for GateWaiter {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+impl Ord for GateWaiter {
+    // Max-heap: mayor priority primero; a igual priority, menor seq
+    // (más vieja) primero — aging implícito contra starvation.
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.priority
+            .cmp(&other.priority)
+            .then_with(|| other.seq.cmp(&self.seq))
+    }
+}
+
+struct PriorityGate {
+    available: usize,
+    waiters: std::collections::BinaryHeap<GateWaiter>,
+}
+
+fn priority_gate() -> &'static Mutex<PriorityGate> {
+    static GATE: OnceLock<Mutex<PriorityGate>> = OnceLock::new();
+    GATE.get_or_init(|| {
+        Mutex::new(PriorityGate {
+            available: async_concurrency_permits(),
+            waiters: std::collections::BinaryHeap::new(),
+        })
+    })
+}
+
+fn async_concurrency_permits() -> usize {
+    static PERMITS: OnceLock<usize> = OnceLock::new();
+    *PERMITS.get_or_init(|| {
+        std::env::var("BYEBUT_ASYNC_CONCURRENCY")
+            .ok()
+            .and_then(|v| v.parse::<usize>().ok())
+            .unwrap_or(16)
+            .max(1)
+    })
+}
+
+static GATE_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Prioridad de una task async: `priority` explícita (0-9) gana;
+/// si no, el grado que el task_type exige en silicon (A=crítico → 7,
+/// B=estándar → 5, C=trivial → 3). Sin task_type → 4 (media).
+fn async_task_priority(payload: &AgentExecutionRequest) -> u8 {
+    if let Some(p) = payload.priority {
+        return p.min(9);
+    }
+    let tt = payload.task_type.as_deref().or(payload.task.as_deref());
+    match tt {
+        Some(t) => match rust_autonomous_sidecar::silicon::required_grade(t) {
+            "A" => 7,
+            "B" => 5,
+            _ => 3,
+        },
+        None => 4,
+    }
+}
+
+/// RAII: suelta el permit al salir del scope — incluidas las salidas
+/// por abort del JoinHandle (un abort a mitad de ejecución no puede
+/// fugar el permit).
+struct TaskPermit;
+
+impl Drop for TaskPermit {
+    fn drop(&mut self) {
+        release_task_permit();
+    }
+}
+
+async fn acquire_task_permit(priority: u8) -> TaskPermit {
+    enum Path {
+        Granted,
+        Wait(tokio::sync::oneshot::Receiver<()>),
+    }
+    let path = {
+        let mut g = priority_gate().lock().unwrap_or_else(|e| e.into_inner());
+        if g.available > 0 && g.waiters.is_empty() {
+            g.available -= 1;
+            Path::Granted
+        } else {
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            let seq = GATE_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            g.waiters.push(GateWaiter {
+                priority,
+                seq,
+                tx,
+            });
+            Path::Wait(rx)
+        }
+    };
+    match path {
+        Path::Granted => TaskPermit,
+        // Si el emisor se dropea sin enviar (gate nunca se destruye en
+        // la práctica), igual retorna — la task corre sin permit antes
+        // que colgarse.
+        Path::Wait(rx) => {
+            let _ = rx.await;
+            TaskPermit
+        }
+    }
+}
+
+fn release_task_permit() {
+    let mut g = priority_gate().lock().unwrap_or_else(|e| e.into_inner());
+    // El permit se TRANSFIERE al waiter más prioritario; si su receiver
+    // murió (task abortada en cola), se prueba con el siguiente — un
+    // waiter zombie no puede comerse el permit.
+    while let Some(w) = g.waiters.pop() {
+        if w.tx.send(()).is_ok() {
+            return;
+        }
+    }
+    g.available += 1;
+}
+
 /// task_ids marcadas INTERRUPTED_BY_RESTART en el load del boot — main()
 /// las usa para cerrar sus write-intents en Nervio (si no, los leases
 /// quedan open hasta el TTL y bloquean writes sobre los mismos paths).
@@ -6543,10 +6763,14 @@ fn submit_async_task(mut payload: AgentExecutionRequest) -> (String, Option<Stri
     let fsm = agent_fsm_start(&task_id);
     let trace_agent = agent_name.clone();
     let wall = async_task_wall_timeout();
+    // Priority gate: la task espera su permit por prioridad (grado del
+    // task_type) — las críticas no hacen cola detrás de las triviales.
+    let priority = async_task_priority(&payload);
 
     let join = tokio::spawn({
         let task_id = task_id.clone();
         async move {
+            let _permit = acquire_task_permit(priority).await;
             let req_fut = execute_agent_request(payload);
             let response = if wall.is_zero() {
                 req_fut.await
@@ -6988,10 +7212,9 @@ async fn main() -> std::io::Result<()> {
     // Containment: state-hook del Retumbar — cada trip propaga el halt
     // por todos los caminos (abort tasks vivas + broadcast bus/nervio).
     register_containment_hook();
-    // UPTIME AUTO-HEALING: suscribir observer que escucha uptime.check y
-    // despacha AutoRepairAgent cuando un sidecar cae (capacidad #3).
-    // TODO: implementar subscribe_uptime_healing en event_hub.rs
-    // rust_autonomous_sidecar::event_hub::subscribe_uptime_healing();
+    // UPTIME AUTO-HEALING: event_reactor está suscrito a `uptime.check`
+    // (init() de abajo) — despacha AutoRepairAgent restart_service por
+    // cada down_services[] con cooldown. Gate: BYEBUT_UPTIME_HEALING.
     // Event reactor: reacciona a spec.candidate / session.turn_verified
     // del pipeline SCRIBE (backlog de specs + detección de sesiones
     // que están fallando). Suscriptores del hub — ver event_reactor.rs.
@@ -7201,6 +7424,17 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/subagents/containment/audit",
                 web::get().to(containment_audit),
             )
+            // Silicon — capa de silicio del enjambre (2026-12-16)
+            .route(
+                "/api/v1/subagents/silicon/status",
+                web::get().to(silicon_status),
+            )
+            // Visibilidad del gate NERVIO (B7) — rejects, fail-closed,
+            // latencia del POST a la médula. Contadores por instancia.
+            .route(
+                "/api/v1/subagents/nervio/stats",
+                web::get().to(nervio_gate_stats),
+            )
             .route(
                 "/api/v1/subagents/guardian/briefing",
                 web::get().to(get_guardian_briefing),
@@ -7232,6 +7466,13 @@ async fn main() -> std::io::Result<()> {
                 web::post().to(execute_duo_endpoint),
             )
             .route("/api/v1/subagents/duo/pairs", web::get().to(duo_pairs))
+            // Oracle patch-edits — TECH_LEAD y callers externos piden
+            // edits {search,replace} validados por anchor al oráculo
+            // (:8092, modelo rápido) sin pasar por el LLM propose propio.
+            .route(
+                "/api/v1/subagents/patch-edits",
+                web::post().to(oracle_patch_edits_endpoint),
+            )
             .route("/api/v1/subagents/duo/stats", web::get().to(duo_stats))
             .route(
                 "/api/v1/subagents/duo/trace/{task_id}",

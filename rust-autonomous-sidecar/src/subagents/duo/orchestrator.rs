@@ -363,7 +363,21 @@ impl SubagentOrchestrator {
         let proposer_scope = crate::agent_contracts::contract_for(&resolved.proposer)
             .map(|c| c.write_scope)
             .unwrap_or("read_only");
-        if matches!(proposer_scope, "workspace_write" | "service_control") {
+        // tx_commit: el request escaló desde el capability gate como
+        // transacción especulativa (BYEBUT_TX_WRITES) — el veredicto
+        // del verifier ES la aprobación: converged=commit, no
+        // converged=rollback por backups. Solo workspace_write es
+        // elegible para escalar (service_control no es reversible).
+        let tx_commit = task
+            .context
+            .as_ref()
+            .and_then(|c| c.get("tx_commit"))
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+            && proposer_scope == "workspace_write";
+        if tx_commit {
+            duo_pass = Some(crate::repair_policy::issue_duo_pass(&resolved.proposer));
+        } else if matches!(proposer_scope, "workspace_write" | "service_control") {
             let params_val = serde_json::to_value(&task.parameters).unwrap_or_default();
             match crate::repair_policy::gate(
                 &resolved.proposer,
@@ -559,6 +573,26 @@ impl SubagentOrchestrator {
                 }
             }
 
+            // Idempotencia transaccional: si la ronda anterior no
+            // converjió, los archivos mutados vuelven a su estado
+            // original ANTES de la próxima propuesta. Sin esto el
+            // proposer reintenta sobre un archivo ya parcheado y su
+            // anchor `search` no matchea → DUO_NOT_CONVERGED aunque el
+            // patch era correcto (observado en patch-verify,
+            // 2026-12-17). Los backups son first-per-file = originales.
+            if round > 1 && !outcome.rollback_entries.is_empty() {
+                let (restored, errors) = apply_duo_rollback(&outcome.rollback_entries);
+                if errors.is_empty() {
+                    tracing::info!(
+                        "duo r{}: {} archivo(s) restaurados a estado original antes de re-proponer",
+                        round,
+                        restored.len()
+                    );
+                } else {
+                    tracing::warn!("duo r{}: rollback pre-ronda con errores: {:?}", round, errors);
+                }
+            }
+
             // ── Ronda: PROPOSER ──────────────────────────────────────
             let mut p_extra: Vec<(&str, Value)> = vec![
                 ("duo_role", json!("proposer")),
@@ -612,11 +646,18 @@ impl SubagentOrchestrator {
 
             // Backups de rollback emitidos por el proposer (hoy PatchAgent
             // y WorkspaceWriterAgent; cualquier agente mutante puede emitir
-            // `result.rollback`). Se conserva la PRIMERA entrada por
-            // file_path — la ronda más temprana tiene el contenido más
-            // cercano al original. `existed:false` = archivo nuevo →
-            // rollback = delete.
-            if let Some(rb) = p_res.result.get("rollback") {
+            // `result.rollback`). WriteEngine además emite
+            // `result.rollback_entries[]` para planes multi-archivo — se
+            // prefieren cuando existen (cubren TODOS los files).
+            // Se conserva la PRIMERA entrada por file_path — la ronda más
+            // temprana tiene el contenido más cercano al original.
+            // `existed:false` = archivo nuevo → rollback = delete.
+            let rollback_candidates: Vec<&serde_json::Value> =
+                match p_res.result.get("rollback_entries").and_then(|v| v.as_array()) {
+                    Some(entries) if !entries.is_empty() => entries.iter().collect(),
+                    _ => p_res.result.get("rollback").into_iter().collect(),
+                };
+            for rb in rollback_candidates {
                 if let Some(fp) = rb["file_path"].as_str() {
                     let existed = rb["existed"].as_bool().unwrap_or(true);
                     let bk = rb["backup"].as_str().unwrap_or("");

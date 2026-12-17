@@ -16,11 +16,11 @@
 //!   path-deps entre members → dag_deps). conflict_pairs queda vacío
 //!   (no inferible honestamente).
 
+use super::workspace_registry::task_root;
 use super::{Subagent, SubagentResult, Task};
 use crate::modules::chronos_integration::ChronosIntegration;
 use async_trait::async_trait;
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 pub struct ChronosAgent {
@@ -39,10 +39,6 @@ impl Default for ChronosAgent {
     fn default() -> Self {
         Self::new()
     }
-}
-
-fn workspace_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
 }
 
 /// Parsea un array JSON de deps a triples (String, String, String).
@@ -130,8 +126,8 @@ fn parse_dag_deps(value: Option<&serde_json::Value>) -> HashMap<String, Vec<Stri
     dag
 }
 
-/// Deriva inputs de CHRONOS desde el workspace Cargo.toml raíz.
-fn workspace_inputs() -> Result<
+/// Deriva inputs de CHRONOS desde el Cargo.toml raíz del workspace del task.
+fn workspace_inputs(root: &std::path::Path) -> Result<
     (
         Vec<(String, String, String)>,
         Vec<(String, String, String)>,
@@ -140,7 +136,6 @@ fn workspace_inputs() -> Result<
     ),
     String,
 > {
-    let root = workspace_root();
     let manifest_path = root.join("Cargo.toml");
     let content = std::fs::read_to_string(&manifest_path)
         .map_err(|e| format!("No se pudo leer {}: {}", manifest_path.display(), e))?;
@@ -257,7 +252,7 @@ impl Subagent for ChronosAgent {
         };
 
         let (manifest_deps, conflict_pairs, crates, dag_deps) = if auto_workspace {
-            match workspace_inputs() {
+            match workspace_inputs(&task_root(task)) {
                 Ok(inputs) => inputs,
                 Err(e) => {
                     return SubagentResult::failure(

@@ -36,6 +36,7 @@
 
 use crate::hidden_command::hidden_command;
 use super::document_writer_agent::DocumentWriterAgent;
+use super::workspace_registry::task_root;
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use serde_json::{json, Value};
@@ -50,18 +51,6 @@ const DEFAULT_MAX_DOCS: usize = 200;
 const DEFAULT_STALE_DAYS: i64 = 30;
 const DEFAULT_DORMANT_DAYS: i64 = 30;
 
-
-fn workspace_root() -> PathBuf {
-    std::env::var("BYEBUT_WORKSPACE_ROOT")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .parent()
-                .map(|p| p.to_path_buf())
-        })
-        .unwrap_or_else(|| PathBuf::from("."))
-}
 
 fn env_usize(name: &str, default: usize) -> usize {
     std::env::var(name)
@@ -675,8 +664,8 @@ fn suggested_actions(
 
 // ─── Reporte + battery ─────────────────────────────────────────────────
 
-fn write_report(report: &Value) -> Option<String> {
-    let dir = workspace_root().join(REPORTS_DIR);
+fn write_report(report: &Value, workspace: &Path) -> Option<String> {
+    let dir = workspace.join(REPORTS_DIR);
     if std::fs::create_dir_all(&dir).is_err() {
         return None;
     }
@@ -931,7 +920,7 @@ impl Subagent for DocFreshnessAgent {
             .and_then(|v| v.as_bool())
             .unwrap_or(!env_flag_off("DOC_FRESHNESS_NO_GIT"));
 
-        let workspace = workspace_root();
+        let workspace = task_root(task);
         let today = today_utc();
 
         // Actividad del repo en ventana stale_days (una sola llamada git).
@@ -1054,7 +1043,11 @@ impl Subagent for DocFreshnessAgent {
             .get("write_report")
             .and_then(|v| v.as_bool())
             .unwrap_or(matches!(mode.as_str(), "full"));
-        let report_path = if should_write_report { write_report(&report) } else { None };
+        let report_path = if should_write_report {
+            write_report(&report, &workspace)
+        } else {
+            None
+        };
 
         // Cierre del loop (opt-in): apply_addendums agrega un bloque de
         // auditoría fechado al final de cada doc stale. Solo docs con

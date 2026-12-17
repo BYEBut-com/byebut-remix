@@ -7970,6 +7970,8 @@ name = "rust-llm-sidecar"
 version = "0.1.0"
 dependencies = [
  "actix-cors 0.6.5",
+ "actix-governor 0.6.0",
+ "actix-multipart",
  "actix-web",
  "anyhow",
  "async-stream",
@@ -8029,6 +8031,7 @@ name = "rust-prediction-sidecar"
 version = "0.1.0"
 dependencies = [
  "actix-cors 0.6.5",
+ "actix-governor 0.6.0",
  "actix-web",
  "async-trait",
  "blake3",
@@ -8173,6 +8176,30 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "thiserror 1.0.69",
+]
+
+[[package]]
+name = "rust-tech-lead-sidecar"
+version = "0.1.0"
+dependencies = [
+ "actix-cors 0.6.5",
+ "actix-web",
+ "anyhow",
+ "async-trait",
+ "chrono",
+ "dotenvy",
+ "regex",
+ "reqwest 0.12.28",
+ "rust-shared-modules",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 1.0.69",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+ "walkdir",
 ]
 
 [[package]]

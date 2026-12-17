@@ -133,10 +133,25 @@ pub fn stream_name() -> String {
         .unwrap_or_else(|| "byebut:agent_events".to_string())
 }
 
+pub mod outbox;
+
 /// XADD del evento al stream. No reintenta ni propaga errores de conexión:
 /// devuelve `Err` solo para que el caller loguee — el publish nunca debe
 /// romper el path que lo invoca (los callers lo spawnean fire-and-forget).
+/// Si el XADD falla, el evento se encola en el outbox durable local
+/// (`outbox.rs`) y un drainer lo reintenta — at-least-once.
 pub async fn publish(redis_url: &str, event: &AgentEvent) -> anyhow::Result<String> {
+    match publish_raw(redis_url, event).await {
+        Ok(id) => Ok(id),
+        Err(e) => {
+            outbox::enqueue(event).await;
+            Err(e)
+        }
+    }
+}
+
+/// XADD puro sin outbox — lo usa el drainer para no re-encolar en bucle.
+pub(crate) async fn publish_raw(redis_url: &str, event: &AgentEvent) -> anyhow::Result<String> {
     let payload_str = serde_json::to_string(&event.payload).unwrap_or_else(|_| "null".to_string());
     let fields: Vec<(String, String)> = vec![
         ("event".into(), event.event.clone()),

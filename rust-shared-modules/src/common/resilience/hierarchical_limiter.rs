@@ -50,6 +50,7 @@ pub struct LimiterConfig {
 pub enum DenyReason {
     /// `over_high` activo o `inflight ≥ high_watermark`: se rechaza
     /// TODO hasta drenar por debajo de `low_watermark`.
+// @debt(id="debt-0a8e1e1f555ca170", rank=18, roi=0.4)
 // @debt(id="debt-0a8e1e1f555ca170", rank=27, roi=0.4)
     GlobalSaturated,
     /// El cliente ya tiene `per_client_max` (o la mitad en degraded)

@@ -25,6 +25,14 @@ pub enum OutcomeStream {
     ViabilityOracle,
     DevOutcome,
     SelfPlay,
+    /// Escenarios de simulación (`/api/v1/simulations/*/outcome`) — sus
+    /// records llegaban con `method_id:"ensemble"` pelado y contaminaban
+    /// las stats del ensemble real.
+    Simulation,
+    /// Feedback genérico (`/learning/feedback`, `/learning/feedback-scalar`)
+    /// — el caller declara `method_id` propio; solo se estampa el código
+    /// de stream, sin prefijar method_id (no es un productor conocido).
+    External,
 }
 
 impl OutcomeStream {
@@ -34,6 +42,8 @@ impl OutcomeStream {
             OutcomeStream::ViabilityOracle => "viability_oracle",
             OutcomeStream::DevOutcome => "dev_outcome",
             OutcomeStream::SelfPlay => "self_play",
+            OutcomeStream::Simulation => "simulation",
+            OutcomeStream::External => "external",
         }
     }
 
@@ -43,8 +53,36 @@ impl OutcomeStream {
             OutcomeStream::ViabilityOracle => 2.0,
             OutcomeStream::DevOutcome => 3.0,
             OutcomeStream::SelfPlay => 4.0,
+            OutcomeStream::Simulation => 5.0,
+            OutcomeStream::External => 6.0,
         }
     }
+
+    /// Si el stream es un productor conocido, el `method_id` del record se
+    /// prefija con `<stream>:` para atribución (salvo que ya lo tenga).
+    /// `External` no prefija: el method_id es el claim del caller.
+    fn prefixes_method_id(&self) -> bool {
+        !matches!(self, OutcomeStream::External)
+    }
+
+    fn all() -> [OutcomeStream; 6] {
+        [
+            OutcomeStream::BusinessOracle,
+            OutcomeStream::ViabilityOracle,
+            OutcomeStream::DevOutcome,
+            OutcomeStream::SelfPlay,
+            OutcomeStream::Simulation,
+            OutcomeStream::External,
+        ]
+    }
+}
+
+/// ¿El method_id ya lleva prefijo de algún stream conocido?
+/// (`business_oracle:x`, `dev_outcome:ensemble@oracle`, ...)
+fn has_stream_prefix(method_id: &str) -> bool {
+    OutcomeStream::all()
+        .iter()
+        .any(|s| method_id.starts_with(&format!("{}:", s.as_str())))
 }
 
 /// Envelope común para despachar cualquier outcome al `learning_engine`.
@@ -137,6 +175,49 @@ pub fn dispatch_outcome(envelope: OutcomeEnvelope) -> OutcomeDispatchAck {
     ack
 }
 
+/// Estampa la atribución de stream sobre un record ya construido:
+/// `features["source_stream_code"]` (si falta) y prefijo `<stream>:` en
+/// `method_id` cuando el stream es productor conocido y el method_id no
+/// tiene ya prefijo de stream. Pura — testeable sin tocar el engine.
+pub(crate) fn stamp_attribution(stream: OutcomeStream, record: &mut PredictionExecutionRecord) {
+    record
+        .features
+        .entry("source_stream_code".to_string())
+        .or_insert(stream.code());
+
+    if stream.prefixes_method_id() && !has_stream_prefix_opt(record.method_id.as_deref()) {
+        record.method_id = Some(match record.method_id.take() {
+            Some(m) if !m.is_empty() => format!("{}:{}", stream.as_str(), m),
+            _ => stream.as_str().to_string(),
+        });
+    }
+}
+
+/// Punto único de ingesta para records que NO vienen de un `OutcomeEnvelope`
+/// (simulations, feedback genérico). Estampa la atribución de stream
+/// (`source_stream_code` + prefijo de `method_id` si el stream es productor
+/// conocido) y despacha al `learning_engine_shared()`.
+pub fn dispatch_record(
+    stream: OutcomeStream,
+    mut record: PredictionExecutionRecord,
+) -> OutcomeDispatchAck {
+    let ack = OutcomeDispatchAck {
+        prediction_id: record.prediction_id,
+        source_stream: stream,
+        domain: record.domain,
+        was_successful: record.was_successful,
+        dispatched_at: Utc::now(),
+    };
+
+    stamp_attribution(stream, &mut record);
+    learning_engine_shared().record_execution(record);
+    ack
+}
+
+fn has_stream_prefix_opt(method_id: Option<&str>) -> bool {
+    method_id.map(has_stream_prefix).unwrap_or(false)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -195,5 +276,76 @@ mod tests {
 
         let rec_empty = sample_envelope(OutcomeStream::SelfPlay, Some("")).to_execution_record();
         assert_eq!(rec_empty.method_id.as_deref(), Some("self_play"));
+    }
+
+    fn sample_record(method_id: Option<&str>) -> PredictionExecutionRecord {
+        let mut outcomes = BTreeMap::new();
+        outcomes.insert(
+            "mrr_usd".to_string(),
+            OutcomePair {
+                predicted: 1.0,
+                actual: 1.0,
+            },
+        );
+        PredictionExecutionRecord {
+            prediction_id: Uuid::new_v4(),
+            domain: DomainType::Monetization,
+            predicted_impact: 1.0,
+            actual_impact: 1.0,
+            predicted_cost: 0.0,
+            actual_cost: 0.0,
+            predicted_time_hours: 0.0,
+            actual_time_hours: 0.0,
+            confidence_pct: 50.0,
+            was_successful: true,
+            executed_at: Utc::now(),
+            method_id: method_id.map(str::to_string),
+            features: HashMap::new(),
+            ensemble_members: Vec::new(),
+            outcomes,
+        }
+    }
+
+    #[test]
+    fn stamp_attribution_simulation_prefixes_ensemble_method() {
+        // Caso real: simulations.rs mandaba method_id "ensemble" pelado →
+        // contaminaba las stats del ensemble real.
+        let mut rec = sample_record(Some("ensemble"));
+        stamp_attribution(OutcomeStream::Simulation, &mut rec);
+        assert_eq!(rec.method_id.as_deref(), Some("simulation:ensemble"));
+        assert_eq!(rec.features.get("source_stream_code"), Some(&5.0));
+    }
+
+    #[test]
+    fn stamp_attribution_external_keeps_caller_method_id() {
+        let mut rec = sample_record(Some("stats_ema"));
+        stamp_attribution(OutcomeStream::External, &mut rec);
+        assert_eq!(rec.method_id.as_deref(), Some("stats_ema"));
+        assert_eq!(rec.features.get("source_stream_code"), Some(&6.0));
+    }
+
+    #[test]
+    fn stamp_attribution_does_not_double_prefix_or_clobber_code() {
+        let mut rec = sample_record(Some("dev_outcome:ensemble@github"));
+        rec.features
+            .insert("source_stream_code".to_string(), 3.0);
+        stamp_attribution(OutcomeStream::DevOutcome, &mut rec);
+        assert_eq!(rec.method_id.as_deref(), Some("dev_outcome:ensemble@github"));
+        assert_eq!(rec.features.get("source_stream_code"), Some(&3.0));
+
+        let mut rec2 = sample_record(None);
+        stamp_attribution(OutcomeStream::SelfPlay, &mut rec2);
+        assert_eq!(rec2.method_id.as_deref(), Some("self_play"));
+    }
+
+    #[test]
+    fn has_stream_prefix_detects_known_prefixes() {
+        assert!(has_stream_prefix("business_oracle:manual"));
+        assert!(has_stream_prefix("dev_outcome:ensemble@github"));
+        assert!(has_stream_prefix("simulation:ensemble"));
+        assert!(has_stream_prefix("external:x"));
+        assert!(!has_stream_prefix("ensemble"));
+        assert!(!has_stream_prefix("scalar_feedback"));
+        assert!(!has_stream_prefix("business_oraclex:y")); // sin ':' boundary
     }
 }

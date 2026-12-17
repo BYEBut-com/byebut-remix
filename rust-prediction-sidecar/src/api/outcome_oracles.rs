@@ -644,6 +644,106 @@ pub fn spawn_scheduler() {
     info!("[OutcomeOracle] scheduler iniciado (intervalo {}s)", secs);
 }
 
+/// GET /api/v1/predictions/outcomes/streams — outcomes agregados por
+/// `source_stream` del OutcomeBus. Los 4 canales (business_oracle,
+/// viability_oracle, dev_outcome, self_play) convergen en
+/// `dispatch_outcome()` pero antes no había forma de observar cuánto
+/// aporta cada uno al learning loop. Atribución: el envelope sella
+/// `features["source_stream_code"]`; registros legacy sin el feature
+/// se agrupan por prefijo de `method_id` o caen en "unattributed".
+pub async fn stream_stats() -> actix_web::HttpResponse {
+    #[derive(Default)]
+    struct Agg {
+        total: usize,
+        successful: usize,
+        /// Suma de |actual - predicted| sobre dims core con outcome
+        /// (impact/cost/time_hours) — error absoluto medio por registro.
+        abs_err_sum: f64,
+        with_outcome: usize,
+        last_at: Option<String>,
+    }
+
+    let records = learning_engine_shared().recent_history();
+    let mut by_stream: HashMap<String, Agg> = HashMap::new();
+    let window = records.len();
+
+    for r in &records {
+        let code = r
+            .method_id
+            .as_deref()
+            .and_then(|m| m.split(':').next())
+            .filter(|p| {
+                matches!(
+                    *p,
+                    "business_oracle" | "viability_oracle" | "dev_outcome" | "self_play"
+                )
+            })
+            .map(str::to_string)
+            .or_else(|| {
+                r.features.get("source_stream_code").and_then(|c| {
+                    Some(match *c as i64 {
+                        1 => "business_oracle",
+                        2 => "viability_oracle",
+                        3 => "dev_outcome",
+                        4 => "self_play",
+                        _ => return None,
+                    }
+                    .to_string())
+                })
+            })
+            .unwrap_or_else(|| "unattributed".to_string());
+
+        let agg = by_stream.entry(code).or_default();
+        agg.total += 1;
+        if r.was_successful {
+            agg.successful += 1;
+        }
+        let mut err = 0.0;
+        let mut dims = 0usize;
+        for (_, predicted, actual) in r.iter_outcomes() {
+            // Centinela "sin outcome" (mismo criterio que is_core_dim).
+            if predicted <= 0.0 && actual == 0.0 {
+                continue;
+            }
+            err += (actual - predicted).abs();
+            dims += 1;
+        }
+        if dims > 0 {
+            agg.abs_err_sum += err / dims as f64;
+            agg.with_outcome += 1;
+        }
+        let ts = r.executed_at.to_rfc3339();
+        if agg.last_at.as_deref().map_or(true, |prev| ts.as_str() > prev) {
+            agg.last_at = Some(ts);
+        }
+    }
+
+    let mut streams: Vec<serde_json::Value> = by_stream
+        .into_iter()
+        .map(|(stream, a)| {
+            serde_json::json!({
+                "source_stream": stream,
+                "records": a.total,
+                "successful": a.successful,
+                "success_rate": if a.total > 0 { a.successful as f64 / a.total as f64 } else { 0.0 },
+                "mean_abs_error": if a.with_outcome > 0 { serde_json::json!(a.abs_err_sum / a.with_outcome as f64) } else { serde_json::Value::Null },
+                "last_record_at": a.last_at,
+            })
+        })
+        .collect();
+    streams.sort_by(|a, b| {
+        b["records"]
+            .as_u64()
+            .unwrap_or(0)
+            .cmp(&a["records"].as_u64().unwrap_or(0))
+    });
+
+    actix_web::HttpResponse::Ok().json(serde_json::json!({
+        "window_records": window,
+        "streams": streams,
+    }))
+}
+
 // ============================================================================
 // TESTS
 // ============================================================================

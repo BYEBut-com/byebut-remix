@@ -157,11 +157,16 @@ struct EventStats {
 /// Eventos que representan el outcome de una ejecución de agente.
 /// `agent.completed` = resultado real (success true/false);
 /// `agent.pending_approval` = task frenada por capability gate
-/// (success=None → "undecided", fuera del denominador de success_rate).
+/// (success=None → "undecided", fuera del denominador de success_rate);
+/// `agent.gated` = task frenada por containment/silicon gate — tampoco
+/// ejecutó ni falló (mismo criterio que pending_approval).
 /// Todo otro `agent.*`/`verification.*` es señal de lifecycle, no una
 /// ejecución — no debe mover executions/successes/failures.
 fn is_execution_outcome(event: &str) -> bool {
-    matches!(event, "agent.completed" | "agent.pending_approval")
+    matches!(
+        event,
+        "agent.completed" | "agent.pending_approval" | "agent.gated"
+    )
 }
 
 /// Fallos atribuibles al agente: todos menos los probados caller/infra.
@@ -171,7 +176,8 @@ fn is_execution_outcome(event: &str) -> bool {
 /// la salud del agente no mejora por falta de evidencia en su contra.
 fn attributable_failures(s: &AgentStats) -> u64 {
     let exonerated = s.failure_scopes.get("caller_error").copied().unwrap_or(0)
-        + s.failure_scopes.get("infra_error").copied().unwrap_or(0);
+        + s.failure_scopes.get("infra_error").copied().unwrap_or(0)
+        + s.failure_scopes.get("verification_negative").copied().unwrap_or(0);
     s.failures.saturating_sub(exonerated)
 }
 
@@ -555,10 +561,77 @@ pub fn publish_agent_pending_approval(
     );
 }
 
+/// Publica `agent.gated`: un gate pre-ejecución (containment halt/
+/// throttle/reject, silicon binning) frenó la task — el agente NO corrió.
+/// `success=None` la deja "undecided" en los stats: antes cada rechazo
+/// de containment/silicon se registraba como failure del agente y
+/// envenenaba su success_rate (un solo failure_streak llegó a marcar
+/// cientos de fallos repartidos entre agentes que nunca ejecutaron).
+pub fn publish_agent_gated(
+    task_id: &str,
+    agent_name: &str,
+    task_type: &str,
+    gate_reason: &str,
+    execution_time_ms: u64,
+    wall_time_ms: Option<u64>,
+    repo: Option<String>,
+    payload: Option<serde_json::Value>,
+) {
+    let events = init();
+    let mut event = AgentEvent::new("agent.gated", "rust-autonomous-sidecar");
+    event.task_id = Some(task_id.to_string());
+    event.agent_name = Some(agent_name.to_string());
+    event.task_type = Some(task_type.to_string());
+    event.success = None;
+    event.execution_time_ms = Some(execution_time_ms);
+    if let Some(wall) = wall_time_ms {
+        if wall > 0 {
+            event.wall_time_ms = Some(wall);
+        }
+    }
+    event.repo = repo
+        .as_deref()
+        .and_then(sanitize_repo)
+        .or_else(|| Some(rust_shared_modules::learning::repo_tag()));
+    let mut p = payload.unwrap_or_else(|| json!({}));
+    if let Some(obj) = p.as_object_mut() {
+        obj.insert("status".to_string(), json!("gated"));
+        obj.insert("gate_reason".to_string(), json!(gate_reason));
+    } else {
+        p = json!({
+            "status": "gated",
+            "gate_reason": gate_reason,
+        });
+    }
+    event.payload = p;
+    dispatch_agent_event(
+        &events,
+        event,
+        EventType::SystemWarning,
+        EventSeverity::Warning,
+        format!(
+            "agent {} ({}) gated: {}",
+            agent_name, task_type, gate_reason
+        ),
+    );
+}
+
+/// Errores de gates pre-ejecución que NO son fallas del agente:
+/// containment (halt global, throttle de budget, suspensión de par,
+/// cuarentena smoke, profundidad) y silicon (binning/thermal shed).
+/// El task se frenó antes de correr — success=None, fuera del
+/// denominador de success_rate (mismo criterio que pending_approval).
+fn is_gate_rejection(error: &str) -> bool {
+    let e = error.trim_start();
+    e.starts_with("CONTAINMENT ") || e.starts_with("SILICON REJECTED:")
+}
+
 /// Publica el resultado de una ejecución de agente decidiendo por el
 /// error: `pending_approval:<id>` (capability gate) →
 /// `agent.pending_approval` con success=None (fuera del success_rate);
-/// cualquier otro resultado → `agent.completed` con success real.
+/// gates pre-ejecución (containment/silicon) → `agent.gated`, mismo
+/// criterio: la task nunca corrió. Cualquier otro resultado →
+/// `agent.completed` con success real.
 /// Único punto de clasificación — todos los publishers del sidecar
 /// deberían pasar por acá.
 #[allow(clippy::too_many_arguments)]
@@ -573,6 +646,26 @@ pub fn publish_agent_outcome(
     repo: Option<String>,
     payload: Option<serde_json::Value>,
 ) {
+    // Gates pre-ejecución (containment/silicon): la task nunca corrió —
+    // no es failure del agente. Va antes del branch de fallo real para
+    // que no publique agent.failed ni descuente success_rate.
+    if !success {
+        if let Some(err) = error {
+            if is_gate_rejection(err) {
+                publish_agent_gated(
+                    task_id,
+                    agent_name,
+                    task_type,
+                    err,
+                    execution_time_ms,
+                    wall_time_ms,
+                    repo,
+                    payload,
+                );
+                return;
+            }
+        }
+    }
     if let Some(approval_id) = error.and_then(|e| e.strip_prefix("pending_approval:")) {
         publish_agent_pending_approval(
             task_id,

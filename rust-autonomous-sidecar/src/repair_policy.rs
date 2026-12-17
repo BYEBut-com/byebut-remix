@@ -70,6 +70,18 @@ pub fn classify(agent: &str, action: &str) -> RiskLevel {
         // improvement-pattern-stats.json (auditoría, no toca código).
         // Misma clase que DocFreshnessAgent: safe_write auto-ejecutable.
         ("ImprovementDiscoveryAgent", _) => RiskLevel::SafeWrite,
+        // Verificación pura (compile/test/check/validate) no muta el
+        // workspace — safe_write (puede escribir temps, no código).
+        // Antes caía al catch-all de writers/destructive y llenaba la
+        // cola de approvals con verifies del swarm_trainer (62 pending).
+        (_, "verify") | (_, "test") | (_, "check") | (_, "validate") => {
+            RiskLevel::SafeWrite
+        }
+        // UptimeSentry — "uptime"/"record" solo firma checks y postea a
+        // Express/Redis (append-only, sin tocar servicios).
+        ("UptimeSentryAgent", "uptime") | ("UptimeSentryAgent", "record") => {
+            RiskLevel::SafeWrite
+        }
         // Escritores del workspace y control de servicios: aprobación
         // humana por defecto (process_control — BYEBUT_REPAIR_REQUIRE_APPROVAL
         // =off la saltea en dev). El gate central de execute_for_agent
@@ -239,6 +251,17 @@ pub fn gate(agent: &str, action: &str, params: &Value, task_id: Option<&str>) ->
         }
     }
 
+    // Auto-aprobación de destructive (`BYEBUT_REPAIR_AUTO_APPROVE=smart`):
+    // el catch-all `_ => Destructive` atrapa acciones desconocidas que en
+    // la práctica son benignas (composite_step, audits, reports). En vez
+    // de hacer esperar cada una por un humano, se auto-aprueban TODAS
+    // menos las que huelen a destrucción real (denylist). Lo genuinamente
+    // destructivo (disk_cleanup, drops, deletes) sigue yendo a cola humana.
+    if risk == RiskLevel::Destructive && auto_approve_destructive(&fp) {
+        audit_auto_approved(agent, action, &fp);
+        return GateOutcome::Allow;
+    }
+
     // Crear solicitud pendiente (dedup: si ya hay una pending igual, reusar).
     let _g = lock().lock().unwrap_or_else(|e| e.into_inner());
     let mut store = load();
@@ -275,6 +298,68 @@ pub fn gate(agent: &str, action: &str, params: &Value, task_id: Option<&str>) ->
     }
     save(&store);
     GateOutcome::Pending { approval_id: id }
+}
+
+// ─── Auto-aprobación destructive (política `smart`) ────────────────────
+//
+// `BYEBUT_REPAIR_AUTO_APPROVE`:
+//   off    — default: destructive siempre va a cola humana.
+//   smart  — auto-aprueba destructive SALVO acciones en la denylist
+//            (operaciones potencialmente irreversibles). Recomendado.
+//   all    — auto-aprueba TODO destructive (ni la denylist frena).
+//
+// La denylist matchea substrings del action (task_type) en lowercase —
+// cubre los verbos destructivos reales sin importar el agente.
+
+const DESTRUCTIVE_DENYLIST: &[&str] = &[
+    "cleanup", "delete", "drop", "remove", "wipe", "truncate", "format",
+    "reset", "shutdown", "kill", "purge", "destroy", "erase", "disk_",
+];
+
+fn auto_approve_destructive(fp: &str) -> bool {
+    let mode = std::env::var("BYEBUT_REPAIR_AUTO_APPROVE")
+        .map(|v| v.trim().to_lowercase())
+        .unwrap_or_default();
+    if mode != "smart" && mode != "all" {
+        return false;
+    }
+    if mode == "all" {
+        return true;
+    }
+    // smart: la denylist mira el ACTION dentro del fingerprint
+    // (formato "agent|action|{params}").
+    let action = fp.split('|').nth(1).unwrap_or("").to_lowercase();
+    !DESTRUCTIVE_DENYLIST.iter().any(|d| action.contains(d))
+}
+
+/// Auditoría append-only de auto-aprobaciones — NO usa el store cap-200
+/// (no debe desplazar approvals pendientes reales). JSONL en
+/// `.agents/data/repair_auto_approvals.jsonl`.
+fn audit_auto_approved(agent: &str, action: &str, fp: &str) {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join(".agents/data/repair_auto_approvals.jsonl");
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let line = json!({
+        "ts": chrono::Utc::now().to_rfc3339(),
+        "agent": agent,
+        "action": action,
+        "fingerprint": fp,
+        "policy": std::env::var("BYEBUT_REPAIR_AUTO_APPROVE").unwrap_or_default(),
+    });
+    if let Ok(body) = serde_json::to_string(&line) {
+        use std::io::Write;
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+        {
+            let _ = writeln!(f, "{}", body);
+        }
+    }
+    tracing::info!(agent = %agent, action = %action, "[repair_policy] auto-approved destructive (smart)");
 }
 
 /// Marca una aprobación como consumida por una ejecución real.
@@ -413,6 +498,32 @@ mod tests {
     }
 
     #[test]
+    fn classify_verify_actions_are_safe_write() {
+        // Verificación pura no muta el workspace — antes caía al
+        // catch-all de writers y llenaba approvals (swarm_trainer).
+        for agent in [
+            "WorkspaceWriterAgent",
+            "CodeGenerationAgent",
+            "OracleScribeAgent",
+            "UnknownAgent",
+        ] {
+            for action in ["verify", "test", "check", "validate"] {
+                assert_eq!(
+                    classify(agent, action),
+                    RiskLevel::SafeWrite,
+                    "{agent}/{action} debió ser safe_write"
+                );
+            }
+        }
+        // UptimeSentry uptime/record solo postea checks → safe_write;
+        // el resto de sus acciones sigue process_control.
+        assert_eq!(classify("UptimeSentryAgent", "uptime"), RiskLevel::SafeWrite);
+        assert_eq!(classify("UptimeSentryAgent", "restart"), RiskLevel::ProcessControl);
+        // Writes reales de writers siguen gated.
+        assert_eq!(classify("CodeGenerationAgent", "generate"), RiskLevel::ProcessControl);
+    }
+
+    #[test]
     fn gate_allows_read_only_without_approval() {
         let params = json!({"action":"disk_report"});
         match gate("ServiceGuardianAgent", "disk_report", &params, Some("t-disk")) {
@@ -437,6 +548,40 @@ mod tests {
             }
             _ => panic!("disk_cleanup debió crear pending (destructive)"),
         }
+    }
+
+    #[test]
+    fn auto_approve_smart_blocks_denylist() {
+        std::env::set_var("BYEBUT_REPAIR_AUTO_APPROVE", "smart");
+        // Acciones benignas del catch-all → auto-aprueba.
+        assert!(auto_approve_destructive(
+            "PatentForgeAgent|composite_step|{}"
+        ));
+        assert!(auto_approve_destructive("SomeAgent|generate_report|{}"));
+        // Denylist → NO auto-aprueba (sigue yendo a cola humana).
+        for action in [
+            "disk_cleanup",
+            "delete_file",
+            "drop_table",
+            "remove_dir",
+            "wipe_cache",
+            "reset_db",
+            "shutdown_service",
+            "kill_process",
+            "purge_logs",
+            "destroy_env",
+        ] {
+            let fp = format!("Agent|{}|{{}}", action);
+            assert!(
+                !auto_approve_destructive(&fp),
+                "{} debió quedar gated",
+                action
+            );
+        }
+        // off → nada auto-aprueba.
+        std::env::set_var("BYEBUT_REPAIR_AUTO_APPROVE", "off");
+        assert!(!auto_approve_destructive("Agent|composite_step|{}"));
+        std::env::remove_var("BYEBUT_REPAIR_AUTO_APPROVE");
     }
 
     #[test]

@@ -99,11 +99,11 @@ pub const CONTRACTS: &[AgentContract] = &[
     },
     AgentContract {
         agent: "AutoRepairAgent",
-        purpose: "SPARK: pipeline de análisis y propuestas accionables de reparación (lee workspace real, detecta unwrap/TODO/leaks/OOM y propone parches).",
+        purpose: "SPARK: pipeline de análisis y propuestas accionables de reparación (lee workspace real, detecta unwrap/TODO/leaks/OOM y propone parches). Modos extra: restart_service (pm2, uptime healing) y verify_repair (patch + verificación rustfmt antes de escribir).",
         task_types: &["repair", "fix", "auto", "correction"],
-        inputs: &["mode (scan|propose|pipeline)", "file_path", "target_path", "content", "task.context"],
-        outputs: &["optimization_findings", "suggested_patches", "circuit_breaker_status", "next_step"],
-        limits: &["Advisory: propone parches, no muta el disco", "Aplicar con PatchAgent/CompilerFixAgent"],
+        inputs: &["mode (scan|propose|pipeline|apply|restart_service|verify_repair)", "file_path", "target_path", "content", "patches[]", "service_name", "task.context"],
+        outputs: &["optimization_findings", "suggested_patches", "circuit_breaker_status", "next_step", "repair_type", "verified"],
+        limits: &["Advisory por defecto: propone parches, no muta el disco", "verify_repair escribe file_path SOLO tras verificación rustfmt (exige write_paths para gate nervio)", "restart_service ejecuta pm2 restart (multi-nombre separado por espacios)"],
         write_scope: "read_only",
         fallback: Some("CompilerFixAgent para errores rustc puntuales"),
         references: &[REGISTRY_DOC, "docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md"],
@@ -621,13 +621,15 @@ pub const CONTRACTS: &[AgentContract] = &[
     },
     AgentContract {
         agent: "PatchAgent",
-        purpose: "Edición quirúrgica search/replace sobre archivos del workspace — la capacidad de auto-modificación del swarm.",
+        purpose: "Edición quirúrgica search/replace sobre archivos del workspace — la capacidad de auto-modificación del swarm. Delega en WriteEngine: acepta `ops[]` unificadas (write/patch/insert_after/insert_before/replace_lines/regex_replace), `dry_run`, `verify` y `atomic` además del contrato legacy `file_path`+`edits`.",
         task_types: &["code_patch", "surgical_edit", "apply_patch", "patch"],
-        inputs: &["file_path", "edits[{search, replace}]"],
-        outputs: &["patched", "matches", "error", "artifacts[]"],
+        inputs: &["file_path", "edits[{search, replace}]", "ops[]", "dry_run", "verify", "atomic", "target_workspace"],
+        outputs: &["patched", "matches", "error", "artifacts[]", "files[]", "rollback_entries[]", "verification"],
         limits: &[
             "EOL-tolerant (CRLF↔LF), escritura atómica temp+rename",
-            "Acotado al workspace root; rechaza paths sensibles",
+            "Acotado al workspace root; rechaza paths sensibles (package.json, lockfiles, .env, migrations)",
+            "dry_run devuelve diff unificado sin escribir; verify corre codegen_verifier post-write con rollback",
+            "atomic default true: cualquier op fallida aborta el plan entero",
             "Antes de escribir declara file_path/proposal.files a Nervio; la médula reserva el path y rechaza escrituras solapadas hasta el fin de ejecución",
             "Gate Nervio bloqueante por defecto; enviar nervio_cell si el path no permite inferir ownership",
         ],
@@ -988,12 +990,14 @@ pub const CONTRACTS: &[AgentContract] = &[
     },
     AgentContract {
         agent: "WorkspaceWriterAgent",
-        purpose: "Escritura real de documentos/docs acotada al workspace (WriteScope::Workspace excluye archivos sensibles).",
+        purpose: "Escritura real de documentos/docs acotada al workspace (WriteScope::Workspace excluye archivos sensibles). Delega en WriteEngine: acepta `ops[]` unificadas, `edits`, `dry_run`, `verify`, `atomic` y `target_workspace` además del contrato legacy `file_path`+`content`+`mode`.",
         task_types: &["document", "docs", "writeup", "write_docs", "document_write", "write_document", "documentation_write"],
-        inputs: &["content/path del documento a escribir"],
-        outputs: &["written", "path"],
+        inputs: &["content/path del documento a escribir", "ops[]", "edits", "dry_run", "verify", "atomic", "target_workspace"],
+        outputs: &["written", "path", "files[]", "rollback_entries[]", "verification"],
         limits: &[
             "Solo workspace; exclusión de archivos sensibles",
+            "dry_run devuelve diff sin escribir; verify corre codegen_verifier post-write con rollback",
+            "atomic default true en planes multi-archivo",
             "Dos entradas de routing en AgentRegistry (document* y write*)",
         ],
         write_scope: "workspace_write",
@@ -1338,13 +1342,16 @@ pub const ENERGY_BUDGETS: &[EnergyBudget] = &[
     // UnitTestAgent/IntegrationTestAgent: vitest/cargo test en frío
     // exceden los 120s del default read_only — medido en missions agro
     // 2026-12-08 ("wall_budget exceeded: 120000ms" tras codegen OK).
+    // 2026-12-16: con CPU ~100%/RAM ~90% el p95 real roza los 300s —
+    // "wall_budget exceeded: 300000ms" en tasks sin target_path (caen
+    // al contrato). 600s da margen; un test colgado igual muere.
     EnergyBudget {
         agent: "UnitTestAgent",
-        wall_budget_ms: 300_000,
+        wall_budget_ms: 600_000,
     },
     EnergyBudget {
         agent: "IntegrationTestAgent",
-        wall_budget_ms: 300_000,
+        wall_budget_ms: 600_000,
     },
 ];
 

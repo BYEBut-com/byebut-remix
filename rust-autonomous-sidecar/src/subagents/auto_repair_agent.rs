@@ -5,9 +5,11 @@
 //! - Detección de memory leaks y prevención de OOM
 //! - Auto-reparación y circuit breaking preventivo
 
+use super::workspace_registry::task_root;
 use super::{Subagent, SubagentResult, Task};
 use crate::modules::spark_integration::SparkIntegration;
 use async_trait::async_trait;
+use std::path::Path;
 use std::sync::Arc;
 
 pub struct AutoRepairAgent {
@@ -35,19 +37,15 @@ impl AutoRepairAgent {
         }
     }
 
-    fn workspace_root() -> std::path::PathBuf {
-        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
-    }
-
-    fn read_safe_file(rel: &str) -> Option<(String, String)> {
+    fn read_safe_file(root: &Path, rel: &str) -> Option<(String, String)> {
         if rel.is_empty() || rel.contains("..") {
             return None;
         }
-        let p = std::path::Path::new(rel);
+        let p = Path::new(rel);
         if p.is_absolute() {
             return None;
         }
-        let full = Self::workspace_root().join(p);
+        let full = root.join(p);
         let content = std::fs::read_to_string(&full).ok()?;
         let capped: String = content.chars().take(64_000).collect();
         Some((rel.to_string(), capped))
@@ -92,8 +90,12 @@ impl AutoRepairAgent {
         patches
     }
 
-    fn apply_patches(file_path: &str, patches: &[serde_json::Value]) -> Result<usize, String> {
-        let full_path = Self::workspace_root().join(file_path);
+    fn apply_patches(
+        root: &Path,
+        file_path: &str,
+        patches: &[serde_json::Value],
+    ) -> Result<usize, String> {
+        let full_path = root.join(file_path);
         let mut content = std::fs::read_to_string(&full_path)
             .map_err(|e| format!("no se pudo leer {file_path}: {e}"))?;
 
@@ -118,6 +120,133 @@ impl AutoRepairAgent {
         }
 
         Ok(applied)
+    }
+
+    /// verify_repair: aplica patches (o `content`) a `file_path`, verifica
+    /// el candidato con rustfmt (parser determinista) y solo escribe si
+    /// parsea. Publica `repair.verify` al event hub con el veredicto.
+    async fn verify_repair(&self, task: &Task, start: std::time::Instant) -> SubagentResult {
+        let fail = |msg: String| {
+            Self::publish_verify_event(task, &self.name(), false, &msg);
+            SubagentResult::failure(
+                task.task_id.clone(),
+                self.name(),
+                msg,
+                start.elapsed().as_millis() as u64,
+            )
+        };
+
+        let rel = match task.parameters.get("file_path").and_then(|v| v.as_str()) {
+            Some(p) if !p.is_empty() => p.to_string(),
+            _ => return fail("verify_repair requiere parameters.file_path".to_string()),
+        };
+        if !rel.ends_with(".rs") {
+            return fail(format!(
+                "verify_repair v1 solo verifica .rs (rustfmt): {rel}"
+            ));
+        }
+        let root = task_root(task);
+        let (label, original) = match Self::read_safe_file(&root, &rel) {
+            Some(v) => v,
+            None => return fail(format!("no se pudo leer {rel} de forma segura")),
+        };
+
+        // Candidato: `content` completo o patches search/replace.
+        let candidate = if let Some(content) = task.parameters.get("content").and_then(|v| v.as_str()) {
+            content.to_string()
+        } else {
+            let patches = task
+                .parameters
+                .get("patches")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            if patches.is_empty() {
+                return fail("verify_repair requiere parameters.content o parameters.patches[]".to_string());
+            }
+            let mut c = original.clone();
+            let mut applied = 0usize;
+            for patch in &patches {
+                let (Some(search), Some(replace)) = (
+                    patch.get("search").and_then(|v| v.as_str()),
+                    patch.get("replace").and_then(|v| v.as_str()),
+                ) else {
+                    continue;
+                };
+                if c.contains(search) {
+                    c = c.replacen(search, replace, 1);
+                    applied += 1;
+                }
+            }
+            if applied == 0 {
+                return fail("ningún patch matcheó el contenido actual".to_string());
+            }
+            c
+        };
+
+        // Verificación determinista ANTES de escribir: rustfmt parsea el
+        // archivo — exit != 0 = error de sintaxis real, no formato.
+        let tmp = std::env::temp_dir().join(format!("byebut_verify_{}.rs", uuid::Uuid::new_v4()));
+        if let Err(e) = std::fs::write(&tmp, &candidate) {
+            return fail(format!("no se pudo escribir candidato temporal: {e}"));
+        }
+        let verify = crate::hidden_command::hidden_tokio_command("rustfmt")
+            .args(["--emit", "stdout"])
+            .arg(&tmp)
+            .output()
+            .await;
+        let _ = std::fs::remove_file(&tmp);
+
+        let verified = match verify {
+            Ok(out) if out.status.success() => true,
+            Ok(out) => {
+                let stderr = String::from_utf8_lossy(&out.stderr).to_string();
+                return fail(format!("verify_repair: sintaxis inválida tras el patch — {stderr}"));
+            }
+            Err(e) => {
+                return fail(format!("verify_repair: rustfmt no disponible ({e}) — fail-closed, no se escribe"));
+            }
+        };
+        debug_assert!(verified);
+
+        let full = root.join(&label);
+        if let Err(e) = std::fs::write(&full, &candidate) {
+            return fail(format!("verify pasó pero no se pudo escribir {label}: {e}"));
+        }
+
+        Self::publish_verify_event(task, &self.name(), true, "rustfmt parse OK");
+        SubagentResult::success(
+            task.task_id.clone(),
+            self.name(),
+            serde_json::json!({
+                "repair_type": "verify_repair",
+                "file_path": label,
+                "verified": true,
+                "verifier": "rustfmt --emit stdout",
+                "execution_time_ms": start.elapsed().as_millis() as u64,
+            }),
+            start.elapsed().as_millis() as u64,
+        )
+    }
+
+    fn publish_verify_event(task: &Task, agent: &str, ok: bool, detail: &str) {
+        crate::event_hub::publish_custom(rust_shared_modules::events::AgentEvent {
+            event: "repair.verify".to_string(),
+            source: "rust-autonomous-sidecar".to_string(),
+            task_id: Some(task.task_id.clone()),
+            agent_name: Some(agent.to_string()),
+            task_type: Some(task.task_type.clone()),
+            success: Some(ok),
+            execution_time_ms: None,
+            wall_time_ms: None,
+            repo: None,
+            payload: serde_json::json!({
+                "mode": "verify_repair",
+                "file_path": task.parameters.get("file_path"),
+                "detail": detail,
+            }),
+            timestamp: chrono::Utc::now().to_rfc3339(),
+        });
     }
 }
 
@@ -151,62 +280,73 @@ impl Subagent for AutoRepairAgent {
                 "AutoRepairAgent: ejecutando restart de servicio caído"
             );
 
-            // Ejecutar pm2 restart (Windows: powershell -Command)
-            let output = crate::hidden_command::hidden_tokio_command("powershell")
-                .args(&["-Command", &format!("pm2 restart {}", service_name)])
-                .output()
-                .await;
-
-            match output {
-                Ok(out) => {
-                    let success = out.status.success();
-                    let stdout = String::from_utf8_lossy(&out.stdout).to_string();
-                    let stderr = String::from_utf8_lossy(&out.stderr).to_string();
-
-                    tracing::info!(
-                        service = service_name,
-                        success = success,
-                        "AutoRepairAgent: restart completado"
-                    );
-
-                    let result = serde_json::json!({
-                        "repair_type": "service_restart",
-                        "mode": mode,
-                        "service_name": service_name,
-                        "success": success,
-                        "stdout": stdout,
-                        "stderr": stderr,
-                        "execution_time_ms": start.elapsed().as_millis() as u64,
-                        "timestamp": chrono::Utc::now().to_rfc3339()
-                    });
-
-                    if success {
-                        return SubagentResult::success(
-                            task.task_id.clone(),
-                            self.name(),
-                            result,
-                            start.elapsed().as_millis() as u64,
-                        );
-                    } else {
-                        return SubagentResult::failure(
-                            task.task_id.clone(),
-                            self.name(),
-                            format!("pm2 restart falló: {}", stderr),
-                            start.elapsed().as_millis() as u64,
-                        );
+            // service_name puede traer varios procesos separados por
+            // espacio (p.ej. slots blue-green del sidecar autónomo) —
+            // se reinician todos y el éxito exige que TODOS respondan.
+            let names: Vec<&str> = service_name.split_whitespace().collect();
+            let mut all_ok = true;
+            let mut stdout = String::new();
+            let mut stderr = String::new();
+            for name in &names {
+                let output = crate::hidden_command::hidden_tokio_command("powershell")
+                    .args(&["-Command", &format!("pm2 restart {}", name)])
+                    .output()
+                    .await;
+                match output {
+                    Ok(out) => {
+                        all_ok &= out.status.success();
+                        stdout.push_str(&String::from_utf8_lossy(&out.stdout));
+                        stderr.push_str(&String::from_utf8_lossy(&out.stderr));
+                    }
+                    Err(e) => {
+                        all_ok = false;
+                        stderr.push_str(&format!("spawn falló para {name}: {e}\n"));
                     }
                 }
-                Err(e) => {
-                    let error = format!("No se pudo ejecutar pm2 restart: {}", e);
-                    tracing::error!(service = service_name, error = %e, "AutoRepairAgent: fallo crítico");
-                    return SubagentResult::failure(
-                        task.task_id.clone(),
-                        self.name(),
-                        error,
-                        start.elapsed().as_millis() as u64,
-                    );
-                }
             }
+            let success = all_ok && !names.is_empty();
+
+            tracing::info!(
+                service = service_name,
+                success = success,
+                "AutoRepairAgent: restart completado"
+            );
+
+            let result = serde_json::json!({
+                "repair_type": "service_restart",
+                "mode": mode,
+                "service_name": service_name,
+                "services_restarted": names,
+                "success": success,
+                "stdout": stdout,
+                "stderr": stderr,
+                "execution_time_ms": start.elapsed().as_millis() as u64,
+                "timestamp": chrono::Utc::now().to_rfc3339()
+            });
+
+            if success {
+                return SubagentResult::success(
+                    task.task_id.clone(),
+                    self.name(),
+                    result,
+                    start.elapsed().as_millis() as u64,
+                );
+            } else {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    self.name(),
+                    format!("pm2 restart falló: {}", stderr),
+                    start.elapsed().as_millis() as u64,
+                );
+            }
+        }
+
+        // ─── MODE: VERIFY_REPAIR (verify→repair→verify determinista) ─────
+        // No es retry ciego: el candidato se verifica ANTES de tocar disco
+        // (rustfmt = parser real de Rust) y solo se escribe si parsea.
+        // Cada intento publica `repair.verify` al event hub.
+        if mode == "verify_repair" {
+            return self.verify_repair(task, start).await;
         }
 
         // ─── MODE: SCAN/PROPOSE/APPLY (código SPARK existente) ─────────────
@@ -229,6 +369,7 @@ impl Subagent for AutoRepairAgent {
             .map(|s| s.split(" (").next().unwrap_or(s).to_string());
 
         let auto_apply = matches!(mode, "apply" | "pipeline" | "full");
+        let root = task_root(task);
 
         let target_path = task
             .parameters
@@ -254,7 +395,7 @@ impl Subagent for AutoRepairAgent {
                 inline.to_string(),
                 "inline",
             )
-        } else if let Some((path, disk)) = requested_file.and_then(Self::read_safe_file) {
+        } else if let Some((path, disk)) = requested_file.and_then(|f| Self::read_safe_file(&root, f)) {
             (path, disk, "workspace_file")
         } else {
             (
@@ -276,7 +417,7 @@ impl Subagent for AutoRepairAgent {
 
         // Aplicar parches si mode=apply y hay un archivo real en disco
         let auto_applied_fixes = if auto_apply && content_source == "workspace_file" {
-            match Self::apply_patches(&file_label, &patch_proposals) {
+            match Self::apply_patches(&root, &file_label, &patch_proposals) {
                 Ok(count) => count,
                 Err(e) => {
                     tracing::error!(error = %e, "falló auto-apply de parches");
@@ -316,6 +457,7 @@ impl Subagent for AutoRepairAgent {
             start.elapsed().as_millis() as u64,
         )
     }
+
 
     fn name(&self) -> String {
         "AutoRepairAgent".to_string()

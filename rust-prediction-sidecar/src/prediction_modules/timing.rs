@@ -62,6 +62,21 @@ pub struct TimingPredictor {
     tracking_system: Arc<PredictionTrackingSystem>,
 }
 
+/// Samples más viejos que esta ventana no predicen: el profiler y los
+/// modos de ejecución cambian (cold start vs caliente, debug vs
+/// release) y un step que no se ejecuta hace días no representa el
+/// costo actual. `BYEBUT_TIMING_STALE_MS=0` desactiva el filtro.
+fn stale_threshold_ms() -> u64 {
+    std::env::var("BYEBUT_TIMING_STALE_MS")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(7 * 24 * 3600 * 1000)
+}
+
+fn is_stale(stat: &StepTimingStats, now_ms: u64, threshold_ms: u64) -> bool {
+    threshold_ms > 0 && now_ms.saturating_sub(stat.last_updated) > threshold_ms
+}
+
 impl TimingPredictor {
     pub fn new() -> Self {
         TimingPredictor {
@@ -197,12 +212,19 @@ impl TimingPredictor {
             // Return prediction anyway with warning - timing is operational, not strategic
         }
 
+        let now_ms = chrono::Utc::now().timestamp_millis() as u64;
+        let stale_ms = stale_threshold_ms();
         let mut total_predicted_ms = 0u64;
         let mut step_predictions = Vec::new();
         let mut total_variance = 0.0;
+        let mut stale_steps = 0usize;
 
-        // Predict each step
+        // Predict each step (solo stats frescos — ver stale_threshold_ms)
         for stat in stats.values() {
+            if is_stale(stat, now_ms, stale_ms) {
+                stale_steps += 1;
+                continue;
+            }
             let predicted_ms = stat.mean_ms;
             let confidence = self.calculate_confidence(stat.count);
 
@@ -233,6 +255,13 @@ impl TimingPredictor {
             0.0
         };
 
+        if stale_steps > 0 {
+            tracing::info!(
+                "[TimingPredictor] {} steps stale (> {}ms) excluidos de la predicción",
+                stale_steps,
+                stale_ms
+            );
+        }
         tracing::info!(
             "[TimingPredictor] Predicted duration: {}±{}ms (confidence: {:.1}%)",
             total_predicted_ms,
@@ -261,12 +290,16 @@ impl TimingPredictor {
     /// Predict single step duration
     pub async fn predict_step_duration(&self, step_name: &str) -> Option<StepPrediction> {
         let stats = self.step_stats.lock().await;
+        let now_ms = chrono::Utc::now().timestamp_millis() as u64;
 
-        stats.get(step_name).map(|stat| StepPrediction {
-            step_name: step_name.to_string(),
-            predicted_ms: stat.mean_ms,
-            confidence_percent: self.calculate_confidence(stat.count),
-        })
+        stats
+            .get(step_name)
+            .filter(|stat| !is_stale(stat, now_ms, stale_threshold_ms()))
+            .map(|stat| StepPrediction {
+                step_name: step_name.to_string(),
+                predicted_ms: stat.mean_ms,
+                confidence_percent: self.calculate_confidence(stat.count),
+            })
     }
 
     /// Calculate confidence based on sample size
@@ -409,6 +442,52 @@ mod tests {
         // High sample count
         let high_conf = predictor.calculate_confidence(100);
         assert!(high_conf > 90.0);
+    }
+
+    #[tokio::test]
+    async fn test_stale_steps_excluded_from_prediction() {
+        let predictor = TimingPredictor::new();
+        let now_ms = chrono::Utc::now().timestamp_millis() as u64;
+        let stale_ms = 8 * 24 * 3600 * 1000; // 8 días > default 7
+
+        // 3 steps frescos (mínimo para predecir) + 1 stale enorme
+        for step in &["FreshA", "FreshB", "FreshC"] {
+            for _ in 0..3 {
+                predictor
+                    .record_step_timing(step.to_string(), 100)
+                    .await;
+            }
+        }
+        {
+            let mut stats = predictor.step_stats.lock().await;
+            stats.insert(
+                "Ancient".to_string(),
+                StepTimingStats {
+                    step_name: "Ancient".to_string(),
+                    count: 50,
+                    mean_ms: 60_000,
+                    stddev_ms: 0,
+                    min_ms: 60_000,
+                    max_ms: 60_000,
+                    last_updated: now_ms - stale_ms,
+                },
+            );
+        }
+
+        let prediction = predictor.predict_execution_duration().await.unwrap();
+        assert!(prediction.predicted_duration_ms < 10_000);
+        assert!(!prediction
+            .step_predictions
+            .iter()
+            .any(|s| s.step_name == "Ancient"));
+        assert!(predictor
+            .predict_step_duration("Ancient")
+            .await
+            .is_none());
+        assert!(predictor
+            .predict_step_duration("FreshA")
+            .await
+            .is_some());
     }
 
     #[tokio::test]

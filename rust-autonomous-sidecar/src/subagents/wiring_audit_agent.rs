@@ -79,41 +79,69 @@ impl Subagent for WiringAuditAgent {
             req = req.header("x-sidecar-key", key);
         }
 
-        match req.send().await {
-            Ok(resp) => {
-                let status = resp.status();
-                match resp.json::<serde_json::Value>().await {
-                    Ok(mut data) => {
-                        data["simulated"] = json!(false);
-                        data["agent"] = json!("WiringAuditAgent");
-                        data["upstream_status"] = json!(status.as_u16());
-                        if !status.is_success() {
-                            return SubagentResult::failure(
-                                task.task_id.clone(),
-                                self.name(),
-                                format!("wiring-audit HTTP {}: {}", status, data),
-                                start.elapsed().as_millis() as u64,
-                            );
-                        }
-                        SubagentResult::success(
+        // 429 = rate limit de Express (RedisStore global). La corrida
+        // es read-only e idempotente: un retry con backoff corto
+        // convierte la mayoría de los 429 en éxito en vez de failure.
+        let mut resp_opt = None;
+        for attempt in 0..=1 {
+            match req.try_clone().unwrap_or_else(|| client.get(&url)).send().await {
+                Ok(resp) => {
+                    if resp.status().as_u16() == 429 && attempt == 0 {
+                        tokio::time::sleep(std::time::Duration::from_secs(8)).await;
+                        continue;
+                    }
+                    resp_opt = Some(resp);
+                    break;
+                }
+                Err(e) => {
+                    if attempt == 1 {
+                        return SubagentResult::failure(
                             task.task_id.clone(),
                             self.name(),
-                            data,
+                            format!("wiring-audit request failed: {e}"),
                             start.elapsed().as_millis() as u64,
-                        )
+                        );
                     }
-                    Err(e) => SubagentResult::failure(
+                }
+            }
+        }
+        let resp = match resp_opt {
+            Some(r) => r,
+            None => {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    self.name(),
+                    "wiring-audit request failed: sin respuesta tras retry".to_string(),
+                    start.elapsed().as_millis() as u64,
+                )
+            }
+        };
+
+        let status = resp.status();
+        match resp.json::<serde_json::Value>().await {
+            Ok(mut data) => {
+                data["simulated"] = json!(false);
+                data["agent"] = json!("WiringAuditAgent");
+                data["upstream_status"] = json!(status.as_u16());
+                if !status.is_success() {
+                    return SubagentResult::failure(
                         task.task_id.clone(),
                         self.name(),
-                        format!("wiring-audit bad JSON: {e}"),
+                        format!("wiring-audit HTTP {}: {}", status, data),
                         start.elapsed().as_millis() as u64,
-                    ),
+                    );
                 }
+                SubagentResult::success(
+                    task.task_id.clone(),
+                    self.name(),
+                    data,
+                    start.elapsed().as_millis() as u64,
+                )
             }
             Err(e) => SubagentResult::failure(
                 task.task_id.clone(),
                 self.name(),
-                format!("wiring-audit request failed: {e}"),
+                format!("wiring-audit bad JSON: {e}"),
                 start.elapsed().as_millis() as u64,
             ),
         }

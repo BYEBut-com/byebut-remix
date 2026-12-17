@@ -59,6 +59,7 @@ pub mod pantheon; // Panteón — identidad/figura por agente (2026-12-09)
 pub mod power; // Power Governor — sleep/wake por demanda (2026-11-24)
 pub mod repair_policy;
 pub mod security_patterns;
+pub mod silicon; // Capa de silicio: binning, wattage/$BYE, speculative wake, senescencia (2026-12-16)
 pub mod security_practices;
 pub mod testing_patterns;
 pub mod testing_strategies;

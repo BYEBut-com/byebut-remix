@@ -34,7 +34,7 @@ use rust_sim_engine::{
     ScenarioRunner, ScenarioSpec, SidecarHealth, SimulationLoop,
 };
 
-use crate::api::domain_predictors::{ensemble_shared, learning_engine_shared};
+use crate::api::domain_predictors::ensemble_shared;
 use crate::prediction_modules::domain_type::DomainType;
 use crate::prediction_modules::ensemble_forecaster::PredictionContext;
 use crate::prediction_modules::learning_engine::{
@@ -853,7 +853,12 @@ pub async fn report_scenario_outcome(
 
     let (record, ignored_dims) = build_outcome_record(&pb, domain, &req);
     let prediction_id = record.prediction_id;
-    learning_engine_shared().record_execution(record);
+    // OutcomeBus: stream `simulation` — sin esto el method_id "ensemble"
+    // del record contaminaba las stats del ensemble real.
+    crate::prediction_modules::outcome_bus::dispatch_record(
+        crate::prediction_modules::outcome_bus::OutcomeStream::Simulation,
+        record,
+    );
 
     HttpResponse::Ok().json(serde_json::json!({
         "ok": true,

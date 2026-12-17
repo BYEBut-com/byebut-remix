@@ -13,6 +13,7 @@
 //! timeout, exit code y output tail (`simulated: false` en resultados).
 //! La nota previa "[SIMULATED]" estaba desactualizada.
 
+use super::workspace_registry::task_root;
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use std::io::{Read, Seek, SeekFrom};
@@ -25,6 +26,18 @@ use walkdir::WalkDir;
 const MAX_OUTPUT_TAIL_BYTES: usize = 16 * 1024;
 const DEFAULT_TIMEOUT_SECS: u64 = 300;
 const MAX_TIMEOUT_SECS: u64 = 900;
+
+/// Resuelve un path de parámetro contra el workspace declarado por el task
+/// (`parameters.workspace` / `workspace_root`, vía `task_root`). Paths
+/// absolutos se respetan tal cual; relativos cuelgan del root del task.
+fn resolve_task_path(task: &Task, p: impl AsRef<Path>) -> PathBuf {
+    let p = p.as_ref();
+    if p.is_absolute() {
+        p.to_path_buf()
+    } else {
+        task_root(task).join(p)
+    }
+}
 
 /// `true` cuando el task corre como verifier de un dúo
 /// (`context.duo_role == "verifier"` — lo inyecta DuoOrchestrator).
@@ -318,12 +331,7 @@ pub(crate) fn adaptive_unit_test_timeout_secs(source_lines: u64) -> u64 {
 
 pub(crate) fn unit_test_task_wall_budget_ms(task: &Task) -> Option<u64> {
     let target_path = task.parameters.get("target_path")?.as_str()?;
-    let target = PathBuf::from(target_path);
-    let target = if target.is_absolute() {
-        target
-    } else {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(target)
-    };
+    let target = resolve_task_path(task, target_path);
     let scope = rust_sidecar_scope(&target)?;
     let timeout_secs = task
         .parameters
@@ -492,8 +500,7 @@ impl Subagent for UnitTestAgent {
             .and_then(|v| v.as_u64())
             .map(|secs| secs.clamp(10, MAX_TIMEOUT_SECS));
 
-        let target = PathBuf::from(target_path);
-        let target = if target.is_absolute() { target } else { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(&target) };
+        let target = resolve_task_path(task, target_path);
         let target = target.canonicalize().unwrap_or(target);
         let mut dir = target.clone();
         let mut test_filter_storage = task_filter(task);
@@ -747,8 +754,7 @@ impl Subagent for IntegrationTestAgent {
             .and_then(|v| v.as_str())
             .unwrap_or(".");
 
-        let dir = PathBuf::from(target_path);
-        let dir = if dir.is_absolute() { dir } else { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(&dir) };
+        let dir = resolve_task_path(task, target_path);
         let dir = dir.canonicalize().unwrap_or(dir);
 
         // Encontrar tests de integración reales
@@ -910,8 +916,7 @@ impl Subagent for E2ETestAgent {
             .and_then(|v| v.as_str())
             .unwrap_or(".");
 
-        let dir = PathBuf::from(target_path);
-        let dir = if dir.is_absolute() { dir } else { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(&dir) };
+        let dir = resolve_task_path(task, target_path);
         let dir = dir.canonicalize().unwrap_or(dir);
 
         // Encontrar tests E2E reales
@@ -1105,8 +1110,7 @@ impl Subagent for PerformanceTestAgent {
             .and_then(|v| v.as_str())
             .unwrap_or(".");
 
-        let dir = PathBuf::from(target_path);
-        let dir = if dir.is_absolute() { dir } else { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(&dir) };
+        let dir = resolve_task_path(task, target_path);
         let dir = dir.canonicalize().unwrap_or(dir);
 
         // Encontrar tests de performance reales
@@ -1237,14 +1241,14 @@ impl SecurityTestAgent {
     /// del workspace tiene el manifiesto — el caller lo reporta `skipped`.
     /// Sin esto, un `target_path` tipo `server/routes` producía audits
     /// vacuos ("No Cargo.toml found" → pass) en vez de auditar la raíz.
-    fn manifest_dir(dir: &Path, manifest: &str) -> Option<PathBuf> {
-        let workspace_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+    fn manifest_dir(dir: &Path, manifest: &str, bound: &Path) -> Option<PathBuf> {
+        let bound = bound.canonicalize().unwrap_or_else(|_| bound.to_path_buf());
         let mut cur = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
         loop {
             if cur.join(manifest).exists() {
                 return Some(cur);
             }
-            if cur == workspace_root || !cur.pop() {
+            if cur == bound || !cur.pop() {
                 return None;
             }
         }
@@ -1273,8 +1277,8 @@ impl SecurityTestAgent {
     /// Cargo.toml más cercano hacia arriba. `cargo audit` sale !=0 si hay
     /// vulnerabilidades — sin `--deny warnings` (un warning no es una
     /// vulnerabilidad y no debe tumbar el audit).
-    fn audit_rust_deps(dir: &Path) -> AuditOutcome {
-        let Some(root) = Self::manifest_dir(dir, "Cargo.toml") else {
+    fn audit_rust_deps(dir: &Path, bound: &Path) -> AuditOutcome {
+        let Some(root) = Self::manifest_dir(dir, "Cargo.toml", bound) else {
             return AuditOutcome {
                 status: "skipped",
                 passed: true,
@@ -1328,8 +1332,8 @@ impl SecurityTestAgent {
     /// vulnerabilidades reales — `npm audit` sale !=0 con vulns pero
     /// también con errores de red/registry, así que el exit code solo no
     /// alcanza para distinguirlos.
-    fn audit_npm_deps(dir: &Path) -> AuditOutcome {
-        let Some(root) = Self::manifest_dir(dir, "package.json") else {
+    fn audit_npm_deps(dir: &Path, bound: &Path) -> AuditOutcome {
+        let Some(root) = Self::manifest_dir(dir, "package.json", bound) else {
             return AuditOutcome {
                 status: "skipped",
                 passed: true,
@@ -1400,8 +1404,7 @@ impl Subagent for SecurityTestAgent {
             .and_then(|v| v.as_str())
             .unwrap_or(".");
 
-        let dir = PathBuf::from(target_path);
-        let dir = if dir.is_absolute() { dir } else { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(&dir) };
+        let dir = resolve_task_path(task, target_path);
         let dir = dir.canonicalize().unwrap_or(dir);
 
         let mut audits = Vec::new();
@@ -1412,7 +1415,9 @@ impl Subagent for SecurityTestAgent {
 
         // Auditoría Rust — resuelve el Cargo.toml más cercano hacia arriba
         // (un target_path de subdirectorio ya no produce un pass vacuo).
-        let rust_audit = Self::audit_rust_deps(&dir);
+        // El bound es el root del workspace declarado por el task.
+        let ws_bound = task_root(task);
+        let rust_audit = Self::audit_rust_deps(&dir, &ws_bound);
         if matches!(rust_audit.status, "pass" | "fail") {
             audits_executed += 1;
         }
@@ -1432,7 +1437,7 @@ impl Subagent for SecurityTestAgent {
 
         // Auditoría npm — mismo resolve hacia package.json + conteo real
         // de vulnerabilidades desde el JSON de `npm audit`.
-        let npm_audit = Self::audit_npm_deps(&dir);
+        let npm_audit = Self::audit_npm_deps(&dir, &ws_bound);
         if matches!(npm_audit.status, "pass" | "fail") {
             audits_executed += 1;
         }
@@ -1567,8 +1572,7 @@ impl Subagent for AccessibilityTestAgent {
             .and_then(|v| v.as_str())
             .unwrap_or(".");
 
-        let dir = PathBuf::from(target_path);
-        let dir = if dir.is_absolute() { dir } else { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(&dir) };
+        let dir = resolve_task_path(task, target_path);
         let dir = dir.canonicalize().unwrap_or(dir);
 
         // Encontrar tests de accesibilidad reales

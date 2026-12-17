@@ -535,7 +535,7 @@ impl GamificationEngine {
         let stats = self.training_stats.read().await;
 
         let mut entries: Vec<LeaderboardEntry> = levels.values().map(|level| {
-            let stat = stats.get(&level.agent_name);
+            let _stat = stats.get(&level.agent_name); // TODO: wire into LeaderboardEntry si se necesita stat detail
             let success_rate = if level.total_trainings > 0 {
                 level.successful_trainings as f64 / level.total_trainings as f64
             } else {
@@ -682,7 +682,7 @@ impl TrainingTaskGenerator {
     }
 
     /// Generar contenido específico según tipo de tarea
-    fn generate_task_content(&self, task_type: &TrainingTaskType, difficulty: u8) -> (String, String, Option<String>) {
+    fn generate_task_content(&self, task_type: &TrainingTaskType, _difficulty: u8) -> (String, String, Option<String>) {
         match task_type {
             TrainingTaskType::CodeReview => {
                 let code = r#"

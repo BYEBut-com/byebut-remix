@@ -910,7 +910,10 @@ async fn run_correctness_check(kind: &str) -> (u64, serde_json::Value) {
                 .build()
             {
                 match client
-                    .get(format!("{}/api/v1/battery/export/sft?format=chatml", base))
+                    .get(format!(
+                        "{}/api/v1/battery/export/sft?format=chatml&limit=1",
+                        base
+                    ))
                     .send()
                     .await
                 {

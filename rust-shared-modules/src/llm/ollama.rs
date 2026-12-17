@@ -40,6 +40,39 @@ fn route_via_sidecar_enabled() -> bool {
         .unwrap_or(true)
 }
 
+/// ¿El task_type ambiental debe correr por persistent reasoning?
+/// Opt-in doble: `BYEBUT_LLM_PERSISTENT=off|0|false|no` mata la feature;
+/// `BYEBUT_LLM_PERSISTENT_TASKS="csv"` lista substrings que se matchean
+/// contra `current_task_type()` (vacío = nadie → comportamiento actual).
+/// Solo tiene sentido con modelos remote:openai (Astra) — el endpoint
+/// /api/v1/persistent del :8092 rechaza otros providers y el caller
+/// cae al camino normal.
+fn persistent_for_task() -> bool {
+    let off = env_or_dotenv("BYEBUT_LLM_PERSISTENT")
+        .map(|v| {
+            matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "off" | "0" | "false" | "no"
+            )
+        })
+        .unwrap_or(false);
+    if off {
+        return false;
+    }
+    let tasks = env_or_dotenv("BYEBUT_LLM_PERSISTENT_TASKS").unwrap_or_default();
+    if tasks.trim().is_empty() {
+        return false;
+    }
+    let Some(tt) = current_task_type() else {
+        return false;
+    };
+    let tt = tt.to_lowercase();
+    tasks.split(',').any(|p| {
+        let p = p.trim().to_lowercase();
+        !p.is_empty() && tt.contains(&p)
+    })
+}
+
 /// Cache del routing por task_type: evita un POST /api/v1/route por
 /// cada generación. Entradas positivas TTL 60s; fallos TTL 15s (el
 /// sidecar puede estar despertando vía power::ensure_url).
@@ -358,6 +391,22 @@ impl OllamaClient {
         if Self::ollama_disabled() {
             return Err("ollama disabled (BYEBUT_OLLAMA_DISABLE)".to_string());
         }
+        // Persistent reasoning opt-in (BYEBUT_LLM_PERSISTENT_TASKS):
+        // goals largos van a /api/v1/persistent del :8092 (OpenAI
+        // background + polling interno) en vez de /api/generate.
+        // Fail-open: cualquier error del camino persistente cae al
+        // generate normal — el swarm nunca se rompe por Astra.
+        if persistent_for_task() {
+            match self
+                .generate_via_persistent(system, prompt, max_tokens)
+                .await
+            {
+                Ok(resp) => return Ok(resp),
+                Err(e) => {
+                    eprintln!("[llm] persistent reasoning falló ({e}) — fallback a /api/generate");
+                }
+            }
+        }
         let url = format!("{}/api/generate", self.config.base_url);
         // Wake-on-demand: si el LLM endpoint es un servicio gobernable
         // (:8092 llm-sidecar), ensure lo despierta antes de generar.
@@ -406,6 +455,165 @@ impl OllamaClient {
 
         serde_json::from_slice(&response_body)
             .map_err(|error| format!("Error parseando respuesta de Ollama: {error}"))
+    }
+
+    /// Generación vía persistent reasoning: POST /api/v1/persistent del
+    /// :8092 (background response de OpenAI, polling interno del sidecar)
+    /// + GET /api/v1/persistent/{id} hasta estado terminal.
+    ///
+    /// Modelo: `BYEBUT_LLM_PERSISTENT_MODEL` (default = config.model).
+    /// Debe ser remote:openai (Astra) — otros providers son rechazados
+    /// por el endpoint y el caller cae al camino normal.
+    /// Deadline total: `BYEBUT_LLM_PERSISTENT_DEADLINE_SECS` (default 1800).
+    async fn generate_via_persistent(
+        &self,
+        system: Option<&str>,
+        prompt: &str,
+        max_tokens: usize,
+    ) -> Result<GenerateResponse, String> {
+        let model = env_or_dotenv("BYEBUT_LLM_PERSISTENT_MODEL")
+            .unwrap_or_else(|| self.config.model.clone());
+        let deadline_secs = env_or_dotenv("BYEBUT_LLM_PERSISTENT_DEADLINE_SECS")
+            .and_then(|v| v.parse::<u64>().ok())
+            .filter(|v| *v > 0)
+            .unwrap_or(1800);
+        let poll_secs = env_or_dotenv("BYEBUT_LLM_PERSISTENT_CLIENT_POLL_SECS")
+            .and_then(|v| v.parse::<u64>().ok())
+            .filter(|v| *v > 0)
+            .unwrap_or(15);
+
+        crate::power::ensure_url(&self.config.base_url).await;
+
+        let mut body = serde_json::json!({
+            "model": model,
+            "input": prompt,
+            "max_output_tokens": max_tokens,
+        });
+        if let Some(s) = system {
+            body["instructions"] = serde_json::json!(s);
+        }
+
+        let auth = |req: reqwest::RequestBuilder| -> reqwest::RequestBuilder {
+            match env_or_dotenv("BYEBUT_LLM_API_KEY") {
+                Some(key) => req
+                    .header("x-api-key", &key)
+                    .header("authorization", format!("Bearer {key}")),
+                None => req,
+            }
+        };
+
+        // 1) Crear task persistente.
+        let create = auth(
+            self.http_client
+                .post(format!("{}/api/v1/persistent", self.config.base_url))
+                .json(&body),
+        )
+        .timeout(Duration::from_secs(120))
+        .send()
+        .await
+        .map_err(|e| format!("persistent create failed: {e}"))?;
+        if !create.status().is_success() {
+            let status = create.status();
+            let text = create.text().await.unwrap_or_default();
+            return Err(format!(
+                "persistent create {}: {}",
+                status,
+                &text[..text.len().min(300)]
+            ));
+        }
+        let created: serde_json::Value = create
+            .json()
+            .await
+            .map_err(|e| format!("persistent create parse failed: {e}"))?;
+        let task_id = created
+            .get("task_id")
+            .or_else(|| created.get("response_id"))
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| "persistent create devolvió sin task_id".to_string())?
+            .to_string();
+
+        // 2) Poll hasta estado terminal o deadline.
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(deadline_secs);
+        loop {
+            tokio::time::sleep(Duration::from_secs(poll_secs)).await;
+            if tokio::time::Instant::now() > deadline {
+                return Err(format!(
+                    "persistent task {task_id} excedió deadline de {deadline_secs}s"
+                ));
+            }
+            let get = auth(
+                self.http_client.get(format!(
+                    "{}/api/v1/persistent/{}",
+                    self.config.base_url, task_id
+                )),
+            )
+            .timeout(Duration::from_secs(60))
+            .send()
+            .await;
+            let resp = match get {
+                Ok(r) if r.status().is_success() => r
+                    .json::<serde_json::Value>()
+                    .await
+                    .map_err(|e| format!("persistent get parse failed: {e}"))?,
+                Ok(r) => {
+                    // 404 = task perdida (restart del sidecar sin cache).
+                    return Err(format!("persistent get status {}", r.status()));
+                }
+                Err(e) => {
+                    // Error transitorio de poll → reintenta hasta deadline.
+                    eprintln!("[llm] persistent poll {task_id} error transitorio: {e}");
+                    continue;
+                }
+            };
+            let status = resp
+                .get("status")
+                .and_then(|v| v.as_str())
+                .unwrap_or("running");
+            if matches!(status, "completed" | "failed" | "incomplete" | "cancelled") {
+                if status != "completed" {
+                    let detail = resp
+                        .get("error")
+                        .map(|e| e.to_string())
+                        .unwrap_or_default();
+                    return Err(format!("persistent task {status}: {detail}"));
+                }
+                let text = Self::extract_responses_text(
+                    resp.get("response").unwrap_or(&serde_json::Value::Null),
+                );
+                if text.trim().is_empty() {
+                    return Err("persistent task completed sin output_text".to_string());
+                }
+                return Ok(GenerateResponse {
+                    response: text,
+                    done: true,
+                    done_reason: Some("stop".to_string()),
+                });
+            }
+        }
+    }
+
+    /// Extrae el texto del assistant de una Response de OpenAI
+    /// (output[] → items message → content[] → output_text/text).
+    fn extract_responses_text(resp: &serde_json::Value) -> String {
+        let mut out = String::new();
+        if let Some(items) = resp.get("output").and_then(|v| v.as_array()) {
+            for item in items {
+                if item.get("type").and_then(|t| t.as_str()) != Some("message") {
+                    continue;
+                }
+                if let Some(content) = item.get("content").and_then(|c| c.as_array()) {
+                    for c in content {
+                        if let Some(t) = c.get("text").and_then(|t| t.as_str()) {
+                            if !out.is_empty() {
+                                out.push('\n');
+                            }
+                            out.push_str(t);
+                        }
+                    }
+                }
+            }
+        }
+        out
     }
 
     /// Generar texto con streaming (para reducir latencia percibida)

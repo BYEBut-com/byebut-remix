@@ -17,9 +17,74 @@ pub fn verify_written_files_with_baseline(
     written: &[(String, String)],
     baseline: &[(String, String)],
 ) -> Result<(), String> {
-    let mut errors = Vec::new();
     let workspace_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+    verify_written_files_at(written, baseline, &workspace_root)
+}
+
+/// Variante root-aware para WriteEngine (multi-root): los checks de disco
+/// (rustfmt/node/ts/python) corren contra `workspace_root` en vez del
+/// monorepo. `landing-next` se usa como cwd de TS solo si existe dentro
+/// del root — en roots secundarios cae al propio root (typescript puede
+/// no resolver → run_ts_check fail-open exit 0, mismo criterio que hoy).
+pub fn verify_written_files_at(
+    written: &[(String, String)],
+    baseline: &[(String, String)],
+    workspace_root: &Path,
+) -> Result<(), String> {
     let landing_next = workspace_root.join("landing-next");
+    // rustfmt corre con cwd=landing-next (comportamiento histórico); en
+    // roots secundarios sin landing-next cae al propio root.
+    let rustfmt_cwd = if landing_next.is_dir() {
+        landing_next
+    } else {
+        workspace_root.to_path_buf()
+    };
+    verify_written_files_inner(written, baseline, workspace_root, &rustfmt_cwd)
+}
+
+/// Verificación content-only para dry_run del WriteEngine: no puede correr
+/// checks de disco (los archivos no se escribieron), así que valida lo
+/// verificable en memoria — contenido no vacío, JSON parseable y
+/// preservación de exports públicos vs baseline.
+pub fn verify_content_only(
+    written: &[(String, String)],
+    baseline: &[(String, String)],
+) -> Result<(), String> {
+    let mut errors = Vec::new();
+    for (path, content) in written {
+        if let Some((_, old_content)) = baseline.iter().find(|(p, _)| p == path) {
+            let missing = missing_public_exports(old_content, content);
+            if !missing.is_empty() {
+                errors.push(format!(
+                    "{path}: la reescritura eliminaría exports públicos existentes: {}",
+                    missing.join(", ")
+                ));
+            }
+        }
+        if content.trim().is_empty() {
+            errors.push(format!("{path}: content is empty"));
+            continue;
+        }
+        if path.rsplit('.').next().is_some_and(|e| e.eq_ignore_ascii_case("json")) {
+            if let Err(err) = serde_json::from_str::<serde_json::Value>(content) {
+                errors.push(format!("{path}: json parsing error - {err}"));
+            }
+        }
+    }
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors.join(" | "))
+    }
+}
+
+fn verify_written_files_inner(
+    written: &[(String, String)],
+    baseline: &[(String, String)],
+    workspace_root: &Path,
+    rustfmt_cwd: &Path,
+) -> Result<(), String> {
+    let mut errors = Vec::new();
 
     for (path, content) in written {
         if let Some((_, old_content)) = baseline.iter().find(|(p, _)| p == path) {
@@ -47,22 +112,22 @@ pub fn verify_written_files_with_baseline(
                 }
             }
             Some("rs") => {
-                if let Err(err) = run_cmd("rustfmt", &["--edition", "2021", "--emit", "stdout", &abs.to_string_lossy()], &landing_next) {
+                if let Err(err) = run_cmd("rustfmt", &["--edition", "2021", "--emit", "stdout", &abs.to_string_lossy()], rustfmt_cwd) {
                     errors.push(format!("{path}: rustfmt error - {err}"));
                 }
             }
             Some("py") => {
-                if let Err(err) = run_cmd("python", &["-m", "py_compile", &abs.to_string_lossy()], &workspace_root) {
+                if let Err(err) = run_cmd("python", &["-m", "py_compile", &abs.to_string_lossy()], workspace_root) {
                     errors.push(format!("{path}: python compile error - {err}"));
                 }
             }
             Some("js" | "mjs" | "cjs") => {
-                if let Err(err) = run_cmd("node", &["--check", &abs.to_string_lossy()], &workspace_root) {
+                if let Err(err) = run_cmd("node", &["--check", &abs.to_string_lossy()], workspace_root) {
                     errors.push(format!("{path}: node check error - {err}"));
                 }
             }
             Some("ts" | "tsx" | "jsx") => {
-                if let Err(err) = run_ts_check(&abs, &workspace_root) {
+                if let Err(err) = run_ts_check(&abs, workspace_root) {
                     errors.push(format!("{path}: ts check error - {err}"));
                 }
             }

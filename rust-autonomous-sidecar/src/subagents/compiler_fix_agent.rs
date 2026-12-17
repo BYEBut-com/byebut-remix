@@ -12,10 +12,12 @@
 //! - Sugerencias de clippy
 //! - Soporte para múltiples crates
 
+use super::workspace_registry::{task_root, WorkspaceRegistry};
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use crate::hidden_command::hidden_command;
+use std::path::{Path, PathBuf};
 use tracing::{info, warn};
 
 /// Tipo de error de Rust
@@ -153,14 +155,20 @@ impl CompilerFixAgent {
         }
     }
 
-    /// Ejecutar cargo check para validar
-    fn run_cargo_check(&self, manifest_path: Option<&str>) -> Result<String, String> {
+    /// Ejecutar cargo check para validar. `cwd` es el directorio de
+    /// trabajo efectivo del task (root declarado y validado contra la
+    /// allowlist del WorkspaceRegistry).
+    fn run_cargo_check(
+        &self,
+        manifest_path: Option<&str>,
+        cwd: &Path,
+    ) -> Result<String, String> {
         let mut cmd = hidden_command("cargo");
         cmd.args(["check", "--message-format=short"]);
         if let Some(mp) = manifest_path {
             cmd.args(["--manifest-path", mp]);
         } else {
-            cmd.current_dir(&self.workspace_path);
+            cmd.current_dir(cwd);
         }
         let output = cmd.output().map_err(|e| format!("Error ejecutando cargo check: {}", e))?;
 
@@ -190,10 +198,54 @@ impl Subagent for CompilerFixAgent {
 
         info!("Analizando error de Rust compiler");
 
+        // Workspace efectivo del task: `parameters.workspace` (nombre del
+        // registry) o `workspace_root`/`root`/`repo_root` (path dentro de
+        // un root registrado). `workspace_path` del request se honra solo
+        // si cae dentro de la allowlist — nunca un path arbitrario.
+        let registry = WorkspaceRegistry::shared();
+        let allowed = |p: &Path| -> Option<PathBuf> {
+            let canon = p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
+            match registry.roots_containing(&canon) {
+                Some(true) => Some(canon),
+                _ => {
+                    warn!(
+                        path = %p.display(),
+                        "CompilerFixAgent: path fuera de los roots registrados — ignorado"
+                    );
+                    None
+                }
+            }
+        };
+        let task_ws = task_root(task);
+        let cwd = {
+            let declared = request.workspace_path.trim();
+            if declared.is_empty() {
+                task_ws.clone()
+            } else {
+                let p = Path::new(declared);
+                let abs = if p.is_absolute() {
+                    p.to_path_buf()
+                } else {
+                    task_ws.join(p)
+                };
+                allowed(&abs).unwrap_or_else(|| task_ws.clone())
+            }
+        };
+        // manifest_path: mismo filtro; relativo se resuelve contra cwd.
+        let manifest_path = request.manifest_path.as_deref().and_then(|mp| {
+            let p = Path::new(mp);
+            let abs = if p.is_absolute() {
+                p.to_path_buf()
+            } else {
+                cwd.join(p)
+            };
+            allowed(&abs).map(|c| c.display().to_string())
+        });
+
         // cargo check primero si se pidió — su salida alimenta el parseo
         // cuando no hay error_message explícito (modo verifier del dúo).
         let cargo_check_output = if request.run_cargo_check {
-            match self.run_cargo_check(request.manifest_path.as_deref()) {
+            match self.run_cargo_check(manifest_path.as_deref(), &cwd) {
                 Ok(output) => Some(output),
                 Err(e) => {
                     warn!("cargo check falló: {}", e);

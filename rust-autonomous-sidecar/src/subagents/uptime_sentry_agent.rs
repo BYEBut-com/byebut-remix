@@ -326,6 +326,11 @@ async fn publish_sweep_event(checks: &[Value]) {
     let up = checks.iter().filter(|c| c.get("status").and_then(|v| v.as_str()) == Some("up")).count();
     let down = checks.iter().filter(|c| c.get("status").and_then(|v| v.as_str()) == Some("down")).count();
     let asleep = checks.iter().filter(|c| c.get("status").and_then(|v| v.as_str()) == Some("asleep")).count();
+    let down_services: Vec<&str> = checks
+        .iter()
+        .filter(|c| c.get("status").and_then(|v| v.as_str()) == Some("down"))
+        .filter_map(|c| c.get("service_name").and_then(|v| v.as_str()))
+        .collect();
     let mut ev = rust_shared_modules::events::AgentEvent::new("uptime.check", "uptime-sentry");
     ev.task_type = Some("uptime_sentry".to_string());
     ev.repo = Some(rust_shared_modules::learning::repo_tag());
@@ -335,6 +340,7 @@ async fn publish_sweep_event(checks: &[Value]) {
         "down": down,
         "asleep": asleep,
         "degraded": checks.len() - up - down - asleep,
+        "down_services": down_services,
     });
     let _ = tokio::time::timeout(
         Duration::from_secs(5),

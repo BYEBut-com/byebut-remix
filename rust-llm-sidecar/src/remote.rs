@@ -53,7 +53,15 @@ pub fn providers() -> Vec<RemoteProvider> {
             id: "openai",
             env_prefix: "OPENAI",
             default_base_url: "https://api.openai.com/v1",
-            models: &["gpt-4o", "gpt-4o-mini"],
+            models: &[
+                // Astra (flagship 2026-12): reasoning persistente, audio/video
+                // nativo, 1M ctx. Solo si OPENAI_API_KEY existe — es pago
+                // ($8/$40), nunca entra a route_table por default.
+                "gpt-6.3-astra",
+                "gpt-6.2-astra",
+                "gpt-4o",
+                "gpt-4o-mini",
+            ],
         },
         RemoteProvider {
             id: "mistral",

@@ -106,6 +106,22 @@ pub fn duo_disabled() -> bool {
     )
 }
 
+/// Speculative transactional writes (`BYEBUT_TX_WRITES`, default ON):
+/// un write `workspace_write` que caería en la cola de aprobación
+/// humana corre en cambio como transacción de dúo — el proposer muta
+/// especulativamente, el verifier decide commit (converged → cambios
+/// quedan) o abort (rollback por backups). Solo aplica a scopes cuyo
+/// efecto es reversible por archivo; `service_control` sigue gated.
+pub fn tx_writes_enabled() -> bool {
+    !matches!(
+        std::env::var("BYEBUT_TX_WRITES")
+            .map(|v| v.trim().to_lowercase())
+            .unwrap_or_default()
+            .as_str(),
+        "off" | "0" | "false" | "no"
+    )
+}
+
 // ─── Auto-dúo (BYEBUT_DUO_AUTO) ────────────────────────────────────────
 //
 // Política que envuelve tasks normales en dúo SIN opt-in explícito:

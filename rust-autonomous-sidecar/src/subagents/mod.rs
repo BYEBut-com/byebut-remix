@@ -82,6 +82,7 @@ pub mod uptime_sentry_agent;
 pub mod warning_cleaner_agent;
 pub mod wiring_audit_agent;
 pub mod workspace_registry;
+pub mod write_engine;
 
 pub use document_writer_agent::{
     DocumentWriteResult, DocumentWriteTask, DocumentWriterAgent, WriteMode, WriteStatus,
@@ -1518,95 +1519,91 @@ impl SubagentOrchestrator {
             "result": base.result,
         }));
 
-        for (i, step) in chain.iter().enumerate() {
-            let agent_name = step.get("agent_name").and_then(|v| v.as_str());
-            let task_type = step
-                .get("task_type")
-                .and_then(|v| v.as_str())
-                .unwrap_or(task.task_type.as_str());
-            let parameters = step
-                .get("parameters")
-                .and_then(|v| v.as_object())
-                .map(|m| {
-                    m.iter()
-                        .map(|(k, v)| (k.clone(), v.clone()))
-                        .collect::<HashMap<_, _>>()
-                })
-                .unwrap_or_default();
-            let mut context = step
-                .get("context")
-                .and_then(|v| v.as_object())
-                .map(|m| {
-                    m.iter()
-                        .map(|(k, v)| (k.clone(), v.clone()))
-                        .collect::<HashMap<_, _>>()
-                });
-
-            // Handoff agente→agente: context_from_previous:true inyecta el
-            // resultado del paso anterior en task.context — el agente
-            // siguiente recibe el contexto ensamblado (p.ej. del
-            // ContextBrokerAgent) sin re-buscar ni re-parsear.
-            if step
+        // ── Superscalar: los pasos SIN context_from_previous no dependen
+        // del resultado anterior — son ILP gratis y corren en paralelo
+        // (join_all sobre &self, sin spawn). Un paso con
+        // context_from_previous es barrera: espera al resultado previo.
+        let mut i = 0usize;
+        let mut parallel_batches = 0usize;
+        while i < chain.len() {
+            let step = &chain[i];
+            let wants_previous = step
                 .get("context_from_previous")
                 .and_then(|v| v.as_bool())
-                .unwrap_or(false)
-            {
-                if let Some(prev) = results.last() {
-                    let ctx = context.get_or_insert_with(HashMap::new);
-                    if let Some(payload) = prev.get("result") {
-                        ctx.insert("previous_result".to_string(), payload.clone());
-                        // Atajo: el string de contexto ya ensamblado, si el
-                        // agente anterior lo expuso (ContextBrokerAgent).
-                        if let Some(c) = payload.get("assembled_context")
-                            .or_else(|| payload.get("context"))
-                            .and_then(|v| v.as_str())
-                        {
-                            ctx.insert("assembled_context".to_string(), serde_json::json!(c));
-                        }
+                .unwrap_or(false);
+
+            if wants_previous {
+                // Barrera: un solo paso, secuencial, con previous_result.
+                let (chained_task, agent_name, next_agent) =
+                    match self.build_chain_step(task, step, i, &results) {
+                        Ok(v) => v,
+                        Err(resp) => return resp,
+                    };
+                if let Some(from_agent) = previous_agent.as_deref() {
+                    if let Err(error) =
+                        nervio_hook::handoff(task, from_agent, &next_agent).await
+                    {
+                        return SubagentResult::failure(
+                            task.task_id.clone(),
+                            "ChainOrchestrator".to_string(),
+                            format!("NERVIO HANDOFF: no se pudo registrar {from_agent} → {next_agent}: {error}"),
+                            start.elapsed().as_millis() as u64,
+                        );
+                    }
+                }
+                let step_result = self
+                    .execute_for_agent(&chained_task, agent_name.as_deref())
+                    .await;
+                previous_agent = Some(step_result.agent_name.clone());
+                results.push(chain_step_json(i + 1, &step_result));
+                i += 1;
+                continue;
+            }
+
+            // Batch paralelo: todos los pasos consecutivos no-barrera.
+            let mut batch: Vec<(usize, Task, Option<String>, String)> = Vec::new();
+            while i < chain.len() {
+                let st = &chain[i];
+                let barrier = st
+                    .get("context_from_previous")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                if barrier {
+                    break;
+                }
+                match self.build_chain_step(task, st, i, &results) {
+                    Ok((ct, an, na)) => batch.push((i, ct, an, na)),
+                    Err(resp) => return resp,
+                }
+                i += 1;
+            }
+            parallel_batches += 1;
+
+            // Handoffs del batch (evento Nervio por paso, desde el
+            // último agente completado — semántica secuencial preservada).
+            for (_, _, _, next_agent) in &batch {
+                if let Some(from_agent) = previous_agent.as_deref() {
+                    if let Err(error) = nervio_hook::handoff(task, from_agent, next_agent).await {
+                        return SubagentResult::failure(
+                            task.task_id.clone(),
+                            "ChainOrchestrator".to_string(),
+                            format!("NERVIO HANDOFF: no se pudo registrar {from_agent} → {next_agent}: {error}"),
+                            start.elapsed().as_millis() as u64,
+                        );
                     }
                 }
             }
 
-            let mut chained_task = Task {
-                task_id: format!("{}-chain-{}", task.task_id, i + 1),
-                task_type: task_type.to_string(),
-                parameters,
-                context,
-                required_capability: None,
-                agent_name: agent_name.map(str::to_string),
-            };
-            // B6: el step hereda el deadline absoluto del request — su
-            // wall_budget efectivo será min(contrato, restante) y si ya
-            // expiró execute_for_agent fast-fallea con deadline_exceeded.
-            deadline::propagate(task, &mut chained_task);
-            let next_agent = self
-                .registry
-                .resolve_agent(&chained_task)
-                .unwrap_or_else(|| task_type.to_string());
-            if let Some(from_agent) = previous_agent.as_deref() {
-                if let Err(error) =
-                    nervio_hook::handoff(task, from_agent, &next_agent).await
-                {
-                    return SubagentResult::failure(
-                        task.task_id.clone(),
-                        "ChainOrchestrator".to_string(),
-                        format!("NERVIO HANDOFF: no se pudo registrar {from_agent} → {next_agent}: {error}"),
-                        start.elapsed().as_millis() as u64,
-                    );
-                }
+            // Ejecución concurrente: join_all preserva el orden del batch.
+            let futs: Vec<_> = batch
+                .iter()
+                .map(|(_, ct, an, _)| self.execute_for_agent(ct, an.as_deref()))
+                .collect();
+            let step_results = futures_util::future::join_all(futs).await;
+            for ((idx, _, _, _), step_result) in batch.iter().zip(step_results.into_iter()) {
+                previous_agent = Some(step_result.agent_name.clone());
+                results.push(chain_step_json(*idx + 1, &step_result));
             }
-            let step_result = self
-                .execute_for_agent(&chained_task, agent_name)
-                .await;
-            previous_agent = Some(step_result.agent_name.clone());
-            results.push(serde_json::json!({
-                "step": i + 1,
-                "agent_name": step_result.agent_name,
-                "success": step_result.success,
-                "execution_time_ms": step_result.execution_time_ms,
-                "error": step_result.error,
-                "result": step_result.result,
-            }));
         }
 
         let all_success = base_success && results.iter().skip(1).all(|r| r["success"].as_bool().unwrap_or(false));
@@ -1618,6 +1615,7 @@ impl SubagentOrchestrator {
                 "simulated": false,
                 "chain_length": chain.len() + 1,
                 "chain_results": results,
+                "parallel_batches": parallel_batches,
             }),
             execution_time_ms: start.elapsed().as_millis() as u64,
             error: if all_success {
@@ -1626,6 +1624,79 @@ impl SubagentOrchestrator {
                 Some("One or more chain steps failed — see chain_results".to_string())
             },
         }
+    }
+
+    /// Construye el Task encadenado de un paso de `execute_chain`:
+    /// task_type/parameters/context propios del step, inyección de
+    /// `previous_result` cuando `context_from_previous` está activo, y
+    /// propagación del deadline absoluto del request padre.
+    /// Devuelve `(chained_task, requested_agent, resolved_agent)`.
+    fn build_chain_step(
+        &self,
+        task: &Task,
+        step: &serde_json::Value,
+        index: usize,
+        results: &[serde_json::Value],
+    ) -> Result<(Task, Option<String>, String), SubagentResult> {
+        let agent_name = step.get("agent_name").and_then(|v| v.as_str());
+        let task_type = step
+            .get("task_type")
+            .and_then(|v| v.as_str())
+            .unwrap_or(task.task_type.as_str());
+        let parameters = step
+            .get("parameters")
+            .and_then(|v| v.as_object())
+            .map(|m| {
+                m.iter()
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect::<HashMap<_, _>>()
+            })
+            .unwrap_or_default();
+        let mut context = step
+            .get("context")
+            .and_then(|v| v.as_object())
+            .map(|m| {
+                m.iter()
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect::<HashMap<_, _>>()
+            });
+
+        if step
+            .get("context_from_previous")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+        {
+            if let Some(prev) = results.last() {
+                let ctx = context.get_or_insert_with(HashMap::new);
+                if let Some(payload) = prev.get("result") {
+                    ctx.insert("previous_result".to_string(), payload.clone());
+                    if let Some(c) = payload.get("assembled_context")
+                        .or_else(|| payload.get("context"))
+                        .and_then(|v| v.as_str())
+                    {
+                        ctx.insert("assembled_context".to_string(), serde_json::json!(c));
+                    }
+                }
+            }
+        }
+
+        let mut chained_task = Task {
+            task_id: format!("{}-chain-{}", task.task_id, index + 1),
+            task_type: task_type.to_string(),
+            parameters,
+            context,
+            required_capability: None,
+            agent_name: agent_name.map(str::to_string),
+        };
+        // B6: el step hereda el deadline absoluto del request — su
+        // wall_budget efectivo será min(contrato, restante) y si ya
+        // expiró execute_for_agent fast-fallea con deadline_exceeded.
+        deadline::propagate(task, &mut chained_task);
+        let next_agent = self
+            .registry
+            .resolve_agent(&chained_task)
+            .unwrap_or_else(|| task_type.to_string());
+        Ok((chained_task, agent_name.map(str::to_string), next_agent))
     }
 
     /// Wrapper: scopea `LLM_TASK_TYPE` con el task_type del Task para
@@ -1680,6 +1751,20 @@ impl SubagentOrchestrator {
                     start.elapsed().as_millis() as u64,
                 );
             }
+        }
+
+        // Silicon prefetch (branch prediction del silicio): resolver un
+        // hint barato de agente y despertar su sidecar delegable EN
+        // PARALELO con el prediction bridge — el wake se solapa con la
+        // latencia del predictor en vez de pagarse en el camino crítico.
+        // Solo agentes con puertos delegables (delegate_probe_ports) y
+        // services dormibles; fire-and-forget, nunca bloquea.
+        {
+            let hint = requested_agent
+                .map(str::to_string)
+                .or_else(|| self.resolve_agent(task));
+            let explicit = requested_agent.is_some();
+            crate::silicon::speculate_wake(hint.as_deref(), &task.task_type, explicit);
         }
 
         // IP #3: Prediction-Based Routing - consultar predictor antes de rutear.
@@ -1791,6 +1876,11 @@ impl SubagentOrchestrator {
             (normal_agent, None)
         };
 
+        // Silicon NoC: latencia de routing (entrada → agente resuelto).
+        // Es la métrica que decide si el bus único aguanta o hace falta
+        // jerarquía de interconexión — ver docs/MICROCHIP_ARCHITECTURE.md.
+        crate::silicon::note_route(&task.task_type, start.elapsed().as_millis() as u64);
+
         let mut agent_name = match agent_name {
             Some(name) => name,
             None => {
@@ -1859,6 +1949,7 @@ impl SubagentOrchestrator {
         match crate::containment::check(
             &agent_name,
             &task.task_type,
+            &task.task_id,
             task.context.as_ref(),
             &task.parameters,
         ) {
@@ -1884,6 +1975,71 @@ impl SubagentOrchestrator {
                     task.task_id.clone(),
                     agent_name.clone(),
                     format!("CONTAINMENT REJECTED: {}", reason),
+                    start.elapsed().as_millis() as u64,
+                );
+            }
+        }
+
+        // Silicon gate (binning + thermal shed): el agente debe tener
+        // el grado mínimo que el task_type exige (A=crítico, B=estándar,
+        // C=trivial). Default `report` — cuenta would-rejects en
+        // /silicon/status sin rechazar; `BYEBUT_BINNING_MODE=enforce`
+        // lo vuelve vinculante. Bajo throttle térmico se sheddean
+        // primero las tareas triviales (DVFS).
+        //
+        // Failover (branch-to-fallback): un rechazo por grado/riesgo
+        // (bin_*) NO mata la task si el routing fue implícito — el
+        // silicio rerutea al siguiente mejor die que cumpla (segunda
+        // oportunidad del yield). thermal_shed y routing explícito
+        // (requested_agent) sí rechazan: son decisiones, no debilidad
+        // estadística del agente.
+        if let Some(reason) =
+            crate::silicon::precheck(&agent_name, &task.task_type, &task.task_id)
+        {
+            let mut rerouted = false;
+            if requested_agent.is_none()
+                && (reason.starts_with("bin_grade") || reason.starts_with("bin_risk"))
+            {
+                for cand in
+                    crate::silicon::failover_candidates(&task.task_type, &agent_name)
+                {
+                    if !self.agents.contains_key(&cand) || cand == agent_name {
+                        continue;
+                    }
+                    // El candidato también debe pasar containment + silicon.
+                    if !matches!(
+                        crate::containment::check(
+                            &cand,
+                            &task.task_type,
+                            &task.task_id,
+                            task.context.as_ref(),
+                            &task.parameters,
+                        ),
+                        crate::containment::Verdict::Allow
+                    ) {
+                        continue;
+                    }
+                    if crate::silicon::precheck(&cand, &task.task_type, &task.task_id)
+                        .is_some()
+                    {
+                        continue;
+                    }
+                    tracing::info!(
+                        from = %agent_name,
+                        to = %cand,
+                        reason = %reason,
+                        "[SiliconFailover] reroute por grado/riesgo insuficiente"
+                    );
+                    agent_name = cand;
+                    rerouted = true;
+                    break;
+                }
+            }
+            if !rerouted {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    agent_name.clone(),
+                    format!("SILICON REJECTED: {}", reason),
                     start.elapsed().as_millis() as u64,
                 );
             }
@@ -1923,6 +2079,51 @@ impl SubagentOrchestrator {
                         ) {
                             crate::repair_policy::GateOutcome::Allow => {}
                             crate::repair_policy::GateOutcome::Pending { approval_id } => {
+                                // Speculative transactional (commit
+                                // protocol): un write workspace_write
+                                // con par de dúo NO espera humano —
+                                // corre como transacción: proposer
+                                // muta, verifier commitea o rollback.
+                                // service_control queda gated: sus
+                                // efectos no son reversibles por
+                                // backup de archivos.
+                                if duo::tx_writes_enabled()
+                                    && contract.write_scope == "workspace_write"
+                                {
+                                    if let Some(pair) =
+                                        crate::agent_contracts::duo_pair_for_proposer(
+                                            &agent_name,
+                                        )
+                                    {
+                                        tracing::info!(
+                                            agent = %agent_name,
+                                            pair = %pair.name,
+                                            approval_id = %approval_id,
+                                            "[TxCommit] write escalado a dúo transaccional"
+                                        );
+                                        let mut tx_task = task.clone();
+                                        tx_task.parameters.insert(
+                                            "duo".to_string(),
+                                            serde_json::json!({
+                                                "pair": pair.name,
+                                                "auto": true,
+                                            }),
+                                        );
+                                        tx_task
+                                            .context
+                                            .get_or_insert_with(HashMap::new)
+                                            .insert(
+                                                "tx_commit".to_string(),
+                                                serde_json::json!(true),
+                                            );
+                                        // Box::pin: execute_duo →
+                                        // execute_for_agent → aquí es
+                                        // un ciclo async — sin la
+                                        // indirección el future sería
+                                        // de tamaño infinito.
+                                        return Box::pin(self.execute_duo(&tx_task)).await;
+                                    }
+                                }
                                 tracing::info!(
                                     agent = %agent_name,
                                     approval_id = %approval_id,
@@ -2099,11 +2300,23 @@ impl SubagentOrchestrator {
         let nervio_intent_start = std::time::Instant::now();
         let nervio_admitted = nervio_hook::maybe_intent(task, &agent_name).await;
         let nervio_intent_ms = nervio_intent_start.elapsed().as_millis() as u64;
-        if !nervio_admitted {
+        if let Err(reason) = nervio_admitted {
+            let detail = match reason.as_str() {
+                "no_declared_paths" => "sin paths declarados".to_string(),
+                r if r.starts_with("unreachable:") => format!(
+                    "médula inaccesible tras retries ({})",
+                    r.trim_start_matches("unreachable:").trim()
+                ),
+                r if r.starts_with("rejected:") => format!(
+                    "rechazado por la médula ({})",
+                    r.trim_start_matches("rejected:").trim()
+                ),
+                other => other.to_string(),
+            };
             return SubagentResult::failure(
                 task.task_id.clone(),
                 agent_name,
-                "NERVIO GATE: write_intent rechazado por la médula (ownership/commitment conflict)".to_string(),
+                format!("NERVIO GATE: write_intent {detail}"),
                 start.elapsed().as_millis() as u64,
             );
         }
@@ -2286,6 +2499,19 @@ impl SubagentOrchestrator {
         // K fallos consecutivos del mismo (agente, task_type) auto-disparan
         // el halt global. Un éxito resetea la racha.
         crate::containment::record_outcome(&agent_name, &task.task_type, result.success);
+
+        // Silicon ledger: ficha técnica del agente (bins), presupuesto
+        // energético diario (wattage) y contadores de senescencia.
+        // Mismo punto que containment::record_outcome — una sola
+        // fuente de verdad del outcome real.
+        crate::silicon::record(
+            &agent_name,
+            &task.task_type,
+            result.execution_time_ms,
+            result.success,
+            (!result.success)
+                .then(|| classify_failure_kind(result.error.as_deref())),
+        );
         let hooks_ms = hooks_start.elapsed().as_millis() as u64;
 
         // 5. Guardar resultado en caché Redis (Fase 2: Scalability)
@@ -2682,6 +2908,18 @@ async fn rag_inject_context(task: &Task, agent_name: &str) -> Option<Task> {
 
 /// Query de retrieval: el primer string con contenido entre las keys
 /// semánticas habituales de `parameters`, si no `task_type + agent`.
+/// Serializa un paso de chain al JSON canónico de `chain_results`.
+fn chain_step_json(step: usize, r: &SubagentResult) -> serde_json::Value {
+    serde_json::json!({
+        "step": step,
+        "agent_name": r.agent_name,
+        "success": r.success,
+        "execution_time_ms": r.execution_time_ms,
+        "error": r.error,
+        "result": r.result,
+    })
+}
+
 fn rag_query_for(task: &Task) -> Option<String> {
     const KEYS: &[&str] = &[
         "goal", "instruction", "task", "prompt", "query", "description", "mission",
@@ -2778,6 +3016,22 @@ fn is_caller_error(err: Option<&str>) -> bool {
         "duo_spec:",
         "unsupported task_type",
         "unknown task_type",
+        // Agentes que rechazan task_type fuera de contrato en español
+        // ("task_type no soportado: 'x' — usar prefijo math_*") — es
+        // error del caller que inventó el tipo, no del agente.
+        "task_type no soportado",
+        "tipo de tarea no soportado",
+        // Rechazos por input malformado del caller: parámetros
+        // requeridos ausentes ("parameter 'x' requerido",
+        // "requires parameters.pattern", "sin claims ni texto").
+        "requerido",
+        "requires parameters",
+        "missing parameter",
+        "parameter '",
+        "sin claims",
+        "parámetros faltantes",
+        "parametros faltantes",
+        "invalid parameters",
         "http 400",
         "http 401",
         "http 403",
@@ -2838,6 +3092,27 @@ pub fn classify_failure_kind(err: Option<&str>) -> &'static str {
         .any(|marker| normalized.contains(marker))
     {
         return "infra_error";
+    }
+
+    // Resultado de verificación negativo: un agente de tests/checks que
+    // corrió la suite y reportó "tests fallaron" hizo SU trabajo — la
+    // falla está en el código bajo prueba, no en el agente. Contarlo
+    // como agent_error degrada el grade del verificador hasta bloquearlo
+    // (UnitTestAgent cayó a C en la familia "plan" por reportar honestamente
+    // un test roto del WorkspaceWriterAgent, 2026-12-17).
+    const VERIFICATION_MARKERS: &[&str] = &[
+        "tests fallaron",
+        "test falló",
+        "tests failed",
+        "test suite failed",
+        "failed suites",
+        "failing tests",
+    ];
+    if VERIFICATION_MARKERS
+        .iter()
+        .any(|marker| normalized.contains(marker))
+    {
+        return "verification_negative";
     }
 
     const OPAQUE_FAILURES: &[&str] = &[

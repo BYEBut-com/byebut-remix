@@ -14,8 +14,45 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::time::Instant;
 
+use super::workspace_registry::{root_from_maps, WorkspaceRegistry};
 use super::{SubagentOrchestrator, SubagentResult, Task};
 use rust_shared_modules::common::{FailurePropagator, PropagatedTaskState};
+
+/// Resuelve el root de trabajo declarado en un mapa de parámetros
+/// (`workspace`/`workspace_root`/…) contra el registry compartido.
+/// Devuelve el root primario cuando no hay declaración — idéntico al
+/// comportamiento histórico para goals del monorepo ByeBut.
+fn params_root(params: Option<&serde_json::Map<String, serde_json::Value>>) -> std::path::PathBuf {
+    let map: HashMap<String, serde_json::Value> = params
+        .map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
+        .unwrap_or_default();
+    root_from_maps([&map], WorkspaceRegistry::shared())
+}
+
+/// Keys que declaran el workspace del goal — se propagan a steps
+/// sintéticos (repair/wiring) para que los agentes writers resuelvan
+/// el mismo repo que el resto del pipeline.
+const WORKSPACE_PARAM_KEYS: &[&str] = &[
+    "workspace",
+    "target_workspace",
+    "workspace_root",
+    "root",
+    "repo_root",
+    "repo",
+];
+
+fn workspace_params_subset(
+    params: Option<&serde_json::Map<String, serde_json::Value>>,
+) -> serde_json::Map<String, serde_json::Value> {
+    params
+        .map(|m| {
+            m.iter()
+                .filter(|(k, _)| WORKSPACE_PARAM_KEYS.contains(&k.as_str()))
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect()
+        })
+        .unwrap_or_default()
+}
 
 /// Un paso de pipeline tal como llega por HTTP. Es un `Task` más la
 /// capacidad de fijar el agente explícito (`agent_name` tiene prioridad
@@ -139,10 +176,10 @@ pub fn plan_to_pipeline_steps(
     // contra la raíz del repo — un "rust-autonomous-sidecar" pelado
     // buscaba en rust-autonomous-sidecar/rust-autonomous-sidecar y
     // CodeAnalysisAgent reportaba 0 archivos (goal b43fc0da, 2026-11-19).
-    let repo_root = std::fs::canonicalize(
-        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."),
-    )
-    .unwrap_or_else(|_| std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."));
+    // Si el caller declara `workspace`/`workspace_root` en step_parameters
+    // el root se resuelve contra el WorkspaceRegistry (multi-repo:
+    // AbisaliS y otros siblings) — sin declaración cae al primario.
+    let repo_root = params_root(step_parameters);
 
     // Paths que cada step reclama como entregable propio (paths en su
     // título+descripción) — la pasada de cobertura
@@ -192,10 +229,12 @@ pub fn plan_to_pipeline_steps(
             // planner a veces asigna CodeAnalysisAgent a "analizar y
             // documentar" y el step "completa" sin producir nada (goal
             // 253b95b5: 2 de 3 steps sin entregable propio, 2026-12-09).
-            // Se reasigna a CodeGenerationAgent, que genera el contenido
-            // vía LLM dentro de allowed_files. Solo si hay un path de
-            // archivo concreto inferible — sin destino real no hay
-            // entregable que producir.
+            // Se reasigna a WorkspaceWriterAgent (WriteEngine): el
+            // content-provider chain le inyecta `content`/`edits` vía
+            // oráculo :8092 antes de ejecutar. CodeGenerationAgent está
+            // en el banco de suplentes (silicon grade C). Solo si hay un
+            // path de archivo concreto inferible — sin destino real no
+            // hay entregable que producir.
             // EXCEPCIÓN: step compuesto exploratorio+productor cuya
             // entregable es un DOCUMENTO ("inspeccionar el repo y
             // documentar X en doc.md") — reasignarlo a codegen PIERDE la
@@ -230,9 +269,9 @@ pub fn plan_to_pipeline_steps(
                     && step_files.is_some()
                 {
                     tracing::info!(
-                        "goal step {i}: '{name}' es read-only pero el step pide producir un entregable — reasignado a CodeGenerationAgent"
+                        "goal step {i}: '{name}' es read-only pero el step pide producir un entregable — reasignado a WorkspaceWriterAgent"
                     );
-                    agent_name = Some("CodeGenerationAgent".to_string());
+                    agent_name = Some("WorkspaceWriterAgent".to_string());
                 }
             }
             // Reasignación inversa: step puramente explorador/analítico
@@ -408,6 +447,13 @@ pub fn plan_to_pipeline_steps(
                 if let Some(allowed) = allowed_value {
                     codegen_params.insert("allowed_files".to_string(), allowed);
                 }
+                // Preservar la declaración de workspace del caller: este
+                // branch reemplaza TODO el map y sin re-inyección un goal
+                // multi-repo perdería `workspace` y codegen escribiría en
+                // el repo primario.
+                for (k, v) in workspace_params_subset(Some(&parameters)) {
+                    codegen_params.entry(k).or_insert(v);
+                }
                 parameters = codegen_params;
             }
             // PatchAgent: lee `parameters.file_path` (RELATIVO al
@@ -429,7 +475,18 @@ pub fn plan_to_pipeline_steps(
                         .get("description")
                         .and_then(|v| v.as_str())
                         .unwrap_or("");
-                    if let Some(fp) = infer_first_file_path(goal_text, desc_text) {
+                    // Prioridad STEP sobre GOAL: el goal lista los
+                    // entregables de TODA la misión y su primer path no
+                    // siempre es el del step (goal 7fa42fa9 — un step de
+                    // test hubiera patcheado abisalisModels.ts).
+                    let step_own = format!(
+                        "{} {}",
+                        step.get("title").and_then(|v| v.as_str()).unwrap_or(""),
+                        desc_text
+                    );
+                    if let Some(fp) = infer_preferred_file_path("", &step_own)
+                        .or_else(|| infer_preferred_file_path(goal_text, &step_own))
+                    {
                         parameters.insert("file_path".to_string(), serde_json::json!(fp));
                     }
                 }
@@ -480,10 +537,12 @@ pub fn plan_to_pipeline_steps(
                     .entry("task_id".to_string())
                     .or_insert_with(|| serde_json::json!(doc_task_id));
                 if !parameters.contains_key("file_path") {
-                    // Solo paths explícitos del caller o targets
-                    // documentales inferidos (.md/.txt) — un .rs
-                    // inferido como destino de escritura sería
-                    // destructivo, así que NO se usa infer_first_file_path.
+                    // Prioridad: paths explícitos del caller → documento
+                    // inferido (.md/.txt) → cualquier archivo inferido.
+                    // El fallback a código (.ts/.rs) lo habilita el
+                    // WriteEngine: content lo genera el oráculo :8092 y
+                    // el post_write_gate + backups + allowlist de
+                    // workspace acotan el riesgo de escritura errónea.
                     let explicit = ["target_file", "output_path", "doc_path"]
                         .iter()
                         .find_map(|k| parameters.get(*k).and_then(|v| v.as_str()).map(str::to_string));
@@ -496,7 +555,14 @@ pub fn plan_to_pipeline_steps(
                             .get("description")
                             .and_then(|v| v.as_str())
                             .unwrap_or("");
+                        let step_own = format!(
+                            "{} {}",
+                            step.get("title").and_then(|v| v.as_str()).unwrap_or(""),
+                            desc_text
+                        );
                         infer_doc_path(goal_text, desc_text)
+                            .or_else(|| infer_preferred_file_path("", &step_own))
+                            .or_else(|| infer_preferred_file_path(goal_text, &step_own))
                     });
                     if let Some(fp) = fp {
                         parameters.insert("file_path".to_string(), serde_json::json!(fp));
@@ -629,7 +695,15 @@ pub fn plan_to_pipeline_steps(
             }
         })
         .collect();
-    ensure_deliverable_coverage(&mut requests, plan, base_id, &claimed_by_step, &repo_root);
+    ensure_deliverable_coverage(
+        &mut requests,
+        plan,
+        base_id,
+        &claimed_by_step,
+        &repo_root,
+        step_parameters,
+    );
+    ensure_verification_coverage(&mut requests, plan, base_id, step_parameters);
     requests
 }
 
@@ -656,6 +730,7 @@ fn ensure_deliverable_coverage(
     base_id: &str,
     claimed_by_step: &[Vec<String>],
     _repo_root: &std::path::Path,
+    step_parameters: Option<&serde_json::Map<String, serde_json::Value>>,
 ) {
     const DOC_EXTS: &[&str] = &["md", "markdown", "txt", "rst", "adoc"];
     // Verbos de producción — excluye ".md"/"docs/" a secas: mencionar un
@@ -782,23 +857,29 @@ fn ensure_deliverable_coverage(
              pendiente. Citá rutas de archivo reales como evidencia. \
              Objetivo de la misión: {goal_short}"
         );
-        let mut params = serde_json::Map::new();
+        // Hereda la declaración de workspace del goal: sin esto un goal
+        // multi-repo (p.ej. workspace="abisalis") escribiría el entregable
+        // en el repo primario — contaminación cruzada.
+        // WorkspaceWriterAgent (WriteEngine): el `content` lo resuelve la
+        // cadena de content-providers (oráculo :8092) — CodeGenerationAgent
+        // está en el banco de suplentes (silicon grade C).
+        let mut params = workspace_params_subset(step_parameters);
+        params.insert("task_id".to_string(), serde_json::json!(format!("{base_id}-deliverable-{n}")));
+        params.insert("file_path".to_string(), serde_json::json!(path));
+        params.insert("mode".to_string(), serde_json::json!("Create"));
+        params.insert("description".to_string(), serde_json::json!(format!("Entregable del goal: {goal_short}")));
         params.insert("instruction".to_string(), serde_json::json!(instruction));
-        params.insert(
-            "allowed_files".to_string(),
-            serde_json::json!([{ "path": path, "mode": "Overwrite" }]),
-        );
         tracing::info!(
-            "goal coverage: entregable '{path}' sin step escritor — anexado CodeGenerationAgent sintético"
+            "goal coverage: entregable '{path}' sin step escritor — anexado WorkspaceWriterAgent sintético"
         );
         requests.push(PipelineStepRequest {
             task_id: Some(format!("{base_id}-deliverable-{n}")),
-            agent_name: Some("CodeGenerationAgent".to_string()),
+            agent_name: Some("WorkspaceWriterAgent".to_string()),
             task_type: Some("plan_step".to_string()),
             task: None,
             parameters: Some(params),
             context: None,
-            required_capability: Some("local_code_generation".to_string()),
+            required_capability: None,
             depends_on: None,
             context_from_results: true,
         });
@@ -810,6 +891,103 @@ fn ensure_deliverable_coverage(
 fn agent_is_read_only(agent_name: &str) -> bool {
     crate::agent_contracts::contract_for(agent_name)
         .is_some_and(|c| c.write_scope == "read_only")
+}
+
+/// Pasada de cobertura de verificación: si el plan escribe CÓDIGO
+/// (steps con agente `workspace_write` que apuntan a un path/extensión
+/// de código) pero ningún step corre tests, se anexa un UnitTestAgent
+/// sintético al final con `depends_on` sobre los writers.
+///
+/// Nació de un fracaso real (goal 70cf8039, 2026-12-17): el planner
+/// generó RepoInspector → WorkspaceWriter → CodeAnalysis, el writer
+/// pisó `api.test.ts` (el mejor test de AbisaliS) con un stub roto y
+/// el goal reportó `success` porque NADIE corrió la suite — la
+/// verificación dependía de que el LLM planner se acordara de incluirla.
+///
+/// Guardas conservadoras:
+/// - Solo si hay ≥1 step escritor Y ≥1 apunta a código (file_path /
+///   target_path / texto del step con extensión .ts/.rs/…). Un goal de
+///   pura documentación no dispara `cargo test`/`vitest` de regalo.
+/// - No duplica: si el plan ya trae cualquier agente con "test" o
+///   "verify" en el nombre, no se anexa nada.
+/// - `depends_on` solo acepta índices anteriores — el step va al final
+///   y depende de TODOS los writers, así corre con el disco ya escrito.
+fn ensure_verification_coverage(
+    requests: &mut Vec<PipelineStepRequest>,
+    plan: &serde_json::Value,
+    base_id: &str,
+    step_parameters: Option<&serde_json::Map<String, serde_json::Value>>,
+) {
+    const CODE_NEEDLES: &[&str] = &[".ts", ".tsx", ".js", ".jsx", ".rs", ".py", ".go", ".java", ".cs"];
+    let writer_idxs: Vec<usize> = requests
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| {
+            s.agent_name
+                .as_deref()
+                .map(agent_is_writer)
+                .unwrap_or(false)
+        })
+        .map(|(i, _)| i)
+        .collect();
+    if writer_idxs.is_empty() {
+        return;
+    }
+    let has_verify = requests.iter().any(|s| {
+        s.agent_name
+            .as_deref()
+            .map(|n| {
+                let n = n.to_lowercase();
+                n.contains("test") || n.contains("verify")
+            })
+            .unwrap_or(false)
+    });
+    if has_verify {
+        return;
+    }
+    let touches_code = writer_idxs.iter().any(|&i| {
+        let s = &requests[i];
+        let mut hay = s
+            .task
+            .as_deref()
+            .unwrap_or("")
+            .to_lowercase();
+        if let Some(p) = &s.parameters {
+            hay.push(' ');
+            hay.push_str(&serde_json::to_string(p).unwrap_or_default().to_lowercase());
+        }
+        CODE_NEEDLES.iter().any(|n| hay.contains(n))
+    });
+    if !touches_code {
+        return;
+    }
+    // El goal viaja en el task para que UnitTestAgent infiera scope
+    // (infer_crate_dir/test_target) igual que un step de plan.
+    let goal_text = plan
+        .get("goal")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .chars()
+        .take(400)
+        .collect::<String>();
+    let mut params = workspace_params_subset(step_parameters);
+    params.insert("timeout_secs".to_string(), serde_json::json!(600));
+    let deps = writer_idxs;
+    tracing::info!(
+        "goal coverage: {} step(s) escritor(es) de código sin verificación — anexado UnitTestAgent sintético",
+        deps.len()
+    );
+    requests.push(PipelineStepRequest {
+        task_id: Some(format!("{base_id}-verify")),
+        agent_name: Some("UnitTestAgent".to_string()),
+        task_type: Some("plan_step".to_string()),
+        task: Some(format!("Verificar con la suite de tests del workspace los cambios del goal: {goal_text}")),
+        parameters: Some(params),
+        context: None,
+        required_capability: None,
+        depends_on: Some(deps),
+        context_from_results: true,
+    });
 }
 
 /// ¿El agente escribe archivos del workspace? Misma fuente de verdad
@@ -884,9 +1062,16 @@ fn step_requests_production(text: &str) -> bool {
     // OJO: "archivo" NO está — "rutas de archivo"/"archivo de config"
     // aparecen en steps de solo lectura (goal b6939153 step1).
     // Los paths concretos ya los cubren ".md"/"docs/" y los verbos.
+    // Bilingüe ES+EN: el planner LLM emite steps en inglés ("Create X.ts",
+    // "Review and patch") y los verbos solo-españoles marcaban producción
+    // como exploración → writers reasignados a RepoInspector (goal
+    // 7fa42fa9, 2026-12-17). "test"/"check" NO son producción.
     const PRODUCE: &[&str] = &[
         "crear", "generar", "escribir", "redactar", "documentar",
         "producir", "entregable", "informe", "tabla", ".md", "docs/",
+        "create", "write", "implement", "add ", "build", "generate",
+        "patch", "fix ", "update", "modify", "refactor", "produce",
+        "deliverable", "new file", "nuevo",
     ];
     PRODUCE.iter().any(|k| text.contains(k))
 }
@@ -895,6 +1080,18 @@ fn step_requests_production(text: &str) -> bool {
 /// en el goal o la descripción del step. Solo acepta rutas relativas al
 /// workspace sin traversal — el writer aplica sus propias guardas.
 fn infer_allowed_files(goal: &str, description: &str) -> Option<serde_json::Value> {
+    infer_allowed_files_cap(goal, description, 5)
+}
+
+/// Variante con cap de paths configurable — el grounding del oráculo
+/// necesita más candidatos que el allowlist de codegen (que con 5 ya
+/// alcanza): el archivo de patrón ("seguí api.test.ts") suele quedar
+/// detrás de los targets del goal y un cap bajo lo excluía.
+fn infer_allowed_files_cap(
+    goal: &str,
+    description: &str,
+    cap: usize,
+) -> Option<serde_json::Value> {
     const EXTS: &[&str] = &[
         "md", "markdown", "rs", "ts", "tsx", "js", "jsx", "json", "toml",
         "yaml", "yml", "py", "txt", "html", "css", "sql",
@@ -934,7 +1131,7 @@ fn infer_allowed_files(goal: &str, description: &str) -> Option<serde_json::Valu
         if !paths.iter().any(|p| p == token) {
             paths.push(token.to_string());
         }
-        if paths.len() >= 5 {
+        if paths.len() >= cap {
             break;
         }
     }
@@ -947,18 +1144,28 @@ fn infer_allowed_files(goal: &str, description: &str) -> Option<serde_json::Valu
         .collect::<Vec<_>>()))
 }
 
-/// Primer path de archivo (cualquier extensión conocida) mencionado en
-/// goal/step — reusa `infer_allowed_files`. Uso: PatchAgent, donde un
-/// file_path equivocado solo produce "search aparece 0 veces" (falla sin
-/// escribir), así que inferir es seguro. Para escritura de CONTENIDO no
-/// sirve: ver `infer_doc_path`.
-fn infer_first_file_path(goal: &str, description: &str) -> Option<String> {
+/// Path preferido para steps ESCRITORES (PatchAgent, writers): igual que `infer_first_file_path`
+/// pero prefiere candidatos con separador de directorio ('/').
+///
+/// Nació de un bug real (goal 69aed830, 2026-12-17): el título del step
+/// decía "Rewrite energypricewiring.test.ts" (basename) y la descripción
+/// "Rewrite server/__tests__/energypricewiring.test.ts..." (path
+/// completo) — first-match ganaba el basename y el writer creaba el
+/// archivo en la RAÍZ del workspace, no en server/__tests__/. Un basename
+/// solo es correcto cuando el archivo vive en la raíz — si hay un path
+/// calificado en el texto, ese es el destino real.
+fn infer_preferred_file_path(goal: &str, description: &str) -> Option<String> {
     let v = infer_allowed_files(goal, description)?;
-    v.as_array()?
-        .first()?
-        .get("path")?
-        .as_str()
-        .map(str::to_string)
+    let arr = v.as_array()?;
+    let paths: Vec<&str> = arr
+        .iter()
+        .filter_map(|i| i.get("path").and_then(|p| p.as_str()))
+        .collect();
+    paths
+        .iter()
+        .find(|p| p.contains('/'))
+        .or_else(|| paths.first())
+        .map(|s| s.to_string())
 }
 
 /// Primer path con pinta de DOCUMENTO (.md/.markdown/.txt/.rst/.adoc)
@@ -1351,6 +1558,469 @@ async fn oracle_briefing(goal: &str, domain: Option<&str>) -> Option<String> {
     }
 }
 
+/// Techo de contenido que el oráculo puede aportar por archivo.
+/// `generate_with_system` admite hasta 4096 tokens por llamada y el
+/// transporte corta respuestas >64KB — un archivo grande se genera por
+/// CHUNKS (`oracle_file_content_chunked`), cada uno muy por debajo de
+/// ambos límites. Este techo es el TOTAL ensamblado, no por llamada.
+const ORACLE_CONTENT_MAX_CHARS: usize = 120_000;
+/// Tamaño objetivo por chunk (~10K chars ≈ 2.5-3.5K tokens — margen
+/// seguro bajo el cap de 4096 tokens y del body de 64KB).
+const ORACLE_CHUNK_CHARS: usize = 10_000;
+/// Máximo de chunks por archivo (12 × ~10K ≈ 120K chars).
+const ORACLE_MAX_CHUNKS: usize = 12;
+/// Cola del chunk anterior que se re-inyecta como contexto de
+/// continuidad (el modelo no ve lo ya generado si no se la pasamos).
+const ORACLE_CHUNK_OVERLAP_CHARS: usize = 800;
+
+fn oracle_client() -> crate::modules::ollama_client::OllamaClient {
+    use crate::modules::ollama_client::{OllamaClient, OllamaConfig};
+    OllamaClient::new(OllamaConfig {
+        model: std::env::var("BYEBUT_ORACLE_MODEL")
+            .ok()
+            .filter(|m| !m.trim().is_empty())
+            .unwrap_or_else(|| "gemini-flash-lite-latest".to_string()),
+        timeout: std::time::Duration::from_secs(40),
+        ..OllamaConfig::default()
+    })
+}
+
+/// Quita fences ```...``` cuando envuelven TODA la respuesta — los
+/// modelos chicos ignoran "sin markdown" y devuelven el código
+/// fenceado; el engine escribiría los backticks al archivo.
+fn strip_wrapping_fence(s: &str) -> &str {
+    let t = s.trim();
+    let Some(rest) = t.strip_prefix("```") else {
+        return t;
+    };
+    // La primera línea post-fence es el lenguaje (```rust) — el
+    // contenido arranca después del primer newline.
+    let Some(nl) = rest.find('\n') else {
+        return t;
+    };
+    let inner = rest[nl + 1..].trim_end();
+    match inner.strip_suffix("```") {
+        Some(body) => body.trim(),
+        None => t,
+    }
+}
+
+/// Extrae el payload de contenido del `result` de un agente
+/// `content_provider`. Acepta claves directas `{content|markdown|
+/// document|text|body}`, `{edits|patches}`, `{ops|operations}` y la
+/// forma `{files:[{path, content}]}` (un archivo → `content`, varios →
+/// `ops` write). También mira `result.result` anidado.
+fn extract_provider_payload(
+    result: &serde_json::Value,
+) -> Option<serde_json::Map<String, serde_json::Value>> {
+    let candidates = [result.clone(), result.get("result").cloned().unwrap_or(serde_json::Value::Null)];
+    for cand in &candidates {
+        if let Some(files) = cand.get("files").and_then(|v| v.as_array()) {
+            if files.len() == 1 {
+                let f = &files[0];
+                if let Some(content) = f.get("content").and_then(|v| v.as_str()) {
+                    if !content.trim().is_empty() {
+                        let mut m = serde_json::Map::new();
+                        m.insert("content".to_string(), serde_json::json!(content));
+                        if let Some(fp) = f.get("path").or_else(|| f.get("file_path")).and_then(|v| v.as_str()) {
+                            m.insert("file_path".to_string(), serde_json::json!(fp));
+                        }
+                        return Some(m);
+                    }
+                }
+            } else if files.len() > 1 {
+                let ops: Vec<serde_json::Value> = files
+                    .iter()
+                    .filter_map(|f| {
+                        let path = f.get("path").or_else(|| f.get("file_path")).and_then(|v| v.as_str())?;
+                        let content = f.get("content").and_then(|v| v.as_str())?;
+                        Some(serde_json::json!({
+                            "op": "write", "path": path, "content": content,
+                            "mode": f.get("mode").cloned().unwrap_or(serde_json::json!("Overwrite")),
+                        }))
+                    })
+                    .collect();
+                if ops.len() == files.len() && !ops.is_empty() {
+                    let mut m = serde_json::Map::new();
+                    m.insert("ops".to_string(), serde_json::json!(ops));
+                    return Some(m);
+                }
+            }
+        }
+        for key in ["content", "markdown", "document", "text", "body"] {
+            if let Some(s) = cand.get(key).and_then(|v| v.as_str()) {
+                if !s.trim().is_empty() {
+                    let mut m = serde_json::Map::new();
+                    m.insert("content".to_string(), serde_json::json!(s));
+                    return Some(m);
+                }
+            }
+        }
+        for key in ["edits", "patches"] {
+            if let Some(edits) = cand.get(key) {
+                let ok = edits.as_array().map(|a| !a.is_empty()).unwrap_or(matches!(edits, serde_json::Value::Object(_)));
+                if ok {
+                    let mut m = serde_json::Map::new();
+                    m.insert("edits".to_string(), edits.clone());
+                    return Some(m);
+                }
+            }
+        }
+        for key in ["ops", "operations"] {
+            if let Some(ops) = cand.get(key).and_then(|v| v.as_array()) {
+                if !ops.is_empty() {
+                    let mut m = serde_json::Map::new();
+                    m.insert("ops".to_string(), serde_json::json!(ops));
+                    return Some(m);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Oráculo :8092 generando el contenido COMPLETO de un archivo para un
+/// step escritor. Dos caminos:
+///   - Plan de 1 chunk → una sola llamada (archivos chicos, ~comportamiento
+///     histórico).
+///   - Plan de N>1 chunks → generación secuencial: cada llamada produce
+///     ~ORACLE_CHUNK_CHARS chars y recibe la cola del chunk anterior como
+///     contexto de continuidad. El total queda bajo
+///     ORACLE_CONTENT_MAX_CHARS.
+/// Devuelve None ante cualquier fallo, timeout, output vacío o contenido
+/// que excede el techo — el caller deja el step en `non_executable`
+/// honesto en vez de escribir un archivo truncado.
+async fn oracle_file_content(
+    file_path: &str,
+    instruction: &str,
+    briefing: Option<&str>,
+) -> Option<String> {
+    let chunks = oracle_plan_chunks(file_path, instruction, briefing).await;
+    match chunks {
+        Some(1) | None => oracle_file_content_single(file_path, instruction, briefing).await,
+        Some(n) => oracle_file_content_chunked(file_path, instruction, briefing, n).await,
+    }
+}
+
+/// Pregunta al oráculo cuántas partes necesita el archivo. Fail-open a
+/// `None` → el caller usa el camino single-shot (comportamiento previo).
+async fn oracle_plan_chunks(
+    file_path: &str,
+    instruction: &str,
+    briefing: Option<&str>,
+) -> Option<usize> {
+    let client = oracle_client();
+    let system = "Sos el planificador del oráculo escritor ByeBut. Respondés SOLO \
+        un objeto JSON {\"chunks\": N} — sin fences ni texto extra. N es la \
+        cantidad de partes de ~10.000 caracteres necesarias para el archivo \
+        completo pedido (1 si entra en una sola respuesta, máximo 12).";
+    let mut prompt = format!("Archivo: {file_path}\nInstrucción: {instruction}");
+    if let Some(b) = briefing {
+        prompt.push_str(&format!("\nBriefing del oráculo: {b}"));
+    }
+    let out = tokio::time::timeout(
+        std::time::Duration::from_secs(30),
+        client.generate_with_system(system, &prompt, 64),
+    )
+    .await
+    .ok()?
+    .ok()?;
+    let t = strip_wrapping_fence(&out);
+    let start = t.find('{')?;
+    let end = t.rfind('}')?;
+    let parsed: serde_json::Value = serde_json::from_str(&t[start..=end]).ok()?;
+    let n = parsed.get("chunks")?.as_u64()? as usize;
+    if n == 0 {
+        return None;
+    }
+    Some(n.min(ORACLE_MAX_CHUNKS))
+}
+
+/// Camino histórico: una sola llamada `generate_with_system` (4096
+/// tokens ≈ 12-16K chars de texto real). El resultado se valida contra
+/// el techo total — si el modelo truncó por num_predict el contenido
+/// queda por debajo del techo y se escribe igual (comportamiento
+/// previo, honesto vía verify del engine).
+async fn oracle_file_content_single(
+    file_path: &str,
+    instruction: &str,
+    briefing: Option<&str>,
+) -> Option<String> {
+    let client = oracle_client();
+    let system = "Sos el oráculo escritor del swarm ByeBut. Te dan la ruta de un archivo \
+        y una instrucción; respondés SOLO con el contenido completo y final del \
+        archivo, sin fences de markdown, sin explicaciones y sin comentarios \
+        meta. Si la instrucción pide editar un archivo existente, devolvé el \
+        archivo COMPLETO ya modificado (no un diff).";
+    let mut prompt = format!("Archivo: {file_path}\nInstrucción: {instruction}");
+    if let Some(b) = briefing {
+        prompt.push_str(&format!("\nBriefing del oráculo: {b}"));
+    }
+    let out = tokio::time::timeout(
+        std::time::Duration::from_secs(45),
+        client.generate_with_system(system, &prompt, 4_096),
+    )
+    .await
+    .ok()?
+    .ok()?;
+    let content = strip_wrapping_fence(&out);
+    if content.trim().is_empty() || content.chars().count() > ORACLE_CONTENT_MAX_CHARS {
+        return None;
+    }
+    Some(content.to_string())
+}
+
+/// Generación por chunks: N llamadas secuenciales, cada una produce una
+/// fracción del archivo. La cola del contenido acumulado (~800 chars) se
+/// re-inyecta en el prompt del chunk siguiente para continuidad — sin
+/// eso cada parte arrancaría de cero y el archivo soldado sería
+/// incoherente. Cualquier chunk vacío/fallido aborta todo (None): un
+/// archivo con un hueco es peor que un non_executable honesto.
+async fn oracle_file_content_chunked(
+    file_path: &str,
+    instruction: &str,
+    briefing: Option<&str>,
+    total_chunks: usize,
+) -> Option<String> {
+    let client = oracle_client();
+    let system = "Sos el oráculo escritor del swarm ByeBut, trabajando por partes. \
+        Te dan la ruta de un archivo, la instrucción y la parte i/N que te \
+        toca escribir. Respondés SOLO con el contenido de ESTA parte — sin \
+        fences, sin numeración, sin explicar qué sigue. Mantené el estilo y \
+        las decisiones del contenido previo que se te muestra.";
+    let mut assembled = String::with_capacity(total_chunks * ORACLE_CHUNK_CHARS);
+    for i in 1..=total_chunks {
+        let mut prompt = format!(
+            "Archivo: {file_path}\nInstrucción: {instruction}\nParte: {i}/{total_chunks}"
+        );
+        if let Some(b) = briefing {
+            prompt.push_str(&format!("\nBriefing del oráculo: {b}"));
+        }
+        if !assembled.is_empty() {
+            // Cola del chunk anterior como contexto de continuidad.
+            let tail: String = assembled
+                .chars()
+                .rev()
+                .take(ORACLE_CHUNK_OVERLAP_CHARS)
+                .collect::<Vec<_>>()
+                .into_iter()
+                .rev()
+                .collect();
+            prompt.push_str(&format!("\nContenido ya escrito (cola):\n{tail}"));
+        }
+        let out = tokio::time::timeout(
+            std::time::Duration::from_secs(60),
+            client.generate_with_system(system, &prompt, 3_500),
+        )
+        .await
+        .ok()?
+        .ok()?;
+        let chunk = strip_wrapping_fence(&out);
+        if chunk.trim().is_empty() {
+            tracing::warn!(
+                "oracle_file_content_chunked: chunk {i}/{total_chunks} vacío para {file_path} — abortando"
+            );
+            return None;
+        }
+        assembled.push_str(chunk.trim_end());
+        assembled.push('\n');
+        if assembled.chars().count() > ORACLE_CONTENT_MAX_CHARS {
+            tracing::warn!(
+                "oracle_file_content_chunked: {file_path} supera ORACLE_CONTENT_MAX_CHARS en chunk {i}"
+            );
+            return None;
+        }
+    }
+    let content = assembled.trim().to_string();
+    if content.is_empty() {
+        return None;
+    }
+    Some(content)
+}
+
+/// Extracto del archivo objetivo para grounding del oráculo. Sin ver el
+/// contenido real, `oracle_patch_edits` alucina anchors `search` que no
+/// existen → el engine rechaza por match-unique. `workspace` = root
+/// preferido del step (multi-repo): los paths relativos se resuelven
+/// PRIMERO contra él — sin esto un goal multi-repo podía excerptar el
+/// archivo del repo equivocado (mismo `server/app.ts` existe en ByeBut
+/// y AbisaliS). Se leen hasta ~24K chars: archivo chico entero; grande →
+/// head+tail con marcador de truncado.
+fn oracle_file_excerpt_in(file_path: &str, workspace: Option<&str>) -> Option<String> {
+    use crate::subagents::workspace_registry::WorkspaceRegistry;
+    const EXCERPT_HEAD: usize = 18_000;
+    const EXCERPT_TAIL: usize = 6_000;
+    let registry = WorkspaceRegistry::shared();
+    let mut candidates: Vec<std::path::PathBuf> = Vec::new();
+    if let Some(root) = workspace.and_then(|w| registry.resolve(Some(w)).ok()) {
+        candidates.push(root.join(file_path));
+    }
+    candidates.push(std::path::PathBuf::from(file_path));
+    for name in registry.names() {
+        if let Ok(root) = registry.resolve(Some(&name)) {
+            candidates.push(root.join(file_path));
+        }
+    }
+    candidates.dedup();
+    for cand in candidates {
+        let Ok(meta) = std::fs::metadata(&cand) else { continue };
+        if !meta.is_file() {
+            continue;
+        }
+        let Ok(raw) = std::fs::read(&cand) else { continue };
+        let text = String::from_utf8_lossy(&raw);
+        let total = text.chars().count();
+        if total <= EXCERPT_HEAD + EXCERPT_TAIL {
+            return Some(text.to_string());
+        }
+        let head: String = text.chars().take(EXCERPT_HEAD).collect();
+        let tail: String = text
+            .chars()
+            .rev()
+            .take(EXCERPT_TAIL)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect();
+        return Some(format!("{head}\n...[TRUNCADO: {total} chars totales]...\n{tail}"));
+    }
+    None
+}
+
+/// Oráculo :8092 generando edits `{search, replace}` para PatchAgent.
+/// Exige JSON estricto — un patch malformado se descarta (None) y el
+/// step cae en non_executable antes que arriesgar una corrupción.
+/// `excerpt` = contenido real del archivo (ver `oracle_file_excerpt`):
+/// los anchors `search` deben copiarse EXACTOS del extracto.
+pub async fn oracle_patch_edits(
+    file_path: &str,
+    instruction: &str,
+    briefing: Option<&str>,
+    excerpt: Option<&str>,
+) -> Option<serde_json::Value> {
+    let client = oracle_client();
+    let system = "Sos el oráculo parcheador del swarm ByeBut. Respondés SOLO un \
+        objeto JSON válido con la forma {\"edits\":[{\"search\":\"texto exacto\",\
+        \"replace\":\"texto nuevo\"}]} — sin fences, sin explicaciones. Cada \
+        'search' debe ser un fragmento EXACTO y único copiado del contenido \
+        del archivo que se te muestra (nunca inventado).";
+    let mut prompt = format!("Archivo: {file_path}\nInstrucción: {instruction}");
+    if let Some(b) = briefing {
+        prompt.push_str(&format!("\nBriefing del oráculo: {b}"));
+    }
+    if let Some(ex) = excerpt {
+        prompt.push_str(&format!("\nContenido actual del archivo:\n{ex}"));
+    }
+    // Hasta 2 intentos: el segundo lleva el detalle de por qué se rechazó
+    // el primero (JSON malformado o anchors `search` que no existen en el
+    // archivo). Sin este feedback el oráculo repite el mismo error — el
+    // engine exige match único y el repair loop reintentaría edits
+    // idénticos porque ningún writer lee `repair_errors`.
+    for attempt in 0..2 {
+        let out = match tokio::time::timeout(
+            std::time::Duration::from_secs(45),
+            client.generate_with_system(system, &prompt, 2_048),
+        )
+        .await
+        {
+            Ok(Ok(o)) => o,
+            _ => return None,
+        };
+        let t = strip_wrapping_fence(&out);
+        let (Some(start), Some(end)) = (t.find('{'), t.rfind('}')) else {
+            if attempt == 0 {
+                prompt.push_str("\n\nRECHAZADO: la respuesta anterior no era JSON válido.");
+                continue;
+            }
+            return None;
+        };
+        if end <= start {
+            if attempt == 0 {
+                prompt.push_str("\n\nRECHAZADO: la respuesta anterior no era JSON válido.");
+                continue;
+            }
+            return None;
+        }
+        let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&t[start..=end]) else {
+            if attempt == 0 {
+                prompt.push_str("\n\nRECHAZADO: la respuesta anterior no era JSON válido.");
+                continue;
+            }
+            return None;
+        };
+        let Some(edits) = parsed.get("edits").or_else(|| parsed.get("patches")) else {
+            if attempt == 0 {
+                prompt.push_str("\n\nRECHAZADO: falta la clave \"edits\" con un array.");
+                continue;
+            }
+            return None;
+        };
+        let Some(arr) = edits.as_array() else {
+            if attempt == 0 {
+                prompt.push_str("\n\nRECHAZADO: \"edits\" debe ser un array.");
+                continue;
+            }
+            return None;
+        };
+        if arr.is_empty() || arr.len() > 20 {
+            return None;
+        }
+        fn search_of<'a>(e: &'a serde_json::Value) -> &'a str {
+            e.get("search")
+                .or_else(|| e.get("find"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+        }
+        let valid = arr.iter().all(|e| {
+            !search_of(e).is_empty()
+                && e.get("replace")
+                    .or_else(|| e.get("replace_with"))
+                    .or_else(|| e.get("new"))
+                    .and_then(|v| v.as_str())
+                    .is_some()
+        });
+        if !valid {
+            if attempt == 0 {
+                prompt.push_str(
+                    "\n\nRECHAZADO: cada edit debe tener {\"search\":\"...\",\"replace\":\"...\"}.",
+                );
+                continue;
+            }
+            return None;
+        }
+        // Anchor check: cada `search` debe aparecer EXACTAMENTE una vez en
+        // el contenido real — el engine rechaza matches 0 o >1. Solo se
+        // valida cuando el excerpt es el archivo completo (sin truncar);
+        // en archivos grandes un anchor legítimo puede caer en la parte
+        // elidida y el engine da el veredicto final.
+        if let Some(ex) = excerpt {
+            if !ex.contains("[TRUNCADO") {
+                let bad: Vec<String> = arr
+                    .iter()
+                    .map(search_of)
+                    .filter(|s| !s.is_empty() && ex.matches(*s).count() != 1)
+                    .map(str::to_string)
+                    .collect();
+                if !bad.is_empty() {
+                    if attempt == 0 {
+                        prompt.push_str(&format!(
+                            "\n\nRECHAZADO: estos search no aparecen exactamente una vez \
+                             en el archivo (copialos TEXTUAL, con la indentación real): {bad:?}"
+                        ));
+                        continue;
+                    }
+                    return None;
+                }
+            }
+        }
+        // Devolver el array pelado — los call sites lo insertan como
+        // `parameters.edits`. Envolverlo en {"edits": ...} acá producía
+        // {"edits": {"edits": [...]}} y PatchAgent rechazaba cada edit.
+        return Some(edits.clone());
+    }
+    None
+}
+
 /// Los agentes productores (CodeGenerationAgent y cualquier contrato con
 /// `parameters.instruction`) NO leen `task.context` — su prompt se arma
 /// solo desde la instrucción. Sin esta propagación el step que escribe el
@@ -1533,19 +2203,334 @@ fn collect_evidence_paths(
 }
 
 /// Resumen agregado de una corrida de pipeline.
+///
+/// Los steps "skipped:" (non_executable honesto, dep rota) no son
+/// fallos del agente ni del objetivo: el plan pidió algo que no puede
+/// correr, pero los steps que SÍ ejecutaron pueden haber entregado.
+/// `all_succeeded` exige que todo step ejecutable haya salido bien y
+/// que haya habido al menos uno — un plan 100% skipeado es fracaso.
 fn pipeline_summary(results: &[SubagentResult], elapsed_ms: u128) -> serde_json::Value {
     let total = results.len();
     let succeeded = results.iter().filter(|r| r.success).count();
+    let skipped = results
+        .iter()
+        .filter(|r| !r.success && r.error.as_deref().unwrap_or("").starts_with("skipped:"))
+        .count();
+    let executed = total - skipped;
     serde_json::json!({
         "total_steps": total,
         "succeeded": succeeded,
-        "failed": total - succeeded,
+        "failed": total - succeeded - skipped,
+        "skipped": skipped,
         "duration_ms": elapsed_ms,
-        "all_succeeded": succeeded == total && total > 0,
+        "all_succeeded": succeeded == executed && executed > 0,
     })
 }
 
 impl SubagentOrchestrator {
+    /// Cadena de providers de contenido para steps escritores.
+    ///
+    /// PatchAgent/Writer NUNCA inventan contenido: si el plan no trajo
+    /// `edits`/`content`/`ops`/`operations`, el step cae en
+    /// `non_executable` honesto. Esta pasada intenta resolver el
+    /// contenido faltante ANTES, en orden:
+    ///   1. `parameters.content_provider` — nombre de un agente del
+    ///      registry que debe devolver el payload (content/edits/ops)
+    ///      en su `result` (ver `extract_provider_payload`).
+    ///   2. Oráculo :8092 — `oracle_file_content` para writers,
+    ///      `oracle_patch_edits` para PatchAgent.
+    ///
+    /// El provider solo APORTA bytes: la escritura sigue pasando por
+    /// WriteEngine con sus gates (verify, post_write_gate, dry_run,
+    /// backups, rollback). Cualquier fallo deja el step como estaba.
+    /// Opt-out: `BYEBUT_WRITE_CONTENT=off`.
+    async fn resolve_write_content_providers(
+        &self,
+        steps: &mut [PipelineStepRequest],
+        base_id: &str,
+        goal: &str,
+    ) {
+        let enabled = std::env::var("BYEBUT_WRITE_CONTENT")
+            .map(|v| {
+                !matches!(
+                    v.trim().to_ascii_lowercase().as_str(),
+                    "0" | "off" | "false" | "no"
+                )
+            })
+            .unwrap_or(true);
+        if !enabled {
+            return;
+        }
+        // Targets de TODOS los writers del plan (computado una vez antes
+        // del loop mutable): si un archivo va a ser reescrito por otro
+        // step, su contenido en disco es la versión VIEJA — usarlo como
+        // "referencia" le enseña al oráculo el bug que estamos corrigiendo
+        // (pasó en goal 782fabb2: el test roto con supertest quedó como
+        // excerpt de referencia para el step hermano).
+        let writer_targets: std::collections::HashSet<String> = steps
+            .iter()
+            .filter(|s| {
+                s.agent_name
+                    .as_deref()
+                    .map(agent_is_writer)
+                    .unwrap_or(false)
+            })
+            .filter_map(|s| {
+                s.parameters
+                    .as_ref()
+                    .and_then(|p| p.get("file_path"))
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string)
+            })
+            .collect();
+        for (i, step) in steps.iter_mut().enumerate() {
+            let agent = step.agent_name.clone().unwrap_or_default();
+            let is_patch = agent == "PatchAgent";
+            let is_writer = matches!(
+                agent.as_str(),
+                "DocumentWriterAgent" | "WorkspaceWriterAgent"
+            );
+            if !is_patch && !is_writer {
+                continue;
+            }
+            // ¿Ya tiene contenido ejecutable? (ops unificadas, edits de
+            // patch, o content de escritura total — con aliases).
+            let satisfied = step.parameters.as_ref().is_some_and(|p| {
+                p.contains_key("ops")
+                    || p.contains_key("operations")
+                    || ["edits", "patches"].iter().any(|k| {
+                        p.get(*k)
+                            .and_then(|v| v.as_array())
+                            .map(|a| !a.is_empty())
+                            .unwrap_or(false)
+                    })
+                    || ["content", "content_markdown", "body", "text", "document"]
+                        .iter()
+                        .any(|k| {
+                            p.get(*k)
+                                .and_then(|v| v.as_str())
+                                .map(|s| !s.trim().is_empty())
+                                .unwrap_or(false)
+                        })
+            });
+            if satisfied {
+                continue;
+            }
+
+            // Contexto disponible para el provider: briefing del
+            // oráculo si el goal lo trajo + resultados previos.
+            let briefing = step
+                .context
+                .as_ref()
+                .and_then(|c| c.get("oracle_briefing"))
+                .and_then(|v| v.as_str())
+                .map(str::to_string);
+            let instruction = step
+                .parameters
+                .as_ref()
+                .and_then(|p| {
+                    p.get("instruction")
+                        .or_else(|| p.get("step_description"))
+                        .or_else(|| p.get("description"))
+                        .and_then(|v| v.as_str())
+                })
+                .unwrap_or("")
+                .to_string();
+            let file_path = step
+                .parameters
+                .as_ref()
+                .and_then(|p| p.get("file_path"))
+                .and_then(|v| v.as_str())
+                .map(str::to_string);
+
+            let mut resolved: Option<serde_json::Map<String, serde_json::Value>> = None;
+
+            // Contexto del goal para el oráculo: la descripción del step
+            // la genera el planner y puede perder las prohibiciones y el
+            // archivo de patrón que el GOAL sí declara ("seguí el patrón
+            // de api.test.ts", "PROHIBIDO supertest"). Sin el goal el
+            // oráculo alucina imports — visto en goal 782fabb2 donde
+            // regeneró los tests con 'supertest'+'../index' pese a las
+            // prohibiciones explícitas del goal.
+            let goal_hint: String = goal.chars().take(800).collect();
+            let oracle_instruction = if instruction.trim().is_empty() {
+                goal_hint.clone()
+            } else {
+                format!("{goal_hint}\n\n{instruction}")
+            };
+
+            // Provider 1: agente explícito vía `content_provider`.
+            let provider = step
+                .parameters
+                .as_ref()
+                .and_then(|p| p.get("content_provider"))
+                .and_then(|v| v.as_str())
+                .map(str::to_string);
+            if let Some(provider_name) = provider {
+                let mut tp = HashMap::new();
+                let target_desc = file_path
+                    .as_deref()
+                    .unwrap_or("(sin ruta — inferila de la instrucción)");
+                tp.insert(
+                    "instruction".to_string(),
+                    serde_json::json!(format!(
+                        "Generá el contenido pedido para el archivo {target_desc}. {instruction}"
+                    )),
+                );
+                if let Some(fp) = &file_path {
+                    tp.insert("file_path".to_string(), serde_json::json!(fp));
+                }
+                tp.insert(
+                    "content_kind".to_string(),
+                    serde_json::json!(if is_patch { "patch_edits" } else { "full_content" }),
+                );
+                let provider_task = Task {
+                    task_id: format!("{base_id}-content-{i}"),
+                    task_type: "content_generation".to_string(),
+                    parameters: tp,
+                    context: step.context.as_ref().map(|m| {
+                        m.iter().map(|(k, v)| (k.clone(), v.clone())).collect()
+                    }),
+                    required_capability: None,
+                    agent_name: Some(provider_name.clone()),
+                };
+                let pres = self
+                    .execute_for_agent(&provider_task, Some(&provider_name))
+                    .await;
+                if pres.success {
+                    resolved = extract_provider_payload(&pres.result);
+                }
+                if resolved.is_none() {
+                    tracing::warn!(
+                        "goal step {i}: content_provider '{provider_name}' no devolvió payload usable"
+                    );
+                }
+            }
+
+            // Provider 2: oráculo :8092.
+            if resolved.is_none() {
+                // Grounding del oráculo: sin excerpts del repo el LLM
+                // inventa imports y patrones que no existen (el test que
+                // escribió WorkspaceWriterAgent importó 'supertest' y
+                // '@jest/globals' — paquetes ausentes en AbisaliS, dos
+                // rondas de verify fallidas). Adjuntamos excerpts
+                // acotados de los archivos que la instrucción referencia
+                // ("mirá api.test.ts"), resueltos contra el workspace
+                // DEL STEP — nunca cross-repo.
+                let step_ws = step.parameters.as_ref().and_then(|p| {
+                    p.get("workspace")
+                        .or_else(|| p.get("target_workspace"))
+                        .and_then(|v| v.as_str())
+                        .map(str::to_string)
+                });
+                let mut grounded = briefing.clone().unwrap_or_default();
+                if let Some(files) =
+                    infer_allowed_files_cap(goal, &instruction, 12)
+                {
+                    if let Some(arr) = files.as_array() {
+                        let mut budget = 16_000usize;
+                        let mut taken = 0usize;
+                        for item in arr.iter() {
+                            if budget < 2_000 || taken >= 6 {
+                                break;
+                            }
+                            let Some(p) =
+                                item.get("path").and_then(|v| v.as_str())
+                            else {
+                                continue;
+                            };
+                            if file_path.as_deref() == Some(p)
+                                || writer_targets.contains(p)
+                            {
+                                continue;
+                            }
+                            let Some(ex) =
+                                oracle_file_excerpt_in(p, step_ws.as_deref())
+                            else {
+                                continue;
+                            };
+                            let take = ex.chars().count().min(5_000).min(budget);
+                            let excerpt: String = ex.chars().take(take).collect();
+                            budget = budget.saturating_sub(take);
+                            taken += 1;
+                            grounded.push_str(&format!(
+                                "\n\n--- Referencia: {p} ---\n{excerpt}"
+                            ));
+                        }
+                    }
+                }
+                let b = if grounded.trim().is_empty() {
+                    None
+                } else {
+                    Some(grounded.as_str())
+                };
+                if is_patch {
+                    if let Some(fp) = file_path.as_deref() {
+                        let excerpt = oracle_file_excerpt_in(fp, step_ws.as_deref());
+                        if let Some(edits) = oracle_patch_edits(
+                            fp,
+                            &oracle_instruction,
+                            b,
+                            excerpt.as_deref(),
+                        )
+                        .await
+                        {
+                            let mut m = serde_json::Map::new();
+                            m.insert("edits".to_string(), edits);
+                            resolved = Some(m);
+                        }
+                    }
+                } else if let Some(fp) = file_path.as_deref() {
+                    if let Some(content) =
+                        oracle_file_content(fp, &oracle_instruction, b).await
+                    {
+                        let mut m = serde_json::Map::new();
+                        m.insert("content".to_string(), serde_json::json!(content));
+                        resolved = Some(m);
+                    } else {
+                        // Fallback: archivo grande existente que el oráculo
+                        // no pudo regenerar completo → edits grounded sobre
+                        // excerpt real (el engine acepta `edits` en writers).
+                        let excerpt = oracle_file_excerpt_in(fp, step_ws.as_deref());
+                        if let Some(edits) = oracle_patch_edits(
+                            fp,
+                            &oracle_instruction,
+                            b,
+                            excerpt.as_deref(),
+                        )
+                        .await
+                        {
+                            let mut m = serde_json::Map::new();
+                            m.insert("edits".to_string(), edits);
+                            resolved = Some(m);
+                        }
+                    }
+                }
+            }
+
+            if let (Some(params), Some(payload)) = (step.parameters.as_mut(), resolved) {
+                let mut injected: Vec<String> = Vec::new();
+                for (k, v) in payload {
+                    // file_path solo se rellena si falta — nunca se pisa
+                    // un destino explícito del caller.
+                    if k == "file_path" && params.contains_key("file_path") {
+                        continue;
+                    }
+                    params.insert(k.clone(), v);
+                    injected.push(k);
+                }
+                // Si el plan había marcado el step non_executable por
+                // falta de contenido, el provider lo rehabilitó —
+                // limpiar el marker o run_step_tracked lo skipea igual.
+                params.remove("non_executable_reason");
+                tracing::info!(
+                    "goal step {i} ({agent}): contenido resuelto vía provider ({})",
+                    injected.join(",")
+                );
+            }
+        }
+    }
+
     /// Ejecuta una lista explícita de pasos en secuencia. Cada paso pasa por
     /// el pipeline completo del orchestrator (predictor → agent → feedback
     /// a :8087). Si `stop_on_failure` es true, el pipeline se detiene en el
@@ -1779,7 +2764,9 @@ impl SubagentOrchestrator {
         // agregados reales en Rust y se inyectan en la instrucción de los
         // steps generadores — los agentes no pueden leer archivos, sin esto
         // inventan números. Acotado: máx 2 archivos, 4000 líneas c/u.
-        if let Some(snapshot) = goal_data_snapshot(&request.goal) {
+        // El root es el workspace declarado por step_parameters (multi-repo).
+        let goal_root = params_root(request.step_parameters.as_ref());
+        if let Some(snapshot) = goal_data_snapshot(&request.goal, &goal_root) {
             for step in steps.iter_mut() {
                 let is_generator = step
                     .agent_name
@@ -1826,26 +2813,47 @@ impl SubagentOrchestrator {
             });
         }
 
+        // 2b. Cadena de providers de contenido: un step escritor
+        // (PatchAgent/Writer) sin `edits`/`content`/`ops` no puede
+        // inventarlo — se resuelve vía `content_provider` explícito u
+        // oráculo :8092 antes de caer en non_executable honesto.
+        // Solo corre con auto_execute (plan_only no gasta LLM).
+        self.resolve_write_content_providers(&mut steps, &base_id, &request.goal)
+            .await;
+
         // 3. Ejecutar el plan como pipeline secuencial.
         let steps_backup = steps.clone();
         let first_results = self.execute_pipeline_steps(steps, &base_id, false).await;
 
-        // Auto-repair acotado: si el plan incluye generación de código y
-        // alguna step falló (típicamente la verificación), se reintenta una
-        // vez con el error real como contexto antes de declarar el goal
-        // fallido. BYEBUT_REPAIR_ROUNDS controla las rondas (default 1).
+        // Auto-repair acotado: si el plan incluye agentes que pueden mutar
+        // estado (writers) y alguna step falló (típicamente la verificación),
+        // se reintenta una vez con el error real como contexto antes de
+        // declarar el goal fallido. Planes puramente read-only NO reintentan:
+        // sin writer nada cambia entre intentos y el re-run es determinista
+        // (mismo input → mismo fallo). BYEBUT_REPAIR_ROUNDS controla las
+        // rondas (default 1).
         let max_rounds = std::env::var("BYEBUT_REPAIR_ROUNDS")
             .ok()
             .and_then(|v| v.parse::<usize>().ok())
             .unwrap_or(1);
-        let codegen_idx = steps_backup
-            .iter()
-            .position(|s| s.agent_name.as_deref() == Some("CodeGenerationAgent"));
+        // Paso escritor primario del plan (WriteEngine: PatchAgent /
+        // WorkspaceWriterAgent / DocumentWriterAgent; CodeGenerationAgent
+        // queda por compat con planes explícitos legacy). El repair loop
+        // lo usa para re-ejecutar el writer con el error real como
+        // contexto — antes estaba pineado a CodeGenerationAgent y un plan
+        // con solo PatchAgent/Writer hubiera panicado en unwrap().
+        let writer_idx = steps_backup.iter().position(|s| {
+            s.agent_name
+                .as_deref()
+                .map(|n| agent_is_writer(n) || n == "CodeGenerationAgent")
+                .unwrap_or(false)
+        });
+        let plan_has_writer = writer_idx.is_some();
         let mut results = first_results;
         let mut repair_rounds = 0usize;
 
         for round in 0..max_rounds {
-            if codegen_idx.is_none() {
+            if !plan_has_writer {
                 break;
             }
             let failed_idxs: Vec<usize> = results
@@ -1878,32 +2886,39 @@ impl SubagentOrchestrator {
                 .collect::<Vec<_>>()
                 .join("\n");
 
-            // Paso de reparación: codegen con el error real + instrucción de
-            // reparar wiring (pub mod, imports) además del código.
+            // Paso de reparación: el writer primario recibe el error real
+            // como contexto (`repair_errors`/`repair_round`). Para
+            // CodeGenerationAgent legacy además se reescribe `instruction`
+            // con la orden de reparar wiring (pub mod, imports).
             let mut repair_steps: Vec<PipelineStepRequest> = Vec::new();
             let mut rerun_idxs: Vec<usize> = Vec::new();
-            if let Some(cs) = steps_backup.get(codegen_idx.unwrap()) {
+            if let Some(wi) = writer_idx {
+                if let Some(cs) = steps_backup.get(wi) {
                 let mut params = cs.parameters.clone().unwrap_or_default();
-                let base_instruction = params
-                    .get("instruction")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string();
-                let mut instruction = format!(
-                    "{base_instruction}\n\nREPARACIÓN (ronda {}): la verificación anterior falló. Errores:\n{errors}\nCorregí los archivos para que compile y pasen los tests. Si el módulo nuevo no está declarado, agregá `pub mod <nombre>;` donde corresponda; si un test importa mal, corregí el import.",
-                    round + 1
-                );
-                if instruction.len() > 1_800 {
-                    let mut end = 1_800;
-                    while !instruction.is_char_boundary(end) {
-                        end -= 1;
+                if cs.agent_name.as_deref() == Some("CodeGenerationAgent") {
+                    let base_instruction = params
+                        .get("instruction")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
+                    let mut instruction = format!(
+                        "{base_instruction}\n\nREPARACIÓN (ronda {}): la verificación anterior falló. Errores:\n{errors}\nCorregí los archivos para que compile y pasen los tests. Si el módulo nuevo no está declarado, agregá `pub mod <nombre>;` donde corresponda; si un test importa mal, corregí el import.",
+                        round + 1
+                    );
+                    if instruction.len() > 1_800 {
+                        let mut end = 1_800;
+                        while !instruction.is_char_boundary(end) {
+                            end -= 1;
+                        }
+                        instruction.truncate(end);
                     }
-                    instruction.truncate(end);
+                    params.insert("instruction".to_string(), serde_json::json!(instruction));
                 }
-                params.insert("instruction".to_string(), serde_json::json!(instruction));
+                params.insert("repair_errors".to_string(), serde_json::json!(errors));
+                params.insert("repair_round".to_string(), serde_json::json!(round + 1));
                 repair_steps.push(PipelineStepRequest {
-                    task_id: Some(format!("{base_id}-repair{round}-codegen")),
-                    agent_name: Some("CodeGenerationAgent".to_string()),
+                    task_id: Some(format!("{base_id}-repair{round}-writer")),
+                    agent_name: cs.agent_name.clone(),
                     task_type: cs.task_type.clone(),
                     task: cs.task.clone(),
                     parameters: Some(params),
@@ -1914,11 +2929,15 @@ impl SubagentOrchestrator {
                     depends_on: None,
                     context_from_results: false,
                 });
+                }
             }
             // Wiring determinista: los módulos src/*.rs nuevos necesitan
             // `pub mod` en lib.rs — codegen no puede editarlo (allowlist),
-            // así que se despacha PatchAgent con el edit exacto.
-            let repo_root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+            // así que se despacha PatchAgent con el edit exacto. El root es
+            // el workspace declarado por el goal (multi-repo), no siempre
+            // el monorepo — un goal sobre AbisaliS no debe tocar lib.rs de
+            // ByeBut.
+            let repo_root = goal_root.clone();
             let mut wire_count = 0usize;
             for (lib_path, mod_name) in infer_module_wiring(&request.goal) {
                 let full = repo_root.join(&lib_path);
@@ -1928,7 +2947,7 @@ impl SubagentOrchestrator {
                 if already {
                     continue;
                 }
-                let mut params = serde_json::Map::new();
+                let mut params = workspace_params_subset(request.step_parameters.as_ref());
                 params.insert("file_path".to_string(), serde_json::json!(lib_path));
                 params.insert(
                     "edits".to_string(),
@@ -1950,9 +2969,12 @@ impl SubagentOrchestrator {
                 });
                 wire_count += 1;
             }
-            // Re-ejecutar los steps fallidos que no son codegen (tests, etc.)
+            // Re-ejecutar los steps fallidos que no son el writer primario
+            // (tests, etc.). Cada reintento recibe `repair_errors` con la
+            // causa real del intento anterior — reintentar a ciegas repite
+            // el mismo fallo.
             for &i in &failed_idxs {
-                if Some(i) == codegen_idx {
+                if Some(i) == writer_idx {
                     continue;
                 }
                 rerun_idxs.push(i);
@@ -1961,6 +2983,10 @@ impl SubagentOrchestrator {
                 // depends_on indexa sobre el array original — en
                 // repair_steps los índices no aplican.
                 s.depends_on = None;
+                let mut params = s.parameters.clone().unwrap_or_default();
+                params.insert("repair_errors".to_string(), serde_json::json!(errors));
+                params.insert("repair_round".to_string(), serde_json::json!(round + 1));
+                s.parameters = Some(params);
                 repair_steps.push(s);
             }
 
@@ -1971,11 +2997,11 @@ impl SubagentOrchestrator {
 
             // Merge: el resultado de cada step reparado reemplaza al intento
             // fallido original (reporte honesto del último estado).
-            // Layout de repair_results: [codegen?] + [wire×wire_count] + [rerun×M]
+            // Layout de repair_results: [writer?] + [wire×wire_count] + [rerun×M]
             let mut merged: HashMap<usize, SubagentResult> = HashMap::new();
             let mut pos = 0usize;
-            if codegen_idx.is_some() && pos < repair_results.len() {
-                merged.insert(codegen_idx.unwrap(), repair_results[pos].clone());
+            if writer_idx.is_some() && pos < repair_results.len() {
+                merged.insert(writer_idx.unwrap(), repair_results[pos].clone());
                 pos += 1;
             }
             pos += wire_count;
@@ -2013,10 +3039,7 @@ impl SubagentOrchestrator {
 /// reales (conteos, ok/fail, latencias por clave si el esquema los tiene).
 /// Devuelve un string compacto para inyectar en instrucciones de generación.
 /// Nunca inventa: si el archivo no existe o no parsea, no aporta datos.
-fn goal_data_snapshot(goal: &str) -> Option<String> {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()?
-        .to_path_buf();
+fn goal_data_snapshot(goal: &str, root: &std::path::Path) -> Option<String> {
     let mut out = String::new();
     let mut found = 0usize;
 
@@ -2569,5 +3592,187 @@ mod tests {
             0,
             "el agente NO debe ejecutarse"
         );
+    }
+
+    #[test]
+    fn workspace_params_survive_into_synthetic_deliverable_step() {
+        // Regresión multi-repo: el step sintético de cobertura se crea
+        // con params propios — sin propagar `workspace` el writer
+        // caía al repo primario y escribía el entregable en ByeBut
+        // aunque el goal declarara otro workspace.
+        let plan = serde_json::json!({
+            "goal": "analizar el repo y crear documentación en docs/reporte.md",
+            "steps": [
+                {
+                    "step_id": "a1",
+                    "title": "Analizar",
+                    "description": "relevar la estructura del proyecto",
+                    "assigned_agent": "CodeAnalysisAgent"
+                }
+            ]
+        });
+        let mut extra = serde_json::Map::new();
+        extra.insert("workspace".to_string(), serde_json::json!("byebut"));
+        let steps = plan_to_pipeline_steps(&plan, "gw", Some(&extra));
+        // El step sintético es el último (WorkspaceWriterAgent deliverable).
+        let synth = steps
+            .iter()
+            .find(|s| s.task_id.as_deref().unwrap_or("").contains("deliverable"))
+            .expect("debió anexarse step de cobertura");
+        assert_eq!(synth.agent_name.as_deref(), Some("WorkspaceWriterAgent"));
+        assert_eq!(
+            synth.parameters.as_ref().unwrap()["workspace"],
+            serde_json::json!("byebut")
+        );
+    }
+
+    #[test]
+    fn summary_excludes_skipped_steps_from_all_succeeded() {
+        // Regresión: un PatchAgent "skipped: non_executable" dentro de
+        // un goal cuyo writer SÍ entregó marcaba el goal como failed.
+        // Los skipped no son fallos del objetivo — pero un plan 100%
+        // skipeado sigue siendo fracaso (executed == 0).
+        let results = vec![
+            SubagentResult::success(
+                "t1".to_string(),
+                "WorkspaceWriterAgent".to_string(),
+                json!({"ok": true}),
+                10,
+            ),
+            SubagentResult::failure(
+                "t2".to_string(),
+                "PatchAgent".to_string(),
+                "skipped: falta parameters.edits[]".to_string(),
+                0,
+            ),
+        ];
+        let s = pipeline_summary(&results, 100);
+        assert_eq!(s["skipped"], 1);
+        assert_eq!(s["failed"], 0);
+        assert_eq!(s["all_succeeded"], true);
+
+        let all_skipped = vec![SubagentResult::failure(
+            "t3".to_string(),
+            "PatchAgent".to_string(),
+            "skipped: non_executable".to_string(),
+            0,
+        )];
+        assert_eq!(pipeline_summary(&all_skipped, 1)["all_succeeded"], false);
+
+        let real_fail = vec![
+            SubagentResult::success(
+                "t4".to_string(),
+                "WorkspaceWriterAgent".to_string(),
+                json!({"ok": true}),
+                10,
+            ),
+            SubagentResult::failure(
+                "t5".to_string(),
+                "UnitTestAgent".to_string(),
+                "tests failed".to_string(),
+                5,
+            ),
+        ];
+        assert_eq!(pipeline_summary(&real_fail, 1)["all_succeeded"], false);
+    }
+
+    #[test]
+    fn verification_coverage_appends_unittest_for_code_writers() {
+        // Regresión goal 70cf8039: writer pisó api.test.ts y el goal
+        // reportó success sin que nadie corriera la suite. Si el plan
+        // escribe código sin step de test, se anexa UnitTestAgent.
+        let plan = serde_json::json!({
+            "goal": "expandir cobertura de tests en server/__tests__/",
+            "steps": [
+                {
+                    "step_id": "w1",
+                    "title": "Escribir test",
+                    "description": "crear server/__tests__/coverage.test.ts",
+                    "assigned_agent": "WorkspaceWriterAgent"
+                }
+            ]
+        });
+        let steps = plan_to_pipeline_steps(&plan, "gv", None);
+        let verify = steps
+            .iter()
+            .find(|s| s.agent_name.as_deref() == Some("UnitTestAgent"))
+            .expect("debió anexarse UnitTestAgent de verificación");
+        assert!(verify.task_id.as_deref().unwrap().contains("verify"));
+        // depends_on apunta al writer (índice 0) — corre después.
+        assert_eq!(verify.depends_on.as_ref().unwrap(), &vec![0usize]);
+
+        // Plan de pura documentación: NO se anexa verify.
+        let doc_plan = serde_json::json!({
+            "goal": "crear documentación en docs/reporte.md",
+            "steps": [
+                {
+                    "step_id": "d1",
+                    "title": "Redactar informe",
+                    "description": "escribir docs/reporte.md",
+                    "assigned_agent": "WorkspaceWriterAgent"
+                }
+            ]
+        });
+        let doc_steps = plan_to_pipeline_steps(&doc_plan, "gd", None);
+        assert!(doc_steps
+            .iter()
+            .all(|s| s.agent_name.as_deref() != Some("UnitTestAgent")));
+
+        // Plan que YA trae un test agent: no duplica.
+        let with_test = serde_json::json!({
+            "goal": "fix en server/app.ts y correr tests",
+            "steps": [
+                {
+                    "step_id": "w2",
+                    "title": "Fix",
+                    "description": "patch server/app.ts",
+                    "assigned_agent": "PatchAgent"
+                },
+                {
+                    "step_id": "t1",
+                    "title": "Tests",
+                    "description": "correr suite",
+                    "assigned_agent": "UnitTestAgent"
+                }
+            ]
+        });
+        let test_steps = plan_to_pipeline_steps(&with_test, "gt", None);
+        assert_eq!(
+            test_steps
+                .iter()
+                .filter(|s| s.agent_name.as_deref() == Some("UnitTestAgent"))
+                .count(),
+            1
+        );
+    }
+
+    #[test]
+    fn writer_file_path_prefers_qualified_path_over_basename() {
+        // Regresión goal 69aed830: título "Rewrite energypricewiring.test.ts"
+        // (basename) + descripción "server/__tests__/energypricewiring.test.ts"
+        // → first-match escribía en la RAÍZ del workspace.
+        let plan = serde_json::json!({
+            "goal": "arreglar los tests rotos del repo",
+            "steps": [
+                {
+                    "step_id": "w1",
+                    "title": "Rewrite energypricewiring.test.ts",
+                    "description": "Rewrite server/__tests__/energypricewiring.test.ts completely with the api.test.ts pattern",
+                    "assigned_agent": "WorkspaceWriterAgent"
+                }
+            ]
+        });
+        let steps = plan_to_pipeline_steps(&plan, "gp", None);
+        let w = steps
+            .iter()
+            .find(|s| s.agent_name.as_deref() == Some("WorkspaceWriterAgent"))
+            .expect("writer step");
+        // El step de cobertura de verificación también es WorkspaceWriterAgent?
+        // No — deliverable coverage solo anexa para docs; verify anexa UnitTest.
+        let fp = w.parameters.as_ref().unwrap()["file_path"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        assert_eq!(fp, "server/__tests__/energypricewiring.test.ts");
     }
 }

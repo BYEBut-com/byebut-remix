@@ -2,6 +2,7 @@
  * GapAnalyzerAgent - Analiza gaps con priorización automática
  */
 
+use super::workspace_registry::task_root;
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -147,14 +148,17 @@ impl GapAnalyzerAgent {
     }
 }
 
-fn scan_dir_for_gap_inputs(dir_rel: &str, max_files: usize) -> (Vec<String>, Vec<String>, Vec<String>) {
+fn scan_dir_for_gap_inputs(
+    root: &std::path::Path,
+    dir_rel: &str,
+    max_files: usize,
+) -> (Vec<String>, Vec<String>, Vec<String>) {
     let mut code_files = Vec::new();
     let mut test_files = Vec::new();
     let mut doc_files = Vec::new();
     if dir_rel.contains("..") || std::path::Path::new(dir_rel).is_absolute() {
         return (code_files, test_files, doc_files);
     }
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let start_dir = root.join(dir_rel);
     if !start_dir.is_dir() {
         return (code_files, test_files, doc_files);
@@ -226,7 +230,7 @@ impl Subagent for GapAnalyzerAgent {
                 .and_then(|v| v.as_u64())
                 .unwrap_or(200)
                 .clamp(1, 500) as usize;
-            let (c, t, d) = scan_dir_for_gap_inputs(target_dir, max_files);
+            let (c, t, d) = scan_dir_for_gap_inputs(&task_root(task), target_dir, max_files);
             code_files = c;
             test_files = t;
             doc_files = d;

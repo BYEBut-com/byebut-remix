@@ -89,15 +89,19 @@ pub struct SpecChunk {
     pub bytes: usize,
 }
 
+// deny_unknown_fields removido de los structs de OUTPUT (GeneratedCodeFile,
+// GeneratedCodeResponse): el LLM remoto a veces agrega campos extra al JSON
+// ({"files":[...],"language":"rust"}) y el parse abortaba la tarea entera
+// tras una llamada costosa (TECH_LEAD cycle 2026-12-17). Campos extra se
+// ignoran; los structs de REQUEST (AllowedCodeFile, CodeGenerationRequest)
+// conservan deny_unknown_fields — ahí la strictness sí corresponde.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct GeneratedCodeFile {
     pub path: String,
     pub content: String,
 }
 
 #[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
 struct GeneratedCodeResponse {
     files: Vec<GeneratedCodeFile>,
 }
@@ -285,16 +289,24 @@ impl CodeGenerationAgent {
                 tracing::warn!(
                     "[CodeGenerationAgent] modelo primario falló ({primary_error}); reintentando con {fallback_model}"
                 );
-                OllamaClient::new(OllamaConfig {
+                let fallback_client = OllamaClient::new(OllamaConfig {
                     model: fallback_model,
                     timeout: std::time::Duration::from_secs(300),
                     ..OllamaConfig::default()
-                })
-                .generate_with_max_tokens(&prompt, MAX_GENERATION_TOKENS)
-                .await
-                .map_err(|error| {
-                    format!("Falló la generación local con Ollama (primario y fallback): {error}")
-                })?
+                });
+                // El fallback debe usar SU modelo configurado, no re-rutear
+                // por task_type (si no, vuelve al mismo primario que acaba
+                // de fallar). Scope vacío → effective_model() devuelve
+                // config.model.
+                crate::modules::ollama_client::LLM_TASK_TYPE
+                    .scope(
+                        String::new(),
+                        fallback_client.generate_with_max_tokens(&prompt, MAX_GENERATION_TOKENS),
+                    )
+                    .await
+                    .map_err(|error| {
+                        format!("Falló la generación local con Ollama (primario y fallback): {error}")
+                    })?
             }
         };
         let normalized = if response.contains("###FILE") {
@@ -609,6 +621,23 @@ fn parse_delimited_files(output: &str) -> Result<Vec<GeneratedCodeFile>, String>
             let rest = rest.split_once('\n').map(|(_, tail)| tail).unwrap_or(rest);
             content = rest.strip_suffix("```").unwrap_or(rest).trim().to_string();
         }
+        // Los modelos chicos a veces escupen marcadores del protocolo
+        // DENTRO del contenido (un `###FILE`/`###ENDFILE` literal en una
+        // línea propia — ej. generando docs sobre este formato). Si llega
+        // crudo, post_write_gate lo rechaza y la ejecución entera falla
+        // ("marker literal ###FILE no permitido"). Se sanitiza acá:
+        // solo líneas que son EXACTAMENTE un marcador — código real con
+        // el string inline (un string en Rust, un comentario) se preserva.
+        content = content
+            .lines()
+            .filter(|line| {
+                let t = line.trim();
+                !(t.starts_with("###FILE") || t.starts_with("###ENDFILE"))
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+            .trim()
+            .to_string();
         files.push(GeneratedCodeFile { path, content });
         rest = &body[end..];
     }

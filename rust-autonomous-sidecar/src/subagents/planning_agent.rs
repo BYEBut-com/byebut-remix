@@ -263,6 +263,14 @@ impl PlanningAgent {
     /// registrados en el SubagentOrchestrator. Sin esto los planes asignan
     /// pasos a agentes que no existen y fallan al ejecutarse.
     fn resolve_registered_agent(&self, name: &str) -> String {
+        // CodeGenerationAgent está en el banco de suplentes (silicon
+        // grade C < B en enforce mode): todo paso de escritura se
+        // redirige al WriteEngine. Su `content`/`edits` los resuelve
+        // la cadena de content-providers del goal pipeline (oráculo
+        // :8092), no el planner.
+        if name == "CodeGenerationAgent" {
+            return "WorkspaceWriterAgent".to_string();
+        }
         const MAP: &[(&str, &str)] = &[
             // Nombres aspiracionales → agentes reales registrados.
             ("DocumentWriterAgent", "WorkspaceWriterAgent"),
@@ -357,7 +365,7 @@ impl PlanningAgent {
             .map(|s| format!("\n\n{s}"))
             .unwrap_or_default();
         let prompt = format!(
-            "Decompose this software-engineering goal into 3 to 6 executable steps.              Respond with ONLY a JSON object: {{\"steps\":[{{\"title\":string,\"description\":string,             \"assigned_agent\":string,\"priority\":\"critical|high|medium|low\",             \"estimated_duration_hours\":number}}]}}.              assigned_agent MUST be one of: {agents}. Domain: {domain}.{rag_block}
+            "Decompose this software-engineering goal into 3 to 6 executable steps.              Respond with ONLY a JSON object: {{\"steps\":[{{\"title\":string,\"description\":string,             \"assigned_agent\":string,\"priority\":\"critical|high|medium|low\",             \"estimated_duration_hours\":number}}]}}.              assigned_agent MUST be one of: {agents}. Domain: {domain}.              For steps that create or modify files prefer PatchAgent (surgical edits) or              WorkspaceWriterAgent (full file content); CodeGenerationAgent is benched — do not assign it.{rag_block}
 
 Goal: {goal}"
         );
@@ -459,13 +467,24 @@ Goal: {goal}"
             return Some("UnitTestAgent".to_string());
         }
         if CODE.iter().any(|k| t.contains(k)) {
-            return Some("CodeGenerationAgent".to_string());
+            // CodeGenerationAgent está en el banco de suplentes (silicon
+            // grade C): el WriteEngine es PatchAgent (edits quirúrgicos)
+            // y su contenido lo resuelve el content-provider chain del
+            // goal pipeline (oráculo :8092). Crear un archivo NUEVO va a
+            // WorkspaceWriterAgent (write completo); modificar código
+            // existente va a PatchAgent (search/replace).
+            const CREATE: &[&str] =
+                &["creat", "new file", "generat", "write", "nuevo"];
+            if CREATE.iter().any(|k| t.contains(k)) {
+                return Some("WorkspaceWriterAgent".to_string());
+            }
+            return Some("PatchAgent".to_string());
         }
         if ANALYZE.iter().any(|k| t.contains(k)) {
             return Some("CodeAnalysisAgent".to_string());
         }
         if DOCS.iter().any(|k| t.contains(k)) {
-            return Some("CodeGenerationAgent".to_string());
+            return Some("WorkspaceWriterAgent".to_string());
         }
         None
     }
@@ -492,10 +511,10 @@ Goal: {goal}"
         ));
 
         const INTENTS: &[(&[&str], &str, &str, f64, &str)] = &[
-            (&["endpoint", "api", "ruta", "handler", "rest"], "Implementar endpoint/API", "CodeGenerationAgent", 4.0, "high"),
-            (&["crear", "generar", "write", "implement", "add ", "nuevo", "archivo", ".rs", ".ts", ".md", ".py", ".json", ".tsx"], "Crear/implementar artefacto", "CodeGenerationAgent", 4.0, "high"),
+            (&["endpoint", "api", "ruta", "handler", "rest"], "Implementar endpoint/API", "PatchAgent", 4.0, "high"),
+            (&["crear", "generar", "write", "implement", "add ", "nuevo", "archivo", ".rs", ".ts", ".md", ".py", ".json", ".tsx"], "Crear/implementar artefacto", "WorkspaceWriterAgent", 4.0, "high"),
             (&["test", "testear", "verificar", "qa"], "Verificar con tests", "UnitTestAgent", 2.0, "high"),
-            (&["documento", "document", "readme"], "Redactar documento/archivo", "CodeGenerationAgent", 1.5, "medium"),
+            (&["documento", "document", "readme"], "Redactar documento/archivo", "WorkspaceWriterAgent", 1.5, "medium"),
             (&["seguridad", "security", "vulnerab"], "Auditar seguridad", "SecurityAgent", 2.0, "medium"),
             (&["performance", "rendimiento", "latencia", "optim"], "Medir y optimizar performance", "PerformanceTestAgent", 2.0, "medium"),
             (&["migrat", "database", "esquema", "sql"], "Validar migración/esquema", "MigrationValidatorAgent", 3.0, "high"),
@@ -513,15 +532,16 @@ Goal: {goal}"
                 ));
             }
         }
-        // Dedupe: un solo step de codegen por plan — cada uno cuesta
-        // ~min de generación LLM y allowed_files admite hasta 5 archivos.
-        let mut seen_codegen = false;
+        // Dedupe por agente escritor: un solo step writer del MISMO tipo
+        // por plan — cada uno cuesta una llamada al oráculo de contenido
+        // y allowed_files/files se pisan entre steps duplicados.
+        let mut seen_writers: std::collections::HashSet<&str> =
+            std::collections::HashSet::new();
         specs.retain(|spec| {
-            if spec.2 == "CodeGenerationAgent" {
-                if seen_codegen {
+            if matches!(spec.2, "PatchAgent" | "WorkspaceWriterAgent") {
+                if !seen_writers.insert(spec.2) {
                     return false;
                 }
-                seen_codegen = true;
             }
             true
         });
@@ -529,7 +549,7 @@ Goal: {goal}"
             specs.push((
                 format!("Implementar: {}", short),
                 format!("Implementar el objetivo '{}'.", goal),
-                "CodeGenerationAgent",
+                "WorkspaceWriterAgent",
                 4.0,
                 "high",
             ));

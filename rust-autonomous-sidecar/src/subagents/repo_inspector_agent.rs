@@ -25,6 +25,7 @@
 //!
 //! Devuelve { matches: [{file, line, text, context?}], files_scanned, truncated }.
 
+use super::workspace_registry::task_root;
 use super::{Subagent, SubagentResult, Task};
 use async_trait::async_trait;
 use regex::RegexBuilder;
@@ -39,11 +40,6 @@ const SKIP_DIRS: &[&str] = &[
 ];
 
 pub struct RepoInspectorAgent;
-
-fn workspace_root() -> PathBuf {
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-    manifest.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| manifest.to_path_buf())
-}
 
 /// `file_glob` se documenta como substring, pero los callers naturalmente
 /// mandan globs ("*.ts", "*.test.ts"). Soportar ambos: si empieza con `*`,
@@ -80,10 +76,10 @@ fn expand_braces(s: &str) -> Vec<String> {
     vec![s.to_string()]
 }
 
-fn collect_files(roots: &[String], file_glob: &str) -> Vec<PathBuf> {
+fn collect_files(base_root: &Path, roots: &[String], file_glob: &str) -> Vec<PathBuf> {
     let mut files = Vec::new();
     for root in roots {
-        let base = workspace_root().join(root);
+        let base = base_root.join(root);
         if base.is_file() {
             files.push(base);
             continue;
@@ -207,7 +203,7 @@ impl Subagent for RepoInspectorAgent {
             Some(pattern.to_lowercase())
         };
 
-        let files = collect_files(&roots, &file_glob);
+        let files = collect_files(&task_root(task), &roots, &file_glob);
         let mut warnings: Vec<String> = Vec::new();
         if files.is_empty() {
             warnings.push(
@@ -411,7 +407,7 @@ impl RepoInspectorAgent {
 
         let mut out: Vec<serde_json::Value> = Vec::new();
         let mut warnings: Vec<String> = Vec::new();
-        let root = workspace_root();
+        let root = task_root(task);
         for rel in &files {
             // Solo paths relativos dentro del workspace — no leer absoluto ni ..
             let clean = rel.replace('\\', "/");

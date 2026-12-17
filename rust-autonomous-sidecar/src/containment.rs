@@ -121,6 +121,16 @@ struct State {
     /// suspensiones (el streak también se pierde, así que no hay
     /// bypass encubierto).
     suspended_pairs: HashMap<String, i64>,
+    /// Agentes cuarentenados por el último smoke pre-flight
+    /// (`smoke_quarantine.json`). Se sincroniza desde disco con el
+    /// mismo throttle que la Coordenada — el archivo ES el bus entre
+    /// instancias blue/green.
+    quarantined: HashMap<String, QuarantineEntry>,
+    /// Versión local del archivo de cuarentena (monotónica, como
+    /// trip_count+reset_count del halt).
+    quar_version: u64,
+    /// Última sincronización del archivo de cuarentena.
+    last_quar_sync: i64,
     /// Última vez que se releyó el estado persistido del disco —
     /// la Coordenada se replica entre instancias blue/green vía el
     /// archivo compartido (ver `maybe_sync_disk`).
@@ -148,6 +158,9 @@ impl State {
             overload_windows: 0,
             fail_streaks: HashMap::new(),
             suspended_pairs: HashMap::new(),
+            quarantined: HashMap::new(),
+            quar_version: 0,
+            last_quar_sync: 0,
             last_disk_sync: 0,
             #[cfg(test)]
             test_enabled: false,
@@ -206,6 +219,94 @@ fn state_path() -> PathBuf {
 
 fn audit_path() -> PathBuf {
     data_dir().join("containment_audit.jsonl")
+}
+
+fn quarantine_path() -> PathBuf {
+    data_dir().join("smoke_quarantine.json")
+}
+
+/// Entrada de cuarentena por agente (pre-flight smoke).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct QuarantineEntry {
+    reason: String,
+    since: String,
+}
+
+/// Archivo persistido de cuarentena — compartido por todas las
+/// instancias (blue/green) igual que `swarm_containment.json`.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+struct QuarantineFile {
+    #[serde(default)]
+    version: u64,
+    #[serde(default)]
+    updated_at: Option<String>,
+    #[serde(default)]
+    agents: HashMap<String, QuarantineEntry>,
+}
+
+fn load_quarantine() -> QuarantineFile {
+    let path = quarantine_path();
+    if !path.exists() {
+        return QuarantineFile::default();
+    }
+    std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default()
+}
+
+fn save_quarantine(s: &mut State) {
+    s.quar_version += 1;
+    let file = QuarantineFile {
+        version: s.quar_version,
+        updated_at: Some(chrono::Utc::now().to_rfc3339()),
+        agents: s.quarantined.clone(),
+    };
+    let path = quarantine_path();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(body) = serde_json::to_string_pretty(&file) {
+        let tmp = path.with_extension("json.tmp");
+        if std::fs::write(&tmp, body).is_ok() {
+            let _ = std::fs::rename(&tmp, &path);
+        }
+    }
+}
+
+/// Relee `smoke_quarantine.json` si el throttle venció y adopta la
+/// versión más nueva — mismo patrón que `maybe_sync_disk`.
+fn maybe_sync_quarantine(s: &mut State) {
+    let secs = env_usize("BYEBUT_CONTAINMENT_DISK_SYNC_SECS", 2) as i64;
+    if secs <= 0 {
+        return;
+    }
+    let now = chrono::Utc::now().timestamp();
+    if now - s.last_quar_sync < secs {
+        return;
+    }
+    s.last_quar_sync = now;
+    let disk = load_quarantine();
+    if disk.version <= s.quar_version {
+        return;
+    }
+    s.quar_version = disk.version;
+    s.quarantined = disk.agents;
+}
+
+/// Modo de la cuarentena smoke: `off` (nunca rechaza), `report`
+/// (audita/status pero permite) y `enforce` (default — rechaza la
+/// ejecución de agentes que fallaron el último pre-flight).
+fn quarantine_mode() -> &'static str {
+    match std::env::var("BYEBUT_SMOKE_QUARANTINE")
+        .ok()
+        .as_deref()
+        .map(str::trim)
+    {
+        Some("off") | Some("0") | Some("false") => "off",
+        Some("report") => "report",
+        _ => "enforce",
+    }
 }
 
 fn load_persisted() -> Result<Persisted, String> {
@@ -366,6 +467,7 @@ pub enum Verdict {
 pub fn check(
     agent: &str,
     task_type: &str,
+    task_id: &str,
     context: Option<&HashMap<String, Value>>,
     parameters: &HashMap<String, Value>,
 ) -> Verdict {
@@ -384,6 +486,29 @@ pub fn check(
                 .clone()
                 .unwrap_or_else(|| "halted".into()),
         };
+    }
+
+    // Smoke quarantine (pre-flight): un agente que falló la última
+    // corrida de smoke queda bloqueado hasta volver a pasar — la
+    // cuarentena se auto-limpia en la próxima corrida verde.
+    // Exención: las sondas de smoke/maintenance (task_id `smoke-*`)
+    // — si no, un agente cuarentenado jamás podría re-verificarse.
+    let is_probe_task = task_id.starts_with("smoke-") || task_id.starts_with("maintenance-smoke-");
+    if !is_probe_task {
+        maybe_sync_quarantine(&mut s);
+        if s.quarantined.contains_key(agent) {
+            match quarantine_mode() {
+                "off" => {}
+                "report" => {
+                    // Solo status/audit — no spam de audit por exec.
+                }
+                _ => {
+                    return Verdict::Rejected {
+                        reason: format!("smoke_quarantine:{}", agent),
+                    };
+                }
+            }
+        }
     }
 
     // Suspensión con scope por par (failure_streak): solo se rechaza
@@ -582,10 +707,81 @@ pub fn reset(by: &str, confirm: bool) -> Result<Value, String> {
     Ok(json!({"halted": false, "reset_count": s.persisted.reset_count}))
 }
 
+/// Aplica los resultados de una corrida de smoke al estado de
+/// cuarentena: `ok=false` → cuarentena; `ok=true` sin `skipped_asleep`
+/// → limpia (un skip no verificó nada — no debe indultar al agente).
+/// Lo llama `publish_smoke_report` en main.rs tras cada corrida
+/// (scheduler o POST manual). Persiste el archivo compartido.
+pub fn apply_smoke_results(results: &[Value]) {
+    let mut s = state().lock().unwrap_or_else(|e| e.into_inner());
+    if disabled() || !s.enabled() {
+        return;
+    }
+    // Force-sync: apply es un write — no pisar una versión remota
+    // más nueva (mismo criterio que trip/reset del halt).
+    let secs = env_usize("BYEBUT_CONTAINMENT_DISK_SYNC_SECS", 2) as i64;
+    s.last_quar_sync = 0;
+    let _ = secs;
+    let disk = load_quarantine();
+    if disk.version > s.quar_version {
+        s.quar_version = disk.version;
+        s.quarantined = disk.agents;
+    }
+
+    let mut changed = false;
+    let mut quarantined_now: Vec<String> = Vec::new();
+    let mut cleared_now: Vec<String> = Vec::new();
+    for r in results {
+        let agent = match r.get("agent").and_then(|v| v.as_str()) {
+            Some(a) if !a.is_empty() => a.to_string(),
+            _ => continue,
+        };
+        let ok = r.get("ok").and_then(|v| v.as_bool()).unwrap_or(false);
+        let skipped = r
+            .get("skipped_asleep")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        if !ok {
+            let reason = r
+                .get("error")
+                .and_then(|v| v.as_str())
+                .unwrap_or("smoke probe failed")
+                .to_string();
+            if !s.quarantined.contains_key(&agent) {
+                s.quarantined.insert(
+                    agent.clone(),
+                    QuarantineEntry {
+                        reason,
+                        since: chrono::Utc::now().to_rfc3339(),
+                    },
+                );
+                quarantined_now.push(agent);
+                changed = true;
+            }
+        } else if !skipped && s.quarantined.remove(&agent).is_some() {
+            cleared_now.push(agent);
+            changed = true;
+        }
+    }
+    if changed {
+        save_quarantine(&mut s);
+        audit(
+            "smoke_quarantine_apply",
+            json!({
+                "quarantined": quarantined_now,
+                "cleared": cleared_now,
+                "total_quarantined": s.quarantined.len(),
+                "mode": quarantine_mode(),
+            }),
+        );
+    }
+}
+
 /// Snapshot para status/overview.
 pub fn status() -> Value {
     let mut s = state().lock().unwrap_or_else(|e| e.into_inner());
     maybe_sync_disk(&mut s);
+    maybe_sync_quarantine(&mut s);
     let agents: Vec<Value> = s
         .agent_windows
         .iter()
@@ -617,6 +813,14 @@ pub fn status() -> Value {
             .map(|(pair, until)| json!({"pair": pair, "until": until}))
             .collect::<Vec<_>>(),
         "agent_windows": agents,
+        "smoke_quarantine": {
+            "mode": quarantine_mode(),
+            "agents": s
+                .quarantined
+                .iter()
+                .map(|(name, e)| json!({"agent": name, "reason": e.reason, "since": e.since}))
+                .collect::<Vec<_>>(),
+        },
     })
 }
 
@@ -705,6 +909,9 @@ mod tests {
             s.overload_windows = 0;
             s.fail_streaks.clear();
             s.suspended_pairs.clear();
+            s.quarantined.clear();
+            s.quar_version = 0;
+            s.last_quar_sync = 0;
             s.last_disk_sync = 0;
             #[cfg(test)]
             {
@@ -734,7 +941,11 @@ mod tests {
             .get("task_type")
             .and_then(|v| v.as_str())
             .unwrap_or("");
-        check(agent, task_type, ctx, &params_map)
+        let task_id = task
+            .get("task_id")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        check(agent, task_type, task_id, ctx, &params_map)
     }
 
     #[test]
@@ -1016,5 +1227,66 @@ mod tests {
         assert_eq!(check_json("A", &t), Verdict::Allow);
         std::env::remove_var("BYEBUT_CONTAINMENT_DISABLED");
         let _ = reset("human", true);
+    }
+
+    // ─── Smoke quarantine (pre-flight) ────────────────────────────────
+
+    #[test]
+    fn smoke_failure_quarantines_until_pass() {
+        let _g = clean();
+        let results = vec![
+            json!({"agent":"BadAgent","ok":false,"error":"boom","probe_kind":"execution"}),
+            json!({"agent":"GoodAgent","ok":true,"probe_kind":"registry"}),
+        ];
+        apply_smoke_results(&results);
+        let t = json!({"task_id":"t1","task_type":"x","parameters":{}});
+        match check_json("BadAgent", &t) {
+            Verdict::Rejected { reason } => assert!(reason.contains("smoke_quarantine:BadAgent")),
+            other => panic!("expected Rejected, got {:?}", other),
+        }
+        assert_eq!(check_json("GoodAgent", &t), Verdict::Allow);
+        // Persistido: el archivo compartido tiene al agente.
+        let disk = load_quarantine();
+        assert!(disk.agents.contains_key("BadAgent"));
+        // Smoke verde lo limpia.
+        apply_smoke_results(&[json!({"agent":"BadAgent","ok":true,"probe_kind":"execution"})]);
+        assert_eq!(check_json("BadAgent", &t), Verdict::Allow);
+    }
+
+    #[test]
+    fn smoke_probe_tasks_bypass_quarantine() {
+        let _g = clean();
+        apply_smoke_results(&[json!({"agent":"BadAgent","ok":false,"error":"x"})]);
+        // La sonda de smoke del propio agente NO queda bloqueada —
+        // si no, jamás podría re-verificarse.
+        let probe = json!({"task_id":"smoke-BadAgent-123","task_type":"x","parameters":{}});
+        assert_eq!(check_json("BadAgent", &probe), Verdict::Allow);
+    }
+
+    #[test]
+    fn skipped_asleep_does_not_clear_quarantine() {
+        let _g = clean();
+        apply_smoke_results(&[json!({"agent":"BadAgent","ok":false,"error":"x"})]);
+        // skipped_asleep reporta ok=true pero no verificó nada.
+        apply_smoke_results(&[json!({"agent":"BadAgent","ok":true,"skipped_asleep":true})]);
+        let t = json!({"task_id":"t1","task_type":"x","parameters":{}});
+        match check_json("BadAgent", &t) {
+            Verdict::Rejected { reason } => assert!(reason.contains("smoke_quarantine")),
+            other => panic!("expected Rejected, got {:?}", other),
+        }
+    }
+
+    #[test]
+    fn quarantine_report_mode_allows() {
+        let _g = clean();
+        std::env::set_var("BYEBUT_SMOKE_QUARANTINE", "report");
+        apply_smoke_results(&[json!({"agent":"BadAgent","ok":false,"error":"x"})]);
+        let t = json!({"task_id":"t1","task_type":"x","parameters":{}});
+        assert_eq!(check_json("BadAgent", &t), Verdict::Allow);
+        // El agente sigue figurando en status para visibilidad.
+        let st = status();
+        let agents = st["smoke_quarantine"]["agents"].as_array().unwrap();
+        assert!(agents.iter().any(|a| a["agent"] == "BadAgent"));
+        std::env::remove_var("BYEBUT_SMOKE_QUARANTINE");
     }
 }

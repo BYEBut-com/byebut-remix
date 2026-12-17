@@ -461,7 +461,7 @@ async fn main() -> std::io::Result<()> {
         let pred_state = predictions_state.clone();
         let md_state = market_data_state.clone();
 
-        App::new()
+        let app = App::new()
             .wrap(actix_cors::Cors::permissive())
             .wrap(Logger::default())
             .wrap(actix_web::middleware::from_fn(sidecar_api_key_guard))
@@ -529,11 +529,47 @@ async fn main() -> std::io::Result<()> {
             .app_data(actix_web::web::Data::new(meta_orchestrator_data)) // Wave 4 Task 6.4: Meta-Orchestrator registration
             .configure(rust_prediction_sidecar::api::configure_marketplace)
             .configure(rust_prediction_sidecar::api::configure_simulations)
-            .app_data(actix_web::web::Data::new(ServiceBridge::new()))
+            .app_data(actix_web::web::Data::new(ServiceBridge::new()));
+
+        // Rate-limit global (debate B5): un flood de requests no debe
+        // estrangular el motor de predicción ni el pool de Supabase.
+        // Defaults permisivos (20 rps sostenido, burst 200) — solo dispara
+        // ante carga real. `BYEBUT_GOVERNOR=off` → modo permissive.
+        let conf = governor_config();
+        app.wrap(actix_governor::Governor::new(&conf))
     })
     .bind(format!("{}:{}", host, port))?
     .run()
     .await
+}
+
+/// Config del rate-limit global (actix-governor). `BYEBUT_GOVERNOR=off`
+/// → modo permissive (nunca bloquea). `BYEBUT_GOVERNOR_MS` = ms mínimos
+/// entre requests por IP (default 50 → ~20 rps); `BYEBUT_GOVERNOR_BURST`
+/// = ráfaga permitida (default 200).
+fn governor_config() -> Box<actix_governor::GovernorConfig<
+    actix_governor::PeerIpKeyExtractor,
+    actix_governor::governor::middleware::NoOpMiddleware,
+>> {
+    let off = std::env::var("BYEBUT_GOVERNOR")
+        .map(|v| v.trim().eq_ignore_ascii_case("off"))
+        .unwrap_or(false);
+    let ms = std::env::var("BYEBUT_GOVERNOR_MS")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(50)
+        .max(1);
+    let burst = std::env::var("BYEBUT_GOVERNOR_BURST")
+        .ok()
+        .and_then(|v| v.parse::<u32>().ok())
+        .unwrap_or(200);
+    let mut builder = actix_governor::GovernorConfigBuilder::default();
+    builder.per_millisecond(ms).burst_size(burst).permissive(off);
+    Box::new(
+        builder
+            .finish()
+            .expect("GovernorConfigBuilder: invalid rate-limit configuration"),
+    )
 }
 
 #[cfg(test)]
