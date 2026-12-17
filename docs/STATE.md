@@ -1,5 +1,20 @@
 # STATE — Estado actual del sistema
 
+## ✅ Sesión 2026-12-18 (madrugada): FASE 0 cierre — consolidación git del árbol sucio
+
+- **479 archivos sin commitear → 0** (eran ~2 semanas de trabajo acumulado de las sesiones 2026-12-16/17). Commits por área en `main`:
+  - `ea8708f8` docs (STATE/PENDIENTES/auditoría externa/microchip)
+  - `9c82e88b` chore(agents) training battery + doctrina prompts + transcripts
+  - `0efecca2` feat(rust) workspace sidecars — TECH_LEAD :8094, write_engine, silicon, oracle pipeline (70 archivos, +13k líneas)
+  - `5e07ddb2` feat(server) oracleFlow, memoryTier, byeLedgerScrub, migración bye_topup_refund
+  - `cf745e0` feat(landing-next) oracle-flow admin + landings
+  - `c44926d3` chore(scripts) migrate-remote, prompt-sync, sidecar-watch 600s
+  - `302668d8` chore(config) .env.example, ecosystem, gitignore recordings, Modelfile doctrinal, cap.json eliminado
+  - `8115b3cc` chore(reports) 325 snapshots (wiring-contract, doc-freshness, envmesh, ground-truth)
+- **Preflight session:check**: entorno sano — 10/10 sidecars up, web :3100/:3102, Postgres/Redis up, wiring-gate verde, Escuadra minor_deviation (87, 0 críticos). 9 sidecars con restarts altos históricos + drift placa-madre (rust-tech-lead sin documentar).
+- **Residual**: 16 archivos temporales sueltos en raíz (`vc_*.json`, `orc*.json`, `resp*.json`, `rq*.json`, `probe.json`, `mh.json`, `job.json`, `silicon_tmp.json`, `ws_task.json`, `test.wav`, 3 con nombre de path Windows) — untracked, candidatos a borrar o gitignore. Stash viejo `wip/pre-control-plane-cleanup-2026-09-23` sigue intacto.
+- **Mapa de cierre acordado con usuario** (FASE 0→5): 0 git ✅ → 1 credibilidad (T1 accuracy pública + T3 disclaimers) → 2 revenue (T2 API comercial) → 3 calidad swarm (BEC P0) → 4 producto/UX → 5 estrategia LATAM/patentes/legal (🧭👤).
+
 ## ✅ Sesión 2026-12-17 (noche, 6ª): TECH_LEAD reviewer local — Qwen 1.5B pre-filtro de parches (Ollama :11434, fuera del mesh)
 
 - **Directiva usuario**: dos instancias del mismo modelo con propósitos distintos — el reviewer NO va por el mesh :8092 (que tiene `BYEBUT_LLM_DISABLE_LOCAL=1` protegiendo contra runners llama-server grandes). Va **directo a Ollama :11434** (`qwen2.5:1.5b-instruct`): instancia independiente, cero acoplamiento, se descarga de RAM solo al usarlo (`ollama ps` verifica unload ~1min tras idle).
