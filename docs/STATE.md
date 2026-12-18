@@ -3671,3 +3671,11 @@ Esta corrida complementa la Corrida 25: el reinicio carga el writer actualizado 
 - **Fail-open**: sin `node_modules/typescript` en proyecto o raíz → skip (npx podría fetchear de red); timeout/binario caído → skip. Errores cap 5/archivo, 15 total.
 - **Verificación**: `cargo check` limpio, `cargo test --lib codegen_verifier` 9/9 verdes. Deploy: watcher blue-green rebuilda release (~9min) y swapea `subagent-active.json` — verificado patrón en Corrida 53.
 - **Queda de FEC P0**: símbolos exportados (no solo módulos), `.js` no typecheckea (node --check alcanza para sintaxis), writers consumiendo `repair_errors` estructurado, baseline A/B de hallucination rate.
+
+### Corrida 53c — BEC P0-3 cableado: repair_errors llega al oráculo (2026-12-18) ✅
+
+- **Gap real encontrado**: `resolve_write_content_providers` solo corría en `execute_goal` sobre los steps ORIGINALES — los repair steps iban directo a `execute_pipeline_steps` con params stale → PatchAgent/Writers re-aplicaban el MISMO contenido que el verify acababa de rechazar (retry determinista, no aprendizaje).
+- **Fix en 3 piezas** (goal_pipeline.rs): (a) resolver lee `repair_errors` → `repair_hint` con summary truncado a 1500 chars, inyectado en `oracle_instruction` y en el `instruction` del content_provider; (b) helpers `step_is_content_resolved`/`error_is_verify_failure`/`strip_writer_content` — el repair loop borra `ops/operations/edits/patches/content/content_markdown/body/text/document` solo de steps PatchAgent|DocumentWriterAgent|WorkspaceWriterAgent cuyo error matchea marcadores de verify; (c) `resolve_write_content_providers(&mut repair_steps, ...)` corre antes de `execute_pipeline_steps` en cada ronda.
+- **Resultado**: un patch rechazado por `unresolved_import`/`tsc:` ahora se regenera vía oráculo viendo el error real + el excerpt del archivo (que contiene lo que él mismo escribió mal) — el retry deja de ser determinista.
+- **Verificación**: `cargo check` limpio. Deploy vía watcher blue-green (~9min release build).
+- **BEC P0 — estado final**: P0-1 ✅, P0-2 ✅ (imports + typecheck real), P0-3 ✅, P0-4 🟡 (métrica en logs/taggeado, falta baseline A/B).

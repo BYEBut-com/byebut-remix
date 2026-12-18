@@ -998,6 +998,61 @@ fn agent_is_writer(agent_name: &str) -> bool {
         .is_some_and(|c| c.write_scope == "workspace_write")
 }
 
+/// ¿El agente resuelve su contenido vía `resolve_write_content_providers`
+/// (oráculo/provider)? Espeja el filtro del resolver: PatchAgent +
+/// DocumentWriterAgent + WorkspaceWriterAgent. Solo esos steps pueden
+/// regenerar contenido en un repair — el resto reintenta con sus params.
+fn step_is_content_resolved(agent_name: Option<&str>) -> bool {
+    matches!(
+        agent_name,
+        Some("PatchAgent") | Some("DocumentWriterAgent") | Some("WorkspaceWriterAgent")
+    )
+}
+
+/// Keys de `parameters` que transportan contenido ya resuelto. Si el
+/// verify falló hay que strippearlas para que el resolver regenere con
+/// `repair_errors` como contexto — si quedan, el retry re-aplica el
+/// MISMO contenido y falla de forma determinista.
+const WRITER_CONTENT_KEYS: &[&str] = &[
+    "ops",
+    "operations",
+    "edits",
+    "patches",
+    "content",
+    "content_markdown",
+    "body",
+    "text",
+    "document",
+];
+
+fn strip_writer_content(params: &mut serde_json::Map<String, serde_json::Value>) {
+    for k in WRITER_CONTENT_KEYS {
+        params.remove(*k);
+    }
+}
+
+/// ¿El error del step viene de la verificación de contenido (imports
+/// alucitados, typecheck, sintaxis, exports perdidos)? Solo esos
+/// ameritan regenerar contenido — un fallo de deps/red/timeout no
+/// cambia por regenerar el archivo.
+fn error_is_verify_failure(err: &str) -> bool {
+    [
+        "unresolved_import",
+        "tsc:",
+        "rustfmt",
+        "node check",
+        "python compile",
+        "json parsing",
+        "content is empty",
+        "eliminó exports",
+        "eliminaría exports",
+        "ts check",
+        "verificación",
+    ]
+    .iter()
+    .any(|m| err.contains(m))
+}
+
 /// ¿El texto del step es exploración/análisis sin producción de
 /// artefactos? Solo se usa en la reasignación inversa (writer →
 /// inspector), que además exige !step_requests_production.
@@ -2364,6 +2419,32 @@ impl SubagentOrchestrator {
                 .and_then(|v| v.as_str())
                 .map(str::to_string);
 
+            // Contexto de reparación (BEC P0-3): si el step es un retry
+            // del repair loop, `repair_errors` (JSON estructurado) trae
+            // el resumen del fallo de verificación. Sin esto el oráculo
+            // regenera el MISMO contenido y el verify falla idéntico —
+            // el retry era determinista y no aprendía del error.
+            let repair_hint = step
+                .parameters
+                .as_ref()
+                .and_then(|p| p.get("repair_errors"))
+                .map(|v| {
+                    let round = v.get("round").and_then(|r| r.as_u64()).unwrap_or(0);
+                    let summary = v
+                        .get("summary")
+                        .and_then(|s| s.as_str())
+                        .or_else(|| v.as_str())
+                        .unwrap_or("")
+                        .chars()
+                        .take(1_500)
+                        .collect::<String>();
+                    format!(
+                        "\n\nREPARACIÓN (ronda {round}): la verificación anterior RECHAZÓ este contenido. Errores:\n{summary}\nCorregí los imports, rutas y tipos señalados — no repitas el mismo contenido."
+                    )
+                })
+                .filter(|s| s.len() > 40);
+            let repair_hint = repair_hint.as_deref().unwrap_or("");
+
             let mut resolved: Option<serde_json::Map<String, serde_json::Value>> = None;
 
             // Contexto del goal para el oráculo: la descripción del step
@@ -2375,9 +2456,9 @@ impl SubagentOrchestrator {
             // prohibiciones explícitas del goal.
             let goal_hint: String = goal.chars().take(800).collect();
             let oracle_instruction = if instruction.trim().is_empty() {
-                goal_hint.clone()
+                format!("{goal_hint}{repair_hint}")
             } else {
-                format!("{goal_hint}\n\n{instruction}")
+                format!("{goal_hint}\n\n{instruction}{repair_hint}")
             };
 
             // Provider 1: agente explícito vía `content_provider`.
@@ -2395,7 +2476,7 @@ impl SubagentOrchestrator {
                 tp.insert(
                     "instruction".to_string(),
                     serde_json::json!(format!(
-                        "Generá el contenido pedido para el archivo {target_desc}. {instruction}"
+                        "Generá el contenido pedido para el archivo {target_desc}. {instruction}{repair_hint}"
                     )),
                 );
                 if let Some(fp) = &file_path {
@@ -2941,6 +3022,15 @@ impl SubagentOrchestrator {
             if let Some(wi) = writer_idx {
                 if let Some(cs) = steps_backup.get(wi) {
                 let mut params = cs.parameters.clone().unwrap_or_default();
+                // BEC P0-3: si el verify rechazó el contenido, hay que
+                // strippear edits/content stale para que el resolver
+                // regenere con repair_errors como contexto — si quedan,
+                // el retry re-aplica el MISMO contenido y falla igual.
+                if step_is_content_resolved(cs.agent_name.as_deref())
+                    && error_is_verify_failure(results[wi].error.as_deref().unwrap_or(""))
+                {
+                    strip_writer_content(&mut params);
+                }
                 if cs.agent_name.as_deref() == Some("CodeGenerationAgent") {
                     let base_instruction = params
                         .get("instruction")
@@ -3033,6 +3123,11 @@ impl SubagentOrchestrator {
                 // repair_steps los índices no aplican.
                 s.depends_on = None;
                 let mut params = s.parameters.clone().unwrap_or_default();
+                if step_is_content_resolved(s.agent_name.as_deref())
+                    && error_is_verify_failure(results[i].error.as_deref().unwrap_or(""))
+                {
+                    strip_writer_content(&mut params);
+                }
                 params.insert(
                     "repair_errors".to_string(),
                     repair_errors_payload.clone(),
@@ -3041,6 +3136,17 @@ impl SubagentOrchestrator {
                 s.parameters = Some(params);
                 repair_steps.push(s);
             }
+
+            // Re-resolución de contenido (BEC P0-3): los steps stripped
+            // quedaron sin edits/content — el resolver los regenera vía
+            // oráculo/provider CON el repair_errors como contexto.
+            // Steps satisfechos (wire PatchAgent, tests) se saltean solos.
+            self.resolve_write_content_providers(
+                &mut repair_steps,
+                &format!("{base_id}-repair{round}"),
+                &request.goal,
+            )
+            .await;
 
             repair_rounds += 1;
             let repair_results = self
