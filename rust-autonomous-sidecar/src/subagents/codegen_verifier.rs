@@ -135,10 +135,324 @@ fn verify_written_files_inner(
         }
     }
 
+    // Nivel 3 (BEC P0-2): los imports del contenido generado deben
+    // resolver contra el repo real — deps declaradas en package.json /
+    // Cargo.toml, aliases tsconfig→src, y paths relativos existentes.
+    // Sin esto el oráculo inventaba módulos y el repair loop repetía
+    // el mismo fallo (0/11 patches aprobados por alucinación de imports).
+    let mut unresolved_total = 0usize;
+    for (path, content) in written {
+        let abs = workspace_root.join(path);
+        let is_js = matches!(
+            abs.extension().and_then(|e| e.to_str()),
+            Some("ts" | "tsx" | "js" | "jsx" | "mjs" | "cjs")
+        );
+        let is_rs = abs
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("rs"));
+        if !is_js && !is_rs {
+            continue;
+        }
+        let bad = unresolved_imports_for(path, content, workspace_root);
+        if !bad.is_empty() {
+            unresolved_total += bad.len();
+            tracing::warn!(
+                "codegen_verifier: {} unresolved import(s) en {path}: {}",
+                bad.len(),
+                bad.join(", ")
+            );
+            for spec in bad {
+                errors.push(format!("{path}: unresolved_import '{spec}'"));
+            }
+        }
+    }
+    if unresolved_total > 0 {
+        tracing::warn!(
+            "codegen_verifier: {unresolved_total} import(s) alucinado(s) bloqueados en esta verificación"
+        );
+    }
+
     if errors.is_empty() {
         Ok(())
     } else {
         Err(errors.join(" | "))
+    }
+}
+
+/// Extensiones que un import relativo/alias puede resolver en disco.
+const RESOLVE_EXTS: &[&str] = &[
+    ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json", ".css", ".scss", ".sass", ".less",
+    ".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".ico", ".wasm", ".mp3", ".mp4",
+    ".webm", ".woff", ".woff2", ".ttf", ".otf", ".eot", ".glsl", ".vert", ".frag",
+];
+
+const INDEX_EXTS: &[&str] = &[".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json"];
+
+/// Specifiers de import de un contenido JS/TS: `from 'x'`, `import 'x'`,
+/// `import('x')`, `require('x')`. Dedup, sin imports dinámicos de
+/// template ni URLs externas.
+fn js_import_specifiers(content: &str) -> Vec<String> {
+    use regex::Regex;
+    let mut specs: Vec<String> = Vec::new();
+    let push = |s: &str, specs: &mut Vec<String>| {
+        let s = s.trim();
+        if s.is_empty()
+            || s.starts_with("data:")
+            || s.starts_with("http:")
+            || s.starts_with("https:")
+            || s.starts_with("node:")
+        {
+            return;
+        }
+        if !specs.iter().any(|e| e == s) {
+            specs.push(s.to_string());
+        }
+    };
+    let from = Regex::new(r#"\bfrom\s*['"]([^'"]+)['"]"#).unwrap();
+    for cap in from.captures_iter(content) {
+        push(&cap[1], &mut specs);
+    }
+    let side_effect = Regex::new(r#"(?m)^\s*import\s*['"]([^'"]+)['"]"#).unwrap();
+    for cap in side_effect.captures_iter(content) {
+        push(&cap[1], &mut specs);
+    }
+    let dynamic = Regex::new(r#"\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)"#).unwrap();
+    for cap in dynamic.captures_iter(content) {
+        push(&cap[1], &mut specs);
+    }
+    let require = Regex::new(r#"\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)"#).unwrap();
+    for cap in require.captures_iter(content) {
+        push(&cap[1], &mut specs);
+    }
+    specs
+}
+
+/// Primer segmento `use`/`pub use` de un archivo Rust (externos solamente;
+/// crate/self/super/std se filtran después).
+fn rs_import_crates(content: &str) -> Vec<String> {
+    use regex::Regex;
+    let re = Regex::new(r#"(?m)^\s*(?:pub(?:\([^)]*\))?\s+)?use\s+([A-Za-z_][\w]*)"#).unwrap();
+    let mut crates: Vec<String> = Vec::new();
+    for cap in re.captures_iter(content) {
+        let name = cap[1].replace('-', "_");
+        if !crates.iter().any(|c| *c == name) {
+            crates.push(name);
+        }
+    }
+    crates
+}
+
+/// Names de crates declarados en el Cargo.toml más cercano a `dir`
+/// (camina hacia arriba pero no sale de `workspace_root`).
+fn cargo_dep_names(dir: &Path, workspace_root: &Path) -> std::collections::HashSet<String> {
+    use std::collections::HashSet;
+    let mut names = HashSet::new();
+    for anc in dir.ancestors() {
+        if !anc.starts_with(workspace_root) {
+            break;
+        }
+        let manifest = anc.join("Cargo.toml");
+        if !manifest.is_file() {
+            continue;
+        }
+        if let Ok(raw) = fs::read_to_string(&manifest) {
+            let mut in_dep = false;
+            for line in raw.lines() {
+                let line = line.trim();
+                if line.starts_with('[') {
+                    in_dep = line.contains("dependencies");
+                    continue;
+                }
+                if !in_dep || line.is_empty() || line.starts_with('#') {
+                    continue;
+                }
+                if let Some((key, _)) = line.split_once('=') {
+                    let key = key.trim().trim_matches('"').trim_matches('\'');
+                    if !key.is_empty()
+                        && key
+                            .chars()
+                            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+                    {
+                        names.insert(key.replace('-', "_"));
+                    }
+                }
+            }
+        }
+        break; // solo el manifiesto más cercano
+    }
+    names
+}
+
+/// Deps npm declaradas en el package.json más cercano a `dir`.
+fn npm_dep_names(dir: &Path, workspace_root: &Path) -> std::collections::HashSet<String> {
+    use std::collections::HashSet;
+    let mut names = HashSet::new();
+    for anc in dir.ancestors() {
+        if !anc.starts_with(workspace_root) {
+            break;
+        }
+        let manifest = anc.join("package.json");
+        if !manifest.is_file() {
+            continue;
+        }
+        if let Ok(raw) = fs::read_to_string(&manifest) {
+            if let Ok(pkg) = serde_json::from_str::<serde_json::Value>(&raw) {
+                for section in [
+                    "dependencies",
+                    "devDependencies",
+                    "peerDependencies",
+                    "optionalDependencies",
+                ] {
+                    if let Some(obj) = pkg.get(section).and_then(|v| v.as_object()) {
+                        names.extend(obj.keys().cloned());
+                    }
+                }
+            }
+        }
+        break;
+    }
+    names
+}
+
+/// ¿`base` resuelve a un archivo o dir-index real en disco?
+/// Cubre: path con extensión exacta, path sin extensión (+RESOLVE_EXTS)
+/// y directorio con index.* (INDEX_EXTS).
+fn path_resolves(base: &Path) -> bool {
+    if base.is_file() {
+        return true;
+    }
+    for ext in RESOLVE_EXTS {
+        let mut with_ext = base.as_os_str().to_os_string();
+        with_ext.push(ext);
+        if Path::new(&with_ext).is_file() {
+            return true;
+        }
+    }
+    if base.is_dir() {
+        for ext in INDEX_EXTS {
+            if base.join(format!("index{}", ext)).is_file() {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Bare specifier npm: ¿está declarado como dep o existe en node_modules?
+fn npm_spec_allowed(spec: &str, deps: &std::collections::HashSet<String>, workspace_root: &Path) -> bool {
+    // spec puede ser "pkg", "@scope/pkg", "pkg/sub/path" — la dep
+    // declarada es el prefijo del paquete.
+    let pkg_name = if spec.starts_with('@') {
+        spec.split('/').take(2).collect::<Vec<_>>().join("/")
+    } else {
+        spec.split('/').next().unwrap_or(spec).to_string()
+    };
+    if deps.contains(&pkg_name) {
+        return true;
+    }
+    // Subpath de una dep declarada: "react/jsx-runtime" con dep "react".
+    if deps.iter().any(|d| spec == d || spec.starts_with(&format!("{d}/"))) {
+        return true;
+    }
+    workspace_root
+        .join("node_modules")
+        .join(&pkg_name)
+        .exists()
+}
+
+/// Imports del contenido que NO resuelven contra el workspace real.
+/// Devuelve los specifiers/ crates alucinados (dedup, orden estable).
+/// `pub` para tests — el verifier la usa por archivo escrito.
+pub fn unresolved_imports_for(
+    path: &str,
+    content: &str,
+    workspace_root: &Path,
+) -> Vec<String> {
+    let abs = workspace_root.join(path);
+    let file_dir = abs.parent().map(Path::to_path_buf).unwrap_or_default();
+    let ext = abs
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+
+    if matches!(ext.as_str(), "ts" | "tsx" | "js" | "jsx" | "mjs" | "cjs") {
+        let specs = js_import_specifiers(content);
+        if specs.is_empty() {
+            return Vec::new();
+        }
+        let deps = npm_dep_names(&file_dir, workspace_root);
+        // Raíz "src" del paquete más cercano para aliases (@/, #/, etc.).
+        let mut src_roots: Vec<PathBuf> = Vec::new();
+        for anc in file_dir.ancestors() {
+            if !anc.starts_with(workspace_root) {
+                break;
+            }
+            if anc.join("package.json").is_file() {
+                src_roots.push(anc.join("src"));
+                src_roots.push(anc.to_path_buf());
+                break;
+            }
+        }
+        src_roots.push(workspace_root.join("src"));
+        src_roots.push(workspace_root.join("landing-next").join("src"));
+
+        let mut bad: Vec<String> = Vec::new();
+        for spec in specs {
+            let resolved = if spec.starts_with("./") || spec.starts_with("../") {
+                path_resolves(&file_dir.join(&spec))
+            } else if spec.starts_with('/') {
+                // Absolute-ish alias: probar contra src roots.
+                let rest = spec.trim_start_matches('/');
+                src_roots.iter().any(|r| path_resolves(&r.join(rest)))
+            } else {
+                // Bare o alias (@/, ~/, #/, etc.): deps declaradas,
+                // node_modules, o resolución bajo src roots (aliases
+                // tsconfig). Se prueban varias formas del specifier.
+                npm_spec_allowed(&spec, &deps, workspace_root)
+                    || {
+                        let candidates = [
+                            spec.trim_start_matches("@/").to_string(),
+                            spec.trim_start_matches("~/").to_string(),
+                            spec.trim_start_matches('#').trim_start_matches('/').to_string(),
+                            spec.trim_start_matches('/').to_string(),
+                            spec.clone(),
+                        ];
+                        src_roots.iter().any(|r| {
+                            candidates
+                                .iter()
+                                .any(|c| !c.is_empty() && path_resolves(&r.join(c)))
+                        })
+                    }
+            };
+            if !resolved {
+                bad.push(spec);
+            }
+        }
+        bad
+    } else if ext == "rs" {
+        const ALWAYS_OK: &[&str] = &[
+            "crate", "self", "super", "std", "core", "alloc", "test", "proc_macro", "serde_derive",
+        ];
+        let crates = rs_import_crates(content);
+        if crates.is_empty() {
+            return Vec::new();
+        }
+        let deps = cargo_dep_names(&file_dir, workspace_root);
+        crates
+            .into_iter()
+            .filter(|c| {
+                !ALWAYS_OK.contains(&c.as_str())
+                    && !deps.contains(c)
+                    && !workspace_root
+                        .join(format!("{}-sidecar", c.replace('_', "-")))
+                        .join("Cargo.toml")
+                        .is_file()
+            })
+            .collect()
+    } else {
+        Vec::new()
     }
 }
 
@@ -265,7 +579,98 @@ fn missing_public_exports(old: &str, new: &str) -> Vec<String> {
 }
 #[cfg(test)]
 mod tests {
-    use super::missing_public_exports;
+    use super::{missing_public_exports, unresolved_imports_for};
+    use std::path::PathBuf;
+
+    /// Fixture: package.json con deps + src/ con archivos reales.
+    /// `tag` único por test — corren en paralelo y no deben pisarse.
+    fn js_fixture(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "cv-js-{}-{}",
+            std::process::id(),
+            tag
+        ));
+        let pkg = dir.join("app");
+        std::fs::create_dir_all(pkg.join("src").join("components")).unwrap();
+        std::fs::write(
+            pkg.join("package.json"),
+            r#"{"name":"demo","dependencies":{"react":"^19","zod":"^3"}}"#,
+        )
+        .unwrap();
+        std::fs::write(pkg.join("src").join("util.ts"), "export const x = 1;").unwrap();
+        std::fs::write(
+            pkg.join("src").join("components").join("Btn.tsx"),
+            "export default function Btn(){return null}",
+        )
+        .unwrap();
+        std::fs::create_dir_all(pkg.join("node_modules").join("left-pad")).unwrap();
+        dir
+    }
+
+    #[test]
+    fn js_imports_resolve_real_files_and_deps() {
+        let root = js_fixture("ok");
+        let ws = root.join("app");
+        let content = r#"
+            import React from 'react';
+            import { z } from 'zod';
+            import { x } from './util';
+            import Btn from './components/Btn';
+            import lp from 'left-pad';
+            const dyn = await import('./util.ts');
+        "#;
+        let bad = unresolved_imports_for("src/page.tsx", content, &ws);
+        assert!(bad.is_empty(), "false positives: {bad:?}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn js_imports_flag_hallucinated() {
+        let root = js_fixture("bad");
+        let ws = root.join("app");
+        let content = r#"
+            import React from 'react';
+            import Nope from 'totally-fake-package-xyz';
+            import Missing from './does/not/exist';
+            import Alias from '@/components/Ghost';
+        "#;
+        let bad = unresolved_imports_for("src/page.tsx", content, &ws);
+        assert!(bad.contains(&"totally-fake-package-xyz".to_string()), "{bad:?}");
+        assert!(bad.contains(&"./does/not/exist".to_string()), "{bad:?}");
+        assert!(bad.contains(&"@/components/Ghost".to_string()), "{bad:?}");
+        assert!(!bad.contains(&"react".to_string()), "{bad:?}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn js_alias_at_resolves_under_src() {
+        let root = js_fixture("alias");
+        let ws = root.join("app");
+        let content = "import Btn from '@/components/Btn';";
+        let bad = unresolved_imports_for("src/page.tsx", content, &ws);
+        assert!(bad.is_empty(), "alias @/ debe resolver: {bad:?}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn rs_imports_check_cargo_deps() {
+        let dir = std::env::temp_dir().join(format!("cv-rs-{}", std::process::id()));
+        let pkg = dir.join("crate-x");
+        std::fs::create_dir_all(pkg.join("src")).unwrap();
+        std::fs::write(
+            pkg.join("Cargo.toml"),
+            "[package]\nname=\"crate-x\"\n[dependencies]\nserde-json=\"1\"\n",
+        )
+        .unwrap();
+        let ws = dir.clone();
+        let ok = "use serde_json::Value;\nuse crate::foo::Bar;\nuse std::collections::HashMap;";
+        let bad_ok = unresolved_imports_for("crate-x/src/lib.rs", ok, &ws);
+        assert!(bad_ok.is_empty(), "{bad_ok:?}");
+        let bad = "use nonexistent_crate::Thing;\nuse serde_json::Value;";
+        let bad_list = unresolved_imports_for("crate-x/src/lib.rs", bad, &ws);
+        assert_eq!(bad_list, vec!["nonexistent_crate".to_string()]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn preserves_ts_exports() {

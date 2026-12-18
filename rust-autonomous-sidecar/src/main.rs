@@ -823,11 +823,16 @@ async fn oracle_patch_edits_endpoint(
         return resp;
     }
     let body = payload.into_inner();
+    let manifest = rust_autonomous_sidecar::subagents::import_manifest::manifest_for_file(
+        &body.file_path,
+        None,
+    );
     match rust_autonomous_sidecar::subagents::goal_pipeline::oracle_patch_edits(
         &body.file_path,
         &body.instruction,
         body.briefing.as_deref(),
         body.excerpt.as_deref(),
+        manifest.as_deref(),
     )
     .await
     {

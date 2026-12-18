@@ -43,6 +43,7 @@ pub mod game_dev_delegate_agent;
 pub mod goal_pipeline;
 pub mod ground_truth_agent;
 pub mod guardian_briefing_agent;
+pub mod import_manifest;
 pub mod improvement_discovery_agent;
 pub mod math_primitives_agent;
 pub mod middleware;

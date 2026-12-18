@@ -1694,11 +1694,16 @@ async fn oracle_file_content(
     file_path: &str,
     instruction: &str,
     briefing: Option<&str>,
+    manifest: Option<&str>,
 ) -> Option<String> {
     let chunks = oracle_plan_chunks(file_path, instruction, briefing).await;
     match chunks {
-        Some(1) | None => oracle_file_content_single(file_path, instruction, briefing).await,
-        Some(n) => oracle_file_content_chunked(file_path, instruction, briefing, n).await,
+        Some(1) | None => {
+            oracle_file_content_single(file_path, instruction, briefing, manifest).await
+        }
+        Some(n) => {
+            oracle_file_content_chunked(file_path, instruction, briefing, manifest, n).await
+        }
     }
 }
 
@@ -1745,16 +1750,22 @@ async fn oracle_file_content_single(
     file_path: &str,
     instruction: &str,
     briefing: Option<&str>,
+    manifest: Option<&str>,
 ) -> Option<String> {
     let client = oracle_client();
     let system = "Sos el oráculo escritor del swarm ByeBut. Te dan la ruta de un archivo \
         y una instrucción; respondés SOLO con el contenido completo y final del \
         archivo, sin fences de markdown, sin explicaciones y sin comentarios \
         meta. Si la instrucción pide editar un archivo existente, devolvé el \
-        archivo COMPLETO ya modificado (no un diff).";
+        archivo COMPLETO ya modificado (no un diff). Si se te da un IMPORT \
+        MANIFEST, respetalo estrictamente: solo imports de la lista o rutas \
+        relativas reales.";
     let mut prompt = format!("Archivo: {file_path}\nInstrucción: {instruction}");
     if let Some(b) = briefing {
         prompt.push_str(&format!("\nBriefing del oráculo: {b}"));
+    }
+    if let Some(m) = manifest {
+        prompt.push_str(&format!("\n{m}"));
     }
     let out = tokio::time::timeout(
         std::time::Duration::from_secs(45),
@@ -1780,6 +1791,7 @@ async fn oracle_file_content_chunked(
     file_path: &str,
     instruction: &str,
     briefing: Option<&str>,
+    manifest: Option<&str>,
     total_chunks: usize,
 ) -> Option<String> {
     let client = oracle_client();
@@ -1787,7 +1799,8 @@ async fn oracle_file_content_chunked(
         Te dan la ruta de un archivo, la instrucción y la parte i/N que te \
         toca escribir. Respondés SOLO con el contenido de ESTA parte — sin \
         fences, sin numeración, sin explicar qué sigue. Mantené el estilo y \
-        las decisiones del contenido previo que se te muestra.";
+        las decisiones del contenido previo que se te muestra. Si se te da un \
+        IMPORT MANIFEST, respetalo estrictamente.";
     let mut assembled = String::with_capacity(total_chunks * ORACLE_CHUNK_CHARS);
     for i in 1..=total_chunks {
         let mut prompt = format!(
@@ -1795,6 +1808,9 @@ async fn oracle_file_content_chunked(
         );
         if let Some(b) = briefing {
             prompt.push_str(&format!("\nBriefing del oráculo: {b}"));
+        }
+        if let Some(m) = manifest {
+            prompt.push_str(&format!("\n{m}"));
         }
         if !assembled.is_empty() {
             // Cola del chunk anterior como contexto de continuidad.
@@ -1897,19 +1913,24 @@ pub async fn oracle_patch_edits(
     instruction: &str,
     briefing: Option<&str>,
     excerpt: Option<&str>,
+    manifest: Option<&str>,
 ) -> Option<serde_json::Value> {
     let client = oracle_client();
     let system = "Sos el oráculo parcheador del swarm ByeBut. Respondés SOLO un \
         objeto JSON válido con la forma {\"edits\":[{\"search\":\"texto exacto\",\
         \"replace\":\"texto nuevo\"}]} — sin fences, sin explicaciones. Cada \
         'search' debe ser un fragmento EXACTO y único copiado del contenido \
-        del archivo que se te muestra (nunca inventado).";
+        del archivo que se te muestra (nunca inventado). Si se te da un \
+        IMPORT MANIFEST, los imports nuevos del 'replace' deben respetarlo.";
     let mut prompt = format!("Archivo: {file_path}\nInstrucción: {instruction}");
     if let Some(b) = briefing {
         prompt.push_str(&format!("\nBriefing del oráculo: {b}"));
     }
     if let Some(ex) = excerpt {
         prompt.push_str(&format!("\nContenido actual del archivo:\n{ex}"));
+    }
+    if let Some(m) = manifest {
+        prompt.push_str(&format!("\n{m}"));
     }
     // Hasta 2 intentos: el segundo lleva el detalle de por qué se rechazó
     // el primero (JSON malformado o anchors `search` que no existen en el
@@ -2467,11 +2488,16 @@ impl SubagentOrchestrator {
                 if is_patch {
                     if let Some(fp) = file_path.as_deref() {
                         let excerpt = oracle_file_excerpt_in(fp, step_ws.as_deref());
+                        let manifest = crate::subagents::import_manifest::manifest_for_file(
+                            fp,
+                            step_ws.as_deref(),
+                        );
                         if let Some(edits) = oracle_patch_edits(
                             fp,
                             &oracle_instruction,
                             b,
                             excerpt.as_deref(),
+                            manifest.as_deref(),
                         )
                         .await
                         {
@@ -2481,8 +2507,12 @@ impl SubagentOrchestrator {
                         }
                     }
                 } else if let Some(fp) = file_path.as_deref() {
+                    let manifest = crate::subagents::import_manifest::manifest_for_file(
+                        fp,
+                        step_ws.as_deref(),
+                    );
                     if let Some(content) =
-                        oracle_file_content(fp, &oracle_instruction, b).await
+                        oracle_file_content(fp, &oracle_instruction, b, manifest.as_deref()).await
                     {
                         let mut m = serde_json::Map::new();
                         m.insert("content".to_string(), serde_json::json!(content));
@@ -2497,6 +2527,7 @@ impl SubagentOrchestrator {
                             &oracle_instruction,
                             b,
                             excerpt.as_deref(),
+                            manifest.as_deref(),
                         )
                         .await
                         {
@@ -2886,6 +2917,21 @@ impl SubagentOrchestrator {
                 .collect::<Vec<_>>()
                 .join("\n");
 
+            // repair_errors estructurado (BEC P0-3): los writers/oracle
+            // reciben errores como datos, no como string opaco — cada
+            // falla viaja con step_index/agent/message para que el retry
+            // sepa QUÉ arreglo y no repita el mismo patch.
+            let repair_errors_payload = serde_json::json!({
+                "round": round + 1,
+                "summary": errors,
+                "failed_indexes": failed_idxs,
+                "errors": failed_idxs.iter().map(|&i| serde_json::json!({
+                    "step_index": i,
+                    "agent": results[i].agent_name.clone(),
+                    "error": results[i].error.clone().unwrap_or_default(),
+                })).collect::<Vec<_>>(),
+            });
+
             // Paso de reparación: el writer primario recibe el error real
             // como contexto (`repair_errors`/`repair_round`). Para
             // CodeGenerationAgent legacy además se reescribe `instruction`
@@ -2914,7 +2960,10 @@ impl SubagentOrchestrator {
                     }
                     params.insert("instruction".to_string(), serde_json::json!(instruction));
                 }
-                params.insert("repair_errors".to_string(), serde_json::json!(errors));
+                params.insert(
+                    "repair_errors".to_string(),
+                    repair_errors_payload.clone(),
+                );
                 params.insert("repair_round".to_string(), serde_json::json!(round + 1));
                 repair_steps.push(PipelineStepRequest {
                     task_id: Some(format!("{base_id}-repair{round}-writer")),
@@ -2984,7 +3033,10 @@ impl SubagentOrchestrator {
                 // repair_steps los índices no aplican.
                 s.depends_on = None;
                 let mut params = s.parameters.clone().unwrap_or_default();
-                params.insert("repair_errors".to_string(), serde_json::json!(errors));
+                params.insert(
+                    "repair_errors".to_string(),
+                    repair_errors_payload.clone(),
+                );
                 params.insert("repair_round".to_string(), serde_json::json!(round + 1));
                 s.parameters = Some(params);
                 repair_steps.push(s);
