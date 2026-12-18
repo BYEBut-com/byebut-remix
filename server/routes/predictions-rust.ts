@@ -141,6 +141,121 @@ router.get('/landing/metrics', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/predictions/landing/metrics', req, res);
 });
 
+/**
+ * GET /api/v1/predictions/accuracy[?domain=<opcional>]
+ * Prueba pública de calibración del oráculo (T1 — MONETIZATION_GAP_MAP).
+ *
+ * Va ANTES de requireAuth: es la evidencia pública de accuracy que un
+ * cliente/inversor puede verificar sin cuenta. Proxea al sidecar
+ * `/api/v1/predictions/calibration` (mismo origen que la versión
+ * autenticada) y le agrega:
+ *  - `ece`: Expected Calibration Error computado desde la curva de
+ *    buckets (el sidecar no lo expone — se calcula acá, determinista).
+ *  - `methodology` + `disclaimer`: texto honesto sobre qué significan
+ *    las métricas y qué NO garantizan (T3).
+ *
+ * Sin datos → `has_data:false` (nunca inventa métricas).
+ */
+function computeEce(curve: unknown): number | null {
+  if (!Array.isArray(curve) || curve.length === 0) return null;
+  let n = 0;
+  let acc = 0;
+  for (const b of curve) {
+    const bucket = b as Record<string, unknown> | null;
+    const count = Number(bucket?.count) || 0;
+    const meanP = Number(bucket?.mean_predicted);
+    const meanY = Number(bucket?.mean_observed);
+    if (count <= 0 || !Number.isFinite(meanP) || !Number.isFinite(meanY)) continue;
+    n += count;
+    acc += count * Math.abs(meanP - meanY);
+  }
+  return n > 0 ? acc / n : null;
+}
+
+router.get('/accuracy', async (req: Request, res: Response) => {
+  try {
+    const domain = typeof req.query.domain === 'string' ? req.query.domain.trim() : '';
+    const qs = domain ? `?domain=${encodeURIComponent(domain)}` : '';
+    const sidecarHeaders = {
+      'Content-Type': 'application/json',
+      ...(process.env.SIDECAR_API_KEY && {
+        'x-sidecar-key': process.env.SIDECAR_API_KEY,
+      }),
+    };
+    // Snapshot de calibración (global o ?domain=) + métricas por dominio.
+    // En paralelo: si all-domains falla, la calibración igual responde.
+    const [calRes, domRes] = await Promise.allSettled([
+      axios.get(`${RUST_PREDICTION_SIDECAR_URL}/api/v1/predictions/calibration${qs}`, {
+        headers: sidecarHeaders,
+        timeout: 10000,
+      }),
+      domain
+        ? Promise.resolve(null)
+        : axios.get(`${RUST_PREDICTION_SIDECAR_URL}/api/v1/predictions/metrics/all-domains`, {
+            headers: sidecarHeaders,
+            timeout: 10000,
+          }),
+    ]);
+    if (calRes.status === 'rejected') throw calRes.reason;
+    const data = (calRes.value.data ?? {}) as Record<string, unknown>;
+
+    // Dominios de producto para la tabla pública: se excluyen scopes
+    // internos del swarm (agent_perf:*, cualquier "namespace:detail") —
+    // la prueba pública es sobre dominios de producto, no telemetría
+    // interna de agentes.
+    let productDomains: Array<Record<string, unknown>> = [];
+    if (domRes.status === 'fulfilled' && domRes.value) {
+      const domains = (domRes.value.data?.domains ?? {}) as Record<
+        string,
+        { avg_accuracy?: number; samples?: number; last_updated?: string }
+      >;
+      productDomains = Object.entries(domains)
+        .filter(([name]) => !name.includes(':'))
+        .map(([name, m]) => ({
+          domain: name,
+          samples: m.samples ?? 0,
+          avg_accuracy: m.avg_accuracy ?? null,
+          last_updated: m.last_updated ?? null,
+        }))
+        .sort((a, b) => (b.samples as number) - (a.samples as number));
+    }
+
+    res.json({
+      engine: 'calibration-suite',
+      generated_at: new Date().toISOString(),
+      domain: (data.domain as string) ?? (domain || '*'),
+      has_data: data.has_data === true,
+      samples: data.samples ?? 0,
+      brier_score: data.brier_score ?? null,
+      ece: computeEce(data.calibration_curve),
+      calibration_curve: data.calibration_curve ?? [],
+      isotonic: data.isotonic ?? null,
+      drift: data.drift ?? null,
+      ...(productDomains.length > 0 ? { product_domains: productDomains } : {}),
+      methodology:
+        'Brier score incremental sobre pares (probabilidad predicha, outcome observado). ' +
+        'Curva de calibración en buckets; ECE = Σ (n_b/N)·|p̄_b − ȳ_b|. ' +
+        'Drift = Brier de ventana reciente vs histórico. ' +
+        'Fuente: prediction_feedback.jsonl (battery) + POST /predictions/feedback live.',
+      disclaimer:
+        'Las métricas describen el desempeño histórico del modelo sobre outcomes reales ' +
+        'registrados en el sistema; no garantizan resultados futuros. Brier: 0 = perfecto, ' +
+        '1 = peor que azar. ECE menor es mejor (<0.05 excelente, <0.10 aceptable). ' +
+        'Las predicciones no constituyen asesoramiento financiero, legal, médico ni de inversión.',
+      source: data.source ?? null,
+    });
+  } catch (error: any) {
+    if (error.response) {
+      res.status(error.response.status).json(error.response.data);
+    } else {
+      logger.error('Failed to proxy calibration accuracy', {
+        error: error.message,
+      });
+      res.status(502).json({ error: 'Prediction sidecar unavailable' });
+    }
+  }
+});
+
 router.use(requireAuth);
 
 // ============ SELF-PLAY (AlphaGo-style training loops) ============

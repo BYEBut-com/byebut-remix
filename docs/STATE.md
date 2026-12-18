@@ -1,5 +1,14 @@
 # STATE — Estado actual del sistema
 
+## ✅ Sesión 2026-12-18 (madrugada, 2ª): FASE 1 — accuracy pública del oráculo (T1) + disclaimers (T3)
+
+- **`GET /api/v1/predictions/accuracy[?domain=]`** — endpoint PÚBLICO nuevo en `server/routes/predictions-rust.ts`, montado antes de `router.use(requireAuth)` (sección landing). Proxea a `:8087 /api/v1/predictions/calibration` con `x-sidecar-key` server-side y enriquece: `ece` (Expected Calibration Error computado desde `calibration_curve` — el sidecar no lo expone), `methodology`, `disclaimer`, `product_domains` (desde `/metrics/all-domains`, filtrando scopes internos con `:` como `agent_perf:*` — la prueba pública es de dominios de producto, no telemetría del swarm).
+- **`/accuracy` page** (`landing-next/src/app/accuracy/page.tsx`) — página pública dark-theme: cards Brier/ECE/samples/drift, curva de calibración con buckets + marca de observado, tabla de accuracy por dominio de producto (click → `?domain=`), metodología + disclaimer + links a `/legal/*` y `/verify`. Build de producción regenerado y `byebut-landing` reiniciado — verificado 200 en :3100.
+- **Datos reales en vivo**: 11.670 samples, Brier 0.0471, ECE 0.0930, 103 dominios trackeados, 10 dominios de producto (General 137 samples acc 0.753, Codebase 19, Operations 14…). `?domain=` sin datos → `has_data:false` honesto.
+- **OJO naming**: conviven DOS accuracy — `/api/v1/tasacion/accuracy` (B2B, API-key `bb_*`, proxea a `learning/metrics`) vs `/api/v1/predictions/accuracy` (público, calibration suite). No son lo mismo: el primero es accuracy de aprendizaje por dominio para clientes pagos; el segundo es la prueba pública de calibración.
+- **T3 parcial**: disclaimer agregado a `/factcheck` (FactCheckLanding, sección antes del footer) + el de `/accuracy`. Pendiente: disclaimers por vertical en dashboards B2B.
+- **Verificación**: `tsc --noEmit` landing-next limpio (exit 0), endpoint probado con curl sin auth (200 + JSON real), página 200 tras rebuild+restart pm2.
+
 ## ✅ Sesión 2026-12-18 (madrugada): FASE 0 cierre — consolidación git del árbol sucio
 
 - **479 archivos sin commitear → 0** (eran ~2 semanas de trabajo acumulado de las sesiones 2026-12-16/17). Commits por área en `main`:

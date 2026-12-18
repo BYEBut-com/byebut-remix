@@ -1404,6 +1404,27 @@ export default function FactCheckLanding() {
         </div>
       </section>
 
+      <section className="border-t border-zinc-800/60 bg-zinc-950/60 px-6 py-10">
+        <div className="mx-auto max-w-4xl text-center">
+          <h2 className="text-lg font-semibold text-zinc-200">Descargo de responsabilidad</h2>
+          <p className="mt-3 text-sm leading-relaxed text-zinc-500">
+            El fact-checking asistido por IA es una herramienta de apoyo: puede equivocarse, omitir
+            contexto o quedar desactualizado. No reemplaza verificación humana, criterio editorial
+            ni asesoramiento profesional (legal, médico, financiero). Toda afirmación marcada como
+            verificada incluye fuentes y fecha de verificación para que puedas auditarla. Al usar el
+            servicio aceptás los{' '}
+            <Link href="/legal/terms-of-service" className="text-emerald-400 hover:underline">
+              términos de servicio
+            </Link>{' '}
+            y el{' '}
+            <Link href="/legal/risk-disclosure" className="text-emerald-400 hover:underline">
+              descargo de riesgos
+            </Link>
+            .
+          </p>
+        </div>
+      </section>
+
       <FooterPremium segment="enterprise" />
     </main>
   );
