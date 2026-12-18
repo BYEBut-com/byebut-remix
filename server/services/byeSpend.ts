@@ -126,11 +126,25 @@ export interface SpendResult {
   required?: number;
 }
 
+const TREASURY_PLACEHOLDER = '0000000000000000000000000000000000000000000000000000000000000001';
+const TREASURY_HEX_RE = /^[0-9a-fA-F]{64}$/;
+
+/** Dirección treasury para LECTURA (scrub contable). Puede ser placeholder. */
 export function treasuryAddress(): string {
-  return (
-    process.env.BYE_TREASURY_ADDRESS ||
-    '0000000000000000000000000000000000000000000000000000000000000001'
-  );
+  return process.env.BYE_TREASURY_ADDRESS || TREASURY_PLACEHOLDER;
+}
+
+/**
+ * Dirección treasury para COBROS reales. Fail-closed: si la env var falta,
+ * es el placeholder o no tiene formato de hash 64-hex, lanza
+ * TREASURY_NOT_CONFIGURED en vez de quemar tokens a una dirección de prueba.
+ */
+export function requireTreasuryAddress(): string {
+  const addr = process.env.BYE_TREASURY_ADDRESS?.trim();
+  if (!addr || addr === TREASURY_PLACEHOLDER || !TREASURY_HEX_RE.test(addr)) {
+    throw new Error('TREASURY_NOT_CONFIGURED');
+  }
+  return addr.toLowerCase();
 }
 
 /**
@@ -155,7 +169,7 @@ export async function spendBYE(userId: string, req: SpendRequest): Promise<Spend
     p_quantity: quantity,
     p_unit_price_bye: item.unit_bye,
     p_reference_id: req.reference_id ?? null,
-    p_treasury_address: treasuryAddress(),
+    p_treasury_address: requireTreasuryAddress(),
   });
 
   if (error) {

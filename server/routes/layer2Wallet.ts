@@ -21,12 +21,14 @@ import {
   BadRequestError,
   UnauthorizedError,
   NotFoundError,
+  ServiceUnavailableError,
 } from '../middleware/errorHandler.js';
 import logger from '../services/logger.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { FAMILY_PRICING } from '../config/pricing.js';
 import { getUserTokenBalance } from '../services/byeTokenService.js';
 import { getByeRatePerUsd } from '../services/byePricing.js';
+import { requireTreasuryAddress } from '../services/byeSpend.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -793,10 +795,18 @@ router.post(
     // Obtener o crear billetera off-chain del usuario (el RPC la requiere)
     await ensureWallet(userId);
 
-    // Dirección Treasury de ByeBut para recepción de tokens
-    const treasuryAddress =
-      process.env.BYE_TREASURY_ADDRESS ||
-      '0000000000000000000000000000000000000000000000000000000000000001';
+    // Dirección Treasury de ByeBut para recepción de tokens.
+    // Fail-closed: sin BYE_TREASURY_ADDRESS real no se crea el pago (evita
+    // quemar tokens a la dirección placeholder ...0001).
+    let treasuryAddress: string;
+    try {
+      treasuryAddress = requireTreasuryAddress();
+    } catch {
+      throw new ServiceUnavailableError(
+        '$BYE payments are not configured on this deployment',
+        'TREASURY_NOT_CONFIGURED'
+      );
+    }
 
     // Calcular nueva fecha de expiración del período.
     // Se lee la suscripción vigente SOLO para extender el período; el upsert

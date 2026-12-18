@@ -122,7 +122,11 @@ function proxyViability(sub: string, req: Request, res: Response, method = 'GET'
             catalog: '/api/v1/tokens/spend/catalog',
           });
         }
-        if (msg.startsWith('SPEND_') || msg === 'SPEND_FAILED') {
+        if (
+          msg.startsWith('SPEND_') ||
+          msg === 'SPEND_FAILED' ||
+          msg === 'TREASURY_NOT_CONFIGURED'
+        ) {
           logger.error('[viability] spend failed — resultado no entregado', {
             userId: billable,
             error: msg,

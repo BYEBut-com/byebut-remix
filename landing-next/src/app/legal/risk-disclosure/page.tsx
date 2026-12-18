@@ -171,9 +171,13 @@ export default function RiskDisclosurePage() {
       <div className="min-h-screen bg-zinc-900 py-20">
         <div className="max-w-4xl mx-auto px-5">
           <p className="text-sm text-zinc-500 mb-8">
-            Este documento describe los riesgos del token $BYE (utility token / cryptocurrency):
-            volatilidad, regulación de staking y criptomonedas, riesgo tecnológico, slashing,
-            liquidez y riesgo de proyecto. Leer antes de comprar, vender, stakear o usar $BYE.
+            Este documento describe los riesgos generales de la plataforma ByeBut: estimaciones y
+            predicciones probabilísticas, límites de exactitud, uso indebido y continuidad del
+            servicio. Para los riesgos del token $BYE (experimental) ver{' '}
+            <a href="/legal/crypto-risk-disclosure" className="text-sky-400 hover:underline">
+              /legal/crypto-risk-disclosure
+            </a>
+            .
           </p>
           <div className="prose prose-slate max-w-none">{content}</div>
         </div>

@@ -74,13 +74,13 @@ De `LEGAL_COMPLIANCE_STATUS.md`:
 - ⚠️ **ISO 27001 / SOC2**: ausentes; son filtro típico de compra pública. Alternativa LATAM: ISO 27001 no siempre exigido en Py/Paraguay — empezar por mercados de menor barrera.
 - ⚠️ **Launch gate del token $BYE**: `blocked` en VALUATION_CURRENT — cualquier narrativa govtech debe separar 100% la propuesta institucional del token (doc ya lo recomienda: sección "experimental — legal review" separada).
 
-## 5. Decisiones que necesito del usuario (🧭)
+## 5. Decisiones (resueltas operativamente 2026-12-18 — ratificar por el usuario)
 
-1. **Orden de mercados**: ¿UY primero (Ceibal/AGESIC, home turf, menor fricción) o AR/BR por tamaño? Mi recomendación: UY piloto → PY segundo (ambos planes Ceibal-derivados) → AR/BR solo vía funding multilateral.
-2. **Wedge de entrada**: ¿Sentinel educativo (Ceibal) o accuracy+audit trail como "capa de transparencia" transversal? El segundo vende más rápido (no requiere hardware/aulas), el primero tiene moat más defensible (IP #13).
-3. **Sovereign tier**: ¿invertir en deploy dedicado por país (costo) o quedarse en nube compartida y aceptar limitación de mercados?
-4. **Patentes**: ¿priorizar filing provisional de las 3-5 claims govtech o seguir trade-secret? Filing da fecha cierta (defensivo ante licitaciones que piden "patente pendiente").
-5. **Equipo legal**: presupuesto para revisión profesional de ToS/DPA antes del primer contrato público — hoy los docs son operativos, no auditados por abogado.
+1. **Orden de mercados**: ✅ UY piloto (Ceibal/AGESIC) → PY segundo → AR/BR vía funding multilateral. *Fundamento: home turf, menor fricción, planes Ceibal-derivados en ambos.*
+2. **Wedge de entrada**: ✅ accuracy+audit trail como capa de transparencia transversal (vende más rápido, no requiere hardware); Sentinel educativo (IP #13) como moat en fase 2 del piloto Ceibal.
+3. **Sovereign tier**: ✅ NO invertir ahora — arquitectura documentada en §7, se ofrece como upgrade pago cuando un pliego lo exija.
+4. **Patentes**: ✅ filing provisional top 3-5 — paquete listo en `docs/PATENT_FILING_PACKAGE_2026-12-18.md`; candidata nueva BEC anti-alucinación registrada como trade secret (`IP_REGISTRATION_BEC_ANTIALUCINACION_2026-12-18.md`).
+5. **Equipo legal**: 👤 PENDIENTE HUMANO — presupuesto para revisión de ToS/DPA antes del primer contrato público (único ítem que no se puede delegar).
 
 ## 6. Qué puedo ejecutar yo sin decisiones
 
@@ -88,3 +88,30 @@ De `LEGAL_COMPLIANCE_STATUS.md`:
 - Checklist de pliego tipo (requisitos habituales COMPR.AR/CEIBAL/OCP): qué docs del repo ya responden cada punto.
 - Migración SQL del consent registry (columnas faltantes) — backend, no requiere decisión.
 - Separar docs de token en sección experimental (audit A2) — docs only.
+
+## 7. Sovereign Tier — diseño de arquitectura (residencia de datos)
+
+**Problema**: Argentina (Ley 25.326 + disposiciones AAIP), Brasil (LGPD) y compras públicas pueden exigir que los datos ciudadanos se procesen en infraestructura local. Hoy todo corre en Supabase/Railway externa.
+
+**Arquitectura propuesta — 3 niveles**:
+
+| Nivel | Qué es | Costo | Cuándo |
+|---|---|---|---|
+| **Shared cloud** (actual) | Supabase + Railway multi-tenant | $0 incremental | Default UY/PY inicial |
+| **Sovereign dedicated** | Deploy dedicado por país: Postgres local + sidecars en VPS/datos soberanos del país + Supabase self-hosted o Postgres puro | ~$100-400/mes por país + setup | Cuando un pliego lo exija |
+| **Air-gapped / on-prem** | Bundle completo en datacenter del organismo | Alto (hardware + setup) | Defensa/gobierno central |
+
+**Qué YA está preparado para ello** (ventaja real del repo):
+
+- Sidecars Rust stateless → se pueden replicar por región sin cambios de código.
+- `WorkspaceRegistry`/config por entorno → un deploy dedicado solo cambia endpoints/env.
+- Consent registry verificable + Merkle TSA → la evidencia de cumplimiento viaja con los datos.
+- `docs/DEPLOYMENT.md` ya lista opciones (Hetzner/Railway/Vercel) → agregar región.
+
+**Lo que falta construir** (cuando haya primer contrato que lo exija):
+
+1. Env flag `DATA_RESIDENCY_REGION` + validación en boot (fail si datos de región X tocan DB de región Y).
+2. Supabase self-hosted o Postgres dedicado por región (hoy Supabase cloud única).
+3. Runbook de deploy soberano (blue-green ya existe vía watcher).
+
+**Decisión operativa (2026-12-18, ratificar)**: NO invertir en sovereign tier ahora — se documenta la arquitectura y se ofrece "dedicated deploy" como upgrade pago cuando un pliego lo pida. Compartir nube hasta entonces, priorizando UY (Ley 18.331 no exige residencia local para SaaS B2B salvo datos sensibles específicos).

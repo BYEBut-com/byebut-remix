@@ -13,6 +13,7 @@ import MerkleRootDisplay from './components/MerkleRootDisplay';
 import KeyAchievementsSection from './components/KeyAchievementsSection';
 import AuditabilityInfo from './components/AuditabilityInfo';
 import EsgSkeletonLoader from './components/EsgSkeletonLoader';
+import { ComplianceDisclaimer } from '@/components/legal/ComplianceDisclaimer';
 import EsgCertificatesTable from './components/EsgCertificatesTable';
 import EsgStandardsBanner from './components/EsgStandardsBanner';
 import { Leaf, RefreshCw, AlertCircle, BarChart3, FileCheck2, BookOpen } from 'lucide-react';
@@ -194,7 +195,7 @@ export default function EsgDashboardPage() {
             key={tab.id}
             id={`esg-tab-${tab.id}`}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 ${
               activeTab === tab.id
                 ? 'bg-[#0F1422] text-white shadow-sm border border-white/[0.08]'
                 : 'text-slate-400 hover:text-white'
@@ -249,6 +250,12 @@ export default function EsgDashboardPage() {
           <AuditabilityInfo reportHash={data.report_hash} generatedAt={data.generated_at} />
         </div>
       )}
+      <div className="px-6 pb-6">
+        <ComplianceDisclaimer
+          vertical="ESG"
+          note="Las métricas y el rating ESG son estimaciones de la plataforma y no una certificación emitida por un organismo acreditado."
+        />
+      </div>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useSubscription } from '@/hooks/useSubscription';
 import ModulePaywall from '@/components/dashboard/ModulePaywall';
 import { CarbonHubDashboard } from '@/components/carbon/CarbonHubDashboard';
+import { ComplianceDisclaimer } from '@/components/legal/ComplianceDisclaimer';
 
 export default function CarbonDashboardPage() {
   const { subscription, isLoading } = useSubscription();
@@ -19,5 +20,15 @@ export default function CarbonDashboardPage() {
     return <ModulePaywall moduleName="Carbon Enterprise Dashboard" />;
   }
 
-  return <CarbonHubDashboard />;
+  return (
+    <>
+      <CarbonHubDashboard />
+      <div className="px-6 pb-6">
+        <ComplianceDisclaimer
+          vertical="Carbon"
+          note="Las estimaciones de huella de carbono no constituyen certificación ni verificación oficial de emisiones."
+        />
+      </div>
+    </>
+  );
 }

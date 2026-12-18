@@ -516,3 +516,21 @@ config/.last_config_hash
 
 # Grabaciones de audio locales (artefactos pesados, no van al repo)
 recordings/
+
+# Temporales de debugging en raíz (outputs de probes/oráculos — no van al repo)
+/orc*.json
+/resp*.json
+/rq*.json
+/probe.json
+/mh.json
+/job.json
+/silicon_tmp.json
+/ws_task.json
+/test.wav
+/vc_*.txt
+/vc_*.json
+/events.json
+/goal_*.json
+/plan-test*.json
+/Usersbyebu*.txt
+/C*Usersbyebu*.txt

@@ -9,6 +9,7 @@ import { pdf } from '@react-pdf/renderer';
 import { ESGReportDocument } from '@/components/esg/ESGReportDocument';
 import type { ESGReportData } from '@/components/esg/ESGReportDocument';
 import { DuoAuditBadge } from '@/components/duo/DuoAuditBadge';
+import { ComplianceDisclaimer } from '@/components/legal/ComplianceDisclaimer';
 
 interface EsgCertificate {
   id: string;
@@ -264,6 +265,7 @@ export default function EsgCertificatesPage() {
                 </div>
                 <button
                   onClick={() => handleDownloadPdf(cert)}
+                  aria-label={`Descargar certificado PDF del período ${cert.period}`}
                   disabled={downloadingCertId === cert.id}
                   className="flex items-center gap-2 px-3 py-2 text-sm bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 border border-emerald-500/30 rounded transition-colors disabled:opacity-50"
                 >
@@ -277,7 +279,7 @@ export default function EsgCertificatesPage() {
               </div>
 
               {/* CO2 metrics */}
-              <div className="grid grid-cols-2 gap-4 mb-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                 <div className="bg-emerald-500/10 rounded p-3">
                   <p className="text-sm text-slate-400">CO2 Ahorrado</p>
                   <p className="text-2xl font-bold text-emerald-400">
@@ -301,7 +303,7 @@ export default function EsgCertificatesPage() {
               </div>
 
               {/* Dates and sources */}
-              <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 <div>
                   <p className="text-slate-400">Emitido:</p>
                   <p className="font-medium">
@@ -351,6 +353,13 @@ export default function EsgCertificatesPage() {
             label="Auditar certificados con Dúo"
           />
         </div>
+      </div>
+
+      <div className="px-6 pb-6">
+        <ComplianceDisclaimer
+          vertical="Certificados ESG"
+          note="Los certificados son documentos de la plataforma basados en datos declarados; no equivalen a una certificación de un organismo acreditado."
+        />
       </div>
     </div>
   );

@@ -11,7 +11,12 @@
 import express, { Request, Response } from 'express';
 import { z, ZodError } from 'zod';
 import { extractJWT, authenticateUser, requireAdmin } from '../middleware/auth.js';
-import { asyncHandler, BadRequestError, UnauthorizedError } from '../middleware/errorHandler.js';
+import {
+  asyncHandler,
+  BadRequestError,
+  UnauthorizedError,
+  ServiceUnavailableError,
+} from '../middleware/errorHandler.js';
 import logger from '../services/logger.js';
 import {
   getUserTokenBalance,
@@ -566,6 +571,12 @@ router.post(
       }
       if (msg === 'SPEND_WALLET_NOT_FOUND') {
         throw new BadRequestError('Wallet not found', 'WALLET_NOT_FOUND');
+      }
+      if (msg === 'TREASURY_NOT_CONFIGURED') {
+        throw new ServiceUnavailableError(
+          '$BYE payments are not configured on this deployment',
+          'TREASURY_NOT_CONFIGURED'
+        );
       }
       throw new Error('Failed to process spend');
     }

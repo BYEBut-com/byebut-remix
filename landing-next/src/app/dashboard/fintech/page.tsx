@@ -1,5 +1,6 @@
 import { FintechHubDashboard } from '@/components/fintech/FintechHubDashboard';
 import { DuoAuditBadge } from '@/components/duo/DuoAuditBadge';
+import { ComplianceDisclaimer } from '@/components/legal/ComplianceDisclaimer';
 
 export default function FintechDashboardPage() {
   return (
@@ -12,6 +13,12 @@ export default function FintechDashboardPage() {
         />
       </div>
       <FintechHubDashboard />
+      <div className="px-6 pb-6">
+        <ComplianceDisclaimer
+          vertical="Fintech"
+          note="Las métricas de riesgo y scoring son estimaciones del modelo, no una evaluación crediticia regulada."
+        />
+      </div>
     </div>
   );
 }

@@ -263,6 +263,22 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 </Link>
               </li>
               <li>
+                <Link
+                  href="/legal/risk-disclosure"
+                  className="hover:text-emerald-400 transition-colors"
+                >
+                  Descargo de Riesgo
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/legal/crypto-risk-disclosure"
+                  className="hover:text-emerald-400 transition-colors"
+                >
+                  Riesgos $BYE (experimental)
+                </Link>
+              </li>
+              <li>
                 <Link href="/status" className="hover:text-emerald-400 transition-colors">
                   Estado del Sistema
                 </Link>

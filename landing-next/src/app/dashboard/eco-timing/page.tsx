@@ -5,6 +5,7 @@ import { useOrg } from '@/lib/OrgContext';
 import { useResolvedAccountId } from '@/hooks/useResolvedAccountId';
 import { authenticatedFetch } from '@/lib/api';
 import EcoTimingFloor from '@/components/dashboard/eco-timing/EcoTimingFloor';
+import { ComplianceDisclaimer } from '@/components/legal/ComplianceDisclaimer';
 import {
   Zap,
   Clock,
@@ -335,7 +336,10 @@ export default function EcoTimingDashboard() {
         </div>
         {err && (
           <div className="max-w-7xl mx-auto mt-2">
-            <div className="flex items-center gap-2 text-xs text-amber-400 bg-amber-400/10 border border-amber-400/20 rounded-lg px-3 py-2">
+            <div
+              role="alert"
+              className="flex items-center gap-2 text-xs text-amber-400 bg-amber-400/10 border border-amber-400/20 rounded-lg px-3 py-2"
+            >
               <AlertTriangle size={12} />
               {err}
             </div>
@@ -716,6 +720,9 @@ export default function EcoTimingDashboard() {
           </>
         )}
       </main>
+      <div className="px-6 pb-6">
+        <ComplianceDisclaimer vertical="Eco-Timing" />
+      </div>
     </div>
   );
 }

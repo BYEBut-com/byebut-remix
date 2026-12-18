@@ -1,65 +1,55 @@
-# Risk Disclosure — $BYE Token
+# Risk Disclosure — Plataforma ByeBut
 
-**Fecha efectiva:** 19 de Noviembre de 2026
+**Fecha efectiva:** 18 de Diciembre de 2026
 
-**Alcance:** Este documento describe los riesgos asociados al token $BYE ("BYE"), el token de utilidad (utility token / cryptocurrency) del ecosistema ByeBut Chain. Antes de comprar, vender, stakear (staking) o usar $BYE de cualquier forma, leé este documento completo.
+**Alcance:** Este documento describe los riesgos generales de usar los servicios SaaS de ByeBut (tasaciones, fact-checking, dashboards por vertical, APIs y predicciones). No cubre el token $BYE ni ByeBut Chain — esos riesgos están en un documento separado y experimental (`/legal/crypto-risk-disclosure`).
 
 ---
 
-## 1. Qué es $BYE
+## 1. Naturaleza del servicio
 
-$BYE es un token de utilidad (utility token) cuya función es acceder a servicios dentro del ecosistema ByeBut Chain: gobernanza, comisiones de red (gas fees), recompensas por Proof-of-Impact, acceso a funciones premium y staking de seguridad.
-
-**$BYE no es una inversión, no es una acción, no genera derechos económicos sobre ByeBut y no promete rendimientos.**
+ByeBut provee estimaciones, predicciones y reportes generados por modelos estadísticos y de machine learning (aprendizaje automático). Estos outputs son **estimaciones probabilísticas**, no hechos verificados, no tasaciones oficiales habilitadas y no asesoría profesional (legal, financiera, médica, fiscal ni de inversión).
 
 ## 2. Riesgos principales
 
-### 2.1 Riesgo de precio y volatilidad
+### 2.1 Riesgo de exactitud
 
-El precio de $BYE puede subir o bajar de forma drástica y repentina. Podés perder la totalidad del capital invertido. No existe garantía de liquidez ni de que puedas vender $BYE cuando quieras.
+- Los modelos tienen una tasa de error medida y publicada en `/accuracy`, pero **ningún modelo es infalible**.
+- Las predicciones sobre eventos futuros están sujetas a incertidumbre inherente; resultados pasados no garantizan resultados futuros.
+- Los datos de entrada provistos por el cliente (o por terceros) pueden ser incompletos, desactualizados o incorrectos, lo que degrada la calidad del output.
 
-### 2.2 Riesgo regulatorio
+### 2.2 Riesgo de uso indebido
 
-Las regulaciones sobre tokens de utilidad, criptomonedas y staking cambian por jurisdicción y pueden cambiar en cualquier momento. Es posible que $BYE sea clasificado como security, que el staking sea regulado o prohibido en tu país, o que el acceso al servicio se restrinja. Es tu responsabilidad verificar la legalidad en tu jurisdicción.
+- Está prohibido usar los outputs como única base para decisiones críticas (salud, seguridad, decisiones legales o financieras de monto relevante) sin verificación independiente.
+- Las tasaciones inmobiliarias, valuaciones y scoring crediticio de la plataforma **no sustituyen** a profesionales matriculados ni a burós de crédito regulados.
 
 ### 2.3 Riesgo tecnológico
 
-ByeBut Chain y los smart contracts asociados son software complejo. Pueden contener bugs, vulnerabilidades o fallas que provoquen pérdida de fondos o tokens. Las claves privadas y wallets pueden perderse o ser robadas; ByeBut no puede recuperarlas.
+- El servicio depende de infraestructura de terceros (proveedores de nube, modelos de lenguaje, APIs externas). Pueden existir interrupciones, latencia o degradación del servicio.
+- Los resultados de modelos de IA generativa pueden contener errores (alucinaciones). Todo output generado debe ser revisado antes de uso.
 
-### 2.4 Riesgo de staking
+### 2.4 Riesgo regulatorio
 
-Hacer staking de $BYE implica bloquear tokens, riesgos de slashing (pérdida por mala conducta del validador), períodos de desbloqueo y riesgo de contraparte si usás terceros. Los rendimientos de staking no están garantizados.
+- La regulación de servicios de datos, IA y fintech varía por jurisdicción. Es responsabilidad del cliente verificar que el uso que le da a la plataforma cumple la normativa local aplicable.
 
-### 2.5 Riesgo de red y consenso
+### 2.5 Riesgo de continuidad
 
-La seguridad de ByeBut Chain depende del consenso de la red. Un ataque del 51%, un fallo de consenso o una bifurcación (fork) pueden afectar la validez de transacciones y el valor del token.
+- ByeBut es un producto en evolución. Funcionalidades, precios y disponibilidad pueden cambiar. Los datos históricos de métricas pueden no estar disponibles indefinidamente.
 
-### 2.6 Riesgo de proyecto
+## 3. Lo que NO es ByeBut
 
-ByeBut es un proyecto en desarrollo activo. Las funciones descritas (governance, Proof-of-Impact, redención) pueden cambiar, retrasarse o cancelarse. El éxito comercial del ecosistema no está garantizado.
-
-### 2.7 Riesgo de liquidez de mercado
-
-No hay garantía de que exista un mercado secundario líquido para $BYE. El treasury de redención puede ser limitado; la conversión de $BYE a moneda fiduciaria puede no estar disponible.
-
-## 3. Lo que NO es $BYE
-
-- No es una oferta pública de valores (Securities Offer).
-- No es un contrato de inversión ni promete dividendos o rendimientos.
-- No está respaldado por oro, moneda fiduciaria ni ningún activo del tesoro salvo lo que se publique expresamente.
-- No es asesoramiento financiero, legal, tributario ni de inversión.
+- No es una entidad financiera, aseguradora, inmobiliaria, estudio jurídico ni contador.
+- No emite certificaciones oficiales de ningún tipo (salvo que un documento específico lo indique expresamente y esté emitido por un organismo acreditado).
+- No garantiza disponibilidad ininterrumpida ni resultados específicos.
 
 ## 4. Tu responsabilidad
 
-Antes de interactuar con $BYE:
+Al usar la plataforma aceptás que:
 
-- Solo usá fondos que puedas permitirte perder por completo.
-- Verificá la regulación aplicable en tu país.
-- Nunca compartas claves privadas ni frases semilla.
-- Desconfiá de promesas de rendimientos garantizados: son señal de fraude.
+- Revisaste y entendés estos riesgos.
+- Verificarás independientemente cualquier output antes de tomar decisiones basadas en él.
+- Usarás la plataforma conforme a los Términos de Servicio y al DPA aplicables.
 
 ## 5. Contacto y cambios
 
-Este documento puede actualizarse. La versión vigente es la publicada en https://byebut.com/legal/risk-disclosure. Si tenés dudas legales, consultá a un profesional matriculado en tu jurisdicción.
-
-_Este disclosure es informativo y no constituye asesoramiento jurídico ni financiero._
+Este documento puede actualizarse; la versión vigente es la publicada en esta URL. Para consultas: consultá los canales de soporte indicados en los Términos de Servicio.

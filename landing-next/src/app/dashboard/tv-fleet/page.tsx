@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { authenticatedFetch } from '@/lib/api';
 import { ForecastPanel } from '@/components/tasacion/ForecastPanel';
+import { ComplianceDisclaimer } from '@/components/legal/ComplianceDisclaimer';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useAuthStore } from '@/contexts/auth-store';
 import type { Organization } from '@/lib/api';
@@ -449,7 +450,7 @@ export default function TvFleetPage() {
       </div>
 
       {/* Totales */}
-      <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 2xl:grid-cols-7 gap-3">
         {[
           {
             label: 'Pantallas',
@@ -670,6 +671,9 @@ export default function TvFleetPage() {
         title="Proyección de consumo energético de la flota"
         orgId={selectedOrgId || undefined}
       />
+      <div className="px-6 pb-6">
+        <ComplianceDisclaimer vertical="TV Fleet" />
+      </div>
     </div>
   );
 }
