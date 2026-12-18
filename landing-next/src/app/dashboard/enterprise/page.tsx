@@ -9,6 +9,7 @@ import ESGDashboardPanel from '@/components/dashboard/dashboard/ESGDashboard';
 import DataAnalyticsDashboardPanel from '@/components/dashboard/dashboard/DataAnalyticsDashboard';
 import OrganizationSynchronyPanel from '@/components/dashboard/dashboard/OrganizationSynchronyPanel';
 import { ForecastPanel } from '@/components/tasacion/ForecastPanel';
+import { ComplianceDisclaimer } from '@/components/legal/ComplianceDisclaimer';
 
 interface Organization {
   id: string;
@@ -166,6 +167,7 @@ export default function EnterpriseDashboard() {
           </div>
         </div>
       )}
+      <ComplianceDisclaimer vertical="Enterprise" />
     </div>
   );
 }
