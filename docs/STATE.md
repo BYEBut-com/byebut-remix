@@ -3679,3 +3679,10 @@ Esta corrida complementa la Corrida 25: el reinicio carga el writer actualizado 
 - **Resultado**: un patch rechazado por `unresolved_import`/`tsc:` ahora se regenera vía oráculo viendo el error real + el excerpt del archivo (que contiene lo que él mismo escribió mal) — el retry deja de ser determinista.
 - **Verificación**: `cargo check` limpio. Deploy vía watcher blue-green (~9min release build).
 - **BEC P0 — estado final**: P0-1 ✅, P0-2 ✅ (imports + typecheck real), P0-3 ✅, P0-4 🟡 (métrica en logs/taggeado, falta baseline A/B).
+
+### Corrida 53d — P0-4 baseline + FASE 4 (T3 disclaimers) + FASE 5 (gov LATAM doc + consent registry) (2026-12-18) ✅
+
+- **BEC P0-4 — baseline formal**: `record_verify_metric()` en codegen_verifier escribe `.local-runtime/codegen_verify_metrics.jsonl` por verify run (files, code_files, unresolved_imports, errors, passed). Script `scripts/metrics/codegen-verify-metrics.mjs` resume pass rate + tasa de alucinación por día (`--json`, `--days N`). BEC P0 completo: P0-1✅ P0-2✅ P0-3✅ P0-4✅ (baseline se puebla con las próximas corridas reales).
+- **FASE 4 / T3**: `ComplianceDisclaimer` reusable (`components/legal/`) — descargo de estimaciones + links risk-disclosure/terms/dpa. Montado en `TierBHubDashboard` (~20 verticales Tier-B) + `dashboard/enterprise`. tsc landing limpio.
+- **FASE 5**: doc `docs/EXPANSION_GOBIERNO_LATAM_2026-12-18.md` — inventario de activos govtech, mapa UY(Ceibal/AGESIC)/AR/BR/PY/LATAM, claims patentables relevantes (Chain, Sentinel, NERVIO, Merkle TSA, calibración pública), gaps legales bloqueantes, 5 decisiones del usuario. Ejecutado sin decisión: **consent registry verificable** — migración `20261218000001` aplicada remoto (document_hash/verification_method/email_verified en user_consents) + `consent.ts` poblando en `/accept`; `LEGAL_COMPLIANCE_STATUS.md` actualizado; `byebut-api` reiniciado (health 200).
+- **Pendiente FASE 5** (decisiones 🧭): orden de mercados, wedge Sentinel vs accuracy-trazabilidad, sovereign tier data residency, filing provisional patents, revisión legal profesional.

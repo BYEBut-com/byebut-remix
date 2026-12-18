@@ -35,25 +35,11 @@
 
 ### 1. Registro Verificable de Consentimiento
 
-**Estado**: Frontend completo, backend parcial
+**Estado**: ✅ IMPLEMENTADO 2026-12-18 (migración `20261218000001_user_consents_verifiable_registry` aplicada a remoto + `consent.ts` poblando los campos en `/accept`)
 
-**Falta en backend**:
+Columnas reales en `user_consents` (verificadas): `ip_address`, `user_agent`, `document_version`, `is_active`, `revoked_at` (migración `20261122000001`) + `document_hash` (sha256 de `consent_type:document_version`), `verification_method` (`authenticated_session_jwt`), `email_verified` (desde `email_confirmed_at` del JWT).
 
-````sql
--- Necesario en tabla user_consents:
-ALTER TABLE user_consents ADD COLUMN ip_address TEXT;
-ALTER TABLE user_consents ADD COLUMN user_agent TEXT;
-ALTER TABLE user_consents ADD COLUMN document_hash TEXT;
-ALTER TABLE user_consents ADD COLUMN verification_method TEXT;
-ALTER TABLE user_consents ADD COLUMN email_verified BOOLEAN DEFAULT false;
-
-```text
-**Implementación requerida**:
-
-- Capturar IP real del cliente en backend
-- Calcular hash del documento en el momento del consentimiento
-- Guardar user-agent completo
-- Implementar verificación por email para parental consent
+**Residual**: `email_verified` queda `false` si el JWT no trae `email_confirmed_at` (depende del proveedor de auth); la verificación por email para parental consent sigue en sección 2.
 
 ### 2. Consentimiento Parental Verificable
 

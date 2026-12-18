@@ -22,7 +22,7 @@ import { generateVerificationCode, verifyCode } from '../services/verificationCo
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { getRedisClient } from '../lib/redis.js';
 import { emitServiceWarning } from '../utils/optionalServiceLogging.js';
-import { randomInt } from 'node:crypto';
+import { randomInt, createHash } from 'node:crypto';
 
 const router = express.Router();
 
@@ -559,6 +559,15 @@ router.post('/accept', async (req: Request, res: Response) => {
     // is_active debe ser true explícito: la columna no tiene default y
     // hasRemoteStorageConsent filtra is_active=true — sin esto el consent
     // queda inactivo y device register responde CONSENT_REQUIRED.
+    // Registro verificable (LEGAL_COMPLIANCE_STATUS): huella del
+    // documento aceptado + método de verificación + email confirmado.
+    const documentHash = createHash('sha256')
+      .update(`${consentType}:${documentVersion}`)
+      .digest('hex');
+    const verificationMethod = 'authenticated_session_jwt';
+    const emailVerified =
+      (req.user as { email_confirmed_at?: string | null } | undefined)?.email_confirmed_at != null;
+
     const { data, error } = await supabaseAdmin
       .from('user_consents')
       .insert({
@@ -568,6 +577,9 @@ router.post('/accept', async (req: Request, res: Response) => {
         is_active: true,
         ip_address: extractIp(req),
         user_agent: req.headers['user-agent'] ?? null,
+        document_hash: documentHash,
+        verification_method: verificationMethod,
+        email_verified: emailVerified,
         additional_metadata: additionalMetadata || {},
       })
       .select()
