@@ -173,11 +173,157 @@ fn verify_written_files_inner(
         );
     }
 
+    // Nivel 4: typecheck TS real por proyecto. `run_ts_check` solo hace
+    // transpileModule (sintaxis) — acá corre `tsc --noEmit` del tsconfig
+    // más cercano a cada archivo escrito y se filtran los diagnósticos a
+    // esos archivos. Fail-open: sin typescript instalado o timeout → skip.
+    for err in project_typecheck_errors(written, workspace_root) {
+        errors.push(err);
+    }
+
     if errors.is_empty() {
         Ok(())
     } else {
         Err(errors.join(" | "))
     }
+}
+
+/// Typecheck real por proyecto: agrupa los `.ts/.tsx/.jsx` escritos por el
+/// `tsconfig.json` más cercano (dentro de workspace_root) y corre
+/// `node <typescript>/bin/tsc --noEmit -p tsconfig.json --pretty false`
+/// con timeout. Solo reporta errores cuyo archivo es uno de los escritos.
+/// Máximo 2 proyectos por verificación (los writes reales son focalizados).
+fn project_typecheck_errors(
+    written: &[(String, String)],
+    workspace_root: &Path,
+) -> Vec<String> {
+    use std::collections::{BTreeMap, BTreeSet};
+
+    // proyecto (dir con tsconfig) → paths escritos (relativos al proyecto)
+    let mut by_project: BTreeMap<PathBuf, BTreeSet<String>> = BTreeMap::new();
+    for (path, _) in written {
+        let abs = workspace_root.join(path);
+        let ext = abs
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        if !matches!(ext.as_str(), "ts" | "tsx" | "jsx") {
+            continue;
+        }
+        let Some(dir) = abs.parent() else { continue };
+        let mut proj: Option<PathBuf> = None;
+        for anc in dir.ancestors() {
+            if !anc.starts_with(workspace_root) {
+                break;
+            }
+            if anc.join("tsconfig.json").is_file() {
+                proj = Some(anc.to_path_buf());
+                break;
+            }
+        }
+        let Some(proj_dir) = proj else { continue };
+        // path del archivo relativo al proyecto, en ambas separadoras
+        let rel = abs
+            .strip_prefix(&proj_dir)
+            .unwrap_or(abs.as_path())
+            .to_string_lossy()
+            .replace('\\', "/");
+        by_project.entry(proj_dir).or_default().insert(rel);
+    }
+    if by_project.is_empty() {
+        return Vec::new();
+    }
+
+    let mut errors: Vec<String> = Vec::new();
+    for (proj_dir, rel_files) in by_project.into_iter().take(2) {
+        // typescript debe estar instalado (proyecto o raíz) — si no,
+        // npx podría fetchear de red: skip honesto.
+        let ts_pkg = [
+            proj_dir.join("node_modules").join("typescript"),
+            workspace_root.join("node_modules").join("typescript"),
+        ]
+        .into_iter()
+        .find(|p| p.join("bin").join("tsc").is_file());
+        let Some(ts_pkg) = ts_pkg else { continue };
+
+        let output = match run_tsc_bounded(&ts_pkg, &proj_dir) {
+            Ok(o) => o,
+            Err(_) => continue, // timeout/binario caído → fail-open
+        };
+
+        let mut per_file: std::collections::HashMap<String, usize> =
+            std::collections::HashMap::new();
+        for line in output.lines() {
+            if !line.contains("error TS") {
+                continue;
+            }
+            // formato tsc pretty=false: "ruta/relativa.ts(l,c): error TSnnnn: msg"
+            let Some((file_part, msg_part)) = line.split_once(": error") else {
+                continue;
+            };
+            let file_token = file_part
+                .split('(')
+                .next()
+                .unwrap_or("")
+                .trim()
+                .replace('\\', "/");
+            // matchea si el token es uno de los archivos escritos o
+            // termina con su path relativo (tsc puede emitir absoluto).
+            let hit = rel_files.iter().any(|rf| {
+                file_token == *rf
+                    || file_token.ends_with(rf.as_str())
+                    || rf.ends_with(file_token.as_str()) && !file_token.is_empty()
+            });
+            if !hit {
+                continue;
+            }
+            let count = per_file.entry(file_token.clone()).or_insert(0);
+            if *count >= 5 || errors.len() >= 15 {
+                continue;
+            }
+            *count += 1;
+            let msg: String = msg_part.trim().chars().take(200).collect();
+            errors.push(format!("tsc: {file_token}: error{msg}"));
+        }
+    }
+    errors
+}
+
+/// Corre `node <ts_pkg>/bin/tsc --noEmit -p tsconfig.json --pretty false`
+/// con timeout de 240s. Devuelve stdout+stderr combinados.
+fn run_tsc_bounded(ts_pkg: &Path, project_dir: &Path) -> Result<String, String> {
+    use std::process::Stdio;
+    use std::time::{Duration, Instant};
+
+    let tsc_bin = ts_pkg.join("bin").join("tsc");
+    let mut child = hidden_command("node")
+        .arg(&tsc_bin)
+        .args(["--noEmit", "-p", "tsconfig.json", "--pretty", "false"])
+        .current_dir(project_dir)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+
+    let deadline = Instant::now() + Duration::from_secs(240);
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) if Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(250));
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("tsc timeout (>240s)".to_string());
+            }
+        }
+    }
+    let out = child.wait_with_output().map_err(|e| e.to_string())?;
+    let mut text = String::from_utf8_lossy(&out.stdout).to_string();
+    text.push_str(&String::from_utf8_lossy(&out.stderr));
+    Ok(text)
 }
 
 /// Extensiones que un import relativo/alias puede resolver en disco.
