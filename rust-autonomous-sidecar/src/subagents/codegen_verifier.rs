@@ -181,10 +181,71 @@ fn verify_written_files_inner(
         errors.push(err);
     }
 
+    // BEC P0-4 — baseline A/B de hallucination rate: cada verify run
+    // deja una línea JSONL con denominador (archivos code, imports no
+    // resueltos, errores totales, pass/fail). Sin denominador no se
+    // puede probar que el manifest/verifier bajó la alucinación.
+    record_verify_metric(written, workspace_root, unresolved_total, &errors);
+
     if errors.is_empty() {
         Ok(())
     } else {
         Err(errors.join(" | "))
+    }
+}
+
+/// Append de una métrica de verify a `.local-runtime/codegen_verify_metrics.jsonl`
+/// del monorepo (observabilidad central aunque el workspace verificado sea
+/// multi-repo). Fail-open total: la métrica nunca rompe la verificación.
+fn record_verify_metric(
+    written: &[(String, String)],
+    workspace_root: &Path,
+    unresolved_imports: usize,
+    errors: &[String],
+) {
+    use std::io::Write;
+    let code_files = written
+        .iter()
+        .filter(|(p, _)| {
+            matches!(
+                Path::new(p)
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .unwrap_or("")
+                    .to_ascii_lowercase()
+                    .as_str(),
+                "ts" | "tsx" | "js" | "jsx" | "mjs" | "cjs" | "rs"
+            )
+        })
+        .count();
+    if written.is_empty() {
+        return;
+    }
+    let ts_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    let record = serde_json::json!({
+        "ts_ms": ts_ms,
+        "workspace": workspace_root.file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default(),
+        "files": written.len(),
+        "code_files": code_files,
+        "unresolved_imports": unresolved_imports,
+        "errors": errors.len(),
+        "passed": errors.is_empty(),
+    });
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join(".local-runtime");
+    let _ = fs::create_dir_all(&dir);
+    if let Ok(mut f) = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("codegen_verify_metrics.jsonl"))
+    {
+        let _ = writeln!(f, "{record}");
     }
 }
 
