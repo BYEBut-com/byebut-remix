@@ -1,5 +1,12 @@
 # STATE — Estado actual del sistema
 
+## ✅ Sesión 2026-12-18 (madrugada, 3ª): FASE 2 — API comercial tasacion: OpenAPI + docs públicas
+
+- **`GET /api/v1/tasacion/openapi.json`** — spec OpenAPI 3.0.3 pública (sin auth, junto al catálogo `GET /`). Cubre los 8 endpoints del contrato público: `/`, `/demo/options`, `/demo/forecast`, `/forecast`, `/domains`, `/predict`, `/accuracy`, `/usage`. Security schemes: X-Tasacion-Key / X-API-Key / Bearer. `/session/*` (JWT dashboard) queda fuera del contrato público.
+- **`/developers` ahora documenta 3 APIs**: CarbonApiDocs → MediaForgeDocs → **TasacionApiDocs** (nuevo, `developers/TasacionApiDocs.tsx`, acento sky). Contrato verificado contra `server/routes/tasacion.ts`: auth triple header, quota mensual atómica `monthly_request_limit` → 429 QUOTA_EXCEEDED + Retry-After, rate limit org + 60/min por key en /forecast y /predict, demo público 15/h/IP, honestidad (`no_data`/`no_backends`/`engine_unavailable`). Metadata de la página actualizada.
+- **Verificado live**: openapi.json 200 (8 paths), catálogo 200, tsc server limpio. Landing rebuild pendiente de deploy pm2.
+- **Nota operativa**: tras `pm2 restart byebut-api` el boot tardó ~60s y el rate-limit store Redis abrió circuit (timeouts transitorios) — se recuperó solo; no es bug nuevo.
+
 ## ✅ Sesión 2026-12-18 (madrugada, 2ª): FASE 1 — accuracy pública del oráculo (T1) + disclaimers (T3)
 
 - **`GET /api/v1/predictions/accuracy[?domain=]`** — endpoint PÚBLICO nuevo en `server/routes/predictions-rust.ts`, montado antes de `router.use(requireAuth)` (sección landing). Proxea a `:8087 /api/v1/predictions/calibration` con `x-sidecar-key` server-side y enriquece: `ece` (Expected Calibration Error computado desde `calibration_curve` — el sidecar no lo expone), `methodology`, `disclaimer`, `product_domains` (desde `/metrics/all-domains`, filtrando scopes internos con `:` como `agent_perf:*` — la prueba pública es de dominios de producto, no telemetría del swarm).

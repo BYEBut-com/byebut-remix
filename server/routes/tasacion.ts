@@ -555,6 +555,119 @@ router.get('/', (_req: Request, res: Response): void => {
   });
 });
 
+/**
+ * GET /api/v1/tasacion/openapi.json — spec OpenAPI 3.0 de la API pública.
+ * Sin auth (mismo criterio que el catálogo GET /). Cubre la superficie
+ * documentada en /developers; los endpoints /session/* (JWT dashboard)
+ * quedan fuera del contrato público.
+ */
+router.get('/openapi.json', (_req: Request, res: Response): void => {
+  res.json({
+    openapi: '3.0.3',
+    info: {
+      title: 'Motor de Tasación API',
+      version: 'v1',
+      description:
+        'Estimaciones de dominio y evaluación de contexto de negocio con precisión medida. ' +
+        'API REST JSON; auth por API key bb_* org-scoped (X-Tasacion-Key, X-API-Key o ' +
+        'Authorization: Bearer). Quota mensual por clave → 429 QUOTA_EXCEEDED.',
+      contact: { url: 'https://byebut.com/tasacion' },
+    },
+    servers: [{ url: 'https://api.byebut.com/api/v1/tasacion' }],
+    security: [{ TasacionKey: [] }, { ApiKey: [] }, { Bearer: [] }],
+    paths: {
+      '/': {
+        get: {
+          summary: 'Catálogo público de la API',
+          security: [],
+          responses: { '200': { description: 'Catálogo JSON de endpoints y límites' } },
+        },
+      },
+      '/demo/options': {
+        get: {
+          summary: 'Opciones del demo público',
+          security: [],
+          responses: { '200': { description: 'Opciones disponibles para /demo/forecast' } },
+        },
+      },
+      '/demo/forecast': {
+        post: {
+          summary: 'Demo de evaluación de contexto (sin API key)',
+          security: [],
+          description: 'Rate limit: 15 requests/hora por IP.',
+          responses: {
+            '200': { description: 'Evaluación demo' },
+            '429': { description: 'TOO_MANY_REQUESTS' },
+          },
+        },
+      },
+      '/forecast': {
+        post: {
+          summary: 'Evaluación de contexto de negocio',
+          description:
+            'Body: {scope?, context?} con BusinessContext completo. Devuelve un lote de ' +
+            'estimaciones con confianza calibrada. NO es forecast de series temporales.',
+          responses: {
+            '200': { description: 'Lote de estimaciones' },
+            '400': { description: 'VALIDATION_ERROR' },
+            '401': { description: 'UNAUTHORIZED / INVALID_API_KEY' },
+            '429': { description: 'QUOTA_EXCEEDED / TOO_MANY_REQUESTS' },
+          },
+        },
+      },
+      '/domains': {
+        get: {
+          summary: 'Métricas de cobertura por dominio',
+          responses: {
+            '200': { description: 'Métricas por dominio' },
+            '401': { description: 'UNAUTHORIZED / INVALID_API_KEY' },
+          },
+        },
+      },
+      '/predict': {
+        post: {
+          summary: 'Evaluación one-shot por dominio',
+          description:
+            'Body: {domain: DomainType, features: {name: number}, timestamp?: ISO8601}. ' +
+            'Devuelve {members, fused} con valores por dimensión y confianza calibrada. ' +
+            'status:"no_data" = dominio sin outcomes suficientes (honesto).',
+          responses: {
+            '200': { description: 'Predicción fusionada + usage' },
+            '400': { description: 'VALIDATION_ERROR' },
+            '401': { description: 'UNAUTHORIZED / INVALID_API_KEY' },
+            '429': { description: 'QUOTA_EXCEEDED / TOO_MANY_REQUESTS' },
+          },
+        },
+      },
+      '/accuracy': {
+        get: {
+          summary: 'Accuracy medido por dominio (learning engine)',
+          responses: {
+            '200': { description: 'Métricas de accuracy por dominio' },
+            '401': { description: 'UNAUTHORIZED / INVALID_API_KEY' },
+          },
+        },
+      },
+      '/usage': {
+        get: {
+          summary: 'Quota y uso mensual de la API key',
+          responses: {
+            '200': { description: 'requests_this_month, monthly_request_limit, resets_at' },
+            '401': { description: 'UNAUTHORIZED / INVALID_API_KEY' },
+          },
+        },
+      },
+    },
+    components: {
+      securitySchemes: {
+        TasacionKey: { type: 'apiKey', in: 'header', name: 'X-Tasacion-Key' },
+        ApiKey: { type: 'apiKey', in: 'header', name: 'X-API-Key' },
+        Bearer: { type: 'http', scheme: 'bearer' },
+      },
+    },
+  });
+});
+
 // ─── Sesión JWT (dashboards) ────────────────────────────────────────────────
 // Los dashboards (/dashboard/carbon, /enterprise, /tv-fleet) autentican con
 // JWT de usuario, no con API key. Estos endpoints se montan ANTES de

@@ -3,9 +3,9 @@ import CarbonApiDocs from './CarbonApiDocs';
 import { serializeJsonLd } from '@/lib/structured-data';
 
 export const metadata: Metadata = {
-  title: 'Carbon API + MediaForge API — Documentación | APIs públicas B2B de ByeBut',
+  title: 'Carbon API + MediaForge API + Tasación API — Docs | APIs públicas B2B de ByeBut',
   description:
-    'APIs públicas de ByeBut: Carbon API para reportes de emisiones Scope 1/2/3 con factores trazables y dual reporting, y MediaForge API para generación de imágenes y video por API con la misma API key bb_* y quota mensual.',
+    'APIs públicas de ByeBut: Carbon API para reportes de emisiones Scope 1/2/3 con factores trazables y dual reporting, MediaForge API para generación de imágenes y video por API, y Motor de Tasación API para evaluaciones de dominio con accuracy medido — todas con la misma API key bb_* y quota mensual.',
   keywords: [
     'API de carbono',
     'reporte emisiones Scope 1 2 3',
