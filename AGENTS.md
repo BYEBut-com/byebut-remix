@@ -14,6 +14,9 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Estado actual del sistema (sidecars, agentes, features, git)        | `docs/STATE.md`                                                            |
 | Registro canónico de pendientes conocidos (consolidado, triageado)  | `docs/PENDIENTES.md`                                                       |
+| Manuales de flujo por dominio (arquitectura, desarrollo, diseño, innovación) | `docs/MANUALES/`                                                    |
+| Foto factual generada desde disco (rutas, servicios, agentes, env)  | `.harness/facts.json` — regenerar: `npm run docs:gen`                      |
+| Verificación docs vs disco (`npm run docs:verify`)                  | `scripts/docs/verify-docs.mjs` + `scripts/docs/gen-facts.mjs`              |
 | Opciones de deployment (Vercel/Render/Hetzner/Railway)              | `docs/DEPLOYMENT.md`                                                       |
 | Registro detallado de subagentes                                    | `docs/SUBAGENT_REGISTRY.md`                                                |
 | Contratos por agente (propósito, I/O, límites)                      | `docs/AGENT_CONTRACTS.md`                                                  |
@@ -74,78 +77,29 @@ Tu trabajo:
 
 ## 1.1 DISTINCIÓN CRÍTICA: PÚBLICO vs INTERNO
 
-### Componentes PÚBLICOS (usuario final — Landing & Dashboards de vertical)
+**PÚBLICO** (usuario final): landing + dashboards de verticales (`/dashboard/*`) y páginas públicas. El catálogo vigente de rutas se genera desde disco — ver `docs/MANUALES/ARQUITECTURA.md` §4 (sección GENERATED, no editar a mano).
 
-**Rutas verificadas** (`landing-next/src/app/dashboard/`, verificar contra disco — la lista rota):
-`/dashboard`, `/dashboard/family`, `/dashboard/school`, `/dashboard/enterprise`, `/dashboard/healthcare`, `/dashboard/government`, `/dashboard/retail`, `/dashboard/eco-timing` (antes `/dashboard/casino` — rename 2026-12-09, redirect 307), `/dashboard/video-studio`, `/dashboard/esg`, `/dashboard/esg-certificates`, `/dashboard/wallet`, `/dashboard/carbon`, `/dashboard/nft`, `/dashboard/marketplace`, `/dashboard/billing`, `/dashboard/office`, `/dashboard/referrals`, `/dashboard/tv-fleet`, `/dashboard/zkp`, `/dashboard/ide`, `/dashboard/ads`, `/dashboard/agro`, `/dashboard/api`, `/dashboard/content`, `/dashboard/data`, `/dashboard/energy`, `/dashboard/fintech`, `/dashboard/hospitality`, `/dashboard/identity`, `/dashboard/legal`, `/dashboard/logistics`, `/dashboard/manufacturing`, `/dashboard/marketing`, `/dashboard/nonprofit`, `/dashboard/pricing-intelligence`, `/dashboard/real-estate`, `/dashboard/revenue`, `/dashboard/sales`, `/dashboard/service`, `/dashboard/sports`
+**INTERNAL** (desarrollo del sistema): `/ide` (Monaco, tema `#0B0F19`) y `/admin/internal/*` (gate `checkAdminAccess`). **REGLA DE ORO**: el IDE y sus herramientas NUNCA se exponen al usuario final.
 
-**Movidas a internas** (2026-11-27, `/admin/internal/*` — gate `checkAdminAccess`, no visibles para usuarios finales): `/dashboard/system`→`/admin/internal/system`, `/dashboard/monitoring`→`/admin/internal/monitoring`, `/dashboard/predictions`→`/admin/internal/predictions` (+`/validation`), `/dashboard/valuation`→`/admin/internal/valuation`, `/dashboard/marketing`→`/admin/internal/marketing`, `/dashboard/kyc`→`/admin/internal/kyc`, `/dashboard/settings`→`/admin/internal/settings`, `/dashboard/devices`→`/admin/internal/devices` (+`/[id]`), `/dashboard/org-admin`→`/admin/internal/org-admin` (+`/create`). Las rutas `/dashboard/*` viejas fueron eliminadas — desde 2026-11-29 `next.config.mjs` las redirige 307 a su equivalente `/admin/internal/*`.
+**5 Superpoderes Rust** (usuario final): Local AI NLP, Crypto Envelope, Rule Engine, CO2 Tracker, Security Sentry.
+**Swarm Orchestrator**: CurfewAgent, Co2Agent, SecurityAgent, RelayAgent.
 
-**5 Superpoderes Rust** (usuario final):
-Local AI NLP, Crypto Envelope, Rule Engine, CO2 Tracker, Security Sentry
-
-**Swarm Orchestrator**: CurfewAgent, Co2Agent, SecurityAgent, RelayAgent
-
-### Componentes INTERNOS (desarrollo del sistema — IDE)
-
-**Ruta canónica**: `/ide` — tema oscuro `#0B0F19`, editor Monaco, terminal Rust Shell.
-
-**Sub-rutas verificadas** (`landing-next/src/app/ide/`):
-`/ide` + previews de build `/ide/preview/[sessionId]` y `/ide/landing-preview/[sessionId]` (URLs generadas por rust-sidecar, no navegar manual).
-
-Las antiguas sub-rutas de herramientas salieron de `/ide` (2026-12-02): casino → `/games/casino`, studio → `/studio` (+`/studio/gallery`), repairs → `/admin/internal/repairs`, y app-generator/auto-discovery/full-stack/technical-debt/component-library/topology-3d → `/admin/internal/*` (mismos paneles, ahora bajo auth de admin interno).
-
-**También** `landing-next/src/app/dashboard/ide/` para el IDE embebido en dashboard.
-
-**IDE Excellence (2026-10-23)**: Predictive UX + Learning Loops implementados.
-
-**Predictive UX Hooks** (5 componentes):
-
-1. `useCodeAnalysisAgent.ts` — Análisis de código en Monaco, markers, decorations
-2. `InlineHints.tsx` — Hints inline visuales (parameter, type, variable, function)
-3. `SmartHoverDecorations.tsx` — Hover inteligente con tipo, documentación, referencias
-4. `TerminalCommandPrediction.tsx` — Predicción de comandos (git, npm, docker, rust)
-5. `RelevanceBasedPanelOrdering.tsx` — Ordenamiento de paneles por contexto
-
-**Learning Loop Hooks** (4 componentes):
-
-1. `useMetaLearningEngine.ts` — Meta-learning, métricas por dominio, insights
-2. `useUserStyleLearning.ts` — Aprendizaje de estilo de código del usuario
-3. `usePatternDetection.ts` — Detección de patrones (code, behavior, performance, security)
-4. `useFeedbackLoop.ts` — Loop de feedback, estadísticas, accuracy, helpfulness
-
-**Feature Flags habilitados**:
-
-- `CODE_ANALYSIS_AGENT_INTEGRATION: true`
-- `INLINE_SUBAGENT_HINTS: true`
-- `SMART_HOVER_CONTEXT: true`
-- `COMMAND_PREDICTION_TERMINAL: true`
-- `RELEVANCE_BASED_ORDERING: true`
-- `META_LEARNING_INTEGRATION: true`
-- `USER_STYLE_LEARNING: true`
-- `PATTERN_DETECTION_ADVANCED: true`
-- `FEEDBACK_LOOP: true`
-
-**Backend Proxy**: `server/routes/subagents.ts` — Proxy Express para `/api/v1/subagents/*` → Rust sidecar.
-
-**Herramientas del IDE**: Autonomous Development Agent, PredictionsPanel (7 motores), ContinuousLearningPanel (5 loops), TechRadarPanel.
-
-**Paneles del IDE — estado real** (verificado 2026-11-30, `docs/audits/IDE-panels-classification-2026-11-30.md`): `IDEDashboard.tsx` ya tiene lazy-loading inline (23 `next/dynamic`). Los ex-"huérfanos" (`FloatingPanel/`, `NeuralMediaStudioPanel/` viejo, `AutonomousAgentPanel`, `SidebarGroup`, `ScientificCalculatorWidget`) están **archivados** en `landing-next/src/components/_attic/ide/` (64 archivos). Estado actual: todo `components/ide/` wired salvo `generator/` (4 componentes story-only, decisión pendiente) — `casino/CasinoAvatar.tsx` se archivó el 2026-11-30 por dead code. OJO: el árbol `components/dashboard/dashboard/*` (~50 componentes) **NO es huérfano** — lo montan páginas reales (`family`, `carbon`, `nft`, `enterprise`, admin).
-
-**REGLA DE ORO**: El IDE es para uso INTERNO del sistema. Nunca expongas sus herramientas al usuario final.
+Detalles de IDE (hooks predictivos, learning loops, paneles) y patrones UX: `docs/MANUALES/DISENO.md` + `docs/MANUALES/ARQUITECTURA.md`. Backend proxy del IDE: `server/routes/subagents.ts` → `/api/v1/subagents/*`.
 
 ---
 
 ## 1.2 DELEGACIÓN Y EJECUCIÓN POR DOMINIO
 
-1. **Elegí el agente por ownership**: el Agente Rust corresponde solo a cambios que pertenecen al Rust Sidecar. No presumas que un agente existe porque lo mencione un documento.
-2. **No bloquees por dependencias innecesarias**: implementá directamente cuando el usuario autorizó y no hay agente apropiado disponible.
-3. **Arranque de servicios bajo demanda**: inicia solo el runtime necesario para la verificación. No levantes los tres servicios por defecto. **Preflight de sesión**: antes de iterar, corré `npm run session:check` (`scripts/setup/session-check.mjs`) — un solo comando reporta pm2, health de los 9 sidecars, stack web, Postgres/Redis y el último estado Compass/Escuadra. Exit 1 = hay críticos caídos; el propio output dice cómo levantarlos (`dev.mjs up`, `pm2 resurrect`). Además hay hooks automáticos en `.devin/hooks.v1.json`: `SessionStart` inyecta este recordatorio solo, y `Stop` bloquea una vez por sesión con el checklist de postflight (test/typecheck, STATE.md, knowledge-distill) — si no aplica nada, se responde breve y se frena.
-4. **Verificación**: quien implementa ejecuta el test/typecheck/lint más específico disponible y reporta qué no pudo ejecutar.
-5. **Idioma 100% Español rioplatense**: preguntas, opciones y resúmenes al usuario en español, con voseo.
+1. **SWARM-FIRST (regla madre, directiva del usuario 2026-12-19)**: el trabajo de producto/código lo ejecuta el Swarm (agentes Rust vía endpoints `/api/v1/subagents/*`, Nervio para coordinación multi-agente). El agente externo (Devin/Kiro/Cursor/etc.) NO implementa features ni fixes de producto directamente: su rol es **habilitar, enrutar y monitorear** — lanzar tasks/goals al swarm, verificar resultados con los 3 lentes, y solo tocar código cuando (a) el swarm no tenga la capacidad, (b) la ejecución falle en loop, o (c) sea un fix de infraestructura del propio loop (endpoints, wiring, configs, docs de doctrina). Si el swarm puede hacerlo, lo hace él.
+2. **Elegí el agente por ownership**: el Agente Rust corresponde solo a cambios que pertenecen al Rust Sidecar. No presumas que un agente existe porque lo mencione un documento.
+3. **No bloquees por dependencias innecesarias**: implementá directamente cuando el usuario autorizó y no hay agente apropiado disponible.
+4. **Arranque de servicios bajo demanda**: inicia solo el runtime necesario para la verificación. No levantes los tres servicios por defecto. **Preflight de sesión**: antes de iterar, corré `npm run session:check` (`scripts/setup/session-check.mjs`) — un solo comando reporta pm2, health de los 9 sidecars, stack web, Postgres/Redis y el último estado Compass/Escuadra. Exit 1 = hay críticos caídos; el propio output dice cómo levantarlos (`dev.mjs up`, `pm2 resurrect`). Además hay hooks automáticos en `.devin/hooks.v1.json`: `SessionStart` inyecta este recordatorio solo, y `Stop` bloquea una vez por sesión con el checklist de postflight (test/typecheck, STATE.md, knowledge-distill) — si no aplica nada, se responde breve y se frena.
+5. **Verificación**: quien implementa ejecuta el test/typecheck/lint más específico disponible y reporta qué no pudo ejecutar.
+6. **Idioma 100% Español rioplatense**: preguntas, opciones y resúmenes al usuario en español, con voseo.
    - **CONTEXTO DEL USUARIO (invariante)**: el usuario es uruguayo y trabaja desde Montevideo, Uruguay (zona horaria `America/Montevideo`, UTC-3). Asumir contexto uruguayo por defecto en todo el trabajo: mercado Uruguay/LatAm, moneda UYU (pesos uruguayos), cobros vía Mercado Pago (operación UY), regulaciones y datos locales (BCU — Banco Central del Uruguay, DGI — Dirección General Impositiva, Agesic, datos.gub.uy), español rioplatense con vocabulario local. Solo preguntar si hay ambigüedad real de país/región destino.
-6. **IDE es interno**: `/ide` no se expone al usuario final.
-7. **Tres lentes obligatorio (KeepHonest)**: todo agente que toque wiring, métricas, docs, configs, endpoints o reportes verifica con los tres lentes — wiring (¿conectado?), freshness (¿valor de fuente declarada y actual?), claims (¿la afirmación es cierta contra disco/endpoint vivo?). Doctrina completa: `.agents/rules/three-lenses-verification.md` · spec: `docs/KEEP_HONEST.md` · ejecución: `npm run keep:honest`.
+7. **IDE es interno**: `/ide` no se expone al usuario final.
+8. **Tres lentes obligatorio (KeepHonest)**: todo agente que toque wiring, métricas, docs, configs, endpoints o reportes verifica con los tres lentes — wiring (¿conectado?), freshness (¿valor de fuente declarada y actual?), claims (¿la afirmación es cierta contra disco/endpoint vivo?). Doctrina completa: `.agents/rules/three-lenses-verification.md` · spec: `docs/KEEP_HONEST.md` · ejecución: `npm run keep:honest`.
+9. **Manuales operativos** (`docs/MANUALES/` — leer el que aplique): `ARQUITECTURA.md` (sistema/swarm/rutas), `DESARROLLO.md` (protocolo, missions, verificación), `DISENO.md` (UX/producto visual), `INNOVACION.md` (ideas, portfolio, dogfooding), `OPERACIONES.md` (runbooks: deploy, migraciones, backups, resets), `DATOS.md` (schema, storage, migraciones), `PRODUCTO.md` (verticales, monetización, claims), `SEGURIDAD.md` (auth, secretos, gates, incidentes). Catálogos volátiles (rutas, servicios, agentes, env vars) se generan desde disco (`npm run docs:gen`) y se validan con `npm run docs:verify` — no se escriben a mano en este archivo.
 
 ---
 
@@ -168,6 +122,7 @@ Si README dice X y código dice Y, **gana el código**. Anotás el drift.
 | `.harness/steering/tech-stack.md`    | Stack técnico detallado             |
 | `.harness/steering/product-truth.md` | Tabla canónica, auth, storage modes |
 | `docs/SOURCE_OF_TRUTH.md`            | Arquitectura general                |
+| `docs/adr/`                          | ADRs: decisiones de arquitectura (el por qué) |
 | `server/README.md`                   | Endpoints vigentes Express          |
 
 **Orden de lectura para task nueva**: esos 4 archivos + el código que vas a tocar.
@@ -223,23 +178,11 @@ packages/             Paquetes compartidos (ej. pricing — dep file: de landing
 .github/              CI/CD workflows
 ```
 
-### Entrypoints reales
+### Entrypoints y puertos
 
-Puertos de la tabla = defaults de dev. **Puertos pm2 vigentes y estado online/offline de cada servicio → `docs/STATE.md` §"Sidecars y puertos"** (verificar contra disco en el momento).
+**No hardcodear puertos**: los servicios corren por pm2 (`ecosystem.config.cjs`) y el sidecar autónomo corre blue-green — el slot activo se lee de `.local-runtime/subagent-active.json`. La tabla vigente de servicios/puertos se genera desde `ecosystem.config.cjs`: `docs/MANUALES/ARQUITECTURA.md` §2 (GENERATED). Estado online/offline: `docs/STATE.md` §"Sidecars y puertos" + `npm run session:check`.
 
-| Servicio     | Comando                                                        | Puerto dev |
-| ------------ | -------------------------------------------------------------- | ---------- |
-| Next.js      | `cd landing-next && npm run dev`                               | 3000       |
-| Express      | `cd server && npm run dev` o `ts-node server/index.ts`         | 3002       |
-| Rust core    | `cargo run -p rust-sidecar-core` (bin `rust-sidecar-core`)     | 8091       |
-| Rust media   | `cargo run -p rust-media-sidecar`                              | 8083       |
-| Rust autono  | `cargo run -p rust-autonomous-sidecar`                         | 8084       |
-| Rust predic  | `cargo run -p rust-prediction-sidecar`                         | 8087       |
-| Rust LLM     | `cargo run -p rust-llm-sidecar`                                | 8092       |
-| Rust game    | `cargo run -p rust-game-dev-sidecar`                           | 8090       |
-| Monolito L1  | `cd rust-sidecar && cargo run --bin byebut-sidecar` (excluido) | 8080       |
-| WS (Axum)    | bin `ws-server` dentro de `rust-sidecar`                       | 8085       |
-| Python Agent | `cd device-agent && python main.py`                            | —          |
+Entry points de código (estables): `landing-next/` (Next.js), `server/index.ts` (Express), `rust-*/` (sidecars), `device-agent/` (Python), `scripts/setup/dev.mjs` (orquestador `npm run dev:up*`).
 
 ### ⚠️ Ruido en la raíz (estado actual)
 
@@ -271,7 +214,7 @@ Ningún texto visible para el usuario final (landing, páginas de marketing, pri
 
 ### 4.1 Base de datos
 
-**Tabla canónica**: `devices_unified` — `supabase/migrations/20260827000001_devices_unified_master.sql`
+**Tabla canónica**: `devices_unified` — creada en `supabase/migrations/20240903000000_staging_baseline.sql` (evoluciona con migraciones posteriores; verificar la última en disco)
 
 **Columnas clave**:
 
@@ -800,7 +743,7 @@ Recomiendo: [A|B] porque [razón técnica concreta]
 
 ### 8.2 Código
 
-- ❌ Ejecutar migraciones de `supabase/migrations.DEPRECATED/`
+- ❌ Ejecutar SQL viejo/deprecado fuera de `supabase/migrations/` (archivos `.sql` sueltos en raíz, `_attic/`, backups)
 - ❌ Aplicar SQL a mano contra el pooler de Supabase — todo cambio de schema va como archivo en `supabase/migrations/` y se aplica con `npm run migrate:remote` (dry-run) / `npm run migrate:remote:apply`. Un parche manual sin migración es deuda de reproducibilidad.
 - ❌ Mockear si hay Postgres/Redis alcanzable. Si no hay: fail-fast visible.
 - ❌ Crear tablas/columnas sin leer schema actual y comunicarlo al humano
@@ -971,7 +914,7 @@ Reglas: `[x]` solo con evidencia. `[ ]` nunca se borra para "verse limpio". Si m
 | Copilot                                  | `.github/copilot-instructions.md` como include               |
 | AGENTS.md anidados                       | `landing-next/AGENTS.md` especializa sin contradecir el core |
 
-**Hooks/sensores** (`.harness/hooks`, pre-commit, CI): si bloquean, leer el error y adaptar. NO desactivar para "pasar".
+**Hooks/sensores** (`.devin/hooks.v1.json`, pre-commit, CI): si bloquean, leer el error y adaptar. NO desactivar para "pasar".
 
 ---
 
@@ -1291,6 +1234,4 @@ Si el agente no puede calcular riesgo con confianza:
 ---
 
 _Manual operativo — no roadmap. Actualizar solo cuando cambia una invariante._
-_Revisión factual: 2026-10-13. El estado de producto debe confirmarse contra código, schema, manifests y tests vigentes._
-_Refactor flexibilidad: 2026-10-19 — añadidas secciones 18-21 para elasticidad dinámica._
-_2026-12-08: contexto de usuario fijado (uruguayo, Montevideo); §4.6 depurada — removidas vars muertas VERTICAL_*/MODULE_RUST_*_ENABLED y alineado bloque de pagos con §8.9._
+_Revisión factual: 2026-12-19 (dieta): §1.1 comprimida (rutas/paneles/flags volátiles → `docs/MANUALES/`), §3 puertos → generated, paths muertos corregidos. Historial: 2026-10-13 revisión inicial, 2026-10-19 secciones 18-21, 2026-12-08 contexto usuario + §4.6._

@@ -1,0 +1,46 @@
+{
+  "name": "chronos-ui-3026-spec",
+  "description": "Arquitectura y especificación canónica de Chronos-UI 3026: sistema cinético universal (CSS linear() springs, View Transitions direccionales, CSS Anchor Positioning tabs, Scroll-Driven Animations, Spotlight GPU sin re-renders), atmósferas por vertical (data-vertical), Omni-Command Neural Portal (Cmd+K) y manifiesto legible por cualquier IA (Claude, Gemini, Devin, ChatGPT, ByeBut Swarm).",
+  "goal": "Produce canonical specification docs/CHRONOS_UI_3026_SPEC.md covering the universal motion/transition system, vertical atmosphere profiles, onboarding dark-mode + directional transition unification across all 8 wizards, Video Studio upgrade, DashboardShell Cmd+K integration, and machine-readable AI agent manifest.",
+  "domain": "design system motion craft ux architecture multi-agent ui protocol",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Resume la especificación Chronos-UI 3026 verificada contra disco: arquitectura, contratos de primitivas, perfiles de vertical, riesgos/fallbacks y próximos pasos.",
+  "steps": [
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "plan",
+      "parameters": {
+        "goal": "Diseñar Chronos-UI 3026 para ByeBut (landing-next): (1) motor de tokens y física CSS linear() en landing-next/src/lib/chronos-engine.ts + landing-next/src/styles/chronos-motion.css respetando GPU-only y prefers-reduced-motion; (2) Upgrade backward-compatible de MotionPrimitives.tsx (SpotlightBentoCard con vars CSS sin re-render, MagneticSurface, KineticNumber, ChronosTabs con CSS Anchor Positioning, ViewTransitionStage direccional, SpatialParallax, AmbientAura); (3) ChronosOmniCommand (paleta Cmd+K nativa con <dialog> + @starting-style) alimentada por el registro universal de rutas/verticales/herramientas/endpoints de ByeBut; (4) Upgrade de IntentNavigator, HeroAgentOrchestrator, LandingPageClient, ProductsSurface y PlatformFeatures; (5) DashboardShell con data-vertical automático y trigger Cmd+K para las ~42 verticales; (6) Unificación dark-theme + transiciones direccionales en los 8 wizards de onboarding (family, enterprise, school, government, healthcare, retail, office, eco-timing) y en VerticalOnboardingBanner; (7) Fix y upgrade de /video-studio; (8) Contrato legible por IAs externas (Claude, Gemini, Devin, ChatGPT, ByeBut Swarm) vía window.__BYEBUT_CHRONOS__ y endpoint público o archivo estático; (9) Actualización de scripts/audit-landing-craft.mjs. Verificar qué es Baseline y qué requiere fallback (@supports / feature detection).",
+        "domain": "ux design-system motion-craft frontend architecture"
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "plan_step",
+      "context_from_results": true,
+      "parameters": {
+        "task_id": "chronos-ui-spec-writer",
+        "file_path": "docs/CHRONOS_UI_3026_SPEC.md",
+        "mode": "Overwrite",
+        "nervio_cell": "docs",
+        "description": "Especificación canónica Chronos-UI 3026",
+        "instruction": "Escribí docs/CHRONOS_UI_3026_SPEC.md en español rioplatense con el resultado de PlanningAgent en previous_results. Incluir: (1) Visión y principios no negociables (GPU-only, prefers-reduced-motion, Baseline + fallbacks, cero claims falsos); (2) Física y tokens CSS linear() + curvas fallback; (3) Perfiles de atmósfera por vertical (data-vertical para las verticales de ByeBut); (4) Contrato de primitivas MotionPrimitives v2 + ChronosOmniCommand (Cmd+K); (5) Integración multi-IA (cómo Claude, Gemini, Devin, ChatGPT y el swarm leen el manifiesto Chronos y auditan con scripts/audit-landing-craft.mjs); (6) Rollout en Landing, DashboardShell, 8 onboardings y Video Studio; (7) Verificación y criterios de aceptación."
+      }
+    },
+    {
+      "agent_name": "DocsVerifierAgent",
+      "task_type": "doc_verify",
+      "context_from_results": true,
+      "parameters": {
+        "mode": "fast",
+        "files": [
+          "docs/CHRONOS_UI_3026_SPEC.md"
+        ]
+      }
+    }
+  ]
+}

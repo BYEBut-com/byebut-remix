@@ -1,0 +1,50 @@
+{
+  "name": "repair-confirm-api-2026-12-19",
+  "description": "Repair pass: the UX-debt swarm introduced confirm() calls using a WRONG options shape. The real useConfirm API from @/components/ui/confirm-dialog is confirm(options: {title?: string, message: string, confirmLabel?: string, cancelLabel?: string, destructive?: boolean}): Promise<boolean>. Fix all call sites to use exactly those keys.",
+  "goal": "fix all typecheck/syntax errors introduced by the UX-debt mission in 4 files: DeviceRulesManager.tsx (stray '};' ~line 146 + description→message), BillingContent.tsx, AnalyticsReports.tsx, ChildProfileManager.tsx (wrong confirm option keys: description/confirmText/cancelText/variant → message/confirmLabel/cancelLabel/destructive). After this mission, `npx tsc --noEmit` in landing-next must show zero errors in these files.",
+  "domain": "react nextjs typescript frontend dashboard",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "steps": [
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/dashboard/dashboard/DeviceRulesManager.tsx",
+        "instruction": "Dos fixes quirúrgicos, cambio mínimo: (1) ERROR DE SINTAXIS ~línea 146: hay un '};' extra suelto después del cierre de handleToggleRule, justo antes de 'const handleDeleteRule' — leer el archivo, identificar la llave/llave-paréntesis desbalanceada y borrarla. (2) La llamada confirm({ title: 'Eliminar regla', description: '...' }) usa key 'description' que NO existe en la API real. useConfirm de @/components/ui/confirm-dialog espera {title?: string, message: string, confirmLabel?: string, cancelLabel?: string, destructive?: boolean}. Cambiar description→message. Buscar TODAS las confirm( del archivo y corregir keys inválidas. No tocar nada más."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/app/dashboard/billing/BillingContent.tsx",
+        "instruction": "Corregir las llamadas a useConfirm() de @/components/ui/confirm-dialog (~línea 298). La API real es confirm({title?: string, message: string, confirmLabel?: string, cancelLabel?: string, destructive?: boolean}). El código usa keys inventadas: description→message, confirmText→confirmLabel, cancelText→cancelLabel, variant:'destructive'→destructive:true (variant:'default'/ausente→sacar la key). Leer el archivo primero, corregir TODAS las confirm({...}), no cambiar lógica ni textos."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/dashboard/dashboard/AnalyticsReports.tsx",
+        "instruction": "Corregir las llamadas a useConfirm() de @/components/ui/confirm-dialog (~líneas 110, 121, 140). La API real es confirm({title?: string, message: string, confirmLabel?: string, cancelLabel?: string, destructive?: boolean}). El código usa keys inventadas: description→message, confirmText→confirmLabel, cancelText→cancelLabel, variant:'danger'→destructive:true (variant:'default'/ausente→sacar la key). OJO: hay llamadas que son solo avisos de error (title:'Error') — para esas, si cancelText está vacío, usar cancelLabel que esconda el botón o revisar cómo lo resuelve confirm-dialog.tsx; si la API no permite ocultar cancel, dejar cancelLabel:'Cancelar'. Leer confirm-dialog.tsx si hay duda. No cambiar lógica ni textos."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/dashboard/dashboard/ChildProfileManager.tsx",
+        "instruction": "Corregir la llamada a useConfirm() de @/components/ui/confirm-dialog (~línea 231). La API real es confirm({title?: string, message: string, confirmLabel?: string, cancelLabel?: string, destructive?: boolean}). El código usa keys inventadas: confirmText→confirmLabel, cancelText→cancelLabel, variant:'danger'→destructive:true (ya tiene message y title correctos). Leer el archivo, corregir TODAS las confirm({...}) del archivo, no cambiar lógica ni textos."
+      }
+    }
+  ],
+  "acceptance": [
+    "tsc --noEmit en landing-next sin errores en los 4 archivos",
+    "Todas las confirm() usan solo keys {title, message, confirmLabel, cancelLabel, destructive}",
+    "No quedan '};' huérfanos ni desbalances de llaves"
+  ]
+}

@@ -3,8 +3,8 @@
  * audit-landing-craft.mjs
  *
  * Auditoría de dogfooding ("comer nuestra propia comida") para que el Predictor
- * y el Oráculo midan la adopción de `byebut-motion-craft`, `IntentNavigator`,
- * `DuoAuditBadge` y reglas de higiene en `landing-next/src/`.
+ * y el Oráculo midan la adopción de `byebut-motion-craft`, `Chronos-UI 3026`,
+ * `IntentNavigator`, `DuoAuditBadge` y reglas de higiene en `landing-next/src/`.
  *
  * Uso:
  *   node scripts/audit-landing-craft.mjs [--json]
@@ -34,10 +34,16 @@ function walk(dir, out = []) {
 const files = walk(SRC);
 const report = {
   ok: true,
+  protocol: 'chronos-ui-3026',
   files_scanned: files.length,
   adoption: {
     reveal_on_scroll: 0,
     spotlight_bento_card: 0,
+    magnetic_surface: 0,
+    chronos_tabs: 0,
+    omni_command: 0,
+    vertical_atmosphere: 0,
+    view_transition_stage: 0,
     intent_navigator: 0,
     duo_audit_badge: 0,
     vertical_onboarding_banner: 0,
@@ -52,6 +58,15 @@ for (const file of files) {
 
   if (content.includes('RevealOnScroll')) report.adoption.reveal_on_scroll += 1;
   if (content.includes('SpotlightBentoCard')) report.adoption.spotlight_bento_card += 1;
+  if (content.includes('MagneticSurface')) report.adoption.magnetic_surface += 1;
+  if (content.includes('ChronosTabs')) report.adoption.chronos_tabs += 1;
+  if (content.includes('ChronosOmniCommand') || content.includes('ChronosCommandTrigger')) {
+    report.adoption.omni_command += 1;
+  }
+  if (content.includes('data-vertical')) report.adoption.vertical_atmosphere += 1;
+  if (content.includes('ViewTransitionStage') || content.includes('chronos-stage-forward')) {
+    report.adoption.view_transition_stage += 1;
+  }
   if (content.includes('IntentNavigator')) report.adoption.intent_navigator += 1;
   if (content.includes('DuoAuditBadge')) report.adoption.duo_audit_badge += 1;
   if (content.includes('VerticalOnboardingBanner')) {
@@ -64,13 +79,16 @@ for (const file of files) {
   if (content.includes('up.railway.app')) {
     report.hygiene_issues.push({ file: rel, issue: 'provisional_railway_domain' });
   }
+  if (rel.startsWith('landing-next/src/app/onboarding/') && /from-(?:blue|indigo|green|pink|orange|yellow)-50/.test(content)) {
+    report.hygiene_issues.push({ file: rel, issue: 'onboarding_light_theme_residue' });
+  }
 }
 
 if (asJson) {
   console.log(JSON.stringify(report, null, 2));
 } else {
   console.log(`Archivos escaneados en landing-next/src: ${report.files_scanned}`);
-  console.log('Adopción de capacidades propias:', JSON.stringify(report.adoption, null, 2));
+  console.log('Adopción Chronos-UI 3026 / Motion Craft:', JSON.stringify(report.adoption, null, 2));
   console.log(`Issues de higiene: ${report.hygiene_issues.length}`);
   if (report.hygiene_issues.length > 0) {
     console.log(JSON.stringify(report.hygiene_issues, null, 2));

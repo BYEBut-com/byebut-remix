@@ -1,0 +1,46 @@
+{
+  "name": "ideas-en-el-aire",
+  "description": "Auditoría de trabajo inconcluso: PENDIENTES.md, roadmaps, specs, missions históricas y features a medio hacer. Clasifica cada idea abierta: activa | bloqueada | superada | abandonada — para decidir qué se retoma, qué se mata, qué se consolida.",
+  "goal": "Inventario completo de ideas/trabajos/planes que quedaron en el aire, con veredicto por item y propuesta de destino (retomar | matar | consolidar en otra cosa).",
+  "domain": "product strategy backlog audit",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "(?i)(pendiente|superada|abandonad|en el aire|roadmap|spec|fase|próxim|bloquead|TODO|FIXME)",
+        "paths": ["docs/PENDIENTES.md", "docs/STATE.md", "docs/PRODUCT_VISION.md", "docs"],
+        "max_results": 250,
+        "regex_mode": true,
+        "context_lines": 2,
+        "instruction": "Extraer las líneas-señal de backlog de los docs: items pendientes, roadmap, specs, fases declaradas. Complementa el inventario con nombres+goal de missions históricas: buscar en .agents/missions los campos name/goal de archivos nunca ejecutados o fallidos."
+      }
+    },
+    {
+      "agent_name": "DocFreshnessAgent",
+      "task_type": "doc_freshness",
+      "parameters": {
+        "mode": "docs",
+        "targets": ["docs/PENDIENTES.md", "docs/STATE.md", "docs/PRODUCT_VISION.md"],
+        "instruction": "Para cada doc fuente: fecha del contenido más reciente, contradicciones internas, items que el código ya resolvió (verificar 3-5 claims puntuales contra disco), secciones que parecen históricas."
+      }
+    },
+    {
+      "agent_name": "InsightsAgent",
+      "task_type": "mission_analysis",
+      "parameters": {
+        "instruction": "Clasificación final de CADA idea/trabajo abierto encontrado: ACTIVA (sigue vigente, próxima en prioridad) | BLOQUEADA (dependencia concreta: humano/credencial/decisión) | SUPERADA (otra implementación la reemplazó — citar cuál) | ABANDONADA (nadie la retomó, sin valor residual claro) | CONSOLIDAR (su valor ya vive en otro doc/módulo). Para cada una: origen (archivo:sección), veredicto, y acción propuesta concreta. Cerrar con top-10 de 'retomar ya' y top-10 de 'matar ya' justificados."
+      }
+    }
+  ],
+  "acceptance": [
+    "Cada item de PENDIENTES.md y cada spec/roadmap abierto tiene veredicto",
+    "Items SUPERADA citan qué los reemplazó (evidencia)",
+    "Ningún item se borra — solo se clasifica para decisión humana"
+  ]
+}

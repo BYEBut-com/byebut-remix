@@ -1,0 +1,72 @@
+{
+  "name": "higiene-huerfanos",
+  "description": "Inventario de peso muerto del repo: módulos/archivos/dirs sin consumidor, flags desactivados que deberían activarse o morir, features a medio hacer superadas por alternativas mejores. Todo read-only — el veredicto va al synthesis.",
+  "goal": "Mapear todo lo huérfano, muerto o desactivado del repo con evidencia de disco y clasificarlo: prune | wire | activate | keep | needs_human_decision.",
+  "domain": "repo hygiene dead code orphan modules",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "TODO|FIXME|HACK|XXX|deprecated|dead_code|unused|no longer used",
+        "paths": ["landing-next/src", "server", "rust-autonomous-sidecar/src", "scripts"],
+        "max_results": 200,
+        "regex_mode": true,
+        "context_lines": 1,
+        "instruction": "Barre marcadores de código muerto/deuda: TODO/FIXME/HACK/deprecated/unused en los dirs principales. Complementa con: env vars declaradas en .env.example pero nunca leídas (grep del nombre de var en src/), y scripts npm de package.json sin referencia en docs/."
+      }
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "semantic_review",
+      "parameters": {
+        "max_files": 400,
+        "instruction": "Clasificar archivos inalcanzables por intención (wire_* vs prune_* vs keep_test) sobre el workspace. Reporta classification resumida: cuántos wire, cuántos prune, cuántos keep_test, y los paths prune_* de mayor tamaño."
+      }
+    },
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "wiring_audit",
+      "parameters": {
+        "section": "summary",
+        "instruction": "Reportar rutas Express montadas sin consumidor frontend, componentes landing-next sin importar, sidecars pm2 sin health check, endpoints Rust sin caller. Clasificar cada hallazgo: dead | intentionally_internal | needs_review."
+      }
+    },
+    {
+      "agent_name": "ImprovementDiscoveryAgent",
+      "task_type": "improvement",
+      "parameters": {
+        "nervio_intent": "read",
+        "mode": "scan",
+        "max_files": 300,
+        "max_proposals": 15,
+        "include_reports": false,
+        "instruction": "Detectar peso muerto específico: archivos >500 líneas sin imports entrantes, módulos duplicados (mismo propósito dos implementaciones), TODO/FIXME/HACK acumulados, código detrás de flags nunca activados."
+      }
+    },
+    {
+      "agent_name": "CodeHealthAgent",
+      "task_type": "code_health",
+      "parameters": {
+        "instruction": "Salud general: deuda técnica concentrada, archivos más grandes, complejidad sospechosa, tests ausentes en módulos críticos. Top 10 hallazgos con path."
+      }
+    },
+    {
+      "agent_name": "InsightsAgent",
+      "task_type": "mission_analysis",
+      "parameters": {
+        "instruction": "Síntesis final en 3 buckets con evidencia: (a) PRUNE — peso muerto seguro de archivar/borrar (paths concretos), (b) WIRE — capacidades implementadas sin consumidor que habilitan features baratas, (c) NEEDS_HUMAN — decisiones que requieren al usuario (qué feature a medio hacer matar vs completar). Para cada item: path + por qué + riesgo. Cerrar con 'quick wins' ordenados por impacto/riesgo. NO proponer borrados masivos sin evidencia."
+      }
+    }
+  ],
+  "acceptance": [
+    "Todo candidato a prune tiene evidencia de 'sin consumidor' verificada",
+    "Nada se borra ni se mueve — solo inventario clasificado",
+    "Quick wins rankeados por impacto/riesgo"
+  ]
+}

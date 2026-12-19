@@ -1,0 +1,64 @@
+{
+  "name": "steering-docs-rebuild",
+  "description": "Rebuild de los dos documentos de gobierno más stale del repo: docs/SOURCE_OF_TRUTH.md (describe un repo de 4 servicios pre-swarm, última revisión 2026-08-28) y .harness/steering/tech-stack.md (verificado 2026-10-06, sin los ~20 sidecars Rust ni el swarm de 74 agentes). AGENTS.md §2 los lista en el orden de lectura para toda task nueva — hoy mienten.",
+  "goal": "Reescribir SOURCE_OF_TRUTH.md y tech-stack.md contra el estado real del repo (sidecars, swarm, missions, DB, auth, deploy) y blindarlos con secciones <!-- GENERATED:* --> para que no vuelvan a quedar stale.",
+  "domain": "documentation governance agents rust nextjs",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "instruction": "Inventario factual para reescribir los docs de gobierno. Fuentes obligatorias: (1) .harness/facts.json (services con puertos pm2, 75 agentes, 42 dashboards, env vars), (2) ecosystem.config.cjs, (3) .local-runtime/subagent-active.json y .agents/data/sidecar-slot.json (slot activo del sidecar autónomo), (4) docs/MANUALES/ARQUITECTURA.md (capas de control, Nervio, missions), (5) server/index.ts o server/README.md (puerto Express real), (6) supabase/migrations/ (tabla devices_unified y defaults). Devolver hechos con paths y puertos reales, sin opinar."
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "plan_step",
+      "parameters": {
+        "task_id": "sot-writer-1",
+        "file_path": "docs/SOURCE_OF_TRUTH.md",
+        "mode": "Overwrite",
+        "description": "Rewrite de SOURCE_OF_TRUTH.md contra el repo real",
+        "instruction": "Reescribí docs/SOURCE_OF_TRUTH.md completo (mode Overwrite) usando previous_results del RepoInspectorAgent + .harness/facts.json como fuente. El doc actual describe un repo pre-swarm (4 servicios, 'demo del 31', ports stale) — reescribir desde cero. Estructura: (1) header con fecha de verificación y regla 'código > este doc', (2) tabla de servicios REAL con sección <!-- GENERATED:services --> (copiar el bloque marcador exacto: <!-- GENERATED:services --> seguido de tabla | Servicio pm2 | Puerto | y <!-- /GENERATED:services --> — el contenido entre markers lo regenera scripts/docs/gen-facts.mjs, no lo escribas a mano, poné una tabla placeholder mínima), (3) frontend/backend/DB/auth/storage-modes corregidos contra disco (Express puerto real, devices_unified, DEVICE_JWT_SECRET, storage cloud default del baseline), (4) sección NUEVA 'Swarm y subagentes': rust-autonomous-sidecar blue-green (slot activo en .local-runtime/subagent-active.json), missions en .agents/missions/, Nervio en :8080, oráculo :8092, predictions :8087 — con paths reales, (5) deploy: estado real (pm2 + blue-green, workflows GitHub), (6) fuera de scope actual. Español rioplatense, conciso, sin fechas de roadmap ni 'demo del 31'. PROHIBIDO inventar paths o puertos: solo los del inventario."
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "plan_step",
+      "parameters": {
+        "task_id": "techstack-writer-1",
+        "file_path": ".harness/steering/tech-stack.md",
+        "mode": "Overwrite",
+        "description": "Rewrite de tech-stack.md contra el repo real",
+        "instruction": "Reescribí .harness/steering/tech-stack.md completo (mode Overwrite) usando previous_results + .harness/facts.json. El actual (verificado 2026-10-06) omite todo el ecosistema Rust y dice 'rust-sidecar experimental'. Nueva estructura: (1) header 'Última verificación contra manifests' + regla AGENTS.md gana, (2) sección <!-- GENERATED:services --> con tabla placeholder (misma convención que SOURCE_OF_TRUTH — el contenido lo regenera gen-facts.mjs), (3) Frontend Next.js 16 landing-next, (4) Backend Express server/ con endpoints reales de server/README.md, (5) Sidecars Rust: tabla por servicio con path + puerto (rust-llm-sidecar :8092, rust-prediction-sidecar :8087, rust-autonomous-sidecar blue-green :8084/:9084, rust-sidecar, rust-media-sidecar, rust-game-dev-sidecar, rust-tech-lead-sidecar :8094 — verificar contra facts.json), (6) Supabase/Postgres + Redis opcional, (7) Device agent Python, (8) Testing/CI/CD con comandos reales de package.json, (9) Env críticas apuntando a .env.example. Español rioplatense. PROHIBIDO paths o puertos no verificados."
+      }
+    },
+    {
+      "agent_name": "DocsVerifierAgent",
+      "task_type": "doc_verify",
+      "parameters": {
+        "mode": "fast",
+        "files": ["docs/SOURCE_OF_TRUTH.md", ".harness/steering/tech-stack.md"],
+        "instruction": "Verificar los claims de los dos docs reescritos contra disco: paths citados existen, puertos coinciden con ecosystem.config.cjs/facts.json, migraciones citadas existen en supabase/migrations/, comandos npm existen en package.json, secciones GENERATED:services presentes con markers correctos. Reportar claims verdaderos/falsos con evidencia."
+      }
+    },
+    {
+      "agent_name": "InsightsAgent",
+      "task_type": "mission_analysis",
+      "parameters": {
+        "instruction": "Veredicto final: (a) ¿los docs reescritos describen el repo real? (b) lista concreta de claims falsos restantes con corrección, (c) ¿quedaron blindados con GENERATED:services para no envejecer?"
+      }
+    }
+  ],
+  "acceptance": [
+    "SOURCE_OF_TRUTH.md describe el sistema real (swarm, sidecars, missions) sin la arquitectura pre-2026",
+    "tech-stack.md cubre los ~20 servicios Rust con paths y puertos reales",
+    "Ambos docs tienen sección GENERATED:services con markers correctos",
+    "DocsVerifierAgent confirma claims contra disco"
+  ]
+}

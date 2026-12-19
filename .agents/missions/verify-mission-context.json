@@ -1,0 +1,21 @@
+{
+  "name": "verify-mission-context",
+  "description": "Verificación puntual de dogfooding nivel 2: confirmar que execute_mission inyecta assembled_context del ContextBrokerAgent en los steps.",
+  "goal": "Ejecutar un único paso read-only y dejar evidencia de que el step recibió contexto canónico (learnings/broker_contexts).",
+  "domain": "swarm operations verification",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": false,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "instruction": "Reportar cuántos archivos .md existen en docs/MANUALES/ y confirmar que AGENTS.md tiene menos de 1300 líneas. Respuesta de una línea."
+      }
+    }
+  ],
+  "acceptance": ["El step corre y devuelve resultado"]
+}

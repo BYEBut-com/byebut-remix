@@ -1,0 +1,39 @@
+{
+  "name": "wiring-rutas-triage-2026-12-19",
+  "description": "Triage fino de las 14 rutas Express sin consumidor (reports/wiring-audit-2026-12-19.json → express_routes_uncalled_by_frontend) + candidatas a muertas de docs/PENDIENTES.md línea ~75 (kyc tier1-4-submit, age-verification, minor-protection deletion, verticalPricing, agent-marketplace/ledger, special-modes, relay stats, swarm decisions history) + ~8 gaps reales (organizations metrics/esg-report/billing, device-agent version, curfew status). Un análisis previo ya descartó la mayoría como falsos positivos del scanner (proxies Rust, rutas duplicadas /api vs /api/v1, B2B público, consumidores no detectados: device-agent Python, webhooks, cron). Steps explícitos: RepoInspectorAgent releva evidencia, síntesis final con InsightsAgent.",
+  "goal": "triage the 14 express routes without frontend consumer plus the 14 high-confidence dead candidates and 8 real gaps from prior analysis; classify each as dead-real false-positive or real-gap with file:line evidence and recommended action; read-only no deletions",
+  "domain": "express routes api wiring audit typescript",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_agent": "InsightsAgent",
+  "synthesis_query": "Tabla final de triage: ruta | clasificación (muerta-real/falso-positivo/gap-real) | evidencia file:line | acción recomendada. Contadores por bucket. Solo lectura — no se borró ni modificó nada.",
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "router\\.(get|post|put|delete|patch)\\(['\"]/",
+        "regex_mode": true,
+        "file_glob": "*.ts",
+        "paths": ["server/routes"],
+        "max_results": 200
+      }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "kyc|age-verification|minor-protection|verticalPricing|agent-marketplace|special-modes|swarm.*decision|curfew",
+        "regex_mode": true,
+        "file_glob": "*.ts",
+        "paths": ["server", "landing-next/src", "device-agent"],
+        "max_results": 120
+      },
+      "context_from_results": true
+    }
+  ],
+  "step_parameters": { "repo": "byebut-remix" }
+}

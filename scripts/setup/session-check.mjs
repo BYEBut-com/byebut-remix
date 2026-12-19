@@ -25,7 +25,7 @@
  * No levanta nada — solo diagnostica. Para levantar: dev.mjs up / pm2 resurrect.
  */
 
-import { spawnSync } from 'node:child_process';
+import { spawnSync, execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { request } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
@@ -370,6 +370,28 @@ function recentCriticalAlerts() {
 //     carga todos los sidecars lo tienen lento sin estar por caer.
 // En modo --post, cualquier drift es crítico (el POST falla si la placa no coincide
 // con su documentación). Sin --post es warn: no bloquea iteración.
+// Docs vs disco: verifica que AGENTS.md y docs/MANUALES/* no mientan
+// (paths citados, env vars, npm scripts, secciones GENERATED sin drift).
+// Warn, no crítico — la documentación no bloquea iteración pero sí se reporta.
+function checkDocs() {
+  const script = join(ROOT, 'scripts', 'docs', 'verify-docs.mjs');
+  if (!existsSync(script)) return { available: false, note: 'sin scripts/docs/verify-docs.mjs' };
+  try {
+    const out = execFileSync(process.execPath, [script], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      timeout: 30000,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const summary = out.trim().split('\n').pop() ?? '';
+    return { available: true, ok: true, summary };
+  } catch (e) {
+    const out = `${e.stdout ?? ''}${e.stderr ?? ''}`.trim();
+    const summary = out.split('\n').filter((l) => /ERROR|docs:verify/.test(l)).slice(-5).join(' | ');
+    return { available: true, ok: false, summary: summary || String(e.message) };
+  }
+}
+
 function checkMotherboard(sidecars, pm2) {
   const manifest = readJson(MANIFEST_PATH);
   if (!manifest) {
@@ -461,6 +483,7 @@ const [pm2, sidecars, web, data, scribe, squat, power] = await Promise.all([
 ]);
 const cs = QUICK ? null : checkCompassSquare();
 const wiring = checkWiringGate();
+const docs = checkDocs();
 const remediation = checkRemediation();
 const mb = checkMotherboard(sidecars, pm2);
 
@@ -523,6 +546,7 @@ const report = {
   scribe,
   compassSquare: cs,
   wiring,
+  docs,
   remediation,
   motherboard: mb,
   squatters: {
@@ -597,6 +621,11 @@ if (JSON_OUT) {
     );
   } else {
     console.log(`wiring-gate  ${wiring.note}`);
+  }
+  if (docs.available) {
+    console.log(`docs-verify  ${docs.ok ? '✓ docs vs disco OK' : `⚠ ${docs.summary}`}`);
+  } else {
+    console.log(`docs-verify  ${docs.note}`);
   }
 
   if (mb.available) {

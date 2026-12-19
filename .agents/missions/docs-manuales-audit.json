@@ -1,0 +1,50 @@
+{
+  "name": "docs-manuales-audit",
+  "description": "Auditoría periódica de los manuales vivos (AGENTS.md + docs/MANUALES/* + docs/STATE.md) contra disco. Complementa `npm run docs:verify` (drift mecánico) con revisión semántica: contradicciones, claims sin evidencia, secciones que quedaron obsoletas por cambios de arquitectura.",
+  "goal": "verify that AGENTS.md and docs/MANUALES/* doctrine still matches the live system: sidecar topology, swarm contracts, missions workflow, public/internal route split, and that no volatile catalog crept back into AGENTS.md. Report findings; do NOT rewrite doctrine — only fix factual drift or open PENDIENTES items.",
+  "domain": "documentation governance agents rust nextjs",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "instruction": "Inventariar el estado factual del repo para auditar manuales: (1) servicios/puertos reales desde ecosystem.config.cjs y .local-runtime/subagent-active.json, (2) agentes con contrato en rust-autonomous-sidecar/src/agent_contracts.rs, (3) missions en .agents/missions/, (4) estructura docs/MANUALES/. Devolver un resumen estructurado de hechos, no opiniones."
+      }
+    },
+    {
+      "agent_name": "DocFreshnessAgent",
+      "task_type": "doc_freshness",
+      "parameters": {
+        "mode": "docs",
+        "targets": ["AGENTS.md", "docs/SOURCE_OF_TRUTH.md", ".harness/steering/tech-stack.md", ".harness/steering/product-truth.md", "docs/MANUALES/ARQUITECTURA.md", "docs/MANUALES/DESARROLLO.md", "docs/MANUALES/DISENO.md", "docs/MANUALES/INNOVACION.md", "docs/MANUALES/OPERACIONES.md", "docs/MANUALES/DATOS.md", "docs/MANUALES/PRODUCTO.md", "docs/MANUALES/SEGURIDAD.md"],
+        "instruction": "Detectar drift semántico en los manuales: claims que contradicen el estado factual del paso anterior, referencias a archivos/puertos/endpoints inexistentes, catálogos volátiles reintroducidos en AGENTS.md (listas de rutas, puertos, conteos de agentes), secciones GENERATED editadas a mano. Clasificar cada hallazgo: factual_error | stale_reference | volatile_leak | ok."
+      }
+    },
+    {
+      "agent_name": "DocsVerifierAgent",
+      "task_type": "doc_verify",
+      "parameters": {
+        "mode": "fast",
+        "files": ["AGENTS.md", "docs/SOURCE_OF_TRUTH.md", ".harness/steering/tech-stack.md", "docs/MANUALES/ARQUITECTURA.md", "docs/MANUALES/DESARROLLO.md", "docs/MANUALES/DISENO.md", "docs/MANUALES/INNOVACION.md"],
+        "instruction": "Verificar los claims verificables de los manuales contra disco: paths citados existen, env vars citadas están en .env.example, comandos npm citados existen en package.json, rutas públicas mencionadas existen en landing-next/src/app. Reportar claims verdaderos/falsos con evidencia."
+      }
+    },
+    {
+      "agent_name": "InsightsAgent",
+      "task_type": "synthesize",
+      "parameters": {
+        "instruction": "Sintetizar los hallazgos de los 3 pasos anteriores en un veredicto: (a) manuales sanos, (b) drift factual a corregir (lista concreta archivo:línea → corrección), (c) escapes de catálogo volátil a mover a sección GENERATED. Si todo está sano, decirlo explícitamente."
+      }
+    }
+  ],
+  "acceptance": [
+    "Cada manual auditado tiene veredicto explícito",
+    "Hallazgos clasificados con evidencia de disco",
+    "Ninguna corrección de doctrina aplicada sin evidencia"
+  ]
+}

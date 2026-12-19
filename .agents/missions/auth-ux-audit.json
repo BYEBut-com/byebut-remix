@@ -1,0 +1,52 @@
+{
+  "name": "auth-ux-audit",
+  "description": "Auditoría UX del flujo register/login del usuario. El usuario explícitamente no está conforme con cómo se ve ni cómo funciona el registro/login — este mission produce el diagnóstico + conceptos de redesign, NO implementa.",
+  "goal": "Diagnosticar el estado actual del auth UX (register/login/reset/verify) con evidencia de componentes y rutas reales, y proponer 3 direcciones de redesign con trade-offs para decisión del usuario.",
+  "domain": "ux design auth onboarding landing-next",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "(?i)(login|register|sign.?in|sign.?up|log.?in|registr|auth|password|contrase|reset|verif|onboarding|magic.?link|oauth|google|github)",
+        "paths": ["landing-next/src/app", "landing-next/src/components", "landing-next/src/lib", "server/routes"],
+        "max_results": 300,
+        "regex_mode": true,
+        "context_lines": 2,
+        "instruction": "Mapear el auth UX real: (1) rutas de auth en landing-next/src/app (login, register, reset, verify, onboarding), (2) componentes de auth en landing-next/src/components — forms, validación, estados, (3) AuthContext y flujo post-login (redirects, guards), (4) qué verticales/dashboards toca el registro (family/school/enterprise selection?), (5) patrones de diseño actuales (tokens, dark theme, confirm-dialog) que el redesign debe respetar. Devolver inventario con file:line."
+      }
+    },
+    {
+      "agent_name": "CreativityAgent",
+      "task_type": "creative_brief",
+      "parameters": {
+        "instruction": "Con el inventario del paso anterior: (1) diagnóstico UX honesto del flujo actual — fricciones, pasos innecesarios, estados confusos, falta de delight, (2) 3 conceptos de redesign con nombre + descripción + por qué sería extraordinario (no genérico): ej. progressive onboarding por vertical, magic-link/passwordless, split-screen con preview del dashboard, etc., (3) para cada concepto: complejidad estimada, riesgo, qué reutiliza del design system actual. Español rioplatense."
+      }
+    },
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "plan",
+      "parameters": {
+        "instruction": "Plan de implementación por fases para el concepto ganador (o para el que mejor equilibre impacto/esfuerzo): archivos a tocar con paths reales, orden de pasos, qué tests/verification aplicar, qué NO tocar (auth backend, contratos JWT, Supabase Auth — solo UX)."
+      }
+    },
+    {
+      "agent_name": "InsightsAgent",
+      "task_type": "mission_analysis",
+      "parameters": {
+        "instruction": "Veredicto final para el usuario: (a) qué está mal hoy en auth UX (top fricciones con evidencia), (b) los 3 conceptos resumidos en 3 líneas cada uno, (c) recomendación única con justificación, (d) decisiones que necesita tomar el usuario antes de implementar."
+      }
+    }
+  ],
+  "acceptance": [
+    "Inventario del auth UX con file:line reales",
+    "3 conceptos de redesign concretos (no genéricos)",
+    "Plan por fases sin tocar backend/auth contracts",
+    "Recomendación única clara"
+  ]
+}

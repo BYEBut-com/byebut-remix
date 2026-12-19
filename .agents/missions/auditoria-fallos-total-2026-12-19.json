@@ -1,0 +1,44 @@
+{
+  "name": "auditoria-fallos-total-2026-12-19",
+  "description": "Auditoría integral de puntos de fallo del repo al día de hoy. Steps explícitos: UnitTestAgent corre los suites reales (landing-next y server), RepoInspectorAgent busca patrones de fallo comunes (TODO/FIXME críticos, console.error en paths calientes, imports rotos evidentes), CodeHealthAgent reporta deps rotas. NO cubre lo que ya tienen misión propia (fixes-ux-deuda, wiring-rutas-triage). Síntesis final clasifica hallazgos.",
+  "goal": "full failure-point audit of repo today: broken tests typecheck errors and open PENDIENTES code items not covered by sibling missions; produce classified findings list with evidence; read-only",
+  "domain": "repo audit tests typecheck quality verification",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_agent": "InsightsAgent",
+  "synthesis_query": "Lista consolidada de fallos encontrados hoy: cada uno con severidad, evidencia (test output, file:line, log), bucket (codigo/decision/humano/externo) y misión sugerida. Conteo por bucket. Solo lectura.",
+  "steps": [
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit",
+      "parameters": { "target_path": "landing-next", "timeout_secs": 600 }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit",
+      "parameters": { "target_path": "server", "timeout_secs": 600 }
+    },
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "FIXME|HACK|XXX|@ts-ignore|@ts-expect-error|eslint-disable",
+        "regex_mode": true,
+        "file_glob": "*.{ts,tsx}",
+        "paths": ["landing-next/src", "server"],
+        "max_results": 80
+      },
+      "context_from_results": true
+    },
+    {
+      "agent_name": "CodeHealthAgent",
+      "task_type": "code_health",
+      "parameters": { "max_dirs": 10, "include_audit": false },
+      "context_from_results": true
+    }
+  ],
+  "step_parameters": { "repo": "byebut-remix" }
+}

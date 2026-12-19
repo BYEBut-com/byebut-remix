@@ -1,0 +1,48 @@
+{
+  "name": "fixes-ux-deuda-leftovers-2026-12-19",
+  "description": "Follow-up de fixes-ux-deuda-2026-12-19: 3 archivos quedaron sin patchear porque el oráculo no generó edits para esos steps. ConfirmProvider YA está montado en dashboard/layout.tsx y useConfirm/confirm-dialog.tsx ya existen — solo falta aplicar el patrón en los 3 call-sites restantes.",
+  "goal": "finish ux debt cleanup: replace last window.confirm in family/children/page.tsx with useConfirm, replace 'Cargando' text in wallet/page.tsx and AvatarVault.tsx with spinner pattern",
+  "domain": "react nextjs ux accessibility frontend dashboard",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Para cada uno de los 3 archivos: ¿quedó aplicado el patrón? Evidencia file:line. Lista lo que NO se pudo tocar.",
+  "steps": [
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/app/dashboard/family/children/page.tsx",
+        "instruction": "Reemplazar el window.confirm nativo (~línea 657, mensaje '¿Eliminar ...? Dejará de estar bajo control parental.') por el hook useConfirm() de @/components/ui/confirm-dialog. Patrón exacto (ya usado en VerticalItemsDashboard.tsx): agregar import { useConfirm } from \"@/components/ui/confirm-dialog\"; y dentro del componente const confirm = useConfirm(); luego reemplazar la condición por const ok = await confirm({ message: '<mismo mensaje>', destructive: true }); if (!ok) return; preservando la lógica. El componente probablemente ya es async en esa función — verificar. Cambio mínimo, un solo call-site."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/app/dashboard/wallet/page.tsx",
+        "instruction": "Reemplazar el '<span>Cargando…</span>' (~línea 316) por el patrón de spinner usado en DevicesList.tsx: '<div className=\"flex items-center justify-center py-12\"><div className=\"animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-400\"></div></div>' (o el componente Spinner de @/components/ui/Spinner si el archivo ya importa algo de ui/). Cambio mínimo."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/avatar3d/AvatarVault.tsx",
+        "instruction": "Reemplazar el '<span>Cargando avatares…</span>' (~línea 194) por el mismo patrón de spinner de DevicesList.tsx: '<div className=\"animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-400\"></div>' manteniendo el wrapper/estilos existentes del archivo. Cambio mínimo."
+      }
+    },
+    {
+      "agent_name": "DiffReviewAgent",
+      "task_type": "code_review",
+      "parameters": {}
+    }
+  ],
+  "acceptance": [
+    "Cero window.confirm/window.alert en family/children/page.tsx",
+    "Sin texto 'Cargando' en wallet/page.tsx ni AvatarVault.tsx",
+    "DiffReviewAgent aprueba los 3 diffs"
+  ]
+}

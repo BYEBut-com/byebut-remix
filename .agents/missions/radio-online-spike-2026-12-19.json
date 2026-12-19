@@ -1,0 +1,44 @@
+{
+  "name": "radio-online-spike-2026-12-19",
+  "description": "Spike técnico para 'Radio ByeBut' — radio online 24/7 automática. Contexto: NO requiere licencia ni frecuencia FM (URSEC/transmisor descartado); la vía es internet radio (Icecast2 o AzuraCast) + automatización. Steps explícitos: WebSearchAgent investiga estado del arte, PlanningAgent arma el plan de integración con el repo, WorkspaceWriterAgent escribe la decisión en docs/.",
+  "goal": "research and spec ByeBut internet radio 24/7: evaluate AzuraCast vs Icecast+Liquidsoap vs hosted, automation pipeline (playlist TTS now-playing), dashboard widget integration, YouTube live synergy, deployment fit; write decision doc under docs/",
+  "domain": "product design audio streaming radio media infrastructure research",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Recomendación final de la spec: stack elegido, por qué, costo estimado, fases de implementación, integraciones con el producto (widget dashboard, verticales, YouTube live), y riesgos.",
+  "steps": [
+    {
+      "agent_name": "WebSearchAgent",
+      "task_type": "web_search",
+      "parameters": {
+        "query": "AzuraCast vs Icecast2 self-hosted internet radio 2025 automated playlist Liquidsoap now playing API requirements VPS cost",
+        "depth": "fast",
+        "interpret": true
+      }
+    },
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "plan",
+      "parameters": {
+        "goal": "Plan de implementación de 'Radio ByeBut' (radio online 24/7) dentro del monorepo ByeBut Remix: (1) servidor de stream — evaluar AzuraCast (open source, panel, playlists, API now-playing) vs Icecast2+Liquidsoap vs hosted; el deploy actual es pm2 Windows dev + opciones docs/DEPLOYMENT.md (Vercel/Render/Hetzner/Railway) — un VPS barato o Railway es lo realista para audio 24/7; (2) pipeline de contenido automático: catálogo de música, bloques TTS 'novedades ByeBut', crossfade; (3) integración producto: endpoint now-playing + widget en dashboards (landing-next), posible vertical música para casino/hospitality (BEDS-2026); (4) sinergia YouTube: mismo audio como live 24/7 + Shorts automáticos. Output: plan por fases con archivos concretos.",
+        "domain": "audio streaming radio media"
+      },
+      "context_from_results": true
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "plan_step",
+      "parameters": {
+        "task_id": "radio-writer-1",
+        "file_path": "docs/RADIO_ONLINE_SPEC.md",
+        "mode": "Overwrite",
+        "description": "Spec de decisión para radio online 24/7 de ByeBut",
+        "instruction": "Escribí docs/RADIO_ONLINE_SPEC.md: decisión de stack para radio online 24/7 de ByeBut (internet radio, SIN licencia FM — eso fue descartado), comparación AzuraCast vs Icecast+Liquidsoap vs hosted con costos, arquitectura del pipeline de contenido automático (playlist + TTS + now-playing API), integración con dashboards (widget now-playing en landing-next) y verticales (casino/hospitality), sinergia YouTube live+Shorts, plan de implementación por fases, riesgos y decisiones pendientes del usuario. Basate en previous_results (research web + plan del PlanningAgent). Español rioplatense."
+      },
+      "context_from_results": true
+    }
+  ]
+}

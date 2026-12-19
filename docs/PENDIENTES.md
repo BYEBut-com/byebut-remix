@@ -25,6 +25,17 @@
 
 ## 🔧 Código — accionables por agente
 
+### Dogfood Ads — segundas iteraciones (sesión 2026-12-18)
+
+Motor E2E verde (ver STATE.md entrada 2026-12-18 noche). Pendientes honestos:
+
+- [ ] **Credenciales OAuth de conectores** — X/LinkedIn/IG/YT reportan `configured:false` (env vars vacías en `.env.example`). Sin ellas `publish-queue` publica honesto a fallo. Acción: 👤 humano (crear apps OAuth) — ver `.env.example` sección marketing.
+- [ ] **Adaptador WhatsApp propio** — hoy solo existe el patrón Twilio del factcheckBot (`server/services/factcheckBot/channels/twilioWhatsApp.ts`). Reutilizar para `Channel::WhatsApp` del growth engine (exige opt-in, ya validado en psych_rules).
+- [ ] **Ingesta ad_library de terceros** — `growth/ad_library.rs` es clasificador local por keywords; falta el fetcher (APIs públicas de ad libraries o input manual vía endpoint).
+- [ ] **Job de recalibración bandit** — el loop de 24h que recalcula `weight_score` desde `growth_attribution_events` y pausa perdedores está especificado pero no implementado como cron/worker.
+- [ ] **Paid media (Meta/Google Ads APIs)** — fuera de scope fase 1; requiere cuentas publicitarias + billing.
+- [ ] **Firma HMAC en URL del QR** — `/q/:code` acepta scan sin `?sig=` (solo verifica si viene). Endurecer: incluir `sig` en `tracking_url` del sidecar y exigirla en el router público.
+
 ### UX dashboards — deuda de la auditoría FASE 4 (sesión 2026-12-17)
 
 Reporte completo: `docs/audits/ux-audit-dashboards-fase4-2026-12-17.md`. Los fixes de alto impacto ya están aplicados (dark theme en TierB+clones, grids responsivos, ARIA en modales/tabs, skeletons de carga).

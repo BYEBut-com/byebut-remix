@@ -1,0 +1,87 @@
+{
+  "name": "bench-product-f1",
+  "description": "ByeBut Bench F1 — producto comercial de benchmarking: spec completo (3 verticales, entrega híbrida self-serve + informe certificado) + implementación de la primera vertical (API de bench para endpoints OpenAI-compatible) con auth bb_*, guard anti-SSRF, runs async y score rubric publicado. (v3: mount de loader.ts ya aplicado por PatchAgent; task_type plan_step para writers; task_id en parameters.)",
+  "goal": "Convertir a ByeBut en herramienta de benchmark/auditoría: el cliente externo mide SU endpoint de IA contra una suite fija y recibe un scorecard verificable. F1 implementa la vertical 'modelos de IA / APIs' self-serve; las verticales código/repos y plataformas/procesos quedan especificadas en roadmap.",
+  "domain": "software engineering / product",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Reportá: archivos creados con líneas exactas, resultado de vitest, y cualquier desviación del spec (docs/BENCH_PRODUCT_SPEC.md) que hayas tenido que tomar.",
+  "step_parameters": { "repo": "byebut-remix" },
+  "acceptance": [
+    "docs/BENCH_PRODUCT_SPEC.md existe y cubre: 3 verticales (IA/APIs, código/repos, plataformas/procesos), entrega híbrida (API self-serve + informe certificado con entropy beacon), API F1 completa, seguridad SSRF, honestidad y roadmap F1-F4",
+    "server/services/benchRunner.ts existe con suites versionadas, runner OpenAI-compatible, guard SSRF y scoring 0-100",
+    "server/routes/bench.ts existe (loader.ts ya monta /api/v1/bench — verificar que el import y el mount estén, NO volver a editar loader.ts)",
+    "La api_key del cliente NUNCA se persiste ni se loguea (ni en runs ni en responses)",
+    "server/services/benchRunner.test.ts verde en vitest",
+    "Ningún string público expone 'predictor', 'sidecar', 'swarm' ni jerga interna"
+  ],
+  "steps": [
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "plan_step",
+      "parameters": {
+        "task_id": "bench-f1-spec",
+        "file_path": "docs/BENCH_PRODUCT_SPEC.md",
+        "mode": "Create",
+        "write_paths": ["docs/BENCH_PRODUCT_SPEC.md"],
+        "description": "Spec de producto ByeBut Bench",
+        "instruction": "Creá docs/BENCH_PRODUCT_SPEC.md — spec de producto en español rioplatense, tono directo, con el mismo formato que docs/TASACION_PRODUCT_SPEC.md (leelo primero como referencia de estilo y estructura). CONTENIDO OBLIGATORIO: (1) Header: estado SPEC, fecha 2026-12-19, naming público 'ByeBut Bench' — nunca exponer 'predictor', 'sidecar', 'swarm' al cliente. (2) §1 Qué se vende: API + informe certificado de benchmarking — el cliente mide SU software/modelos/procesos contra una suite fija ByeBut Bench; diferencial: medición ejecutada por harness (no auto-reportada), metodología publicada, opción de informe firmado con commit-reveal vía entropy beacon (server/services/entropyBeacon.ts ya existe). (3) §2 Verticales: A) IA/APIs — endpoints OpenAI-compatible (latencia, throughput, tokens, score); B) Código/repos — build/tests/typecheck/coverage, requiere sandbox (roadmap); C) Plataformas/procesos — probes HTTP, SLAs, uptime, drift doc↔código reusando wiring-audit/ground-truth. (4) §3 Entrega híbrida: self-serve API (reusa api_keys bb_* + data_analytics_subscriptions service_type 'api', patrón de server/routes/tasacion.ts y tasacionKeys.ts) + managed certificado (informe + seed pública verificable). (5) §4 API F1 — endpoints: GET /api/v1/bench/ (catálogo), GET /suites, POST /run (202 async, body {target:{type:'openai_compatible',base_url,model,api_key?,label?},suite:'smoke'|'standard'}), GET /runs/:id (org-scoped), GET /runs?limit, GET /usage. Auth: X-Bench-Key → X-API-Key → Bearer; quota mensual → 429 QUOTA_EXCEEDED; rate limit por key en /run. (6) §5 Runner: suite 'latency_v1' — smoke=3 prompts, standard=8 prompts fijos versionados y públicos (transparencia = confianza); métricas por item (latency_ms, http_status, ok, prompt/completion tokens, finish_reason, model_returned); agregados (success_rate, latencia p50/p95, tokens/sec mediana, wall_ms); score 0-100 = availability 30 (success_rate*30) + speed 40 (p95: ≤800ms→40, ≤2000→32, ≤5000→24, ≤15000→14, else 6) + throughput 20 (tokens/sec mediana: ≥80→20, ≥40→16, ≥20→10, ≥5→5, else 2) + compliance 10 (% items con usage+finish_reason). Persistencia .agents/data/bench/runs/<run_id>.json. (7) §6 Seguridad: guard SSRF obligatorio — solo https, DNS lookup debe resolver a IPs públicas (bloquear 10/8, 172.16/12, 192.168/16, 127/8, 169.254/16, ::1, fc00::/7, fe80::/10, IPv4-mapped, doc ranges), sin credenciales en URL, maxRedirects 0, timeout 45s/item; api_key del cliente nunca se persiste/loguea; rate limit 6 runs/hora por key. (8) §7 Honestidad: el score son bandas de referencia ByeBut Bench (no un estándar absoluto); declarar limitaciones (red del runner, sin LLM-judge de calidad en F1); fail-open honesto; sin mocks presentados como reales. (9) §8 Roadmap F1-F4 + anti-goals (no leaderboard público sin opt-in, no exponer orquestación interna, no benchmark de hardware físico en F1). Citá como evidencia real las rutas de los archivos que menciones (server/routes/tasacion.ts, server/services/entropyBeacon.ts, server/routes/loader.ts, etc.)."
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "plan_step",
+      "parameters": {
+        "task_id": "bench-f1-runner",
+        "file_path": "server/services/benchRunner.ts",
+        "mode": "Create",
+        "write_paths": ["server/services/benchRunner.ts"],
+        "description": "Runner del Bench API — suites + ejecución OpenAI-compatible + SSRF + scoring",
+        "instruction": "Creá server/services/benchRunner.ts (TypeScript ESM, imports .js como el resto de server/). Leé ANTES como referencia de estilo: server/services/entropyBeacon.ts y server/services/apiKeys.js. Usá axios para HTTP (mismo patrón que server/routes/arita.ts). CONTRATO EXACTO: (a) BENCH_SUITES exportado: {smoke:{id:'smoke',version:'latency_v1',items:[3 prompts]},standard:{id:'standard',version:'latency_v1',items:[8 prompts]}} — prompts fijos, deterministas, en español e inglés, cubriendo: instruction-following exacto, razonamiento corto, generación de código chica, factual, JSON estructurado, multilingüe. Cada item: {id, category, prompt, max_tokens (96-256), temperature:0}. (b) assertPublicTargetUrl(baseUrl:string):Promise<URL> — parsea URL; rechaza si no es https (salvo process.env.BENCH_ALLOW_PRIVATE_TARGETS==='1' que permite http+privadas para dev/tests); rechaza username/password en URL; hace dns.promises.lookup(hostname,{all:true}) y exige que TODAS las IPs sean públicas — implementá isPublicIp(ip) rechazando IPv4: 0.0.0.0/8,10/8,100.64/10,127/8,169.254/16,172.16/12,192.0.0/24,192.0.2/24,192.168/16,198.18/15,198.51.100/24,203.0.113/24,224/4 y IPv6:::1,fc00::/7,fe80::/10,2001:db8::/32,::ffff:x.x.x.x (validar la v4 mapeada). Lanzar Error con code 'invalid_target' o 'ssrf_blocked'. (c) runBenchSuite(opts:{target:{type:'openai_compatible',base_url,model,api_key?,label?},suite:'smoke'|'standard',organization_id:string,run_id:string}):Promise<BenchRunResult> — por cada item del suite: POST {base_url}/chat/completions con axios {model, messages:[{role:'user',content:prompt}], temperature:0, max_tokens}, headers Authorization:Bearer api_key SOLO si viene, timeout 45s, maxRedirects:0, maxContentLength 1MB, validateStatus:()=>true. Medir latency_ms con Date.now(). Extraer usage.prompt_tokens/completion_tokens y choices[0].finish_reason si existen. ok = status 2xx && content non-empty. NUNCA incluir api_key en el resultado ni en logs. (d) Agregados: n, ok_count, success_rate, latency_ms{min,p50,p95,max} (percentiles nearest-rank), tokens{prompt_total,completion_total}, tokens_per_sec_median (completion_tokens/latency_s por item ok, mediana), wall_ms. (e) score: availability=success_rate*30; speed= p95≤800→40, ≤2000→32, ≤5000→24, ≤15000→14, else 6; throughput=tokens_per_sec_median≥80→20,≥40→16,≥20→10,≥5→5,else 2 (si no hay items ok → 0); compliance=fracción items con usage Y finish_reason *10. score=round(sum), clamp 0-100, con score_breakdown por componente. (f) getBenchRun(runId): lee .agents/data/bench/runs/<run_id>.json (mkdir recursive si falta, run_id sanitizado [a-zA-Z0-9-]). (g) listBenchRuns(orgId,limit): lee el dir, parsea JSONs, filtra organization_id, ordena por started_at desc. (h) writeBenchRun(run): writeFileSync atómico (tmp+rename). (i) Zod schema BenchRunRequestSchema exportado: {target:{type:z.literal('openai_compatible'),base_url:z.string().url().max(500),model:z.string().min(1).max(100),api_key:z.string().max(500).optional(),label:z.string().max(80).optional()},suite:z.enum(['smoke','standard']).default('standard')}. (j) El resultado incluye methodology:'latency_v1', disclaimers:['score = bandas de referencia ByeBut Bench, no estándar absoluto','medición desde la red del runner — no representa latencia del cliente final','sin evaluación de calidad de respuesta en F1'] y target_descriptor SIN api_key: {type,host(base_url hostname),model,label?}. Comentá la doctrina de honestidad en el header del archivo."
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "plan_step",
+      "parameters": {
+        "task_id": "bench-f1-router",
+        "file_path": "server/routes/bench.ts",
+        "mode": "Create",
+        "write_paths": ["server/routes/bench.ts"],
+        "description": "Router Express /api/v1/bench — Bench API pública",
+        "instruction": "Creá server/routes/bench.ts (Express Router, TypeScript ESM). Leé ANTES server/routes/tasacion.ts COMPLETO y copiá su estructura: requireApiKey middleware (pero headers en orden X-Bench-Key → X-API-Key → Authorization Bearer), quotaExceeded→429 QUOTA_EXCEEDED con Retry-After, trackBenchUsage (copia del patrón trackTasacionUsage: lookup cacheado 60s en data_analytics_subscriptions service_type 'api' + trackAPIUsage de ../services/dataAnalyticsService.js, fire-and-forget), organizationRateLimiter, rateLimit por apiKeyId. Endpoints: GET / → catálogo público {name:'ByeBut Bench API',version:'v1',description,authentication,rate_limiting,quota,billing_reference (mismo helper que tasacion con DATA_PRICING.apiAccess),endpoints[],honesty[]} — sin auth. GET /suites → BENCH_SUITES de ../services/benchRunner.js (incluye prompts completos: transparencia). GET /openapi.json → spec OpenAPI 3.0.3 mínima de la superficie pública. POST /run → requireApiKey + runRateLimiter (express-rate-limit: windowMs 1h, max 6, keyGenerator apiKeyId||ip) + BenchRunRequestSchema.safeParse → assertPublicTargetUrl(target.base_url) (si falla → 400 {error:'invalid_target',reason}) → run_id=crypto.randomUUID() → escribir run inicial {run_id,organization_id:req.organizationId,status:'running',target_descriptor,suite,started_at} vía writeBenchRun → disparar runBenchSuite SIN await (void promise .then escribe run completed/failed con aggregates+score; .catch escribe failed) → 202 {run_id,status:'queued',poll:`/api/v1/bench/runs/${run_id}`}. GET /runs/:id → requireApiKey → getBenchRun → 404 si no existe o run.organization_id!==req.organizationId → 200 run. GET /runs?limit= → requireApiKey → listBenchRuns(req.organizationId, min(limit,50)) → {runs:[summary: run_id,status,suite,score,started_at,wall_ms]}. GET /usage → requireApiKey → mismo usagePayload de tasacion (requests_this_month, monthly_request_limit, usage_resets_at, note '1 run = 1 unidad de quota'). REGLAS DURAS: la api_key del target NUNCA aparece en responses, runs persistidos ni logs; todo texto público en español rioplatense; fail-open honesto (si el runner falla → run status 'failed' con error, nunca mock); imports relativos con .js; export default router. Comentá en el header que es F1 de docs/BENCH_PRODUCT_SPEC.md y que se monta en /api/v1/bench via loader.ts (ya montado — NO editar loader.ts)."
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "plan_step",
+      "parameters": {
+        "task_id": "bench-f1-tests",
+        "file_path": "server/services/benchRunner.test.ts",
+        "mode": "Create",
+        "write_paths": ["server/services/benchRunner.test.ts"],
+        "description": "Tests vitest del benchRunner",
+        "instruction": "Creá server/services/benchRunner.test.ts — vitest (import {describe,it,expect,vi,beforeEach,afterEach} from 'vitest'). Leé server/tests/unit/deviceCommands.test.ts para el estilo y server/services/benchRunner.ts (ya debe existir — si no existe, reportar y no inventar el módulo) para los nombres reales de exports. Mockear axios con vi.mock('axios') según el import real del runner. TESTS OBLIGATORIOS: (1) BENCH_SUITES: smoke 3 items, standard 8, ids únicos, version 'latency_v1', prompts no vacíos. (2) BenchRunRequestSchema: acepta body válido, rechaza base_url no-https sin BENCH_ALLOW_PRIVATE_TARGETS, rechaza api_key >500 chars, suite default 'standard'. (3) assertPublicTargetUrl: rechaza http, credenciales en URL, localhost/127.0.0.1/10.x (con vi.stubEnv para BENCH_ALLOW_PRIVATE_TARGETS y restaurar después); para hosts públicos mockear dns según el import real (node:dns o node:dns/promises). (4) runBenchSuite con axios mockeado: success path → success_rate 1 y score 0-100 con score_breakdown de 4 componentes; failure path → items ok:false y success_rate <1; JSON.stringify(resultado) no contiene la api_key de prueba. (5) getBenchRun con run_id inexistente → null o error controlado (según implementación real). Ajustá el test al código real, NO al revés."
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit_test",
+      "parameters": {
+        "task_id": "bench-f1-verify",
+        "instruction": "Verificación acotada del Bench F1. Si server/services/benchRunner.test.ts NO existe, reportar 'test file missing' y terminar — NO corras suites completas ni tsc del repo. Si existe, correr ÚNICAMENTE: `npx vitest --run server/services/benchRunner.test.ts` desde la raíz del repo (timeout máximo 120s). Reportar pass/fail exacto con nombres de tests y el output textual resumido. NO corras tsc, type-check, ni ningún otro comando — eso lo hace el orquestador después."
+      }
+    },
+    {
+      "agent_name": "SemanticReviewAgent",
+      "task_type": "semantic_review",
+      "parameters": {
+        "task_id": "bench-f1-review",
+        "instruction": "Revisión final del Bench F1 contra docs/BENCH_PRODUCT_SPEC.md y los acceptance de la misión. Verificar con evidencia (archivo:línea): (a) docs/BENCH_PRODUCT_SPEC.md cubre las 9 secciones pedidas; (b) benchRunner.ts: SSRF guard real (DNS + rangos privados IPv4/IPv6), api_key nunca persistida, rubric de score = la del spec; (c) bench.ts: auth X-Bench-Key/X-API-Key/Bearer + quota 429 + rate limit 6/h + runs async 202 + runs org-scoped en GET /runs/:id; (d) loader.ts monta /bench (verificar import + apiV1Router.use('/bench', benchRoutes) — NO editar); (e) tests cubren los 5 grupos pedidos; (f) ningún texto público dice 'predictor'/'sidecar'/'swarm'; (g) NO hay mocks presentados como funcionalidad real. approve/reject con evidencia por punto."
+      }
+    }
+  ]
+}

@@ -40,6 +40,7 @@
       "server/**/*.ts",
       "landing-next/src/**/*.ts",
       "landing-next/src/**/*.tsx",
+      "landing-next/src/**/*.css",
       "scripts/**",
       "reports/**/*",
       "reports/*.json",

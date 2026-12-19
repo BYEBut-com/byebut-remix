@@ -1,0 +1,141 @@
+{
+  "name": "fixes-ux-deuda-2026-12-19",
+  "description": "Cerrar la deuda UX accionable de docs/PENDIENTES.md §'UX dashboards — deuda de la auditoría FASE 4' (auditoría: docs/audits/ux-audit-dashboards-fase4-2026-12-17.md). YA EXISTE primitive: landing-next/src/components/ui/dialog.tsx — el confirm reusable se construye encima. Steps: WorkspaceWriterAgent crea el componente, PatchAgent aplica edits quirúrgicos por archivo (oráculo :8092 genera edits grounded), UnitTestAgent + DiffReviewAgent verifican.",
+  "goal": "eliminate remaining UX debt from fase4 audit: replace native window.confirm/alert with reusable confirm dialog built on components/ui/dialog.tsx in 7 files, add focus-trap to NFT modal, replace leftover 'Cargando...' text with consistent loading states; keep dark theme grids ARIA intact",
+  "domain": "react nextjs ux accessibility frontend dashboard",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Para cada item de docs/PENDIENTES.md §UX deuda FASE 4: ¿quedó resuelto? Evidencia file:line del cambio. Lista lo que NO se pudo tocar y por qué.",
+  "steps": [
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "write_docs",
+      "parameters": {
+        "task_id": "ux-writer-1",
+        "file_path": "landing-next/src/components/ui/confirm-dialog.tsx",
+        "mode": "Create",
+        "description": "Confirm dialog reusable sobre components/ui/dialog.tsx",
+        "instruction": "Crear un confirm dialog reusable para ByeBut dashboards. Construir SOBRE el primitive existente landing-next/src/components/ui/dialog.tsx (leerlo primero y reusar sus exports — NO duplicar el primitive). Exportar: (1) ConfirmProvider (contexto React), (2) hook useConfirm() que devuelve confirm(options: {title?: string, message: string, confirmLabel?: string, cancelLabel?: string, destructive?: boolean}): Promise<boolean>, (3) opcional <ConfirmHost/> si el provider necesita mount explícito. Requisitos: accesible (role=alertdialog, aria-modal, foco inicial en cancelar o confirmar según destructive, foco atrapado con Tab/Shift+Tab, Esc = cancel, click fuera = cancel), dark theme consistente (#0B0F19, mismos tokens que dialog.tsx), español rioplatense en labels default ('Cancelar'/'Confirmar'), TypeScript estricto, 'use client' si hace falta, sin librerías nuevas. Seguir convenciones de componentes/ui/ (mirar dialog.tsx y button.tsx)."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/app/dashboard/layout.tsx",
+        "instruction": "Montar el ConfirmProvider (de @/components/ui/confirm-dialog) una sola vez envolviendo el contenido del dashboard layout, en el lugar correcto del árbol de providers existente (respetar orden de providers — leer el archivo primero). Cambio mínimo, sin tocar nada más."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/dashboard/VerticalItemsDashboard.tsx",
+        "instruction": "Reemplazar TODOS los window.confirm y window.alert nativos por el hook useConfirm() de @/components/ui/confirm-dialog. Patrón: const confirm = useConfirm(); luego await confirm({message: '...', destructive: true}) en vez de window.confirm. Preservar la lógica de negocio exacta (mismos mensajes, misma condición de ejecución). Agregar el import. Si el componente no es client component y usa hooks, verificar 'use client' arriba. Cambio mínimo por call-site."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/dashboard/dashboard/EnterpriseDashboard.tsx",
+        "instruction": "Reemplazar TODOS los window.confirm y window.alert nativos por useConfirm() de @/components/ui/confirm-dialog (mismo patrón: const confirm = useConfirm(); await confirm({message, destructive?})). Preservar lógica y mensajes. Agregar import. Cambio mínimo."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/dashboard/dashboard/ChildProfileManager.tsx",
+        "instruction": "Reemplazar TODOS los window.confirm y window.alert nativos por useConfirm() de @/components/ui/confirm-dialog. Preservar lógica y mensajes. Agregar import. Cambio mínimo."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/dashboard/dashboard/DeviceRulesManager.tsx",
+        "instruction": "Reemplazar TODOS los window.confirm y window.alert nativos por useConfirm() de @/components/ui/confirm-dialog. Preservar lógica y mensajes. Agregar import. Cambio mínimo."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/dashboard/dashboard/AnalyticsReports.tsx",
+        "instruction": "Reemplazar TODOS los window.confirm y window.alert nativos por useConfirm() de @/components/ui/confirm-dialog. Preservar lógica y mensajes. Agregar import. Cambio mínimo."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/app/dashboard/family/children/page.tsx",
+        "instruction": "Reemplazar TODOS los window.confirm y window.alert nativos por useConfirm() de @/components/ui/confirm-dialog. Preservar lógica y mensajes. Agregar import. Cambio mínimo."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/app/dashboard/billing/BillingContent.tsx",
+        "instruction": "Reemplazar TODOS los window.confirm y window.alert nativos por useConfirm() de @/components/ui/confirm-dialog. Preservar lógica y mensajes. Agregar import. Cambio mínimo."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/app/dashboard/nft/page.tsx",
+        "instruction": "El modal NFT ya tiene role=\"dialog\" y cierre con Esc. Agregar FOCUS TRAP: atrapar Tab/Shift+Tab ciclando el foco solo entre los elementos focuseables DENTRO del modal (focus trap estándar: querySelectorAll de a,button,input,select,textarea,[tabindex]:not([tabindex=\"-1\"]), wraparound primero↔último). Al abrir el modal, mover foco al primer elemento focuseable (o al botón cancelar). Al cerrar, devolver foco al elemento que lo abrió. Implementación mínima tipo useEffect + keydown handler o patrón ya usado en el repo (buscar otros modales con focus trap para copiar el patrón). NO cambiar nada más del modal."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/app/dashboard/wallet/page.tsx",
+        "instruction": "Reemplazar el 'Cargando billetera…' texto plano (~línea 314) por el patrón de loading/skeleton ya usado en el repo (Spinner de components/ui/Spinner.tsx o LoadingStates). Cambio mínimo."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/dashboard/DevicesList.tsx",
+        "instruction": "Reemplazar el 'Cargando...' texto plano por el patrón de loading/skeleton ya usado en el repo (buscar Spinner en components/ui/Spinner.tsx o LoadingStates.tsx y reusar ese componente/estilo consistente con el dark theme). Cambio mínimo."
+      }
+    },
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "landing-next/src/components/avatar3d/AvatarVault.tsx",
+        "instruction": "Reemplazar el 'Cargando...' texto plano por el patrón de loading/skeleton ya usado en el repo (Spinner de components/ui/Spinner.tsx o LoadingStates). Cambio mínimo."
+      }
+    },
+    {
+      "agent_name": "UnitTestAgent",
+      "task_type": "unit",
+      "parameters": {
+        "target_path": "landing-next",
+        "timeout_secs": 600
+      }
+    },
+    {
+      "agent_name": "DiffReviewAgent",
+      "task_type": "code_review",
+      "parameters": {}
+    }
+  ],
+  "acceptance": [
+    "Ningún window.confirm/window.alert nativo en los 7 archivos listados",
+    "ConfirmProvider montado en dashboard/layout.tsx",
+    "Modal NFT atrapa Tab dentro del diálogo",
+    "Sin 'Cargando...' texto plano en los archivos listados",
+    "Typecheck/tests del área tocada verde"
+  ]
+}

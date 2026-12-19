@@ -1,0 +1,23 @@
+{
+  "name": "verify-docsverifier-gate",
+  "description": "Regresión del fix nervio_hook: DocsVerifierAgent (delegates_http) con files[] debe pasar el gate NERVIO como read_intent, no write_intent.",
+  "goal": "Ejecutar DocsVerifierAgent en modo fast sobre un doc y confirmar que no es rechazado por el gate.",
+  "domain": "swarm operations verification",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": false,
+  "steps": [
+    {
+      "agent_name": "DocsVerifierAgent",
+      "task_type": "doc_verify",
+      "parameters": {
+        "mode": "fast",
+        "files": ["docs/SOURCE_OF_TRUTH.md"],
+        "max_claims": 2
+      }
+    }
+  ],
+  "acceptance": ["DocsVerifierAgent ejecuta sin error NERVIO GATE"]
+}

@@ -87,6 +87,9 @@ function gatherEvidence(sessionId) {
       const lines = res.stdout.split('\n').filter(Boolean);
       ev.dirtyFiles = lines.length;
       ev.dirtySample = lines.slice(0, 5).map((l) => l.slice(3).trim()).join(', ');
+      // Si la sesión tocó frontend de landing-next, el cierre debe pedir
+      // smoke visual/browser además de typecheck (loop verificable DOM).
+      ev.touchedFrontend = lines.some((l) => /landing-next[\\/]src[\\/]/.test(l));
     }
   } catch {
     /* noop */
@@ -156,7 +159,10 @@ if (event === 'Stop') {
       '(1) corriste el test/typecheck más específico del cambio; ' +
       '(2) si cambió estado volátil (sidecars, puertos, features, conteos) actualizaste docs/STATE.md; ' +
       '(3) si la sesión produjo conocimiento reusable (root causes, contratos, técnicas) lo destilaste a la battery canónica (skill byebut-knowledge-distill); ' +
-      '(4) si tocaste infra/servicios corriste `npm run session:check` de nuevo.' +
+      '(4) si tocaste infra/servicios corriste `npm run session:check` de nuevo;' +
+      (ev.touchedFrontend
+        ? ' (5) tocaste landing-next/src — corré smoke browser/Playwright del flujo afectado o verificá la ruta con browser_preview antes de declarar el frontend OK.'
+        : ' (5) si el cambio es de frontend, verificá la ruta afectada en browser (smoke visual).') +
       evidence +
       ' Si nada de esto aplica, respondé en una línea y frená — el próximo stop pasa.',
   });

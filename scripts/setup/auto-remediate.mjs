@@ -454,4 +454,28 @@ if (ONCE) {
 console.log(`[auto-remediate] loop cada ${INTERVAL_SECS}s — ledger: ${LEDGER_PATH}`);
 // Sweep inicial inmediato + intervalo.
 await sweep();
-setInterval(() => { sweep().catch((e) => console.error('[auto-remediate] sweep error:', e.message)); }, INTERVAL_SECS * 1000);
+// Circuit breaker: N fallos consecutivos de sweep() → detener el loop.
+// Sin esto, una dependencia rota (DB, pm2, sidecar) genera un setInterval
+// que spamea errores para siempre consumiendo recursos.
+const MAX_CONSECUTIVE_FAILURES = Number(process.env.BYEBUT_AUTO_REMEDIATE_MAX_FAILURES || 10);
+let consecutiveFailures = 0;
+const sweepTimer = setInterval(() => {
+  sweep()
+    .then(() => {
+      consecutiveFailures = 0;
+    })
+    .catch((e) => {
+      consecutiveFailures += 1;
+      console.error(
+        `[auto-remediate] sweep error (${consecutiveFailures}/${MAX_CONSECUTIVE_FAILURES}):`,
+        e.message
+      );
+      if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+        clearInterval(sweepTimer);
+        console.error(
+          `[auto-remediate] ${MAX_CONSECUTIVE_FAILURES} fallos consecutivos — loop detenido. ` +
+            `Revisar ledger/dependencias y relanzar el proceso.`
+        );
+      }
+    });
+}, INTERVAL_SECS * 1000);

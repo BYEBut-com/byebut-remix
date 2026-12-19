@@ -1,0 +1,45 @@
+{
+  "name": "dashboard-theming-spec-2026-12-19",
+  "description": "Spec de theming/preferencias de dashboard para ByeBut (decisión de producto pendiente 🧭). Requisitos del usuario: poder cambiar el fondo, temas interactivos, menos ruido, menos genérico, configuraciones visibles por prioridades en el dashboard de admin (/admin/internal/*) y en los dashboards de usuario (/dashboard/*). Steps explícitos: PlanningAgent descompone, WorkspaceWriterAgent escribe la spec en docs/, DocsVerifierAgent verifica claims contra disco.",
+  "goal": "produce design spec for configurable dashboard theming: user preferences model (theme density pinned modules widget order), admin vs user theme editor, persistence layer, phased rollout across verticals; write spec doc under docs/",
+  "domain": "product design ux theming preferences architecture",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Resume la spec producida: modelo de datos de preferencias, componentes a crear/tocar con file:line, orden de implementación por fases, y decisiones que necesitan al usuario.",
+  "steps": [
+    {
+      "agent_name": "PlanningAgent",
+      "task_type": "plan",
+      "parameters": {
+        "goal": "Diseñar el sistema de preferencias de dashboard de ByeBut: tema (fondo/colores/acento), densidad, módulos pineados y orden de widgets por usuario. Debe servir tanto al admin interno (/admin/internal/settings existe) como a usuarios finales (/dashboard/*, ~40 verticales). Investigar primero: dónde persisten preferencias hoy (Supabase profiles, localStorage, tabla settings), cómo está hecho el dark theme actual (#0B0F19 en /ide y en dashboards TierB), componentes de settings existentes, y el sistema RelevanceBasedPanelOrdering del IDE reutilizable. Output: plan de implementación por fases con archivos concretos.",
+        "domain": "ux theming preferences dashboard"
+      }
+    },
+    {
+      "agent_name": "WorkspaceWriterAgent",
+      "task_type": "plan_step",
+      "context_from_results": true,
+      "parameters": {
+        "task_id": "theming-writer-1",
+        "file_path": "docs/DASHBOARD_THEMING_SPEC.md",
+        "mode": "Overwrite",
+        "description": "Spec de theming/preferencias de dashboard para ByeBut",
+        "instruction": "Escribí la spec completa de theming/preferencias de dashboard en docs/DASHBOARD_THEMING_SPEC.md usando como base el plan generado por el PlanningAgent en previous_results. Estructura obligatoria: (1) modelo de datos de preferencias por usuario (tabla/campos: tema, densidad, módulos pineados, orden widgets), (2) componentes UI a crear/tocar con file:line reales del repo (verificar contra disco — settings existente en app/admin/internal/settings, AuthContext, layouts de dashboard), (3) persistencia (Supabase vs localStorage, cache), (4) admin vs usuario (qué configura cada uno), (5) rollout por fases por verticales, (6) sección 'Decisiones pendientes del usuario' (tema global vs libre por usuario, verticales prioritarias, fondo personalizable hasta qué nivel). Español rioplatense, doc técnico accionable."
+      }
+    },
+    {
+      "agent_name": "DocsVerifierAgent",
+      "task_type": "doc_verify",
+      "parameters": {
+        "mode": "fast",
+        "files": [
+          "docs/DASHBOARD_THEMING_SPEC.md"
+        ]
+      },
+      "context_from_results": true
+    }
+  ]
+}

@@ -96,9 +96,19 @@ role = "write"
 paths = ["rust-game-dev-sidecar/"]
 observe = ["rust-game-dev-sidecar/", "rust-shared-modules/"]
 
+[cells.rust-pnl]
+role = "write"
+paths = ["rust-pnl-sidecar/"]
+observe = ["rust-pnl-sidecar/", "rust-shared-modules/"]
+
+[cells.rust-llm]
+role = "write"
+paths = ["rust-llm-sidecar/"]
+observe = ["rust-llm-sidecar/", "rust-shared-modules/"]
+
 [cells.rust-shared]
 role = "write"
-paths = ["rust-shared-modules/", "Cargo.toml", "Cargo.lock", "rust-sidecar-core/", "rust-dev-core-gateway/"]
+paths = ["rust-shared-modules/", "Cargo.toml", "Cargo.lock", "rust-sidecar-core/", "rust-dev-core-gateway/", "ecosystem.config.cjs", "ecosystem.config.js", "ecosystem.config.mjs"]
 observe = ["rust-shared-modules/"]
 
 [cells.web]
@@ -151,6 +161,14 @@ path = "rust-media-sidecar/src/"
 [[units]]
 name = "game-dev"
 path = "rust-game-dev-sidecar/src/"
+
+[[units]]
+name = "pnl-sidecar"
+path = "rust-pnl-sidecar/src/"
+
+[[units]]
+name = "llm-sidecar"
+path = "rust-llm-sidecar/src/"
 
 [[units]]
 name = "shared-modules"

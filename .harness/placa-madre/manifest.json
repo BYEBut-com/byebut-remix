@@ -149,6 +149,18 @@
       "contract": "docs/STATE.md §Sidecars y puertos",
       "failure_mode": "critical",
       "notes": "Comparte dir con byebut-sidecar (bin distinto: ws-server)"
+    },
+    {
+      "name": "rust-tech-lead-sidecar",
+      "managed_by": "pm2",
+      "port": 8094,
+      "health": "http://127.0.0.1:8094/health",
+      "dir": "rust-tech-lead-sidecar",
+      "hw_role": "Supervisor autónomo / reviewer",
+      "role": "Ciclos autónomos de revisión, battery record y propuesta de parches vía swarm",
+      "contract": "docs/STATE.md §TECH_LEAD reviewer local",
+      "failure_mode": "warn",
+      "notes": "Corre por pm2 (byebut-tech-lead); pre-filtra parches con Ollama local qwen2.5:1.5b-instruct (fail-open)"
     }
   ],
   "onboard": [

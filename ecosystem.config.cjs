@@ -81,6 +81,9 @@ module.exports = {
         // Next rewrites /api/* → Express. El API de pm2 vive en :3102
         // (PORT en byebut-api); sin esto cae al default :3102.
         BACKEND_URL: 'http://localhost:3102',
+        // Área interna (/admin/internal/*, /ide): sin esto el build de prod
+        // la oculta con 404 (checkAdminAccess → 'hidden'). Solo loopback local.
+        ENABLE_INTERNAL_IDE: 'true',
       },
       ...base,
       ...logs('landing'),
