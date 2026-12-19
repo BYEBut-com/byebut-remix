@@ -179,7 +179,13 @@ pub async fn run_biological_feeder(
     let immune = immune_system().clone();
 
     loop {
-        ticker.tick().await;
+        tokio::select! {
+            _ = ticker.tick() => {}
+            _ = crate::background::shutdown_notified() => break,
+        }
+        if crate::background::shutdown_requested() {
+            break;
+        }
 
         let s = swarm.get_metrics().await;
         let t = tick.get_metrics().await;

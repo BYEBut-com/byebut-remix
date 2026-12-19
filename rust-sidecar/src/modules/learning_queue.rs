@@ -103,7 +103,13 @@ impl LearningQueue {
             let mut interval = tokio::time::interval(config_clone.batch_interval);
 
             loop {
-                interval.tick().await;
+                tokio::select! {
+                    _ = interval.tick() => {}
+                    _ = crate::background::shutdown_notified() => break,
+                }
+                if crate::background::shutdown_requested() {
+                    break;
+                }
 
                 // Verificar si ya se está procesando
                 {

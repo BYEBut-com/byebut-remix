@@ -77,6 +77,14 @@ pub struct CodeGenerationRequest {
     /// Cuando está presente, se usa en lugar de `instruction` para generación secuencial.
     #[serde(default)]
     pub spec_chunks: Option<Vec<SpecChunk>>,
+    /// Contexto de reparación del goal_pipeline (rondas de retry).
+    /// `deny_unknown_fields` los rechazaba y todo retry de codegen
+    /// fallaba en serde antes de llegar al LLM — los errores ya van
+    /// embebidos en `instruction`, estos campos son metadata opcional.
+    #[serde(default)]
+    pub repair_errors: Option<serde_json::Value>,
+    #[serde(default)]
+    pub repair_round: Option<u32>,
 }
 
 /// Chunk de spec procesado por digest-spec endpoint
@@ -273,11 +281,21 @@ impl CodeGenerationAgent {
             &evidence_files,
             few_shot,
         )?;
-        let response = match self
+        let primary_result = self
             .ollama
             .generate_with_max_tokens(&prompt, MAX_GENERATION_TOKENS)
-            .await
-        {
+            .await;
+        // Respuesta vacía = fallo de generación: el modelo a veces
+        // devuelve "" cuando el archivo pedido excede el cap de tokens
+        // o la ventana de contexto. Se trata como error para que entre
+        // el fallback (modelo secundario) en vez de morir en parse.
+        let primary_result = match primary_result {
+            Ok(r) if r.trim().is_empty() => {
+                Err("el modelo primario devolvió una respuesta vacía".to_string())
+            }
+            other => other,
+        };
+        let response = match primary_result {
             Ok(response) => response,
             Err(primary_error) => {
                 // Fallback: si el modelo primario se cuelga o falla (p.ej.
@@ -319,10 +337,7 @@ impl CodeGenerationAgent {
         let mut written = Vec::with_capacity(files.len());
         let mut written_contents = Vec::with_capacity(files.len());
         for file in files {
-            let permission = request
-                .allowed_files
-                .iter()
-                .find(|allowed| normalize_llm_path(&allowed.path) == file.path)
+            let permission = find_allowed_permission(&request.allowed_files, &file.path)
                 .ok_or_else(|| format!("La ruta {} dejó de estar autorizada", file.path))?;
             let result = self
                 .writer
@@ -369,6 +384,119 @@ impl CodeGenerationAgent {
         ))
     }
 
+    /// Greenfield por scope de directorio: la allowlist trae entradas
+    /// "dir/" (el plan conoce el crate/directorio pero no los filenames).
+    /// Una llamada barata de planificación le pide al modelo la LISTA de
+    /// archivos a crear (≤ MAX_FILES_PER_TASK, todos bajo los scopes o
+    /// los paths explícitos), y cada uno se genera por la vía secuencial
+    /// ya probada — mismo patrón que generate_files_sequentially.
+    async fn generate_scoped_files(
+        &self,
+        task_id: &str,
+        request: &CodeGenerationRequest,
+        few_shot: Option<&str>,
+        root: &Path,
+    ) -> Result<serde_json::Value, String> {
+        let scopes = dir_scope_prefixes(&request.allowed_files);
+        if scopes.is_empty() {
+            return Err(
+                "generate_scoped_files requiere allowlist con scope de directorio".to_string(),
+            );
+        }
+        // Paths explícitos (no-dir) de la allowlist original: se preservan
+        // como targets — la planificación no puede perderlos.
+        let explicit: Vec<AllowedCodeFile> = request
+            .allowed_files
+            .iter()
+            .filter(|f| !normalize_llm_path(&f.path).ends_with('/'))
+            .cloned()
+            .collect();
+        let plan_slots = MAX_FILES_PER_TASK.saturating_sub(explicit.len());
+
+        let mut planned: Vec<String> = Vec::new();
+        if plan_slots > 0 {
+            let plan_prompt = format!(
+                "{}\n\nPlanificá la entrega multi-archivo. Elegí hasta {} archivos a crear, TODOS bajo estos directorios permitidos: {}.\n\
+                 Respondé SOLO con JSON válido: {{\"files\": [\"ruta/relativa/1\", \"ruta/relativa/2\"]}}. Sin prosa, sin markdown.",
+                request.instruction,
+                plan_slots,
+                scopes.join(", ")
+            );
+            let plan_response = self
+                .ollama
+                .generate_with_max_tokens(&plan_prompt, 1_200)
+                .await
+                .unwrap_or_default();
+            planned = parse_planned_paths(&plan_response, &scopes, &explicit, plan_slots);
+        }
+        if planned.is_empty() && plan_slots > 0 {
+            // Fallback determinista: si el plan LLM falla, sembrar la
+            // estructura mínima obvia por scope para no quemar la ronda.
+            for scope in &scopes {
+                let dir = scope.trim_end_matches('/');
+                let looks_rust = dir.contains("rust") || dir.ends_with("-sidecar");
+                let seeds: &[&str] = if looks_rust {
+                    &["Cargo.toml", "src/main.rs"]
+                } else {
+                    &["index.ts"]
+                };
+                for seed in seeds {
+                    let candidate = format!("{dir}/{seed}");
+                    if planned.len() < plan_slots {
+                        planned.push(candidate);
+                    }
+                }
+            }
+        }
+        if planned.is_empty() && explicit.is_empty() {
+            return Err(
+                "La planificación de archivos no produjo targets válidos bajo los scopes permitidos"
+                    .to_string(),
+            );
+        }
+
+        // Allowlist concreta para la generación secuencial: paths
+        // planeados (Overwrite — pueden re-escribirse en repair rounds)
+        // + los explícitos originales con su mode.
+        let mut scoped_files: Vec<AllowedCodeFile> = explicit.clone();
+        for path in planned {
+            if !scoped_files
+                .iter()
+                .any(|f| normalize_llm_path(&f.path) == path)
+            {
+                scoped_files.push(AllowedCodeFile {
+                    path,
+                    mode: WriteMode::Overwrite,
+                });
+            }
+        }
+        scoped_files.truncate(MAX_FILES_PER_TASK);
+        if scoped_files.is_empty() {
+            return Err("La allowlist scoped quedó vacía tras la planificación".to_string());
+        }
+        // Contexto de repo existente bajo los scopes: sin esto el LLM
+        // escribe greenfield a ciegas y alucina el stack (goal da1db849:
+        // lib.rs con `axum`/`rustls` cuando el Cargo.toml existente
+        // declara actix-web; pnl.ts con `next/server` en un server
+        // Express). Se listan los archivos reales del scope con su
+        // contenido truncado — el modelo copia convenciones y deps.
+        let scope_context = collect_scope_context(root, &scopes);
+        let scoped_request = CodeGenerationRequest {
+            allowed_files: scoped_files,
+            instruction: if scope_context.is_empty() {
+                request.instruction.clone()
+            } else {
+                format!(
+                    "{}\n\nArchivos existentes bajo los scopes permitidos (NO modificar; usalos como referencia EXACTA de dependencias, versiones y convenciones del proyecto):\n{}",
+                    request.instruction, scope_context
+                )
+            },
+            ..request.clone()
+        };
+        self.generate_files_sequentially(task_id, &scoped_request, few_shot, root)
+            .await
+    }
+
     /// Genera un archivo por llamada al modelo. Un único JSON con N archivos
     /// excede la capacidad de los modelos chicos (7B) y produce JSON inválido;
     /// secuencial, cada prompt es chico y el parseo es fiable.
@@ -386,6 +514,17 @@ impl CodeGenerationAgent {
                 "{}\n\nGenerá únicamente el archivo `{}` con el contenido completo de ese archivo.",
                 request.instruction, allowed.path
             );
+            // Convenciones del directorio: si el archivo NO existe aún
+            // (Create), se inyectan hasta 2 vecinos existentes con la
+            // misma extensión — el modelo copia el estilo real del repo
+            // (Express vs Next, actix vs axum) en vez de alucinarlo.
+            let dir_examples = collect_dir_examples(root, &allowed.path);
+            if !dir_examples.is_empty() {
+                instruction.push_str(
+                    "\n\nArchivos vecinos existentes en el mismo directorio — copiá su estilo, imports y convenciones EXACTAS:\n",
+                );
+                instruction.push_str(&dir_examples);
+            }
             if !context.is_empty() {
                 instruction.push_str(
                     "\n\nArchivos ya generados en esta tarea — respetá sus APIs y tipos exactos:\n",
@@ -422,6 +561,8 @@ impl CodeGenerationAgent {
                 natural_language: request.natural_language.clone(),
                 target_workspace: request.target_workspace.clone(),
                 spec_chunks: request.spec_chunks.clone(),
+                repair_errors: None,
+                repair_round: None,
             };
             let (value, contents) = self
                 .generate_and_write(
@@ -491,7 +632,13 @@ impl Subagent for CodeGenerationAgent {
         let result = match result {
             Ok(request) => match self.roots.resolve(request.target_workspace.as_deref()) {
                 Ok(root) => {
-                    if request.allowed_files.len() > 1 {
+                    if !dir_scope_prefixes(&request.allowed_files).is_empty() {
+                        // Allowlist con scopes "dir/": el plan no conoce
+                        // los filenames — primero se planifica la lista
+                        // de archivos y después se genera secuencial.
+                        self.generate_scoped_files(&task.task_id, &request, few_shot, &root)
+                            .await
+                    } else if request.allowed_files.len() > 1 {
                         self.generate_files_sequentially(&task.task_id, &request, few_shot, &root)
                             .await
                     } else {
@@ -603,6 +750,256 @@ fn normalize_llm_path(path: &str) -> String {
         .to_string()
 }
 
+/// Distancia de edición acotada (early-exit). El LLM a veces muta paths
+/// permitidos con typos internos ("Cargo.tm" vs "Cargo.toml" — le falta
+/// la 'o' del medio, no es prefijo ni sufijo). Umbral bajo (≤2) + match
+/// único = snap seguro sin abrir la puerta a paths arbitrarios.
+fn levenshtein_at_most(a: &str, b: &str, max: usize) -> bool {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    if a.len().abs_diff(b.len()) > max {
+        return false;
+    }
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    let mut curr = vec![0usize; b.len() + 1];
+    for (i, ca) in a.iter().enumerate() {
+        curr[0] = i + 1;
+        let mut row_min = curr[0];
+        for (j, cb) in b.iter().enumerate() {
+            let cost = usize::from(ca != cb);
+            curr[j + 1] = (prev[j + 1] + 1).min(curr[j] + 1).min(prev[j] + cost);
+            row_min = row_min.min(curr[j + 1]);
+        }
+        if row_min > max {
+            return false;
+        }
+        std::mem::swap(&mut prev, &mut curr);
+    }
+    prev[b.len()] <= max
+}
+
+/// Scopes de directorio de la allowlist: paths terminados en '/'.
+/// No son archivos — autorizan CUALQUIER archivo relativo debajo del
+/// prefijo. Es la pieza greenfield: el plan conoce el crate/directorio
+/// ("rust-pnl-sidecar/") pero no los nombres de archivo por adelantado.
+fn dir_scope_prefixes(allowed_files: &[AllowedCodeFile]) -> Vec<String> {
+    allowed_files
+        .iter()
+        .map(|f| normalize_llm_path(&f.path))
+        .filter(|p| p.ends_with('/'))
+        .collect()
+}
+
+/// Match de un path generado contra la allowlist: exacto, o bajo un
+/// prefijo de scope de directorio ("dir/"). Devuelve la entrada que lo
+/// autorizó para heredar su WriteMode.
+fn find_allowed_permission<'a>(
+    allowed_files: &'a [AllowedCodeFile],
+    path: &str,
+) -> Option<&'a AllowedCodeFile> {
+    allowed_files.iter().find(|allowed| {
+        let p = normalize_llm_path(&allowed.path);
+        p == path || (p.ends_with('/') && path.starts_with(p.as_str()))
+    })
+}
+
+/// Hasta 2 archivos vecinos existentes (mismo directorio + extensión)
+/// como ejemplo de convención para un path que todavía no existe.
+/// Devuelve "" si el archivo ya existe (Overwrite ya inyecta su
+/// contenido) o no hay vecinos útiles.
+fn collect_dir_examples(root: &Path, target: &str) -> String {
+    const MAX_NEIGHBORS: usize = 2;
+    const MAX_CHARS_EACH: usize = 1_500;
+    let target_path = root.join(target);
+    if target_path.exists() {
+        return String::new();
+    }
+    let Some(parent) = target_path.parent() else {
+        return String::new();
+    };
+    let Some(ext) = target_path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_lowercase())
+    else {
+        return String::new();
+    };
+    let Ok(entries) = std::fs::read_dir(parent) else {
+        return String::new();
+    };
+    let mut neighbors: Vec<_> = entries
+        .flatten()
+        .filter_map(|e| {
+            let p = e.path();
+            if !p.is_file() {
+                return None;
+            }
+            let eext = p.extension().and_then(|x| x.to_str())?.to_lowercase();
+            if eext != ext {
+                return None;
+            }
+            let meta = e.metadata().ok()?;
+            if meta.len() > 80_000 {
+                return None;
+            }
+            Some(p)
+        })
+        .take(MAX_NEIGHBORS * 3)
+        .collect();
+    neighbors.sort();
+    neighbors.truncate(MAX_NEIGHBORS);
+    let mut out = String::new();
+    for p in neighbors {
+        let Ok(content) = std::fs::read_to_string(&p) else {
+            continue;
+        };
+        let rel = p
+            .strip_prefix(root)
+            .unwrap_or(&p)
+            .to_string_lossy()
+            .replace('\\', "/");
+        let snippet: String = content.chars().take(MAX_CHARS_EACH).collect();
+        out.push_str(&format!("###FILE {rel}\n{snippet}\n###ENDFILE\n"));
+    }
+    out
+}
+
+/// Lee los archivos existentes bajo cada scope "dir/" para inyectarlos
+/// como contexto de convenciones/dependencias. Cap: ~12 archivos, cada
+/// uno truncado a ~1800 chars; salta binarios, target/, node_modules/.
+fn collect_scope_context(root: &Path, scopes: &[String]) -> String {
+    const MAX_FILES: usize = 12;
+    const MAX_BYTES_EACH: usize = 60_000;
+    const MAX_CHARS_EACH: usize = 1_800;
+    const TOTAL_CAP: usize = 14_000;
+    const ALLOWED_EXTS: &[&str] =
+        &["rs", "toml", "ts", "tsx", "js", "jsx", "json", "py", "sql"];
+    let mut out = String::new();
+    let mut count = 0usize;
+    'outer: for scope in scopes {
+        let base = root.join(scope.trim_end_matches('/'));
+        let mut stack = vec![(base.clone(), 0usize)];
+        while let Some((dir, depth)) = stack.pop() {
+            if depth > 2 || count >= MAX_FILES || out.len() >= TOTAL_CAP {
+                if out.len() >= TOTAL_CAP {
+                    break 'outer;
+                }
+                continue;
+            }
+            let Ok(entries) = std::fs::read_dir(&dir) else {
+                continue;
+            };
+            for entry in entries.flatten() {
+                let path = entry.path();
+                let name = entry.file_name().to_string_lossy().to_string();
+                if ["target", "node_modules", ".git", "dist", "build"]
+                    .contains(&name.as_str())
+                {
+                    continue;
+                }
+                let Ok(meta) = entry.metadata() else {
+                    continue;
+                };
+                if meta.is_dir() {
+                    stack.push((path, depth + 1));
+                    continue;
+                }
+                if !meta.is_file() || meta.len() as usize > MAX_BYTES_EACH {
+                    continue;
+                }
+                let ext = path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .unwrap_or("")
+                    .to_lowercase();
+                if !ALLOWED_EXTS.contains(&ext.as_str()) {
+                    continue;
+                }
+                let rel = path
+                    .strip_prefix(root)
+                    .unwrap_or(&path)
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                let Ok(content) = std::fs::read_to_string(&path) else {
+                    continue;
+                };
+                let mut snippet: String = content.chars().take(MAX_CHARS_EACH).collect();
+                if content.len() > MAX_CHARS_EACH {
+                    snippet.push_str("\n// [... truncado ...]\n");
+                }
+                out.push_str(&format!("###FILE {rel}\n{snippet}\n###ENDFILE\n"));
+                count += 1;
+                if count >= MAX_FILES || out.len() >= TOTAL_CAP {
+                    break 'outer;
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Parsea la respuesta de planificación de archivos del modo scoped:
+/// JSON `{"files": [...]}` o fallback por líneas con pinta de path.
+/// Cada path se normaliza y se valida contra los scopes (prefijo) y los
+/// explícitos de la allowlist original — nada fuera descope entra.
+fn parse_planned_paths(
+    response: &str,
+    scopes: &[String],
+    explicit: &[AllowedCodeFile],
+    cap: usize,
+) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let push = |raw: &str, out: &mut Vec<String>| {
+        let p = normalize_llm_path(raw);
+        if p.is_empty()
+            || p.ends_with('/')
+            || p.len() > MAX_PATH_BYTES
+            || validate_relative_path(&p).is_err()
+        {
+            return;
+        }
+        let under_scope = scopes.iter().any(|s| p.starts_with(s.as_str()));
+        let is_explicit = explicit
+            .iter()
+            .any(|f| normalize_llm_path(&f.path) == p);
+        if !(under_scope || is_explicit) {
+            return;
+        }
+        if !out.iter().any(|x| x == &p) {
+            out.push(p);
+        }
+    };
+    // 1) JSON {"files": [...]} — formato pedido en el prompt.
+    if let Ok(json) = normalize_json_response(response) {
+        if let Ok(value) = serde_json::from_str::<serde_json::Value>(&json) {
+            if let Some(arr) = value.get("files").and_then(|f| f.as_array()) {
+                for item in arr {
+                    if let Some(s) = item.as_str() {
+                        push(s, &mut out);
+                    }
+                    if out.len() >= cap {
+                        return out;
+                    }
+                }
+            }
+        }
+    }
+    // 2) Fallback: líneas que parecen paths (contienen '/' o '.').
+    for line in response.lines() {
+        let t = line
+            .trim()
+            .trim_matches(|c| c == '`' || c == '"' || c == '\'');
+        if t.contains('/') || t.contains('.') {
+            push(t, &mut out);
+        }
+        if out.len() >= cap {
+            break;
+        }
+    }
+    out.truncate(cap);
+    out
+}
+
 fn parse_delimited_files(output: &str) -> Result<Vec<GeneratedCodeFile>, String> {
     let mut files = Vec::new();
     let mut rest = output;
@@ -669,7 +1066,25 @@ pub fn parse_generated_files(
             Ok(files) => files,
             Err(delimited_error) => {
                 if allowed_files.len() == 1 {
-                    let content = output.trim().to_string();
+                    let mut content = output.trim().to_string();
+                    if !content.is_empty() {
+                        // El fallback usa el output CRUDO — si el LLM
+                        // escapó marcadores ###FILE/###ENDFILE (protocolo
+                        // interno) y el parseo delimitado falló, llegan
+                        // literales al post_write_gate y la escritura
+                        // entera se rechaza. Misma sanitización que
+                        // parse_delimited_files: solo líneas-marcador.
+                        content = content
+                            .lines()
+                            .filter(|line| {
+                                let t = line.trim();
+                                !(t.starts_with("###FILE") || t.starts_with("###ENDFILE"))
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\n")
+                            .trim()
+                            .to_string();
+                    }
                     if !content.is_empty() {
                         vec![GeneratedCodeFile {
                             path: allowed_files[0].path.clone(),
@@ -706,17 +1121,56 @@ pub fn parse_generated_files(
 
     // Los paths de la allowlist también se normalizan (mismo criterio
     // que parsed_files) para que `dir/file` == `dir\\file`.
+    // Las entradas terminadas en '/' son scopes de directorio: autorizan
+    // cualquier archivo debajo del prefijo (greenfield sin filenames).
     let normalized_allowed: Vec<String> = allowed_files
         .iter()
         .map(|p| normalize_llm_path(&p.path))
         .collect();
-    let allowed_paths: HashSet<&str> = normalized_allowed.iter().map(|s| s.as_str()).collect();
+    let allowed_exact: HashSet<&str> = normalized_allowed
+        .iter()
+        .filter(|s| !s.ends_with('/'))
+        .map(|s| s.as_str())
+        .collect();
+    let allowed_prefixes: Vec<&str> = normalized_allowed
+        .iter()
+        .filter(|s| s.ends_with('/'))
+        .map(|s| s.as_str())
+        .collect();
+    let path_is_allowed = |path: &str| -> bool {
+        allowed_exact.contains(path)
+            || allowed_prefixes.iter().any(|p| path.starts_with(*p))
+    };
     let mut returned_paths = HashSet::new();
     let mut total_bytes = 0usize;
 
-    for file in &parsed_files {
+    for file in &mut parsed_files {
         validate_relative_path(&file.path)?;
-        if !allowed_paths.contains(file.path.as_str()) {
+        if !path_is_allowed(file.path.as_str()) {
+            // LLM a veces emite separadores de directorio como puntos
+            // ("server.routes/pnl.ts"). Si la variante con '/' matchea
+            // la allowlist, canonizar el path en vez de rechazar.
+            if let Some((dir, fname)) = file.path.rsplit_once('/') {
+                let candidate = format!("{}/{}", dir.replace('.', "/"), fname);
+                if path_is_allowed(candidate.as_str()) {
+                    file.path = candidate;
+                }
+            }
+        }
+        if !path_is_allowed(file.path.as_str()) {
+            // Snap de near-miss: el modelo a veces trunca la extensión
+            // ("Cargo.tm" vs "Cargo.toml", visto en goal 4a63a784). Si
+            // el path pedido difiere de EXACTAMENTE una ruta permitida
+            // en ≤8 chars de cola, se corrige en vez de fallar el step.
+            let p = file.path.as_str();
+            let mut candidates = normalized_allowed.iter().filter(|a| {
+                !a.ends_with('/') && levenshtein_at_most(a.as_str(), p, 2)
+            });
+            if let (Some(cand), None) = (candidates.next(), candidates.next()) {
+                file.path = cand.clone();
+            }
+        }
+        if !path_is_allowed(file.path.as_str()) {
             // {:?} expone bytes/invisibles que el path "se ve igual"
             // pero no matchea la allowlist (diagnóstico LLM paths).
             return Err(format!(
@@ -862,6 +1316,26 @@ fn validate_relative_path(path: &str) -> Result<(), String> {
     let allow_supabase_migrations = comps_lower
         .windows(2)
         .any(|w| w[0] == "supabase" && w[1] == "migrations");
+    // Manifests anidados (depth >= 2) son sub-crates/módulos NUEVOS
+    // (rust-pnl-sidecar/Cargo.toml, packages/x/package.json) — sin ellos
+    // el swarm no puede hacer greenfield. Los de RAÍZ siguen bloqueados:
+    // son la config del monorepo existente (riesgo supply-chain).
+    // Lockfiles y secretos NO están en esta lista — siguen prohibidos.
+    const NESTED_MANIFESTS: &[&str] = &[
+        "cargo.toml",
+        "package.json",
+        "go.mod",
+        "pyproject.toml",
+        "composer.json",
+        "deno.json",
+        "deno.jsonc",
+        "build.gradle",
+        "build.gradle.kts",
+        "pom.xml",
+        "requirements.txt",
+    ];
+    let depth = comps_lower.len();
+    let is_nested_manifest = |c: &str| depth >= 2 && NESTED_MANIFESTS.contains(&c);
 
     for component in requested.components() {
         let Component::Normal(component) = component else {
@@ -885,7 +1359,8 @@ fn validate_relative_path(path: &str) -> Result<(), String> {
             || component.contains("signingkey")
             || contains_key_or_certificate_token
             || (SENSITIVE_COMPONENTS.contains(&component.as_str())
-                && !(allow_supabase_migrations && component == "migrations"))
+                && !(allow_supabase_migrations && component == "migrations")
+                && !is_nested_manifest(&component))
         {
             return Err(format!("La ruta contiene un componente sensible: {path}"));
         }
@@ -1485,6 +1960,8 @@ mod tests {
             natural_language: Some("es".to_string()),
             target_workspace: None,
             spec_chunks: None,
+            repair_errors: None,
+            repair_round: None,
         };
         let evidence = vec![(
             "types.md".to_string(),

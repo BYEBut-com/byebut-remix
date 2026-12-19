@@ -29,7 +29,13 @@ impl CompileWatcher {
 
         tokio::spawn(async move {
             loop {
-                interval.tick().await;
+                tokio::select! {
+                    _ = interval.tick() => {}
+                    _ = crate::background::shutdown_notified() => break,
+                }
+                if crate::background::shutdown_requested() {
+                    break;
+                }
                 if let Some(errors) = Self::check_compilation() {
                     let mut agent = agent.lock().await;
                     Self::process_errors_static(&mut agent, errors).await;

@@ -9,19 +9,31 @@
 
 import { Request, Response, NextFunction } from 'express';
 import { logger } from '../services/logger.js';
+import { requestContext } from '../services/requestContext.js';
 import crypto from 'crypto';
 
 // Constants
 const CORRELATION_ID_HEADER = 'x-correlation-id';
+const REQUEST_ID_HEADER = 'x-request-id';
 const USER_AGENT_HEADER = 'user-agent';
 const SERVER_ERROR_THRESHOLD = 500;
 const CLIENT_ERROR_THRESHOLD = 400;
 
 export function requestLogger(req: Request, res: Response, next: NextFunction) {
   const startTime = Date.now();
-  const correlationId = (req.headers[CORRELATION_ID_HEADER] as string) || crypto.randomUUID();
+  // Un solo correlator para todo el stack: se acepta cualquiera de los dos
+  // headers entrantes (clientes/proxies históricos usan x-request-id, el
+  // requestLogger original usaba x-correlation-id) y se inyectan AMBOS en
+  // req.headers para que rutas y servicios que lean cualquiera funcionen.
+  // Convención documentada en docs/adr/0001-request-correlation-headers.md
+  const incoming =
+    (req.headers[REQUEST_ID_HEADER] as string) || (req.headers[CORRELATION_ID_HEADER] as string);
+  const correlationId = incoming || crypto.randomUUID();
 
   req.headers[CORRELATION_ID_HEADER] = correlationId;
+  req.headers[REQUEST_ID_HEADER] = correlationId;
+  res.setHeader(CORRELATION_ID_HEADER, correlationId);
+  res.setHeader(REQUEST_ID_HEADER, correlationId);
 
   logger.info('Request started', {
     correlationId,
@@ -52,5 +64,7 @@ export function requestLogger(req: Request, res: Response, next: NextFunction) {
     });
   });
 
-  next();
+  // Propaga el correlation ID por AsyncLocalStorage: todo el trabajo async
+  // downstream (rutas, rustBridge → sidecars) lo lee vía getCorrelationId().
+  requestContext.run({ correlationId }, next);
 }

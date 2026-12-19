@@ -26,6 +26,7 @@ pub mod chronos_agent;
 pub mod code_generation_agent;
 pub mod compass_agent;
 pub mod codegen_verifier;
+pub mod command_exec_agent;
 pub mod context_agent;
 pub mod context_broker;
 pub mod compiler_fix_agent;
@@ -270,6 +271,14 @@ impl AgentRegistry {
         agents.insert(
             "CodeGenerationAgent".to_string(),
             vec!["code_generation".to_string(), "generate_code".to_string(), "local_code_generation".to_string()],
+        );
+        // CommandExecAgent: comandos de SO acotados al workspace (cargo
+        // build, ffmpeg, descargas, scripts) — el hueco entre "escribir
+        // código" y "correr tests": sin esto el swarm no puede buildear
+        // ni ejecutar binarios que él mismo genera.
+        agents.insert(
+            "CommandExecAgent".to_string(),
+            vec!["shell".to_string(), "command".to_string(), "exec_command".to_string(), "run_command".to_string(), "terminal".to_string(), "process".to_string(), "subprocess".to_string(), "cargo_build".to_string(), "ffmpeg".to_string(), "download_file".to_string()],
         );
         // ContextAgent: ensamblado de contexto canónico determinista (ms),
         // sin generación LLM — la alternativa rápida al pipeline RAG+Ollama.
@@ -1103,6 +1112,9 @@ impl SubagentOrchestrator {
         // reales (cargo/npm/pytest/go) con timeout — el header "[SIMULATED]"
         // del archivo está desactualizado.
         agents.insert("UnitTestAgent".to_string(), Box::new(testing::UnitTestAgent));
+        // CommandExecAgent: spawn directo de comandos con cwd scoping por
+        // WorkspaceRegistry + denylist catastrofica + timeout clamp.
+        agents.insert("CommandExecAgent".to_string(), Box::new(command_exec_agent::CommandExecAgent));
         agents.insert("IntegrationTestAgent".to_string(), Box::new(testing::IntegrationTestAgent));
         agents.insert("E2ETestAgent".to_string(), Box::new(testing::E2ETestAgent));
         agents.insert("PerformanceTestAgent".to_string(), Box::new(testing::PerformanceTestAgent));
@@ -3039,6 +3051,13 @@ fn is_caller_error(err: Option<&str>) -> bool {
         // El caller pidió un agente que no existe — error de routing,
         // no del agente (antes caía en agent_error y contaminaba B2).
         "not registered in orchestrator",
+        // La allowlist/paths los infiere el PIPELINE (caller), no el
+        // agente — un path sensible o fuera de allowlist es input
+        // inválido del caller, no incapacidad del agente. Sin esto el
+        // agente que RECHAZA correctamente un path malo sumaba
+        // agent_error y caía a grado C (espiral observada 2026-12-19).
+        "componente sensible",
+        "allowlist",
     ];
     PATTERNS.iter().any(|p| e.contains(p))
 }
@@ -3087,6 +3106,15 @@ pub fn classify_failure_kind(err: Option<&str>) -> &'static str {
         "circuit_open",
         "wall_budget exceeded",
         "deadline exceeded",
+        // Gate de coordinación Nervio: el write_intent fue rechazado
+        // por leases/commitments de OTRO task — el agente ni siquiera
+        // produjo el archivo. Es infraestructura de plataforma
+        // (huérfanos de tasks matadas por restart), no falla del
+        // agente. Sin esto cada reject envenenaba el grade hasta
+        // SILICON REJECTED (CodeGenerationAgent → C, 2026-12-19).
+        "nervio gate",
+        "write_intent rechazado",
+        "commitment",
     ];
     if INFRASTRUCTURE_MARKERS
         .iter()

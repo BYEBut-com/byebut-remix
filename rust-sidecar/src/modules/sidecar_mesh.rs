@@ -152,7 +152,9 @@ impl SidecarMesh {
         tokio::spawn(async move {
             loop {
                 mesh.perform_health_checks().await;
-                tokio::time::sleep(mesh.health_check_interval).await;
+                if crate::background::sleep_or_shutdown(mesh.health_check_interval).await {
+                    break;
+                }
             }
         });
     }
@@ -408,7 +410,9 @@ impl MeshCohesionBridge {
                 if let Err(e) = mesh.sync_learning().await {
                     warn!(error = %e, "Learning sync failed");
                 }
-                tokio::time::sleep(mesh.learning_sync_interval).await;
+                if crate::background::sleep_or_shutdown(mesh.learning_sync_interval).await {
+                    break;
+                }
             }
         });
     }

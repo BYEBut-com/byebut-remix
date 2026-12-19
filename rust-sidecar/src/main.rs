@@ -898,7 +898,9 @@ async fn main() -> std::io::Result<()> {
             let lexicon_updater_clone = lexicon_updater.clone();
             tokio::spawn(async move {
                 loop {
-                    tokio::time::sleep(tokio::time::Duration::from_secs(3600)).await; // Check every hour
+                    if byebut_sidecar::background::sleep_or_shutdown(tokio::time::Duration::from_secs(3600)).await {
+                        break; // shutdown pedido por graceful_shutdown
+                    } // Check every hour
                     if lexicon_updater_clone.config.auto_update_enabled {
                         match lexicon_updater_clone.start_auto_update_cycle().await {
                             Ok(result) => {
@@ -942,7 +944,9 @@ async fn main() -> std::io::Result<()> {
             let docs_path_clone = docs_path.clone();
             tokio::spawn(async move {
                 loop {
-                    tokio::time::sleep(tokio::time::Duration::from_secs(86400)).await; // Every 24 hours
+                    if byebut_sidecar::background::sleep_or_shutdown(tokio::time::Duration::from_secs(86400)).await {
+                        break; // shutdown pedido por graceful_shutdown
+                    } // Every 24 hours
 
                     tracing::info!("Starting automatic documentation update cycle");
 
@@ -3173,6 +3177,12 @@ async fn graceful_shutdown(
 
     // Cleanup de recursos
     info!("Starting resource cleanup");
+
+    // 0. Pedir shutdown a todos los loops de larga vida (background tasks
+    //    tokio::spawn sin condición de salida propia). Debe ir primero:
+    //    los tasks con sleep largo se despiertan vía Notify y terminan
+    //    antes de que cerremos pools/conexiones.
+    byebut_sidecar::background::request_shutdown();
 
     // 1. Detener Tick Scheduler
     info!("Stopping tick scheduler");

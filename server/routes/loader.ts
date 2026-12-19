@@ -153,6 +153,7 @@ import oracleFlowRoutes from './oracleFlow.js';
 import systemRoutes from './system.js';
 import compassRoutes from './compass.js';
 import squareRoutes from './square.js';
+import aritaRoutes from './arita.js';
 import auditRoutes from './audit.js';
 import learningRoutes from './learning.js';
 import generatorRoutes from './generator.js';
@@ -180,6 +181,7 @@ import mediaLibraryRoutes from './mediaLibrary.js';
 import mediaForgeRoutes from './mediaForge.js';
 import tasacionRoutes from './tasacion.js';
 import tasacionKeysRoutes from './tasacionKeys.js';
+import benchRoutes from './bench.js';
 import i18nLiveRoutes from './i18nLive.js';
 import aiOrchestratorRoutes from './ai_orchestrator.js';
 import subagentsRoutes from './subagents.js';
@@ -214,6 +216,7 @@ import gifRoutes from './gif_explanations.js';
 import trainingFeedbackLoopsRoutes from './training-feedback-loops.js';
 import marketingRoutes from './marketing.js';
 import publishQueueRoutes from './publish-queue.js';
+import growthRoutes, { growthQrRouter } from './growth.js';
 import platformWebhooksRoutes from './platform-webhooks.js';
 import codeCloneArmyRoutes from './codeCloneArmy.js';
 import ecoPointsRoutes from './ecoPoints.js';
@@ -401,6 +404,9 @@ export function loadRoutes(app: Express) {
   // Motor de Tasación — keys self-service (JWT; emite/revona api_keys bb_*).
   // La auth va dentro del router (requireAuthDevBypass, igual que carbonOrg).
   apiV1Router.use('/tasacion-keys', tasacionKeysRoutes);
+  // ByeBut Bench — API pública de benchmarking de endpoints IA (F1).
+  // Auth propia dentro del router (API key bb_*), mismo patrón que tasacion.
+  apiV1Router.use('/bench', benchRoutes);
   // i18n Live — traducción en vivo de strings de UI (widget flotante).
   // Público a propósito: lo usa cualquier visitante; caps anti-abuso en el
   // router (máx 40 textos × 300 chars por request, cache en memoria).
@@ -541,6 +547,9 @@ export function loadRoutes(app: Express) {
   };
   apiV1Router.use('/marketing', marketingAuth, marketingRoutes);
   apiV1Router.use('/marketing', marketingAuth, publishQueueRoutes);
+  // Dogfood Ads — motor de crecimiento programático (interno, admin-gated
+  // dentro del router). /q/:code es redirect público de QR offline.
+  apiV1Router.use('/growth', growthRoutes);
   apiV1Router.use('/community', communityRoutes);
   apiV1Router.use('/child-profiles', childProfilesRoutes);
   apiV1Router.use('/family-calendar', familyCalendarRoutes);
@@ -642,6 +651,10 @@ export function loadRoutes(app: Express) {
   // compassAuth (dentro del router) maneja JWT admin + service key —
   // NO montar extractJWT acá: rechaza requests sin Bearer token.
   apiV1Router.use('/compass', compassRoutes);
+  // Arita — orquestador-verificable (spec docs/ARITA_SPEC.md): status,
+  // scoreboard del bench, runs con budget-vs-real y /goal con health-gate.
+  // Auth dual dentro del router (aritaAuth): service key + admin JWT.
+  apiV1Router.use('/arita', aritaRoutes);
   // ByeBut Square (Escuadra) — motor de conformidad (2026-11-27).
   // Misma auth dual que compass: admin JWT o x-sidecar-key (GET + /sweep).
   apiV1Router.use('/square', squareRoutes);
@@ -743,6 +756,10 @@ export function loadRoutes(app: Express) {
   // POST /broadcast  →  forward WebSocket event to Rust sidecar
   // Protected by x-internal-broadcast-secret header
   app.use('/broadcast', broadcastRouter);
+
+  // Dogfood Ads — redirect público de QR offline (/q/BBXXXXXXXXXXXX).
+  // Rate-limited + validación de formato/firma; inserta qr_scan best-effort.
+  app.use('/q', growthQrRouter);
 
   // Legacy device agent API (v0 compatibility)
   // Mounted at /api/child-devices (without /v1 prefix)

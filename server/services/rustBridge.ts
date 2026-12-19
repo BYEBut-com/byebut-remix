@@ -15,6 +15,7 @@ import axios, { AxiosInstance, AxiosError } from 'axios';
 import { Readable } from 'stream';
 import { logger } from './logger.js';
 import { powerEnsure, powerServiceForUrl } from './powerGovernor.js';
+import { getCorrelationId } from './requestContext.js';
 import { randomInt, randomUUID } from 'crypto';
 
 // Constants
@@ -595,6 +596,18 @@ export class RustSidecarBridge {
         return config;
       });
     }
+
+    // Correlación end-to-end (ADR-0001): si el request HTTP actual tiene
+    // correlation ID (requestLogger lo guarda en AsyncLocalStorage), se
+    // propaga a TODOS los sidecars en ambos headers sin tocar firmas.
+    this.client.interceptors.request.use((config) => {
+      const correlationId = getCorrelationId();
+      if (correlationId) {
+        config.headers['x-correlation-id'] = correlationId;
+        config.headers['x-request-id'] = correlationId;
+      }
+      return config;
+    });
 
     this.metrics = {
       totalRequests: 0,

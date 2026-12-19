@@ -260,6 +260,8 @@ mod tests {
         g.depends_on(&"mid".to_string(), names(&["src"]));
         g.depends_on(&"leaf".to_string(), names(&["mid"]));
         // Todo verifica limpio al inicio.
+// @debt(id="debt-89fa9af160ad0561", rank=18, roi=0.4)
+// @debt(id="debt-89fa9af160ad0561", rank=17, roi=0.4)
 // @debt(id="debt-89fa9af160ad0561", rank=17, roi=0.4)
 // @debt(id="debt-89fa9af160ad0561", rank=26, roi=0.4)
         for n in ["src", "mid", "leaf"] {

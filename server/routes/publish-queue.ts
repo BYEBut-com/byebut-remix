@@ -324,33 +324,76 @@ router.post('/queue/process', async (req: Request, res: Response) => {
 });
 
 /**
- * Publica vía PlatformConnector.
+ * Publica vía los conectores reales del rust-autonomous-sidecar
+ * (`/api/v1/marketing/connectors/publish` → rust_shared_modules::marketing,
+ * con factcheck_gate pre-publicación). `MARKETING_CONNECTOR_URL` permite
+ * override; default resuelve el slot blue-green activo.
  *
- * Los conectores reales (X/LinkedIn/Instagram/YouTube/Email) viven en
- * rust-shared-modules pero todavía no exponen un endpoint HTTP. Hasta que
- * exista uno configurado vía MARKETING_CONNECTOR_URL, este stub falla de
- * forma honesta: el item reintenta y termina en dead_letter con un error
- * explícito, en lugar de marcarse "published" con una URL inventada.
+ * Si el sidecar o las credenciales de la plataforma no están, el error es
+ * honesto: el item reintenta y termina en dead_letter con causa explícita,
+ * nunca se marca "published" sin post_id real.
  */
 async function publishToConnector(item: any): Promise<any> {
-  const connectorUrl = process.env.MARKETING_CONNECTOR_URL;
-  if (!connectorUrl) {
-    throw new Error(
-      'PLATFORM_CONNECTOR_NOT_CONFIGURED: los PlatformConnector de rust-shared-modules no tienen endpoint HTTP ni credenciales OAuth'
-    );
+  const { resolveAutonomousSidecarUrl } = await import('../services/activeSidecar.js');
+  const { agentVcHeaders } = await import('../services/agentVc.js');
+  const base = (
+    process.env.MARKETING_CONNECTOR_URL ||
+    `${resolveAutonomousSidecarUrl()}/api/v1/marketing/connectors`
+  ).replace(/\/$/, '');
+
+  const brief = item.brief_json || {};
+  // El brief puede traer posts por plataforma (ContentBrief.posts[]) o un
+  // formato plano (title/description/call_to_action). Priorizamos el post
+  // específico de la plataforma; si no hay, componemos texto desde el brief.
+  const platformPosts: any[] = Array.isArray(brief.posts) ? brief.posts : [];
+  const own = platformPosts.find(
+    (p: any) => String(p?.platform || '').toLowerCase() === String(item.platform).toLowerCase()
+  );
+  const text =
+    own?.text ||
+    [brief.title, brief.description, brief.call_to_action].filter(Boolean).join('\n\n') ||
+    String(brief.text || '');
+  const mediaUrls: string[] = Array.isArray(own?.media)
+    ? own.media
+    : Array.isArray(brief.media_urls)
+      ? brief.media_urls
+      : [];
+
+  if (!text.trim()) {
+    throw new Error('BRIEF_EMPTY: el brief no tiene texto publicable para esta plataforma');
   }
 
-  const response = await fetch(`${connectorUrl.replace(/\/$/, '')}/publish`, {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...agentVcHeaders(),
+  };
+  if (process.env.SIDECAR_API_KEY) {
+    headers['x-sidecar-key'] = process.env.SIDECAR_API_KEY;
+  }
+
+  const response = await fetch(`${base}/publish`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ platform: item.platform, brief: item.brief_json }),
+    headers,
+    body: JSON.stringify({
+      platform: item.platform,
+      text,
+      media_urls: mediaUrls,
+      metadata: {
+        queue_id: item.id,
+        campaign_id: item.campaign_id,
+        source: 'marketing_queue',
+      },
+    }),
+    signal: AbortSignal.timeout(60_000),
   });
 
-  if (!response.ok) {
-    throw new Error(`Platform connector HTTP ${response.status}`);
+  const payload: any = await response.json().catch(() => ({}));
+  if (!response.ok || payload?.success === false) {
+    const msg = payload?.message || payload?.error || `connector HTTP ${response.status}`;
+    throw new Error(String(msg).slice(0, 500));
   }
 
-  return response.json();
+  return payload?.data ?? payload;
 }
 
 export default router;

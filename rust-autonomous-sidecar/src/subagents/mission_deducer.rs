@@ -42,7 +42,7 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use super::goal_pipeline::{infer_crate_dir, infer_inspector_pattern, PipelineStepRequest};
-use super::SubagentOrchestrator;
+use super::{SubagentOrchestrator, Task};
 use crate::agent_contracts::{self, AgentContract};
 use rust_shared_modules::common::{PropagatedTaskState, SpecMachine};
 
@@ -1147,6 +1147,68 @@ impl SubagentOrchestrator {
         }
 
         let _ = fsm.fire("execute", &serde_json::Value::Null);
+
+        // Contexto canónico del broker — mismo mecanismo que execute_goal:
+        // la mission también se ejecuta fundamentada (learnings destilados,
+        // broker_contexts, evidencia) en vez de en el vacío. Dogfooding
+        // nivel 2: el swarm hereda su propia IP en cada mission.
+        // Opt-out: BYEBUT_MISSION_CONTEXT=0. Fail-open: si el broker no
+        // responde, los steps corren sin contexto.
+        let mission_context_enabled = std::env::var("BYEBUT_MISSION_CONTEXT")
+            .map(|v| v != "0")
+            .unwrap_or(true);
+        if mission_context_enabled {
+            let query = match &mission.domain {
+                Some(d) if !d.trim().is_empty() => format!("{} — dominio: {}", mission.goal, d),
+                _ => mission.goal.clone(),
+            };
+            let broker_task = Task {
+                task_id: format!("{base_id}-context"),
+                task_type: "deep_context".to_string(),
+                parameters: {
+                    let mut p = HashMap::new();
+                    p.insert("query".to_string(), serde_json::json!(query));
+                    p.insert("k".to_string(), serde_json::json!(6));
+                    p.insert("learn".to_string(), serde_json::json!(false));
+                    p.insert("web".to_string(), serde_json::json!(false));
+                    p
+                },
+                context: None,
+                required_capability: None,
+                agent_name: Some("ContextBrokerAgent".to_string()),
+            };
+            let broker_result = self
+                .execute_for_agent(&broker_task, Some("ContextBrokerAgent"))
+                .await;
+            if broker_result.success {
+                if let Some(ctx) = broker_result
+                    .result
+                    .get("assembled_context")
+                    .and_then(|v| v.as_str())
+                {
+                    for step in steps.iter_mut() {
+                        let step_ctx = step.context.get_or_insert_with(serde_json::Map::new);
+                        step_ctx
+                            .entry("assembled_context".to_string())
+                            .or_insert_with(|| serde_json::json!(ctx));
+                        step_ctx
+                            .entry("context_source".to_string())
+                            .or_insert_with(|| serde_json::json!("ContextBrokerAgent"));
+                    }
+                }
+            }
+        }
+
+        // Content-provider chain — mismo paso que execute_goal: los
+        // steps writer/patch de una mission reciben contenido generado
+        // (content_provider explícito u oráculo :8092 con grounding del
+        // repo). Sin esto WorkspaceWriterAgent/DocumentWriterAgent
+        // fallan con "missing field 'content'" — gap detectado el
+        // 2026-12-19 al delegar la autoría de ByeBut Bench F1.
+        // Kill switch compartido: BYEBUT_WRITE_CONTENT=0.
+        self.resolve_write_content_providers(&mut steps, &base_id, &mission.goal)
+            .await;
+
         let parallel = request.parallel.unwrap_or(mission.parallel);
         let agent_combo: Vec<String> = steps
             .iter()
@@ -1197,6 +1259,16 @@ impl SubagentOrchestrator {
                 let mut retry_step = step.clone();
                 retry_step.parameters = Some(new_params);
                 retry_step.task_id = Some(format!("{base_id}-step-{i}-repair"));
+                // Si el retry es un writer/patch sin contenido, el
+                // content-provider lo genera acá — repair_step_parameters
+                // solo corrige parámetros (timeout/top-k), no contenido.
+                // Los steps ya satisfechos (ops/edits/content) se saltean.
+                self.resolve_write_content_providers(
+                    std::slice::from_mut(&mut retry_step),
+                    &base_id,
+                    &mission.goal,
+                )
+                .await;
                 let retry_task = retry_step.into_task("workflow", i, &base_id);
                 let mut retry = self.execute(&retry_task).await;
                 let ok = retry.success;

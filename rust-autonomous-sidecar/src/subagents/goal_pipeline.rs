@@ -313,6 +313,69 @@ pub fn plan_to_pipeline_steps(
                     }
                 }
             }
+            // Reasignación inversa 2: writer agent asignado a un step que
+            // produce archivos de CÓDIGO (.rs/.ts/...) — el writer solo
+            // genera documentos y su content-provider escribe sobre el
+            // path inferido del goal (spec/docs), corrompiendo specs
+            // (visto: WorkspaceWriterAgent pisó PROCEDURAL_NEURAL_LITE_SPEC
+            // 3 veces, 2026-12-19). Código → CodeGenerationAgent.
+            // Además del check por extensión de path, el TEXTO del step
+            // decide: goals greenfield ("create crate X", "endpoint Y")
+            // no nombran archivos .rs — sin esta señal el step caía al
+            // writer y file_path inferido apuntaba al .md del spec
+            // (goal c9396331, 2026-12-19: step "Create rust-pnl-sidecar
+            // crate" → WorkspaceWriterAgent → intento de overwrite del
+            // spec read-only). Doc signals protegen los steps que sí
+            // producen documentos ("update STATE.md", "write guide").
+            if let Some(name) = agent_name.as_deref() {
+                if matches!(name, "WorkspaceWriterAgent" | "DocumentWriterAgent") {
+                    let files_have_code = step_files
+                        .as_ref()
+                        .and_then(|v| v.as_array())
+                        .is_some_and(|files| {
+                            const CODE_EXTS: &[&str] = &[
+                                "rs", "ts", "tsx", "js", "jsx", "py", "go", "java",
+                                "cs", "cpp", "c", "h", "hpp", "toml", "sql", "sh",
+                            ];
+                            files.iter().any(|it| {
+                                it.get("path")
+                                    .and_then(|p| p.as_str())
+                                    .is_some_and(|p| {
+                                        CODE_EXTS.contains(&p.rsplit('.').next().unwrap_or(""))
+                                    })
+                            })
+                        });
+                    let text_says_code = step_text_signals_code(&step_text)
+                        && !step_text_signals_doc(&step_text);
+                    if files_have_code || text_says_code {
+                        tracing::info!(
+                            "goal step {i}: '{name}' es writer pero el step produce código — reasignado a CodeGenerationAgent"
+                        );
+                        agent_name = Some("CodeGenerationAgent".to_string());
+                    }
+                }
+            }
+            // PatchAgent sin `edits[]` explícitos no puede ejecutar (un
+            // search/replace inventado corrompe archivos) y el pipeline
+            // no tiene forma de generarlos acá. En vez de marcar el step
+            // no-ejecutable, se reasigna a CodeGenerationAgent — que SÍ
+            // genera el contenido completo vía LLM con allowed_files
+            // inferidos (bloque de materialización más abajo). Así el
+            // swarm conserva la capacidad greenfield: archivos nuevos e
+            // implementación de features nunca quedan en dead-end.
+            if agent_name.as_deref() == Some("PatchAgent") {
+                let has_edits = parameters
+                    .get("edits")
+                    .and_then(|v| v.as_array())
+                    .map(|a| !a.is_empty())
+                    .unwrap_or(false);
+                if !has_edits {
+                    tracing::info!(
+                        "goal step {i}: PatchAgent sin edits[] — reasignado a CodeGenerationAgent (greenfield)"
+                    );
+                    agent_name = Some("CodeGenerationAgent".to_string());
+                }
+            }
             // Propagar required_capability: CodeGenerationAgent la exige en
             // execute() y sin ella el step del plan siempre falla.
             let required_capability = match agent_name.as_deref() {
@@ -407,22 +470,23 @@ pub fn plan_to_pipeline_steps(
                 // Además se agregan los paths a la instrucción — si el
                 // modelo inventa otro nombre de archivo, la allowlist lo
                 // rechaza y el step falla (visto en goal-fast-e2e-2).
+                let goal_text = plan
+                    .get("goal")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                let step_own = format!(
+                    "{} {}",
+                    step.get("title").and_then(|v| v.as_str()).unwrap_or(""),
+                    step.get("description").and_then(|v| v.as_str()).unwrap_or("")
+                );
                 let allowed_value = parameters
                     .get("allowed_files")
                     .cloned()
                     .or_else(|| {
-                        let goal_text = plan
-                            .get("goal")
-                            .and_then(|v| v.as_str())
-                            .unwrap_or("");
-                        let step_own = format!(
-                            "{} {}",
-                            step.get("title").and_then(|v| v.as_str()).unwrap_or(""),
-                            step.get("description").and_then(|v| v.as_str()).unwrap_or("")
-                        );
                         infer_allowed_files("", &step_own)
                             .or_else(|| infer_allowed_files(goal_text, &step_own))
-                    });
+                    })
+                    .map(|v| coerce_codegen_allowlist(v, &format!("{goal_text} {step_own}")));
                 let mut instruction_text = instruction
                     .as_str()
                     .unwrap_or("Implement the solution")
@@ -432,11 +496,23 @@ pub fn plan_to_pipeline_steps(
                         let list: Vec<&str> = paths
                             .iter()
                             .filter_map(|p| p.get("path").and_then(|v| v.as_str()))
+                            .filter(|p| !p.ends_with('/'))
                             .collect();
                         if !list.is_empty() {
                             instruction_text.push_str(&format!(
                                 "\n\nAllowed output paths (use EXACTLY these filenames, no others): {}",
                                 list.join(", ")
+                            ));
+                        }
+                        let dirs: Vec<&str> = paths
+                            .iter()
+                            .filter_map(|p| p.get("path").and_then(|v| v.as_str()))
+                            .filter(|p| p.ends_with('/'))
+                            .collect();
+                        if !dirs.is_empty() {
+                            instruction_text.push_str(&format!(
+                                "\n\nAllowed output directories (create files under these, choose sensible filenames): {}",
+                                dirs.join(", ")
                             ));
                         }
                     }
@@ -846,6 +922,30 @@ fn ensure_deliverable_coverage(
         if covered.contains(&path) || covered.contains(&basename(&path)) {
             continue;
         }
+        // Un .md mencionado como INSUMO ("según spec.md (leer, no
+        // modificar)", "existente en x.md") no es un entregable — el
+        // goal PNL (da1db849) anexo un writer que intentó reescribir
+        // el spec read-only y el goal entero murió en el gate de
+        // nervio. Si el contexto alrededor de la mención lo marca
+        // como lectura/prohibido, se saltea.
+        let path_lower = path.to_lowercase();
+        if let Some(pos) = goal_lower.find(&path_lower) {
+            let win_start = pos.saturating_sub(160);
+            let window = &goal_lower[win_start..pos];
+            const READ_MARKERS: &[&str] = &[
+                "no modificar", "sin modificar", "no tocar", "no editar",
+                "no reescribir", "read-only", "readonly", "solo lectura",
+                "leer", "revisar", "consultar", "segun", "según",
+                "basado en", "basada en", "existing", "existente",
+                "ya existe", "spec",
+            ];
+            if READ_MARKERS.iter().any(|m| window.contains(m)) {
+                tracing::info!(
+                    "goal coverage: '{path}' es insumo de lectura, no entregable — sin writer sintético"
+                );
+                continue;
+            }
+        }
         n += 1;
         let goal_short: String = goal.chars().take(800).collect();
         let instruction = format!(
@@ -1241,6 +1341,215 @@ fn infer_doc_path(goal: &str, description: &str) -> Option<String> {
         }
     }
     None
+}
+
+/// ¿El texto del step (title+description, ya lowercase) pide producir
+/// CÓDIGO? Usado para reasignar writers a CodeGenerationAgent cuando el
+/// goal greenfield no nombra archivos con extensión de código.
+fn step_text_signals_code(step_text: &str) -> bool {
+    const CODE_SIGNALS: &[&str] = &[
+        "crate", "cargo", ".rs", "rust ", "endpoint", "actix", "axum",
+        "struct ", "impl ", "fn ", "whisper", "ffmpeg", "sidecar",
+        "api route", "handler", "middleware", "compile", "build the",
+        "implement", "refactor", "bugfix", "fix the",
+    ];
+    CODE_SIGNALS.iter().any(|s| step_text.contains(s))
+}
+
+/// ¿El texto del step pide producir un DOCUMENTO? Protege los steps
+/// genuinamente documentales de la reasignación a codegen.
+fn step_text_signals_doc(step_text: &str) -> bool {
+    // OJO: "spec" NO es doc signal — los steps de código citan el spec
+    // de diseño constantemente ("implement X per SPEC.md") y eso los
+    // dejaría pegados al writer.
+    const DOC_SIGNALS: &[&str] = &[
+        "document", "doc ", ".md", "markdown", "readme", "guide",
+        "writeup", "informe", "reporte",
+    ];
+    DOC_SIGNALS.iter().any(|s| step_text.contains(s))
+}
+
+/// Directorios scope para allowlist greenfield de CodeGenerationAgent.
+/// El plan no siempre nombra archivos ("create crate rust-x", "implementá
+/// el endpoint P0") — sin un path concreto infer_allowed_files devuelve
+/// solo el .md del spec y codegen intenta escribir ahí. Un scope "dir/"
+/// autoriza cualquier archivo relativo debajo del prefijo; codegen lo
+/// resuelve con una llamada de planificación + generación secuencial.
+///
+/// Fuentes: tokens con '/' final ("rust-x/"), paths calificados sin
+/// extensión ("rust-x/src"), y objetivo de "crate/módulo/paquete <nombre>".
+fn infer_scope_dirs(text: &str) -> Vec<String> {
+    const STOPWORDS: &[&str] = &[
+        "the", "a", "an", "new", "for", "with", "and", "or", "to", "of", "in",
+        "on", "at", "by", "is", "it", "this", "that", "el", "la", "los", "las",
+        "un", "una", "de", "del", "en", "con", "por", "para", "al", "su", "sus",
+        "todo", "toda", "each", "per", "using", "use", "via", "from",
+    ];
+    fn plausible(name: &str) -> bool {
+        !name.is_empty()
+            && name.len() <= 80
+            && !name.starts_with('.')
+            && !STOPWORDS.contains(&name)
+            && name
+                .chars()
+                .all(|c| c.is_alphanumeric() || c == '_' || c == '-' || c == '.')
+    }
+    fn has_file_ext(name: &str) -> bool {
+        name.rsplit('/')
+            .next()
+            .and_then(|last| last.rsplit_once('.'))
+            .map(|(_, ext)| {
+                let ext = ext.to_lowercase();
+                [
+                    "rs", "ts", "tsx", "js", "jsx", "json", "toml", "yaml", "yml",
+                    "py", "md", "txt", "html", "css", "sql",
+                ]
+                .contains(&ext.as_str())
+            })
+            .unwrap_or(false)
+    }
+    let mut dirs: Vec<String> = Vec::new();
+    let push = |d: &str, dirs: &mut Vec<String>| {
+        if plausible(d)
+            && !d.contains("..")
+            && !dirs.iter().any(|x| x == d)
+        {
+            dirs.push(d.to_string());
+        }
+    };
+    let tokens: Vec<(String, bool)> = text
+        .split(|c: char| c.is_whitespace() || c == ',' || c == ';' || c == '(' || c == ')')
+        .map(|t| {
+            let inner = t.trim_matches(|c: char| c == '"' || c == '\'' || c == '`');
+            (inner.trim_end().ends_with('/'), inner)
+        })
+        .map(|(had_slash, inner)| {
+            (
+                inner.trim_end_matches('/').to_lowercase(),
+                had_slash,
+            )
+        })
+        .collect();
+    for (i, (tok, _)) in tokens.iter().enumerate() {
+        // "crate rust-pnl-sidecar" → scope rust-pnl-sidecar
+        if matches!(
+            tok.as_str(),
+            "crate" | "crates" | "module" | "modulo" | "package" | "paquete"
+                | "carpeta" | "directorio" | "dir"
+        ) && i + 1 < tokens.len()
+        {
+            push(&tokens[i + 1].0, &mut dirs);
+        }
+    }
+    for (tok, had_slash) in &tokens {
+        if tok.is_empty() || tok.contains("..") || tok.starts_with('/') {
+            continue;
+        }
+        if has_file_ext(tok) {
+            continue;
+        }
+        // "rust-pnl-sidecar/" (slash final) o path calificado sin
+        // extensión ("server/routes") → scope de directorio.
+        if *had_slash || tok.contains('/') {
+            push(tok, &mut dirs);
+        }
+    }
+    dirs.truncate(3);
+    dirs
+}
+
+/// Para steps de código: la allowlist inferida puede traer rutas de
+/// DOCUMENTO (el goal cita docs/PROCEDURAL_NEURAL_LITE_SPEC.md) que
+/// codegen no debe escribir, y puede NO traer paths de código cuando el
+/// step greenfield nombra un crate/directorio sin archivos. Se filtran
+/// docs y se agregan scopes de directorio ("dir/") que codegen resuelve
+/// con planificación. Si no queda nada utilizable se devuelve el valor
+/// original — el fallo honesto de allowlist vacía ya existía.
+fn coerce_codegen_allowlist(value: serde_json::Value, text: &str) -> serde_json::Value {
+    const DOC_EXTS: &[&str] = &["md", "markdown", "txt", "rst", "adoc"];
+    let mut files: Vec<serde_json::Value> = Vec::new();
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+    if let Some(arr) = value.as_array() {
+        for item in arr {
+            if let Some(p) = item.get("path").and_then(|v| v.as_str()) {
+                let ext = p.rsplit('.').next().unwrap_or("").to_lowercase();
+                if DOC_EXTS.contains(&ext.as_str()) {
+                    continue;
+                }
+                if seen.insert(p.to_lowercase()) {
+                    files.push(item.clone());
+                }
+            }
+        }
+    }
+    let scope_dirs = infer_scope_dirs(text);
+    // Anclaje crate-relative: el goal nombra "crate rust-pnl-sidecar" y
+    // aparte "src/lib.rs"/"cargo.toml" — infer_allowed_files devuelve los
+    // paths CRUDOS (src/lib.rs → raíz del repo, cargo.toml → raíz y
+    // sensible-bloqueado). Todo path "desnudo" (sin '/' o bajo src/,
+    // tests/, benches/…) se ancla bajo el scope crate-like para que el
+    // archivo caiga DENTRO del crate nuevo, no en la raíz del monorepo.
+    let anchor_scope = scope_dirs
+        .iter()
+        .find(|d| {
+            let l = d.to_lowercase();
+            l.contains("rust") || l.contains("crate") || l.contains("sidecar")
+        })
+        .or_else(|| scope_dirs.first());
+    if let Some(scope) = anchor_scope {
+        const CRATE_REL_PREFIXES: &[&str] =
+            &["src/", "src\\", "tests/", "tests\\", "benches/", "benches\\", "examples/", "examples\\"];
+        const ROOT_MANIFESTS: &[&str] = &[
+            "cargo.toml", "package.json", "go.mod", "pyproject.toml",
+            "composer.json", "deno.json", "deno.jsonc", "build.gradle",
+            "build.gradle.kts", "pom.xml", "requirements.txt",
+        ];
+        for item in files.iter_mut() {
+            let Some(p) = item.get("path").and_then(|v| v.as_str()) else {
+                continue;
+            };
+            if p.ends_with('/') {
+                continue;
+            }
+            let pl = p.to_lowercase().replace('\\', "/");
+            let already_scoped = scope_dirs.iter().any(|d| {
+                pl == d.to_lowercase() || pl.starts_with(&format!("{}/", d.to_lowercase()))
+            });
+            if already_scoped {
+                continue;
+            }
+            let bare = !pl.contains('/')
+                || CRATE_REL_PREFIXES.iter().any(|pre| pl.starts_with(pre));
+            let is_manifest = ROOT_MANIFESTS.contains(&pl.as_str());
+            if bare || is_manifest {
+                let anchored = format!("{scope}/{pl}");
+                if let Some(obj) = item.as_object_mut() {
+                    obj.insert("path".to_string(), serde_json::json!(anchored));
+                }
+            }
+        }
+    }
+    for dir in &scope_dirs {
+        let key = format!("{dir}/").to_lowercase();
+        if seen.insert(key) {
+            files.push(serde_json::json!({"path": format!("{dir}/"), "mode": "Overwrite"}));
+        }
+    }
+    // Dedup post-anclaje: "src/lib.rs" y "rust-pnl-sidecar/src/lib.rs"
+    // pueden converger al mismo path — quedarse con el primero.
+    let mut dedup: std::collections::HashSet<String> = std::collections::HashSet::new();
+    files.retain(|item| {
+        item.get("path")
+            .and_then(|v| v.as_str())
+            .map(|p| dedup.insert(p.to_lowercase()))
+            .unwrap_or(true)
+    });
+    files.truncate(5);
+    if files.is_empty() {
+        value
+    } else {
+        serde_json::Value::Array(files)
+    }
 }
 
 /// Infiere el `pattern` de RepoInspectorAgent desde el goal/step: primero
@@ -1796,6 +2105,36 @@ async fn oracle_plan_chunks(
     Some(n.min(ORACLE_MAX_CHUNKS))
 }
 
+/// Guardia anti-degeneración: si el "contenido" devuelto es solo eco del
+/// prompt (todas las líneas aparecen literalmente en la ruta, la
+/// instrucción o el briefing), el modelo no generó nada — típicamente
+/// cuando el goal lista varios archivos y el oráculo responde con esa
+/// lista en vez del contenido. Devolver `true` hace que el caller caiga
+/// al fallback de `edits` o a un non_executable honesto en vez de
+/// escribir basura en disco.
+fn oracle_content_is_echo(
+    content: &str,
+    instruction: &str,
+    briefing: Option<&str>,
+    file_path: &str,
+) -> bool {
+    // Solo aplica a salidas chicas: un archivo legítimo grande no puede
+    // ser eco del prompt por definición de tamaño.
+    if content.chars().count() > 4_000 {
+        return false;
+    }
+    let haystack = format!(
+        "{file_path}\n{instruction}\n{}",
+        briefing.unwrap_or("")
+    );
+    let lines: Vec<&str> = content
+        .lines()
+        .map(|l| l.trim())
+        .filter(|l| l.chars().count() >= 3)
+        .collect();
+    !lines.is_empty() && lines.iter().all(|l| haystack.contains(l))
+}
+
 /// Camino histórico: una sola llamada `generate_with_system` (4096
 /// tokens ≈ 12-16K chars de texto real). El resultado se valida contra
 /// el techo total — si el modelo truncó por num_predict el contenido
@@ -1831,6 +2170,12 @@ async fn oracle_file_content_single(
     .ok()?;
     let content = strip_wrapping_fence(&out);
     if content.trim().is_empty() || content.chars().count() > ORACLE_CONTENT_MAX_CHARS {
+        return None;
+    }
+    if oracle_content_is_echo(&content, instruction, briefing, file_path) {
+        tracing::warn!(
+            "oracle_file_content_single: contenido degenerado (eco del prompt) para {file_path} — rechazado"
+        );
         return None;
     }
     Some(content.to_string())
@@ -1904,6 +2249,12 @@ async fn oracle_file_content_chunked(
     }
     let content = assembled.trim().to_string();
     if content.is_empty() {
+        return None;
+    }
+    if oracle_content_is_echo(&content, instruction, briefing, file_path) {
+        tracing::warn!(
+            "oracle_file_content_chunked: contenido degenerado (eco del prompt) para {file_path} — rechazado"
+        );
         return None;
     }
     Some(content)
@@ -2320,7 +2671,7 @@ impl SubagentOrchestrator {
     /// WriteEngine con sus gates (verify, post_write_gate, dry_run,
     /// backups, rollback). Cualquier fallo deja el step como estaba.
     /// Opt-out: `BYEBUT_WRITE_CONTENT=off`.
-    async fn resolve_write_content_providers(
+    pub(crate) async fn resolve_write_content_providers(
         &self,
         steps: &mut [PipelineStepRequest],
         base_id: &str,

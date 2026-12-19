@@ -254,6 +254,23 @@ pub const CONTRACTS: &[AgentContract] = &[
         references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md"],
     },
     AgentContract {
+        agent: "CommandExecAgent",
+        purpose: "Ejecución de comandos de SO acotada al workspace: cargo build/add, ffmpeg, descargas (curl), scripts one-shot — el puente entre escribir código y correrlo.",
+        task_types: &["shell", "command", "exec_command", "run_command", "terminal", "process", "subprocess", "cargo_build", "ffmpeg", "download_file"],
+        inputs: &["command (string 'prog args' u objeto {command, args[]})", "cwd (opcional, scoped a WorkspaceRegistry)", "timeout_secs (10..=600, default 300)"],
+        outputs: &["exit_code", "timed_out", "duration_ms", "output_tail", "success"],
+        limits: &[
+            "Spawn directo sin shell — sin interpolación de metacaracteres",
+            "cwd debe resolver dentro de un workspace root registrado",
+            "Denylist catastrófica in-agent (rm -rf /, format, shutdown, dd if=, fork bomb) + policy engine HTTP (config/policy_lists.json) escanea parameters.command",
+            "Wrappers .cmd/.bat/npm/npx pasan por cmd /c en Windows",
+            "No es shell interactivo: stdin null, output capped al tail",
+        ],
+        write_scope: "workspace_write",
+        fallback: Some("UnitTestAgent para test runners; CompilerFixAgent para cargo check"),
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
         agent: "CompassAgent",
         purpose: "Delegate del ByeBut Compass (Express /api/v1/compass/*): sentido direccional del swarm — estado, sweep, gaps, estrategia, acciones. Auth service-to-service x-sidecar-key.",
         task_types: &["compass", "compass_state", "compass_sweep", "network_compass", "strategic_heading", "swarm_compass", "network_health", "gap_detection"],
@@ -1352,6 +1369,12 @@ pub const ENERGY_BUDGETS: &[EnergyBudget] = &[
     EnergyBudget {
         agent: "IntegrationTestAgent",
         wall_budget_ms: 600_000,
+    },
+    // CommandExecAgent: cargo build/descargas ffmpeg pueden tardar minutos;
+    // el timeout interno clamp es 600s — el wall necesita margen sobre eso.
+    EnergyBudget {
+        agent: "CommandExecAgent",
+        wall_budget_ms: 900_000,
     },
 ];
 

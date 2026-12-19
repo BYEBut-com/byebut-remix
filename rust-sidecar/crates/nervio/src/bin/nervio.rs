@@ -54,6 +54,7 @@ fn main() {
         "kill" => cmd_kill(rest),
         "events" => cmd_events(rest),
         "verify" => cmd_verify(rest),
+        "swarm" => cmd_swarm(rest),
         _ => {
             eprintln!("comando desconocido: {cmd}");
             usage();
@@ -81,7 +82,8 @@ fn usage() {
          \x20 done --task ID [--verify-ok | --verify-fail]\n\
          \x20 kill status | trip --by X --reason R | reset --from X --confirm\n\
          \x20 events [--tail N] [--kind K]\n\
-         \x20 verify   # corre verify.commands del nervio.toml y emite evento test"
+         \x20 verify   # corre verify.commands del nervio.toml y emite evento test\n\
+         \x20 swarm tick | swarm ack --from AGENT --tick ID | swarm status [--expect a,b,c]"
     );
 }
 
@@ -526,6 +528,46 @@ fn cmd_verify(_args: &[String]) -> Result<(), String> {
         }
         Ok(())
     })
+}
+
+/// `nervio swarm tick|ack|status` — batido sincronizado del enjambre
+/// (spec Arita Fase 2). tick publica Custom("swarm:tick"), cada agente
+/// responde Custom("swarm:ack"); status reporta skew_ms por agente.
+fn cmd_swarm(args: &[String]) -> Result<(), String> {
+    let o = parse(args);
+    let positional = o.positional(args);
+    let sub = positional.first().map(String::as_str).unwrap_or("");
+    match sub {
+        "tick" => with_system(|sys| {
+            let tick = nervio::swarm_tick::emit_tick(sys).map_err(|e| e.to_string())?;
+            println!("{}", serde_json::to_string_pretty(&tick).unwrap());
+            Ok(())
+        }),
+        "ack" => {
+            let from = o.get("from").ok_or("--from requerido")?;
+            let tick_id = o.get("tick").ok_or("--tick requerido")?;
+            with_system(|sys| {
+                let ack = nervio::swarm_tick::record_ack(sys, from, tick_id)
+                    .map_err(|e| e.to_string())?;
+                println!("{}", serde_json::to_string_pretty(&ack).unwrap());
+                Ok(())
+            })
+        }
+        "status" => {
+            let expected: Vec<String> = o
+                .get("expect")
+                .map(|s| s.split(',').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect())
+                .unwrap_or_default();
+            with_system(|sys| {
+                match nervio::swarm_tick::status(sys, &expected).map_err(|e| e.to_string())? {
+                    Some(s) => println!("{}", serde_json::to_string_pretty(&s).unwrap()),
+                    None => println!("{{\"tick\": null}}"),
+                }
+                Ok(())
+            })
+        }
+        _ => Err("swarm <tick|ack|status>".into()),
+    }
 }
 
 fn parse_kind(s: &str) -> EventKind {

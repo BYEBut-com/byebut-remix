@@ -43,7 +43,8 @@ export async function enqueueCommand(
   deviceId: string,
   command: DeviceCommandType,
   params: Record<string, unknown> = {},
-  createdBy: string
+  createdBy: string,
+  opts: { ttl_seconds?: number; idempotency_key?: string } = {}
 ): Promise<EnqueueResult> {
   const { data, error } = await supabaseAdmin
     .from('device_commands')
@@ -53,6 +54,8 @@ export async function enqueueCommand(
       params,
       user_id: createdBy,
       status: 'pending',
+      ...(opts.ttl_seconds ? { ttl_seconds: opts.ttl_seconds } : {}),
+      ...(opts.idempotency_key ? { idempotency_key: opts.idempotency_key } : {}),
     })
     .select('id, command, params, status, created_at')
     .single();

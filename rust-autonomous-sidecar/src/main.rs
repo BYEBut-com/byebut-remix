@@ -1817,7 +1817,16 @@ async fn run_smoke_report() -> serde_json::Value {
 /// POST /smoke y el scheduler periódico.
 async fn run_smoke_report_inner() -> serde_json::Value {
     use rust_autonomous_sidecar::agent_contracts::SMOKE_PROBES;
-    const SMOKE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(50);
+    // Timeout por sonda configurable: bajo saturación del sidecar (missions
+    // paralelas, LLM en CPU) 50s no alcanza y una barrida entera falla por
+    // timeout → cuarentena masiva espuria (incidente 2026-12-19: 17 agentes
+    // en cuarentena por un solo sweep cargado). Default 90s.
+    let smoke_timeout_secs = env::var("BYEBUT_SMOKE_TIMEOUT_SECS")
+        .ok()
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .filter(|v| *v > 0)
+        .unwrap_or(90);
+    let smoke_timeout = std::time::Duration::from_secs(smoke_timeout_secs);
     let started = std::time::Instant::now();
 
     // Sondas skip-asleep: si el Power Governor tiene dormido el sidecar
@@ -1884,13 +1893,13 @@ async fn run_smoke_report_inner() -> serde_json::Value {
                         background: false,
                         priority: None,
                     };
-                    match tokio::time::timeout(SMOKE_TIMEOUT, execute_agent_request(request)).await
+                    match tokio::time::timeout(smoke_timeout, execute_agent_request(request)).await
                     {
                         Ok(resp) if resp.success => Ok(resp),
                         Ok(resp) => {
                             Err(resp.error.unwrap_or_else(|| "execution failed".to_string()))
                         }
-                        Err(_) => Err(format!("timeout after {}s", SMOKE_TIMEOUT.as_secs())),
+                        Err(_) => Err(format!("timeout after {}s", smoke_timeout.as_secs())),
                     }
                 }
                 None => Err("probe parameters JSON inválido".to_string()),
@@ -4558,6 +4567,15 @@ fn observer_on_event(event: &rust_shared_modules::events::AgentEvent) {
         );
         parameters.insert(
             "source_error".to_string(),
+            serde_json::Value::String(error.clone()),
+        );
+        // CompilerFixAgent exige `error_message` no vacío (o
+        // run_cargo_check) — sin esto toda delegación "forja" moría en
+        // "Sin evidencia" y envenenaba su bin_grade hasta el SILICON
+        // REJECTED (espiral de muerte observada 2026-12-19). El error
+        // del agente origen ES la evidencia de compilación que parsea.
+        parameters.insert(
+            "error_message".to_string(),
             serde_json::Value::String(error.clone()),
         );
         parameters.insert(
@@ -7358,6 +7376,45 @@ async fn main() -> std::io::Result<()> {
             .route(
                 "/api/v1/subagents/pantheon",
                 web::get().to(pantheon_index),
+            )
+            // Dogfood Ads — conectores de marketing + core de crecimiento
+            // (rust_shared_modules::growth). El sidecar es puro: stats y
+            // variantes llegan en el body, Postgres vive en Express.
+            .route(
+                "/api/v1/marketing/connectors/status",
+                web::get().to(rust_autonomous_sidecar::marketing_api::connectors_status),
+            )
+            .route(
+                "/api/v1/marketing/connectors/publish",
+                web::post().to(rust_autonomous_sidecar::marketing_api::connectors_publish),
+            )
+            .route(
+                "/api/v1/marketing/connectors/{platform}/metrics/{post_id}",
+                web::get().to(rust_autonomous_sidecar::marketing_api::connectors_metrics),
+            )
+            .route(
+                "/api/v1/growth/status",
+                web::get().to(rust_autonomous_sidecar::marketing_api::growth_status),
+            )
+            .route(
+                "/api/v1/growth/validate",
+                web::post().to(rust_autonomous_sidecar::marketing_api::growth_validate),
+            )
+            .route(
+                "/api/v1/growth/select",
+                web::post().to(rust_autonomous_sidecar::marketing_api::growth_select),
+            )
+            .route(
+                "/api/v1/growth/qr",
+                web::post().to(rust_autonomous_sidecar::marketing_api::growth_qr),
+            )
+            .route(
+                "/api/v1/growth/holdout",
+                web::post().to(rust_autonomous_sidecar::marketing_api::growth_holdout),
+            )
+            .route(
+                "/api/v1/growth/classify-angle",
+                web::post().to(rust_autonomous_sidecar::marketing_api::growth_classify_angle),
             )
             .route(
                 "/api/v1/subagents/composites",

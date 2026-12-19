@@ -64,6 +64,7 @@ mod reflex;
 #[allow(dead_code)]
 mod scout; // scaffold original; sin consumidores todavía
 mod system;
+pub mod swarm_tick;
 pub mod time;
 mod val;
 
@@ -83,4 +84,5 @@ pub use medulla::{append_decisions, gate_done, render_decisions_md, tick, TickIn
 pub use paths::NervioDir;
 pub use reflex::{Decision, GrowthMove, Reflex};
 pub use system::System;
+pub use swarm_tick::{emit_tick, record_ack, status as swarm_status};
 pub use val::Val;

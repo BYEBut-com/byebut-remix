@@ -26,6 +26,7 @@ pub mod drift_detector_comparators;
 pub mod events;
 pub mod excellence_standard;
 pub mod fusion;
+pub mod growth; // Dogfood Ads — motor de crecimiento programático (2026-12-18)
 pub mod guardian;
 pub mod hidden_command; // Spawn de CLI sin ventana negra en Windows (2026-12-11)
 pub mod knowledge;

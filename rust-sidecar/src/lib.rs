@@ -17,6 +17,7 @@ pub mod agent_interface;
 // cero consumidores fuera del propio subárbol (verificado por grep en todo src/).
 pub mod api;
 pub mod autonomous;
+pub mod background; // Shutdown coordinado para tasks de larga vida (loops spawn)
 // autonomous_legacy eliminado 2026-11-13 (legacy del stash; la versión viva es src/autonomous/)
 pub mod byebut_notebook; // ByeBut Notebook Engine - Local-First Research Assistant
 pub mod code_evolution;

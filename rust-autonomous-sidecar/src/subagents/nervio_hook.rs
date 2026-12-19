@@ -307,6 +307,62 @@ fn io_intent(task: &Task, agent_name: &str) -> (IoIntent, Vec<String>) {
         p.dedup();
         return (IoIntent::Read, p);
     }
+    // Agentes `delegates_http`/`llm_generate`: por contrato no mutan el
+    // workspace — su salida va por HTTP a otro servicio o se devuelve como
+    // texto. Sus `files`/`paths`/`targets`/`file`/`path` son fuentes de
+    // LECTURA (DocsVerifierAgent verificando claims, DocumentationAgent
+    // investigando, etc.) y Convertirlos en write_intent generaba rejects
+    // falsos de la médula (mission steering-docs-rebuild, 2026-12-19).
+    // Write intent solo con keys de escritura explícitas o `file_path`
+    // (conservador: ante la duda, pedir permiso de más).
+    let delegates = crate::agent_contracts::contract_for(agent_name)
+        .is_some_and(|c| matches!(c.write_scope, "delegates_http" | "llm_generate"));
+    if delegates {
+        let mut read = paths_from_keys(
+            task,
+            &[
+                "read_paths",
+                "read_files",
+                "paths",
+                "files",
+                "targets",
+                "allowed_files",
+                "file",
+                "path",
+            ],
+        );
+        read.extend(context_paths(task));
+        read.sort();
+        read.dedup();
+        let mut write = paths_from_keys(task, &["write_paths", "write_path", "target_path"]);
+        write.extend(
+            task.parameters
+                .get("file_path")
+                .and_then(|v| v.as_str())
+                .map(str::to_string),
+        );
+        write.extend(proposal_paths(task));
+        // `write_report:true` → único write local del agente
+        // (reports/docs-verify-<ts>.json).
+        if task
+            .parameters
+            .get("write_report")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+        {
+            write.push("reports/".to_string());
+        }
+        if write.is_empty() {
+            return if read.is_empty() {
+                (IoIntent::None, Vec::new())
+            } else {
+                (IoIntent::Read, read)
+            };
+        }
+        write.sort();
+        write.dedup();
+        return (IoIntent::Write, write);
+    }
     let mut write = write_paths(task, agent_name);
     if !write.is_empty() {
         write.extend(context_paths(task));
@@ -385,11 +441,16 @@ fn cell_for(task: &Task) -> String {
             "rust-prediction-sidecar" => Some("rust-prediction"),
             "rust-media-sidecar" => Some("rust-media"),
             "rust-game-dev-sidecar" => Some("rust-game-dev"),
+            "rust-pnl-sidecar" => Some("rust-pnl"),
+            "rust-llm-sidecar" => Some("rust-llm"),
             "rust-shared-modules"
             | "rust-sidecar-core"
             | "rust-dev-core-gateway"
             | "Cargo.toml"
-            | "Cargo.lock" => Some("rust-shared"),
+            | "Cargo.lock"
+            | "ecosystem.config.cjs"
+            | "ecosystem.config.js"
+            | "ecosystem.config.mjs" => Some("rust-shared"),
             "landing-next" | "server" | "client" => Some("web"),
             "docs" | "AGENTS.md" | "README.md" => Some("docs"),
             ".agents" | ".devin" => Some("skills"),
@@ -778,6 +839,41 @@ mod tests {
         assert_eq!(
             io_intent(&reader, "RepoInspectorAgent"),
             (IoIntent::Read, vec!["src/input.rs".to_string()])
+        );
+    }
+
+    #[test]
+    fn delegates_http_files_are_read_targets() {
+        // DocsVerifierAgent (delegates_http): files/paths/file/path son
+        // docs a verificar — nunca writes. Regresión del reject falso de
+        // la médula en mission steering-docs-rebuild (2026-12-19).
+        let verifier = task(json!({
+            "files":["docs/A.md","docs/B.md"],
+            "mode":"fast"
+        }));
+        assert_eq!(
+            io_intent(&verifier, "DocsVerifierAgent"),
+            (
+                IoIntent::Read,
+                vec!["docs/A.md".to_string(), "docs/B.md".to_string()]
+            )
+        );
+
+        // write_report:true declara el único write local (reports/).
+        let with_report = task(json!({
+            "files":["docs/A.md"],
+            "write_report":true
+        }));
+        assert_eq!(
+            io_intent(&with_report, "DocsVerifierAgent"),
+            (IoIntent::Write, vec!["reports/".to_string()])
+        );
+
+        // file_path explícito sigue siendo conservador → write.
+        let explicit = task(json!({"file_path":"docs/A.md"}));
+        assert_eq!(
+            io_intent(&explicit, "DocsVerifierAgent"),
+            (IoIntent::Write, vec!["docs/A.md".to_string()])
         );
     }
 }

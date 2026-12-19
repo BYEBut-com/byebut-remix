@@ -464,16 +464,26 @@ fn validate_patch_relative(path: &str) -> Result<PathBuf, String> {
     {
         return Err(format!("file_path debe ser relativo sin traversal: {path}"));
     }
+    // Misma regla que codegen: manifests anidados (depth>=2) son
+    // sub-crates nuevos — permitidos. Raíz y lockfiles/secretos siguen
+    // bloqueados (`.lock`/`.pem`/`.key` se chequean aparte abajo).
+    const NESTED_MANIFESTS: &[&str] = &[
+        "cargo.toml", "package.json", "go.mod", "pyproject.toml",
+        "composer.json", "deno.json", "deno.jsonc", "build.gradle",
+        "build.gradle.kts", "pom.xml", "requirements.txt",
+    ];
+    let depth = requested.components().count();
     for component in requested.components() {
         let Component::Normal(name) = component else {
             return Err(format!("componente de ruta no permitido: {path}"));
         };
         let name = name.to_string_lossy().to_ascii_lowercase();
+        let is_nested_manifest = depth >= 2 && NESTED_MANIFESTS.contains(&name.as_str());
         if name.starts_with(".env")
             || name.contains("secret")
             || name.contains("credential")
             || PATCH_SENSITIVE_COMPONENTS.contains(&name.as_str())
-            || PATCH_SENSITIVE_NAMES.contains(&name.as_str())
+            || (PATCH_SENSITIVE_NAMES.contains(&name.as_str()) && !is_nested_manifest)
             || name.ends_with(".lock")
             || name.ends_with(".pem")
             || name.ends_with(".key")

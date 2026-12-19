@@ -15,8 +15,26 @@
 // Comandos padre → agente
 // ---------------------------------------------------------------------------
 
-/** Conjunto cerrado de tipos de comando (debe coincidir con el CHECK en SQL). */
-export type DeviceCommandType = 'pause' | 'resume' | 'set_curfew' | 'unlock';
+/** Conjunto cerrado de tipos de comando (debe coincidir con el CHECK en SQL).
+ *  Incluye los verbos de actuación de Arita (migration 20261219000002):
+ *  actuate {joint|actuator,value,unit}, navigate {target}, gesture {name},
+ *  emergency_stop {} — docs/ARITA_SPEC.md §Fase 3. */
+export type DeviceCommandType =
+  | 'pause'
+  | 'resume'
+  | 'set_curfew'
+  | 'unlock'
+  | 'reboot'
+  | 'shutdown'
+  | 'lock'
+  | 'screenshot'
+  | 'restart_agent'
+  | 'update_config'
+  | 'custom'
+  | 'actuate'
+  | 'navigate'
+  | 'gesture'
+  | 'emergency_stop';
 
 /**
  * Comando pendiente que el backend entrega al agente en la respuesta del heartbeat.

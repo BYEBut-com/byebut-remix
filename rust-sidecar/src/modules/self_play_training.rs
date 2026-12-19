@@ -136,7 +136,13 @@ impl SelfPlayTrainingEngine {
             ));
 
             loop {
-                interval.tick().await;
+                tokio::select! {
+                    _ = interval.tick() => {}
+                    _ = crate::background::shutdown_notified() => break,
+                }
+                if crate::background::shutdown_requested() {
+                    break;
+                }
 
                 // Verificar si está habilitado
                 let current_config = config.lock().await;

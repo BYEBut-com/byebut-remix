@@ -148,7 +148,7 @@ curl http://localhost:3102/api/metrics | grep rust_bridge
 
 ### Detailed Documentation
 
-See [`docs/RUST_BRIDGE_ARCHITECTURE.md`](./docs/RUST_BRIDGE_ARCHITECTURE.md) for:
+See [`docs/MANUALES/ARQUITECTURA.md`](../docs/MANUALES/ARQUITECTURA.md) for the sidecar/swarm architecture and `server/routes/subagents.ts` for the proxy contract:
 
 - Complete endpoint mapping
 - Latency SLOs (local vs production)
@@ -766,7 +766,7 @@ Device agent stores the Device JWT in:
 - **Windows**: Encrypted with DPAPI (Windows Data Protection API)
 - **Linux/Mac**: Plaintext with file permissions (600) + warning logged
 
-File location: `device-agent/state.json` (encrypted)
+File location: `agent_state.json` — en dev junto a `device-agent/main.py`; en el exe frozen bajo `%LOCALAPPDATA%\ByeBut` (encrypted)
 
 #### 4. Send Heartbeats with Device JWT
 

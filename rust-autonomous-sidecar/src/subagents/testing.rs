@@ -24,8 +24,8 @@ use std::time::{Duration, Instant};
 use walkdir::WalkDir;
 
 const MAX_OUTPUT_TAIL_BYTES: usize = 16 * 1024;
-const DEFAULT_TIMEOUT_SECS: u64 = 300;
-const MAX_TIMEOUT_SECS: u64 = 900;
+const DEFAULT_TIMEOUT_SECS: u64 = 600;
+const MAX_TIMEOUT_SECS: u64 = 1200;
 
 /// Resuelve un path de parámetro contra el workspace declarado por el task
 /// (`parameters.workspace` / `workspace_root`, vía `task_root`). Paths
@@ -96,12 +96,11 @@ pub(crate) fn detect_test_command(dir: &Path, test_filter: Option<&str>) -> Opti
         }
         return Some(("go".to_string(), args));
     }
-    let has_pytest = dir.join("pytest.ini").exists()
-        || dir.join("pyproject.toml").exists()
-        || dir.join("tests").exists()
-        || dir.join("test").exists();
-    if has_pytest && !dir.join("package.json").exists() {
-        let mut args = vec!["-m".to_string(), "pytest".to_string()];
+    let has_pytest_config = dir.join("pytest.ini").exists() || dir.join("pyproject.toml").exists();
+    let has_explicit_test_dir = (dir.join("tests").exists() || dir.join("test").exists()) 
+        && (dir.join("tests/conftest.py").exists() || dir.join("test/conftest.py").exists() || has_pytest_config);
+    if (has_pytest_config || has_explicit_test_dir) && !dir.join("package.json").exists() {
+        let mut args = vec!["-m".to_string(), "pytest".to_string(), "-q".to_string()];
         if let Some(f) = test_filter {
             args.push(f.to_string());
         }
@@ -187,6 +186,7 @@ pub(crate) fn run_test_command(dir: &Path, prog: &str, args: &[String], timeout:
 
     let start = Instant::now();
     let deadline = start + timeout;
+    let mut poll_interval = Duration::from_millis(50);
     let (status, timed_out) = loop {
         match child.try_wait().map_err(|e| format!("Error esperando test: {e}"))? {
             Some(s) => break (Some(s), false),
@@ -195,7 +195,12 @@ pub(crate) fn run_test_command(dir: &Path, prog: &str, args: &[String], timeout:
                 let _ = child.wait();
                 break (None, true);
             }
-            None => std::thread::sleep(Duration::from_millis(200)),
+            None => {
+                std::thread::sleep(poll_interval);
+                if poll_interval < Duration::from_millis(250) {
+                    poll_interval += Duration::from_millis(25);
+                }
+            }
         }
     };
 

@@ -10,7 +10,15 @@ import { z } from 'zod';
 /**
  * Device type enum - matches DB constraint
  */
-export const DeviceTypeEnum = z.enum(['laptop', 'tv', 'tablet', 'phone', 'other']);
+export const DeviceTypeEnum = z.enum([
+  'laptop',
+  'tv',
+  'tablet',
+  'phone',
+  'wearable',
+  'robot',
+  'other',
+]);
 export type DeviceType = z.infer<typeof DeviceTypeEnum>;
 
 /**

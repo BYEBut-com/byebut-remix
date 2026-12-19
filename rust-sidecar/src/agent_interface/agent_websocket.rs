@@ -6,6 +6,7 @@
 use crate::modules::neural_learning_types::{LearningError, LearningRequest, LearningResponse};
 use futures::{SinkExt, StreamExt};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use tokio::sync::{oneshot, Mutex, RwLock};
 use tokio_tungstenite::tungstenite::Message;
@@ -34,10 +35,15 @@ pub struct AgentWebSocket {
     config: AgentWebSocketConfig,
     pending_requests: Arc<RwLock<HashMap<String, oneshot::Sender<LearningResponse>>>>,
     connection: Arc<Mutex<Option<WebSocketConnection>>>,
+    /// Generación de conexión: cada `connect()` incrementa y el receive_loop
+    /// solo atiende SU conexión — evita loops duplicados compitiendo por el
+    /// mismo receiver tras una reconexión.
+    next_conn_id: AtomicU64,
 }
 
 /// Conexión WebSocket activa
 struct WebSocketConnection {
+    id: u64,
     sender: futures::stream::SplitSink<
         tokio_tungstenite::WebSocketStream<
             tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>,
@@ -58,6 +64,7 @@ impl AgentWebSocket {
             config,
             pending_requests: Arc::new(RwLock::new(HashMap::new())),
             connection: Arc::new(Mutex::new(None)),
+            next_conn_id: AtomicU64::new(1),
         }
     }
 
@@ -77,8 +84,14 @@ impl AgentWebSocket {
 
         let (sender, receiver) = ws_stream.split();
 
+        let conn_id = self.next_conn_id.fetch_add(1, Ordering::SeqCst);
+
         let mut conn = self.connection.lock().await;
-        *conn = Some(WebSocketConnection { sender, receiver });
+        *conn = Some(WebSocketConnection {
+            id: conn_id,
+            sender,
+            receiver,
+        });
 
         info!("[AgentWebSocket] Connected to {}", self.config.ws_url);
 
@@ -87,7 +100,7 @@ impl AgentWebSocket {
         let conn_arc = self.connection.clone();
 
         tokio::spawn(async move {
-            Self::receive_loop(pending, conn_arc).await;
+            Self::receive_loop(pending, conn_arc, conn_id).await;
         });
 
         Ok(())
@@ -162,34 +175,45 @@ impl AgentWebSocket {
         Ok(response.with_latency(latency))
     }
 
-    /// Loop de recepción en background
+    /// Loop de recepción en background. Muere cuando: llega Close/None del
+    /// stream, la conexión es reemplazada por otra generación (reconnect),
+    /// hay error de recepción (limpia `connection` para que el próximo
+    /// `learn_stream` reconecte), o se pide shutdown del proceso.
     async fn receive_loop(
         pending: Arc<RwLock<HashMap<String, oneshot::Sender<LearningResponse>>>>,
         connection: Arc<Mutex<Option<WebSocketConnection>>>,
+        conn_id: u64,
     ) {
         loop {
+            if crate::background::shutdown_requested() {
+                break;
+            }
             let message = {
                 let mut conn = connection.lock().await;
-                if let Some(ref mut connection) = *conn {
-                    match connection.receiver.next().await {
-                        Some(Ok(msg)) => msg,
-                        Some(Err(e)) => {
-                            error!("[AgentWebSocket] Receive error: {}", e);
-                            // Intentar reconectar
-                            drop(conn);
-                            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
-                            continue;
-                        }
-                        None => {
-                            debug!("[AgentWebSocket] Connection closed");
-                            break;
-                        }
+                if conn.as_ref().map(|c| c.id) != Some(conn_id) {
+                    // Otra generación es dueña de la conexión (o disconnect()).
+                    break;
+                }
+                let next = conn
+                    .as_mut()
+                    .expect("conn verificado arriba")
+                    .receiver
+                    .next()
+                    .await;
+                match next {
+                    Some(Ok(msg)) => msg,
+                    Some(Err(e)) => {
+                        error!("[AgentWebSocket] Receive error: {}", e);
+                        // Limpiar para que learn_stream reconecte lazy —
+                        // antes quedaba una conexión muerta marcada como viva.
+                        *conn = None;
+                        break;
                     }
-                } else {
-                    // Esperar conexión
-                    drop(conn);
-                    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-                    continue;
+                    None => {
+                        debug!("[AgentWebSocket] Connection closed");
+                        *conn = None;
+                        break;
+                    }
                 }
             };
 

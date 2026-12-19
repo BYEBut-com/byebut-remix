@@ -202,12 +202,19 @@ export class LivePreviewManager {
    * Get next available port
    */
   private getNextPort(): number {
+    const start = this.portCounter;
     let port = this.portCounter;
+    let attempts = 0;
+    const MAX_ATTEMPTS = 1001; // rango completo 4000-4999 + margen
     while (this.isPortInUse(port)) {
       port++;
+      attempts++;
       if (port > 4999) {
         this.portCounter = 4000;
         port = 4000;
+      }
+      if (attempts >= MAX_ATTEMPTS || port === start) {
+        throw new Error('No free preview port in range 4000-4999');
       }
     }
     this.portCounter = port + 1;

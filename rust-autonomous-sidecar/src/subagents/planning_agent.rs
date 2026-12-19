@@ -196,50 +196,85 @@ impl PlanningAgent {
     pub fn new() -> Self {
         Self {
             // Registry REAL del SubagentOrchestrator — 41 agentes
-            // verificados via GET /api/v1/subagents/agents (2026-11-18,
-            // incluye SemanticReviewAgent). Si se registra un agente
+            // Sincronizado con GET /api/v1/subagents/agents (75 agentes,
+            // 2026-12-19 — antes estaban 34 agentes registrados pero
+            // invisibles para el planner). Si se registra un agente
             // nuevo, agregarlo aquí también.
             agent_registry: vec![
                 "AccessibilityTestAgent".to_string(),
+                "ArgosAgent".to_string(),
+                "AssetDiscoveryAgent".to_string(),
+                "AssetGeneratorAgent".to_string(),
                 "AutoDiscoveryAgent".to_string(),
                 "AutoRepairAgent".to_string(),
+                "BrowserAgent".to_string(),
+                "CasinoGameAgent".to_string(),
+                "ChiefOfStaffAgent".to_string(),
                 "ChronosAgent".to_string(),
+                "CiDoctorAgent".to_string(),
+                "CoachAgent".to_string(),
                 "CodeAnalysisAgent".to_string(),
                 "CodeGenerationAgent".to_string(),
+                "CodeHealthAgent".to_string(),
+                "CommandExecAgent".to_string(),
+                "CompassAgent".to_string(),
                 "CompilerFixAgent".to_string(),
+                "ComplianceAgent".to_string(),
                 "ContextAgent".to_string(),
                 "ContextBrokerAgent".to_string(),
                 "CreativityAgent".to_string(),
+                "DataAnalystAgent".to_string(),
                 "DebtTrackerAgent".to_string(),
+                "DiffReviewAgent".to_string(),
                 "DocFreshnessAgent".to_string(),
+                "DocsVerifierAgent".to_string(),
                 "DocumentationAgent".to_string(),
+                "DuoSimAgent".to_string(),
                 "E2ETestAgent".to_string(),
                 "EnvMeshAgent".to_string(),
+                "FusionDelegateAgent".to_string(),
+                "GapAnalyzerAgent".to_string(),
+                "GroundTruthAgent".to_string(),
                 "GuardianBriefingAgent".to_string(),
+                "ImprovementDiscoveryAgent".to_string(),
                 "InsightsAgent".to_string(),
                 "IntegrationTestAgent".to_string(),
+                "InternalToolsAgent".to_string(),
                 "MarketAgent".to_string(),
+                "MathPrimitivesAgent".to_string(),
+                "MigrationEngineerAgent".to_string(),
                 "MigrationValidatorAgent".to_string(),
                 "NexusAgent".to_string(),
                 "ObservabilityAgent".to_string(),
+                "OracleScribeAgent".to_string(),
                 "OutputTransformerAgent".to_string(),
                 "PatchAgent".to_string(),
+                "PatentForgeAgent".to_string(),
+                "PerfOptimizerAgent".to_string(),
                 "PerformanceTestAgent".to_string(),
                 "PlanningAgent".to_string(),
+                "PluginBuilderAgent".to_string(),
+                "PrShepherdAgent".to_string(),
                 "PredictionValidationAgent".to_string(),
                 "PredictionsAgent".to_string(),
+                "ReleaseTesterAgent".to_string(),
                 "RepoInspectorAgent".to_string(),
+                "RepoProfilerAgent".to_string(),
+                "RevenueValidatorAgent".to_string(),
                 "SecurityAgent".to_string(),
                 "SecurityTestAgent".to_string(),
                 "SemanticReviewAgent".to_string(),
                 "ServiceGuardianAgent".to_string(),
+                "SimScenarioAgent".to_string(),
                 "TechnologyAgent".to_string(),
                 "TestExecutionAgent".to_string(),
                 "UnitTestAgent".to_string(),
+                "UptimeSentryAgent".to_string(),
                 "WarningCleanerAgent".to_string(),
                 "WebSearchAgent".to_string(),
                 "WiringAuditAgent".to_string(),
                 "WorkflowAgent".to_string(),
+                "WorkflowImporterAgent".to_string(),
                 "WorkspaceWriterAgent".to_string(),
             ],
             prediction_sidecar_url: std::env::var("RUST_PREDICTION_SIDECAR_URL")
@@ -365,7 +400,7 @@ impl PlanningAgent {
             .map(|s| format!("\n\n{s}"))
             .unwrap_or_default();
         let prompt = format!(
-            "Decompose this software-engineering goal into 3 to 6 executable steps.              Respond with ONLY a JSON object: {{\"steps\":[{{\"title\":string,\"description\":string,             \"assigned_agent\":string,\"priority\":\"critical|high|medium|low\",             \"estimated_duration_hours\":number}}]}}.              assigned_agent MUST be one of: {agents}. Domain: {domain}.              For steps that create or modify files prefer PatchAgent (surgical edits) or              WorkspaceWriterAgent (full file content); CodeGenerationAgent is benched — do not assign it.{rag_block}
+            "Decompose this software-engineering goal into 3 to 6 executable steps.              Respond with ONLY a JSON object: {{\"steps\":[{{\"title\":string,\"description\":string,             \"assigned_agent\":string,\"priority\":\"critical|high|medium|low\",             \"estimated_duration_hours\":number}}]}}.              assigned_agent MUST be one of: {agents}. Domain: {domain}.              Agent roles: CodeGenerationAgent creates NEW files or implements features (it generates the full file content via LLM) — use it for every step that produces or modifies code; PatchAgent is ONLY for surgical edits to an existing file when you can provide concrete search/replace edits in the step description; WorkspaceWriterAgent is ONLY for standalone documents (.md/.txt); CommandExecAgent runs OS commands inside the workspace (cargo build, ffmpeg, downloads, scripts) — use it for every step that builds, runs, or downloads; RepoInspectorAgent/CodeAnalysisAgent are read-only exploration. Never assign a writer agent to an exploratory step.{rag_block}
 
 Goal: {goal}"
         );

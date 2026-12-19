@@ -39,6 +39,15 @@ const SKIP_DIRS: &[&str] = &[
     "coverage", "vendor", "__pycache__", ".turbo", "out", ".vercel",
 ];
 
+/// Archivos más grandes que esto se saltean en grep/read (bytes).
+const MAX_SCAN_FILE_BYTES: u64 = 2 * 1024 * 1024;
+
+/// Tope de archivos recolectados por scan. En monorepo con roots amplios
+/// el walk puede devolver decenas de miles de paths aunque los skip-dirs
+/// ya podaron lo pesado — sin tope el grep itera todo y el caller espera
+/// minutos por un reporte gigante.
+const MAX_COLLECTED_FILES: usize = 2_000;
+
 pub struct RepoInspectorAgent;
 
 /// `file_glob` se documenta como substring, pero los callers naturalmente
@@ -79,6 +88,9 @@ fn expand_braces(s: &str) -> Vec<String> {
 fn collect_files(base_root: &Path, roots: &[String], file_glob: &str) -> Vec<PathBuf> {
     let mut files = Vec::new();
     for root in roots {
+        if files.len() >= MAX_COLLECTED_FILES {
+            break;
+        }
         let base = base_root.join(root);
         if base.is_file() {
             files.push(base);
@@ -87,7 +99,21 @@ fn collect_files(base_root: &Path, roots: &[String], file_glob: &str) -> Vec<Pat
         if !base.is_dir() {
             continue;
         }
-        for entry in WalkDir::new(&base).into_iter().filter_map(|e| e.ok()) {
+        for entry in WalkDir::new(&base)
+            .into_iter()
+            // Poda real de traversal: filter_entry corta la descendencia
+            // a directorios skip (node_modules, target, .git…). Antes el
+            // filtro se aplicaba solo a archivos al final y WalkDir
+            // visitaba cientos de miles de entradas (~15min en monorepo).
+            .filter_entry(|e| {
+                !(e.file_type().is_dir()
+                    && e.file_name()
+                        .to_str()
+                        .map(|s| SKIP_DIRS.contains(&s))
+                        .unwrap_or(false))
+            })
+            .filter_map(|e| e.ok())
+        {
             let p = entry.path();
             if !p.is_file() {
                 continue;
@@ -105,6 +131,9 @@ fn collect_files(base_root: &Path, roots: &[String], file_glob: &str) -> Vec<Pat
                 continue;
             }
             files.push(p.to_path_buf());
+            if files.len() >= MAX_COLLECTED_FILES {
+                break;
+            }
         }
     }
     files
@@ -221,6 +250,14 @@ impl Subagent for RepoInspectorAgent {
         let mut truncated = false;
 
         'outer: for file in &files {
+            // Cap de tamaño: un grep no necesita leer lockfiles/bundles
+            // de varios MB — se saltean y el scan queda acotado.
+            if fs::metadata(file)
+                .map(|m| m.len() > MAX_SCAN_FILE_BYTES)
+                .unwrap_or(false)
+            {
+                continue;
+            }
             let content = match fs::read_to_string(file) {
                 Ok(c) => c,
                 Err(_) => continue, // binarios/no-utf8
@@ -416,6 +453,13 @@ impl RepoInspectorAgent {
                 continue;
             }
             let path = root.join(&clean);
+            if fs::metadata(&path)
+                .map(|m| m.len() > MAX_SCAN_FILE_BYTES)
+                .unwrap_or(false)
+            {
+                warnings.push(format!("archivo demasiado grande (>2MB), lectura salteada: {clean}"));
+                continue;
+            }
             let content = match fs::read_to_string(&path) {
                 Ok(c) => c,
                 Err(e) => {

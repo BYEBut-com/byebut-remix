@@ -204,8 +204,12 @@ class PreviewManager {
    * Allocate a free port
    */
   private allocatePort(): number {
-    while (this.isPortInUse(this.portCounter)) {
+    const MAX_PORT = 65535;
+    while (this.portCounter <= MAX_PORT && this.isPortInUse(this.portCounter)) {
       this.portCounter++;
+    }
+    if (this.portCounter > MAX_PORT) {
+      throw new Error('No free preview port available (exhausted 4000-65535)');
     }
     return this.portCounter++;
   }

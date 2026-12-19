@@ -670,7 +670,10 @@ impl MpcKeyManager {
         use rand::RngCore;
         let p = field_prime();
         let mut rng = rand::thread_rng();
-        loop {
+        // Cota defensiva: rejection sampling puro es correcto pero sin tope
+        // teórico; 4096 intentos es astronómicamente improbable de agotar
+        // (~2^-4096 si p ≈ 2^256). Fallback a módulo con bias despreciable.
+        for _ in 0..4096 {
             let mut bytes = [0u8; 32];
             rng.fill_bytes(&mut bytes);
             let candidate = BigUint::from_bytes_be(&bytes);
@@ -678,6 +681,9 @@ impl MpcKeyManager {
                 return candidate;
             }
         }
+        let mut bytes = [0u8; 32];
+        rng.fill_bytes(&mut bytes);
+        BigUint::from_bytes_be(&bytes) % p
     }
 
     /// Genera coeficientes del polinomio sobre GF(p)

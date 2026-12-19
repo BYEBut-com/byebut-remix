@@ -728,6 +728,34 @@ pub fn apply_smoke_results(results: &[Value]) {
         s.quarantined = disk.agents;
     }
 
+    // Guardia anti-saturación: si la mayoría de las sondas falló por
+    // timeout, el fallo es sistémico (sidecar sobrecargado — missions
+    // paralelas, LLM en CPU), no por-agente. Cuarentenar en masa ahí
+    // cascaada missions reales (incidente 2026-12-19: 17 agentes en
+    // cuarentena por un solo sweep cargado). Se audita y se salta la
+    // corrida entera — la próxima barrida limpia lo que corresponda.
+    let mut timeouts = 0usize;
+    let mut oks = 0usize;
+    for r in results {
+        let ok = r.get("ok").and_then(|v| v.as_bool()).unwrap_or(false);
+        if ok {
+            oks += 1;
+            continue;
+        }
+        let err = r.get("error").and_then(|v| v.as_str()).unwrap_or("");
+        if err.contains("timeout") {
+            timeouts += 1;
+        }
+    }
+    let min_timeouts = env_usize("BYEBUT_SMOKE_QUARANTINE_MIN_TIMEOUTS", 8).max(1);
+    if timeouts >= min_timeouts && timeouts > oks {
+        audit(
+            "smoke_sweep_saturated",
+            json!({"timeouts": timeouts, "oks": oks, "min_timeouts": min_timeouts}),
+        );
+        return;
+    }
+
     let mut changed = false;
     let mut quarantined_now: Vec<String> = Vec::new();
     let mut cleared_now: Vec<String> = Vec::new();

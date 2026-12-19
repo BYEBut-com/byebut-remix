@@ -20,6 +20,12 @@ import { requireDeviceAuth } from '../middleware/deviceAuth.js';
 import { optionalTenant, getTenantCacheKey } from '../middleware/tenant.js';
 import { logger } from '../services/logger.js';
 import { DeviceRegistrationSchema, DeviceListQuerySchema } from '../schemas/device.js';
+import { TelemetryBatchSchema, TelemetryQuerySchema } from '../schemas/telemetry.js';
+import { DeviceCommandRequestSchema, DeviceCommandAckSchema } from '../schemas/deviceCommands.js';
+import { enqueueCommand, fetchPendingCommands } from '../services/deviceCommandService.js';
+import { ingestTelemetryBatch, queryTelemetry } from '../services/deviceTelemetry.js';
+import { nonceStore } from '../services/nonceStore.js';
+import crypto from 'node:crypto';
 import {
   registerDevice,
   listUserDevices,
@@ -615,5 +621,388 @@ router.patch('/:id/storage-mode', requireAuth, async (req: Request, res: Respons
     });
   }
 });
+
+/**
+ * POST /api/v1/devices/:device_id/telemetry
+ *
+ * Wearable Bridge Fase A — ingesta batch de samples de sensores.
+ * Auth: Device JWT (requireDeviceAuth). El device_id del path debe
+ * coincidir con el del token; el device debe estar registrado y
+ * pertenecer al user_id del token.
+ *
+ * Body: { samples: [{ ts, metric, value, unit?, metadata? }] } — máx 100.
+ */
+router.post('/:device_id/telemetry', requireDeviceAuth, async (req: Request, res: Response) => {
+  try {
+    const device_id = Array.isArray(req.params.device_id)
+      ? req.params.device_id[0]
+      : req.params.device_id;
+    if (!device_id) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'device_id is required' });
+      return;
+    }
+
+    const { device_id: tokenDeviceId, user_id } = req.device!;
+    if (tokenDeviceId !== device_id) {
+      res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'Device token does not match the requested device_id',
+      });
+      return;
+    }
+
+    const validation = TelemetryBatchSchema.safeParse(req.body);
+    if (!validation.success) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Invalid telemetry batch',
+        details: validation.error.issues,
+      });
+      return;
+    }
+
+    const now = Date.now();
+    const MAX_FUTURE_SKEW_MS = 60_000;
+    for (const sample of validation.data.samples) {
+      const tsMs = typeof sample.ts === 'number' ? sample.ts : Date.parse(sample.ts);
+      if (Number.isNaN(tsMs)) {
+        res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: `Invalid timestamp for metric ${sample.metric}`,
+        });
+        return;
+      }
+      if (tsMs > now + MAX_FUTURE_SKEW_MS) {
+        res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: `Timestamp too far in the future for metric ${sample.metric}`,
+        });
+        return;
+      }
+    }
+
+    const { supabaseAdmin } = await import('../services/supabaseClient.js');
+    const { data: registeredDevice, error: deviceLookupError } = await supabaseAdmin
+      .from('devices_unified')
+      .select('id, owner_id')
+      .eq('device_id', device_id)
+      .single();
+
+    if (deviceLookupError || !registeredDevice) {
+      res.status(404).json({ error: 'DEVICE_NOT_FOUND', message: 'Device is not registered' });
+      return;
+    }
+    if (registeredDevice.owner_id !== user_id) {
+      res.status(403).json({ error: 'FORBIDDEN', message: 'Device is not owned by this user' });
+      return;
+    }
+
+    const result = await ingestTelemetryBatch(device_id, user_id, validation.data.samples);
+    res.status(201).json({ message: 'Telemetry ingested', ...result });
+  } catch (error) {
+    console.error('[POST /devices/:device_id/telemetry] Unexpected error:', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'An unexpected error occurred' });
+  }
+});
+
+/**
+ * GET /api/v1/devices/:device_id/telemetry
+ *
+ * Query de telemetria (series temporales). Auth: user JWT.
+ * Ownership verificado en el service (device.owner_id === userId).
+ *
+ * Query: metric?, from?, to? (ISO), limit? (default 500, max 1000).
+ */
+router.get('/:device_id/telemetry', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const device_id = Array.isArray(req.params.device_id)
+      ? req.params.device_id[0]
+      : req.params.device_id;
+    if (!device_id) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'device_id is required' });
+      return;
+    }
+
+    const validation = TelemetryQuerySchema.safeParse(req.query);
+    if (!validation.success) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Invalid query parameters',
+        details: validation.error.issues,
+      });
+      return;
+    }
+
+    const rows = await queryTelemetry(device_id, req.user!.id, validation.data);
+    if (rows === null) {
+      res.status(404).json({
+        error: 'DEVICE_NOT_FOUND',
+        message: `Device ${device_id} not found or not owned by you`,
+      });
+      return;
+    }
+
+    res.status(200).json({ device_id, samples: rows, count: rows.length });
+  } catch (error) {
+    console.error('[GET /devices/:device_id/telemetry] Unexpected error:', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'An unexpected error occurred' });
+  }
+});
+
+/**
+ * POST /api/v1/devices/:device_id/commands
+ *
+ * Arita Fase 3 — encola un comando server→device (actuate/navigate/gesture/
+ * emergency_stop + comandos de gestión). Auth: user JWT + ownership.
+ * El dispositivo lo recoge con GET .../commands/pending (device JWT) y
+ * confirma con POST .../commands/:command_id/ack.
+ *
+ * Body: { command, params?, ttl_seconds? }
+ */
+router.post('/:device_id/commands', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const device_id = Array.isArray(req.params.device_id)
+      ? req.params.device_id[0]
+      : req.params.device_id;
+    if (!device_id) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'device_id is required' });
+      return;
+    }
+
+    const validation = DeviceCommandRequestSchema.safeParse(req.body);
+    if (!validation.success) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Invalid command',
+        details: validation.error.issues,
+      });
+      return;
+    }
+
+    const { data: device, error: deviceError } = await supabaseAdmin
+      .from('devices_unified')
+      .select('id, owner_id, device_type')
+      .eq('device_id', device_id)
+      .single();
+
+    if (deviceError || !device) {
+      res.status(404).json({ error: 'DEVICE_NOT_FOUND', message: 'Device is not registered' });
+      return;
+    }
+    if (device.owner_id !== req.user!.id) {
+      res.status(403).json({ error: 'FORBIDDEN', message: 'Device is not owned by this user' });
+      return;
+    }
+
+    const { command, params, ttl_seconds } = validation.data;
+    const result = await enqueueCommand(device.id, command, params ?? {}, req.user!.id, {
+      ...(ttl_seconds ? { ttl_seconds } : {}),
+    });
+
+    res.status(201).json({
+      message: 'Command enqueued',
+      device_id,
+      device_type: device.device_type,
+      command: result.command,
+    });
+  } catch (error) {
+    console.error('[POST /devices/:device_id/commands] Unexpected error:', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'An unexpected error occurred' });
+  }
+});
+
+/**
+ * GET /api/v1/devices/:device_id/commands/pending
+ *
+ * Arita Fase 3 — el dispositivo (robot/wearable) consulta sus comandos
+ * pendientes. Auth: Device JWT (requireDeviceAuth). El device_id del path
+ * debe coincidir con el del token.
+ */
+router.get(
+  '/:device_id/commands/pending',
+  requireDeviceAuth,
+  async (req: Request, res: Response) => {
+    try {
+      const device_id = Array.isArray(req.params.device_id)
+        ? req.params.device_id[0]
+        : req.params.device_id;
+      const { device_id: tokenDeviceId, user_id } = req.device!;
+      if (tokenDeviceId !== device_id) {
+        res.status(403).json({
+          error: 'FORBIDDEN',
+          message: 'Device token does not match the requested device_id',
+        });
+        return;
+      }
+
+      const { data: device, error: deviceError } = await supabaseAdmin
+        .from('devices_unified')
+        .select('id, owner_id')
+        .eq('device_id', device_id)
+        .single();
+
+      if (deviceError || !device) {
+        res.status(404).json({ error: 'DEVICE_NOT_FOUND', message: 'Device is not registered' });
+        return;
+      }
+      if (device.owner_id !== user_id) {
+        res.status(403).json({ error: 'FORBIDDEN', message: 'Device is not owned by this user' });
+        return;
+      }
+
+      const commands = await fetchPendingCommands(device.id);
+      res.status(200).json({ device_id, commands, count: commands.length });
+    } catch (error) {
+      console.error('[GET /devices/:device_id/commands/pending] Unexpected error:', error);
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'An unexpected error occurred' });
+    }
+  }
+);
+
+/**
+ * POST /api/v1/devices/:device_id/commands/:command_id/ack
+ *
+ * Arita Fase 3 — el dispositivo confirma ejecución de un comando.
+ * Auth: Device JWT. Se verifica que el comando pertenece al device_id
+ * (uuid interno) antes de marcar acked/failed.
+ *
+ * Body: { success: boolean, error?: string }
+ */
+router.post(
+  '/:device_id/commands/:command_id/ack',
+  requireDeviceAuth,
+  async (req: Request, res: Response) => {
+    try {
+      const device_id = Array.isArray(req.params.device_id)
+        ? req.params.device_id[0]
+        : req.params.device_id;
+      const command_id = Array.isArray(req.params.command_id)
+        ? req.params.command_id[0]
+        : req.params.command_id;
+      const { device_id: tokenDeviceId, user_id } = req.device!;
+      if (tokenDeviceId !== device_id) {
+        res.status(403).json({
+          error: 'FORBIDDEN',
+          message: 'Device token does not match the requested device_id',
+        });
+        return;
+      }
+
+      const validation = DeviceCommandAckSchema.safeParse(req.body);
+      if (!validation.success) {
+        res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: 'Invalid ack',
+          details: validation.error.issues,
+        });
+        return;
+      }
+
+      const { data: device, error: deviceError } = await supabaseAdmin
+        .from('devices_unified')
+        .select('id, owner_id, metadata')
+        .eq('device_id', device_id)
+        .single();
+
+      if (deviceError || !device) {
+        res.status(404).json({ error: 'DEVICE_NOT_FOUND', message: 'Device is not registered' });
+        return;
+      }
+      if (device.owner_id !== user_id) {
+        res.status(403).json({ error: 'FORBIDDEN', message: 'Device is not owned by this user' });
+        return;
+      }
+
+      const { success, error: ackError, timestamp, nonce, signature } = validation.data;
+      const ackStatus = success ? 'acked' : 'failed';
+
+      // Firma Ed25519 del ack — misma canonical que childDevices:
+      // device_id|timestamp|nonce|command_id|status|sha256(error_msg).
+      // Si el device registró public_key en metadata, la firma es OBLIGATORIA.
+      const publicKeyHex = (device.metadata as Record<string, unknown> | null)?.public_key as
+        string | undefined;
+      if (publicKeyHex) {
+        if (!timestamp || !nonce || !signature) {
+          res.status(401).json({
+            error: 'SIGNATURE_REQUIRED',
+            message:
+              'Device has a registered public_key — ack must be Ed25519-signed (timestamp, nonce, signature)',
+          });
+          return;
+        }
+        if (nonceStore.checkAndInsert(device_id, nonce)) {
+          res.status(409).json({ error: 'NONCE_REPLAY', message: 'Nonce already used' });
+          return;
+        }
+        const errorHash = ackError
+          ? crypto.createHash('sha256').update(ackError).digest('hex')
+          : '';
+        const canonical = `${device_id}|${timestamp}|${nonce}|${command_id}|${ackStatus}|${errorHash}`;
+        try {
+          const publicKeyDer = Buffer.from(publicKeyHex, 'hex');
+          if (publicKeyDer.length !== 32) throw new Error('bad key len');
+          const publicKey = crypto.createPublicKey({
+            key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), publicKeyDer]),
+            format: 'der',
+            type: 'spki',
+          });
+          const ok = crypto.verify(
+            null,
+            Buffer.from(canonical, 'utf8'),
+            publicKey,
+            Buffer.from(signature, 'hex')
+          );
+          if (!ok) {
+            res
+              .status(401)
+              .json({
+                error: 'UNAUTHORIZED_SIGNATURE',
+                message: 'Ed25519 signature verification failed',
+              });
+            return;
+          }
+        } catch {
+          res
+            .status(401)
+            .json({
+              error: 'UNAUTHORIZED_SIGNATURE',
+              message: 'Ed25519 signature verification failed',
+            });
+          return;
+        }
+      }
+      const { data: updated, error: updateError } = await supabaseAdmin
+        .from('device_commands')
+        .update({
+          status: success ? 'acked' : 'failed',
+          acked_at: new Date().toISOString(),
+          executed_at: new Date().toISOString(),
+          ...(ackError ? { error_message: ackError } : {}),
+        })
+        .eq('id', command_id)
+        .eq('device_id', device.id)
+        .in('status', ['pending', 'sent', 'delivered'])
+        .select('id, status')
+        .maybeSingle();
+
+      if (updateError) {
+        console.error('[POST commands/:id/ack] update failed:', updateError);
+        res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to record ack' });
+        return;
+      }
+      if (!updated) {
+        res
+          .status(404)
+          .json({ error: 'COMMAND_NOT_FOUND', message: 'Command not found or already finalized' });
+        return;
+      }
+
+      res.status(200).json({ ok: true, command_id, status: updated.status });
+    } catch (error) {
+      console.error('[POST /devices/:device_id/commands/:command_id/ack] Unexpected error:', error);
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'An unexpected error occurred' });
+    }
+  }
+);
 
 export default router;
