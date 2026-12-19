@@ -11,6 +11,7 @@
  */
 
 import Link from 'next/link';
+import { RevealOnScroll, SpotlightBentoCard } from '@/components/interactive/MotionPrimitives';
 import {
   ArrowRight,
   Cloud,
@@ -134,96 +135,111 @@ export function ProductsSurface() {
 
         {/* Products grid */}
         <div className="space-y-6">
-          {PRODUCTS.map((product) => {
+          {PRODUCTS.map((product, idx) => {
             const IconPrimary = product.icon;
             const IconSecondary = product.iconSecondary;
             const isSoon = 'soon' in product && product.soon;
+            const pVert =
+              product.id === 'cli'
+                ? 'developers'
+                : product.id === 'agent'
+                  ? 'enterprise'
+                  : 'default';
             return (
-              <div
-                key={product.id}
-                className={`group relative rounded-xl border p-6 sm:p-8 backdrop-blur-sm transition-all duration-300 ${
-                  isSoon
-                    ? 'border-zinc-800/40 bg-zinc-900/20 opacity-80'
-                    : 'border-zinc-800/50 bg-zinc-900/30 hover:border-emerald-500/60 hover:bg-zinc-900/50 hover:-translate-y-0.5'
-                }`}
-              >
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
-                  {/* Icon and name */}
-                  <div className="lg:col-span-4">
-                    <div className="flex items-start gap-4">
-                      <div
-                        className={`flex-shrink-0 w-14 h-14 rounded-xl border flex items-center justify-center transition-all duration-300 shadow-lg ${
-                          isSoon
-                            ? 'bg-zinc-950/40 border-zinc-800/60'
-                            : 'bg-zinc-950/60 border-zinc-800/80 group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10'
-                        }`}
-                      >
-                        <IconPrimary
-                          className={`w-7 h-7 transition-colors ${
-                            isSoon ? 'text-zinc-600' : 'text-zinc-400 group-hover:text-emerald-400'
+              <RevealOnScroll key={product.id} delayMs={idx * 55}>
+                <SpotlightBentoCard
+                  vertical={pVert}
+                  className={`group rounded-xl p-6 sm:p-8 backdrop-blur-sm ${
+                    isSoon
+                      ? 'border-zinc-800/40 bg-zinc-900/20 opacity-80'
+                      : 'border-zinc-800/60 bg-zinc-900/35'
+                  }`}
+                >
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+                    {/* Icon and name */}
+                    <div className="lg:col-span-4">
+                      <div className="flex items-start gap-4">
+                        <div
+                          className={`flex-shrink-0 w-14 h-14 rounded-xl border flex items-center justify-center transition-all duration-300 shadow-lg ${
+                            isSoon
+                              ? 'bg-zinc-950/40 border-zinc-800/60'
+                              : 'bg-zinc-950/60 border-zinc-800/80 group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10'
                           }`}
-                        />
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 flex-wrap mb-2">
-                          <h3
-                            className={`font-display text-xl font-bold transition-colors ${
-                              isSoon ? 'text-zinc-400' : 'text-zinc-50 group-hover:text-emerald-300'
+                        >
+                          <IconPrimary
+                            className={`w-7 h-7 transition-colors ${
+                              isSoon
+                                ? 'text-zinc-600'
+                                : 'text-zinc-400 group-hover:text-emerald-400'
                             }`}
-                          >
-                            {product.name}
-                          </h3>
-                          {product.badges.map((badge) => (
-                            <span
-                              key={badge}
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                                badge === 'Próximamente'
-                                  ? 'text-amber-300 bg-amber-400/10 border border-amber-400/20'
-                                  : 'text-zinc-950 bg-zinc-600'
+                          />
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 flex-wrap mb-2">
+                            <h3
+                              className={`font-display text-xl font-bold transition-colors ${
+                                isSoon
+                                  ? 'text-zinc-400'
+                                  : 'text-zinc-50 group-hover:text-emerald-300'
                               }`}
                             >
-                              {badge}
-                            </span>
-                          ))}
+                              {product.name}
+                            </h3>
+                            {product.badges.map((badge) => (
+                              <span
+                                key={badge}
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                  badge === 'Próximamente'
+                                    ? 'text-amber-300 bg-amber-400/10 border border-amber-400/20'
+                                    : 'text-zinc-950 bg-zinc-600'
+                                }`}
+                              >
+                                {badge}
+                              </span>
+                            ))}
+                          </div>
+                          <p className="text-sm text-zinc-400 leading-relaxed">{product.tagline}</p>
                         </div>
-                        <p className="text-sm text-zinc-400 leading-relaxed">{product.tagline}</p>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Description */}
-                  <div className="lg:col-span-5">
-                    <p className="text-sm text-zinc-300 leading-relaxed mb-4">
-                      {product.description}
-                    </p>
-                    <ul className="space-y-2">
-                      {product.features.map((feature) => (
-                        <li key={feature} className="flex items-start gap-2 text-xs text-zinc-400">
-                          <IconSecondary className="w-3.5 h-3.5 text-emerald-500 mt-0.5 flex-shrink-0" />
-                          <span>{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                    {/* Description */}
+                    <div className="lg:col-span-5">
+                      <p className="text-sm text-zinc-300 leading-relaxed mb-4">
+                        {product.description}
+                      </p>
+                      <ul className="space-y-2">
+                        {product.features.map((feature) => (
+                          <li
+                            key={feature}
+                            className="flex items-start gap-2 text-xs text-zinc-400"
+                          >
+                            <IconSecondary className="w-3.5 h-3.5 text-emerald-500 mt-0.5 flex-shrink-0" />
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
 
-                  {/* CTA */}
-                  <div className="lg:col-span-3 flex items-start justify-end">
-                    {product.ctaHref ? (
-                      <Link
-                        href={product.ctaHref}
-                        className="inline-flex items-center gap-2 text-sm font-medium text-emerald-400 hover:text-emerald-300 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 group-hover:translate-x-1 transition-transform"
-                      >
-                        <span>{product.cta}</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </Link>
-                    ) : (
-                      <span className="inline-flex items-center gap-2 text-sm font-medium text-zinc-600 cursor-default">
-                        <span>{product.cta ?? 'Próximamente'}</span>
-                      </span>
-                    )}
+                    {/* CTA */}
+                    <div className="lg:col-span-3 flex items-start justify-end">
+                      {product.ctaHref ? (
+                        <Link
+                          href={product.ctaHref}
+                          className="inline-flex items-center gap-2 text-sm font-medium text-emerald-400 hover:text-emerald-300 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 group-hover:translate-x-1 transition-transform"
+                        >
+                          <span>{product.cta}</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </Link>
+                      ) : (
+                        <span className="inline-flex items-center gap-2 text-sm font-medium text-zinc-600 cursor-default">
+                          <span>{product.cta ?? 'Próximamente'}</span>
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </div>
+                </SpotlightBentoCard>
+              </RevealOnScroll>
             );
           })}
         </div>

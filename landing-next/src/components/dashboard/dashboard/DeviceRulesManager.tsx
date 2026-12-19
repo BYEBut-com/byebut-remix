@@ -10,6 +10,7 @@
  */
 
 import { useState, useEffect, type ReactNode } from 'react';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import {
   Settings,
   Clock,
@@ -67,6 +68,7 @@ interface DeviceOption {
 }
 
 export default function DeviceRulesManager({ deviceId: initialDeviceId }: { deviceId?: string }) {
+  const confirm = useConfirm();
   const [rules, setRules] = useState<DeviceRule[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -141,12 +143,18 @@ export default function DeviceRulesManager({ deviceId: initialDeviceId }: { devi
       await loadRules(); // Refresh rules
     } catch (err) {
       console.error(`Error ${endpoint}ing rule:`, err);
-      alert(`Error al ${currentState ? 'desactivar' : 'activar'} la regla`);
     }
   };
 
   const handleDeleteRule = async (ruleId: string) => {
-    if (!confirm('¿Estás seguro de eliminar esta regla?')) return;
+    if (
+      !(await confirm({
+        title: 'Eliminar regla',
+        message: '¿Estás seguro de eliminar esta regla?',
+        destructive: true,
+      }))
+    )
+      return;
 
     try {
       const response = await authenticatedFetch(`/api/v1/device-rules/${ruleId}`, {
@@ -158,7 +166,6 @@ export default function DeviceRulesManager({ deviceId: initialDeviceId }: { devi
       await loadRules(); // Refresh rules
     } catch (err) {
       console.error('Error deleting rule:', err);
-      alert('Error al eliminar la regla');
     }
   };
 
@@ -203,7 +210,6 @@ export default function DeviceRulesManager({ deviceId: initialDeviceId }: { devi
     } catch (err) {
       console.error('Error reordering device rules:', err);
       setRules(previous); // rollback
-      alert('Error al reordenar las reglas');
     } finally {
       setReordering(false);
       setDraggedRuleId(null);

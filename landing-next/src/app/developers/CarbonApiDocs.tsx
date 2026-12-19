@@ -26,6 +26,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import MediaForgeDocs from './MediaForgeDocs';
 import TasacionApiDocs from './TasacionApiDocs';
+import BenchApiDocs from './BenchApiDocs';
 
 // ============================================================
 // Carbon API — documentación pública B2B
@@ -715,6 +716,10 @@ export default function CarbonApiDocs() {
       {/* Motor de Tasación API — tercera superficie pública (misma API key
           bb_*, quota mensual). Evaluaciones de dominio con accuracy medido. */}
       <TasacionApiDocs />
+
+      {/* ByeBut Bench API — cuarta superficie pública (misma API key bb_*).
+          Benchmarking verificable de endpoints IA, calidad gt_v1 y probes HTTP. */}
+      <BenchApiDocs />
 
       <TrustBuilders segment="esg" />
       <SocialProofReal segment="esg" />

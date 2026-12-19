@@ -277,7 +277,7 @@ function applySecurityHeaders(
   response.headers.set('X-Frame-Options', 'DENY');
   response.headers.set('X-XSS-Protection', '1; mode=block');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  response.headers.set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+  response.headers.set('Permissions-Policy', 'geolocation=(), microphone=(self), camera=(self)');
 
   // Cache control for static assets
   if (pathname.match(/\.(jpg|jpeg|png|gif|ico|svg|webp|woff|woff2|ttf|eot)$/)) {
@@ -285,7 +285,10 @@ function applySecurityHeaders(
   } else if (pathname.startsWith('/_next/static')) {
     response.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
   } else if (pathname === '/' || pathname.match(/\.(html?)$/)) {
-    response.headers.set('Cache-Control', 'public, max-age=3600, s-maxage=3600');
+    response.headers.set(
+      'Cache-Control',
+      'public, max-age=0, s-maxage=60, stale-while-revalidate=300'
+    );
   }
 
   // HSTS - Strict Transport Security (sincronizado con next.config.ts)
@@ -301,8 +304,12 @@ function applySecurityHeaders(
   let cspValue =
     "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://va.vercel-scripts.com https://*.vercel.sh https://vercel.live https://*.vercel.live; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https: wss: https://api.web3modal.org https://pulse.walletconnect.org; frame-src https://vercel.live https://*.vercel.live; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
 
-  // En desarrollo, agregar permisos para localhost
-  if (isDev) {
+  // En desarrollo o cuando la app corre localmente en loopback (pm2 next start),
+  // permitir conexiones a orígenes loopback locales. Producción real (byebut.com)
+  // mantiene la política estricta https:/wss:.
+  const reqHost = request.headers.get('host') || '';
+  const isLoopbackHost = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(reqHost);
+  if (isDev || isLoopbackHost) {
     const configuredOrigin = (value: string | undefined, fallback: string) => {
       try {
         return new URL(value || fallback).origin;
@@ -352,10 +359,12 @@ function applySecurityHeaders(
         ...websocketOrigins,
       ]).join(' ')}`
     );
-    cspValue = cspValue.replace(
-      "script-src 'self'",
-      `script-src 'self' ${backendOrigin} ${rustOrigin}`
-    );
+    if (isDev) {
+      cspValue = cspValue.replace(
+        "script-src 'self'",
+        `script-src 'self' ${backendOrigin} ${rustOrigin}`
+      );
+    }
   }
 
   response.headers.set('Content-Security-Policy', cspValue);

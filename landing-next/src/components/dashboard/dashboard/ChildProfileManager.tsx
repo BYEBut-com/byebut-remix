@@ -26,6 +26,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { authenticatedFetch } from '@/lib/api';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 interface ChildProfile {
   id: string;
@@ -86,6 +87,7 @@ const THEME_COLORS = [
 ];
 
 export default function ChildProfileManager(_props: ChildProfileManagerProps) {
+  const confirm = useConfirm();
   const [profiles, setProfiles] = useState<ChildProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -226,7 +228,14 @@ export default function ChildProfileManager(_props: ChildProfileManagerProps) {
   );
 
   async function handleDeleteProfile(profileId: string) {
-    if (!confirm('¿Estás seguro de eliminar este perfil?')) return;
+    const ok = await confirm({
+      title: 'Eliminar perfil',
+      message: '¿Estás seguro de eliminar este perfil?',
+      confirmLabel: 'Eliminar',
+      cancelLabel: 'Cancelar',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       const res = await authenticatedFetch(`/api/v1/child-profiles/${profileId}`, {
         method: 'DELETE',

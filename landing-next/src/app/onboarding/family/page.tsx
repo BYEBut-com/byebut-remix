@@ -120,7 +120,7 @@ export default function FamilyOnboardingWizard() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-900 from-blue-50 to-indigo-100 py-12 px-4">
+    <div data-vertical="family" className="chronos-wizard-shell py-12 px-4">
       <div className="max-w-4xl mx-auto">
         <VerticalOnboardingBanner vertical="family" />
         {/* Progress Steps */}
@@ -133,10 +133,10 @@ export default function FamilyOnboardingWizard() {
             {steps.map((step, index) => (
               <div key={step} className="flex items-center">
                 <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
                     index <= currentStepIndex
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-gray-200 text-zinc-400'
+                      ? 'bg-[var(--chronos-accent)] text-zinc-950 font-semibold'
+                      : 'bg-slate-800/80 text-slate-400'
                   }`}
                   aria-current={index === currentStepIndex ? 'step' : undefined}
                 >
@@ -149,7 +149,7 @@ export default function FamilyOnboardingWizard() {
                 {index < steps.length - 1 && (
                   <div
                     className={`w-16 h-1 mx-2 ${
-                      index < currentStepIndex ? 'bg-indigo-600' : 'bg-gray-200'
+                      index < currentStepIndex ? 'bg-[var(--chronos-accent)]' : 'bg-slate-800/80'
                     }`}
                     aria-hidden="true"
                   />
@@ -161,10 +161,13 @@ export default function FamilyOnboardingWizard() {
 
         {/* Error Banner */}
         {error && (
-          <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4" role="alert">
+          <div
+            className="mb-6 bg-red-500/100/10 border border-red-500/30 rounded-lg p-4"
+            role="alert"
+          >
             <div className="flex items-start">
               <svg
-                className="w-6 h-6 text-red-600 mr-3 mt-0.5 flex-shrink-0"
+                className="w-6 h-6 text-red-300 mr-3 mt-0.5 flex-shrink-0"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -177,7 +180,7 @@ export default function FamilyOnboardingWizard() {
                   d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                 />
               </svg>
-              <div className="text-sm text-red-800">
+              <div className="text-sm text-red-200">
                 <span className="font-semibold">Error:</span> {error}
               </div>
             </div>
@@ -185,7 +188,10 @@ export default function FamilyOnboardingWizard() {
         )}
 
         {/* Step Content */}
-        <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
+        <div
+          key={currentStep}
+          className="chronos-wizard-card chronos-stage-forward rounded-2xl p-6 sm:p-8"
+        >
           {currentStep === 'welcome' && (
             <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />
           )}
@@ -236,7 +242,7 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
       </p>
 
       <div className="mb-8">
-        <span className="block text-sm font-medium text-gray-700 mb-4">
+        <span className="block text-sm font-medium text-slate-200 mb-4">
           ¿Cuál es tu prioridad principal?
         </span>
         <div className="grid grid-cols-2 gap-4">
@@ -244,14 +250,18 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
             { value: 'screen-time', label: 'Tiempo de pantalla', desc: 'Controlar horas de uso' },
             { value: 'content', label: 'Contenido', desc: 'Filtrar apps y sitios' },
             { value: 'schedule', label: 'Horarios', desc: 'Curfew inteligente' },
-            { value: 'energy', label: 'Ahorro energético', desc: '30-40% reduction' },
+            {
+              value: 'energy',
+              label: 'Ahorro energético',
+              desc: 'Seguimiento de consumo y ahorro medido',
+            },
           ].map((option) => (
             <button
               key={option.value}
               onClick={() => setData({ ...data, priority: option.value })}
               className={`p-4 rounded-lg border-2 text-left transition-colors ${
                 data.priority === option.value
-                  ? 'border-indigo-600 bg-indigo-50'
+                  ? 'border-indigo-600 bg-indigo-500/10'
                   : 'border-zinc-800 hover:border-zinc-700'
               }`}
             >
@@ -264,7 +274,7 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
 
       <button
         onClick={onNext}
-        className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+        className="w-full chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
       >
         Continuar
       </button>
@@ -314,7 +324,7 @@ function DevicesStep({
           />
           <button
             onClick={addDevice}
-            className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700"
+            className="bg-[var(--chronos-accent)] text-zinc-950 font-semibold px-4 py-2 rounded-lg hover:bg-indigo-700"
           >
             Agregar
           </button>
@@ -329,7 +339,7 @@ function DevicesStep({
               <span className="text-zinc-100">{device}</span>
               <button
                 onClick={() => removeDevice(index)}
-                className="text-red-600 hover:text-red-700"
+                className="text-red-300 hover:text-red-300"
               >
                 Eliminar
               </button>
@@ -341,13 +351,13 @@ function DevicesStep({
       <div className="flex gap-4">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700 transition-colors"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
         >
           Continuar
         </button>
@@ -377,7 +387,7 @@ function RulesStep({
       <div className="space-y-6">
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-curfew-hora-de-apagado"
           >
             Curfew (hora de apagado)
@@ -395,7 +405,7 @@ function RulesStep({
 
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-limite-de-tiempo-de-pantalla-h"
           >
             Límite de tiempo de pantalla (horas/día)
@@ -418,7 +428,7 @@ function RulesStep({
 
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-nivel-de-filtrado-de-contenido"
           >
             Nivel de filtrado de contenido
@@ -440,13 +450,13 @@ function RulesStep({
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700 transition-colors"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
         >
           Continuar
         </button>
@@ -475,7 +485,11 @@ function FeaturesStep({
 
       <div className="space-y-4">
         {[
-          { key: 'energyTracking', label: 'Energy Tracking', desc: 'Ahorra 30-40% en energía' },
+          {
+            key: 'energyTracking',
+            label: 'Energy Tracking',
+            desc: 'Seguimiento de consumo y ahorro medido',
+          },
           {
             key: 'carbonFootprint',
             label: 'Carbon Footprint',
@@ -503,7 +517,7 @@ function FeaturesStep({
                 })
               }
               className={`w-12 h-6 rounded-full transition-colors ${
-                data.features[feature.key] ? 'bg-indigo-600' : 'bg-gray-300'
+                data.features[feature.key] ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'
               }`}
             >
               <div
@@ -519,13 +533,13 @@ function FeaturesStep({
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700 transition-colors"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
         >
           Continuar
         </button>
@@ -549,7 +563,7 @@ function CompleteStep({
     <div>
       <div className="text-center mb-8">
         <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <Check className="w-10 h-10 text-green-600" />
+          <Check className="w-10 h-10 text-emerald-300" />
         </div>
         <h1 className="text-3xl font-bold text-zinc-100 mb-4">¡Configuración Completada!</h1>
         <p className="text-lg text-zinc-400">
@@ -583,10 +597,10 @@ function CompleteStep({
         </div>
       </div>
 
-      <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-8">
+      <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-4 mb-8">
         <div className="flex items-start">
           <svg
-            className="w-6 h-6 text-green-600 mr-3 mt-0.5"
+            className="w-6 h-6 text-emerald-300 mr-3 mt-0.5"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -598,7 +612,7 @@ function CompleteStep({
               d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          <div className="text-sm text-green-800">
+          <div className="text-sm text-emerald-200">
             <strong>Trial activado:</strong> Tienes 7 días gratis de ByeBut Premium. Después de 7
             días, tu suscripción se convertirá automáticamente a Basic ($6.99/mes).
           </div>
@@ -608,7 +622,7 @@ function CompleteStep({
       <button
         onClick={onComplete}
         disabled={isLoading}
-        className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        className="w-full chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         aria-busy={isLoading}
       >
         {isLoading ? (

@@ -179,7 +179,7 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
         </div>
 
         {/* ESG Scores Overview */}
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <Leaf className="w-4 h-4" />
@@ -369,7 +369,7 @@ function OverviewTab({ scores, historicalReports, carbonCredits, certification }
       </div>
 
       {/* Key Metrics */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-emerald-500/10 rounded-lg p-4 border border-emerald-500/30">
           <div className="flex items-center gap-2 mb-2">
             <Leaf className="w-5 h-5 text-green-400" />
@@ -417,7 +417,7 @@ function EnvironmentalTab({ reports, carbonCredits }: any) {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="bg-emerald-500/10 rounded-lg p-4 border border-emerald-500/30">
           <h4 className="text-sm font-semibold text-green-300 mb-2">CO₂ Total Evitado</h4>
           <p className="text-3xl font-bold text-green-300">{totalCO2Avoided.toFixed(2)}</p>
@@ -519,7 +519,7 @@ function SocialTab({ organizationId }: { organizationId: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-blue-500/10 rounded-lg p-4 border border-blue-500/30">
           <h4 className="text-sm font-semibold text-blue-300 mb-2">Índice de Bienestar</h4>
           <p className="text-3xl font-bold text-blue-300">
@@ -547,7 +547,7 @@ function SocialTab({ organizationId }: { organizationId: string }) {
 
       <div className="bg-amber-500/10 rounded-lg p-4 border border-amber-500/30">
         <h4 className="text-sm font-semibold text-yellow-300 mb-2">Diversidad e Inclusión</h4>
-        <div className="grid grid-cols-2 gap-4 mt-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">
           <div>
             <p className="text-xs text-yellow-300">Representación de género</p>
             <p className="text-lg font-bold text-yellow-300">45% mujeres</p>
@@ -595,7 +595,7 @@ function GovernanceTab({ organizationId }: { organizationId: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="bg-emerald-500/10 rounded-lg p-4 border border-emerald-500/30">
           <div className="flex items-center gap-2 mb-2">
             <CheckCircle className="w-5 h-5 text-green-400" />

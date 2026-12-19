@@ -1,7 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Monitor, Smartphone, Tv, Globe, Download } from 'lucide-react';
+import { Monitor, Smartphone, Tv, Globe, Download, Sparkles } from 'lucide-react';
+import { MagneticSurface, SpotlightBentoCard } from '@/components/interactive/MotionPrimitives';
+import { getAtmosphere, type VerticalAtmosphereKey } from '@/lib/chronos-engine';
 
 export type OnboardingVerticalKey =
   | 'family'
@@ -89,15 +91,27 @@ const PLATFORM_BADGES: Record<
 
 export function VerticalOnboardingBanner({ vertical }: { vertical: OnboardingVerticalKey }) {
   const spec = VERTICAL_SPECS[vertical];
+  const atm = getAtmosphere(vertical as VerticalAtmosphereKey);
 
   return (
-    <div className="mb-6 rounded-xl border border-emerald-500/30 bg-slate-900/80 p-5 text-slate-200">
-      <div className="flex flex-col gap-3">
+    <SpotlightBentoCard
+      vertical={vertical}
+      className="chronos-rise mb-6 rounded-2xl border-white/10 bg-slate-950/75 p-5 text-slate-200 sm:p-6"
+    >
+      <div className="flex flex-col gap-3.5">
         <div>
-          <span className="inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium"
+            style={{
+              borderColor: `rgba(${atm.accentRgb}, 0.35)`,
+              backgroundColor: `rgba(${atm.accentRgb}, 0.12)`,
+              color: atm.accentHex,
+            }}
+          >
+            <Sparkles className="h-3 w-3" aria-hidden="true" />
             Vertical seleccionada: {spec.title}
           </span>
-          <p className="mt-2 text-sm text-slate-300">{spec.summary}</p>
+          <p className="mt-2.5 text-sm leading-relaxed text-slate-200">{spec.summary}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -107,9 +121,9 @@ export function VerticalOnboardingBanner({ vertical }: { vertical: OnboardingVer
             return (
               <span
                 key={p}
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs text-slate-200"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-slate-900/80 px-2.5 py-1 text-xs text-slate-200 transition-colors hover:border-white/25"
               >
-                <Icon className="h-3.5 w-3.5 text-emerald-400" />
+                <Icon className="h-3.5 w-3.5 text-[var(--chronos-accent)]" aria-hidden="true" />
                 {label}
               </span>
             );
@@ -117,11 +131,11 @@ export function VerticalOnboardingBanner({ vertical }: { vertical: OnboardingVer
         </div>
 
         <p className="text-xs text-slate-400">
-          <strong className="text-slate-200">Al terminar este paso:</strong> {spec.dashboardPreview}
+          <strong className="text-slate-100">Al terminar este paso:</strong> {spec.dashboardPreview}
         </p>
 
         {spec.platforms.includes('desktop') && (
-          <div className="mt-2 flex flex-col gap-2 rounded-lg border border-slate-700/80 bg-slate-950/60 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-1 flex flex-col gap-3 rounded-xl border border-white/10 bg-black/40 p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="text-xs text-slate-300">
               <p className="font-medium text-slate-100">
                 Agente Windows (.exe) — flujo en 3 pasos:
@@ -131,17 +145,20 @@ export function VerticalOnboardingBanner({ vertical }: { vertical: OnboardingVer
                 equipo aparece en tu dashboard.
               </p>
             </div>
-            <a
-              href="/api/download/agent/windows"
-              download="ByeButAgent-Setup.exe"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Descargar .exe
-            </a>
+            <MagneticSurface>
+              <a
+                href="/api/download/agent/windows"
+                download="ByeButAgent-Setup.exe"
+                className="chronos-sheen inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-zinc-950 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                style={{ backgroundColor: atm.accentHex }}
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                Descargar .exe
+              </a>
+            </MagneticSurface>
           </div>
         )}
       </div>
-    </div>
+    </SpotlightBentoCard>
   );
 }

@@ -16,6 +16,7 @@ import {
 import { Button } from '@/components/ui';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import InvoiceGenerator from '@/components/payment/InvoiceGenerator';
 
 import { FAMILY_PRICING, FREE_LIMITS } from '@/lib/pricing';
@@ -282,6 +283,8 @@ export default function BillingContent() {
     }
   };
 
+  const confirm = useConfirm();
+
   const handleCancelSubscription = async () => {
     if (!subscriptionStatus?.subscriptionId) {
       toast({
@@ -292,9 +295,13 @@ export default function BillingContent() {
       return;
     }
 
-    const confirmed = window.confirm(
-      '¿Estás seguro de que quieres cancelar tu suscripción? Perderás acceso a las funciones Premium al final del ciclo actual.'
-    );
+    const confirmed = await confirm({
+      title: '¿Estás seguro de que quieres cancelar tu suscripción?',
+      message: 'Perderás acceso a las funciones Premium al final del ciclo actual.',
+      confirmLabel: 'Sí, cancelar',
+      cancelLabel: 'Volver',
+      destructive: true,
+    });
 
     if (!confirmed) return;
 

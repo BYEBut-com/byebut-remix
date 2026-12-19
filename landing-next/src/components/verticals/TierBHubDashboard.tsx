@@ -78,11 +78,11 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
       const data = await res.json();
       const list: OrgOption[] = Array.isArray(data) ? data : data?.organizations || [];
       setOrgs(list);
-      if (list.length > 0 && !organizationId) setOrganizationId(list[0].id);
+      if (list.length > 0) setOrganizationId((prev) => prev || list[0].id);
     } catch {
       // Non-fatal
     }
-  }, [organizationId]);
+  }, []);
 
   const loadData = useCallback(async () => {
     setLoading(true);

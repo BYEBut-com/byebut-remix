@@ -45,6 +45,7 @@ import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
 import { authenticatedFetch } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -494,6 +495,7 @@ export default function ChildrenPage() {
   const [linking, setLinking] = useState(false);
   const [controlsDevice, setControlsDevice] = useState<ChildDevice | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const confirm = useConfirm();
 
   const authHeaders = useCallback(() => {
     const token = session?.access_token;
@@ -652,11 +654,13 @@ export default function ChildrenPage() {
   };
 
   const handleDeleteDevice = async (device: ChildDevice) => {
-    if (
-      !window.confirm(`¿Eliminar "${device.device_name}"? Dejará de estar bajo control parental.`)
-    ) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: 'Eliminar dispositivo',
+      message: `¿Eliminar "${device.device_name}"? Dejará de estar bajo control parental.`,
+      confirmLabel: 'Eliminar',
+      destructive: true,
+    });
+    if (!confirmed) return;
     setActionLoading(device.id);
     try {
       const res = await fetch(`/api/child-devices/${device.id}`, {

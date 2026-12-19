@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { useOrganization } from '../../../hooks/useOrganization';
 import { authenticatedFetch, type Organization } from '../../../lib/api';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 export default function EnterpriseDashboard({ organizationId }: { organizationId?: string }) {
   const [activeTab, setActiveTab] = useState<'overview' | 'members' | 'billing' | 'branding'>(
@@ -77,7 +78,7 @@ export default function EnterpriseDashboard({ organizationId }: { organizationId
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-2 px-6 py-3 text-sm font-medium transition-colors ${
                 activeTab === tab.id
-                  ? 'text-slate-300 border-b-2 border-slate-800 bg-slate-50'
+                  ? 'text-slate-300 border-b-2 border-emerald-500/60 bg-white/[0.06]'
                   : 'text-slate-400 hover:text-white hover:bg-white/[0.03]'
               }`}
             >
@@ -131,7 +132,7 @@ function OverviewTab({ organizations }: { organizations: Organization[] }) {
               {org.subscription_status}
             </span>
           </div>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="text-center p-3 bg-white/[0.03] rounded-lg">
               <div className="text-2xl font-bold text-white">{org.total_members}</div>
               <div className="text-xs text-slate-500">Miembros</div>
@@ -181,8 +182,14 @@ function MembersTab({ orgId }: { orgId: string | null }) {
     }
   };
 
+  const confirm = useConfirm();
+
   const handleRemoveMember = async (userId: string) => {
-    if (!confirm('¿Estás seguro de eliminar este miembro?')) return;
+    const ok = await confirm({
+      message: '¿Estás seguro de eliminar este miembro?',
+      destructive: true,
+    });
+    if (!ok) return;
 
     try {
       const response = await authenticatedFetch(
@@ -197,7 +204,7 @@ function MembersTab({ orgId }: { orgId: string | null }) {
       await loadMembers();
     } catch (err) {
       console.error('Error removing member:', err);
-      alert('Error al eliminar miembro');
+      await confirm({ message: 'Error al eliminar miembro' });
     }
   };
 
@@ -452,6 +459,8 @@ function BrandingTab() {
     }
   };
 
+  const confirm = useConfirm();
+
   const handleSaveBranding = async () => {
     try {
       const response = await authenticatedFetch('/api/v1/white-label/config', {
@@ -462,10 +471,10 @@ function BrandingTab() {
       if (!response.ok) {
         throw new Error('Failed to save branding');
       }
-      alert('Branding guardado exitosamente');
+      await confirm({ message: 'Branding guardado exitosamente' });
     } catch (err) {
       console.error('Error saving branding:', err);
-      alert('Error al guardar branding');
+      await confirm({ message: 'Error al guardar branding' });
     }
   };
 

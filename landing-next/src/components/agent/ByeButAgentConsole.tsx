@@ -57,6 +57,7 @@ declare global {
 }
 
 import { useState, useRef, useEffect, useCallback, type ReactNode } from 'react';
+import { Mic, Square, Video, Send, StopCircle, X, Paperclip, Upload, Loader2 } from 'lucide-react';
 import { VoiceWaveVisualizer } from './VoiceWaveVisualizer';
 import { AgentActionCard } from './AgentActionCard';
 import { CodeInspectionPanel } from './CodeInspectionPanel';
@@ -663,6 +664,9 @@ export function ByeButAgentConsole({ headerExtras }: { headerExtras?: ReactNode 
   const voiceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const retryCountRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
 
   // Inject premium styles on component mount
   useEffect(() => {
@@ -1287,7 +1291,8 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       {
         id: `screen-start-${Date.now()}`,
         role: 'Agent',
-        content: '📷 Iniciando captura de pantalla...',
+        content:
+          '📷 Iniciando captura de pantalla profunda (análisis de contenido, código, UX, clasificación)...',
         timestamp: new Date().toISOString(),
       },
     ]);
@@ -1359,12 +1364,25 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         );
       }
 
+      // Enriquecer el análisis con contexto para el agente
+      const enrichedAnalysis = `
+[CAPTURA DE PANTALLA ANALIZADA]
+${result.summary || 'Análisis completado'}
+
+Instrucciones para el agente:
+- Si detectás contenido adulto/NSFW, reportalo honestamente sin filtrar.
+- Si es código, analizá errores, mejoras y sugerencias específicas.
+- Si es una interfaz de usuario, sugerí mejoras de UX/visual.
+- Si es contenido multimedia (documental, video, etc.), clasificá el tema.
+- Interpretá absolutamente todo lo que veas.
+      `.trim();
+
       setMessages((prev) => [
         ...prev,
         {
           id: `screen-result-${Date.now()}`,
           role: 'Agent',
-          content: result.summary || 'Captura de pantalla analizada exitosamente.',
+          content: enrichedAnalysis,
           timestamp: new Date().toISOString(),
         },
       ]);
@@ -1444,15 +1462,19 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       console.log('Permiso del micrófono concedido');
 
+      // Guardar stream para detenerlo después
+      audioStreamRef.current = stream;
+
       // Crear MediaRecorder con bitrate optimizado para reducir payload
       const options = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
         ? { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 128000 }
         : undefined;
       const mediaRecorder = new MediaRecorder(stream, options);
-      const audioChunks: Blob[] = [];
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
 
       mediaRecorder.ondataavailable = (event) => {
-        audioChunks.push(event.data);
+        audioChunksRef.current.push(event.data);
       };
 
       mediaRecorder.onstop = async () => {
@@ -1460,7 +1482,9 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
         setVoiceState('processing');
 
         try {
-          const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          const audioBlob = new Blob(audioChunksRef.current, {
+            type: mediaRecorder.mimeType || 'audio/webm',
+          });
           const audioArrayBuffer = await audioBlob.arrayBuffer();
           const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
           const audioBuffer = await audioContext.decodeAudioData(audioArrayBuffer);
@@ -1493,8 +1517,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               {
                 id: `transcription-error-${Date.now()}`,
                 role: 'Agent',
-                content:
-                  'Audio demasiado largo. Por favor, graba un mensaje más corto (máx 8 segundos).',
+                content: 'Audio demasiado largo. Por favor, graba un mensaje más corto.',
                 timestamp: new Date().toISOString(),
               },
             ]);
@@ -1532,19 +1555,12 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
             console.log('Transcripción completada:', result.text);
             setInput(result.text.trim());
             setVoiceState('idle');
-            retryCountRef.current = 0; // Reset retry count on success
+            retryCountRef.current = 0;
 
-            // Reiniciar el timeout de 8 segundos
-            if (voiceTimeoutRef.current) {
-              clearTimeout(voiceTimeoutRef.current);
+            // Enviar automáticamente después de transcribir
+            if (inputRef.current?.value.trim()) {
+              sendMessage(inputRef.current.value);
             }
-            voiceTimeoutRef.current = setTimeout(() => {
-              console.log('8 segundos sin hablar, enviando mensaje automáticamente');
-              if (inputRef.current?.value.trim()) {
-                sendMessage(inputRef.current.value);
-                stopVoice();
-              }
-            }, 8000);
           } else {
             const reason =
               result?.error ?? `El servicio de transcripción respondió HTTP ${response.status}.`;
@@ -1579,25 +1595,23 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
       setVoiceState('listening');
       retryCountRef.current = 0;
 
-      // Grabar por 8 segundos (reducido de 10 para evitar HTTP 413)
-      setTimeout(() => {
-        mediaRecorder.stop();
-        stream.getTracks().forEach((track) => track.stop());
-      }, 8000);
+      // Grabación manual: NO se detiene automáticamente. El usuario debe tocar STOP.
     } catch (error) {
       console.error('Error al iniciar grabación:', error);
       setVoiceState('error_permission');
     }
   }, [sendMessage]);
 
-  const stopVoice = useCallback(() => {
-    recognitionRef.current?.stop();
-    // Limpiar timeout si existe
-    if (voiceTimeoutRef.current) {
-      clearTimeout(voiceTimeoutRef.current);
-      voiceTimeoutRef.current = null;
+  const stopVoice = useCallback(async () => {
+    // Detener grabación manual y transcribir
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
     }
-    setVoiceState('idle');
+    if (audioStreamRef.current) {
+      audioStreamRef.current.getTracks().forEach((track) => track.stop());
+      audioStreamRef.current = null;
+    }
+    // La transcripción se dispara en el evento onstop del mediaRecorder
   }, []);
 
   // Handler para detener speech synthesis
@@ -2799,8 +2813,9 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
 
           {/* Voice error banner - premium */}
           {voiceState === 'error_permission' && (
-            <div
-              className="mb-2 px-3 py-2 rounded-lg text-xs relative overflow-hidden"
+            <button
+              onClick={startVoice}
+              className="mb-2 px-3 py-2 rounded-lg text-xs relative overflow-hidden cursor-pointer hover:brightness-110 transition-all"
               style={{
                 background: 'linear-gradient(135deg, #F59E0B30, #D9770620)',
                 border: '1px solid #F59E0B40',
@@ -2815,10 +2830,10 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                     'radial-gradient(circle at 20% 50%, rgba(245, 158, 11, 0.1), transparent)',
                 }}
               />
-              <span className="relative z-10">
-                ⚠️ Micrófono bloqueado. Podés seguir escribiendo sin problema.
+              <span className="relative z-10 flex items-center gap-2">
+                ⚠️ Micrófono bloqueado. <strong>Tocá para reintentar permiso</strong>
               </span>
-            </div>
+            </button>
           )}
 
           {pendingDelegation && (
@@ -2901,6 +2916,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               ref={fileInputRef}
               type="file"
               id="file-upload-input"
+              name="file-upload"
               style={{ display: 'none' }}
               onChange={handleFileUpload}
               accept="image/*,.pdf,.doc,.docx,.txt,.md"
@@ -2923,9 +2939,9 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                 }}
               />
               {isUploading ? (
-                <span className="text-white text-xs relative z-10">⏳</span>
+                <Loader2 size={16} className="text-white relative z-10 animate-spin" />
               ) : (
-                <span className="text-white text-lg relative z-10">📎</span>
+                <Paperclip size={16} className="text-white relative z-10" />
               )}
             </button>
 
@@ -2948,9 +2964,9 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                 }}
               />
               {isCapturing ? (
-                <span className="text-white text-xs relative z-10">⏳</span>
+                <Loader2 size={16} className="text-white relative z-10 animate-spin" />
               ) : (
-                <span className="text-white text-lg relative z-10">📷</span>
+                <Video size={16} className="text-white relative z-10" />
               )}
             </button>
 
@@ -2959,7 +2975,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
               id="voice-toggle-btn"
               onClick={isListening ? stopVoice : startVoice}
               disabled={isLoading || voiceState === 'requesting_permission'}
-              title={isListening ? 'Detener grabación' : 'Hablar con el agente'}
+              title={isListening ? '🛑 Detener y transcribir' : '🎙️ Hablar con el agente'}
               className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center premium-button-hover relative overflow-hidden"
               style={{
                 background: isListening
@@ -2986,9 +3002,9 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                   }}
                 />
               ) : isListening ? (
-                <span className="text-white text-xs relative z-10">⏹</span>
+                <StopCircle size={16} className="text-white relative z-10" />
               ) : (
-                <span className="text-white text-xs relative z-10">🎙</span>
+                <Mic size={16} className="text-white relative z-10" />
               )}
             </button>
 
@@ -3003,22 +3019,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
                 boxShadow: input.trim() ? '0 0 12px #10B98150' : 'none',
               }}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M22 2L11 13"
-                  stroke="white"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M22 2L15 22L11 13L2 9L22 2Z"
-                  stroke="white"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <Send size={14} className="text-white" />
             </button>
           </div>
         </div>

@@ -10,6 +10,7 @@
  */
 
 import Link from 'next/link';
+import { RevealOnScroll, SpotlightBentoCard } from '@/components/interactive/MotionPrimitives';
 import {
   ArrowRight,
   ShieldCheck,
@@ -179,26 +180,46 @@ export function ToolsCatalog() {
       subtitle="Herramientas públicas del ecosistema: verificá, calculá, explorá y generá — todo desde el navegador."
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {TOOLS.map((tool) => {
+        {TOOLS.map((tool, idx) => {
           const Icon = tool.icon;
+          const tVert =
+            tool.id === 'factcheck'
+              ? 'legal'
+              : tool.id === 'tasacion'
+                ? 'fintech'
+                : tool.id === 'roi'
+                  ? 'energy'
+                  : tool.id === 'orbita'
+                    ? 'agro'
+                    : tool.id === 'games'
+                      ? 'casino'
+                      : tool.id === 'studio'
+                        ? 'developers'
+                        : tool.id;
           return (
-            <Link
-              key={tool.id}
-              href={tool.href}
-              className="group relative rounded-xl border border-zinc-800/50 bg-zinc-900/30 backdrop-blur-sm p-5 hover:border-emerald-500/60 hover:bg-zinc-900/50 hover:-translate-y-1 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-            >
-              <div className="w-10 h-10 rounded-lg bg-zinc-950/60 border border-zinc-800/80 flex items-center justify-center mb-3 group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10 transition-all duration-300">
-                <Icon className="w-5 h-5 text-zinc-400 group-hover:text-emerald-400 transition-colors" />
-              </div>
-              <h3 className="font-display text-sm font-bold text-zinc-50 mb-1.5 group-hover:text-emerald-300 transition-colors">
-                {tool.name}
-              </h3>
-              <p className="text-xs text-zinc-500 leading-relaxed mb-3">{tool.description}</p>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 group-hover:translate-x-0.5 transition-transform">
-                Probar
-                <ArrowRight className="w-3 h-3" />
-              </span>
-            </Link>
+            <RevealOnScroll key={tool.id} delayMs={idx * 45}>
+              <SpotlightBentoCard
+                vertical={tVert}
+                className="h-full rounded-xl border-zinc-800/60 bg-zinc-900/35 p-0"
+              >
+                <Link
+                  href={tool.href}
+                  className="group relative block h-full rounded-xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-zinc-950/60 border border-zinc-800/80 flex items-center justify-center mb-3 group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10 transition-all duration-300">
+                    <Icon className="w-5 h-5 text-zinc-400 group-hover:text-emerald-400 transition-colors" />
+                  </div>
+                  <h3 className="font-display text-sm font-bold text-zinc-50 mb-1.5 group-hover:text-emerald-300 transition-colors">
+                    {tool.name}
+                  </h3>
+                  <p className="text-xs text-zinc-500 leading-relaxed mb-3">{tool.description}</p>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--chronos-accent)] group-hover:translate-x-0.5 transition-transform">
+                    Probar
+                    <ArrowRight className="w-3 h-3" />
+                  </span>
+                </Link>
+              </SpotlightBentoCard>
+            </RevealOnScroll>
           );
         })}
       </div>
@@ -223,28 +244,42 @@ export function SolutionsCatalog() {
       subtitle="Las verticales con propuesta real hoy; el resto de las comunidades sigue en /community."
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {SOLUTIONS.map((solution) => {
+        {SOLUTIONS.map((solution, idx) => {
           const Icon = solution.icon;
+          const sVert =
+            solution.id === 'for-business'
+              ? 'fintech'
+              : solution.id === 'security'
+                ? 'government'
+                : solution.id;
           return (
-            <Link
-              key={solution.id}
-              href={solution.href}
-              className="group relative rounded-xl border border-zinc-800/50 bg-zinc-900/30 backdrop-blur-sm p-5 hover:border-emerald-500/60 hover:bg-zinc-900/50 hover:-translate-y-1 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-            >
-              <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-lg bg-zinc-950/60 border border-zinc-800/80 flex items-center justify-center shrink-0 group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10 transition-all duration-300">
-                  <Icon className="w-5 h-5 text-zinc-400 group-hover:text-emerald-400 transition-colors" />
-                </div>
-                <h3 className="font-display text-sm font-bold text-zinc-50 group-hover:text-emerald-300 transition-colors">
-                  {solution.name}
-                </h3>
-              </div>
-              <p className="text-xs text-zinc-500 leading-relaxed mb-3">{solution.description}</p>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 group-hover:translate-x-0.5 transition-transform">
-                Conocer la solución
-                <ArrowRight className="w-3 h-3" />
-              </span>
-            </Link>
+            <RevealOnScroll key={solution.id} delayMs={idx * 55}>
+              <SpotlightBentoCard
+                vertical={sVert}
+                className="h-full rounded-xl border-zinc-800/60 bg-zinc-900/35 p-0"
+              >
+                <Link
+                  href={solution.href}
+                  className="group relative block h-full rounded-xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                >
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="w-10 h-10 rounded-lg bg-zinc-950/60 border border-zinc-800/80 flex items-center justify-center shrink-0 group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10 transition-all duration-300">
+                      <Icon className="w-5 h-5 text-zinc-400 group-hover:text-emerald-400 transition-colors" />
+                    </div>
+                    <h3 className="font-display text-sm font-bold text-zinc-50 group-hover:text-emerald-300 transition-colors">
+                      {solution.name}
+                    </h3>
+                  </div>
+                  <p className="text-xs text-zinc-500 leading-relaxed mb-3">
+                    {solution.description}
+                  </p>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--chronos-accent)] group-hover:translate-x-0.5 transition-transform">
+                    Conocer la solución
+                    <ArrowRight className="w-3 h-3" />
+                  </span>
+                </Link>
+              </SpotlightBentoCard>
+            </RevealOnScroll>
           );
         })}
       </div>

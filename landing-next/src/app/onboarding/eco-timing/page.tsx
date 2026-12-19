@@ -50,7 +50,7 @@ export default function EcoTimingOnboardingWizard() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-900 from-yellow-50 to-orange-100 py-12 px-4">
+    <div data-vertical="eco-timing" className="chronos-wizard-shell py-12 px-4">
       <div className="max-w-4xl mx-auto">
         <VerticalOnboardingBanner vertical="eco-timing" />
         <div className="mb-8">
@@ -58,7 +58,7 @@ export default function EcoTimingOnboardingWizard() {
             {steps.map((step, index) => (
               <div key={step} className="flex items-center">
                 <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center ${index <= currentStepIndex ? 'bg-yellow-600 text-white' : 'bg-gray-200 text-zinc-400'}`}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${index <= currentStepIndex ? 'bg-[var(--chronos-accent)] text-zinc-950 font-semibold' : 'bg-slate-800/80 text-slate-400'}`}
                 >
                   {index < currentStepIndex ? (
                     <Check className="w-5 h-5" />
@@ -68,7 +68,7 @@ export default function EcoTimingOnboardingWizard() {
                 </div>
                 {index < steps.length - 1 && (
                   <div
-                    className={`w-8 h-1 mx-1 ${index < currentStepIndex ? 'bg-yellow-600' : 'bg-gray-200'}`}
+                    className={`w-8 h-1 mx-1 ${index < currentStepIndex ? 'bg-[var(--chronos-accent)]' : 'bg-slate-800/80'}`}
                   />
                 )}
               </div>
@@ -76,7 +76,10 @@ export default function EcoTimingOnboardingWizard() {
           </div>
         </div>
 
-        <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
+        <div
+          key={currentStep}
+          className="chronos-wizard-card chronos-stage-forward rounded-2xl p-6 sm:p-8"
+        >
           {currentStep === 'welcome' && (
             <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />
           )}
@@ -132,19 +135,23 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
       </p>
 
       <div className="mb-8">
-        <span className="block text-sm font-medium text-gray-700 mb-4">
+        <span className="block text-sm font-medium text-slate-200 mb-4">
           ¿Cuál es tu prioridad principal?
         </span>
         <div className="grid grid-cols-2 gap-4">
           {[
-            { value: 'energy', label: 'Energy Efficiency', desc: '30-40% reduction' },
+            {
+              value: 'energy',
+              label: 'Energy Efficiency',
+              desc: 'Seguimiento de consumo y ahorro medido',
+            },
             { value: 'compliance', label: 'Regulatory Compliance', desc: 'Auto eco-dimming' },
             { value: 'player', label: 'Experiencia del cliente', desc: 'Iluminación optimizada' },
           ].map((option) => (
             <button
               key={option.value}
               onClick={() => setData({ ...data, priority: option.value })}
-              className={`p-4 rounded-lg border-2 text-left transition-colors ${data.priority === option.value ? 'border-yellow-600 bg-yellow-50' : 'border-zinc-800 hover:border-zinc-700'}`}
+              className={`p-4 rounded-lg border-2 text-left transition-colors ${data.priority === option.value ? 'border-yellow-600 bg-amber-500/10' : 'border-zinc-800 hover:border-zinc-700'}`}
             >
               <div className="font-semibold text-zinc-100">{option.label}</div>
               <div className="text-sm text-zinc-400">{option.desc}</div>
@@ -155,7 +162,7 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
 
       <button
         onClick={onNext}
-        className="w-full bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700"
+        className="w-full chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
       >
         Continuar
       </button>
@@ -184,7 +191,7 @@ function VenueStep({
       <div className="space-y-6">
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-nombre-de-la-sala"
           >
             Nombre de la sala
@@ -199,7 +206,7 @@ function VenueStep({
         </div>
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-cantidad-de-displays"
           >
             Cantidad de displays
@@ -216,7 +223,7 @@ function VenueStep({
         </div>
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-floor-size-sq-ft"
           >
             Floor size (sq ft)
@@ -236,13 +243,13 @@ function VenueStep({
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           Continuar
         </button>
@@ -269,7 +276,7 @@ function EcoDimmingStep({
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-schedule">
+          <label className="block text-sm font-medium text-slate-200 mb-2" htmlFor="fld-schedule">
             Schedule
           </label>
           <input
@@ -284,7 +291,7 @@ function EcoDimmingStep({
         </div>
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-dimming-level"
           >
             Dimming Level (%)
@@ -314,7 +321,7 @@ function EcoDimmingStep({
                 ecoDimming: { ...data.ecoDimming, automation: !data.ecoDimming.automation },
               })
             }
-            className={`w-12 h-6 rounded-full transition-colors ${data.ecoDimming.automation ? 'bg-yellow-600' : 'bg-gray-300'}`}
+            className={`w-12 h-6 rounded-full transition-colors ${data.ecoDimming.automation ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'}`}
           >
             <div
               className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.ecoDimming.automation ? 'translate-x-6' : 'translate-x-1'}`}
@@ -326,13 +333,13 @@ function EcoDimmingStep({
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           Continuar
         </button>
@@ -378,7 +385,7 @@ function EnergyTrackingStep({
                   },
                 })
               }
-              className={`w-12 h-6 rounded-full transition-colors ${data.energyTracking[feature.key] ? 'bg-yellow-600' : 'bg-gray-300'}`}
+              className={`w-12 h-6 rounded-full transition-colors ${data.energyTracking[feature.key] ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'}`}
             >
               <div
                 className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.energyTracking[feature.key] ? 'translate-x-6' : 'translate-x-1'}`}
@@ -391,13 +398,13 @@ function EnergyTrackingStep({
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           Continuar
         </button>
@@ -441,7 +448,7 @@ function FeaturesStep({
                   features: { ...data.features, [feature.key]: !data.features[feature.key] },
                 })
               }
-              className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key] ? 'bg-yellow-600' : 'bg-gray-300'}`}
+              className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key] ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'}`}
             >
               <div
                 className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'}`}
@@ -454,13 +461,13 @@ function FeaturesStep({
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           Continuar
         </button>
@@ -482,7 +489,7 @@ function CompleteStep({
     <div>
       <div className="text-center mb-8">
         <div className="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <Check className="w-10 h-10 text-yellow-600" />
+          <Check className="w-10 h-10 text-amber-300" />
         </div>
         <h1 className="text-3xl font-bold text-zinc-100 mb-4">
           ¡Configuración Eco Timing Completada!
@@ -506,15 +513,15 @@ function CompleteStep({
         </div>
       </div>
 
-      <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-8">
-        <div className="text-sm text-yellow-800">
+      <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-4 mb-8">
+        <div className="text-sm text-amber-200">
           <strong>Pilot activado:</strong> 60 días gratis.
         </div>
       </div>
 
       <button
         onClick={onComplete}
-        className="w-full bg-yellow-600 text-white py-3 rounded-lg font-semibold hover:bg-yellow-700"
+        className="w-full chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
       >
         Ir al Dashboard Eco Timing
       </button>

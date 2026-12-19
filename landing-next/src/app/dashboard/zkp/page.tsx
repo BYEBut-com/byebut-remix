@@ -77,7 +77,7 @@ export default function ZkpDashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#07090E] text-slate-100 p-8">
+    <div className="min-h-screen bg-[#0B0F19] text-slate-100 p-8">
       {/* Header */}
       <div className="max-w-6xl mx-auto mb-8">
         <div className="flex items-center justify-between">
@@ -141,7 +141,10 @@ export default function ZkpDashboardPage() {
           </form>
 
           {error && (
-            <div className="mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg flex items-center space-x-2 text-sm text-red-400">
+            <div
+              role="alert"
+              className="mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg flex items-center space-x-2 text-sm text-red-400"
+            >
               <AlertTriangle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>

@@ -87,7 +87,7 @@ export default function OfficeOnboardingWizard() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-900 from-indigo-50 to-purple-100 py-12 px-4">
+    <div data-vertical="office" className="chronos-wizard-shell py-12 px-4">
       <div className="max-w-4xl mx-auto">
         <VerticalOnboardingBanner vertical="office" />
         <div className="mb-8">
@@ -95,7 +95,7 @@ export default function OfficeOnboardingWizard() {
             {steps.map((step, index) => (
               <div key={step} className="flex items-center">
                 <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center ${index <= currentStepIndex ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-zinc-400'}`}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${index <= currentStepIndex ? 'bg-[var(--chronos-accent)] text-zinc-950 font-semibold' : 'bg-slate-800/80 text-slate-400'}`}
                 >
                   {index < currentStepIndex ? (
                     <Check className="w-5 h-5" />
@@ -105,7 +105,7 @@ export default function OfficeOnboardingWizard() {
                 </div>
                 {index < steps.length - 1 && (
                   <div
-                    className={`w-8 h-1 mx-1 ${index < currentStepIndex ? 'bg-indigo-600' : 'bg-gray-200'}`}
+                    className={`w-8 h-1 mx-1 ${index < currentStepIndex ? 'bg-[var(--chronos-accent)]' : 'bg-slate-800/80'}`}
                   />
                 )}
               </div>
@@ -113,7 +113,10 @@ export default function OfficeOnboardingWizard() {
           </div>
         </div>
 
-        <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
+        <div
+          key={currentStep}
+          className="chronos-wizard-card chronos-stage-forward rounded-2xl p-6 sm:p-8"
+        >
           {currentStep === 'welcome' && (
             <WelcomeStep data={onboardingData} setData={handleSetData} onNext={handleNext} />
           )}
@@ -169,20 +172,28 @@ function WelcomeStep({ data, setData, onNext }: OfficeStepProps) {
       </p>
 
       <div className="mb-8">
-        <span className="block text-sm font-medium text-gray-700 mb-4">
+        <span className="block text-sm font-medium text-slate-200 mb-4">
           ¿Cuál es tu prioridad principal?
         </span>
         <div className="grid grid-cols-2 gap-4">
           {[
             { value: 'productivity', label: 'Productivity', desc: 'Mejora focus + wellbeing' },
-            { value: 'burnout', label: 'Burnout Reduction', desc: '20-30% reduction' },
-            { value: 'energy', label: 'Energy Efficiency', desc: '30-40% reduction' },
+            {
+              value: 'burnout',
+              label: 'Burnout Reduction',
+              desc: 'Seguimiento de pausas y carga digital',
+            },
+            {
+              value: 'energy',
+              label: 'Energy Efficiency',
+              desc: 'Seguimiento de consumo y ahorro medido',
+            },
             { value: 'esg', label: 'ESG Compliance', desc: 'Automatización' },
           ].map((option) => (
             <button
               key={option.value}
               onClick={() => setData({ ...data, priority: option.value })}
-              className={`p-4 rounded-lg border-2 text-left transition-colors ${data.priority === option.value ? 'border-indigo-600 bg-indigo-50' : 'border-zinc-800 hover:border-zinc-700'}`}
+              className={`p-4 rounded-lg border-2 text-left transition-colors ${data.priority === option.value ? 'border-indigo-600 bg-indigo-500/10' : 'border-zinc-800 hover:border-zinc-700'}`}
             >
               <div className="font-semibold text-zinc-100">{option.label}</div>
               <div className="text-sm text-zinc-400">{option.desc}</div>
@@ -193,7 +204,7 @@ function WelcomeStep({ data, setData, onNext }: OfficeStepProps) {
 
       <button
         onClick={onNext}
-        className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700"
+        className="w-full chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
       >
         Continuar
       </button>
@@ -210,7 +221,7 @@ function OfficeStep({ data, setData, onNext, onBack }: OfficeStepProps) {
       <div className="space-y-6">
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-nombre-del-office"
           >
             Nombre del office
@@ -225,7 +236,7 @@ function OfficeStep({ data, setData, onNext, onBack }: OfficeStepProps) {
         </div>
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-cantidad-de-employees"
           >
             Cantidad de employees
@@ -242,7 +253,7 @@ function OfficeStep({ data, setData, onNext, onBack }: OfficeStepProps) {
         </div>
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-office-size-sq-ft"
           >
             Office size (sq ft)
@@ -259,7 +270,7 @@ function OfficeStep({ data, setData, onNext, onBack }: OfficeStepProps) {
         </div>
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-hybrid-work-policy"
           >
             Hybrid Work Policy
@@ -282,13 +293,13 @@ function OfficeStep({ data, setData, onNext, onBack }: OfficeStepProps) {
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           Continuar
         </button>
@@ -306,7 +317,7 @@ function StaffPoliciesStep({ data, setData, onNext, onBack }: OfficeStepProps) {
       <div className="space-y-6">
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-screen-time-durante-trabajo-ho"
           >
             Screen time durante trabajo (horas/día)
@@ -339,7 +350,7 @@ function StaffPoliciesStep({ data, setData, onNext, onBack }: OfficeStepProps) {
                 },
               })
             }
-            className={`w-12 h-6 rounded-full transition-colors ${data.staffPolicies.wellnessProgram ? 'bg-indigo-600' : 'bg-gray-300'}`}
+            className={`w-12 h-6 rounded-full transition-colors ${data.staffPolicies.wellnessProgram ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'}`}
           >
             <div
               className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.staffPolicies.wellnessProgram ? 'translate-x-6' : 'translate-x-1'}`}
@@ -351,13 +362,13 @@ function StaffPoliciesStep({ data, setData, onNext, onBack }: OfficeStepProps) {
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           Continuar
         </button>
@@ -394,7 +405,7 @@ function EnergyTrackingStep({ data, setData, onNext, onBack }: OfficeStepProps) 
                   },
                 })
               }
-              className={`w-12 h-6 rounded-full transition-colors ${data.energyTracking[feature.key as keyof typeof data.energyTracking] ? 'bg-indigo-600' : 'bg-gray-300'}`}
+              className={`w-12 h-6 rounded-full transition-colors ${data.energyTracking[feature.key as keyof typeof data.energyTracking] ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'}`}
             >
               <div
                 className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.energyTracking[feature.key as keyof typeof data.energyTracking] ? 'translate-x-6' : 'translate-x-1'}`}
@@ -407,13 +418,13 @@ function EnergyTrackingStep({ data, setData, onNext, onBack }: OfficeStepProps) 
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           Continuar
         </button>
@@ -451,7 +462,7 @@ function FeaturesStep({ data, setData, onNext, onBack }: OfficeStepProps) {
                   },
                 })
               }
-              className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key as keyof typeof data.features] ? 'bg-indigo-600' : 'bg-gray-300'}`}
+              className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key as keyof typeof data.features] ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'}`}
             >
               <div
                 className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.features[feature.key as keyof typeof data.features] ? 'translate-x-6' : 'translate-x-1'}`}
@@ -464,13 +475,13 @@ function FeaturesStep({ data, setData, onNext, onBack }: OfficeStepProps) {
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           Continuar
         </button>
@@ -492,7 +503,7 @@ function CompleteStep({
     <div>
       <div className="text-center mb-8">
         <div className="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <Check className="w-10 h-10 text-indigo-600" />
+          <Check className="w-10 h-10 text-indigo-300" />
         </div>
         <h1 className="text-3xl font-bold text-zinc-100 mb-4">¡Configuración Office Completada!</h1>
         <p className="text-lg text-zinc-400">
@@ -514,15 +525,15 @@ function CompleteStep({
         </div>
       </div>
 
-      <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-4 mb-8">
-        <div className="text-sm text-indigo-800">
+      <div className="bg-indigo-500/100/10 border border-indigo-500/30 rounded-lg p-4 mb-8">
+        <div className="text-sm text-indigo-200">
           <strong>Pilot activado:</strong> 60 días gratis.
         </div>
       </div>
 
       <button
         onClick={onComplete}
-        className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700"
+        className="w-full chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
       >
         Ir al Dashboard Office
       </button>

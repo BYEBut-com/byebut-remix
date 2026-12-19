@@ -71,6 +71,16 @@ export default function CarbonNFTDashboardPage() {
   const [isMinting, setIsMinting] = useState(false);
   const [showMintModal, setShowMintModal] = useState(false);
   const [mintCo2Kg, setMintCo2Kg] = useState(25);
+
+  // Cierra el modal de mint con Escape (accesibilidad de teclado)
+  useEffect(() => {
+    if (!showMintModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowMintModal(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [showMintModal]);
   const [filterRarity, setFilterRarity] = useState<string>('all');
   const [claimSuccess, setClaimSuccess] = useState(false);
   const [claimedAmount, setClaimedAmount] = useState<number | null>(null);
@@ -325,7 +335,7 @@ export default function CarbonNFTDashboardPage() {
   const totalAccruedYield = miners.reduce((acc, m) => acc + (m.accruedYieldUSD || 0), 0);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-50 p-4 md:p-8 relative">
+    <div className="min-h-screen bg-[#0B0F19] text-slate-50 p-4 md:p-8 relative">
       {/* Toast Notification */}
       {notification && (
         <div className="fixed top-6 right-6 z-50 animate-in fade-in slide-in-from-top-4 duration-300">
@@ -801,9 +811,21 @@ export default function CarbonNFTDashboardPage() {
 
       {/* MINT MODAL */}
       {showMintModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-200">
-            <h3 className="text-xl font-black text-slate-100 mb-2 flex items-center gap-2">
+        <div
+          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={() => setShowMintModal(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mint-modal-title"
+            className="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3
+              id="mint-modal-title"
+              className="text-xl font-black text-slate-100 mb-2 flex items-center gap-2"
+            >
               <Sparkles className="w-6 h-6 text-emerald-400" />
               Mintear Carbon NFT
             </h3>
@@ -869,9 +891,14 @@ export default function CarbonNFTDashboardPage() {
                   max="500"
                   value={mintCo2Kg}
                   onChange={(e) => setMintCo2Kg(Number(e.target.value))}
+                  aria-describedby="mint-co2-hint"
+                  autoFocus
                   className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 text-sm focus:border-emerald-500 outline-none font-mono"
                   autoComplete="off"
                 />
+                <p id="mint-co2-hint" className="sr-only">
+                  Cantidad entre 5 y 500 kg de CO₂. La rareza del Miner depende del monto.
+                </p>
               </div>
 
               <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-2 text-xs">
@@ -932,7 +959,39 @@ export default function CarbonNFTDashboardPage() {
 
       {/* DETAIL & AUDIT MODAL */}
       {selectedMinerDetail && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="nft-modal-title"
+          ref={(node) => {
+            if (!node) return;
+            const focusableElements = node.querySelectorAll<HTMLElement>(
+              'a, button, input, select, textarea, [tabindex]:not([tabindex="-1"]'
+            );
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements[focusableElements.length - 1];
+            if (firstElement) firstElement.focus();
+
+            const handleKeyDown = (e: KeyboardEvent) => {
+              if (e.key === 'Tab') {
+                if (e.shiftKey) {
+                  if (document.activeElement === firstElement) {
+                    e.preventDefault();
+                    lastElement?.focus();
+                  }
+                } else {
+                  if (document.activeElement === lastElement) {
+                    e.preventDefault();
+                    firstElement?.focus();
+                  }
+                }
+              }
+            };
+            node.addEventListener('keydown', handleKeyDown);
+            return () => node.removeEventListener('keydown', handleKeyDown);
+          }}
+          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+        >
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 max-w-lg w-full shadow-2xl animate-in zoom-in-95 duration-200 relative">
             <button
               onClick={() => setSelectedMinerDetail(null)}
@@ -946,7 +1005,9 @@ export default function CarbonNFTDashboardPage() {
                 <ShieldCheck className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-slate-100">{selectedMinerDetail.name}</h3>
+                <h3 id="nft-modal-title" className="text-lg font-bold text-slate-100">
+                  {selectedMinerDetail.name}
+                </h3>
                 <p className="text-xs text-slate-400">
                   Auditoría Criptográfica y Telemetría Proof of Disconnection
                 </p>

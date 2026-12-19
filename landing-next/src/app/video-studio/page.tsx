@@ -6,6 +6,13 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import {
+  ChronosTabs,
+  MagneticSurface,
+  SpotlightBentoCard,
+  ViewTransitionStage,
+  type ChronosTabItem,
+} from '@/components/interactive/MotionPrimitives';
 import { Play, Edit, Clock, Image as ImageIcon, Video, Loader2, Sparkles } from 'lucide-react';
 import { authenticatedFetch } from '@/lib/api';
 import {
@@ -20,107 +27,58 @@ import { Header } from '@/components/sections/Header';
 
 type TabName = 'library' | 'composer' | 'scheduler' | 'image-generator' | 'video-generator';
 
+const STUDIO_TABS: ReadonlyArray<ChronosTabItem<TabName>> = [
+  { id: 'library', label: 'Biblioteca', icon: <Play className="w-4 h-4" /> },
+  { id: 'composer', label: 'Editor', icon: <Edit className="w-4 h-4" /> },
+  { id: 'scheduler', label: 'Programación', icon: <Clock className="w-4 h-4" /> },
+  {
+    id: 'image-generator',
+    label: 'Generador de Imágenes',
+    icon: <ImageIcon className="w-4 h-4" />,
+  },
+  { id: 'video-generator', label: 'Generador de Video', icon: <Video className="w-4 h-4" /> },
+];
+
 export default function VideoStudioPage() {
   const [activeTab, setActiveTab] = useState<TabName>('library');
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    // Simulate loading delay
-    const timer = setTimeout(() => setIsLoading(false), 500);
-    return () => clearTimeout(timer);
-  }, []);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#09090b] flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-4 border-white border-t-transparent" />
-      </div>
-    );
-  }
+  const [direction, setDirection] = useState<'forward' | 'backward'>('forward');
 
   return (
-    <main className="public-page min-h-screen bg-[#09090b]">
+    <main
+      data-vertical="video-studio"
+      className="chronos-aura public-page min-h-screen bg-[#07090f] text-zinc-100"
+    >
       <Header />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12">
         {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-zinc-100 mb-2">Estudio de Video</h1>
+        <div className="chronos-rise mb-8">
+          <p className="text-xs font-medium uppercase tracking-wider text-[var(--chronos-accent)] mb-2">
+            Producción &amp; Neural Media
+          </p>
+          <h1 className="font-display text-4xl font-bold tracking-tight text-zinc-50 mb-2">
+            Estudio de Video
+          </h1>
           <p className="text-zinc-400">
-            Creá, editá y programá tus videos con herramientas profesionales
+            Creá, editá y programá tus videos con el pipeline conectado al sidecar de medios.
           </p>
         </div>
 
-        {/* Tabs Navigation */}
-        <div className="mb-6 bg-zinc-900 rounded-lg shadow">
-          <div className="flex border-b border-white/10">
-            {/* Library Tab */}
-            <button
-              onClick={() => setActiveTab('library')}
-              className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 font-medium transition-colors ${
-                activeTab === 'library'
-                  ? 'text-emerald-400 border-b-2 border-emerald-500'
-                  : 'text-gray-400 hover:text-gray-100'
-              }`}
-            >
-              <Play className="w-5 h-5" />
-              Biblioteca
-            </button>
-
-            {/* Composer Tab */}
-            <button
-              onClick={() => setActiveTab('composer')}
-              className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 font-medium transition-colors ${
-                activeTab === 'composer'
-                  ? 'text-emerald-400 border-b-2 border-emerald-500'
-                  : 'text-gray-400 hover:text-gray-100'
-              }`}
-            >
-              <Edit className="w-5 h-5" />
-              Editor
-            </button>
-
-            {/* Scheduler Tab */}
-            <button
-              onClick={() => setActiveTab('scheduler')}
-              className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 font-medium transition-colors ${
-                activeTab === 'scheduler'
-                  ? 'text-emerald-400 border-b-2 border-emerald-500'
-                  : 'text-gray-400 hover:text-gray-100'
-              }`}
-            >
-              <Clock className="w-5 h-5" />
-              Schedule Publishing
-            </button>
-
-            <button
-              onClick={() => setActiveTab('image-generator')}
-              className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 font-medium transition-colors ${
-                activeTab === 'image-generator'
-                  ? 'text-emerald-400 border-b-2 border-emerald-500'
-                  : 'text-gray-400 hover:text-gray-100'
-              }`}
-            >
-              <ImageIcon className="w-5 h-5" />
-              Image Generator
-            </button>
-
-            {/* Video Generator Tab */}
-            <button
-              onClick={() => setActiveTab('video-generator')}
-              className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 font-medium transition-colors ${
-                activeTab === 'video-generator'
-                  ? 'text-emerald-400 border-b-2 border-emerald-500'
-                  : 'text-gray-400 hover:text-gray-100'
-              }`}
-            >
-              <Video className="w-5 h-5" />
-              Video Generator
-            </button>
-          </div>
+        {/* Chronos Anchor-Positioned Tabs */}
+        <div className="mb-6 rounded-2xl border border-white/10 bg-zinc-900/60 px-2 backdrop-blur-sm">
+          <ChronosTabs
+            items={STUDIO_TABS}
+            value={activeTab}
+            ariaLabel="Secciones del Estudio de Video"
+            useViewTransition
+            onChange={(next, dir) => {
+              setDirection(dir);
+              setActiveTab(next);
+            }}
+          />
         </div>
 
         {/* Tab Content */}
-        <div className="space-y-6">
+        <ViewTransitionStage stageKey={activeTab} direction={direction} className="space-y-6">
           {/* Library Tab */}
           {activeTab === 'library' && (
             <div>
@@ -155,7 +113,7 @@ export default function VideoStudioPage() {
               <VideoGeneratorTabContent />
             </div>
           )}
-        </div>
+        </ViewTransitionStage>
       </div>
     </main>
   );
@@ -305,7 +263,7 @@ function LibraryTabContent() {
 
         {/* Gallery Sidebar with Optimized Thumbnails */}
         <div>
-          <h3 className="text-sm font-semibold text-gray-700 mb-3">Tus videos</h3>
+          <h3 className="text-sm font-semibold text-slate-200 mb-3">Tus videos</h3>
           {fetchError && (
             <p className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
               {fetchError}
@@ -318,7 +276,7 @@ function LibraryTabContent() {
               {filteredItems.length === 0 ? (
                 <div className="text-center text-zinc-400 py-8">
                   {videos.length === 0
-                    ? 'Todavía no tenés videos. Generá uno en la pestaña «Video Generator» o subilo desde «Schedule Publishing».'
+                    ? 'Todavía no tenés videos. Generá uno en la pestaña «Generador de Video» o subilo desde «Programación».'
                     : 'No se encontraron videos con esos filtros.'}
                 </div>
               ) : (
@@ -482,126 +440,137 @@ function VideoGeneratorTabContent() {
   };
 
   return (
-    <div className="bg-zinc-900 rounded-lg shadow-lg p-8 space-y-6 max-w-3xl mx-auto">
-      <div className="flex items-center gap-3 mb-2">
-        <div className="p-2 bg-emerald-500/10 rounded-lg">
-          <Video className="w-6 h-6 text-emerald-400" />
-        </div>
-        <div>
-          <h2 className="text-2xl font-bold text-zinc-100">Video Generator AI</h2>
-          <p className="text-sm text-zinc-400">
-            Describe el video que querés crear y el motor lo genera automáticamente.
-          </p>
-        </div>
-      </div>
-
-      {/* Prompt */}
-      <div>
-        <label htmlFor="video-prompt" className="block text-sm font-semibold text-gray-700 mb-2">
-          Prompt del video *
-        </label>
-        <textarea
-          id="video-prompt"
-          rows={5}
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-          placeholder="Ej: Un time-lapse de la ciudad de Buenos Aires al amanecer, con el obelisco en primer plano, estilo cinemático..."
-          className="w-full border border-white/15 rounded-lg p-4 text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent resize-none transition-shadow"
-        />
-      </div>
-
-      {/* Options */}
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="video-style" className="block text-sm font-semibold text-gray-700 mb-2">
-            Estilo
-          </label>
-          <select
-            id="video-style"
-            value={style}
-            onChange={(e) => setStyle(e.target.value as any)}
-            className="w-full border border-white/15 rounded-lg p-3 text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          >
-            <option value="cinematic">Cinemático</option>
-            <option value="animated">Animado</option>
-            <option value="documentary">Documental</option>
-            <option value="social">Social Media</option>
-          </select>
-        </div>
-        <div>
-          <label
-            htmlFor="video-duration"
-            className="block text-sm font-semibold text-gray-700 mb-2"
-          >
-            Duración
-          </label>
-          <select
-            id="video-duration"
-            value={duration}
-            onChange={(e) => setDuration(e.target.value as any)}
-            className="w-full border border-white/15 rounded-lg p-3 text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          >
-            <option value="5s">5 segundos</option>
-            <option value="10s">10 segundos</option>
-            <option value="15s">15 segundos</option>
-            <option value="30s">30 segundos</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Error */}
-      {error && (
-        <div className="bg-red-500/10 border border-red-500/30 text-red-300 px-4 py-3 rounded-lg text-sm">
-          {error}
-        </div>
-      )}
-
-      {/* Result */}
-      {result && (
-        <div className="bg-green-500/10 border border-green-500/30 text-green-300 px-4 py-4 rounded-lg space-y-3">
-          <p className="font-medium">{result.message}</p>
-          {result.job_id && (
-            <p className="text-sm text-green-400">
-              Job ID: <code className="bg-green-500/10 px-1 rounded">{result.job_id}</code>
+    <SpotlightBentoCard
+      vertical="video-studio"
+      className="rounded-2xl border-white/10 bg-zinc-900/75 p-8 max-w-3xl mx-auto"
+    >
+      <div className="space-y-6">
+        <div className="flex items-center gap-3 mb-2">
+          <div className="p-2 bg-emerald-500/10 rounded-lg">
+            <Video className="w-6 h-6 text-emerald-400" />
+          </div>
+          <div>
+            <h2 className="text-2xl font-bold text-zinc-100">Video Generator AI</h2>
+            <p className="text-sm text-zinc-400">
+              Describe el video que querés crear y el motor lo genera automáticamente.
             </p>
-          )}
-          {(result.video_url || result.storage_url) && (
-            <div className="space-y-2">
-              <video
-                controls
-                preload="metadata"
-                src={result.video_url || result.storage_url || ''}
-                className="w-full max-h-96 rounded-lg bg-black"
-              />
-              <a
-                href={result.video_url || result.storage_url || '#'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm text-emerald-400 underline"
-              >
-                Abrir video en pestaña nueva
-              </a>
-            </div>
-          )}
+          </div>
         </div>
-      )}
 
-      {/* Button */}
-      <button
-        onClick={handleGenerate}
-        disabled={isGenerating || !prompt.trim()}
-        className="w-full flex items-center justify-center gap-3 py-4 bg-zinc-900 from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 disabled:from-zinc-700 disabled:to-zinc-700 disabled:cursor-not-allowed text-zinc-950 font-semibold rounded-xl transition-all shadow-lg hover:"
-      >
-        {isGenerating ? (
-          <>
-            <Loader2 className="w-5 h-5 animate-spin" /> Generando video...
-          </>
-        ) : (
-          <>
-            <Sparkles className="w-5 h-5" /> Generar Video
-          </>
+        {/* Prompt */}
+        <div>
+          <label htmlFor="video-prompt" className="block text-sm font-semibold text-slate-200 mb-2">
+            Prompt del video *
+          </label>
+          <textarea
+            id="video-prompt"
+            rows={5}
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder="Ej: Un time-lapse de la ciudad de Buenos Aires al amanecer, con el obelisco en primer plano, estilo cinemático..."
+            className="w-full bg-zinc-950/80 border border-white/15 rounded-xl p-4 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent resize-none transition-shadow"
+          />
+        </div>
+
+        {/* Options */}
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label
+              htmlFor="video-style"
+              className="block text-sm font-semibold text-slate-200 mb-2"
+            >
+              Estilo
+            </label>
+            <select
+              id="video-style"
+              value={style}
+              onChange={(e) => setStyle(e.target.value as any)}
+              className="w-full bg-zinc-950/80 border border-white/15 rounded-xl p-3 text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-400"
+            >
+              <option value="cinematic">Cinemático</option>
+              <option value="animated">Animado</option>
+              <option value="documentary">Documental</option>
+              <option value="social">Social Media</option>
+            </select>
+          </div>
+          <div>
+            <label
+              htmlFor="video-duration"
+              className="block text-sm font-semibold text-slate-200 mb-2"
+            >
+              Duración
+            </label>
+            <select
+              id="video-duration"
+              value={duration}
+              onChange={(e) => setDuration(e.target.value as any)}
+              className="w-full bg-zinc-950/80 border border-white/15 rounded-xl p-3 text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-400"
+            >
+              <option value="5s">5 segundos</option>
+              <option value="10s">10 segundos</option>
+              <option value="15s">15 segundos</option>
+              <option value="30s">30 segundos</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Error */}
+        {error && (
+          <div className="bg-red-500/10 border border-red-500/30 text-red-300 px-4 py-3 rounded-lg text-sm">
+            {error}
+          </div>
         )}
-      </button>
-    </div>
+
+        {/* Result */}
+        {result && (
+          <div className="bg-green-500/10 border border-green-500/30 text-green-300 px-4 py-4 rounded-lg space-y-3">
+            <p className="font-medium">{result.message}</p>
+            {result.job_id && (
+              <p className="text-sm text-green-400">
+                Job ID: <code className="bg-green-500/10 px-1 rounded">{result.job_id}</code>
+              </p>
+            )}
+            {(result.video_url || result.storage_url) && (
+              <div className="space-y-2">
+                <video
+                  controls
+                  preload="metadata"
+                  src={result.video_url || result.storage_url || ''}
+                  className="w-full max-h-96 rounded-lg bg-black"
+                />
+                <a
+                  href={result.video_url || result.storage_url || '#'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-emerald-400 underline"
+                >
+                  Abrir video en pestaña nueva
+                </a>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Button */}
+        <MagneticSurface className="w-full">
+          <button
+            type="button"
+            onClick={handleGenerate}
+            disabled={isGenerating || !prompt.trim()}
+            className="chronos-sheen w-full flex items-center justify-center gap-3 py-4 bg-gradient-to-r from-violet-500 to-emerald-400 hover:from-violet-400 hover:to-emerald-300 disabled:from-zinc-800 disabled:to-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed text-zinc-950 font-semibold rounded-xl transition-colors shadow-lg shadow-violet-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+          >
+            {isGenerating ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" /> Generando video...
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-5 h-5" /> Generar Video
+              </>
+            )}
+          </button>
+        </MagneticSurface>
+      </div>
+    </SpotlightBentoCard>
   );
 }

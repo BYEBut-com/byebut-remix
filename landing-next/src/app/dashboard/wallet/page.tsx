@@ -18,6 +18,7 @@ import { MetricCard } from '@/components/dashboard/widgets/MetricCard';
 import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
 import { authenticatedFetch } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
+import { Spinner } from '@/components/ui/Spinner';
 interface WalletData {
   address: string;
   balance: number;
@@ -310,8 +311,9 @@ export default function WalletDashboardPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center text-slate-400 text-sm">
-        Cargando billetera…
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-slate-400 text-sm">
+        <Spinner size="lg" />
+        <span>Cargando…</span>
       </div>
     );
   }

@@ -222,7 +222,7 @@ export default async function SwarmTrainerPage() {
         </div>
 
         {/* Stats Overview with Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 2xl:grid-cols-6 gap-4">
           <Card className="bg-white/5 backdrop-blur-sm border-white/10 hover:bg-white/10 transition-all duration-300 hover:scale-105">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-white/80">Sesiones Totales</CardTitle>

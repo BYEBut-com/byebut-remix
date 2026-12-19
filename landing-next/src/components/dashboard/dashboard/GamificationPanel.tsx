@@ -220,7 +220,11 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
 
       {/* Tabs */}
       <div className="border-b border-slate-800 bg-slate-950/40">
-        <div className="flex overflow-x-auto px-4 py-2 gap-1">
+        <div
+          className="flex overflow-x-auto px-4 py-2 gap-1"
+          role="tablist"
+          aria-label="Secciones de gamificación"
+        >
           {[
             { id: 'overview', label: 'Resumen', icon: TrendingUp },
             { id: 'challenges', label: 'Desafíos Activos', icon: Award },
@@ -230,8 +234,10 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
           ].map((tab) => (
             <button
               key={tab.id}
+              role="tab"
+              aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60 ${
                 activeTab === tab.id
                   ? 'bg-blue-600/30 text-blue-300 border border-blue-500/40'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'

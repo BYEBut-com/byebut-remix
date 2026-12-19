@@ -94,7 +94,7 @@ export default function DevicesListClient({ userId }: { userId: string }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <p className="text-slate-400">Cargando dispositivos...</p>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-400"></div>
       </div>
     );
   }
@@ -123,7 +123,7 @@ export default function DevicesListClient({ userId }: { userId: string }) {
         <span className="text-xs text-slate-500">
           {lastRefresh
             ? `Actualizado ${lastRefresh.toLocaleTimeString('es-ES')} · se refresca cada 30s`
-            : 'Cargando...'}
+            : 'Actualizando...'}
         </span>
       </div>
       <table className="min-w-full divide-y divide-white/[0.06]">

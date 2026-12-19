@@ -88,13 +88,13 @@ export function RealEstateHubDashboard() {
       const data = await res.json();
       const list: OrgOption[] = Array.isArray(data) ? data : data?.organizations || [];
       setOrgs(list);
-      if (list.length > 0 && !organizationId) {
-        setOrganizationId(list[0].id);
+      if (list.length > 0) {
+        setOrganizationId((prev) => prev || list[0].id);
       }
     } catch {
       // Non-fatal
     }
-  }, [organizationId]);
+  }, []);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -336,10 +336,10 @@ export function RealEstateHubDashboard() {
 
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <header className="flex flex-col gap-4 border-b border-slate-200 pb-4 md:flex-row md:items-center md:justify-between">
+      <header className="flex flex-col gap-4 border-b border-white/[0.08] pb-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Hub Real Estate & Tasación</h1>
-          <p className="text-sm text-slate-600">
+          <h1 className="text-2xl font-bold text-white">Hub Real Estate & Tasación</h1>
+          <p className="text-sm text-slate-400">
             Cartera inmobiliaria, valuación comparable Uruguay, huella de carbono edilicia y API de
             tasación.
           </p>
@@ -347,14 +347,14 @@ export function RealEstateHubDashboard() {
         <div className="flex items-center gap-3">
           {orgs.length > 0 && (
             <div className="flex items-center gap-2">
-              <label htmlFor="re-org-select" className="text-xs font-medium text-slate-600">
+              <label htmlFor="re-org-select" className="text-xs font-medium text-slate-400">
                 Organización
               </label>
               <select
                 id="re-org-select"
                 value={organizationId}
                 onChange={(e) => setOrganizationId(e.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800"
+                className="rounded-lg border border-white/[0.12] bg-[#151B2E] px-3 py-1.5 text-sm text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
               >
                 {orgs.map((o) => (
                   <option key={o.id} value={o.id}>
@@ -367,7 +367,7 @@ export function RealEstateHubDashboard() {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-lg border border-white/[0.12] bg-[#151B2E] px-3 py-1.5 text-sm font-medium text-slate-200 transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
           >
             Exportar CSV
           </button>
@@ -377,13 +377,13 @@ export function RealEstateHubDashboard() {
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
         >
           {error}
         </div>
       )}
       {notice && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
           {notice}
         </div>
       )}
@@ -391,7 +391,7 @@ export function RealEstateHubDashboard() {
       <div
         role="tablist"
         aria-label="Secciones de Real Estate"
-        className="flex flex-wrap gap-2 border-b border-slate-200"
+        className="flex flex-wrap gap-2 border-b border-white/[0.08]"
       >
         {tabs.map((t) => {
           const selected = activeTab === t.id;
@@ -404,10 +404,10 @@ export function RealEstateHubDashboard() {
               aria-selected={selected}
               aria-controls={`panel-${t.id}`}
               onClick={() => setActiveTab(t.id)}
-              className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
+              className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 ${
                 selected
-                  ? 'border-emerald-600 text-emerald-700'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
+                  ? 'border-emerald-400 text-emerald-300'
+                  : 'border-transparent text-slate-400 hover:text-slate-200'
               }`}
             >
               {t.label}
@@ -424,30 +424,28 @@ export function RealEstateHubDashboard() {
           className="space-y-6"
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
               <p className="text-xs font-medium text-slate-500">Propiedades registradas</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">
-                {stats.total ?? items.length}
-              </p>
+              <p className="mt-1 text-2xl font-bold text-white">{stats.total ?? items.length}</p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
               <p className="text-xs font-medium text-slate-500">Activas</p>
-              <p className="mt-1 text-2xl font-bold text-emerald-700">
+              <p className="mt-1 text-2xl font-bold text-emerald-400">
                 {stats.active ?? items.filter((i) => i.status === 'active').length}
               </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
               <p className="text-xs font-medium text-slate-500">Valor cartera declarado</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">
+              <p className="mt-1 text-2xl font-bold text-white">
                 USD{' '}
                 {(
                   stats.totalValue ?? items.reduce((acc, i) => acc + (i.value || 0), 0)
                 ).toLocaleString('es-UY')}
               </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
               <p className="text-xs font-medium text-slate-500">Huella carbono org</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">
+              <p className="mt-1 text-2xl font-bold text-white">
                 {carbonSummary?.total_kg_co2e !== undefined
                   ? `${carbonSummary.total_kg_co2e.toLocaleString('es-UY')} kg CO2e`
                   : 'Sin datos org'}
@@ -456,13 +454,39 @@ export function RealEstateHubDashboard() {
           </div>
 
           {indicatorsUy && (
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <h2 className="text-sm font-semibold text-slate-800">
+            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
+              <h2 className="text-sm font-semibold text-slate-300">
                 Indicadores Macro Uruguay (BCU / INE)
               </h2>
-              <pre className="mt-2 max-h-40 overflow-auto rounded bg-slate-50 p-3 text-xs text-slate-700">
-                {JSON.stringify(indicatorsUy, null, 2)}
-              </pre>
+              <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+                {Object.entries(indicatorsUy).map(([key, value]) => (
+                  <div
+                    key={key}
+                    className="flex items-baseline justify-between gap-3 border-b border-white/[0.05] pb-1.5 last:border-b-0"
+                  >
+                    <dt className="text-xs text-slate-500 capitalize">{key.replace(/_/g, ' ')}</dt>
+                    <dd className="text-xs font-medium text-slate-200 text-right">
+                      {typeof value === 'number'
+                        ? value.toLocaleString('es-UY')
+                        : typeof value === 'string' || typeof value === 'boolean'
+                          ? String(value)
+                          : Array.isArray(value)
+                            ? `${value.length} ítems`
+                            : value && typeof value === 'object'
+                              ? 'Ver detalle'
+                              : '—'}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <details className="mt-3">
+                <summary className="cursor-pointer text-xs font-medium text-slate-400 transition-colors hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 rounded">
+                  Ver JSON completo
+                </summary>
+                <pre className="mt-2 max-h-40 overflow-auto rounded bg-white/[0.04] p-3 text-xs text-slate-300">
+                  {JSON.stringify(indicatorsUy, null, 2)}
+                </pre>
+              </details>
             </div>
           )}
 
@@ -484,10 +508,10 @@ export function RealEstateHubDashboard() {
         >
           <form
             onSubmit={handleSaveItem}
-            className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-2"
+            className="grid grid-cols-1 gap-4 rounded-xl border border-white/[0.08] bg-[#151B2E] p-4 md:grid-cols-2"
           >
             <div>
-              <label htmlFor="re-title" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="re-title" className="block text-xs font-medium text-slate-300">
                 Título / Padrón
               </label>
               <input
@@ -496,18 +520,18 @@ export function RealEstateHubDashboard() {
                 onChange={(e) => setTitle(e.target.value)}
                 required
                 placeholder="Ej. Apartamento 2D Pocitos"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-2 text-sm text-slate-200"
               />
             </div>
             <div>
-              <label htmlFor="re-category" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="re-category" className="block text-xs font-medium text-slate-300">
                 Categoría
               </label>
               <select
                 id="re-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-2 text-sm text-slate-200"
               >
                 <option value="residencial">Residencial</option>
                 <option value="comercial">Comercial</option>
@@ -516,7 +540,7 @@ export function RealEstateHubDashboard() {
               </select>
             </div>
             <div>
-              <label htmlFor="re-value" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="re-value" className="block text-xs font-medium text-slate-300">
                 Valor estimado (USD)
               </label>
               <input
@@ -525,18 +549,18 @@ export function RealEstateHubDashboard() {
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 placeholder="185000"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-2 text-sm text-slate-200"
               />
             </div>
             <div>
-              <label htmlFor="re-status" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="re-status" className="block text-xs font-medium text-slate-300">
                 Estado
               </label>
               <select
                 id="re-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as RealEstateItem['status'])}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-2 text-sm text-slate-200"
               >
                 <option value="active">Activo</option>
                 <option value="pending">En revisión</option>
@@ -545,7 +569,7 @@ export function RealEstateHubDashboard() {
               </select>
             </div>
             <div className="md:col-span-2">
-              <label htmlFor="re-address" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="re-address" className="block text-xs font-medium text-slate-300">
                 Dirección (para geocodificación)
               </label>
               <div className="mt-1 flex gap-2">
@@ -554,20 +578,20 @@ export function RealEstateHubDashboard() {
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="Bulevar España 2500, Montevideo"
-                  className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="flex-1 rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-2 text-sm text-slate-200"
                 />
                 <button
                   type="button"
                   onClick={handleGeocode}
-                  className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="rounded-lg border border-white/[0.12] bg-[#151B2E] px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
                 >
                   Geocodificar
                 </button>
               </div>
-              {geoResult && <p className="mt-1 text-xs text-slate-600">{geoResult}</p>}
+              {geoResult && <p className="mt-1 text-xs text-slate-400">{geoResult}</p>}
             </div>
             <div className="md:col-span-2">
-              <label htmlFor="re-desc" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="re-desc" className="block text-xs font-medium text-slate-300">
                 Notas
               </label>
               <textarea
@@ -575,14 +599,14 @@ export function RealEstateHubDashboard() {
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-2 text-sm text-slate-200"
               />
             </div>
             <div className="flex gap-2 md:col-span-2">
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
               >
                 {editingId ? 'Actualizar propiedad' : 'Agregar propiedad'}
               </button>
@@ -595,7 +619,7 @@ export function RealEstateHubDashboard() {
                     setValue('');
                     setDescription('');
                   }}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700"
+                  className="rounded-lg border border-white/[0.12] px-4 py-2 text-sm text-slate-300"
                 >
                   Cancelar
                 </button>
@@ -603,10 +627,13 @@ export function RealEstateHubDashboard() {
             </div>
           </form>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white" tabIndex={0}>
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
+          <div
+            className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#151B2E]"
+            tabIndex={0}
+          >
+            <table className="min-w-full divide-y divide-white/[0.06] text-sm">
               <caption className="sr-only">Listado de propiedades inmobiliarias</caption>
-              <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600">
+              <thead className="bg-white/[0.04] text-left text-xs font-semibold text-slate-400">
                 <tr>
                   <th scope="col" className="px-4 py-3">
                     Título
@@ -625,11 +652,15 @@ export function RealEstateHubDashboard() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-white/[0.06]">
                 {loading ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
-                      Cargando...
+                    <td colSpan={5} className="px-4 py-6" aria-busy="true">
+                      <div className="flex items-center justify-center gap-2" aria-label="Cargando">
+                        <span className="h-2 w-28 animate-pulse rounded bg-white/[0.08]" />
+                        <span className="h-2 w-20 animate-pulse rounded bg-white/[0.08] [animation-delay:120ms]" />
+                        <span className="h-2 w-24 animate-pulse rounded bg-white/[0.08] [animation-delay:240ms]" />
+                      </div>
                     </td>
                   </tr>
                 ) : items.length === 0 ? (
@@ -640,13 +671,13 @@ export function RealEstateHubDashboard() {
                   </tr>
                 ) : (
                   items.map((item) => (
-                    <tr key={item.id}>
-                      <td className="px-4 py-3 font-medium text-slate-900">{item.title}</td>
-                      <td className="px-4 py-3 text-slate-600">{item.category || '—'}</td>
-                      <td className="px-4 py-3 text-slate-600">
+                    <tr key={item.id} className="transition-colors hover:bg-white/[0.02]">
+                      <td className="px-4 py-3 font-medium text-white">{item.title}</td>
+                      <td className="px-4 py-3 text-slate-400">{item.category || '—'}</td>
+                      <td className="px-4 py-3 text-slate-400">
                         {STATUS_LABELS[item.status] || item.status}
                       </td>
-                      <td className="px-4 py-3 text-slate-800">
+                      <td className="px-4 py-3 text-slate-300">
                         {item.value !== null && item.value !== undefined
                           ? item.value.toLocaleString('es-UY')
                           : '—'}
@@ -655,6 +686,7 @@ export function RealEstateHubDashboard() {
                         <div className="flex gap-2">
                           <button
                             type="button"
+                            aria-label={`Editar ${item.title}`}
                             onClick={() => {
                               setEditingId(item.id);
                               setTitle(item.title);
@@ -667,14 +699,15 @@ export function RealEstateHubDashboard() {
                               );
                               setDescription(item.description || '');
                             }}
-                            className="text-xs font-medium text-emerald-700 hover:underline"
+                            className="rounded text-xs font-medium text-emerald-400 transition-colors hover:text-emerald-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
                           >
                             Editar
                           </button>
                           <button
                             type="button"
+                            aria-label={`Eliminar ${item.title}`}
                             onClick={() => handleDeleteItem(item.id)}
-                            className="text-xs font-medium text-red-600 hover:underline"
+                            className="rounded text-xs font-medium text-red-400 transition-colors hover:text-red-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
                           >
                             Eliminar
                           </button>
@@ -699,25 +732,25 @@ export function RealEstateHubDashboard() {
           <TasadorPanel />
           <form
             onSubmit={handleObserveMarket}
-            className="rounded-xl border border-slate-200 bg-white p-4"
+            className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4"
           >
-            <h2 className="text-sm font-semibold text-slate-800">
+            <h2 className="text-sm font-semibold text-slate-300">
               Registrar observación de mercado
             </h2>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label htmlFor="obs-zone" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="obs-zone" className="block text-xs font-medium text-slate-300">
                   Zona
                 </label>
                 <input
                   id="obs-zone"
                   value={obsZone}
                   onChange={(e) => setObsZone(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-2 text-sm text-slate-200"
                 />
               </div>
               <div>
-                <label htmlFor="obs-price" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="obs-price" className="block text-xs font-medium text-slate-300">
                   Precio observado (USD)
                 </label>
                 <input
@@ -726,13 +759,13 @@ export function RealEstateHubDashboard() {
                   value={obsPrice}
                   onChange={(e) => setObsPrice(e.target.value)}
                   required
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-2 text-sm text-slate-200"
                 />
               </div>
               <div className="flex items-end">
                 <button
                   type="submit"
-                  className="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+                  className="w-full rounded-lg bg-white/[0.08] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
                 >
                   Enviar observación
                 </button>
@@ -749,13 +782,13 @@ export function RealEstateHubDashboard() {
           aria-labelledby="tab-monetization"
           className="space-y-6"
         >
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-base font-semibold text-slate-900">
+                <h2 className="text-base font-semibold text-white">
                   API de Tasación & Datos Inmobiliarios
                 </h2>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-400">
                   Acceso programático a valuación comparable y datos de mercado (
                   {DATA_PRICING?.api_access
                     ? `$${DATA_PRICING.api_access.monthlyFeeUSD}/mes`
@@ -773,7 +806,7 @@ export function RealEstateHubDashboard() {
                 </button>
                 <Link
                   href="/pricing"
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  className="rounded-lg border border-white/[0.12] bg-[#151B2E] px-4 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
                 >
                   Ver planes
                 </Link>
@@ -789,11 +822,11 @@ export function RealEstateHubDashboard() {
                 value={newKeyName}
                 onChange={(e) => setNewKeyName(e.target.value)}
                 placeholder="Nombre de nueva API key (ej. Portal Inmobiliario)"
-                className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="flex-1 rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-2 text-sm text-slate-200"
               />
               <button
                 type="submit"
-                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500"
               >
                 Crear API key
               </button>
@@ -806,10 +839,10 @@ export function RealEstateHubDashboard() {
                 apiKeys.map((k) => (
                   <div
                     key={k.id}
-                    className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-sm"
+                    className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.04] px-3 py-2 text-sm"
                   >
                     <div>
-                      <span className="font-medium text-slate-800">{k.name || k.id}</span>
+                      <span className="font-medium text-slate-300">{k.name || k.id}</span>
                       {k.prefix && (
                         <span className="ml-2 font-mono text-xs text-slate-500">{k.prefix}***</span>
                       )}
@@ -817,7 +850,7 @@ export function RealEstateHubDashboard() {
                     <button
                       type="button"
                       onClick={() => handleDeleteKey(k.id)}
-                      className="text-xs font-medium text-red-600 hover:underline"
+                      className="text-xs font-medium text-red-400 hover:underline"
                     >
                       Revocar
                     </button>

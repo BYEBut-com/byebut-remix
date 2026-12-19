@@ -149,7 +149,7 @@ export default function ByeButEcosystemGateway({
   ];
 
   return (
-    <section className="relative rounded-3xl bg-[#0D1117]/95 border border-[#1A5F1A]/40 shadow-2xl p-6 sm:p-8 overflow-hidden text-slate-100 font-sans select-none">
+    <section className="relative rounded-3xl bg-[#0B0F19]/95 border border-[#1A5F1A]/40 shadow-2xl p-6 sm:p-8 overflow-hidden text-slate-100 font-sans select-none">
       {/* Background ambient lighting */}
       <div className="absolute -top-32 -right-32 w-80 h-80 bg-[#238636]/15 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-32 -left-32 w-80 h-80 bg-[#C9A227]/10 rounded-full blur-3xl pointer-events-none" />

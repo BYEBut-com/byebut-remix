@@ -46,6 +46,8 @@ import { useSubscription } from '@/hooks/useSubscription';
 import { OrgSelector } from '@/components/OrgSelector';
 import TrialBanner from '@/components/dashboard/TrialBanner';
 import ModulePaywall from '@/components/dashboard/ModulePaywall';
+import { ChronosCommandTrigger } from '@/components/interactive/ChronosOmniCommand';
+import { resolveVerticalFromPath } from '@/lib/chronos-engine';
 
 // Map icon name strings → Lucide components (avoids JSX in the config file)
 const ICON_MAP: Record<NavIconName, (props: LucideProps) => React.JSX.Element> = {
@@ -226,8 +228,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       : user.email
     : t('header.account');
 
+  const activeVertical = resolveVerticalFromPath(pathname);
+
   return (
     <div
+      data-vertical={activeVertical}
       className="min-h-screen bg-[#070A12]"
       style={{
         // Imagen de fondo sutil: overlay oscuro ~92% sobre quantum-hand-atom
@@ -240,6 +245,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     >
       {/* ── Top Navigation Bar ──────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 w-full border-b border-white/[0.08] bg-[#0A0E18]/95 backdrop-blur supports-[backdrop-filter]:bg-[#0A0E18]/60">
+        <div aria-hidden="true" className="chronos-dashboard-accent-bar w-full" />
         <div className="container flex h-14 items-center">
           {/* Logo */}
           <Link href="/dashboard" className="mr-6 flex items-center space-x-2">
@@ -259,7 +265,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <OrgSelector />
             <div className="relative" ref={userMenuRef}>
               <button
-                className="flex items-center space-x-2 rounded-md border border-white/[0.08] bg-[#151B2E] px-3 py-1.5 text-sm text-slate-300 hover:bg-white/[0.05]"
+                className="flex items-center space-x-2 rounded-md border border-white/[0.08] bg-[#151B2E] px-3 py-1.5 text-sm text-slate-300 transition-colors duration-150 hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
                 type="button"
                 aria-haspopup="true"
                 aria-expanded={isUserMenuOpen}
@@ -270,7 +276,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </button>
 
               {isUserMenuOpen && (
-                <div className="absolute left-0 top-full mt-1 z-50 min-w-[180px] rounded-md border border-white/[0.08] bg-[#151B2E] shadow-md py-1">
+                <div className="absolute left-0 top-full mt-1 z-50 min-w-[180px] origin-top-left animate-scaleIn rounded-md border border-white/[0.08] bg-[#151B2E] shadow-md py-1">
                   <div className="px-3 py-2 text-xs text-slate-400 border-b border-white/[0.08] truncate">
                     {user?.email ?? '—'}
                   </div>
@@ -288,10 +294,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </div>
 
           {/* Right actions */}
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-3">
+            <ChronosCommandTrigger />
             {/* Mobile menu toggle */}
             <button
-              className="md:hidden rounded-md p-2 hover:bg-accent"
+              className="md:hidden rounded-md p-2 hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
               title={t('navigation.menu')}
               type="button"
               aria-label={t('navigation.menu')}
@@ -310,7 +317,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         <>
           {/* Backdrop */}
           <div
-            className="fixed inset-0 z-40 bg-background/80 backdrop-blur-sm md:hidden"
+            className="fixed inset-0 z-40 animate-fadeIn bg-background/80 backdrop-blur-sm md:hidden"
             aria-hidden="true"
             onClick={() => setIsMobileOpen(false)}
           />
@@ -321,7 +328,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label={t('navigation.dashboard')}
-            className="fixed inset-y-0 left-0 z-50 w-64 bg-background border-r shadow-xl flex flex-col md:hidden"
+            className="fixed inset-y-0 left-0 z-50 w-64 animate-fadeInLeft border-r border-white/[0.08] bg-[#0A0E18] shadow-xl flex flex-col md:hidden [animation-duration:280ms]"
           >
             <div className="flex items-center justify-between px-4 h-14 border-b border-white/[0.08] shrink-0">
               <span className="font-bold text-xl text-white">ByeBut</span>
@@ -390,16 +397,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
           {/* Route paywall: rutas gated por suscripción muestran
               ModulePaywall en vez del contenido. Mientras resuelve la
-              suscripción se muestra loader (evita flash de contenido pago). */}
-          {gatedLabelKey && subLoading ? (
-            <div className="min-h-[40vh] flex items-center justify-center text-slate-400 text-sm">
-              Cargando…
-            </div>
-          ) : showRoutePaywall && gatedLabelKey ? (
-            <ModulePaywall moduleName={t(gatedLabelKey)} />
-          ) : (
-            children
-          )}
+              suscripción se muestra loader (evita flash de contenido pago).
+              key={pathname}: la entrada animada (dashboardPageIn) se
+              re-dispara en cada navegación entre verticales. */}
+          <div key={pathname} className="animate-dashboardPageIn">
+            {gatedLabelKey && subLoading ? (
+              <div className="min-h-[40vh] flex items-center justify-center text-slate-400 text-sm">
+                Cargando…
+              </div>
+            ) : showRoutePaywall && gatedLabelKey ? (
+              <ModulePaywall moduleName={t(gatedLabelKey)} />
+            ) : (
+              children
+            )}
+          </div>
         </main>
       </div>
     </div>
@@ -427,13 +438,31 @@ function NavItem({
       onClick={onClick}
       aria-current={isActive ? 'page' : undefined}
       className={[
-        'flex items-center space-x-3 rounded-md px-3 py-2 text-sm transition-colors',
+        'group relative flex items-center space-x-3 rounded-md px-3 py-2 text-sm transition-colors duration-150',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50',
         isActive
           ? 'bg-white/[0.08] text-white font-semibold'
           : 'font-medium text-slate-300 hover:bg-white/[0.05] hover:text-white',
       ].join(' ')}
     >
-      {icon}
+      {/* Indicador activo: barra emerald a la izquierda (GPU-only, opacity/transform) */}
+      <span
+        aria-hidden="true"
+        className={[
+          'absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-[var(--chronos-accent)] shadow-[0_0_10px_rgba(var(--chronos-accent-rgb),0.8)] transition-all duration-200',
+          isActive ? 'opacity-100 scale-y-100' : 'opacity-0 scale-y-50',
+        ].join(' ')}
+      />
+      <span
+        className={[
+          'transition-transform duration-200',
+          isActive
+            ? 'text-[var(--chronos-accent)] scale-105'
+            : 'text-slate-400 group-hover:text-slate-200 group-hover:scale-105',
+        ].join(' ')}
+      >
+        {icon}
+      </span>
       <span>{children}</span>
     </Link>
   );

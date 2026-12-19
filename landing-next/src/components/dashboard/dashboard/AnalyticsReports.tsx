@@ -24,6 +24,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { authenticatedFetch } from '@/lib/api';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 interface AnalyticsReport {
   id: string;
@@ -41,6 +42,7 @@ interface AnalyticsReport {
 }
 
 export default function AnalyticsReports({ organizationId }: { organizationId?: string }) {
+  const confirm = useConfirm();
   const [reports, setReports] = useState<AnalyticsReport[]>([]);
   const [selectedReport, setSelectedReport] = useState<AnalyticsReport | null>(null);
   const [loading, setLoading] = useState(true);
@@ -105,12 +107,24 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
       await loadReports(); // Refresh reports
     } catch (err) {
       console.error('Error generating report:', err);
-      alert('Error al generar el reporte');
+      await confirm({
+        title: 'Error',
+        message: 'Error al generar el reporte',
+        confirmLabel: 'Aceptar',
+        cancelLabel: 'Cerrar',
+      });
     }
   };
 
   const handleDeleteReport = async (reportId: string) => {
-    if (!confirm('¿Estás seguro de eliminar este reporte?')) return;
+    const ok = await confirm({
+      title: 'Eliminar reporte',
+      message: '¿Estás seguro de eliminar este reporte?',
+      confirmLabel: 'Eliminar',
+      cancelLabel: 'Cancelar',
+      destructive: true,
+    });
+    if (!ok) return;
 
     try {
       const response = await authenticatedFetch(`/api/v1/reports/${reportId}`, {
@@ -122,7 +136,12 @@ export default function AnalyticsReports({ organizationId }: { organizationId?: 
       await loadReports(); // Refresh reports
     } catch (err) {
       console.error('Error deleting report:', err);
-      alert('Error al eliminar el reporte');
+      await confirm({
+        title: 'Error',
+        message: 'Error al eliminar el reporte',
+        confirmLabel: 'Aceptar',
+        cancelLabel: 'Cerrar',
+      });
     }
   };
 

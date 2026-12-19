@@ -18,6 +18,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { ChevronDown, User, Settings, CreditCard, LogOut, ArrowUp } from 'lucide-react';
 import AuthModal from '@/components/auth/auth-modal';
+import { ChronosCommandTrigger } from '@/components/interactive/ChronosOmniCommand';
 import { useAuthStore } from '@/contexts/auth-store';
 
 interface MenuItem {
@@ -344,6 +345,7 @@ export function UnfoldingHeader() {
 
             {/* Auth CTAs + menú usuario + hamburger móvil */}
             <div className="flex items-center gap-2 justify-self-end">
+              <ChronosCommandTrigger compact className="hidden sm:inline-flex" />
               {isAuthenticated ? (
                 <div className="relative hidden sm:block" ref={userMenuRef}>
                   <button
@@ -410,14 +412,14 @@ export function UnfoldingHeader() {
                   <button
                     type="button"
                     onClick={() => openAuth('login')}
-                    className="hidden sm:inline-flex px-4 py-2 text-sm font-medium text-zinc-300 hover:text-zinc-100 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    className="hidden sm:inline-flex shrink-0 whitespace-nowrap px-3.5 py-2 text-sm font-medium text-zinc-300 hover:text-zinc-100 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
                     Iniciar Sesión
                   </button>
                   <button
                     type="button"
                     onClick={() => openAuth('register')}
-                    className="hidden sm:inline-flex px-4 sm:px-5 py-2 text-sm font-semibold text-zinc-950 rounded-lg bg-emerald-500 hover:bg-emerald-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                    className="hidden sm:inline-flex shrink-0 whitespace-nowrap px-4 py-2 text-sm font-semibold text-zinc-950 rounded-lg bg-emerald-500 hover:bg-emerald-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
                   >
                     Crear Cuenta
                   </button>

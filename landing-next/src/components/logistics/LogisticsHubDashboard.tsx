@@ -37,6 +37,11 @@ interface CarbonActivity {
 
 type TabId = 'overview' | 'operations' | 'fleet-carbon' | 'monetization';
 
+// Dark theme — el dashboard es dark-only (#0B0F19 / superficies #151B2E).
+const inputCls =
+  'mt-1 w-full rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-2 text-sm text-slate-200 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40';
+const labelCls = 'block text-xs font-medium text-slate-300';
+
 export function LogisticsHubDashboard() {
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const [orgs, setOrgs] = useState<OrgOption[]>([]);
@@ -67,11 +72,11 @@ export function LogisticsHubDashboard() {
       const data = await res.json();
       const list: OrgOption[] = Array.isArray(data) ? data : data?.organizations || [];
       setOrgs(list);
-      if (list.length > 0 && !organizationId) setOrganizationId(list[0].id);
+      if (list.length > 0) setOrganizationId((prev) => prev || list[0].id);
     } catch {
       // Non-fatal
     }
-  }, [organizationId]);
+  }, []);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -219,24 +224,24 @@ export function LogisticsHubDashboard() {
 
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <header className="flex flex-col gap-4 border-b border-slate-200 pb-4 md:flex-row md:items-center md:justify-between">
+      <header className="flex flex-col gap-4 border-b border-white/[0.08] pb-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Hub Logística & Transporte</h1>
-          <p className="text-sm text-slate-600">
+          <h1 className="text-2xl font-bold text-white">Hub Logística & Transporte</h1>
+          <p className="text-sm text-slate-400">
             Rutas, despachos, comercio exterior, flota conectada y emisiones de transporte.
           </p>
         </div>
         <div className="flex items-center gap-3">
           {orgs.length > 0 && (
             <div className="flex items-center gap-2">
-              <label htmlFor="log-org" className="text-xs font-medium text-slate-600">
+              <label htmlFor="log-org" className="text-xs font-medium text-slate-400">
                 Organización
               </label>
               <select
                 id="log-org"
                 value={organizationId}
                 onChange={(e) => setOrganizationId(e.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                className="rounded-lg border border-white/[0.12] bg-[#151B2E] px-3 py-1.5 text-sm text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
               >
                 {orgs.map((o) => (
                   <option key={o.id} value={o.id}>
@@ -249,7 +254,7 @@ export function LogisticsHubDashboard() {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-lg border border-white/[0.12] bg-[#151B2E] px-3 py-1.5 text-sm font-medium text-slate-200 transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
           >
             Exportar CSV
           </button>
@@ -259,13 +264,13 @@ export function LogisticsHubDashboard() {
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
         >
           {error}
         </div>
       )}
       {notice && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
           {notice}
         </div>
       )}
@@ -273,7 +278,7 @@ export function LogisticsHubDashboard() {
       <div
         role="tablist"
         aria-label="Secciones de Logística"
-        className="flex flex-wrap gap-2 border-b border-slate-200"
+        className="flex flex-wrap gap-2 border-b border-white/[0.08]"
       >
         {tabs.map((t) => (
           <button
@@ -284,10 +289,10 @@ export function LogisticsHubDashboard() {
             aria-selected={activeTab === t.id}
             aria-controls={`panel-${t.id}`}
             onClick={() => setActiveTab(t.id)}
-            className={`border-b-2 px-4 py-2 text-sm font-medium ${
+            className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 ${
               activeTab === t.id
-                ? 'border-emerald-600 text-emerald-700'
-                : 'border-transparent text-slate-600'
+                ? 'border-emerald-400 text-emerald-300'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
             {t.label}
@@ -303,28 +308,26 @@ export function LogisticsHubDashboard() {
           className="space-y-6"
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
               <p className="text-xs font-medium text-slate-500">Operaciones registradas</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">
-                {stats.total ?? items.length}
-              </p>
+              <p className="mt-1 text-2xl font-bold text-white">{stats.total ?? items.length}</p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
               <p className="text-xs font-medium text-slate-500">Dispositivos / Flota</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">{devices.length}</p>
+              <p className="mt-1 text-2xl font-bold text-white">{devices.length}</p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
               <p className="text-xs font-medium text-slate-500">Actividades carbono</p>
-              <p className="mt-1 text-2xl font-bold text-emerald-700">{activities.length}</p>
+              <p className="mt-1 text-2xl font-bold text-emerald-400">{activities.length}</p>
             </div>
           </div>
 
           {tradeInfo && (
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <h2 className="text-sm font-semibold text-slate-800">
+            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
+              <h2 className="text-sm font-semibold text-slate-300">
                 Comercio Exterior (Datos Externos)
               </h2>
-              <pre className="mt-2 max-h-40 overflow-auto rounded bg-slate-50 p-3 text-xs text-slate-700">
+              <pre className="mt-2 max-h-40 overflow-auto rounded bg-white/[0.04] p-3 text-xs text-slate-300">
                 {JSON.stringify(tradeInfo, null, 2)}
               </pre>
             </div>
@@ -346,8 +349,8 @@ export function LogisticsHubDashboard() {
           aria-labelledby="tab-operations"
           className="space-y-6"
         >
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <label htmlFor="log-geo" className="block text-xs font-medium text-slate-700">
+          <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
+            <label htmlFor="log-geo" className={labelCls}>
               Geocodificar origen / destino
             </label>
             <div className="mt-1 flex gap-2">
@@ -356,25 +359,25 @@ export function LogisticsHubDashboard() {
                 value={geoQuery}
                 onChange={(e) => setGeoQuery(e.target.value)}
                 placeholder="Puerto de Montevideo, Uruguay"
-                className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="flex-1 rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-2 text-sm text-slate-200 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
               />
               <button
                 type="button"
                 onClick={handleGeocode}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium"
+                className="rounded-lg border border-white/[0.12] bg-[#151B2E] px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
               >
                 Buscar
               </button>
             </div>
-            {geoResult && <p className="mt-1 text-xs text-slate-600">{geoResult}</p>}
+            {geoResult && <p className="mt-1 text-xs text-slate-400">{geoResult}</p>}
           </div>
 
           <form
             onSubmit={handleSave}
-            className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-4"
+            className="grid grid-cols-1 gap-4 rounded-xl border border-white/[0.08] bg-[#151B2E] p-4 md:grid-cols-4"
           >
             <div>
-              <label htmlFor="log-title" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="log-title" className={labelCls}>
                 Operación / Ruta
               </label>
               <input
@@ -382,18 +385,18 @@ export function LogisticsHubDashboard() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className={inputCls}
               />
             </div>
             <div>
-              <label htmlFor="log-cat" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="log-cat" className={labelCls}>
                 Tipo
               </label>
               <select
                 id="log-cat"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className={inputCls}
               >
                 <option value="ruta">Ruta terrestre</option>
                 <option value="maritimo">Marítimo</option>
@@ -401,7 +404,7 @@ export function LogisticsHubDashboard() {
               </select>
             </div>
             <div>
-              <label htmlFor="log-val" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="log-val" className={labelCls}>
                 Costo / Carga
               </label>
               <input
@@ -409,23 +412,26 @@ export function LogisticsHubDashboard() {
                 type="number"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className={inputCls}
               />
             </div>
             <div className="flex items-end">
               <button
                 type="submit"
-                className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+                className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500"
               >
                 {editingId ? 'Actualizar' : 'Agregar'}
               </button>
             </div>
           </form>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white" tabIndex={0}>
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
+          <div
+            className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#151B2E]"
+            tabIndex={0}
+          >
+            <table className="min-w-full divide-y divide-white/[0.06] text-sm">
               <caption className="sr-only">Operaciones logísticas</caption>
-              <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600">
+              <thead className="bg-white/[0.04] text-left text-xs font-semibold text-slate-400">
                 <tr>
                   <th scope="col" className="px-4 py-3">
                     Título
@@ -444,11 +450,15 @@ export function LogisticsHubDashboard() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-white/[0.06]">
                 {loading ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
-                      Cargando...
+                    <td colSpan={5} className="px-4 py-6" aria-busy="true">
+                      <div className="flex items-center justify-center gap-2" aria-label="Cargando">
+                        <span className="h-2 w-28 animate-pulse rounded bg-white/[0.08]" />
+                        <span className="h-2 w-20 animate-pulse rounded bg-white/[0.08] [animation-delay:120ms]" />
+                        <span className="h-2 w-24 animate-pulse rounded bg-white/[0.08] [animation-delay:240ms]" />
+                      </div>
                     </td>
                   </tr>
                 ) : items.length === 0 ? (
@@ -459,15 +469,16 @@ export function LogisticsHubDashboard() {
                   </tr>
                 ) : (
                   items.map((i) => (
-                    <tr key={i.id}>
-                      <td className="px-4 py-3 font-medium text-slate-900">{i.title}</td>
-                      <td className="px-4 py-3 text-slate-600">{i.category || '—'}</td>
-                      <td className="px-4 py-3 text-slate-600">{i.status}</td>
-                      <td className="px-4 py-3 text-slate-800">{i.value ?? '—'}</td>
+                    <tr key={i.id} className="transition-colors hover:bg-white/[0.02]">
+                      <td className="px-4 py-3 font-medium text-white">{i.title}</td>
+                      <td className="px-4 py-3 text-slate-400">{i.category || '—'}</td>
+                      <td className="px-4 py-3 text-slate-400">{i.status}</td>
+                      <td className="px-4 py-3 text-slate-300">{i.value ?? '—'}</td>
                       <td className="px-4 py-3">
                         <div className="flex gap-2">
                           <button
                             type="button"
+                            aria-label={`Editar ${i.title}`}
                             onClick={() => {
                               setEditingId(i.id);
                               setTitle(i.title);
@@ -477,14 +488,15 @@ export function LogisticsHubDashboard() {
                                 i.value !== null && i.value !== undefined ? String(i.value) : ''
                               );
                             }}
-                            className="text-xs font-medium text-emerald-700 hover:underline"
+                            className="rounded text-xs font-medium text-emerald-400 transition-colors hover:text-emerald-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
                           >
                             Editar
                           </button>
                           <button
                             type="button"
+                            aria-label={`Eliminar ${i.title}`}
                             onClick={() => handleDelete(i.id)}
-                            className="text-xs font-medium text-red-600 hover:underline"
+                            className="rounded text-xs font-medium text-red-400 transition-colors hover:text-red-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
                           >
                             Eliminar
                           </button>
@@ -506,17 +518,17 @@ export function LogisticsHubDashboard() {
           aria-labelledby="tab-fleet-carbon"
           className="space-y-4"
         >
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <h2 className="text-sm font-semibold text-slate-800">
+          <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
+            <h2 className="text-sm font-semibold text-slate-300">
               Dispositivos conectados ({devices.length})
             </h2>
-            <ul className="mt-2 divide-y divide-slate-100 text-sm">
+            <ul className="mt-2 divide-y divide-white/[0.06] text-sm">
               {devices.length === 0 ? (
                 <li className="py-2 text-slate-500">Sin dispositivos registrados.</li>
               ) : (
                 devices.map((d) => (
                   <li key={d.id} className="flex justify-between py-2">
-                    <span className="font-mono text-xs text-slate-800">{d.device_id}</span>
+                    <span className="font-mono text-xs text-slate-300">{d.device_id}</span>
                     <span className="text-xs text-slate-500">{d.device_type || 'device'}</span>
                   </li>
                 ))
@@ -531,16 +543,16 @@ export function LogisticsHubDashboard() {
           id="panel-monetization"
           role="tabpanel"
           aria-labelledby="tab-monetization"
-          className="rounded-xl border border-slate-200 bg-white p-6"
+          className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-6"
         >
-          <h2 className="text-base font-semibold text-slate-900">Monetización Logística</h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <h2 className="text-base font-semibold text-white">Monetización Logística</h2>
+          <p className="mt-1 text-sm text-slate-400">
             Facturación específica de rutas y telemetría en preparación. Podés gestionar tu
             suscripción general desde la página de planes.
           </p>
           <Link
             href="/pricing"
-            className="mt-4 inline-block rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+            className="mt-4 inline-block rounded-lg bg-white/[0.08] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
           >
             Ver planes en /pricing
           </Link>

@@ -269,7 +269,7 @@ export default function FamilyDashboard() {
               aria-selected={selected}
               aria-controls={`family-panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
+              className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${
                 selected
                   ? 'border-cyan-400 text-cyan-300'
                   : 'border-transparent text-slate-400 hover:text-slate-200'

@@ -142,7 +142,7 @@ export default function SchoolOnboardingWizard() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-900 from-green-50 to-teal-100 py-12 px-4">
+    <div data-vertical="school" className="chronos-wizard-shell py-12 px-4">
       <div className="max-w-4xl mx-auto">
         <VerticalOnboardingBanner vertical="school" />
         <div className="mb-8">
@@ -150,10 +150,10 @@ export default function SchoolOnboardingWizard() {
             {steps.map((step, index) => (
               <div key={step} className="flex items-center">
                 <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
                     index <= currentStepIndex
-                      ? 'bg-green-600 text-white'
-                      : 'bg-gray-200 text-zinc-400'
+                      ? 'bg-[var(--chronos-accent)] text-zinc-950 font-semibold'
+                      : 'bg-slate-800/80 text-slate-400'
                   }`}
                 >
                   {index < currentStepIndex ? (
@@ -165,7 +165,7 @@ export default function SchoolOnboardingWizard() {
                 {index < steps.length - 1 && (
                   <div
                     className={`w-8 h-1 mx-1 ${
-                      index < currentStepIndex ? 'bg-green-600' : 'bg-gray-200'
+                      index < currentStepIndex ? 'bg-[var(--chronos-accent)]' : 'bg-slate-800/80'
                     }`}
                   />
                 )}
@@ -174,7 +174,10 @@ export default function SchoolOnboardingWizard() {
           </div>
         </div>
 
-        <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
+        <div
+          key={currentStep}
+          className="chronos-wizard-card chronos-stage-forward rounded-2xl p-6 sm:p-8"
+        >
           {currentStep === 'welcome' && (
             <WelcomeStep data={onboardingData} setData={handleSetData} onNext={handleNext} />
           )}
@@ -239,7 +242,7 @@ function WelcomeStep({ data, setData, onNext }: StepProps) {
       </p>
 
       <div className="mb-8">
-        <span className="block text-sm font-medium text-gray-700 mb-4">
+        <span className="block text-sm font-medium text-slate-200 mb-4">
           ¿Cuál es tu prioridad principal?
         </span>
         <div className="grid grid-cols-2 gap-4">
@@ -247,14 +250,18 @@ function WelcomeStep({ data, setData, onNext }: StepProps) {
             { value: 'focus', label: 'Focus en Clase', desc: 'Mejora resultados académicos' },
             { value: 'parent', label: 'Parent Engagement', desc: 'Portal para padres' },
             { value: 'esg', label: 'ESG Reporting', desc: 'Automatización de compliance' },
-            { value: 'energy', label: 'Energy Savings', desc: '30-40% reduction' },
+            {
+              value: 'energy',
+              label: 'Energy Savings',
+              desc: 'Seguimiento de consumo y ahorro medido',
+            },
           ].map((option) => (
             <button
               key={option.value}
               onClick={() => setData({ ...data, priority: option.value })}
               className={`p-4 rounded-lg border-2 text-left transition-colors ${
                 data.priority === option.value
-                  ? 'border-green-600 bg-green-50'
+                  ? 'border-green-600 bg-emerald-500/10'
                   : 'border-zinc-800 hover:border-zinc-700'
               }`}
             >
@@ -267,7 +274,7 @@ function WelcomeStep({ data, setData, onNext }: StepProps) {
 
       <button
         onClick={onNext}
-        className="w-full bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors"
+        className="w-full chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
       >
         Continuar
       </button>
@@ -284,7 +291,7 @@ function InstitutionStep({ data, setData, onNext, onBack }: StepProps) {
       <div className="space-y-6">
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-nombre-de-la-escuela"
           >
             Nombre de la escuela
@@ -303,7 +310,7 @@ function InstitutionStep({ data, setData, onNext, onBack }: StepProps) {
 
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-cantidad-de-estudiantes"
           >
             Cantidad de estudiantes
@@ -324,7 +331,7 @@ function InstitutionStep({ data, setData, onNext, onBack }: StepProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-grados">
+          <label className="block text-sm font-medium text-slate-200 mb-2" htmlFor="fld-grados">
             Grados
           </label>
           <select
@@ -345,13 +352,13 @@ function InstitutionStep({ data, setData, onNext, onBack }: StepProps) {
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700 transition-colors"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
         >
           Continuar
         </button>
@@ -371,7 +378,7 @@ function TeachersStep({ data, setData, onNext, onBack }: StepProps) {
       <div className="space-y-6">
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-email-de-administrador"
           >
             Email de administrador
@@ -390,7 +397,7 @@ function TeachersStep({ data, setData, onNext, onBack }: StepProps) {
 
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-cantidad-de-profesores"
           >
             Cantidad de profesores
@@ -414,13 +421,13 @@ function TeachersStep({ data, setData, onNext, onBack }: StepProps) {
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700 transition-colors"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
         >
           Continuar
         </button>
@@ -440,7 +447,7 @@ function RulesStep({ data, setData, onNext, onBack }: StepProps) {
       <div className="space-y-6">
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-screen-time-durante-clase-hora"
           >
             Screen time durante clase (horas/día)
@@ -463,7 +470,7 @@ function RulesStep({ data, setData, onNext, onBack }: StepProps) {
 
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-apps-permitidas-durante-breaks"
           >
             Apps permitidas durante breaks
@@ -484,7 +491,7 @@ function RulesStep({ data, setData, onNext, onBack }: StepProps) {
 
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-nivel-de-filtrado-de-contenido"
           >
             Nivel de filtrado de contenido
@@ -506,13 +513,13 @@ function RulesStep({ data, setData, onNext, onBack }: StepProps) {
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700 transition-colors"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
         >
           Continuar
         </button>
@@ -541,7 +548,7 @@ function ParentPortalStep({ data, setData, onNext, onBack }: StepProps) {
               })
             }
             className={`w-12 h-6 rounded-full transition-colors ${
-              data.parentPortal.enabled ? 'bg-green-600' : 'bg-gray-300'
+              data.parentPortal.enabled ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'
             }`}
           >
             <div
@@ -568,7 +575,7 @@ function ParentPortalStep({ data, setData, onNext, onBack }: StepProps) {
               })
             }
             className={`w-12 h-6 rounded-full transition-colors ${
-              data.parentPortal.notifications ? 'bg-green-600' : 'bg-gray-300'
+              data.parentPortal.notifications ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'
             }`}
           >
             <div
@@ -581,7 +588,7 @@ function ParentPortalStep({ data, setData, onNext, onBack }: StepProps) {
 
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-permisos-de-padres"
           >
             Permisos de Padres
@@ -606,13 +613,13 @@ function ParentPortalStep({ data, setData, onNext, onBack }: StepProps) {
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700 transition-colors"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
         >
           Continuar
         </button>
@@ -623,7 +630,11 @@ function ParentPortalStep({ data, setData, onNext, onBack }: StepProps) {
 
 function FeaturesStep({ data, setData, onNext, onBack }: StepProps) {
   const features = [
-    { key: 'energyTracking' as const, label: 'Energy Tracking', desc: '30-40% energy reduction' },
+    {
+      key: 'energyTracking' as const,
+      label: 'Energy Tracking',
+      desc: 'Seguimiento de consumo y ahorro medido',
+    },
     { key: 'esgReporting' as const, label: 'ESG Reporting', desc: 'Automatización de compliance' },
     {
       key: 'studentWellbeing' as const,
@@ -657,7 +668,7 @@ function FeaturesStep({ data, setData, onNext, onBack }: StepProps) {
                 })
               }
               className={`w-12 h-6 rounded-full transition-colors ${
-                data.features[feature.key] ? 'bg-green-600' : 'bg-gray-300'
+                data.features[feature.key] ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'
               }`}
             >
               <div
@@ -673,13 +684,13 @@ function FeaturesStep({ data, setData, onNext, onBack }: StepProps) {
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700 transition-colors"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
         >
           Continuar
         </button>
@@ -701,7 +712,7 @@ function CompleteStep({
     <div>
       <div className="text-center mb-8">
         <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <Check className="w-10 h-10 text-green-600" />
+          <Check className="w-10 h-10 text-emerald-300" />
         </div>
         <h1 className="text-3xl font-bold text-zinc-100 mb-4">
           ¡Configuración Schools Completada!
@@ -733,10 +744,10 @@ function CompleteStep({
         </div>
       </div>
 
-      <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-8">
+      <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-4 mb-8">
         <div className="flex items-start">
           <svg
-            className="w-6 h-6 text-green-600 mr-3 mt-0.5"
+            className="w-6 h-6 text-emerald-300 mr-3 mt-0.5"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -748,7 +759,7 @@ function CompleteStep({
               d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          <div className="text-sm text-green-800">
+          <div className="text-sm text-emerald-200">
             <strong>Pilot activado:</strong> Tienes 60 días gratis de ByeBut Schools. Focus
             improvement esperado: 23%, Parent engagement mejorado.
           </div>
@@ -757,7 +768,7 @@ function CompleteStep({
 
       <button
         onClick={onComplete}
-        className="w-full bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors"
+        className="w-full chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
       >
         Ir al Dashboard Schools
       </button>

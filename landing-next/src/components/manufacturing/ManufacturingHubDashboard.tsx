@@ -54,11 +54,11 @@ export function ManufacturingHubDashboard() {
       const data = await res.json();
       const list: OrgOption[] = Array.isArray(data) ? data : data?.organizations || [];
       setOrgs(list);
-      if (list.length > 0 && !organizationId) setOrganizationId(list[0].id);
+      if (list.length > 0) setOrganizationId((prev) => prev || list[0].id);
     } catch {
       // Non-fatal
     }
-  }, [organizationId]);
+  }, []);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -181,23 +181,23 @@ export function ManufacturingHubDashboard() {
 
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <header className="flex flex-col gap-4 border-b border-slate-200 pb-4 md:flex-row md:items-center md:justify-between">
+      <header className="flex flex-col gap-4 border-b border-white/[0.08] pb-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Hub Manufactura & Huella Industrial</h1>
-          <p className="text-sm text-slate-600">
+          <h1 className="text-2xl font-bold text-white">Hub Manufactura & Huella Industrial</h1>
+          <p className="text-sm text-slate-400">
             Líneas de producción, huella de producto (PCF), reporte ESRS E1 y proyección industrial.
           </p>
         </div>
         {orgs.length > 0 && (
           <div className="flex items-center gap-2">
-            <label htmlFor="mfg-org" className="text-xs font-medium text-slate-600">
+            <label htmlFor="mfg-org" className="text-xs font-medium text-slate-400">
               Organización
             </label>
             <select
               id="mfg-org"
               value={organizationId}
               onChange={(e) => setOrganizationId(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+              className="rounded-lg border border-white/[0.12] bg-[#151B2E] px-3 py-1.5 text-sm text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
             >
               {orgs.map((o) => (
                 <option key={o.id} value={o.id}>
@@ -212,13 +212,13 @@ export function ManufacturingHubDashboard() {
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
         >
           {error}
         </div>
       )}
       {notice && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
           {notice}
         </div>
       )}
@@ -226,7 +226,7 @@ export function ManufacturingHubDashboard() {
       <div
         role="tablist"
         aria-label="Secciones de Manufactura"
-        className="flex flex-wrap gap-2 border-b border-slate-200"
+        className="flex flex-wrap gap-2 border-b border-white/[0.08]"
       >
         {tabs.map((t) => (
           <button
@@ -237,10 +237,10 @@ export function ManufacturingHubDashboard() {
             aria-selected={activeTab === t.id}
             aria-controls={`panel-${t.id}`}
             onClick={() => setActiveTab(t.id)}
-            className={`border-b-2 px-4 py-2 text-sm font-medium ${
+            className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 ${
               activeTab === t.id
-                ? 'border-emerald-600 text-emerald-700'
-                : 'border-transparent text-slate-600'
+                ? 'border-emerald-400 text-emerald-300'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
             {t.label}
@@ -256,21 +256,19 @@ export function ManufacturingHubDashboard() {
           className="space-y-6"
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
               <p className="text-xs font-medium text-slate-500">Líneas / Activos</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">
-                {stats.total ?? items.length}
-              </p>
+              <p className="mt-1 text-2xl font-bold text-white">{stats.total ?? items.length}</p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
               <p className="text-xs font-medium text-slate-500">Activas</p>
-              <p className="mt-1 text-2xl font-bold text-emerald-700">
+              <p className="mt-1 text-2xl font-bold text-emerald-400">
                 {stats.active ?? items.filter((i) => i.status === 'active').length}
               </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
               <p className="text-xs font-medium text-slate-500">API Keys Org</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">{apiKeys.length}</p>
+              <p className="mt-1 text-2xl font-bold text-white">{apiKeys.length}</p>
             </div>
           </div>
 
@@ -292,10 +290,10 @@ export function ManufacturingHubDashboard() {
         >
           <form
             onSubmit={handleSave}
-            className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-4"
+            className="grid grid-cols-1 gap-4 rounded-xl border border-white/[0.08] bg-[#151B2E] p-4 md:grid-cols-4"
           >
             <div>
-              <label htmlFor="mfg-title" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="mfg-title" className="block text-xs font-medium text-slate-300">
                 Línea / Proceso
               </label>
               <input
@@ -303,18 +301,18 @@ export function ManufacturingHubDashboard() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-2 text-sm text-slate-200"
               />
             </div>
             <div>
-              <label htmlFor="mfg-cat" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="mfg-cat" className="block text-xs font-medium text-slate-300">
                 Categoría
               </label>
               <select
                 id="mfg-cat"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-2 text-sm text-slate-200"
               >
                 <option value="linea-produccion">Línea de producción</option>
                 <option value="empaque">Empaque</option>
@@ -322,7 +320,7 @@ export function ManufacturingHubDashboard() {
               </select>
             </div>
             <div>
-              <label htmlFor="mfg-val" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="mfg-val" className="block text-xs font-medium text-slate-300">
                 Capacidad / Valor
               </label>
               <input
@@ -330,23 +328,26 @@ export function ManufacturingHubDashboard() {
                 type="number"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-2 text-sm text-slate-200"
               />
             </div>
             <div className="flex items-end">
               <button
                 type="submit"
-                className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+                className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500"
               >
                 {editingId ? 'Actualizar' : 'Agregar'}
               </button>
             </div>
           </form>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white" tabIndex={0}>
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
+          <div
+            className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#151B2E]"
+            tabIndex={0}
+          >
+            <table className="min-w-full divide-y divide-white/[0.06] text-sm">
               <caption className="sr-only">Líneas de producción</caption>
-              <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600">
+              <thead className="bg-white/[0.04] text-left text-xs font-semibold text-slate-400">
                 <tr>
                   <th scope="col" className="px-4 py-3">
                     Título
@@ -362,11 +363,15 @@ export function ManufacturingHubDashboard() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-white/[0.06]">
                 {loading ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
-                      Cargando...
+                    <td colSpan={4} className="px-4 py-6" aria-busy="true">
+                      <div className="flex items-center justify-center gap-2" aria-label="Cargando">
+                        <span className="h-2 w-28 animate-pulse rounded bg-white/[0.08]" />
+                        <span className="h-2 w-20 animate-pulse rounded bg-white/[0.08] [animation-delay:120ms]" />
+                        <span className="h-2 w-24 animate-pulse rounded bg-white/[0.08] [animation-delay:240ms]" />
+                      </div>
                     </td>
                   </tr>
                 ) : items.length === 0 ? (
@@ -377,14 +382,15 @@ export function ManufacturingHubDashboard() {
                   </tr>
                 ) : (
                   items.map((i) => (
-                    <tr key={i.id}>
-                      <td className="px-4 py-3 font-medium text-slate-900">{i.title}</td>
-                      <td className="px-4 py-3 text-slate-600">{i.category || '—'}</td>
-                      <td className="px-4 py-3 text-slate-800">{i.value ?? '—'}</td>
+                    <tr key={i.id} className="transition-colors hover:bg-white/[0.02]">
+                      <td className="px-4 py-3 font-medium text-white">{i.title}</td>
+                      <td className="px-4 py-3 text-slate-400">{i.category || '—'}</td>
+                      <td className="px-4 py-3 text-slate-300">{i.value ?? '—'}</td>
                       <td className="px-4 py-3">
                         <div className="flex gap-2">
                           <button
                             type="button"
+                            aria-label={`Editar ${i.title}`}
                             onClick={() => {
                               setEditingId(i.id);
                               setTitle(i.title);
@@ -393,14 +399,15 @@ export function ManufacturingHubDashboard() {
                                 i.value !== null && i.value !== undefined ? String(i.value) : ''
                               );
                             }}
-                            className="text-xs font-medium text-emerald-700 hover:underline"
+                            className="rounded text-xs font-medium text-emerald-400 transition-colors hover:text-emerald-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
                           >
                             Editar
                           </button>
                           <button
                             type="button"
+                            aria-label={`Eliminar ${i.title}`}
                             onClick={() => handleDelete(i.id)}
-                            className="text-xs font-medium text-red-600 hover:underline"
+                            className="rounded text-xs font-medium text-red-400 transition-colors hover:text-red-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
                           >
                             Eliminar
                           </button>
@@ -425,14 +432,14 @@ export function ManufacturingHubDashboard() {
           {organizationId ? (
             <CarbonProductsPanel orgId={organizationId} />
           ) : (
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-slate-400">
               Seleccioná una organización para gestionar huella de producto.
             </p>
           )}
           {esrsE1 && (
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <h2 className="text-sm font-semibold text-slate-800">Reporte ESRS E1</h2>
-              <pre className="mt-2 max-h-48 overflow-auto rounded bg-slate-50 p-3 text-xs text-slate-700">
+            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
+              <h2 className="text-sm font-semibold text-slate-300">Reporte ESRS E1</h2>
+              <pre className="mt-2 max-h-48 overflow-auto rounded bg-white/[0.04] p-3 text-xs text-slate-300">
                 {JSON.stringify(esrsE1, null, 2)}
               </pre>
             </div>
@@ -447,14 +454,14 @@ export function ManufacturingHubDashboard() {
           aria-labelledby="tab-api-monetization"
           className="space-y-4"
         >
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-semibold text-white">
                 API Keys de Carbono / Manufactura
               </h2>
               <Link
                 href="/pricing"
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700"
+                className="rounded-lg border border-white/[0.12] bg-[#151B2E] px-3 py-1.5 text-sm text-slate-200 transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
               >
                 Ver planes
               </Link>
@@ -468,7 +475,7 @@ export function ManufacturingHubDashboard() {
                 value={newKeyName}
                 onChange={(e) => setNewKeyName(e.target.value)}
                 placeholder="Nombre de API key ERP/MES"
-                className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="flex-1 rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-2 text-sm text-slate-200"
               />
               <button
                 type="submit"
@@ -481,13 +488,13 @@ export function ManufacturingHubDashboard() {
               {apiKeys.map((k) => (
                 <div
                   key={k.id}
-                  className="flex items-center justify-between rounded bg-slate-50 px-3 py-2 text-sm"
+                  className="flex items-center justify-between rounded bg-white/[0.04] px-3 py-2 text-sm"
                 >
                   <span>{k.name || k.id}</span>
                   <button
                     type="button"
                     onClick={() => handleDeleteKey(k.id)}
-                    className="text-xs text-red-600 hover:underline"
+                    className="text-xs text-red-400 hover:underline"
                   >
                     Revocar
                   </button>

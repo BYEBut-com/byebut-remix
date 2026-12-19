@@ -23,7 +23,7 @@ export function WidgetContainer({
   const [minimized, setMinimized] = useState(defaultMinimized);
 
   return (
-    <Card className="flex flex-col h-full border-white/[0.08] bg-[#151B2E] hover:border-emerald-500/30 transition-colors">
+    <Card className="flex flex-col h-full border-white/[0.08] bg-[#151B2E] hover:border-emerald-500/30 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-500/5 transition-all duration-200">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 py-3 px-4 border-b border-white/[0.08]">
         <CardTitle className="text-sm font-semibold text-slate-200">{title}</CardTitle>
         <div className="flex items-center gap-1">
@@ -53,7 +53,7 @@ export function WidgetContainer({
           )}
         </div>
       </CardHeader>
-      {!minimized && <CardContent className="flex-1 p-4">{children}</CardContent>}
+      {!minimized && <CardContent className="flex-1 animate-fadeIn p-4">{children}</CardContent>}
     </Card>
   );
 }

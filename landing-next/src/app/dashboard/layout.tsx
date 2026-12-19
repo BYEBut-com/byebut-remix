@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { createServerClient } from '@supabase/ssr';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { OrgProvider } from '@/lib/OrgContext';
+import { ConfirmProvider } from '@/components/ui/confirm-dialog';
 import {
   ACCOUNT_TYPE_HOME,
   INTERNAL_DASHBOARD_SEGMENTS,
@@ -97,11 +98,13 @@ export default async function DashboardRouteLayout({ children }: { children: Rea
 
   return (
     <OrgProvider>
-      {/* Dashboard es dark-only: `.dark` scopea los tokens shadcn (--card, --muted, etc.)
-          y activa las variantes `dark:` sin depender del tema del SO. */}
-      <div className="dark contents">
-        <DashboardShell>{children}</DashboardShell>
-      </div>
+      <ConfirmProvider>
+        {/* Dashboard es dark-only: `.dark` scopea los tokens shadcn (--card, --muted, etc.)
+            y activa las variantes `dark:` sin depender del tema del SO. */}
+        <div className="dark contents">
+          <DashboardShell>{children}</DashboardShell>
+        </div>
+      </ConfirmProvider>
     </OrgProvider>
   );
 }

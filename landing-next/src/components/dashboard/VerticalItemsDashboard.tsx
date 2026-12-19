@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Building2, Download, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { authenticatedFetch } from '@/lib/api';
 import { ForecastPanel } from '@/components/tasacion/ForecastPanel';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 interface OrganizationOption {
   id: string;
@@ -259,8 +260,14 @@ export function VerticalItemsDashboard({
     }
   };
 
+  const confirm = useConfirm();
   const deleteItem = async (item: VerticalItem) => {
-    if (!organizationId || !window.confirm(`¿Eliminar "${item.name}"?`)) return;
+    if (!organizationId) return;
+    const confirmed = await confirm({
+      message: `¿Eliminar "${item.name}"?`,
+      destructive: true,
+    });
+    if (!confirmed) return;
     setError(null);
     try {
       const query = new URLSearchParams({ org_id: organizationId });

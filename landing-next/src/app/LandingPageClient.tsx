@@ -20,7 +20,11 @@ const HeroAgentOrchestrator = dynamic(() =>
   import('@/components/sections/HeroAgentOrchestrator').then((m) => m.HeroAgentOrchestrator)
 );
 import { IntentNavigator } from '@/components/interactive/IntentNavigator';
-import { RevealOnScroll, ScrollProgressBar } from '@/components/interactive/MotionPrimitives';
+import {
+  RevealOnScroll,
+  ScrollProgressBar,
+  SpotlightBentoCard,
+} from '@/components/interactive/MotionPrimitives';
 const ProductsSurface = dynamic(() =>
   import('@/components/sections/ProductsSurface').then((m) => m.ProductsSurface)
 );
@@ -181,47 +185,55 @@ export default function LandingPageClient() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
               {EXPERIENCES.map((exp, idx) => {
                 const Icon = exp.icon;
+                const expVertical =
+                  exp.id === 'daily' ? 'family' : exp.id === 'team' ? 'enterprise' : 'developers';
                 return (
-                  <Link
-                    key={exp.id}
-                    href={exp.href}
-                    onClick={() => trackClick('experience-card', exp.id)}
-                    className="group relative p-6 rounded-xl border border-zinc-800 bg-zinc-900/40 hover:border-emerald-500/60 hover:bg-zinc-900/70 hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-                  >
-                    {/* Acento superior que se dibuja en hover */}
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-0 left-6 right-6 h-px bg-emerald-400/70 scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="absolute -top-2.5 left-6 font-mono text-[10px] font-medium text-zinc-600 group-hover:text-emerald-500/80 transition-colors"
+                  <RevealOnScroll key={exp.id} delayMs={idx * 70}>
+                    <SpotlightBentoCard
+                      vertical={expVertical}
+                      className="h-full rounded-xl border-zinc-800 bg-zinc-900/40 p-0"
                     >
-                      0{idx + 1}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="absolute left-0 top-4 bottom-4 w-[2px] rounded-full bg-transparent group-hover:bg-emerald-400/60 transition-all duration-300"
-                    />
-                    <div className="flex items-center justify-between mb-4 pl-2">
-                      <span className="font-mono text-[11px] font-medium text-emerald-400/80">
-                        {exp.label}
-                      </span>
-                      <div className="w-9 h-9 rounded-lg bg-zinc-950/60 border border-zinc-800 flex items-center justify-center group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10 transition-all duration-300">
-                        <Icon className="w-4 h-4 text-zinc-400 group-hover:text-emerald-400 transition-colors" />
-                      </div>
-                    </div>
-                    <h3 className="font-display text-base font-bold text-zinc-100 mb-1.5 pl-2 tracking-tight group-hover:text-emerald-300 transition-colors">
-                      {exp.title}
-                    </h3>
-                    <p className="text-xs leading-relaxed text-zinc-400 group-hover:text-zinc-300 transition-colors pl-2 mb-4">
-                      {exp.description}
-                    </p>
-                    <div className="pl-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all">
-                      <span>{exp.cta}</span>
-                      <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                    </div>
-                  </Link>
+                      <Link
+                        href={exp.href}
+                        onClick={() => trackClick('experience-card', exp.id)}
+                        className="group relative block h-full p-6 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                      >
+                        {/* Acento superior que se dibuja en hover */}
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-0 left-6 right-6 h-px bg-emerald-400/70 scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="absolute -top-2.5 left-6 font-mono text-[10px] font-medium text-zinc-600 group-hover:text-emerald-500/80 transition-colors"
+                        >
+                          0{idx + 1}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-0 top-4 bottom-4 w-[2px] rounded-full bg-transparent group-hover:bg-emerald-400/60 transition-all duration-300"
+                        />
+                        <div className="flex items-center justify-between mb-4 pl-2">
+                          <span className="font-mono text-[11px] font-medium text-emerald-400/80">
+                            {exp.label}
+                          </span>
+                          <div className="w-9 h-9 rounded-lg bg-zinc-950/60 border border-zinc-800 flex items-center justify-center group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10 transition-all duration-300">
+                            <Icon className="w-4 h-4 text-zinc-400 group-hover:text-emerald-400 transition-colors" />
+                          </div>
+                        </div>
+                        <h3 className="font-display text-base font-bold text-zinc-100 mb-1.5 pl-2 tracking-tight group-hover:text-emerald-300 transition-colors">
+                          {exp.title}
+                        </h3>
+                        <p className="text-xs leading-relaxed text-zinc-400 group-hover:text-zinc-300 transition-colors pl-2 mb-4">
+                          {exp.description}
+                        </p>
+                        <div className="pl-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all">
+                          <span>{exp.cta}</span>
+                          <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                        </div>
+                      </Link>
+                    </SpotlightBentoCard>
+                  </RevealOnScroll>
                 );
               })}
             </div>

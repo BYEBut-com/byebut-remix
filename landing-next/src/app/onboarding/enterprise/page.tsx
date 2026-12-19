@@ -94,7 +94,7 @@ export default function EnterpriseOnboardingWizard() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-900 from-indigo-50 to-purple-100 py-12 px-4">
+    <div data-vertical="enterprise" className="chronos-wizard-shell py-12 px-4">
       <div className="max-w-4xl mx-auto">
         <VerticalOnboardingBanner vertical="enterprise" />
         {/* Progress Steps */}
@@ -103,10 +103,10 @@ export default function EnterpriseOnboardingWizard() {
             {steps.map((step, index) => (
               <div key={step} className="flex items-center">
                 <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
                     index <= currentStepIndex
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-gray-200 text-zinc-400'
+                      ? 'bg-[var(--chronos-accent)] text-zinc-950 font-semibold'
+                      : 'bg-slate-800/80 text-slate-400'
                   }`}
                 >
                   {index < currentStepIndex ? (
@@ -118,7 +118,7 @@ export default function EnterpriseOnboardingWizard() {
                 {index < steps.length - 1 && (
                   <div
                     className={`w-8 h-1 mx-1 ${
-                      index < currentStepIndex ? 'bg-indigo-600' : 'bg-gray-200'
+                      index < currentStepIndex ? 'bg-[var(--chronos-accent)]' : 'bg-slate-800/80'
                     }`}
                   />
                 )}
@@ -128,7 +128,10 @@ export default function EnterpriseOnboardingWizard() {
         </div>
 
         {/* Step Content */}
-        <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
+        <div
+          key={currentStep}
+          className="chronos-wizard-card chronos-stage-forward rounded-2xl p-6 sm:p-8"
+        >
           {currentStep === 'welcome' && (
             <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />
           )}
@@ -188,27 +191,35 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
         Reduce Burnout Digital + Automatiza ESG Reporting
       </h1>
       <p className="text-lg text-zinc-400 mb-8">
-        Configura ByeBut Enterprise para reducir turnover 20-30% ($100k-$300k savings) y automatizar
-        reportes ESG.
+        Configurá ByeBut Enterprise para gestionar el bienestar digital, el consumo energético y
+        automatizar reportes ESG.
       </p>
 
       <div className="mb-8">
-        <span className="block text-sm font-medium text-gray-700 mb-4">
+        <span className="block text-sm font-medium text-slate-200 mb-4">
           ¿Cuál es tu prioridad principal?
         </span>
         <div className="grid grid-cols-2 gap-4">
           {[
-            { value: 'burnout', label: 'Burnout Reduction', desc: '20-30% turnover reduction' },
+            {
+              value: 'burnout',
+              label: 'Burnout Reduction',
+              desc: 'Seguimiento de pausas y carga digital',
+            },
             { value: 'esg', label: 'ESG Reporting', desc: 'Automatización de compliance' },
             { value: 'brand', label: 'Brand Sustainability', desc: 'Carbon neutrality data' },
-            { value: 'energy', label: 'Energy Savings', desc: '30-40% reduction' },
+            {
+              value: 'energy',
+              label: 'Energy Savings',
+              desc: 'Seguimiento de consumo y ahorro medido',
+            },
           ].map((option) => (
             <button
               key={option.value}
               onClick={() => setData({ ...data, priority: option.value })}
               className={`p-4 rounded-lg border-2 text-left transition-colors ${
                 data.priority === option.value
-                  ? 'border-indigo-600 bg-indigo-50'
+                  ? 'border-indigo-600 bg-indigo-500/10'
                   : 'border-zinc-800 hover:border-zinc-700'
               }`}
             >
@@ -221,7 +232,7 @@ function WelcomeStep({ data, setData, onNext }: { data: any; setData: any; onNex
 
       <button
         onClick={onNext}
-        className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+        className="w-full chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
       >
         Continuar
       </button>
@@ -248,7 +259,7 @@ function CompanyStep({
       <div className="space-y-6">
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-nombre-de-la-empresa"
           >
             Nombre de la empresa
@@ -267,7 +278,7 @@ function CompanyStep({
 
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-cantidad-de-employees"
           >
             Cantidad de employees
@@ -288,7 +299,7 @@ function CompanyStep({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-segmento">
+          <label className="block text-sm font-medium text-slate-200 mb-2" htmlFor="fld-segmento">
             Segmento
           </label>
           <select
@@ -309,7 +320,7 @@ function CompanyStep({
 
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-email-de-billing"
           >
             Email de billing
@@ -330,13 +341,13 @@ function CompanyStep({
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700 transition-colors"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
         >
           Continuar
         </button>
@@ -375,7 +386,7 @@ function EmployeesStep({
               })
             }
             className={`w-12 h-6 rounded-full transition-colors ${
-              data.employees.bulkInvite ? 'bg-indigo-600' : 'bg-gray-300'
+              data.employees.bulkInvite ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'
             }`}
           >
             <div
@@ -399,7 +410,7 @@ function EmployeesStep({
               })
             }
             className={`w-12 h-6 rounded-full transition-colors ${
-              data.employees.ssoEnabled ? 'bg-indigo-600' : 'bg-gray-300'
+              data.employees.ssoEnabled ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'
             }`}
           >
             <div
@@ -414,13 +425,13 @@ function EmployeesStep({
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700 transition-colors"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
         >
           Continuar
         </button>
@@ -450,7 +461,7 @@ function PoliciesStep({
       <div className="space-y-6">
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-screen-time-durante-trabajo-ho"
           >
             Screen time durante trabajo (horas/día)
@@ -486,7 +497,7 @@ function PoliciesStep({
               })
             }
             className={`w-12 h-6 rounded-full transition-colors ${
-              data.policies.curfewAfterWork ? 'bg-indigo-600' : 'bg-gray-300'
+              data.policies.curfewAfterWork ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'
             }`}
           >
             <div
@@ -499,7 +510,7 @@ function PoliciesStep({
 
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-apps-permitidas"
           >
             Apps permitidas
@@ -522,13 +533,13 @@ function PoliciesStep({
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700 transition-colors"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
         >
           Continuar
         </button>
@@ -560,10 +571,14 @@ function FeaturesStep({
           {
             key: 'burnoutDetection',
             label: 'Burnout Detection',
-            desc: '20-30% turnover reduction',
+            desc: 'Seguimiento de pausas y carga digital',
           },
           { key: 'esgReporting', label: 'ESG Reporting', desc: 'Automatización de compliance' },
-          { key: 'energyTracking', label: 'Energy Tracking', desc: '30-40% energy reduction' },
+          {
+            key: 'energyTracking',
+            label: 'Energy Tracking',
+            desc: 'Seguimiento de consumo y ahorro medido',
+          },
           {
             key: 'carbonCertificates',
             label: 'Carbon Certificates',
@@ -586,7 +601,7 @@ function FeaturesStep({
                 })
               }
               className={`w-12 h-6 rounded-full transition-colors ${
-                data.features[feature.key] ? 'bg-indigo-600' : 'bg-gray-300'
+                data.features[feature.key] ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'
               }`}
             >
               <div
@@ -602,13 +617,13 @@ function FeaturesStep({
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700 transition-colors"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
         >
           Continuar
         </button>
@@ -659,7 +674,7 @@ function IntegrationsStep({
                 })
               }
               className={`w-12 h-6 rounded-full transition-colors ${
-                data.integrations[integration.key] ? 'bg-indigo-600' : 'bg-gray-300'
+                data.integrations[integration.key] ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'
               }`}
             >
               <div
@@ -675,13 +690,13 @@ function IntegrationsStep({
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700 transition-colors"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
         >
           Continuar
         </button>
@@ -703,7 +718,7 @@ function CompleteStep({
     <div>
       <div className="text-center mb-8">
         <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <Check className="w-10 h-10 text-green-600" />
+          <Check className="w-10 h-10 text-emerald-300" />
         </div>
         <h1 className="text-3xl font-bold text-zinc-100 mb-4">
           ¡Configuración Enterprise Completada!
@@ -735,10 +750,10 @@ function CompleteStep({
         </div>
       </div>
 
-      <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-8">
+      <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-4 mb-8">
         <div className="flex items-start">
           <svg
-            className="w-6 h-6 text-green-600 mr-3 mt-0.5"
+            className="w-6 h-6 text-emerald-300 mr-3 mt-0.5"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -750,16 +765,16 @@ function CompleteStep({
               d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          <div className="text-sm text-green-800">
-            <strong>Trial activado:</strong> Tienes 30 días gratis de ByeBut Enterprise. ROI
-            esperado: 12x-44x Year 1 ($100k-$300k savings en turnover).
+          <div className="text-sm text-emerald-200">
+            <strong>Trial activado:</strong> Tienes 30 días gratis de ByeBut Enterprise. El impacto
+            se mide sobre el uso real registrado por tu organización.
           </div>
         </div>
       </div>
 
       <button
         onClick={onComplete}
-        className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+        className="w-full chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors"
       >
         Ir al Dashboard Enterprise
       </button>

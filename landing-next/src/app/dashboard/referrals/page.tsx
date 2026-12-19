@@ -174,7 +174,7 @@ export default function ReferralsPage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0D1117]">
+      <div className="min-h-screen flex items-center justify-center bg-[#0B0F19]">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-white mb-4">No autenticado</h1>
           <p className="text-slate-400 mb-4">Debes iniciar sesión para acceder a referidos</p>
@@ -202,11 +202,11 @@ export default function ReferralsPage() {
   const shareText = encodeURIComponent('¡Te invito a conocer ByeBut!');
 
   return (
-    <div className="min-h-screen bg-[#0D1117] py-8 px-4">
+    <div className="min-h-screen bg-[#0B0F19] py-8 px-4">
       <div className="max-w-3xl mx-auto">
         {/* Header */}
         <div className="mb-8">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/50 border border-emerald-700/40 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800/60 border border-slate-600/40 text-slate-300 text-xs font-bold uppercase tracking-wider mb-3">
             <Gift className="w-3.5 h-3.5" />
             No disponible
           </div>

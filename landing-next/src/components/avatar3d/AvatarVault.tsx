@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Vault } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import { listAvatarMints, type AvatarMintRecord } from './avatarMint';
 
 const PANEL_W = 300;
@@ -179,7 +180,18 @@ export function AvatarVault() {
             </div>
 
             {loading && !mints ? (
-              <div style={{ fontSize: 11, color: '#94a3b8', padding: '8px 0' }}>Cargando...</div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  fontSize: 11,
+                  color: '#94a3b8',
+                  padding: '8px 0',
+                }}
+              >
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-400"></div>
+              </div>
             ) : !mints?.length ? (
               <div style={{ fontSize: 11, color: '#94a3b8', padding: '8px 0', lineHeight: 1.5 }}>
                 Todavía no sellaste ninguno. Forjá un avatar único con los dados y sellalo acá.

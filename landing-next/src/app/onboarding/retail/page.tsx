@@ -87,7 +87,7 @@ export default function RetailOnboardingWizard() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-900 from-orange-50 to-red-100 py-12 px-4">
+    <div data-vertical="retail" className="chronos-wizard-shell py-12 px-4">
       <div className="max-w-4xl mx-auto">
         <VerticalOnboardingBanner vertical="retail" />
         <div className="mb-8">
@@ -95,7 +95,7 @@ export default function RetailOnboardingWizard() {
             {steps.map((step, index) => (
               <div key={step} className="flex items-center">
                 <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center ${index <= currentStepIndex ? 'bg-orange-600 text-white' : 'bg-gray-200 text-zinc-400'}`}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${index <= currentStepIndex ? 'bg-[var(--chronos-accent)] text-zinc-950 font-semibold' : 'bg-slate-800/80 text-slate-400'}`}
                 >
                   {index < currentStepIndex ? (
                     <Check className="w-5 h-5" />
@@ -105,7 +105,7 @@ export default function RetailOnboardingWizard() {
                 </div>
                 {index < steps.length - 1 && (
                   <div
-                    className={`w-8 h-1 mx-1 ${index < currentStepIndex ? 'bg-orange-600' : 'bg-gray-200'}`}
+                    className={`w-8 h-1 mx-1 ${index < currentStepIndex ? 'bg-[var(--chronos-accent)]' : 'bg-slate-800/80'}`}
                   />
                 )}
               </div>
@@ -113,7 +113,10 @@ export default function RetailOnboardingWizard() {
           </div>
         </div>
 
-        <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
+        <div
+          key={currentStep}
+          className="chronos-wizard-card chronos-stage-forward rounded-2xl p-6 sm:p-8"
+        >
           {currentStep === 'welcome' && (
             <WelcomeStep data={onboardingData} setData={handleSetData} onNext={handleNext} />
           )}
@@ -169,20 +172,24 @@ function WelcomeStep({ data, setData, onNext }: RetailStepProps) {
       </p>
 
       <div className="mb-8">
-        <span className="block text-sm font-medium text-gray-700 mb-4">
+        <span className="block text-sm font-medium text-slate-200 mb-4">
           ¿Cuál es tu prioridad principal?
         </span>
         <div className="grid grid-cols-2 gap-4">
           {[
             { value: 'productivity', label: 'Productivity', desc: 'Mejora focus + wellbeing' },
-            { value: 'energy', label: 'Energy Efficiency', desc: '30-40% reduction' },
+            {
+              value: 'energy',
+              label: 'Energy Efficiency',
+              desc: 'Seguimiento de consumo y ahorro medido',
+            },
             { value: 'esg', label: 'ESG Compliance', desc: 'Automatización' },
             { value: 'customer', label: 'Customer Experience', desc: 'Optimización' },
           ].map((option) => (
             <button
               key={option.value}
               onClick={() => setData({ ...data, priority: option.value })}
-              className={`p-4 rounded-lg border-2 text-left transition-colors ${data.priority === option.value ? 'border-orange-600 bg-orange-50' : 'border-zinc-800 hover:border-zinc-700'}`}
+              className={`p-4 rounded-lg border-2 text-left transition-colors ${data.priority === option.value ? 'border-orange-600 bg-orange-500/10' : 'border-zinc-800 hover:border-zinc-700'}`}
             >
               <div className="font-semibold text-zinc-100">{option.label}</div>
               <div className="text-sm text-zinc-400">{option.desc}</div>
@@ -193,7 +200,7 @@ function WelcomeStep({ data, setData, onNext }: RetailStepProps) {
 
       <button
         onClick={onNext}
-        className="w-full bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700"
+        className="w-full chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
       >
         Continuar
       </button>
@@ -210,7 +217,7 @@ function StoreStep({ data, setData, onNext, onBack }: RetailStepProps) {
       <div className="space-y-6">
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-nombre-de-la-tienda"
           >
             Nombre de la tienda
@@ -225,7 +232,7 @@ function StoreStep({ data, setData, onNext, onBack }: RetailStepProps) {
         </div>
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-cantidad-de-staff"
           >
             Cantidad de staff
@@ -242,7 +249,7 @@ function StoreStep({ data, setData, onNext, onBack }: RetailStepProps) {
         </div>
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-store-size-sq-ft"
           >
             Store size (sq ft)
@@ -262,13 +269,13 @@ function StoreStep({ data, setData, onNext, onBack }: RetailStepProps) {
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           Continuar
         </button>
@@ -286,7 +293,7 @@ function StaffPoliciesStep({ data, setData, onNext, onBack }: RetailStepProps) {
       <div className="space-y-6">
         <div>
           <label
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-slate-200 mb-2"
             htmlFor="fld-screen-time-durante-trabajo-ho"
           >
             Screen time durante trabajo (horas/día)
@@ -319,7 +326,7 @@ function StaffPoliciesStep({ data, setData, onNext, onBack }: RetailStepProps) {
                 },
               })
             }
-            className={`w-12 h-6 rounded-full transition-colors ${data.staffPolicies.wellnessProgram ? 'bg-orange-600' : 'bg-gray-300'}`}
+            className={`w-12 h-6 rounded-full transition-colors ${data.staffPolicies.wellnessProgram ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'}`}
           >
             <div
               className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.staffPolicies.wellnessProgram ? 'translate-x-6' : 'translate-x-1'}`}
@@ -331,13 +338,13 @@ function StaffPoliciesStep({ data, setData, onNext, onBack }: RetailStepProps) {
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           Continuar
         </button>
@@ -374,7 +381,7 @@ function EnergyTrackingStep({ data, setData, onNext, onBack }: RetailStepProps) 
                   },
                 })
               }
-              className={`w-12 h-6 rounded-full transition-colors ${data.energyTracking[feature.key as keyof typeof data.energyTracking] ? 'bg-orange-600' : 'bg-gray-300'}`}
+              className={`w-12 h-6 rounded-full transition-colors ${data.energyTracking[feature.key as keyof typeof data.energyTracking] ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'}`}
             >
               <div
                 className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.energyTracking[feature.key as keyof typeof data.energyTracking] ? 'translate-x-6' : 'translate-x-1'}`}
@@ -387,13 +394,13 @@ function EnergyTrackingStep({ data, setData, onNext, onBack }: RetailStepProps) 
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           Continuar
         </button>
@@ -431,7 +438,7 @@ function FeaturesStep({ data, setData, onNext, onBack }: RetailStepProps) {
                   },
                 })
               }
-              className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key as keyof typeof data.features] ? 'bg-orange-600' : 'bg-gray-300'}`}
+              className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key as keyof typeof data.features] ? 'bg-[var(--chronos-accent)]' : 'bg-slate-700'}`}
             >
               <div
                 className={`w-5 h-5 bg-zinc-900 rounded-full transform transition-transform ${data.features[feature.key as keyof typeof data.features] ? 'translate-x-6' : 'translate-x-1'}`}
@@ -444,13 +451,13 @@ function FeaturesStep({ data, setData, onNext, onBack }: RetailStepProps) {
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300"
+          className="flex-1 bg-slate-800 text-slate-200 py-3 rounded-lg font-semibold hover:bg-slate-700"
         >
           Atrás
         </button>
         <button
           onClick={onNext}
-          className="flex-1 bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700"
+          className="flex-1 chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           Continuar
         </button>
@@ -472,7 +479,7 @@ function CompleteStep({
     <div>
       <div className="text-center mb-8">
         <div className="w-20 h-20 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <Check className="w-10 h-10 text-orange-600" />
+          <Check className="w-10 h-10 text-orange-300" />
         </div>
         <h1 className="text-3xl font-bold text-zinc-100 mb-4">¡Configuración Retail Completada!</h1>
         <p className="text-lg text-zinc-400">
@@ -494,15 +501,15 @@ function CompleteStep({
         </div>
       </div>
 
-      <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-8">
-        <div className="text-sm text-orange-800">
+      <div className="bg-orange-500/100/10 border border-orange-500/30 rounded-lg p-4 mb-8">
+        <div className="text-sm text-orange-200">
           <strong>Pilot activado:</strong> 60 días gratis.
         </div>
       </div>
 
       <button
         onClick={onComplete}
-        className="w-full bg-orange-600 text-white py-3 rounded-lg font-semibold hover:bg-orange-700"
+        className="w-full chronos-sheen bg-[var(--chronos-accent)] text-zinc-950 font-semibold py-3 rounded-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
       >
         Ir al Dashboard Retail
       </button>
