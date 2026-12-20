@@ -307,9 +307,36 @@ fn state() -> &'static Mutex<Silicon> {
     })
 }
 
+fn sanitize_loaded_bins(mut bins: BinsFile) -> BinsFile {
+    let cooldown_hours = env_usize("BYEBUT_SENESCENCE_COOLDOWN_HOURS", 24) as i64;
+    let now = chrono::Utc::now();
+    for st in bins.agents.values_mut() {
+        // Estado inconsistente: senescent=true sin muestras ni EWMA fallido (ej. snapshot corrupto).
+        if st.senescent && st.samples() == 0 && st.ewma_fail < 0.1 {
+            st.senescent = false;
+            st.senesced_at = None;
+            continue;
+        }
+        // Cooldown natural: si pasó el cooldown, rehabilitar con EWMA amortiguada.
+        if st.senescent {
+            if let Some(ts_str) = st.senesced_at.as_deref() {
+                if let Ok(ts) = chrono::DateTime::parse_from_rfc3339(ts_str) {
+                    if (now - ts.with_timezone(&chrono::Utc)).num_hours() >= cooldown_hours {
+                        st.senescent = false;
+                        st.senesced_at = None;
+                        st.ewma_fail = (st.ewma_fail * 0.4).min(0.2);
+                    }
+                }
+            }
+        }
+    }
+    bins
+}
+
 fn load_bins() -> Option<BinsFile> {
     let raw = std::fs::read_to_string(bins_path()).ok()?;
-    serde_json::from_str(&raw).ok()
+    let bins: BinsFile = serde_json::from_str(&raw).ok()?;
+    Some(sanitize_loaded_bins(bins))
 }
 
 fn load_energy() -> Option<EnergyFile> {
@@ -875,6 +902,22 @@ fn risk_label(risk: f64) -> &'static str {
     }
 }
 
+fn publish_revive(agent: &str, reason: &str) {
+    crate::event_hub::publish_custom(AgentEvent {
+        event: "silicon.revive".to_string(),
+        source: "rust-autonomous-sidecar".to_string(),
+        task_id: None,
+        agent_name: Some(agent.to_string()),
+        task_type: Some("revive".to_string()),
+        success: Some(true),
+        execution_time_ms: None,
+        wall_time_ms: None,
+        repo: Some(rust_shared_modules::learning::repo_tag()),
+        payload: json!({ "reason": reason }),
+        timestamp: chrono::Utc::now().to_rfc3339(),
+    });
+}
+
 fn publish_senescence(agent: &str, reason: &str) {
     crate::event_hub::publish_custom(AgentEvent {
         event: "silicon.senescence".to_string(),
@@ -937,6 +980,7 @@ pub fn record(agent: &str, task_type: &str, exec_ms: u64, success: bool, failure
     s.dirty_bins = true;
     let mut new_senescence: Option<String> = None;
     let mut grade_change: Option<(Option<String>, String)> = None;
+    let mut revived_auto = false;
     {
         let stats = s.bins.agents.entry(agent.to_string()).or_insert_with(|| AgentStats {
             first_seen: Some(now.clone()),
@@ -947,6 +991,13 @@ pub fn record(agent: &str, task_type: &str, exec_ms: u64, success: bool, failure
         if success {
             stats.tasks_ok += 1;
             stats.ewma_fail *= 0.9;
+            // Rehabilitación activa: si un agente senescente vuelve a correr bien
+            // y baja su EWMA de fallos, sale de "X" sin quedar atrapado para siempre.
+            if stats.senescent && stats.ewma_fail < 0.25 {
+                stats.senescent = false;
+                stats.senesced_at = None;
+                revived_auto = true;
+            }
         } else if matches!(
             failure_kind,
             Some("caller_error") | Some("infra_error") | Some("verification_negative")
@@ -1021,6 +1072,11 @@ pub fn record(agent: &str, task_type: &str, exec_ms: u64, success: bool, failure
         write_forge_spec(agent, &reason);
         publish_senescence(agent, &reason);
         tracing::warn!("[silicon] agent senescent: {} ({})", agent, reason);
+    }
+
+    if revived_auto {
+        publish_revive(agent, "auto_recovery_ewma");
+        tracing::info!("[silicon] agent auto-revived: {}", agent);
     }
 
     // ── Grade change → evento al bus (decisiones del silicio) ──
@@ -1149,6 +1205,45 @@ fn interconnect_mode_of(s: &Silicon) -> &'static str {
     } else {
         "flat"
     }
+}
+
+/// Rehabilita uno o todos los agentes senescentes y limpia su EWMA fallido.
+/// Persiste `agent_bins.json` de inmediato.
+pub fn revive(agent: Option<&str>, reason: &str) -> Value {
+    let mut s = state().lock().unwrap_or_else(|e| e.into_inner());
+    let mut revived = Vec::new();
+    for (name, st) in s.bins.agents.iter_mut() {
+        let matches_target = match agent {
+            Some(target) => name == target,
+            None => st.senescent,
+        };
+        if matches_target && (st.senescent || st.ewma_fail > 0.25) {
+            st.senescent = false;
+            st.senesced_at = None;
+            st.ewma_fail = 0.0;
+            for fam in st.by_family.values_mut() {
+                fam.ewma_fail = 0.0;
+            }
+            revived.push(name.clone());
+        }
+    }
+    if !revived.is_empty() {
+        save_bins(&mut s);
+    }
+    drop(s);
+
+    for name in &revived {
+        publish_revive(name, reason);
+    }
+    if !revived.is_empty() {
+        tracing::info!("[silicon] agents revived ({}): {:?}", reason, revived);
+    }
+
+    json!({
+        "ok": true,
+        "revived": revived,
+        "reason": reason,
+    })
 }
 
 // ─── Status (la "lectura de silicio" del sistema) ─────────────────────
@@ -1683,5 +1778,44 @@ mod tests {
         let pos_good = cands2.iter().position(|a| a == "DocsVerifierAgent").unwrap();
         let pos_bad = cands2.iter().position(|a| a == "TestExecutionAgent").unwrap();
         assert!(pos_good < pos_bad, "grade A debe rankear antes que grade C: {cands2:?}");
+    }
+
+    #[test]
+    fn sanitize_and_revive_clear_stale_senescence() {
+        let _g = TEST_LOCK.lock().unwrap();
+        let _d = setup();
+        let mut bins = BinsFile::default();
+        bins.agents.insert(
+            "PhantomSenescent".to_string(),
+            AgentStats {
+                senescent: true,
+                ewma_fail: 0.0,
+                tasks_ok: 0,
+                tasks_fail: 0,
+                ..Default::default()
+            },
+        );
+        let cleaned = sanitize_loaded_bins(bins);
+        assert!(!cleaned.agents["PhantomSenescent"].senescent);
+
+        {
+            let mut s = state().lock().unwrap();
+            s.bins.agents.insert(
+                "ReviveTarget".to_string(),
+                AgentStats {
+                    senescent: true,
+                    ewma_fail: 0.85,
+                    tasks_ok: 2,
+                    tasks_fail: 8,
+                    ..Default::default()
+                },
+            );
+        }
+        let res = revive(Some("ReviveTarget"), "manual_test");
+        assert_eq!(res["revived"].as_array().unwrap().len(), 1);
+        let s = state().lock().unwrap();
+        let st = &s.bins.agents["ReviveTarget"];
+        assert!(!st.senescent);
+        assert_eq!(st.ewma_fail, 0.0);
     }
 }

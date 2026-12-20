@@ -216,7 +216,7 @@ export async function generateCapabilityLedger(quiet = false) {
   // 1. Obtener contratos de subagentes
   let subagentsData = null;
   try {
-    subagentsData = await fetchWithTimeout(`${baseUrl}/api/v1/subagents/contracts`, headers, 3000);
+    subagentsData = await fetchWithTimeout(`${baseUrl}/api/v1/subagents/contracts`, headers, 12000);
     sourcesUsed.push(`${baseUrl}/api/v1/subagents/contracts`);
   } catch {}
 
@@ -243,7 +243,7 @@ export async function generateCapabilityLedger(quiet = false) {
   let sidecarsUpCount = 0;
   for (const port of ports) {
     try {
-      await fetchWithTimeout(`http://127.0.0.1:${port}/health`, {}, 1500);
+      await fetchWithTimeout(`http://127.0.0.1:${port}/health`, {}, 4000);
       sidecarsUpCount++;
     } catch {}
   }

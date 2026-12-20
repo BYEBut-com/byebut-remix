@@ -597,6 +597,20 @@ async fn containment_audit(
 
 /// Silicon status — bins, wattage/$BYE, estado térmico, senescencia
 /// y métricas NoC del enjambre (2026-12-16, docs/MICROCHIP_ARCHITECTURE.md).
+#[derive(serde::Deserialize)]
+struct SiliconReviveRequest {
+    agent: Option<String>,
+    reason: Option<String>,
+}
+
+async fn silicon_revive(payload: web::Json<SiliconReviveRequest>) -> HttpResponse {
+    let reason = payload.reason.as_deref().unwrap_or("api_revive");
+    HttpResponse::Ok().json(rust_autonomous_sidecar::silicon::revive(
+        payload.agent.as_deref(),
+        reason,
+    ))
+}
+
 async fn silicon_status() -> HttpResponse {
     HttpResponse::Ok().json(rust_autonomous_sidecar::silicon::status())
 }
@@ -7490,6 +7504,10 @@ async fn main() -> std::io::Result<()> {
             .route(
                 "/api/v1/subagents/silicon/status",
                 web::get().to(silicon_status),
+            )
+            .route(
+                "/api/v1/subagents/silicon/revive",
+                web::post().to(silicon_revive),
             )
             // Visibilidad del gate NERVIO (B7) — rejects, fail-closed,
             // latencia del POST a la médula. Contadores por instancia.

@@ -73,6 +73,13 @@ pub enum WritePolicy {
     /// misma resolución que Workspace pero SIN check de componentes
     /// protegidos — la membresía en `allowed_abs` es el boundary.
     AllowList,
+    /// ManifestApproved: habilita edición segura de manifests raíz
+    /// (`package.json`, `Cargo.toml`, lockfiles, etc.) cuando el caller pide
+    /// `allow_manifest_write: true` (o `BYEBUT_ALLOW_MANIFEST_WRITE=1`) y
+    /// garantiza `dry_run: true` o (`verify: true` + `atomic: true`).
+    /// Jamás permite `.env*`, `*secret*`, `*credential*`, `.git`, `.ssh`,
+    /// `.pem`, `.key`, ni `config/policy_lists.json`.
+    ManifestApproved,
 }
 
 // Listas de PatchAgent (estrictas — incluye manifests).
@@ -166,6 +173,8 @@ pub struct WritePlan {
     pub proposal_id: Option<String>,
     /// task_id para el evento write_intent.
     pub task_id: Option<String>,
+    /// Opt-in explícito para editar manifests raíz (package.json, Cargo.toml, etc.).
+    pub allow_manifest_write: bool,
 }
 
 impl WritePlan {
@@ -401,6 +410,17 @@ pub fn plan_from_parameters(parameters: &serde_json::Map<String, Value>) -> Resu
         .get("task_id")
         .and_then(|v| v.as_str())
         .map(str::to_string);
+    plan.allow_manifest_write = parameters
+        .get("allow_manifest_write")
+        .and_then(|v| v.as_bool())
+        .unwrap_or_else(|| {
+            matches!(
+                std::env::var("BYEBUT_ALLOW_MANIFEST_WRITE")
+                    .ok()
+                    .as_deref(),
+                Some("1") | Some("true") | Some("on")
+            )
+        });
 
     if let Some(ops_val) = parameters.get("ops").or_else(|| parameters.get("operations")) {
         let items: Vec<&Value> = match ops_val {
@@ -453,9 +473,8 @@ pub fn plan_from_parameters(parameters: &serde_json::Map<String, Value>) -> Resu
 
 // ── Path resolution & policies ───────────────────────────────────────────
 
-/// Valida componentes de un path RELATIVO para Policy::Patch (regla
-/// histórica de PatchAgent::resolve_safe_path).
-fn validate_patch_relative(path: &str) -> Result<PathBuf, String> {
+/// Valida componentes de un path RELATIVO para Policy::Patch o ManifestApproved.
+fn validate_patch_relative_with_manifests(path: &str, allow_manifests: bool) -> Result<PathBuf, String> {
     let requested = Path::new(path);
     if requested.is_absolute()
         || requested
@@ -464,9 +483,13 @@ fn validate_patch_relative(path: &str) -> Result<PathBuf, String> {
     {
         return Err(format!("file_path debe ser relativo sin traversal: {path}"));
     }
+    let rel_norm = path.replace('\\', "/").to_ascii_lowercase();
+    if rel_norm == "config/policy_lists.json" {
+        return Err(format!("componente sensible rechazado: {path}"));
+    }
     // Misma regla que codegen: manifests anidados (depth>=2) son
-    // sub-crates nuevos — permitidos. Raíz y lockfiles/secretos siguen
-    // bloqueados (`.lock`/`.pem`/`.key` se chequean aparte abajo).
+    // sub-crates nuevos — permitidos. En ManifestApproved se permiten
+    // también manifests raíz y lockfiles (pero JAMÁS .env/secret/credential/.pem/.key).
     const NESTED_MANIFESTS: &[&str] = &[
         "cargo.toml", "package.json", "go.mod", "pyproject.toml",
         "composer.json", "deno.json", "deno.jsonc", "build.gradle",
@@ -479,12 +502,14 @@ fn validate_patch_relative(path: &str) -> Result<PathBuf, String> {
         };
         let name = name.to_string_lossy().to_ascii_lowercase();
         let is_nested_manifest = depth >= 2 && NESTED_MANIFESTS.contains(&name.as_str());
+        let is_approved_manifest = allow_manifests
+            && (PATCH_SENSITIVE_NAMES.contains(&name.as_str()) || name.ends_with(".lock"));
         if name.starts_with(".env")
             || name.contains("secret")
             || name.contains("credential")
             || PATCH_SENSITIVE_COMPONENTS.contains(&name.as_str())
-            || (PATCH_SENSITIVE_NAMES.contains(&name.as_str()) && !is_nested_manifest)
-            || name.ends_with(".lock")
+            || (!is_approved_manifest && PATCH_SENSITIVE_NAMES.contains(&name.as_str()) && !is_nested_manifest)
+            || (!is_approved_manifest && name.ends_with(".lock"))
             || name.ends_with(".pem")
             || name.ends_with(".key")
         {
@@ -492,6 +517,10 @@ fn validate_patch_relative(path: &str) -> Result<PathBuf, String> {
         }
     }
     Ok(requested.to_path_buf())
+}
+
+fn validate_patch_relative(path: &str) -> Result<PathBuf, String> {
+    validate_patch_relative_with_manifests(path, false)
 }
 
 /// Check de componentes para Policy::Workspace sobre el path RELATIVO
@@ -531,6 +560,11 @@ fn resolve_op_path(
     match policy {
         WritePolicy::Patch => {
             let rel = validate_patch_relative(raw)?;
+            let rel_str = rel.to_string_lossy().replace('\\', "/");
+            Ok((rel_str, root.join(&rel)))
+        }
+        WritePolicy::ManifestApproved => {
+            let rel = validate_patch_relative_with_manifests(raw, true)?;
             let rel_str = rel.to_string_lossy().replace('\\', "/");
             Ok((rel_str, root.join(&rel)))
         }
@@ -1164,7 +1198,7 @@ impl WriteEngine {
         // ###FILE literal, trailing whitespace, JSON válido. Solo archivos
         // tocados por ops `write` — los edits no se penalizan por whitespace
         // legacy en regiones no tocadas.
-        if policy == WritePolicy::Workspace {
+        if policy == WritePolicy::Workspace || policy == WritePolicy::ManifestApproved {
             for file in staged.values() {
                 if !file.op_kinds.iter().any(|k| *k == "write") {
                     continue;
@@ -2016,5 +2050,43 @@ mod tests {
         let (d, (a, r)) = unified_diff("x\n", "", "f").unwrap();
         assert_eq!((a, r), (0, 1));
         assert!(d.contains("-x"));
+    }
+
+    #[test]
+    fn manifest_approved_allows_package_json_with_safe_guardrails() {
+        let dir = temp_root();
+        fs::write(dir.join("package.json"), "{\"name\":\"demo\"}\n").unwrap();
+        let eng = engine(&dir);
+
+        // Policy::Patch normal debe seguir bloqueando package.json raíz
+        let p_patch = plan(vec![WriteOp::Patch {
+            path: "package.json".into(),
+            edits: vec![("\"demo\"".into(), "\"demo2\"".into())],
+        }]);
+        assert!(!eng.execute(&p_patch, WritePolicy::Patch, None).success);
+
+        // ManifestApproved sí permite package.json, pero sigue bloqueando .env y policy_lists.json
+        let mut p_ok = plan(vec![WriteOp::Patch {
+            path: "package.json".into(),
+            edits: vec![("\"demo\"".into(), "\"demo2\"".into())],
+        }]);
+        p_ok.verify = true;
+        let res = eng.execute(&p_ok, WritePolicy::ManifestApproved, None);
+        assert!(res.success, "ManifestApproved debe editar package.json: {:?}", res.error);
+        assert!(fs::read_to_string(dir.join("package.json")).unwrap().contains("\"demo2\""));
+
+        for blocked in [".env", ".env.local", "config/policy_lists.json", "secrets/key.pem"] {
+            let p_bad = plan(vec![WriteOp::Write {
+                path: blocked.into(),
+                content: "X=1".into(),
+                mode: WriteMode::Overwrite,
+            }]);
+            assert!(
+                !eng.execute(&p_bad, WritePolicy::ManifestApproved, None).success,
+                "ManifestApproved nunca debe permitir {blocked}"
+            );
+        }
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

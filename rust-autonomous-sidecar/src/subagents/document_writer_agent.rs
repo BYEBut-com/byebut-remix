@@ -732,6 +732,17 @@ impl Subagent for DocumentWriterAgent {
                             super::write_engine::WritePolicy::AllowList,
                             Some(set),
                         ),
+                        WriteScope::Workspace if plan.allow_manifest_write => {
+                            if !(plan.dry_run || (plan.verify && plan.is_atomic())) {
+                                return SubagentResult::failure(
+                                    task.task_id.clone(),
+                                    self.name(),
+                                    "allow_manifest_write requiere dry_run:true o (verify:true y atomic:true)".to_string(),
+                                    start_time.elapsed().as_millis() as u64,
+                                );
+                            }
+                            (super::write_engine::WritePolicy::ManifestApproved, None)
+                        }
                         WriteScope::Workspace => (super::write_engine::WritePolicy::Workspace, None),
                     };
                     let engine = super::write_engine::WriteEngine::new(

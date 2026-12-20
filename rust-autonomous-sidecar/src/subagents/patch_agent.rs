@@ -142,8 +142,22 @@ impl Subagent for PatchAgent {
             }
         };
 
+        let policy = if plan.allow_manifest_write {
+            if !(plan.dry_run || (plan.verify && plan.is_atomic())) {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    self.name(),
+                    "allow_manifest_write requiere dry_run:true o (verify:true y atomic:true)".to_string(),
+                    elapsed(),
+                );
+            }
+            WritePolicy::ManifestApproved
+        } else {
+            WritePolicy::Patch
+        };
+
         let engine = WriteEngine::new(self.roots.clone(), "PatchAgent");
-        let result = engine.execute(&plan, WritePolicy::Patch, None);
+        let result = engine.execute(&plan, policy, None);
         let elapsed_ms = result.elapsed_ms.max(elapsed());
 
         if !result.success {
