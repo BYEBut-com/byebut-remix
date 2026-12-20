@@ -199,20 +199,26 @@ export function useFeedbackLoop(
       setIsSubmitting(true);
 
       try {
-        const response = await authenticatedFetch('/api/v1/subagents/execute', {
+        // Endpoint dedicado /feedback → rag_feedback.jsonl (:8084).
+        // Antes pegaba a /execute con required_capability
+        // 'feedback_collection' — capability inexistente en el registry
+        // del autonomous sidecar → 404 silencioso y el feedback nunca
+        // llegaba (auditoría 2026-12-20). El digest del swarm ahora
+        // consume ese archivo.
+        const POSITIVE = new Set(['helpful', 'prediction_correct', 'suggestion_accepted']);
+        const NEGATIVE = new Set(['not_helpful', 'prediction_incorrect', 'suggestion_rejected']);
+        const rating = POSITIVE.has(feedback.type) ? 5 : NEGATIVE.has(feedback.type) ? 1 : 3;
+        const response = await authenticatedFetch('/api/v1/subagents/feedback', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            description: 'Submit user feedback for learning',
-            parameters: {
-              feedback: {
-                ...feedback,
-                timestamp: Date.now(),
-              },
-            },
-            required_capability: 'feedback_collection',
+            rating,
+            agent: 'ide-feedback',
+            domain: feedback.context?.feature ?? null,
+            query: feedback.context?.file ?? feedback.context?.feature ?? null,
+            note: [feedback.type, feedback.userComment].filter(Boolean).join(' — ') || null,
           }),
         });
 
@@ -221,7 +227,7 @@ export function useFeedbackLoop(
         }
 
         const result = await response.json();
-        return result.success;
+        return result.success === true;
       } catch (error) {
         console.error('Feedback submission error:', error);
         return false;

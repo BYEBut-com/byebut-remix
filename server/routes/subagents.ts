@@ -505,6 +505,22 @@ router.post('/suggest', async (req, res) => {
 });
 
 /**
+ * POST /api/v1/subagents/feedback
+ * Proxy al endpoint dedicado de feedback (rag_feedback.jsonl) — el hook
+ * useFeedbackLoop antes pegaba a /execute con required_capability
+ * 'feedback_collection' que no existe en el registry del :8084 y el
+ * submit moría en 404 (auditoría 2026-12-20).
+ */
+router.post('/feedback', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('post', '/api/v1/subagents/feedback', req.body);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'submit feedback', error);
+  }
+});
+
+/**
  * GET /api/v1/subagents/metrics
  * Execution metrics are unavailable until the Rust sidecar implements them.
  */
