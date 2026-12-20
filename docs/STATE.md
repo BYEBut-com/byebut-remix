@@ -1,5 +1,13 @@
 # STATE — Estado actual del sistema
 
+## ✅ Sesión 2026-12-20: SUPERARITA — preflight y alcance de investigación
+
+- **Runtime**: `npm run session:check` confirmó 11/11 sidecars saludables. `byebut-superarita` ya estaba online en :8096 con binario release; el último estado observado reportó ~79 min de uptime, 24 reinicios históricos, 0 inestables y health profundo de ~2.296 ms. No hizo falta reiniciarlo.
+- **Alcance verificado en el repo**: `rust-superarita-sidecar` sirve una escena Bevy de gemelo digital y telemetría de simulación. `main.rs` expone `/api/scene`, `/api/telemetry`, `/api/jump-test`, `/api/climb-metrics` y `/api/suggestions`; en el manifiesto y handlers revisados no aparece una interfaz de actuadores físicos. Esto no sustituye una inspección de controladores de hardware externos al crate.
+- **Oráculo**: `byebut_metrics.rs` consulta el endpoint de calibración del Predictor (`/api/v1/predictions/calibration`), mientras `predictive_suggestions.rs` genera sugerencias con reglas deterministas. No se ejecutó una consulta temática del Predictor; las herramientas disponibles denegaron HTTP a loopback. Las métricas históricas de calibración no se presentan como actuales.
+- **Investigación externa**: no se obtuvieron especificaciones actuales de fabricantes ni una comparación competitiva verificable porque las páginas externas fueron denegadas. No se hacen claims de ranking, control de robot físico ni cinematografía probada.
+- **Aprendizaje reusable**: destilada la distinción entre gemelo digital, lectura de calibración y sugerencias deterministas en `.agents/training/canonical/self_generated/frontend_learnings.jsonl`.
+
 ## ❌ Sesión 2026-12-19 (noche): OLA A — preflight y diagnóstico, sin implementación
 
 - **Preflight**: `npm run session:check` detectó 5 sidecars caídos. `pm2 resurrect` restauró la flota; una segunda ejecución quedó en exit 1 porque el health profundo de `rust-prediction-sidecar` (:8087) agotó 4s. PM2 reporta el proceso online (PID 32852), el puerto 127.0.0.1:8087 está en LISTEN y el proceso ocupa ~849 MB. El endpoint `/live` y las rutas del Swarm no se pudieron consultar: la política de herramientas denegó HTTP a loopback. No se despacharon tareas ni se iteró con un sidecar sin liveness confirmado.

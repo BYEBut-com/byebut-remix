@@ -35,6 +35,10 @@
 - [ ] **Scope de escritura**: adoptar `write_paths`/`allowed_files` explícitos por tarea como patrón estándar; no abrir una allowlist global amplia para cubrir cada layout ajeno. Diagnosticar por qué el gate niega el directorio `rust-shared-modules` pese a los patrones `rust-*` de `config/policy_lists.json`.
 - [x] **Triage de orphans semantic-review** — **2026-12-19**: `self_reflection.rs` no existe en el repo; `byebut-lab/src/lib.rs` exporta intencionalmente `predictive_debugger` y `sentinel_security` como módulos públicos de laboratorio; el gateway cablea inspección de rutas con `RouteMap`/`route_observations`, aunque no exista `src/inspector/`. No borrar módulos ni crear un directorio para corregir estos falsos positivos.
 
+### Superarita — robótica cinematográfica (sesión 2026-12-20)
+
+- [ ] **Comparativa competitiva con fuentes primarias**: separar robots de cámara para cine de humanoides/cobots; recopilar especificaciones y precios publicados con fecha/fuente y comparar ejes, carga, alcance, velocidad/repetibilidad, integración de cámara, seguridad y flujo de trabajo. El repo verifica un gemelo digital Bevy, no control físico. Falta acceso a fuentes externas y una vía autorizada para consultar al Predictor con una pregunta temática; no rankear ni inferir capacidades mientras falte esa evidencia.
+
 ### Dogfood Ads — segundas iteraciones (sesión 2026-12-18)
 
 Motor E2E verde (ver STATE.md entrada 2026-12-18 noche). Pendientes honestos:
