@@ -63,6 +63,11 @@ const WORKSPACE_PATH_KEYS: &[&str] = &["workspace_root", "root", "repo_root"];
 #[derive(Debug, Clone)]
 pub struct WorkspaceRegistry {
     roots: HashMap<String, PathBuf>,
+    /// Hallazgos de validación no-bloqueantes (auditoría 2026-12-20):
+    /// un root sin `.git` se acepta — hay layouts válidos sin VCS — pero
+    /// queda flaggeado para que reporting/agentes sepan que las
+    /// escrituras ahí no tienen respaldo de versionado.
+    pub warnings: Vec<String>,
 }
 
 impl WorkspaceRegistry {
@@ -136,14 +141,33 @@ impl WorkspaceRegistry {
             }
         }
 
-        Self { roots }
+        // Validación no-bloqueante post-alta: `.git` presente (dir o
+        // file — los worktrees usan file) marca VCS; su ausencia se
+        // reporta en `warnings` sin rechazar el root.
+        let mut warnings = Vec::new();
+        for (name, path) in &roots {
+            let git = path.join(".git");
+            if !git.exists() {
+                let msg = format!(
+                    "workspace '{name}': sin .git en {} — escrituras sin respaldo VCS",
+                    path.display()
+                );
+                tracing::warn!("{}", msg);
+                warnings.push(msg);
+            }
+        }
+
+        Self { roots, warnings }
     }
 
     /// Registry de un solo root (tests y usos que no necesitan multi-root).
     pub fn single(root: impl AsRef<Path>) -> Self {
         let mut roots = HashMap::new();
         insert_root(&mut roots, PRIMARY_WORKSPACE, root.as_ref().to_path_buf());
-        Self { roots }
+        Self {
+            roots,
+            warnings: Vec::new(),
+        }
     }
 
     /// Resuelve el nombre de workspace pedido. `None`/vacío → primario.
