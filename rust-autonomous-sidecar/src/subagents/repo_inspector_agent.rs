@@ -486,8 +486,15 @@ impl RepoInspectorAgent {
                 body.push_str(&numbered);
                 returned += 1;
             }
+            // sha256 del contenido completo — permite al caller declarar
+            // `expected_hashes` en PatchAgent/WriteEngine (read-before-write).
+            let sha256 = {
+                use sha2::Digest;
+                format!("{:x}", sha2::Sha256::digest(content.as_bytes()))
+            };
             out.push(json!({
                 "path": clean,
+                "sha256": sha256,
                 "total_lines": total,
                 "range": [lo + 1, lo + returned],
                 "returned_lines": returned,

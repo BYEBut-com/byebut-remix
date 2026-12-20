@@ -126,7 +126,8 @@ fn parse_command_param(task: &Task) -> Result<(String, Vec<String>), String> {
 
 /// Resuelve `cwd` contra el WorkspaceRegistry — mismo guard anti-escape
 /// que test_execution_agent: fuera de roots registrados no se ejecuta.
-fn resolve_cwd(task: &Task) -> Result<PathBuf, String> {
+/// `pub(crate)` para reuso por GitAgent (mismo boundary de cwd).
+pub(crate) fn resolve_cwd(task: &Task) -> Result<PathBuf, String> {
     let registry = crate::subagents::workspace_registry::WorkspaceRegistry::shared();
     let cwd_param = task.parameters.get("cwd").and_then(|v| v.as_str());
     let dir = match cwd_param {

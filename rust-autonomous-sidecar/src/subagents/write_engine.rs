@@ -175,6 +175,12 @@ pub struct WritePlan {
     pub task_id: Option<String>,
     /// Opt-in explícito para editar manifests raíz (package.json, Cargo.toml, etc.).
     pub allow_manifest_write: bool,
+    /// Precondiciones read-before-write: rel_path → sha256(hex) del
+    /// contenido que el caller leyó (`parameters.expected_hashes`). Si
+    /// una path está declarada, el archivo debe existir y su contenido
+    /// actual debe matchear el hash — un write sobre un archivo que
+    /// cambió desde la lectura se rechaza en staging, no en producción.
+    pub expected_hashes: HashMap<String, String>,
 }
 
 impl WritePlan {
@@ -421,6 +427,19 @@ pub fn plan_from_parameters(parameters: &serde_json::Map<String, Value>) -> Resu
                 Some("1") | Some("true") | Some("on")
             )
         });
+
+    // Read-before-write: parameters.expected_hashes = { "path": "sha256hex" }.
+    // Se parsea acá (antes de cualquier return) para que aplique a todas
+    // las formas de ops (ops[], patch legacy, write legacy).
+    if let Some(Value::Object(map)) = parameters.get("expected_hashes") {
+        for (k, v) in map {
+            if let Some(hex) = v.as_str() {
+                if hex.len() == 64 && hex.chars().all(|c| c.is_ascii_hexdigit()) {
+                    plan.expected_hashes.insert(k.clone(), hex.to_ascii_lowercase());
+                }
+            }
+        }
+    }
 
     if let Some(ops_val) = parameters.get("ops").or_else(|| parameters.get("operations")) {
         let items: Vec<&Value> = match ops_val {
@@ -1069,6 +1088,25 @@ impl WriteEngine {
                     }
                     _ => None,
                 };
+                // Read-before-write: si el caller declaró el sha256 del
+                // contenido leído, el disco debe coincidir exactamente.
+                // Archivo inexistente con hash esperado → falla (el caller
+                // cree que el archivo existe; escribir sería destructivo).
+                if let Some(expected) = plan.expected_hashes.get(&rel_path) {
+                    let actual = original.as_deref().map(|c| {
+                        use sha2::Digest;
+                        format!("{:x}", sha2::Sha256::digest(c.as_bytes()))
+                    });
+                    if actual.as_deref() != Some(expected.as_str()) {
+                        file_errors.push((
+                            rel_path.clone(),
+                            format!(
+                                "precondition failed: {rel_path} difiere del contenido leído (expected_hash {expected})"
+                            ),
+                        ));
+                        continue;
+                    }
+                }
                 staged.insert(
                     rel_path.clone(),
                     StagedFile {
@@ -2086,6 +2124,58 @@ mod tests {
                 "ManifestApproved nunca debe permitir {blocked}"
             );
         }
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn expected_hashes_enforces_read_before_write() {
+        use sha2::Digest;
+        let dir = temp_root();
+        fs::write(dir.join("a.txt"), "hello world").unwrap();
+        let eng = engine(&dir);
+
+        // Hash correcto → escribe.
+        let good = format!("{:x}", sha2::Sha256::digest(b"hello world"));
+        let mut p_ok = plan(vec![WriteOp::Write {
+            path: "a.txt".into(),
+            content: "hello byebut".into(),
+            mode: WriteMode::Overwrite,
+        }]);
+        p_ok.expected_hashes.insert("a.txt".into(), good);
+        assert!(eng.execute(&p_ok, WritePolicy::Patch, None).success);
+
+        // Hash stale (archivo cambió desde la lectura) → precondition fail.
+        fs::write(dir.join("a.txt"), "hello byebut").unwrap();
+        let mut p_bad = plan(vec![WriteOp::Write {
+            path: "a.txt".into(),
+            content: "pwned".into(),
+            mode: WriteMode::Overwrite,
+        }]);
+        p_bad.expected_hashes.insert(
+            "a.txt".into(),
+            format!("{:x}", sha2::Sha256::digest(b"contenido-que-yano-existe")),
+        );
+        let res = eng.execute(&p_bad, WritePolicy::Patch, None);
+        assert!(!res.success);
+        // El archivo nunca llega a staging → no hay FileOutcome; el error
+        // va en result.error junto al resto de file_errors.
+        assert!(
+            res.error.as_deref().unwrap_or("").contains("precondition failed"),
+            "esperaba precondition failed en result.error: {:?}",
+            res.error
+        );
+        assert_eq!(fs::read_to_string(dir.join("a.txt")).unwrap(), "hello byebut");
+
+        // Archivo inexistente con hash esperado → fail (el caller cree
+        // que existe; un Create no debe pasar por precondition).
+        let mut p_new = plan(vec![WriteOp::Write {
+            path: "new.txt".into(),
+            content: "x".into(),
+            mode: WriteMode::Create,
+        }]);
+        p_new.expected_hashes.insert("new.txt".into(), "0".repeat(64));
+        assert!(!eng.execute(&p_new, WritePolicy::Patch, None).success);
 
         let _ = fs::remove_dir_all(&dir);
     }

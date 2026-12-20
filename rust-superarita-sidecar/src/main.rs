@@ -12,7 +12,7 @@ use physics::{
     compute_climb_metrics, compute_jump_test, compute_telemetry, RobotConfig, SimulationAction,
 };
 use serde::{Deserialize, Serialize};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 const DEFAULT_PORT: u16 = 8096;
 
@@ -50,7 +50,9 @@ struct TelemetryRequest {
 }
 
 struct AppState {
-    scene_state: Mutex<SceneState>,
+    // Arc compartido con el mundo Bevy (resource SceneBridge) — POST /api/scene
+    // escribe acá y el sistema sync_scene_bridge lo vuelca a la escena 3D.
+    scene_state: Arc<Mutex<SceneState>>,
 }
 
 async fn health() -> impl Responder {
@@ -198,12 +200,13 @@ fn http_server(app_state: web::Data<AppState>) {
     });
 }
 
-fn bevy_main() {
+fn bevy_main(scene_shared: Arc<Mutex<SceneState>>) {
     let mut app = bevy::prelude::App::new();
     let plugins = DefaultPlugins
         .build()
         .disable::<bevy::log::LogPlugin>()
         .finish(&mut app);
+    app.insert_resource(scene::SceneBridge(scene_shared));
     app.add_plugins(plugins)
         .add_plugins(scene::ScenePlugin)
         .run();
@@ -212,12 +215,13 @@ fn bevy_main() {
 fn main() {
     tracing_subscriber::fmt::init();
 
+    let scene_shared = Arc::new(Mutex::new(SceneState::default()));
     let app_state = web::Data::new(AppState {
-        scene_state: Mutex::new(SceneState::default()),
+        scene_state: scene_shared.clone(),
     });
 
     // winit/Bevy exige el main thread en Windows; Actix va en un thread propio.
     std::thread::spawn(move || http_server(app_state));
 
-    bevy_main();
+    bevy_main(scene_shared);
 }

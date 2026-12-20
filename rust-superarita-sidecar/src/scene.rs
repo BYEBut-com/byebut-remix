@@ -5,9 +5,18 @@
 //! sistema se expresa en materiales/emisivos (visor), nunca en la luz
 //! que baña la cara — corrige el "rostro amarillo" del prototipo TS.
 
-use crate::arita_character::spawn_arita;
+use crate::animations::AnimationClock;
+use crate::arita_character::{spawn_arita, AritaCharacter, PartKind, ARITA_HEIGHT_M};
+use crate::physics::SimulationAction;
+use crate::SceneState;
 use bevy::pbr::PbrBundle;
 use bevy::prelude::*;
+use std::sync::{Arc, Mutex};
+
+/// Estado de escena compartido HTTP(Actix thread) ↔ Bevy(main thread).
+/// `POST /api/scene` escribe en el Mutex; `sync_scene_bridge` lo aplica.
+#[derive(Resource)]
+pub struct SceneBridge(pub Arc<Mutex<SceneState>>);
 
 /// Plugin de escena: cámara orbital fija + luces + ground + ARITA.
 #[derive(Debug, Default)]
@@ -15,9 +24,49 @@ pub struct ScenePlugin;
 
 impl Plugin for ScenePlugin {
     fn build(&self, app: &mut App) {
-        app.insert_resource(crate::animations::AnimationClock::default())
+        app.insert_resource(AnimationClock::default())
             .add_systems(Startup, setup_scene)
-            .add_systems(Update, crate::animations::animate_arita);
+            .add_systems(
+                Update,
+                (sync_scene_bridge, crate::animations::animate_arita).chain(),
+            );
+    }
+}
+
+/// Vuelca `SceneState` (POST /api/scene) al mundo Bevy:
+/// action → AnimationClock.state, height_m → escala del root,
+/// degraded → flag visual de AritaCharacter. `appearance` queda
+/// API-only por ahora (no hay variante de modelo robot todavía).
+fn sync_scene_bridge(
+    bridge: Option<Res<SceneBridge>>,
+    mut clock: ResMut<AnimationClock>,
+    mut arita: Query<(&mut AritaCharacter, &mut Transform)>,
+) {
+    let Some(bridge) = bridge else { return };
+    let Ok(scene) = bridge.0.lock() else { return };
+
+    clock.state = parse_action(&scene.action);
+
+    let scale = (scene.height_m / ARITA_HEIGHT_M).clamp(0.5, 2.5);
+    for (mut c, mut t) in &mut arita {
+        c.degraded = scene.degraded;
+        t.scale = Vec3::splat(scale);
+    }
+}
+
+/// String del API → SimulationAction. "run" mapea a Walk (no hay variante Run).
+fn parse_action(action: &str) -> SimulationAction {
+    match action.to_ascii_lowercase().as_str() {
+        "walk" | "run" => SimulationAction::Walk,
+        "jump" => SimulationAction::Jump,
+        "dance" => SimulationAction::Dance,
+        "climb" => SimulationAction::Climb,
+        "fall" => SimulationAction::Fall,
+        "standup" => SimulationAction::Standup,
+        "balance" => SimulationAction::Balance,
+        "recover" => SimulationAction::Recover,
+        "fault" => SimulationAction::Fault,
+        _ => SimulationAction::Idle,
     }
 }
 

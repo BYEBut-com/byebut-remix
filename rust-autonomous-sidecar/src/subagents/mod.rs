@@ -40,6 +40,7 @@ pub mod document_writer_agent;
 pub mod env_mesh_agent;
 pub mod evolution;
 pub mod fusion_delegate_agent;
+pub mod git_agent;
 pub mod game_dev_delegate_agent;
 pub mod goal_pipeline;
 pub mod ground_truth_agent;
@@ -279,6 +280,13 @@ impl AgentRegistry {
         agents.insert(
             "CommandExecAgent".to_string(),
             vec!["shell".to_string(), "command".to_string(), "exec_command".to_string(), "run_command".to_string(), "terminal".to_string(), "process".to_string(), "subprocess".to_string(), "cargo_build".to_string(), "ffmpeg".to_string(), "download_file".to_string()],
+        );
+        // GitAgent: versionado real — status/diff/log/add/commit/push/
+        // pull/branch scoped a workspaces. Sin esto el swarm escribía
+        // código que nunca se commiteaba.
+        agents.insert(
+            "GitAgent".to_string(),
+            vec!["git".to_string(), "git_status".to_string(), "git_diff".to_string(), "git_commit".to_string(), "git_push".to_string(), "git_pull".to_string(), "git_branch".to_string(), "git_log".to_string(), "version_control".to_string(), "vcs".to_string(), "commit_changes".to_string(), "push_changes".to_string()],
         );
         // ContextAgent: ensamblado de contexto canónico determinista (ms),
         // sin generación LLM — la alternativa rápida al pipeline RAG+Ollama.
@@ -1115,6 +1123,10 @@ impl SubagentOrchestrator {
         // CommandExecAgent: spawn directo de comandos con cwd scoping por
         // WorkspaceRegistry + denylist catastrofica + timeout clamp.
         agents.insert("CommandExecAgent".to_string(), Box::new(command_exec_agent::CommandExecAgent));
+        // GitAgent: ops git allowlisteadas scoped a WorkspaceRegistry +
+        // denylist destructiva + confirm obligatorio en ops mutantes.
+        // Cierra el loop write→commit→push que faltaba para PR workflow.
+        agents.insert("GitAgent".to_string(), Box::new(git_agent::GitAgent));
         agents.insert("IntegrationTestAgent".to_string(), Box::new(testing::IntegrationTestAgent));
         agents.insert("E2ETestAgent".to_string(), Box::new(testing::E2ETestAgent));
         agents.insert("PerformanceTestAgent".to_string(), Box::new(testing::PerformanceTestAgent));
