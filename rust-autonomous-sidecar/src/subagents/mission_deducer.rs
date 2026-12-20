@@ -1308,6 +1308,131 @@ impl SubagentOrchestrator {
             let _ = fsm.fire("resume", &serde_json::Value::Null);
         }
 
+        // Acceptance review (auditoría 2026-12-20: 98 misiones declaraban
+        // `acceptance` y NINGUNA la verificaba — el campo era eco del
+        // JSON). Si la misión declara criterios, un paso LLM los juzga
+        // contra los resultados YA REPARADOS y el veredicto queda
+        // expuesto como `acceptance_verified` (true/false/null si el
+        // review no se pudo parsear — degradación honesta, nunca
+        // inventar un pass). Opt-out: BYEBUT_ACCEPTANCE_REVIEW=0.
+        let mut acceptance_verified: Option<bool> = None;
+        let mut acceptance_review: Option<serde_json::Value> = None;
+        let acceptance_enabled = std::env::var("BYEBUT_ACCEPTANCE_REVIEW")
+            .map(|v| v != "0")
+            .unwrap_or(true);
+        if acceptance_enabled && !mission.acceptance.is_empty() {
+            let criteria = mission
+                .acceptance
+                .iter()
+                .enumerate()
+                .map(|(i, c)| format!("{}. {}", i + 1, c))
+                .collect::<Vec<_>>()
+                .join("\n");
+            // Evidencia acotada: últimos 15 steps, 1200 chars c/u —
+            // suficiente para juzgar sin inflar el prompt.
+            let evidence = results
+                .iter()
+                .rev()
+                .take(15)
+                .collect::<Vec<_>>()
+                .into_iter()
+                .rev()
+                .enumerate()
+                .map(|(i, r)| {
+                    let res_str =
+                        serde_json::to_string(&r.result).unwrap_or_default();
+                    let trunc: String = res_str.chars().take(1200).collect();
+                    format!(
+                        "STEP {} ({}): success={} result={}",
+                        i + 1,
+                        r.agent_name,
+                        r.success,
+                        trunc
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n\n");
+            let query = format!(
+                "Sos el verificador de aceptación de una misión de software. \
+                 Criterios de aceptación declarados:\n{criteria}\n\n\
+                 Evidencia (resultados de los pasos de la misión, post-repair):\n{evidence}\n\n\
+                 Para CADA criterio respondé EXACTAMENTE una línea con el formato:\n\
+                 CRITERIO <n>: PASS — <justificación corta>\n\
+                 o\n\
+                 CRITERIO <n>: FAIL — <justificación corta>\n\
+                 Sé estricto: PASS solo si la evidencia muestra el criterio cumplido."
+            );
+            let mut params = HashMap::new();
+            params.insert("mode".to_string(), serde_json::json!("llm"));
+            params.insert("query".to_string(), serde_json::json!(query));
+            params.insert("max_tokens".to_string(), serde_json::json!(2048));
+            let review_task = Task {
+                task_id: format!("{base_id}-acceptance-review"),
+                task_type: "mission_analysis".to_string(),
+                parameters: params,
+                context: None,
+                required_capability: None,
+                agent_name: Some("InsightsAgent".to_string()),
+            };
+            let review = self
+                .execute_for_agent(&review_task, Some("InsightsAgent"))
+                .await;
+            // Parsear veredictos: por cada criterio n busco el marcador
+            // "CRITERIO <n>" en el resultado serializado y tomo el
+            // primer PASS|FAIL dentro de los ~120 chars siguientes
+            // (la justificación puede mencionar la otra palabra).
+            let raw = serde_json::to_string(&review.result).unwrap_or_default();
+            let upper = raw.to_ascii_uppercase();
+            let total_criteria = mission.acceptance.len();
+            let mut pass_count = 0usize;
+            let mut verdicts_found = 0usize;
+            for n in 1..=total_criteria {
+                let marker = format!("CRITERIO {n}");
+                let Some(mpos) = upper.find(&marker) else { continue };
+                let window_end = (mpos + marker.len() + 120).min(upper.len());
+                let window = &upper[mpos + marker.len()..window_end];
+                let pass_pos = window.find("PASS");
+                let fail_pos = window.find("FAIL");
+                match (pass_pos, fail_pos) {
+                    (Some(p), Some(f)) => {
+                        verdicts_found += 1;
+                        if p < f {
+                            pass_count += 1;
+                        }
+                    }
+                    (Some(_), None) => {
+                        verdicts_found += 1;
+                        pass_count += 1;
+                    }
+                    (None, Some(_)) => verdicts_found += 1,
+                    (None, None) => {}
+                }
+            }
+            if verdicts_found > 0 {
+                // PASS total = todos los criterios declarados tienen
+                // veredicto PASS (un FAIL o un criterio sin veredicto
+                // parseado cuenta en contra — estricto).
+                acceptance_verified = Some(pass_count == total_criteria);
+                acceptance_review = Some(serde_json::json!({
+                    "ran": true,
+                    "agent": "InsightsAgent",
+                    "review_success": review.success,
+                    "verdicts_found": verdicts_found,
+                    "criteria_declared": total_criteria,
+                    "all_pass": pass_count == total_criteria,
+                }));
+            } else {
+                acceptance_review = Some(serde_json::json!({
+                    "ran": true,
+                    "agent": "InsightsAgent",
+                    "review_success": review.success,
+                    "verdicts_found": 0,
+                    "criteria_declared": total_criteria,
+                    "note": "review ejecutado pero sin veredictos parseables — acceptance_verified=null (honesto)",
+                }));
+            }
+        }
+
         let total = results.len();
         let succeeded = results.iter().filter(|r| r.success).count();
         let all_succeeded = total > 0 && succeeded == total;
@@ -1357,6 +1482,8 @@ impl SubagentOrchestrator {
             "results": results,
             "repair": repair_report,
             "acceptance": mission.acceptance,
+            "acceptance_verified": acceptance_verified,
+            "acceptance_review": acceptance_review,
             "fsm": fsm.snapshot_json("mission"),
             "duration_ms": started.elapsed().as_millis() as u64,
         })
