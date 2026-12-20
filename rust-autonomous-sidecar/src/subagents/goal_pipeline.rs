@@ -186,6 +186,19 @@ pub fn plan_to_pipeline_steps(
     // (ensure_deliverable_coverage) la usa para no anexar writers
     // sintéticos sobre docs que un agente escritor ya tiene asignados.
     let mut claimed_by_step: Vec<Vec<String>> = Vec::with_capacity(steps.len());
+    // Mapa step_id → índice de array para resolver `dependencies`
+    // (PlannedStep.dependencies son IDs, depends_on espera índices).
+    // Solo los steps CON step_id son referenciables; un step sin id no
+    // puede ser dependencia de nadie (sí puede depender de otros).
+    let step_id_to_index: std::collections::HashMap<String, usize> = steps
+        .iter()
+        .enumerate()
+        .filter_map(|(i, s)| {
+            s.get("step_id")
+                .and_then(|v| v.as_str())
+                .map(|id| (id.to_string(), i))
+        })
+        .collect();
     let mut requests: Vec<PipelineStepRequest> = steps
         .iter()
         .enumerate()
@@ -754,6 +767,45 @@ pub fn plan_to_pipeline_steps(
                 }
             }
             claimed_by_step.push(claimed);
+            // Resolver dependencies (step_ids) → depends_on (índices).
+            // step_dep_indices solo acepta índices ANTERIORES: una dep
+            // futura/propia/duplicada/ID-desconocido se descarta con warn
+            // en vez de corromper el DAG (antes se perdían TODAS en
+            // silencio — auditoría 2026-12-20: 0 depends_on en 695 steps).
+            let raw_dep_count = step
+                .get("dependencies")
+                .and_then(|v| v.as_array())
+                .map(|a| a.len())
+                .unwrap_or(0);
+            let depends_on = step
+                .get("dependencies")
+                .and_then(|v| v.as_array())
+                .map(|deps| {
+                    let mut idx: Vec<usize> = deps
+                        .iter()
+                        .filter_map(|d| d.as_str())
+                        .filter_map(|id| step_id_to_index.get(id).copied())
+                        .filter(|&d| d < i)
+                        .collect();
+                    idx.sort_unstable();
+                    idx.dedup();
+                    idx
+                })
+                .filter(|v| !v.is_empty());
+            if let Some(d) = &depends_on {
+                if d.len() != raw_dep_count {
+                    tracing::warn!(
+                        "goal step {i}: dependencies parcialmente resueltas ({}/{} — ids desconocidos, duplicados o no anteriores)",
+                        d.len(),
+                        raw_dep_count
+                    );
+                }
+            } else if raw_dep_count > 0 {
+                tracing::warn!(
+                    "goal step {i}: {} dependencies descartadas (ids desconocidos o no anteriores)",
+                    raw_dep_count
+                );
+            }
             PipelineStepRequest {
                 task_id: step_id.or_else(|| Some(format!("{base_id}-step-{i}"))),
                 agent_name,
@@ -762,7 +814,7 @@ pub fn plan_to_pipeline_steps(
                 parameters: Some(parameters),
                 context: None,
                 required_capability,
-                depends_on: None,
+                depends_on,
                 // Todo step del plan ve los resultados de los anteriores:
                 // sin esto cada agente corre aislado y el que escribe el
                 // entregable N no tiene el conocimiento del que inspeccionó
@@ -4133,6 +4185,50 @@ mod tests {
             synth.parameters.as_ref().unwrap()["workspace"],
             serde_json::json!("byebut")
         );
+    }
+
+    #[test]
+    fn plan_dependencies_resolve_to_depends_on_indices() {
+        // Regresión auditoría 2026-12-20: PlannedStep.dependencies son
+        // step_ids pero plan_to_pipeline_steps emitía depends_on: None
+        // siempre — el DAG del planner nunca llegaba al executor.
+        let plan = serde_json::json!({
+            "goal": "investigar y documentar",
+            "steps": [
+                {
+                    "step_id": "inspect",
+                    "title": "Inspeccionar repo",
+                    "description": "relevar estructura",
+                    "assigned_agent": "CodeAnalysisAgent"
+                },
+                {
+                    "step_id": "write",
+                    "title": "Escribir informe",
+                    "description": "documentar hallazgos en docs/informe.md",
+                    "assigned_agent": "CodeAnalysisAgent",
+                    "dependencies": ["inspect", "ghost", "write"]
+                },
+                {
+                    "step_id": "publish",
+                    "title": "Publicar resumen",
+                    "description": "generar resumen en docs/resumen.md",
+                    "assigned_agent": "CodeAnalysisAgent",
+                    "dependencies": ["write"]
+                }
+            ]
+        });
+        let steps = plan_to_pipeline_steps(&plan, "gd", None);
+        // Los 3 steps del plan (los sintéticos de cobertura van al final
+        // con task_id "gd-deliverable-N" — excluirlos del assert).
+        let get = |id: &str| {
+            steps
+                .iter()
+                .find(|s| s.task_id.as_deref() == Some(&format!("gd-{id}")))
+                .unwrap_or_else(|| panic!("step {id} presente"))
+        };
+        assert_eq!(get("inspect").depends_on, None);
+        assert_eq!(get("write").depends_on, Some(vec![0]));
+        assert_eq!(get("publish").depends_on, Some(vec![1]));
     }
 
     #[test]
