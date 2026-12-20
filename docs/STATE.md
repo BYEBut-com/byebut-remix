@@ -1,5 +1,13 @@
 # STATE — Estado actual del sistema
 
+## ✅ Sesión 2026-12-20 (madrugada): commit/push masivo + fix raíz "se cae el swarm"
+
+- **Git**: 425 archivos sin commitear → 4 commits temáticos pusheados a `main` (`19a753a9..280cfcf7`): `feat(swarm)` write-engine/silicon/policy, `feat(sidecars)` superarita+pnl, `feat(portfolio)` registry+mapa, `chore(reports,docs)` churn de schedulers. Basura temporal (`.tmp_scene_resp.json`, `lib.rs` huérfano axum de PNL, `nervio_audit.json`, `sel-*.json`) movida a `.local-runtime/attic/` (gitignored). Working tree limpio.
+- **Root cause "se cae"**: huérfano retiene puerto de sidecar → `HttpServer.bind()` → `AddrInUse` (Os 10048) → exit → pm2 restart-loop → `max_restarts:10` → pm2 lo declara muerto; auto-remediate libera el squatter recién en su próximo tick (minutos de ventana caída). Agravantes: `pm2 resurrect` restaura dumps stale, slots blue-green corren binarios `-blue.exe`/`-green.exe` separados (deploy vía `scripts/setup/rebuild-sidecar.mjs`, NO cargo build directo), RAM ~95% + prediction-sidecar 89% CPU/1.3GB.
+- **Fix deployado (blue-green LIVE OK)**: `main.rs` del autonomous sidecar ahora hace pre-flight `TcpListener::bind` con retry 45×2s antes de `HttpServer` — espera al reaper en vez de morir. `ecosystem.config.cjs` base: `max_restarts` 10→50, `exp_backoff_restart_delay` 500→2000 (aplica en próximo `pm2 start`, no retroactivo a procesos vivos). Commit `280cfcf7`.
+- **Pendiente del mismo patrón**: los otros ~10 sidecars Rust tienen el mismo `.bind()?` fatal — extraer helper compartido o replicar el retry (candidatos: dev-gateway 435 restarts, sidecar-core 376, game-dev 401, media 477 históricos).
+- **Schedulers caídos detectados**: `capability-loop` (última corrida exit:1), `cohesion-sweep`, `prediction-calibration`, `canonical-sync/rotate`, `improvement-auto-apply`, `duo-loop`, `knowledge-harvest` figuran stopped entre corridas cron — verificar que disparen (session-check los lista como "esperando cron", pero capability-loop falló).
+
 ## ✅ Sesión 2026-12-19 (noche, 2ª): SWARM × PORTFOLIO — las 9 carpetas como workspaces del enjambre
 
 - **Stack levantado**: `pm2 resurrect` (pm2 vive en `AppData\Roaming\npm`, fuera de PATH de la sesión) → 10/11 sidecars + web up. `:8084` figuraba down en session-check pero era lentitud bajo carga (CPU ~90%/RAM ~95%): `/health` 200 en ~2.4s. Postgres/Redis ya estaban up.
