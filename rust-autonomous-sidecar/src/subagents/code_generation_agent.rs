@@ -45,14 +45,12 @@ fn max_existing_file_bytes() -> usize {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct AllowedCodeFile {
     pub path: String,
     pub mode: WriteMode,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct CodeGenerationRequest {
     pub instruction: String,
     pub allowed_files: Vec<AllowedCodeFile>,
