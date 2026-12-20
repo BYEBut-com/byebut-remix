@@ -25,6 +25,10 @@
 
 ## 🔧 Código — accionables por agente
 
+### Pipeline documental y handoff de agentes (sesión 2026-12-20)
+
+- [ ] **Deploy del índice RAG de arquitectura**: `CANONICAL_DOCS` ya incluye `docs/SOURCE_OF_TRUTH.md`, `docs/MANUALES/ARQUITECTURA.md`, `docs/MANUALES/DESARROLLO.md` y `.harness/steering/tech-stack.md`; el test `load_repo_indexes_docs` pasa. Falta desplegar el binario actualizado con `node scripts/setup/rebuild-sidecar.mjs rust-autonomous-sidecar` y verificar recuperación en runtime. No iniciar otro build mientras exista el lease/proceso Cargo activo del sidecar; no usar `cargo build` directo.
+
 ### OLA A — hardening del Swarm (preflight 2026-12-19)
 
 - [ ] **Retry de bind sin carrera**: los diez sidecars Rust ya hacen pre-flight con retry, pero descartan el listener antes de `HttpServer::bind`. Conservar el socket y pasarlo al servidor (o helper equivalente); después testear y desplegar blue-green. No se verificó runtime en esta sesión.

@@ -188,7 +188,10 @@
     "verify:tsc": "node scripts/verify-cache.mjs tsc",
     "arita:bench": "node scripts/arita-bench.mjs",
     "docs:verify": "node scripts/docs/verify-docs.mjs",
-    "docs:gen": "node scripts/docs/gen-facts.mjs --write-docs"
+    "docs:gen": "node scripts/docs/gen-facts.mjs --write-docs",
+    "docs:refresh": "npm run docs:gen && npm run generate:openapi && npm run docs:verify",
+    "docs:check": "node --test scripts/docs/gen-facts.test.mjs && npm run docs:verify && npm run check:openapi",
+    "check:openapi": "npm --prefix server run check:openapi"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1100.0",

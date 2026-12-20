@@ -31,7 +31,7 @@ La plataforma vende orquestación de agentes, aprendizaje y UX predictiva — **
 | Oracle/predicción (:8092) | Genera contenido de docs/writes | Consultarlo antes de decisiones de arquitectura (oracle-first ya es regla) |
 | Learning loops / battery RAG | `session_learnings.jsonl` + knowledge-distill | **Implementado (2026-12-19)**: `execute_mission` inyecta `assembled_context` del ContextBrokerAgent (canonical_rag + learnings) en cada step — opt-out `BYEBUT_MISSION_CONTEXT=0`. `execute_goal` ya lo hacía |
 | Agent metrics + silicon binning | Grados por familia, capacity endpoint | Dashboard interno de "salud del swarm" para priorizar mejoras del loop |
-| Facts manifest (`.harness/facts.json`) | Manuales generados + `docs:verify` | Exponerlo a los agentes como contexto estructurado del repo |
+| Facts manifest (`.harness/facts.json`) | `docs:gen` genera snapshot y bloques; `docs:verify` detecta drift | Los bloques Markdown seleccionados entran al RAG; la inyección directa del JSON queda fuera del contrato actual |
 | Missions | Ejecución de trabajo | Preset `docs_cycle` audita manuales vs disco periódicamente → PENDIENTES |
 | IDE predictivo (hooks) | Solo uso interno IDE | Los mismos hooks de pattern-detection aplican a cualquier agente que edite código |
 
@@ -40,8 +40,8 @@ La plataforma vende orquestación de agentes, aprendizaje y UX predictiva — **
 El problema histórico: AGENTS.md/manuales acumulaban catálogo volátil y mentían en semanas. Solución en 3 capas:
 
 1. **Separación doctrina/estado**: `AGENTS.md` = solo invariantes; lo volátil vive en `docs/STATE.md`, `docs/PENDIENTES.md` y manuales con secciones `GENERATED`.
-2. **Generación desde disco**: `scripts/docs/gen-facts.mjs` escanea rutas/servicios/agentes/env/missions → `.harness/facts.json` → regenera bloques `<!-- GENERATED:* -->` de los manuales. Un catálogo no puede mentir si se genera.
-3. **Verificación en gate**: `npm run docs:verify` compara docs contra facts (paths citados existen, env vars declaradas, secciones generated sin drift, scripts npm existen). Manual que miente = check rojo.
+2. **Generación desde disco**: `scripts/docs/gen-facts.mjs` recolecta rutas/servicios/agentes/env/missions una vez, escribe `.harness/facts.json` y regenera bloques `<!-- GENERATED:* -->` desde el mismo objeto.
+3. **Verificación en gate**: `npm run docs:check` prueba la comparación del snapshot, comprueba los bloques contra disco y detecta drift del OpenAPI exportado. Corre en CI; `npm run docs:refresh` actualiza las salidas locales antes de verificar.
 4. **El swarm audita sus manuales**: mission permanente `docs-manuales-audit` (RepoInspector→DocFreshness→DocsVerifier→Insights) — la documentación se mantiene con el mismo mecanismo que mantiene el código. Correr periódicamente: `POST /api/v1/subagents/mission/docs-manuales-audit`.
 5. **El swarm hereda su IP**: `execute_mission` ahora enriquece cada step con el contexto canónico del broker (learnings destilados + broker_contexts) — las misiones arrancan sabiendo lo que el sistema ya aprendió. Kill switch: `BYEBUT_MISSION_CONTEXT=0`.
 

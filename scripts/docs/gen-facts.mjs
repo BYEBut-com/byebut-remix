@@ -167,6 +167,18 @@ export function sectionFor(name, facts) {
   return GENERATORS[name] ? GENERATORS[name](facts) : null;
 }
 
+export function factsSnapshotMatches(snapshot, current) {
+  const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+  if (!isRecord(snapshot) || !isRecord(current)) return false;
+
+  const withoutGeneratedAt = (value) => {
+    const { generated_at: _generatedAt, ...facts } = value;
+    return JSON.stringify(facts);
+  };
+
+  return withoutGeneratedAt(snapshot) === withoutGeneratedAt(current);
+}
+
 const GENERATORS = {
   'routes-dashboards': sectionRoutes,
   services: sectionServices,

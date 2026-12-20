@@ -41,6 +41,10 @@ pub const BYEBUT_SYSTEM_PROMPT: &str = "Sos un agente del swarm ByeBut a estánd
 pub const CANONICAL_DOCS: &[&str] = &[
     "AGENTS.md",
     "deploy/CANONICAL.md",
+    "docs/SOURCE_OF_TRUTH.md",
+    "docs/MANUALES/ARQUITECTURA.md",
+    "docs/MANUALES/DESARROLLO.md",
+    ".harness/steering/tech-stack.md",
     "docs/RUST_MODULE_OWNERSHIP.md",
     "docs/SUBAGENT_REGISTRY.md",
     "docs/TRAINING_LOOP.md",
@@ -1884,6 +1888,17 @@ mod tests {
         // Desde el crate dir, ".." es la raíz del workspace.
         let ds = CanonicalDataset::load_repo_memory("..").expect("repo corpus must load");
         assert!(ds.len() > 143, "expected docs chunks too, got {}", ds.len());
+        for doc in [
+            "docs/SOURCE_OF_TRUTH.md",
+            "docs/MANUALES/ARQUITECTURA.md",
+            "docs/MANUALES/DESARROLLO.md",
+            ".harness/steering/tech-stack.md",
+        ] {
+            assert!(
+                ds.examples.iter().any(|example| example.source_file == doc),
+                "expected {doc} to be available to canonical retrieval"
+            );
+        }
         let hits = ds.retrieve("¿cuántos subagentes tiene el autonomous sidecar?", 5);
         // Debe recuperar docs del repo O ejemplos SFT repo:* (ambos son
         // fuentes canónicas de hechos del codebase).

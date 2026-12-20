@@ -11,6 +11,21 @@
 3. **Decidir quién ejecuta**: si el swarm puede, se lanza como mission/task (§3). El agente externo solo toca código cuando el swarm no puede, el loop falla, o es infra del loop.
 4. Implementar → verificar (test/typecheck más específico) → actualizar docs vivos → knowledge-distill si hubo aprendizaje reusable.
 
+## Cadena de pedido y entrega
+
+El trabajo viaja con un contrato explícito; no se supone que el agente siguiente adivine qué consumir:
+
+| Etapa | Productor → consumidor | Contrato/evidencia |
+|---|---|---|
+| Pedido | Usuario/orquestador → mission | `goal`, `domain`, `acceptance` y `steps[]` explícitos cuando se conoce el flujo. |
+| Contexto | Mission → `ContextBrokerAgent` → steps | La misión adjunta `assembled_context` desde docs canónicos y battery RAG. Si un step necesita la salida de otro, declara `depends_on` y `context_from_results: true`. |
+| Ejecución | Orquestador → agente elegido | Cada step declara `agent_name`, `task_type`, `parameters` y workspace; no se infiere que un agente vaya a leer el resultado de otro. |
+| Escritura | Agente → archivos autorizados | El writer declara paths; Nervio reserva y valida ownership. Sin paths o con conflicto, se rechaza la escritura. |
+| Verificación/reparación | Misión → verifier → agente responsable | `acceptance` debe ser comprobable. Un rechazo incluye errores para una reparación acotada; el texto “terminado” del agente no reemplaza el test. |
+| Entrega/aprendizaje | Orquestador → solicitante y memoria | Se devuelve `task_id`, resultado, paths y comandos/evidencia; tareas async se pollean hasta estado terminal. Solo hallazgos reusables y verificados se destilan a la battery. |
+
+`CANONICAL_DOCS` en `rust-shared-modules/src/llm/canonical_rag.rs` determina qué documentos de arquitectura/proceso pueden recuperar los agentes. `.harness/facts.json` es un snapshot para documentación/verificación, no se inyecta directamente como payload; las versiones Markdown seleccionadas sí son recuperables por RAG.
+
 ## 2. Verificación canónica
 
 | Área | Comando |
@@ -20,8 +35,9 @@
 | Tests server | `cd server && npx vitest run` |
 | Wiring | `npm run wiring:contract` |
 | KeepHonest | `npm run keep:honest` |
-| Docs vs disco | `npm run docs:verify` |
-| Facts | `node scripts/docs/gen-facts.mjs` |
+| Docs vs disco/CI | `npm run docs:check` |
+| Refrescar facts y OpenAPI | `npm run docs:refresh` |
+| Regenerar solo facts | `npm run docs:gen` |
 | Preflight | `npm run session:check` |
 
 ## 3. Missions — contrato operativo

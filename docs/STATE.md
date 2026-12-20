@@ -1,5 +1,14 @@
 # STATE — Estado actual del sistema
 
+## ✅ Sesión 2026-12-20: pipeline documental y entrega de contexto a agentes
+
+- **Causa del drift**: `docs:verify` comparaba los bloques Markdown con hechos recolectados de disco, pero no comprobaba el snapshot `.harness/facts.json`; ningún workflow de CI ejecutaba el gate documental. Además, `docs/SOURCE_OF_TRUTH.md`, los manuales de arquitectura/desarrollo y `.harness/steering/tech-stack.md` estaban fuera de `CANONICAL_DOCS`, así que el RAG no podía recuperarlos para tasks.
+- **Cableado**: `npm run docs:refresh` regenera facts, bloques documentales y OpenAPI; `npm run docs:check` prueba la detección de drift, valida el snapshot y el export OpenAPI sin modificarlo. CI ejecuta este gate. La guía de desarrollo ahora fija el contrato pedido→contexto→agente→write gate→verify/repair→entrega.
+- **Contexto del Swarm**: agregados los cuatro documentos canónicos de arquitectura/proceso a `CANONICAL_DOCS`; la prueba de retrieval exige que aparezcan en el dataset. `.harness/facts.json` sigue siendo snapshot de documentación, no payload directo.
+- **Verificación**: `npm run session:check` → 11/11 sidecars saludables (exit 0; landing web DOWN, no requerida para este cambio). `npm run docs:refresh` y `npm run docs:check` → 0 errores. `node --test scripts/docs/gen-facts.test.mjs` → 3/3. `cargo test --manifest-path rust-shared-modules/Cargo.toml load_repo_indexes_docs --lib` → 1/1.
+- **Límite de despliegue**: el código RAG está probado en el crate, pero aún no se reconstruyó el binario live; había procesos Cargo concurrentes y un lease Nervio abierto para el servicio autónomo. Queda anotado abajo; no se declara que los agentes live ya lo consuman.
+- **Acceso al Swarm**: la solicitud local al proxy de agentes fue denegada por la política de dominio de herramientas. Los cambios se limitaron a infraestructura de documentación/contexto, con ownership registrado en Nervio.
+
 ## ✅ Sesión 2026-12-20: SUPERARITA — preflight y alcance de investigación
 
 - **Runtime**: `npm run session:check` confirmó 11/11 sidecars saludables. `byebut-superarita` ya estaba online en :8096 con binario release; el último estado observado reportó ~79 min de uptime, 24 reinicios históricos, 0 inestables y health profundo de ~2.296 ms. No hizo falta reiniciarlo.

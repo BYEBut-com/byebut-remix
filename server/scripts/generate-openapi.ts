@@ -12,7 +12,7 @@
 // Output: docs/api/openapi.json
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { writeFileSync, mkdirSync, existsSync } from 'fs';
+import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'fs';
 import { resolve, join } from 'path';
 import { openApiSpec } from '../openapi.js';
 
@@ -43,6 +43,25 @@ function run() {
   }
 
   const json = JSON.stringify(openApiSpec, null, 2);
+  if (process.argv.includes('--check')) {
+    if (!existsSync(OUTPUT_FILE)) {
+      console.error(`❌ Generated OpenAPI file is missing: ${OUTPUT_FILE}`);
+      process.exitCode = 1;
+      return;
+    }
+
+    if (readFileSync(OUTPUT_FILE, 'utf-8') !== json) {
+      console.error('❌ docs/api/openapi.json is stale; run npm run generate:openapi.');
+      process.exitCode = 1;
+      return;
+    }
+
+    console.log(
+      `✅ Generated OpenAPI spec is current (${pathCount} paths, ${schemaCount} schemas).`
+    );
+    return;
+  }
+
   writeFileSync(OUTPUT_FILE, json, 'utf-8');
 
   const sizeKb = (Buffer.byteLength(json, 'utf-8') / 1024).toFixed(1);

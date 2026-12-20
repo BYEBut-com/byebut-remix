@@ -21,6 +21,7 @@ Regla de oro: AGENTS.md manda sobre este archivo si hay conflicto.
 | `byebut-scribe` | 8790 |
 | `improvement-auto-apply` | — |
 | `duo-loop` | — |
+| `swarm-digest` | — |
 | `cohesion-sweep` | — |
 | `kaggle-token-refresh` | — |
 | `knowledge-harvest` | — |

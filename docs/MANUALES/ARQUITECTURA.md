@@ -31,6 +31,7 @@ Monorepo fullstack: Next.js (`landing-next`) + Express (`server`) + swarm de age
 | `byebut-scribe` | 8790 |
 | `improvement-auto-apply` | — |
 | `duo-loop` | — |
+| `swarm-digest` | — |
 | `cohesion-sweep` | — |
 | `kaggle-token-refresh` | — |
 | `knowledge-harvest` | — |
@@ -95,7 +96,7 @@ Formato y contratos de steps: `docs/MANUALES/DESARROLLO.md` §Missions.
 - `session_learnings.jsonl` — battery RAG canónica de lecciones de sesión (destilar con `.agents/skills/byebut-knowledge-distill/`).
 - Oracle/predicción — `rust-llm-sidecar` :8092 genera contenido y predice; `rust-prediction-sidecar` :8087 learning por dominio.
 - Compass/Escuadra — estado de salud del sistema (lo reporta `session:check`).
-- `.harness/facts.json` — foto factual generada por `scripts/docs/gen-facts.mjs`; la consumen los manuales y `docs:verify`.
+- `.harness/facts.json` — snapshot escrito por `npm run docs:gen`. `docs:verify` vuelve a recolectar hechos desde disco y compara el snapshot y los bloques generados. Los agentes recuperan documentos Markdown de `CANONICAL_DOCS`; el JSON no se inyecta directamente.
 
 ## 7. Trabajo multi-repo
 

@@ -19,7 +19,8 @@
     "test:e2e": "npm --prefix .. run test:e2e",
     "db:migrate": "npm --prefix .. run migrate:db",
     "generate:openapi": "tsx scripts/generate-openapi.ts",
-    "generate:docs": "tsx scripts/generate-openapi.ts"
+    "generate:docs": "tsx scripts/generate-openapi.ts",
+    "check:openapi": "tsx scripts/generate-openapi.ts --check"
   },
   "keywords": [
     "express",

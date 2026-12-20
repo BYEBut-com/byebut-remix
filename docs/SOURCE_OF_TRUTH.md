@@ -28,6 +28,7 @@
 | `byebut-scribe` | 8790 |
 | `improvement-auto-apply` | — |
 | `duo-loop` | — |
+| `swarm-digest` | — |
 | `cohesion-sweep` | — |
 | `kaggle-token-refresh` | — |
 | `knowledge-harvest` | — |

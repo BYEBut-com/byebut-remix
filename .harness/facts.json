@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T00:15:40.128Z",
+  "generated_at": "2026-12-20T07:07:10.077Z",
   "repo": "byebut-remix",
   "routes": {
     "dashboard": [
@@ -154,6 +154,10 @@
     },
     {
       "name": "duo-loop",
+      "port": null
+    },
+    {
+      "name": "swarm-digest",
       "port": null
     },
     {
@@ -1073,6 +1077,7 @@
     "build",
     "build:pricing",
     "byebut",
+    "check:openapi",
     "clean",
     "clean:all",
     "clean:ports",
@@ -1103,7 +1108,9 @@
     "disruptive:secrets",
     "docker:build:backend",
     "docker:build:rust",
+    "docs:check",
     "docs:gen",
+    "docs:refresh",
     "docs:verify",
     "dojo:agent",
     "dojo:antibodies",

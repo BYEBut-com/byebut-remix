@@ -18,7 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { collectFacts, sectionFor } from './gen-facts.mjs';
+import { collectFacts, factsSnapshotMatches, sectionFor } from './gen-facts.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DOCS = [
@@ -37,6 +37,22 @@ const warnings = [];
 const facts = collectFacts();
 const pkgScripts = new Set(facts.npm_scripts);
 const envSet = new Set(facts.env_vars);
+
+// `.harness/facts.json` is a generated snapshot, not an input to collection.
+const factsSnapshotPath = path.join(ROOT, '.harness/facts.json');
+if (!fs.existsSync(factsSnapshotPath)) {
+  errors.push('.harness/facts.json no existe — correr npm run docs:gen');
+} else {
+  try {
+    const snapshot = JSON.parse(fs.readFileSync(factsSnapshotPath, 'utf8'));
+    if (!factsSnapshotMatches(snapshot, facts)) {
+      errors.push('.harness/facts.json desactualizado — correr npm run docs:gen');
+    }
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    errors.push(`.harness/facts.json inválido — correr npm run docs:gen (${detail})`);
+  }
+}
 
 // ── 1. GENERATED drift ──────────────────────────────────────────────
 for (const doc of DOCS) {
