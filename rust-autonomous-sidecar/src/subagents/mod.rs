@@ -642,6 +642,18 @@ impl AgentRegistry {
         {
             return Some("ContextAgent".to_string());
         }
+        // CommandExecAgent — ANTES del branch "build"→Chronos: "cargo_build"
+        // contiene "build" y debe rutear al ejecutor de comandos, no al
+        // orquestador de DAGs. "command"/"shell"/"terminal" son broad
+        // pero ningún branch anterior los reclama.
+        if normalized.contains("exec_command") || normalized.contains("run_command")
+            || normalized.contains("cargo_build") || normalized.contains("ffmpeg")
+            || normalized.contains("download_file") || normalized == "shell"
+            || normalized == "terminal" || normalized == "subprocess"
+            || normalized.contains("command")
+        {
+            return Some("CommandExecAgent".to_string());
+        }
         if normalized.contains("build") || normalized.contains("dag") {
             return Some("ChronosAgent".to_string());
         }
@@ -672,6 +684,15 @@ impl AgentRegistry {
             || normalized.contains("code_verification") || normalized == "inspect"
         {
             return Some("RepoInspectorAgent".to_string());
+        }
+        // GitAgent — versionado real. OJO: NO usar contains("git") a
+        // secas ("digitize"/"legitimate" colisionan). Prefijo "git_"
+        // cubre git_status/diff/commit/push/pull/branch/log/add.
+        if normalized == "git" || normalized.starts_with("git_")
+            || normalized.contains("version_control") || normalized == "vcs"
+            || normalized.contains("commit_changes") || normalized.contains("push_changes")
+        {
+            return Some("GitAgent".to_string());
         }
         // RepoProfilerAgent — ANTES de los branches genéricos ("audit"→
         // SecurityAgent, "test"→TestExecutionAgent): el perfil multi-repo
@@ -908,6 +929,45 @@ impl AgentRegistry {
             || normalized.contains("code_dead_review")
         {
             return Some("SemanticReviewAgent".to_string());
+        }
+
+        // Agentes registrados en el keyword-map que no tenían branch de
+        // routing (auditoría 2026-12-20: task_type explícito → 404).
+        // Keywords acotados a las namespaced del registry — nada de
+        // "fix"/"auto"/"scan" a secas (demasiado broad, colisionan).
+        if normalized.contains("auto_repair") || normalized.contains("self_repair")
+            || normalized == "repair" || normalized.contains("correction")
+        {
+            return Some("AutoRepairAgent".to_string());
+        }
+        if normalized.contains("planning") || normalized == "plan"
+            || normalized.contains("roadmap") || normalized == "strategy"
+            || normalized.contains("decompose_goal")
+        {
+            return Some("PlanningAgent".to_string());
+        }
+        if normalized.contains("service_guardian") || normalized == "guardian"
+            || normalized.contains("restart_service") || normalized.contains("self_healing")
+            || normalized.contains("health_sweep") || normalized.contains("clear_stale_locks")
+        {
+            return Some("ServiceGuardianAgent".to_string());
+        }
+        if normalized.contains("uptime") || normalized.contains("sentry")
+            || normalized.contains("status_probe") || normalized.contains("health_monitor")
+            || normalized.contains("proof_of_uptime")
+        {
+            return Some("UptimeSentryAgent".to_string());
+        }
+        if normalized.contains("diff_review") || normalized.contains("review_diff") {
+            return Some("DiffReviewAgent".to_string());
+        }
+        if normalized.contains("browser") {
+            return Some("BrowserAgent".to_string());
+        }
+        if normalized.contains("auto_discovery") || normalized.contains("discover")
+            || normalized.contains("discovery")
+        {
+            return Some("AutoDiscoveryAgent".to_string());
         }
 
         if normalized.contains("security") || normalized.contains("vulnerability") || normalized.contains("audit") {
