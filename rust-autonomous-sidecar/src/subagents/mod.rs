@@ -930,6 +930,13 @@ impl AgentRegistry {
         {
             return Some("SemanticReviewAgent".to_string());
         }
+        // code_review genérico (auditoría 2026-12-20: "No agent matches
+        // task_type 'code_review'"). SemanticReviewAgent es el reviewer
+        // de código no-diff; diffs específicos siguen yendo a
+        // DiffReviewAgent (branch propio más abajo).
+        if normalized == "code_review" || normalized == "review_code" {
+            return Some("SemanticReviewAgent".to_string());
+        }
 
         // Agentes registrados en el keyword-map que no tenían branch de
         // routing (auditoría 2026-12-20: task_type explícito → 404).

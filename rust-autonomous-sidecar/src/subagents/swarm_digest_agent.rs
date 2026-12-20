@@ -627,6 +627,10 @@ impl Subagent for SwarmDigestAgent {
             "meta_learning_digest".to_string(),
             "battery_synthesis".to_string(),
             "learning_trends".to_string(),
+            // Compat con rust-sidecar (:8080) y callers que aún rutan por
+            // capability gate: el digest es quien consume
+            // rag_feedback.jsonl (endpoint /api/v1/subagents/feedback).
+            "feedback_collection".to_string(),
         ]
     }
 
