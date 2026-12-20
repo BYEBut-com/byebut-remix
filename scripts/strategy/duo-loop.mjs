@@ -29,7 +29,9 @@ async function request(route, options = {}) {
 }
 
 export async function runDuoLoop({ pairName, instruction, maxRounds = 2, parameters = {} } = {}) {
-  const pairs = await request('/api/v1/subagents/duo/pairs');
+  // /duo/pairs puede tardar >30s bajo carga (el sidecar está busy con
+  // missions); 120s evita el abort antes de siquiera submitear el dúo.
+  const pairs = await request('/api/v1/subagents/duo/pairs', { timeoutMs: 120_000 });
   const available = pairs.pairs || [];
   const selectedPairName = pairName || 'plan-verify';
   const pair = available.find((entry) => entry.name === selectedPairName);
@@ -88,7 +90,15 @@ export async function runDuoLoop({ pairName, instruction, maxRounds = 2, paramet
   if (!submitted.task_id) throw new Error('El dúo no devolvió task_id');
 
   for (let attempt = 0; attempt < 600; attempt++) {
-    const task = await request(`/api/v1/subagents/tasks/${submitted.task_id}`, { timeoutMs: 10_000 });
+    // Un poll lento (sidecar ocupado) no debe matar el loop entero:
+    // timeout/transitorio → reintentar en el próximo tick.
+    let task;
+    try {
+      task = await request(`/api/v1/subagents/tasks/${submitted.task_id}`, { timeoutMs: 15_000 });
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      continue;
+    }
     if (!['running', 'queued'].includes(task.status)) {
       const report = {
         task_id: submitted.task_id,

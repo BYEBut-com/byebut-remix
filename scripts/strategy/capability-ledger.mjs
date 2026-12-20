@@ -216,7 +216,9 @@ export async function generateCapabilityLedger(quiet = false) {
   // 1. Obtener contratos de subagentes
   let subagentsData = null;
   try {
-    subagentsData = await fetchWithTimeout(`${baseUrl}/api/v1/subagents/contracts`, headers, 12000);
+    // 12s abortaba bajo carga (sidecar ocupado con missions → contracts
+    // tarda >30s). 60s da margen sin colgar el cron entero.
+    subagentsData = await fetchWithTimeout(`${baseUrl}/api/v1/subagents/contracts`, headers, 60000);
     sourcesUsed.push(`${baseUrl}/api/v1/subagents/contracts`);
   } catch {}
 

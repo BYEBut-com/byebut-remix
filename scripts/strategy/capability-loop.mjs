@@ -175,7 +175,7 @@ async function loadContracts() {
     try {
       r = await fetch(`${BASE}/api/v1/subagents/contracts`, {
         headers: H,
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(60_000),
       });
       break;
     } catch (e) {
