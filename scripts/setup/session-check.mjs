@@ -4,7 +4,7 @@
  *
  * Un solo comando que responde "¿puedo iterar ya o falta infra?":
  *   - pm2: procesos online/errored/stopped
- *   - sidecars Rust: /health en vivo (misma lista que dev.mjs)
+ *   - sidecars Rust: /health en vivo (slot autónomo blue-green activo incluido)
  *   - stack web: landing (Next.js) + API (Express) en puertos prod/dev
  *   - datos: Postgres local :54322 y Redis :6379
  *   - estado: último veredicto Compass + squareness Escuadra + antigüedad
@@ -161,15 +161,23 @@ async function checkPm2() {
 }
 
 async function checkSidecars() {
+  const autonomousTarget = resolveAutonomousSidecarTarget();
   return Promise.all(
     SIDECARS.map(async (svc) => {
-      let { healthy, latencyMs } = await httpProbe(svc.health, 4000);
+      const target = svc.name === 'rust-autonomous-sidecar'
+        ? {
+            ...svc,
+            health: new URL('/health', autonomousTarget.baseUrl).toString(),
+            port: autonomousTarget.port,
+          }
+        : svc;
+      let { healthy, latencyMs } = await httpProbe(target.health, 4000);
       // Un retry absorbe falsos negativos por carga transitoria (builds,
       // CPU/RAM al límite): un /health que responde en ms no debería
       // tumbar el preflight entero por un timeout marginal.
       if (!healthy) {
         await new Promise((r) => setTimeout(r, 400));
-        ({ healthy, latencyMs } = await httpProbe(svc.health, 4000));
+        ({ healthy, latencyMs } = await httpProbe(target.health, 4000));
       }
       // El forecast (atRisk) usa latencia de LIVENESS (/live), no de
       // /health: /health es readiness profundo (deps: Postgres, media
@@ -180,7 +188,7 @@ async function checkSidecars() {
       // sidecar no expone /live, se cae a la latencia de /health.
       let liveMs = null;
       try {
-        const liveUrl = new URL(svc.health);
+        const liveUrl = new URL(target.health);
         liveUrl.pathname = '/live';
         const liveProbe = await httpProbe(liveUrl.toString(), 2000);
         if (liveProbe.healthy) liveMs = liveProbe.latencyMs;
@@ -188,11 +196,17 @@ async function checkSidecars() {
         /* URL rara o sin /live → fallback a /health */
       }
       return {
-        name: svc.name,
-        port: svc.port,
+        name: target.name,
+        port: target.port,
         healthy,
         latencyMs: liveMs ?? latencyMs,
         healthLatencyMs: latencyMs,
+        ...(target.name === 'rust-autonomous-sidecar'
+          ? {
+              targetSource: autonomousTarget.source,
+              ...(autonomousTarget.warning ? { targetWarning: autonomousTarget.warning } : {}),
+            }
+          : {}),
       };
     })
   );
@@ -209,18 +223,69 @@ function readEnvValue(key) {
   }
 }
 
-// Power Governor (:8084 /api/v1/power/status): los servicios dormibles
+function resolveAutonomousSidecarTarget() {
+  let warning;
+  const resolvedTarget = (rawUrl, source, targetWarning) => {
+    const url = new URL(rawUrl);
+    if (url.protocol !== 'http:') {
+      throw new Error(`protocolo no soportado: ${url.protocol}`);
+    }
+    return {
+      baseUrl: url.origin,
+      port: Number(url.port) || 80,
+      source,
+      ...(targetWarning ? { warning: targetWarning } : {}),
+    };
+  };
+  const activePath = join(ROOT, '.local-runtime', 'subagent-active.json');
+  try {
+    const activeRoutes = JSON.parse(readFileSync(activePath, 'utf8'));
+    const activeUrl = activeRoutes?.active?.['rust-autonomous-sidecar'];
+    if (typeof activeUrl === 'string' && activeUrl.trim()) {
+      return resolvedTarget(activeUrl.trim(), 'active-slot');
+    }
+    warning = 'slot autónomo ausente en subagent-active.json';
+  } catch (error) {
+    if (existsSync(activePath)) {
+      warning = `no se pudo leer subagent-active.json: ${error.message}`;
+    }
+  }
+
+  const envUrl = readEnvValue('RUST_AUTONOMOUS_SIDECAR_URL');
+  if (envUrl) {
+    try {
+      return resolvedTarget(envUrl, 'environment', warning);
+    } catch (error) {
+      warning = `RUST_AUTONOMOUS_SIDECAR_URL inválida: ${error.message}`;
+    }
+  }
+
+  const fallback = SIDECARS.find((svc) => svc.name === 'rust-autonomous-sidecar');
+  if (!fallback) throw new Error('rust-autonomous-sidecar no está declarado en SIDECARS');
+  return resolvedTarget(fallback.health, 'dev.mjs-fallback', warning);
+}
+
+// Power Governor del slot autónomo activo: los servicios dormibles
 // reportan state='asleep' — NO son caída, es ahorro de RAM/CPU por diseño
 // (wake-on-demand vía ensure_url, ~1ms en caliente). Sin esta consulta el
 // check reportaba "9 sidecars down" cuando en realidad el governor tenía
 // 5 dormidos y los probes fallaban por carga (falso crítico 2026-12-13).
 async function checkPower() {
+  const target = resolveAutonomousSidecarTarget();
   const key = readEnvValue('SIDECAR_API_KEY');
-  if (!key) return { available: false, note: 'sin SIDECAR_API_KEY para consultar power status' };
+  if (!key) {
+    return {
+      available: false,
+      note: 'sin SIDECAR_API_KEY para consultar power status',
+      targetPort: target.port,
+      targetSource: target.source,
+      ...(target.warning ? { targetWarning: target.warning } : {}),
+    };
+  }
   const started = Date.now();
   const res = await new Promise((resolveOk) => {
     const req = request(
-      'http://127.0.0.1:8084/api/v1/power/status',
+      new URL('/api/v1/power/status', target.baseUrl),
       { method: 'GET', timeout: 4000, headers: { 'x-sidecar-key': key } },
       (r) => {
         let body = '';
@@ -235,16 +300,38 @@ async function checkPower() {
     req.on('error', () => resolveOk({ status: 0 }));
     req.end();
   });
-  if (res.status !== 200) return { available: false, note: `power status HTTP ${res.status || 'sin respuesta'}` };
+  if (res.status !== 200) {
+    return {
+      available: false,
+      note: `power status HTTP ${res.status || 'sin respuesta'}`,
+      targetPort: target.port,
+      targetSource: target.source,
+      ...(target.warning ? { targetWarning: target.warning } : {}),
+    };
+  }
   try {
     const j = JSON.parse(res.body);
     const services = j.services ?? j.items ?? [];
     const asleep = services
       .filter((s) => s.state === 'asleep')
       .map((s) => ({ service: s.service ?? null, port: s.port ?? null, pm2: s.pm2_app ?? null }));
-    return { available: true, mode: j.mode ?? null, latencyMs: Date.now() - started, asleep };
+    return {
+      available: true,
+      mode: j.mode ?? null,
+      latencyMs: Date.now() - started,
+      asleep,
+      targetPort: target.port,
+      targetSource: target.source,
+      ...(target.warning ? { targetWarning: target.warning } : {}),
+    };
   } catch {
-    return { available: false, note: 'power status devolvió JSON inválido' };
+    return {
+      available: false,
+      note: 'power status devolvió JSON inválido',
+      targetPort: target.port,
+      targetSource: target.source,
+      ...(target.warning ? { targetWarning: target.warning } : {}),
+    };
   }
 }
 
@@ -530,6 +617,7 @@ for (const s of serviceSquatters) {
   critical.push(`huérfano en puerto de servicio: :${s.port} pid ${s.pid} (${s.exe ?? s.kind}) — binario no-canónico ocupando slot`);
 }
 
+const autonomousSlot = sidecars.find((s) => s.name === 'rust-autonomous-sidecar');
 const report = {
   ok: critical.length === 0,
   durationMs: Date.now() - started,
@@ -539,6 +627,14 @@ const report = {
     asleep: sidecarsAsleep.map((s) => s.name),
     total: sidecars.length,
     down: sidecarsDown.map((s) => s.name),
+    autonomousSlot: autonomousSlot
+      ? {
+          healthy: autonomousSlot.healthy,
+          port: autonomousSlot.port,
+          targetSource: autonomousSlot.targetSource,
+          ...(autonomousSlot.targetWarning ? { targetWarning: autonomousSlot.targetWarning } : {}),
+        }
+      : null,
   },
   power,
   web,
