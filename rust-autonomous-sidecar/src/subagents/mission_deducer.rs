@@ -484,13 +484,22 @@ fn deduce_steps(
             .then(b.score.cmp(&a.score))
     });
 
-    let steps: Vec<PipelineStepRequest> = selected
+    let mut steps: Vec<PipelineStepRequest> = selected
         .iter()
         .enumerate()
         .map(|(i, s)| {
             deduced_step(s, &mission.goal, base_params, &mission.deduce_parameters, i, base_id)
         })
         .collect();
+    // Cadena secuencial honesta: el deducer ya ordena por scope
+    // (lectura→escritura→control) y el executor corre en orden — declarar
+    // depends_on[i]=[i-1] hace que un fallo temprano skipee a los
+    // dependientes ("skipped: dep falló") en vez de ejecutarlos a
+    // ciegas sobre un producer roto (auditoría 2026-12-20: 0 depends_on
+    // en missions deducidas; el DAG existía pero nunca se declaraba).
+    for i in 1..steps.len() {
+        steps[i].depends_on = Some(vec![i - 1]);
+    }
 
     // Grupos parallel_safe: agentes consecutivos con el mismo scope rank
     // no se pisan entre sí (misma clase de acceso) — el pipeline actual
