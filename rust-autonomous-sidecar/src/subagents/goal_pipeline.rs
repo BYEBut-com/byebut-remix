@@ -1839,6 +1839,110 @@ pub(crate) fn runnable_descendants(
     }
     runnable
 }
+/// Chequeo de dependencias implícitas no declaradas (auditoría
+/// 2026-12-20): una misión/plan puede consumir resultados de steps
+/// previos sin declarar `depends_on` — si el productor falla, el
+/// consumidor corre igual con inputs rotos o contexto parcial.
+///
+/// Dos señales, ambas advisory (warnings, nunca bloquean):
+/// - `context_without_deps`: `context_from_results=true` sin
+///   `depends_on` válido y NO es el último step — el step del medio del
+///   pipeline hereda todo el historial pero no declara de quién depende.
+///   (El step final de síntesis queda exento: es opt-in y corre a
+///   propósito con evidencia parcial.)
+/// - `implicit_reference`: el texto del step (task_type/task/params)
+///   menciona `step <n>`/`paso <n>` o el nombre de un agente productor
+///   anterior sin que ese índice esté en `depends_on`.
+///
+/// Devuelve warnings serializables para embeber en la respuesta de
+/// goal/mission — la decisión de declarar deps queda en el autor.
+pub(crate) fn implicit_dependency_warnings(
+    steps: &[PipelineStepRequest],
+) -> Vec<serde_json::Value> {
+    let mut warnings: Vec<serde_json::Value> = Vec::new();
+    for (i, step) in steps.iter().enumerate() {
+        let deps = step_dep_indices(step, i, steps.len());
+        if step.context_from_results && deps.is_empty() && i + 1 < steps.len() {
+            warnings.push(serde_json::json!({
+                "kind": "context_without_deps",
+                "step": i,
+                "agent": step.agent_name,
+                "severity": "warn",
+                "detail": "context_from_results=true sin depends_on y no es el último step: consume resultados de todos los pasos previos; si un productor falla corre igual con contexto degradado",
+            }));
+        }
+        // Texto escaneable del step (sin payloads gigantes de contexto).
+        let mut text = String::new();
+        for piece in [
+            step.task_type.as_deref().unwrap_or(""),
+            step.task.as_deref().unwrap_or(""),
+        ] {
+            text.push_str(piece);
+            text.push(' ');
+        }
+        if let Some(params) = &step.parameters {
+            for (k, v) in params.iter().take(12) {
+                if let Some(s) = v.as_str() {
+                    text.push_str(&format!(" {k}={}", s.chars().take(400).collect::<String>()));
+                }
+            }
+        }
+        let upper = text.to_ascii_uppercase();
+        // Referencias "step N"/"paso N" a índices anteriores.
+        for n in 0..i {
+            for pat in [format!("STEP {n}"), format!("PASO {n}")] {
+                // boundary: el char siguiente al número no puede ser
+                // dígito/letra (evita "STEP 1" matcheando "STEP 10").
+                let mut start = 0usize;
+                while let Some(pos) = upper[start..].find(&pat) {
+                    let abs = start + pos;
+                    let after = abs + pat.len();
+                    let next_ok = upper[after..]
+                        .chars()
+                        .next()
+                        .map(|c| !c.is_ascii_alphanumeric())
+                        .unwrap_or(true);
+                    if next_ok && !deps.contains(&(n as u32)) {
+                        warnings.push(serde_json::json!({
+                            "kind": "implicit_reference",
+                            "step": i,
+                            "producer_step": n,
+                            "ref": pat.trim().to_ascii_lowercase(),
+                            "agent": step.agent_name,
+                            "severity": "info",
+                            "detail": format!("el step menciona '{}' pero no declara depends_on[{n}] — si el productor {n} falla, este corre con input potencialmente ausente", pat.trim()),
+                        }));
+                        break;
+                    }
+                    start = abs + 1;
+                }
+            }
+        }
+        // Nombre de agente productor mencionado sin dep declarada.
+        for (j, producer) in steps.iter().enumerate().take(i) {
+            let Some(name) = producer.agent_name.as_deref() else { continue };
+            if name.len() < 6 {
+                continue;
+            }
+            if deps.contains(&(j as u32)) {
+                continue;
+            }
+            if upper.contains(&name.to_ascii_uppercase()) {
+                warnings.push(serde_json::json!({
+                    "kind": "implicit_reference",
+                    "step": i,
+                    "producer_step": j,
+                    "producer_agent": name,
+                    "agent": step.agent_name,
+                    "severity": "info",
+                    "detail": format!("el step menciona al agente '{name}' (step {j}) sin depends_on[{j}] declarado"),
+                }));
+            }
+        }
+    }
+    warnings
+}
+
 /// Resultado `SkippedStep` honesto: ocupa la posición del step en
 /// `results` sin ejecutarlo (mismo patrón que el skip por
 /// `stop_on_failure`, pero por dependencia rota).
@@ -1925,6 +2029,54 @@ pub(crate) async fn run_step_tracked(
     result
 }
 
+/// Mergea una sección dentro de `context.context_provenance` sin pisar
+/// las demás (broker/results conviven en el mismo objeto).
+pub(crate) fn merge_context_provenance(
+    ctx: &mut serde_json::Map<String, serde_json::Value>,
+    section: &str,
+    value: serde_json::Value,
+) {
+    let prov = ctx
+        .entry("context_provenance".to_string())
+        .or_insert_with(|| serde_json::json!({}));
+    if let serde_json::Value::Object(map) = prov {
+        map.insert(section.to_string(), value);
+    }
+}
+
+/// Provenance del contexto del ContextBrokerAgent: el handoff antes
+/// conservaba `assembled_context` pero perdía el estado de degradación
+/// (`canonical_degraded`, `web.degraded`) — el step no podía distinguir
+/// contexto fresco de contexto degradado (auditoría 2026-12-20).
+pub(crate) fn broker_context_provenance(result: &SubagentResult) -> serde_json::Value {
+    let canonical_degraded = result
+        .result
+        .get("canonical_degraded")
+        .cloned()
+        .unwrap_or(serde_json::Value::Null);
+    let web_degraded = result
+        .result
+        .pointer("/web/degraded")
+        .cloned()
+        .unwrap_or(serde_json::Value::Null);
+    let degraded = canonical_degraded
+        .as_str()
+        .map(|d| !d.eq_ignore_ascii_case("ok"))
+        .unwrap_or(false)
+        || web_degraded.as_str().is_some();
+    serde_json::json!({
+        "source": "ContextBrokerAgent",
+        "status": if degraded { "degraded" } else { "ok" },
+        "canonical_degraded": canonical_degraded,
+        "web_degraded": web_degraded,
+        "context_chars": result
+            .result
+            .get("assembled_context")
+            .and_then(|v| v.as_str())
+            .map(|s| s.chars().count()),
+    })
+}
+
 /// Inyecta en `step.context` los resultados de steps ya completados
 /// cuando el step declara `context_from_results: true`.
 ///
@@ -1937,6 +2089,12 @@ pub(crate) async fn run_step_tracked(
 /// - `previous_result`: payload `result` del último step completado
 ///   (paridad con el handoff `context_from_previous` de execute_chain).
 ///
+/// Más `context_provenance.results`: status `absent` (no había
+/// productores completados — el step corre a ciegas, honesto), `ok`
+/// (todos los resultados entraron completos) o `degraded` (algún
+/// productor falló o su resultado fue truncado). El agente y el
+/// auditor pueden distinguir handoff sano de handoff parcial.
+///
 /// Opt-in por step; sin el flag no se toca nada. Resultados fallidos se
 /// incluyen marcados con `success:false` — la síntesis debe ver la
 /// evidencia completa, no solo los pasos que anduvieron.
@@ -1944,25 +2102,45 @@ pub(crate) fn inject_results_context(
     step: &mut PipelineStepRequest,
     completed: &[(usize, &SubagentResult)],
 ) {
-    if completed.is_empty() {
-        return;
-    }
     const PER_RESULT_CHARS: usize = 6_000;
     const TOTAL_CHARS: usize = 24_000;
 
-    let ctx = step.context.get_or_insert_with(serde_json::Map::new);
+    if completed.is_empty() {
+        let ctx = step.context.get_or_insert_with(serde_json::Map::new);
+        ctx.insert("previous_results".to_string(), serde_json::json!([]));
+        merge_context_provenance(
+            ctx,
+            "results",
+            serde_json::json!({
+                "status": "absent",
+                "sources": 0,
+                "note": "context_from_results declarado pero no hay resultados de pasos previos — el step corre sin handoff",
+            }),
+        );
+        return;
+    }
+
     let mut prev = Vec::with_capacity(completed.len());
     let mut bundle = String::new();
+    let mut failed_sources: Vec<usize> = Vec::new();
+    let mut truncated_sources: Vec<usize> = Vec::new();
     for (i, r) in completed {
         let res_str = serde_json::to_string(&r.result).unwrap_or_default();
         let res_chars = res_str.chars().count();
+        let truncated = res_chars > PER_RESULT_CHARS;
+        if truncated {
+            truncated_sources.push(*i);
+        }
+        if !r.success {
+            failed_sources.push(*i);
+        }
         let preview: String = res_str.chars().take(PER_RESULT_CHARS).collect();
         prev.push(serde_json::json!({
             "step": i,
             "agent_name": r.agent_name,
             "success": r.success,
             "error": r.error,
-            "result": if res_chars > PER_RESULT_CHARS {
+            "result": if truncated {
                 serde_json::json!({
                     "_truncated": true,
                     "total_chars": res_chars,
@@ -1982,11 +2160,25 @@ pub(crate) fn inject_results_context(
             bundle.push_str("\n\n");
         }
     }
+    let status = if failed_sources.is_empty() && truncated_sources.is_empty() {
+        "ok"
+    } else {
+        "degraded"
+    };
+    let provenance = serde_json::json!({
+        "status": status,
+        "sources": completed.len(),
+        "failed_sources": failed_sources,
+        "truncated_sources": truncated_sources,
+    });
+
+    let ctx = step.context.get_or_insert_with(serde_json::Map::new);
     ctx.insert("previous_results".to_string(), serde_json::json!(prev));
     ctx.insert("assembled_context".to_string(), serde_json::json!(bundle));
     if let Some((_, last)) = completed.last() {
         ctx.insert("previous_result".to_string(), last.result.clone());
     }
+    merge_context_provenance(ctx, "results", provenance);
 }
 
 /// Consulta estratégica al oráculo (:8092 ByeBut Engine) antes de
@@ -3114,7 +3306,8 @@ impl SubagentOrchestrator {
         let total = steps.len();
         let mut fp = step_failure_graph(&steps);
         let mut results = Vec::with_capacity(total);
-        for (index, mut step) in steps.into_iter().enumerate() {
+        let mut iter = steps.into_iter().enumerate();
+        while let Some((index, mut step)) = iter.next() {
             // Skip honesto: una dep falló → este step no corre con inputs
             // rotos (FailurePropagator ya lo marcó Skipped en cascada).
             if matches!(
@@ -3152,6 +3345,25 @@ impl SubagentOrchestrator {
             results.push(result);
             if failed && stop_on_failure {
                 tracing::warn!("pipeline step {} failed — stopping (stop_on_failure)", index + 1);
+                // Pasos omitidos: mismo tratamiento que execute_steps_parallel
+                // — un result failure por step restante para que
+                // results[i] siempre corresponda a steps[i] y ningún paso
+                // declarado quede invisible para el summary/acceptance.
+                for (j, restep) in iter {
+                    results.push(SubagentResult::failure(
+                        restep
+                            .task_id
+                            .clone()
+                            .filter(|id| !id.trim().is_empty())
+                            .unwrap_or_else(|| format!("{base_id}-step-{j}")),
+                        restep
+                            .agent_name
+                            .clone()
+                            .unwrap_or_else(|| "SkippedStep".to_string()),
+                        "not executed (stop_on_failure)".to_string(),
+                        0,
+                    ));
+                }
                 break;
             }
         }
@@ -3205,6 +3417,7 @@ impl SubagentOrchestrator {
         // cada step se ejecutan fundamentados, no en el vacío. ~0.5-3s vs
         // minutos de pipeline; opt-out con BYEBUT_GOAL_CONTEXT=0.
         let mut goal_context: Option<serde_json::Map<String, serde_json::Value>> = None;
+        let mut broker_provenance: Option<serde_json::Value> = None;
         let context_enabled = std::env::var("BYEBUT_GOAL_CONTEXT")
             .map(|v| v != "0")
             .unwrap_or(true);
@@ -3239,6 +3452,7 @@ impl SubagentOrchestrator {
                     );
                     m.insert("context_source".to_string(), serde_json::json!("ContextBrokerAgent"));
                     goal_context = Some(m);
+                    broker_provenance = Some(broker_context_provenance(&broker_result));
                 }
             }
         }
@@ -3283,6 +3497,14 @@ impl SubagentOrchestrator {
                 for (k, v) in gc.iter() {
                     ctx.entry(k.clone()).or_insert_with(|| v.clone());
                 }
+            }
+        }
+        // Provenance del broker: cada step sabe si su contexto base
+        // viene fresco o degradado (canonical/web) — antes se perdía.
+        if let Some(prov) = &broker_provenance {
+            for step in steps.iter_mut() {
+                let ctx = step.context.get_or_insert_with(serde_json::Map::new);
+                merge_context_provenance(ctx, "broker", prov.clone());
             }
         }
 
@@ -3368,6 +3590,11 @@ impl SubagentOrchestrator {
             }
         }
 
+        // Dependencias implícitas no declaradas: advisory warnings para
+        // el autor del plan/goal (steps que consumen resultados sin
+        // depends_on). Se reporta en plan_only y en la ejecución.
+        let dependency_warnings = implicit_dependency_warnings(&steps);
+
         // 2. Fase de revisión: devolver el plan sin ejecutar.
         if !request.auto_execute {
             return serde_json::json!({
@@ -3376,6 +3603,7 @@ impl SubagentOrchestrator {
                 "goal": request.goal,
                 "plan": plan,
                 "steps_planned": steps.len(),
+                "dependency_warnings": dependency_warnings,
                 "opportunity_id": request.opportunity_id,
                 "strategy_assessment": goal_assessment,
                 "duration_ms": started.elapsed().as_millis() as u64,
@@ -3692,6 +3920,7 @@ impl SubagentOrchestrator {
             "summary": summary,
             "results": results,
             "repair_rounds": repair_rounds,
+            "dependency_warnings": dependency_warnings,
             "opportunity_id": request.opportunity_id,
             "strategy_assessment": goal_assessment,
             "duration_ms": started.elapsed().as_millis() as u64,
@@ -4522,5 +4751,215 @@ mod tests {
             .unwrap()
             .to_string();
         assert_eq!(fp, "server/__tests__/energypricewiring.test.ts");
+    }
+
+    // ── Pasos omitidos / skipped (stop_on_failure) ─────────────────
+
+    #[tokio::test]
+    async fn stop_on_failure_marks_omitted_steps_instead_of_dropping_them() {
+        let (orch, counters) = pipe_orch();
+        // 0=ok, 1=fail → stop: step 2 NUNCA corre pero debe aparecer en
+        // results como failure "not executed" (paridad con el path
+        // paralelo — antes desaparecía y desalineaba results↔steps).
+        let steps = vec![
+            pipe_step("PipeOk", None),
+            pipe_step("PipeFail", None),
+            pipe_step("PipeOk", None),
+        ];
+        let results = orch.execute_pipeline_steps(steps, "t-stop", true).await;
+        assert_eq!(results.len(), 3, "todo step declarado queda contabilizado");
+        assert!(results[0].success);
+        assert!(!results[1].success);
+        assert!(!results[2].success);
+        assert!(
+            results[2]
+                .error
+                .as_deref()
+                .unwrap_or("")
+                .contains("not executed"),
+            "step omitido debe declararse: {:?}",
+            results[2].error
+        );
+        // El step 2 no ejecutó su agente.
+        assert_eq!(counters[0].load(Ordering::SeqCst), 1, "PipeOk corrió solo step 0");
+    }
+
+    #[tokio::test]
+    async fn stop_on_failure_false_still_runs_everything() {
+        let (orch, _c) = pipe_orch();
+        let steps = vec![
+            pipe_step("PipeFail", None),
+            pipe_step("PipeOk", None),
+        ];
+        let results = orch.execute_pipeline_steps(steps, "t-nostop", false).await;
+        assert_eq!(results.len(), 2);
+        assert!(!results[0].success);
+        assert!(results[1].success, "sin stop_on_failure el pipeline continúa");
+    }
+
+    // ── Provenance del contexto de resultados ──────────────────────
+
+    fn ctx_step() -> PipelineStepRequest {
+        PipelineStepRequest {
+            task_id: None,
+            agent_name: Some("Sink".to_string()),
+            task_type: None,
+            task: None,
+            parameters: None,
+            context: None,
+            required_capability: None,
+            depends_on: None,
+            context_from_results: true,
+        }
+    }
+
+    #[test]
+    fn results_context_provenance_absent_when_no_producers() {
+        let mut step = ctx_step();
+        inject_results_context(&mut step, &[]);
+        let ctx = step.context.as_ref().unwrap();
+        assert_eq!(ctx["previous_results"], serde_json::json!([]));
+        // Sin productores no se fabrica assembled_context — el agente
+        // no debe creer que recibió handoff.
+        assert!(ctx.get("assembled_context").is_none());
+        assert_eq!(
+            ctx["context_provenance"]["results"]["status"],
+            serde_json::json!("absent")
+        );
+    }
+
+    #[test]
+    fn results_context_provenance_ok_and_degraded() {
+        let ok = SubagentResult::success("t0".into(), "Producer".into(), json!({"a": 1}), 1);
+        let bad = SubagentResult::failure("t1".into(), "Broken".into(), "boom".into(), 1);
+        let completed: Vec<(usize, &SubagentResult)> = vec![(0, &ok), (1, &bad)];
+
+        let mut step = ctx_step();
+        inject_results_context(&mut step, &completed);
+        let prov = &step.context.as_ref().unwrap()["context_provenance"]["results"];
+        assert_eq!(prov["status"], serde_json::json!("degraded"));
+        assert_eq!(prov["failed_sources"], serde_json::json!([1]));
+
+        // Solo productores sanos → ok.
+        let ok2 = SubagentResult::success("t2".into(), "Producer".into(), json!({"b": 2}), 1);
+        let completed_ok: Vec<(usize, &SubagentResult)> = vec![(0, &ok), (2, &ok2)];
+        let mut step2 = ctx_step();
+        inject_results_context(&mut step2, &completed_ok);
+        assert_eq!(
+            step2.context.as_ref().unwrap()["context_provenance"]["results"]["status"],
+            serde_json::json!("ok")
+        );
+        // previous_result = último completado.
+        assert_eq!(
+            step2.context.as_ref().unwrap()["previous_result"],
+            json!({"b": 2})
+        );
+    }
+
+    #[test]
+    fn broker_provenance_reports_degradation() {
+        let degraded = SubagentResult::success(
+            "t".into(),
+            "ContextBrokerAgent".into(),
+            json!({
+                "assembled_context": "ctx",
+                "canonical_degraded": "timeout",
+                "web": {"degraded": "unreachable"},
+            }),
+            1,
+        );
+        let prov = broker_context_provenance(&degraded);
+        assert_eq!(prov["status"], serde_json::json!("degraded"));
+        assert_eq!(prov["canonical_degraded"], serde_json::json!("timeout"));
+        assert_eq!(prov["web_degraded"], serde_json::json!("unreachable"));
+
+        let fresh = SubagentResult::success(
+            "t".into(),
+            "ContextBrokerAgent".into(),
+            json!({
+                "assembled_context": "ctx",
+                "canonical_degraded": "ok",
+                "web": {"degraded": null},
+            }),
+            1,
+        );
+        assert_eq!(
+            broker_context_provenance(&fresh)["status"],
+            serde_json::json!("ok")
+        );
+    }
+
+    // ── Dependencias implícitas no declaradas ──────────────────────
+
+    #[test]
+    fn implicit_deps_flags_context_without_depends_on() {
+        // Step del medio con context_from_results y sin deps → warn.
+        // El último step (síntesis) queda exento por diseño.
+        let mut mid = pipe_step("PanelRagAgent", None);
+        mid.context_from_results = true;
+        let steps = vec![
+            pipe_step("A", None),
+            mid,
+            pipe_step("InsightsAgent", None),
+        ];
+        let w = implicit_dependency_warnings(&steps);
+        assert_eq!(w.len(), 1);
+        assert_eq!(w[0]["kind"], serde_json::json!("context_without_deps"));
+        assert_eq!(w[0]["step"], serde_json::json!(1));
+    }
+
+    #[test]
+    fn implicit_deps_flags_step_reference_without_dep() {
+        let mut consumer = pipe_step("B", None);
+        let mut qm = serde_json::Map::new();
+        qm.insert(
+            "query".to_string(),
+            serde_json::json!("resumí el resultado del STEP 0 por favor"),
+        );
+        consumer.parameters = Some(qm);
+        let steps = vec![pipe_step("ProducerAgent", None), consumer];
+        let w = implicit_dependency_warnings(&steps);
+        assert!(
+            w.iter().any(|x| x["kind"] == "implicit_reference"
+                && x["producer_step"] == serde_json::json!(0)),
+            "referencia a STEP 0 sin depends_on debe warn: {w:?}"
+        );
+
+        // Con depends_on declarado no hay warning de ese tipo.
+        let mut declared = pipe_step("B", Some(vec![0]));
+        let mut qm2 = serde_json::Map::new();
+        qm2.insert(
+            "query".to_string(),
+            serde_json::json!("resumí el resultado del STEP 0 por favor"),
+        );
+        declared.parameters = Some(qm2);
+        let steps2 = vec![pipe_step("ProducerAgent", None), declared];
+        let w2 = implicit_dependency_warnings(&steps2);
+        assert!(
+            !w2.iter().any(|x| x["kind"] == "implicit_reference"),
+            "depends_on declarado silencia el warning: {w2:?}"
+        );
+    }
+
+    #[test]
+    fn implicit_deps_boundary_avoids_step1_matching_step10() {
+        // "STEP 10" no debe disparar warning como referencia a step 1.
+        let mut consumer = pipe_step("B", None);
+        let mut qm = serde_json::Map::new();
+        qm.insert(
+            "query".to_string(),
+            serde_json::json!("mirá el STEP 10 del plan"),
+        );
+        consumer.parameters = Some(qm);
+        let mut many: Vec<PipelineStepRequest> = (0..11)
+            .map(|_| pipe_step("A", None))
+            .collect();
+        many.push(consumer);
+        let w = implicit_dependency_warnings(&many);
+        assert!(
+            !w.iter().any(|x| x["producer_step"] == serde_json::json!(1)
+                && x["step"] == serde_json::json!(11)),
+            "STEP 10 no es referencia a step 1: {w:?}"
+        );
     }
 }

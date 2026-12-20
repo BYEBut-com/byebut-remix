@@ -41,7 +41,10 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::time::Instant;
 
-use super::goal_pipeline::{infer_crate_dir, infer_inspector_pattern, PipelineStepRequest};
+use super::goal_pipeline::{
+    broker_context_provenance, implicit_dependency_warnings, infer_crate_dir,
+    infer_inspector_pattern, merge_context_provenance, PipelineStepRequest,
+};
 use super::{SubagentOrchestrator, Task};
 use crate::agent_contracts::{self, AgentContract};
 use rust_shared_modules::common::{PropagatedTaskState, SpecMachine};
@@ -848,6 +851,184 @@ fn repair_step_parameters(
     None
 }
 
+/// Extrae el texto libre del resultado del acceptance-review. InsightsAgent
+/// (PanelRagAgent mode=llm) devuelve el texto generado en `insights_markdown`;
+/// otros providers/agentes pueden usar `response`/`text`/`content`/etc. Si
+/// nada aplica, se serializa el payload completo (último recurso — los
+/// markers igual son hallables en el JSON).
+fn acceptance_review_text(result: &serde_json::Value) -> String {
+    const TEXT_KEYS: &[&str] = &[
+        "insights_markdown",
+        "response",
+        "text",
+        "content",
+        "output",
+        "answer",
+        "markdown",
+        "result",
+    ];
+    // Hasta 2 niveles de anidación (result.result.insights_markdown).
+    let mut candidates: Vec<&serde_json::Value> = vec![result];
+    if let Some(inner) = result.get("result") {
+        candidates.push(inner);
+    }
+    for cand in candidates {
+        for key in TEXT_KEYS {
+            if let Some(s) = cand.get(*key).and_then(|v| v.as_str()) {
+                if !s.trim().is_empty() {
+                    return s.to_string();
+                }
+            }
+        }
+    }
+    serde_json::to_string(result).unwrap_or_default()
+}
+
+/// Parsea veredictos por criterio del texto del reviewer.
+/// Formato primario pedido: `CRITERIO <n>: PASS|FAIL — justificación`.
+/// Se tolera drift del LLM: `CUMPLE`/`INCUMPLE`/`NO CUMPLE` y markers en
+/// mayúsculas/minúsculas (todo se normaliza a UPPER). Ventana de 160
+/// chars tras el marker — la justificación puede mencionar la otra
+/// palabra, gana el PRIMER token-veredicto.
+///
+/// Devuelve `(pass_count, verdicts_found, verdicts)` donde verdicts es
+/// `[(n, "pass"|"fail")]` para auditoría. Un criterio sin marker no
+/// cuenta como encontrado (estricto: no verificado ≠ aprobado).
+fn parse_criterion_verdicts(
+    text: &str,
+    total_criteria: usize,
+) -> (usize, usize, Vec<(usize, &'static str)>) {
+    let upper = text.to_ascii_uppercase();
+    // (token, verdict, largo) — los tokens compuestos van primero en la
+    // búsqueda por posición mínima, no por orden de esta lista.
+    const TOKENS: &[(&str, &str)] = &[
+        ("PASS", "pass"),
+        ("FAIL", "fail"),
+        ("CUMPLE", "pass"),
+        ("INCUMPLE", "fail"),
+        ("NO CUMPLE", "fail"),
+    ];
+    let mut pass_count = 0usize;
+    let mut found = 0usize;
+    let mut verdicts = Vec::new();
+    for n in 1..=total_criteria {
+        let marker = format!("CRITERIO {n}");
+        // boundary: el char tras el número no puede ser alfanumérico
+        // ("CRITERIO 1" no debe matchear "CRITERIO 10").
+        let mut mpos: Option<usize> = None;
+        let mut start = 0usize;
+        while let Some(pos) = upper[start..].find(&marker) {
+            let abs = start + pos;
+            let after = abs + marker.len();
+            let next_ok = upper[after..]
+                .chars()
+                .next()
+                .map(|c| !c.is_ascii_alphanumeric())
+                .unwrap_or(true);
+            if next_ok {
+                mpos = Some(abs);
+                break;
+            }
+            start = abs + 1;
+        }
+        let Some(mpos) = mpos else { continue };
+        let window_end = (mpos + marker.len() + 160).min(upper.len());
+        let window = &upper[mpos + marker.len()..window_end];
+        // Primer token-veredicto por posición. "CUMPLE" matchea dentro de
+        // "INCUMPLE"/"NO CUMPLE" — se descarta si está precedido por
+        // "IN" o "NO " dentro de la ventana.
+        let mut best: Option<(usize, &'static str)> = None;
+        for &(tok, verdict) in TOKENS {
+            let mut tstart = 0usize;
+            while let Some(pos) = window[tstart..].find(tok) {
+                let abs = tstart + pos;
+                let is_cumple_sub = tok == "CUMPLE"
+                    && (window[..abs].ends_with("IN")
+                        || window[..abs].ends_with("NO "));
+                if !is_cumple_sub {
+                    if best.map(|(bp, _)| abs < bp).unwrap_or(true) {
+                        best = Some((abs, verdict));
+                    }
+                    break;
+                }
+                tstart = abs + 1;
+            }
+        }
+        if let Some((_, verdict)) = best {
+            found += 1;
+            verdicts.push((n, verdict));
+            if verdict == "pass" {
+                pass_count += 1;
+            }
+        }
+    }
+    (pass_count, found, verdicts)
+}
+
+/// Fallback cuando no hay veredictos por criterio: un veredicto global
+/// explícito del reviewer (`VEREDICTO GLOBAL: PASS`, `RESULTADO FINAL:
+/// RECHAZADO`, `VERDICT: FAIL`…). Devuelve Some(bool) solo si el texto
+/// declara un agregado claro — ausencia de formato = None (honesto).
+fn parse_aggregate_verdict(text: &str) -> Option<bool> {
+    let upper = text.to_ascii_uppercase();
+    const AGG_MARKERS: &[&str] = &[
+        "VEREDICTO GLOBAL",
+        "VEREDICTO FINAL",
+        "VERDICT",
+        "RESULTADO GLOBAL",
+        "RESULTADO FINAL",
+        "CONCLUSION",
+        "DICTAMEN",
+    ];
+    // PASS-side / FAIL-side tokens del agregado.
+    const PASS_TOKENS: &[&str] = &["PASS", "APROBADO", "APROBADA", "VERIFIED"];
+    const FAIL_TOKENS: &[&str] = &["FAIL", "RECHAZADO", "RECHAZADA", "REPROBADO", "REPROBADA"];
+    for marker in AGG_MARKERS {
+        let mut start = 0usize;
+        while let Some(pos) = upper[start..].find(marker) {
+            let abs = start + pos;
+            let window_end = (abs + marker.len() + 80).min(upper.len());
+            let window = &upper[abs + marker.len()..window_end];
+            let pass_pos = PASS_TOKENS.iter().filter_map(|t| window.find(t)).min();
+            let fail_pos = FAIL_TOKENS.iter().filter_map(|t| window.find(t)).min();
+            match (pass_pos, fail_pos) {
+                (Some(p), Some(f)) => return Some(p < f),
+                (Some(_), None) => return Some(true),
+                (None, Some(_)) => return Some(false),
+                (None, None) => {}
+            }
+            start = abs + 1;
+        }
+    }
+    None
+}
+
+/// Prompt estricto para el acceptance-review. Pide una línea por
+/// criterio con marker parseable + veredicto global de respaldo.
+fn acceptance_review_query(criteria: &str, evidence: &str, strict: bool) -> String {
+    let strict_clause = if strict {
+        "IMPORTANTE: tu respuesta anterior no tuvo el formato pedido. \
+         Respondé ÚNICAMENTE con las líneas CRITERIO — sin texto antes ni después, \
+         sin markdown, sin conclusiones.\n\n"
+    } else {
+        ""
+    };
+    format!(
+        "Sos el verificador de aceptación de una misión de software. \
+         {strict_clause}\
+         Criterios de aceptación declarados:\n{criteria}\n\n\
+         Evidencia (resultados de los pasos de la misión, post-repair):\n{evidence}\n\n\
+         Para CADA criterio respondé EXACTAMENTE una línea con el formato:\n\
+         CRITERIO <n>: PASS — <justificación corta>\n\
+         o\n\
+         CRITERIO <n>: FAIL — <justificación corta>\n\n\
+         Ejemplo con 2 criterios:\n\
+         CRITERIO 1: PASS — el step X produjo el archivo Y\n\
+         CRITERIO 2: FAIL — no hay evidencia de Z\n\n\
+         Sé estricto: PASS solo si la evidencia muestra el criterio cumplido."
+    )
+}
+
 impl SubagentOrchestrator {
     /// Ejecuta steps en grupos paralelos por scope rank. Dentro de cada
     /// grupo los steps corren concurrentes (`join_all`); entre grupos se
@@ -1133,6 +1314,10 @@ impl SubagentOrchestrator {
             });
         }
 
+        // Dependencias implícitas no declaradas: advisory para el autor
+        // de la misión (steps que consumen resultados sin depends_on).
+        let dependency_warnings = implicit_dependency_warnings(&steps);
+
         // Steps válidos → planned. plan_only/!auto_execute terminan acá
         // (estado `planned` = descanso válido, no error).
         let _ = fsm.fire("plan", &serde_json::Value::Null);
@@ -1150,6 +1335,7 @@ impl SubagentOrchestrator {
                 "steps_planned": steps.len(),
                 "steps": steps,
                 "acceptance": mission.acceptance,
+                "dependency_warnings": dependency_warnings,
                 "fsm": fsm.snapshot_json("mission"),
                 "duration_ms": started.elapsed().as_millis() as u64,
             });
@@ -1195,6 +1381,10 @@ impl SubagentOrchestrator {
                     .get("assembled_context")
                     .and_then(|v| v.as_str())
                 {
+                    // Provenance del broker: el step sabe si su contexto
+                    // base está fresco o degradado (canonical/web) —
+                    // antes solo viajaba el string assembled_context.
+                    let broker_prov = broker_context_provenance(&broker_result);
                     for step in steps.iter_mut() {
                         let step_ctx = step.context.get_or_insert_with(serde_json::Map::new);
                         step_ctx
@@ -1203,6 +1393,7 @@ impl SubagentOrchestrator {
                         step_ctx
                             .entry("context_source".to_string())
                             .or_insert_with(|| serde_json::json!("ContextBrokerAgent"));
+                        merge_context_provenance(step_ctx, "broker", broker_prov.clone());
                     }
                 }
             }
@@ -1312,9 +1503,14 @@ impl SubagentOrchestrator {
         // `acceptance` y NINGUNA la verificaba — el campo era eco del
         // JSON). Si la misión declara criterios, un paso LLM los juzga
         // contra los resultados YA REPARADOS y el veredicto queda
-        // expuesto como `acceptance_verified` (true/false/null si el
-        // review no se pudo parsear — degradación honesta, nunca
-        // inventar un pass). Opt-out: BYEBUT_ACCEPTANCE_REVIEW=0.
+        // expuesto como `acceptance_verified`:
+        //   - true  → todos los criterios declarados tienen veredicto PASS
+        //   - false → algún criterio FAIL o sin veredicto parseable
+        //             (estricto: no verificado ≠ aprobado)
+        //   - null  → reviewer no disponible o respuesta sin formato
+        //             reconocible NI con retry — degradación honesta,
+        //             nunca un éxito inventado.
+        // Opt-out: BYEBUT_ACCEPTANCE_REVIEW=0.
         let mut acceptance_verified: Option<bool> = None;
         let mut acceptance_review: Option<serde_json::Value> = None;
         let acceptance_enabled = std::env::var("BYEBUT_ACCEPTANCE_REVIEW")
@@ -1352,62 +1548,78 @@ impl SubagentOrchestrator {
                 })
                 .collect::<Vec<_>>()
                 .join("\n\n");
-            let query = format!(
-                "Sos el verificador de aceptación de una misión de software. \
-                 Criterios de aceptación declarados:\n{criteria}\n\n\
-                 Evidencia (resultados de los pasos de la misión, post-repair):\n{evidence}\n\n\
-                 Para CADA criterio respondé EXACTAMENTE una línea con el formato:\n\
-                 CRITERIO <n>: PASS — <justificación corta>\n\
-                 o\n\
-                 CRITERIO <n>: FAIL — <justificación corta>\n\
-                 Sé estricto: PASS solo si la evidencia muestra el criterio cumplido."
-            );
-            let mut params = HashMap::new();
-            params.insert("mode".to_string(), serde_json::json!("llm"));
-            params.insert("query".to_string(), serde_json::json!(query));
-            params.insert("max_tokens".to_string(), serde_json::json!(2048));
-            let review_task = Task {
-                task_id: format!("{base_id}-acceptance-review"),
-                task_type: "mission_analysis".to_string(),
-                parameters: params,
-                context: None,
-                required_capability: None,
-                agent_name: Some("InsightsAgent".to_string()),
-            };
-            let review = self
-                .execute_for_agent(&review_task, Some("InsightsAgent"))
-                .await;
-            // Parsear veredictos: por cada criterio n busco el marcador
-            // "CRITERIO <n>" en el resultado serializado y tomo el
-            // primer PASS|FAIL dentro de los ~120 chars siguientes
-            // (la justificación puede mencionar la otra palabra).
-            let raw = serde_json::to_string(&review.result).unwrap_or_default();
-            let upper = raw.to_ascii_uppercase();
             let total_criteria = mission.acceptance.len();
-            let mut pass_count = 0usize;
-            let mut verdicts_found = 0usize;
-            for n in 1..=total_criteria {
-                let marker = format!("CRITERIO {n}");
-                let Some(mpos) = upper.find(&marker) else { continue };
-                let window_end = (mpos + marker.len() + 120).min(upper.len());
-                let window = &upper[mpos + marker.len()..window_end];
-                let pass_pos = window.find("PASS");
-                let fail_pos = window.find("FAIL");
-                match (pass_pos, fail_pos) {
-                    (Some(p), Some(f)) => {
-                        verdicts_found += 1;
-                        if p < f {
-                            pass_count += 1;
-                        }
-                    }
-                    (Some(_), None) => {
-                        verdicts_found += 1;
-                        pass_count += 1;
-                    }
-                    (None, Some(_)) => verdicts_found += 1,
-                    (None, None) => {}
+            let mut attempts = 0usize;
+            let mut review = {
+                attempts += 1;
+                let mut params = HashMap::new();
+                params.insert("mode".to_string(), serde_json::json!("llm"));
+                params.insert(
+                    "query".to_string(),
+                    serde_json::json!(acceptance_review_query(&criteria, &evidence, false)),
+                );
+                params.insert("max_tokens".to_string(), serde_json::json!(2048));
+                self.execute_for_agent(
+                    &Task {
+                        task_id: format!("{base_id}-acceptance-review"),
+                        task_type: "mission_analysis".to_string(),
+                        parameters: params,
+                        context: None,
+                        required_capability: None,
+                        agent_name: Some("InsightsAgent".to_string()),
+                    },
+                    Some("InsightsAgent"),
+                )
+                .await
+            };
+            // Parsear veredictos sobre el texto libre del reviewer
+            // (insights_markdown u otra key de texto — no el JSON crudo).
+            let mut review_text = acceptance_review_text(&review.result);
+            let (mut pass_count, mut verdicts_found, mut verdicts) =
+                parse_criterion_verdicts(&review_text, total_criteria);
+            let mut aggregate: Option<bool> = None;
+            if verdicts_found == 0 {
+                aggregate = parse_aggregate_verdict(&review_text);
+            }
+            // Un solo retry acotado si el reviewer respondió pero sin
+            // formato reconocible (ni por criterio ni agregado). Solo si
+            // el review en sí tuvo éxito — si el agente falló, no hay
+            // nada que reintentar.
+            if verdicts_found == 0 && aggregate.is_none() && review.success {
+                attempts += 1;
+                let mut params = HashMap::new();
+                params.insert("mode".to_string(), serde_json::json!("llm"));
+                params.insert(
+                    "query".to_string(),
+                    serde_json::json!(acceptance_review_query(&criteria, &evidence, true)),
+                );
+                params.insert("max_tokens".to_string(), serde_json::json!(2048));
+                review = self
+                    .execute_for_agent(
+                        &Task {
+                            task_id: format!("{base_id}-acceptance-review-retry"),
+                            task_type: "mission_analysis".to_string(),
+                            parameters: params,
+                            context: None,
+                            required_capability: None,
+                            agent_name: Some("InsightsAgent".to_string()),
+                        },
+                        Some("InsightsAgent"),
+                    )
+                    .await;
+                review_text = acceptance_review_text(&review.result);
+                let reparsed = parse_criterion_verdicts(&review_text, total_criteria);
+                pass_count = reparsed.0;
+                verdicts_found = reparsed.1;
+                verdicts = reparsed.2;
+                if verdicts_found == 0 {
+                    aggregate = parse_aggregate_verdict(&review_text);
                 }
             }
+            let verdicts_detail: Vec<serde_json::Value> = verdicts
+                .iter()
+                .map(|(n, v)| serde_json::json!({"criterion": n, "verdict": v}))
+                .collect();
             if verdicts_found > 0 {
                 // PASS total = todos los criterios declarados tienen
                 // veredicto PASS (un FAIL o un criterio sin veredicto
@@ -1416,19 +1628,44 @@ impl SubagentOrchestrator {
                 acceptance_review = Some(serde_json::json!({
                     "ran": true,
                     "agent": "InsightsAgent",
-                    "review_success": review.success,
+                    "reviewer_available": review.success,
+                    "attempts": attempts,
+                    "granularity": "per_criterion",
                     "verdicts_found": verdicts_found,
                     "criteria_declared": total_criteria,
                     "all_pass": pass_count == total_criteria,
+                    "verdicts": verdicts_detail,
                 }));
-            } else {
+            } else if let Some(global) = aggregate {
+                // Sin detalle por criterio pero el reviewer declaró un
+                // veredicto global explícito — se respeta marcado como
+                // aggregate (más débil que per_criterion, nunca inventado).
+                acceptance_verified = Some(global);
                 acceptance_review = Some(serde_json::json!({
                     "ran": true,
                     "agent": "InsightsAgent",
-                    "review_success": review.success,
+                    "reviewer_available": review.success,
+                    "attempts": attempts,
+                    "granularity": "aggregate",
                     "verdicts_found": 0,
                     "criteria_declared": total_criteria,
-                    "note": "review ejecutado pero sin veredictos parseables — acceptance_verified=null (honesto)",
+                    "all_pass": global,
+                    "note": "sin veredictos por criterio; se usó el veredicto global declarado por el reviewer",
+                }));
+            } else {
+                let note = if review.success {
+                    "review ejecutado (con retry) pero sin veredictos parseables ni veredicto global — acceptance_verified=null (honesto)"
+                } else {
+                    "reviewer no disponible (InsightsAgent falló) — acceptance_verified=null (honesto)"
+                };
+                acceptance_review = Some(serde_json::json!({
+                    "ran": true,
+                    "agent": "InsightsAgent",
+                    "reviewer_available": review.success,
+                    "attempts": attempts,
+                    "verdicts_found": 0,
+                    "criteria_declared": total_criteria,
+                    "note": note,
                 }));
             }
         }
@@ -1484,6 +1721,7 @@ impl SubagentOrchestrator {
             "acceptance": mission.acceptance,
             "acceptance_verified": acceptance_verified,
             "acceptance_review": acceptance_review,
+            "dependency_warnings": dependency_warnings,
             "fsm": fsm.snapshot_json("mission"),
             "duration_ms": started.elapsed().as_millis() as u64,
         })
@@ -1723,5 +1961,111 @@ mod tests {
             .collect();
         // Los ranks deben ser no-decrecientes (read_only primero).
         assert!(ranks.windows(2).all(|w| w[0] <= w[1]), "ranks: {ranks:?}");
+    }
+
+    // ── Acceptance review: contrato del parser ─────────────────────
+
+    #[test]
+    fn acceptance_text_extracts_insights_markdown() {
+        // InsightsAgent (PanelRagAgent mode=llm) devuelve el texto en
+        // `insights_markdown` — el parser debe leerlo, no el JSON crudo.
+        let result = serde_json::json!({
+            "simulated": false,
+            "model": "byebut-mistral",
+            "insights_markdown": "CRITERIO 1: PASS — evidencia ok\nCRITERIO 2: FAIL — falta Z",
+            "next_steps": []
+        });
+        let text = acceptance_review_text(&result);
+        assert!(text.contains("CRITERIO 1: PASS"));
+        assert!(!text.contains("byebut-mistral"), "no debe ser el JSON serializado");
+
+        // Fallback: payload sin keys conocidas → serializado (markers
+        // igual hallables).
+        let odd = serde_json::json!({"foo": "CRITERIO 1: PASS — x"});
+        assert!(acceptance_review_text(&odd).contains("CRITERIO 1"));
+    }
+
+    #[test]
+    fn acceptance_parse_criterion_verdicts_happy_path() {
+        let text = "Analizando...\nCRITERIO 1: PASS — el step generó el archivo\n\
+                    CRITERIO 2: FAIL — no hay tests nuevos\n\
+                    CRITERIO 3: PASS — wiring verificado";
+        let (pass, found, verdicts) = parse_criterion_verdicts(text, 3);
+        assert_eq!(pass, 2);
+        assert_eq!(found, 3);
+        assert_eq!(
+            verdicts,
+            vec![(1, "pass"), (2, "fail"), (3, "pass")]
+        );
+    }
+
+    #[test]
+    fn acceptance_parse_tolerates_spanish_drift() {
+        // El LLM puede responder en español con CUMPLE/INCUMPLE — el
+        // parser los mapea a pass/fail en vez de quedar null.
+        let text = "CRITERIO 1: CUMPLE — criterio satisfecho\n\
+                    CRITERIO 2: INCUMPLE — falta evidencia";
+        let (pass, found, _) = parse_criterion_verdicts(text, 2);
+        assert_eq!(pass, 1);
+        assert_eq!(found, 2);
+
+        // "NO CUMPLE" tampoco debe leerse como pass por el "CUMPLE" interno.
+        let text2 = "CRITERIO 1: NO CUMPLE — no aplica";
+        let (pass2, found2, v2) = parse_criterion_verdicts(text2, 1);
+        assert_eq!(pass2, 0);
+        assert_eq!(found2, 1);
+        assert_eq!(v2[0].1, "fail");
+    }
+
+    #[test]
+    fn acceptance_parse_boundary_and_partial() {
+        // "CRITERIO 1" no debe matchear "CRITERIO 10".
+        let text = "CRITERIO 10: PASS — ok";
+        let (_, found, _) = parse_criterion_verdicts(text, 10);
+        // Solo el criterio 10 tiene marker; 1-9 no → found=1.
+        assert_eq!(found, 1);
+
+        // Criterio sin marker → no cuenta como encontrado (estricto).
+        let (pass, found, _) = parse_criterion_verdicts("CRITERIO 2: PASS — ok", 2);
+        assert_eq!(found, 1);
+        assert_eq!(pass, 1, "pass_count solo cuenta veredictos hallados");
+        // all_pass real lo decide el caller: pass(1) != total(2) → false.
+    }
+
+    #[test]
+    fn acceptance_parse_first_verdict_token_wins() {
+        // La justificación puede mencionar la otra palabra — gana el
+        // PRIMER token-veredicto dentro de la ventana.
+        let text = "CRITERIO 1: FAIL — aunque el paso previo hizo PASS parcial, no cumple";
+        let (pass, found, v) = parse_criterion_verdicts(text, 1);
+        assert_eq!(found, 1);
+        assert_eq!(v[0].1, "fail");
+        assert_eq!(pass, 0);
+    }
+
+    #[test]
+    fn acceptance_aggregate_verdict_fallback() {
+        // Sin líneas CRITERIO pero con veredicto global explícito.
+        assert_eq!(
+            parse_aggregate_verdict("Revisé todo.\nVEREDICTO GLOBAL: PASS — todo en orden"),
+            Some(true)
+        );
+        assert_eq!(
+            parse_aggregate_verdict("Dictamen: RECHAZADO — falta evidencia"),
+            Some(false)
+        );
+        // Sin formato reconocible → None (honesto, no se inventa).
+        assert_eq!(parse_aggregate_verdict("no puedo determinar nada"), None);
+        assert_eq!(parse_aggregate_verdict(""), None);
+    }
+
+    #[test]
+    fn acceptance_unparseable_stays_null_contract() {
+        // Texto libre sin markers ni agregado → ambos parsers vacíos:
+        // el caller deja acceptance_verified=null (degradación honesta).
+        let text = "La misión ejecutó varios pasos y produjo resultados varios.";
+        let (_, found, _) = parse_criterion_verdicts(text, 2);
+        assert_eq!(found, 0);
+        assert_eq!(parse_aggregate_verdict(text), None);
     }
 }
