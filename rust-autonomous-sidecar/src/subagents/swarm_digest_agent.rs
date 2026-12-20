@@ -50,6 +50,7 @@ const STATE_REL: &str = ".agents/data/swarm-digest-state.json";
 const LATEST_REL: &str = ".agents/data/swarm-digest.json";
 const REPORTS_DIR: &str = "reports";
 const CANONICAL_REL: &str = ".agents/training/canonical/self_generated";
+const FEEDBACK_REL: &str = ".agents/data/rag_feedback.jsonl";
 
 const STOPWORDS: &[&str] = &[
     // ES
@@ -350,6 +351,49 @@ fn build_recommendations(
     recs
 }
 
+/// Resume `.agents/data/rag_feedback.jsonl` — el endpoint
+/// `/api/v1/subagents/feedback` appendea ahí y HOY no tiene consumidor
+/// (auditoría 2026-12-20: dead-end). El digest lo vuelve visible:
+/// volumen, rating promedio y notas recientes para que el loop
+/// learn→plan sepa si el feedback explícito existe o está seco.
+fn feedback_summary(path: &Path) -> Value {
+    let Ok(content) = std::fs::read_to_string(path) else {
+        return json!({"records": 0, "present": false});
+    };
+    let lines: Vec<&str> = content.lines().filter(|l| !l.trim().is_empty()).collect();
+    let total = lines.len();
+    let mut ratings = 0u64;
+    let mut rating_sum = 0f64;
+    let mut agents: HashMap<String, u64> = HashMap::new();
+    let mut recent: Vec<Value> = Vec::new();
+    for line in lines.iter().rev().take(500) {
+        let Ok(v) = serde_json::from_str::<Value>(line) else { continue };
+        if let Some(r) = v.get("rating").and_then(|x| x.as_f64()) {
+            ratings += 1;
+            rating_sum += r;
+        }
+        if let Some(a) = v.get("agent").and_then(|x| x.as_str()) {
+            *agents.entry(a.to_string()).or_default() += 1;
+        }
+        if recent.len() < 5 {
+            recent.push(json!({
+                "ts": v.get("ts").cloned().unwrap_or(Value::Null),
+                "agent": v.get("agent").cloned().unwrap_or(Value::Null),
+                "rating": v.get("rating").cloned().unwrap_or(Value::Null),
+                "note": v.get("note").cloned().unwrap_or(Value::Null),
+            }));
+        }
+    }
+    json!({
+        "present": true,
+        "records": total,
+        "avg_rating": if ratings > 0 { Some(rating_sum / ratings as f64) } else { None },
+        "top_agents": agents.iter().take(5)
+            .map(|(k, v)| json!({"agent": k, "records": v})).collect::<Vec<_>>(),
+        "recent": recent,
+    })
+}
+
 // ─── Agent ─────────────────────────────────────────────────────────────
 
 #[derive(Clone)]
@@ -465,13 +509,32 @@ impl Subagent for SwarmDigestAgent {
             json!({"fresh": false})
         };
 
-        let recommendations = build_recommendations(
+        let mut recommendations = build_recommendations(
             &domains,
             &agents,
             verified_ratio,
             &duo,
             new_total,
         );
+        // Feedback explícito (rag_feedback.jsonl): si está vacío el loop
+        // de feedback humano/agente no captura señales — los ratings no
+        // están alimentando nada. Si el promedio es bajo, el swarm
+        // debería priorizar calidad sobre volumen.
+        let feedback = feedback_summary(&workspace.join(FEEDBACK_REL));
+        let fb_records = feedback.get("records").and_then(|v| v.as_u64()).unwrap_or(0);
+        if fb_records == 0 {
+            recommendations.push(
+                "rag_feedback.jsonl vacío — el endpoint /api/v1/subagents/feedback no recibe señales; cablear useFeedbackLoop o declinar feedback_collection"
+                    .to_string(),
+            );
+        } else if let Some(avg) = feedback.get("avg_rating").and_then(|v| v.as_f64()) {
+            if avg < 3.0 {
+                recommendations.push(format!(
+                    "Feedback promedio {:.1}/5 en {} records — priorizar fixes de calidad sobre features nuevas",
+                    avg, fb_records
+                ));
+            }
+        }
 
         let result = json!({
             "kind": "swarm_digest",
@@ -500,6 +563,7 @@ impl Subagent for SwarmDigestAgent {
             },
             "duo": duo,
             "capability_ledger": ledger,
+            "feedback": feedback,
             "recommendations": recommendations,
             "artifacts": {
                 "latest": LATEST_REL,
