@@ -1,0 +1,368 @@
+{
+  "agent_performance_prediction": {
+    "agent_name": "RepoProfilerAgent",
+    "confidence": 0.875,
+    "samples": 35,
+    "score": 0.7297297297297298,
+    "source": "agent_metrics",
+    "task_type": "repo_profile"
+  },
+  "agent_selection_mode": "explicit",
+  "audit_plan": [
+    {
+      "criteria": [
+        {
+          "check": "README.md existe y describe propósito + cómo correr",
+          "id": "docs.readme",
+          "measurable": true
+        },
+        {
+          "check": "LICENSE presente (o decisión explícita de no tener)",
+          "id": "docs.license",
+          "measurable": true
+        },
+        {
+          "check": ".env.example documenta vars requeridas sin valores reales",
+          "id": "docs.env_example",
+          "measurable": true
+        },
+        {
+          "check": "AGENTS.md o equivalente declara reglas de trabajo del repo",
+          "id": "docs.agent_contract",
+          "measurable": true
+        }
+      ],
+      "dimension": "documentation"
+    },
+    {
+      "criteria": [
+        {
+          "check": ".gitignore cubre secrets, builds y deps",
+          "id": "hygiene.gitignore",
+          "measurable": true
+        },
+        {
+          "check": "lockfile commiteado — builds reproducibles",
+          "id": "hygiene.lockfile",
+          "measurable": true
+        },
+        {
+          "check": "0 archivos .env commiteados; 0 patrones de secretos en configs",
+          "id": "hygiene.no_committed_secrets",
+          "measurable": true
+        }
+      ],
+      "dimension": "repo_hygiene"
+    },
+    {
+      "criteria": [
+        {
+          "check": "`npm run lint` exit 0 o warnings contados y justificados",
+          "id": "quality.lint",
+          "measurable": true
+        }
+      ],
+      "dimension": "quality.lint"
+    },
+    {
+      "criteria": [
+        {
+          "check": "NO hay tests detectados — riesgo alto para tasación",
+          "id": "quality.tests.absent",
+          "measurable": true
+        }
+      ],
+      "dimension": "quality.tests"
+    },
+    {
+      "criteria": [
+        {
+          "check": "`npm run build` exit 0 en clean env",
+          "id": "quality.build",
+          "measurable": true
+        }
+      ],
+      "dimension": "quality.build"
+    },
+    {
+      "criteria": [
+        {
+          "check": "mapa de dominios generado; cada dominio >X% del código tiene dueño/foco claro",
+          "id": "arch.domains",
+          "measurable": true
+        },
+        {
+          "check": "separación clara UI/lógica/datos (routes vs components vs lib)",
+          "id": "arch.frontend_backend_split",
+          "measurable": true
+        }
+      ],
+      "dimension": "architecture"
+    },
+    {
+      "criteria": [
+        {
+          "check": "grep de patrones de secretos = 0 hits",
+          "id": "sec.secrets_scan",
+          "measurable": true
+        },
+        {
+          "check": "vars de entorno documentadas; ninguna con default secreto",
+          "id": "sec.env_contract",
+          "measurable": true
+        }
+      ],
+      "dimension": "security"
+    },
+    {
+      "criteria": [
+        {
+          "check": "Lighthouse performance ≥ 50 en landing (medir con Chrome DevTools)",
+          "id": "perf.lighthouse",
+          "measurable": true
+        },
+        {
+          "check": "JS inicial < 500 KiB transfer; sin eval tasks > 1s en main thread",
+          "id": "perf.bundle",
+          "measurable": true
+        }
+      ],
+      "dimension": "performance"
+    }
+  ],
+  "domains": [
+    {
+      "domain": "app",
+      "files": 6,
+      "loc": 1173
+    },
+    {
+      "domain": "components",
+      "files": 4,
+      "loc": 792
+    },
+    {
+      "domain": "lib",
+      "files": 3,
+      "loc": 1006
+    },
+    {
+      "domain": "hooks",
+      "files": 1,
+      "loc": 19
+    },
+    {
+      "domain": "postcss.config.mjs",
+      "files": 1,
+      "loc": 9
+    },
+    {
+      "domain": ".gitignore",
+      "files": 1,
+      "loc": 0
+    },
+    {
+      "domain": ".env.example",
+      "files": 1,
+      "loc": 0
+    },
+    {
+      "domain": "metadata.json",
+      "files": 1,
+      "loc": 0
+    },
+    {
+      "domain": "eslint.config.mjs",
+      "files": 1,
+      "loc": 11
+    },
+    {
+      "domain": "next.config.ts",
+      "files": 1,
+      "loc": 36
+    },
+    {
+      "domain": "bun.lock",
+      "files": 1,
+      "loc": 0
+    },
+    {
+      "domain": "package-lock.json",
+      "files": 1,
+      "loc": 0
+    },
+    {
+      "domain": "README.md",
+      "files": 1,
+      "loc": 0
+    },
+    {
+      "domain": ".eslintrc.json",
+      "files": 1,
+      "loc": 0
+    },
+    {
+      "domain": "next-env.d.ts",
+      "files": 1,
+      "loc": 6
+    },
+    {
+      "domain": "package.json",
+      "files": 1,
+      "loc": 0
+    },
+    {
+      "domain": "firebase-applet-config.json",
+      "files": 1,
+      "loc": 0
+    },
+    {
+      "domain": "tsconfig.json",
+      "files": 1,
+      "loc": 0
+    }
+  ],
+  "hygiene": {
+    "env_files_present": 1,
+    "files_with_secret_patterns": 0,
+    "note": "solo conteos — nunca se emiten valores"
+  },
+  "identity": {
+    "deps_dependencies": 16,
+    "deps_devDependencies": 11,
+    "dir_name": "nomad-hacker-kit",
+    "has_agents_md": false,
+    "has_cargo_lock": false,
+    "has_changelog": false,
+    "has_ci": false,
+    "has_contributing": false,
+    "has_dockerfile": false,
+    "has_docs_dir": false,
+    "has_env_example": true,
+    "has_gitignore": true,
+    "has_license": false,
+    "has_lockfile_npm": true,
+    "has_lockfile_pnpm": false,
+    "has_lockfile_yarn": false,
+    "has_migrations": false,
+    "has_readme": true,
+    "has_src_dir": false,
+    "has_tests_dir": false,
+    "npm_scripts": [
+      "build",
+      "clean",
+      "dev",
+      "lint",
+      "start"
+    ],
+    "package_name": "ai-studio-applet",
+    "package_version": "0.1.0"
+  },
+  "inspection": "repo_profile",
+  "maturity": {
+    "label": "scaffold",
+    "note": "heurístico determinista de señales estructurales — NO es probabilidad calibrada ni tasación de mercado",
+    "score_pct": 18
+  },
+  "metrics": {
+    "domains_count": 18,
+    "files_truncated": false,
+    "loc_file_cap": 4000,
+    "loc_files_read": 18,
+    "loc_truncated": false,
+    "test_files": 0,
+    "test_ratio_pct": 0,
+    "total_files": 28,
+    "total_loc": 3052
+  },
+  "next_steps": [
+    {
+      "action": "Encadenar con un agente complementario",
+      "hint": "Ver /api/v1/subagents/agents para el registry completo",
+      "via": "POST /api/v1/subagents/execute"
+    }
+  ],
+  "prediction_metadata": {
+    "confidence": 0.875,
+    "risk_level": "low",
+    "suggested_action": "Proceed",
+    "technical_debt_score": null
+  },
+  "repo": {
+    "is_primary_byebut": false,
+    "name": "nomad-hacker-kit",
+    "path": "\\\\?\\C:\\Users\\byebu\\Downloads\\nomad-hacker-kit",
+    "repo_tag": "nomad",
+    "resolved_via": "workspace_registry:nomad"
+  },
+  "stack": {
+    "frameworks": [
+      "nextjs",
+      "react",
+      "tailwind"
+    ],
+    "top_extensions": [
+      {
+        "ext": "tsx",
+        "files": 9
+      },
+      {
+        "ext": "ts",
+        "files": 6
+      },
+      {
+        "ext": "json",
+        "files": 6
+      },
+      {
+        "ext": "mjs",
+        "files": 2
+      },
+      {
+        "ext": "example",
+        "files": 1
+      },
+      {
+        "ext": "lock",
+        "files": 1
+      },
+      {
+        "ext": "css",
+        "files": 1
+      },
+      {
+        "ext": "md",
+        "files": 1
+      }
+    ]
+  },
+  "stage_timings_ms": {
+    "agent_execute": 120,
+    "agent_instinct": 0,
+    "agent_perf_predict": 1,
+    "bridge_feedback": 0,
+    "cache_check": 3,
+    "cache_write": 13,
+    "nervio_intent": 0,
+    "post_hooks": 0,
+    "predictor": 54,
+    "routing": 0,
+    "step_timing_predict": 13,
+    "unattributed": 4
+  },
+  "timing": {
+    "files_walked": 28,
+    "hygiene_ms": 43,
+    "io_workers": 6,
+    "loc_files_read": 18,
+    "scan_ms": 12,
+    "total_ms": 84,
+    "walk_ms": 24
+  },
+  "timing_prediction": {
+    "absolute_error_ms": 120803,
+    "actual_ms": 84,
+    "confidence": 71.42857142857143,
+    "predicted_ms": 120887
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "name": "vertical-audit-swarm-2026-12-19",
+  "description": "Auditoría vertical-por-vertical delegada al swarm (read-only): mapea endpoints, env vars, adopción de Chronos-UI 3026 y brechas de cableado en family, enterprise, agro, energy, video-studio, tasacion y bench.",
+  "goal": "Audit key ByeBut verticals (family, enterprise, agro, energy, video-studio, tasacion, bench) to identify unwired endpoints, missing env vars, light-theme leftovers, and high-impact local-first improvements.",
+  "domain": "architecture wiring vertical audit ux chronos-ui",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_query": "Resume por vertical (family, enterprise, agro, energy, video-studio, tasacion, bench): (1) endpoints vivos vs sin consumidor, (2) oportunidades de cableado rápido, (3) mejoras de Chronos-UI 3026, (4) quick wins ordenados por impacto/riesgo.",
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "TODO|FIXME|mock|simulated|placeholder",
+        "paths": [
+          "landing-next/src/app/dashboard/family",
+          "landing-next/src/app/dashboard/enterprise",
+          "landing-next/src/app/dashboard/agro",
+          "landing-next/src/app/dashboard/energy",
+          "landing-next/src/app/video-studio",
+          "landing-next/src/app/tasacion",
+          "landing-next/src/app/bench"
+        ],
+        "max_results": 120,
+        "regex_mode": true,
+        "context_lines": 1,
+        "instruction": "Detectar TODOs, mocks, placeholders o fallbacks en las 7 verticales principales."
+      }
+    },
+    {
+      "agent_name": "WiringAuditAgent",
+      "task_type": "wiring_audit",
+      "parameters": {
+        "section": "summary",
+        "instruction": "Reportar el estado de cableado general y destacar cualquier brecha frontend↔Express↔Rust que afecte a las verticales family, enterprise, agro, energy, video-studio, tasacion o bench."
+      }
+    },
+    {
+      "agent_name": "InsightsAgent",
+      "task_type": "mission_analysis",
+      "context_from_results": true,
+      "parameters": {
+        "instruction": "Producir un plan accionable por vertical en español rioplatense con quick wins ordenados por impacto/esfuerzo para llevar el sistema al máximo nivel local-first."
+      }
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "repo_root": "\\\\?\\C:\\Users\\byebu\\Desktop\\AbisaliS",
+  "generated_at": "2026-12-20T00:54:52.552101600Z",
+  "files_ingested": 54,
+  "invariants_extracted": 2016,
+  "patent_public_units": 1950,
+  "trade_secret_units": 66,
+  "seal": {
+    "timestamp": "2026-12-20T00:54:51.277751200Z",
+    "merkle_root": "0dfdada1b4a98e4131e671cbe1aa42b43ee48577879c95c248b0e267684ab624",
+    "file_count": 54,
+    "total_bytes": 939861
+  },
+  "prior_art": {
+    "cpc_codes": [
+      "G06F 11/14",
+      "G06F 11/30",
+      "G06F 11/34",
+      "G06F 11/36",
+      "G06F 16/245",
+      "G06F 16/953",
+      "G06F 17/11",
+      "G06F 30/20",
+      "G06F 8/30",
+      "G06F 8/70",
+      "G06F 8/71",
+      "G06F 9/50",
+      "G06F 9/54",
+      "G06N 20/00",
+      "G06Q 20/00",
+      "G06T 15/00",
+      "G06T 9/00",
+      "H03M 7/30",
+      "H04L 67/00",
+      "H04L 67/02",
+      "H04L 9/32"
+    ],
+    "novelty_delta": 0.99636734,
+    "fto_risk": "low",
+    "top_matches": [],
+    "potentially_obvious": [],
+    "semantic_novelty_delta": 0.8843754,
+    "embedder_used": "hashing-tfidf"
+  },
+  "draft": {
+    "title": "System and method for unit-total-annual with prior-art differentiation and cryptographic claim synthesis",
+    "abstract_text": "A computer-implemented system and method directed to unit-total-annual implemented across 711 source units in 3 file(s) under `src/data`, evaluated for non-obviousness against a prior-art corpus (novelty delta 1.00) and classified under CPC/IPC (G06F 11/14, G06F 11/30, G06F 11/34, G06F 11/36, G06F 16/245, G06F 16/953, G06F 17/11, G06F 30/20, G06F 8/30, G06F 8/70, G06F 8/71, G06F 9/50, G06F 9/54, G06N 20/00, G06Q 20/00, G06T 15/00, G06T 9/00, H03M 7/30, H04L 67/00, H04L 67/02, H04L 9/32), with claims synthesized under USPTO/EPO conventions and sealed by a SHA-256 repository-state anchor.",
+    "background": "The present disclosure relates generally to automated intellectual-property generation from source code, and more particularly to local-first systems that extract technical invariants, evaluate their non-obviousness against prior art, and synthesize patent claims with cryptographic priority anchoring.",
+    "summary": "The disclosed subject matter comprises the technical units clustered under `src/data`: 711 public-layer invariants whose aggregate novelty score is 0.59, including the most novel functions, data structures and interfaces driving the claimed method and system.",
+    "detailed_description": "## Detailed Description — Invention Cluster\n\n### `ArchitectureId` (TypeAlias, novelty 0.64)\n\n`type ArchitectureId =`\n\nFile: `src/data/abisalisModels.ts`\n\n### `MaterialId` (TypeAlias, novelty 0.64)\n\n`type MaterialId = 'UHPC' | 'HY100' | 'TI6AL4V' | 'AL2O3';`\n\nFile: `src/data/abisalisModels.ts`\n\n### `ZeroCableMode` (TypeAlias, novelty 0.64)\n\n`type ZeroCableMode = 'H2_PRESURIZADO' | 'DATACENTER_IA' | 'HIBRIDO_50_50';`\n\nFile: `src/data/abisalisModels.ts`\n\n### `MaterialSpec` (Interface, novelty 0.64)\n\n`interface MaterialSpec {`\n\nFile: `src/data/abisalisModels.ts`\n\n### `MATERIALS` (Function, novelty 0.64)\n\n`MATERIALS: Record<MaterialId, MaterialSpec> = {`\n\nFile: `src/data/abisalisModels.ts`\n\n### `ArchitectureMeta` (Interface, novelty 0.64)\n\n`interface ArchitectureMeta {`\n\nFile: `src/data/abisalisModels.ts`\n\n### `ARCHITECTURES` (Function, novelty 0.64)\n\n`ARCHITECTURES: ArchitectureMeta[] = [`\n\nFile: `src/data/abisalisModels.ts`\n\n### `SitePreset` (Interface, novelty 0.64)\n\n`interface SitePreset {`\n\nFile: `src/data/abisalisModels.ts`\n\n### `SITE_PRESETS` (Function, novelty 0.64)\n\n`SITE_PRESETS: SitePreset[] = [`\n\nFile: `src/data/abisalisModels.ts`\n\n### `CollectorTopology` (TypeAlias, novelty 0.64)\n\n`type CollectorTopology = 'SHARED_TRUNK' | 'RADIAL';`\n\nFile: `src/data/abisalisModels.ts`\n\n### `PhysicalInvariant` (Interface, novelty 0.64)\n\n`interface PhysicalInvariant {`\n\nFile: `src/data/abisalisModels.ts`\n\n### `SensitivityParams` (Interface, novelty 0.64)\n\n`interface SensitivityParams {`\n\nFile: `src/data/abisalisModels.ts`\n\n### `DEFAULT_SENSITIVITY` (Function, novelty 0.64)\n\n`DEFAULT_SENSITIVITY: SensitivityParams = {`\n\nFile: `src/data/abisalisModels.ts`\n\n### `SimulationParams` (Interface, novelty 0.64)\n\n`interface SimulationParams {`\n\nFile: `src/data/abisalisModels.ts`\n\n### `StructuralResult` (Interface, novelty 0.64)\n\n`interface StructuralResult {`\n\nFile: `src/data/abisalisModels.ts`\n\n",
+    "claims": [
+      {
+        "number": 1,
+        "kind": "independent",
+        "preamble": "A computer-implemented method for unit-total-annual",
+        "body": "(a) performing {\n    architectureId,\n    materialId,\n    depthM,\n    safetyFactor,\n    swarmSize,\n    collectorTopology,\n    sphereDiameterM,\n    flowM3s,\n    hotSourceC,\n    thermalInputMW,\n    salinityDeltaMolL,\n    membraneAreaM2,\n    currentSpeedMs,\n    rotorDiameterM,\n    zeroCableMode,\n    cableDistanceKm,\n    cableLossPct,\n    cableCostPerMeterUSD,\n    shipDailyRateUSD,\n    deploymentDaysPerUnit,\n    operatingLifeYears,\n    energyPriceUSDkWh,\n    chargeArbitragePriceUSDkWh,\n    h2PriceUSDkg,\n  }; (b) performing annualDischargeMWhPerUnit; (c) performing totalAnnualCostUSD; (d) performing capexUSDPerUnitMetric; and (e) performing capexPerUnit"
+      },
+      {
+        "number": 2,
+        "kind": "independent",
+        "preamble": "A system for unit-total-annual",
+        "body": "comprising (a) a interface `MaterialSpec`; (b) a interface `ArchitectureMeta`; (c) a interface `SitePreset`; (d) a interface `PhysicalInvariant`; (e) a interface `SensitivityParams`; (f) a interface `SimulationParams`"
+      },
+      {
+        "number": 3,
+        "kind": "independent",
+        "preamble": "A non-transitory computer-readable medium storing instructions that, when executed by one or more processors, cause the one or more processors to perform operations comprising",
+        "body": "the method of claim 1 for unit-total-annual"
+      },
+      {
+        "number": 4,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a typealias `ArchitectureId` implemented in typescript source (`src/data/abisalisModels.ts`), operative features including architecture, id"
+      },
+      {
+        "number": 5,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a typealias `MaterialId` implemented in typescript source (`src/data/abisalisModels.ts`), operative features including material, id"
+      },
+      {
+        "number": 6,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a typealias `ZeroCableMode` implemented in typescript source (`src/data/abisalisModels.ts`), operative features including zero, cable, mode"
+      },
+      {
+        "number": 7,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a interface `MaterialSpec` implemented in typescript source (`src/data/abisalisModels.ts`), operative features including material, spec"
+      },
+      {
+        "number": 8,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `MATERIALS` implemented in typescript source (`src/data/abisalisModels.ts`), operative features including materials"
+      },
+      {
+        "number": 9,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a interface `ArchitectureMeta` implemented in typescript source (`src/data/abisalisModels.ts`), operative features including architecture, meta"
+      }
+    ],
+    "enablement": {
+      "sufficient": true,
+      "checks": [
+        "3 independent claim(s) define the monopoly perimeter.",
+        "Claim categories cover method, system and computer-readable medium.",
+        "Independent claim recites a detailed limitation set.",
+        "Independent claim recites a detailed limitation set.",
+        "6 dependent claims provide fallback positions.",
+        "Abstract within 150-word limit (87 words).",
+        "1950 public-layer units support the claimed subject matter."
+      ],
+      "warnings": [
+        "Independent claim body is thin — add more limitations.",
+        "Detailed description does not reference concrete code units.",
+        "No pseudocode/algorithm section — enablement risk under § 112(a)."
+      ]
+    },
+    "cpc_codes": [
+      "G06F 11/14",
+      "G06F 11/30",
+      "G06F 11/34",
+      "G06F 11/36",
+      "G06F 16/245",
+      "G06F 16/953",
+      "G06F 17/11",
+      "G06F 30/20",
+      "G06F 8/30",
+      "G06F 8/70",
+      "G06F 8/71",
+      "G06F 9/50",
+      "G06F 9/54",
+      "G06N 20/00",
+      "G06Q 20/00",
+      "G06T 15/00",
+      "G06T 9/00",
+      "H03M 7/30",
+      "H04L 67/00",
+      "H04L 67/02",
+      "H04L 9/32"
+    ],
+    "trade_secret_excluded": 66,
+    "jurisdiction": "uspto"
+  },
+  "clusters": [
+    {
+      "key": "src/data",
+      "units": 711,
+      "mean_novelty": 0.58826745,
+      "novelty_delta": 0.99603975,
+      "top_unit": "substitutionSummary"
+    },
+    {
+      "key": "src/components",
+      "units": 818,
+      "mean_novelty": 0.3460724,
+      "novelty_delta": 0.99732935,
+      "top_unit": "isConfirming"
+    },
+    {
+      "key": "server",
+      "units": 268,
+      "mean_novelty": 0.48123276,
+      "novelty_delta": 0.99662864,
+      "top_unit": "parsed"
+    },
+    {
+      "key": "src",
+      "units": 72,
+      "mean_novelty": 0.3918153,
+      "novelty_delta": 0.99893165,
+      "top_unit": "isCurrent"
+    },
+    {
+      "key": "src/utils",
+      "units": 64,
+      "mean_novelty": 0.37844583,
+      "novelty_delta": 0.9827669,
+      "top_unit": "unlockPublicDossier"
+    },
+    {
+      "key": "src/types",
+      "units": 16,
+      "mean_novelty": 0.20084475,
+      "novelty_delta": 1.0,
+      "top_unit": "PublicDossierResponse"
+    }
+  ],
+  "analysis_manifest": {
+    "repo_merkle_root": "0dfdada1b4a98e4131e671cbe1aa42b43ee48577879c95c248b0e267684ab624",
+    "corpus_sha256": "9cfbda243591f3cdc4ef1856ee168dee382b85c4e1e6d7a0c6dbb371bbb57355",
+    "corpus_entries": 18,
+    "forge_version": "0.1.0",
+    "offline_mode": true
+  }
+}

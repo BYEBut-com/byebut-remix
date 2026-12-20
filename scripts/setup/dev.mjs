@@ -108,7 +108,7 @@ export const SIDECARS = [
       // Multi-root del swarm: OptiCode queda registrado como workspace
       // escribible (`workspace:"opiticode"` en tasks/pipelines).
       BYEBUT_WORKSPACE_ROOTS:
-        'abisalis=C:/Users/byebu/Desktop/AbisaliS;orbita=C:/Users/byebu/Desktop/ssgrok-workspace;opiticode=C:/Users/byebu/Downloads/opiticode',
+        'abisalis=C:/Users/byebu/Desktop/AbisaliS;orbita=C:/Users/byebu/Desktop/ssgrok-workspace;opiticode=C:/Users/byebu/Downloads/opiticode;kova=C:/Users/byebu/Downloads/kova-club;nomad=C:/Users/byebu/Downloads/nomad-hacker-kit;aurelia=C:/Users/byebu/Downloads/aurelia-xr-casino;superarita=C:/Users/byebu/Downloads/superarita',
     },
   },
   {

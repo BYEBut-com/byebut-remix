@@ -1,0 +1,182 @@
+{
+  "repo_root": "\\\\?\\C:\\Users\\byebu\\Downloads\\superarita",
+  "generated_at": "2026-12-20T00:55:08.523934800Z",
+  "files_ingested": 30,
+  "invariants_extracted": 1245,
+  "patent_public_units": 1220,
+  "trade_secret_units": 25,
+  "seal": {
+    "timestamp": "2026-12-20T00:55:08.212146800Z",
+    "merkle_root": "1fc3933bc198dd2a05fbfb2edce6b85f462bd8f5733d66667f34b5c843a544f3",
+    "file_count": 30,
+    "total_bytes": 383011
+  },
+  "prior_art": {
+    "cpc_codes": [
+      "G06F 11/30",
+      "G06F 11/34",
+      "G06F 11/36",
+      "G06F 21/55",
+      "G06F 30/20",
+      "G06F 8/30",
+      "G06F 8/70",
+      "G06F 9/00",
+      "G06F 9/54",
+      "G06N 20/00",
+      "H04L 67/02",
+      "H04L 9/32"
+    ],
+    "novelty_delta": 0.994861,
+    "fto_risk": "low",
+    "top_matches": [],
+    "potentially_obvious": [],
+    "semantic_novelty_delta": 0.879115,
+    "embedder_used": "hashing-tfidf"
+  },
+  "draft": {
+    "title": "System and method for sweep-faults-next with prior-art differentiation and cryptographic claim synthesis",
+    "abstract_text": "A computer-implemented system and method directed to sweep-faults-next implemented across 157 source units in 1 file(s) under `src`, evaluated for non-obviousness against a prior-art corpus (novelty delta 0.99) and classified under CPC/IPC (G06F 11/30, G06F 11/34, G06F 11/36, G06F 21/55, G06F 30/20, G06F 8/30, G06F 8/70, G06F 9/00, G06F 9/54, G06N 20/00, H04L 67/02, H04L 9/32), with claims synthesized under USPTO/EPO conventions and sealed by a SHA-256 repository-state anchor.",
+    "background": "The present disclosure relates generally to automated intellectual-property generation from source code, and more particularly to local-first systems that extract technical invariants, evaluate their non-obviousness against prior art, and synthesize patent claims with cryptographic priority anchoring.",
+    "summary": "The disclosed subject matter comprises the technical units clustered under `src`: 157 public-layer invariants whose aggregate novelty score is 0.79, including the most novel functions, data structures and interfaces driving the claimed method and system.",
+    "detailed_description": "## Detailed Description — Invention Cluster\n\n### `App` (Function, novelty 0.79)\n\n`function App() {`\n\nFile: `src/App.tsx`\n\n### `initialSaved` (Function, novelty 0.79)\n\n`initialSaved = useMemo(() => loadPersistedState(), [])`\n\nFile: `src/App.tsx`\n\n### `[config, setConfig]` (Function, novelty 0.79)\n\n`[config, setConfig] = useState<RobotConfig>(() =>`\n\nFile: `src/App.tsx`\n\n### `[appearance, setAppearance]` (Function, novelty 0.79)\n\n`[appearance, setAppearance] = useState<AvatarAppearance>(() =>`\n\nFile: `src/App.tsx`\n\n### `[cameraPreset, setCameraPreset]` (Function, novelty 0.79)\n\n`[cameraPreset, setCameraPreset] = useState<CameraPreset>('full')`\n\nFile: `src/App.tsx`\n\n### `[action, setAction]` (Function, novelty 0.79)\n\n`[action, setAction] = useState<SimulationAction>('idle')`\n\nFile: `src/App.tsx`\n\n### `[activeDockAction, setActiveDockAction]` (Function, novelty 0.79)\n\n`[activeDockAction, setActiveDockAction] = useState<TestableActionId | null>(null)`\n\nFile: `src/App.tsx`\n\n### `[selectedVariants, setSelectedVariants]` (Function, novelty 0.79)\n\n`[selectedVariants, setSelectedVariants] = useState<Record<TestableActionId, string>>(() => ({`\n\nFile: `src/App.tsx`\n\n### `[emotion, setEmotion]` (Function, novelty 0.79)\n\n`[emotion, setEmotion] = useState<AritaEmotion>('neutral')`\n\nFile: `src/App.tsx`\n\n### `[faults, setFaults]` (Function, novelty 0.79)\n\n`[faults, setFaults] = useState<string[]>([])`\n\nFile: `src/App.tsx`\n\n### `[jumpSignal, setJumpSignal]` (Function, novelty 0.79)\n\n`[jumpSignal, setJumpSignal] = useState(0)`\n\nFile: `src/App.tsx`\n\n### `[entropyRound, setEntropyRound]` (Function, novelty 0.79)\n\n`[entropyRound, setEntropyRound] = useState(1042)`\n\nFile: `src/App.tsx`\n\n### `[signedBeacon, setSignedBeacon]` (Function, novelty 0.79)\n\n`[signedBeacon, setSignedBeacon] = useState<SignedEntropyState | null>(null)`\n\nFile: `src/App.tsx`\n\n### `[oracleObs, setOracleObs]` (Function, novelty 0.79)\n\n`[oracleObs, setOracleObs] = useState<OracleObservation[]>(() =>`\n\nFile: `src/App.tsx`\n\n### `[validationLog, setValidationLog]` (Function, novelty 0.79)\n\n`[validationLog, setValidationLog] = useState<ActionMetricReport[]>(() =>`\n\nFile: `src/App.tsx`\n\n",
+    "claims": [
+      {
+        "number": 1,
+        "kind": "independent",
+        "preamble": "A computer-implemented method for sweep-faults-next",
+        "body": "(a) performing [activeDockAction, setActiveDockAction]; (b) performing [lastSuite, setLastSuite]; (c) performing [externalTelemetry, setExternalTelemetry]; (d) performing [liveSweepOverride, setLiveSweepOverride]; (e) performing [liveOracleOverride, setLiveOracleOverride]; (f) performing [lastSweep, setLastSweep]; and (g) performing nextFaults"
+      },
+      {
+        "number": 2,
+        "kind": "independent",
+        "preamble": "A system for sweep-faults-next",
+        "body": "comprising (a) a processing engine"
+      },
+      {
+        "number": 3,
+        "kind": "independent",
+        "preamble": "A non-transitory computer-readable medium storing instructions that, when executed by one or more processors, cause the one or more processors to perform operations comprising",
+        "body": "the method of claim 1 for sweep-faults-next"
+      },
+      {
+        "number": 4,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `App` implemented in typescript source (`src/App.tsx`), operative features including app"
+      },
+      {
+        "number": 5,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `initialSaved` implemented in typescript source (`src/App.tsx`), operative features including initial, saved"
+      },
+      {
+        "number": 6,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `[config, setConfig]` implemented in typescript source (`src/App.tsx`), operative features including [config,, set, config"
+      },
+      {
+        "number": 7,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `[appearance, setAppearance]` implemented in typescript source (`src/App.tsx`), operative features including [appearance,, set, appearance"
+      },
+      {
+        "number": 8,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `[cameraPreset, setCameraPreset]` implemented in typescript source (`src/App.tsx`), operative features including [camera, preset, ,"
+      },
+      {
+        "number": 9,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `[action, setAction]` implemented in typescript source (`src/App.tsx`), operative features including [action,, set, action"
+      }
+    ],
+    "enablement": {
+      "sufficient": true,
+      "checks": [
+        "3 independent claim(s) define the monopoly perimeter.",
+        "Claim categories cover method, system and computer-readable medium.",
+        "Independent claim recites a detailed limitation set.",
+        "6 dependent claims provide fallback positions.",
+        "Detailed description anchors 26 extracted code units.",
+        "Abstract within 150-word limit (69 words).",
+        "1220 public-layer units support the claimed subject matter."
+      ],
+      "warnings": [
+        "Independent claim body is thin — add more limitations.",
+        "Independent claim body is thin — add more limitations.",
+        "No pseudocode/algorithm section — enablement risk under § 112(a)."
+      ]
+    },
+    "cpc_codes": [
+      "G06F 11/30",
+      "G06F 11/34",
+      "G06F 11/36",
+      "G06F 21/55",
+      "G06F 30/20",
+      "G06F 8/30",
+      "G06F 8/70",
+      "G06F 9/00",
+      "G06F 9/54",
+      "G06N 20/00",
+      "H04L 67/02",
+      "H04L 9/32"
+    ],
+    "trade_secret_excluded": 25,
+    "jurisdiction": "uspto"
+  },
+  "clusters": [
+    {
+      "key": "src",
+      "units": 157,
+      "mean_novelty": 0.7865891,
+      "novelty_delta": 0.99293506,
+      "top_unit": "sceneParams"
+    },
+    {
+      "key": "src/scene",
+      "units": 587,
+      "mean_novelty": 0.40229607,
+      "novelty_delta": 0.9982517,
+      "top_unit": "dispose"
+    },
+    {
+      "key": "src/robotics",
+      "units": 373,
+      "mean_novelty": 0.34449196,
+      "novelty_delta": 0.9917826,
+      "top_unit": "base"
+    },
+    {
+      "key": "src/components",
+      "units": 99,
+      "mean_novelty": 0.2954482,
+      "novelty_delta": 0.9906445,
+      "top_unit": "active"
+    },
+    {
+      "key": "(root)",
+      "units": 4,
+      "mean_novelty": 0.087590754,
+      "novelty_delta": 0.96428573,
+      "top_unit": "distAssets"
+    }
+  ],
+  "analysis_manifest": {
+    "repo_merkle_root": "1fc3933bc198dd2a05fbfb2edce6b85f462bd8f5733d66667f34b5c843a544f3",
+    "corpus_sha256": "9cfbda243591f3cdc4ef1856ee168dee382b85c4e1e6d7a0c6dbb371bbb57355",
+    "corpus_entries": 18,
+    "forge_version": "0.1.0",
+    "offline_mode": true
+  }
+}

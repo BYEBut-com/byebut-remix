@@ -1,0 +1,167 @@
+{
+  "repo_root": "\\\\?\\C:\\Users\\byebu\\Downloads\\aurelia-xr-casino",
+  "generated_at": "2026-12-20T00:54:25.053706700Z",
+  "files_ingested": 18,
+  "invariants_extracted": 670,
+  "patent_public_units": 667,
+  "trade_secret_units": 3,
+  "seal": {
+    "timestamp": "2026-12-20T00:54:24.252981900Z",
+    "merkle_root": "5a6781b1ca6389374cdad65261cf4f52989c7f1e595c9d2361b406cff8643dc0",
+    "file_count": 18,
+    "total_bytes": 222277
+  },
+  "prior_art": {
+    "cpc_codes": [
+      "G06F 12/08",
+      "G06F 16/22",
+      "G06F 16/245",
+      "G06F 16/953",
+      "G06F 18/23",
+      "G06F 30/20",
+      "G06F 8/30",
+      "G06F 8/70",
+      "G06F 9/54",
+      "G06T 15/00",
+      "G10L 19/00",
+      "H04L 9/32"
+    ],
+    "novelty_delta": 0.9984127,
+    "fto_risk": "low",
+    "top_matches": [],
+    "potentially_obvious": [],
+    "semantic_novelty_delta": 0.8880398,
+    "embedder_used": "hashing-tfidf"
+  },
+  "draft": {
+    "title": "System and method for spin-machine-grid with prior-art differentiation and cryptographic claim synthesis",
+    "abstract_text": "A computer-implemented system and method directed to spin-machine-grid implemented across 667 source units in 14 file(s) under `lib/auth`, evaluated for non-obviousness against a prior-art corpus (novelty delta 1.00) and classified under CPC/IPC (G06F 12/08, G06F 16/22, G06F 16/245, G06F 16/953, G06F 18/23, G06F 30/20, G06F 8/30, G06F 8/70, G06F 9/54, G06T 15/00, G10L 19/00, H04L 9/32), with claims synthesized under USPTO/EPO conventions and sealed by a SHA-256 repository-state anchor.",
+    "background": "The present disclosure relates generally to automated intellectual-property generation from source code, and more particularly to local-first systems that extract technical invariants, evaluate their non-obviousness against prior art, and synthesize patent claims with cryptographic priority anchoring.",
+    "summary": "The disclosed subject matter comprises the technical units clustered under `lib/auth`: 667 public-layer invariants whose aggregate novelty score is 0.48, including the most novel functions, data structures and interfaces driving the claimed method and system.",
+    "detailed_description": "## Detailed Description — Invention Cluster\n\n### `LoungeEnvironment3D` (Class, novelty 0.69)\n\n`class LoungeEnvironment3D extends THREE.Group {`\n\nFile: `src/three/LoungeEnvironment3D.ts`\n\n### `constructor` (Method, novelty 0.69)\n\n`constructor(maxAnisotropy: number, isSoftwareGl: boolean) {`\n\nFile: `src/three/LoungeEnvironment3D.ts`\n\n### `hemi` (Function, novelty 0.69)\n\n`hemi = new THREE.HemisphereLight(0xc7d2fe, 0x2a103b, 1.45)`\n\nFile: `src/three/LoungeEnvironment3D.ts`\n\n### `keyLight` (Function, novelty 0.69)\n\n`keyLight = new THREE.DirectionalLight(0xfff4dc, 2.35)`\n\nFile: `src/three/LoungeEnvironment3D.ts`\n\n### `goldBrassMat` (Function, novelty 0.69)\n\n`goldBrassMat = new THREE.MeshStandardMaterial({`\n\nFile: `src/three/LoungeEnvironment3D.ts`\n\n### `darkMarbleMat` (Function, novelty 0.69)\n\n`darkMarbleMat = new THREE.MeshStandardMaterial({`\n\nFile: `src/three/LoungeEnvironment3D.ts`\n\n### `mahoganyMat` (Function, novelty 0.69)\n\n`mahoganyMat = new THREE.MeshStandardMaterial({`\n\nFile: `src/three/LoungeEnvironment3D.ts`\n\n### `velvetCrimsonMat` (Function, novelty 0.69)\n\n`velvetCrimsonMat = new THREE.MeshStandardMaterial({`\n\nFile: `src/three/LoungeEnvironment3D.ts`\n\n### `emeraldFeltMat` (Function, novelty 0.69)\n\n`emeraldFeltMat = new THREE.MeshStandardMaterial({`\n\nFile: `src/three/LoungeEnvironment3D.ts`\n\n### `domeMat` (Function, novelty 0.69)\n\n`domeMat = new THREE.MeshBasicMaterial({`\n\nFile: `src/three/LoungeEnvironment3D.ts`\n\n### `dome` (Function, novelty 0.69)\n\n`dome = new THREE.Mesh(new THREE.SphereGeometry(14.5, 28, 16), domeMat)`\n\nFile: `src/three/LoungeEnvironment3D.ts`\n\n### `wallMat` (Function, novelty 0.69)\n\n`wallMat = new THREE.MeshLambertMaterial({`\n\nFile: `src/three/LoungeEnvironment3D.ts`\n\n### `rotundaWall` (Function, novelty 0.69)\n\n`rotundaWall = new THREE.Mesh(`\n\nFile: `src/three/LoungeEnvironment3D.ts`\n\n### `ceilingMat` (Function, novelty 0.69)\n\n`ceilingMat = new THREE.MeshLambertMaterial({`\n\nFile: `src/three/LoungeEnvironment3D.ts`\n\n### `ceilingDisc` (Function, novelty 0.69)\n\n`ceilingDisc = new THREE.Mesh(`\n\nFile: `src/three/LoungeEnvironment3D.ts`\n\n",
+    "claims": [
+      {
+        "number": 1,
+        "kind": "independent",
+        "preamble": "A computer-implemented method for spin-machine-grid",
+        "body": "(a) performing {\n    machine,\n    bet,\n    rng,\n    clientSeed,\n    nonce,\n    isFreeSpin = false,\n    previousGrid,\n    heldCols = Array<boolean>(machine.cols).fill(false),\n    currentJackpot = 5000,\n    forcedGrid,\n  }; (b) performing getMachineScreenBackdropTexture; (c) performing nextGrid; (d) performing toggleAutoSpin; (e) performing nextMachine; (f) performing createMiniCabinetScreenTexture; and (g) performing playHoldToggle"
+      },
+      {
+        "number": 2,
+        "kind": "independent",
+        "preamble": "A system for spin-machine-grid",
+        "body": "comprising (a) a class `LoungeEnvironment3D`; (b) a interface `ShellActions`; (c) a class `CasinoShellHUD`; (d) a interface `CabinetCallbacks`; (e) a class `SlotCabinet3D`; (f) a class `CasinoStore`"
+      },
+      {
+        "number": 3,
+        "kind": "independent",
+        "preamble": "A non-transitory computer-readable medium storing instructions that, when executed by one or more processors, cause the one or more processors to perform operations comprising",
+        "body": "the method of claim 1 for spin-machine-grid"
+      },
+      {
+        "number": 4,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a class `LoungeEnvironment3D` implemented in typescript source (`src/three/LoungeEnvironment3D.ts`), operative features including lounge, environment3, d"
+      },
+      {
+        "number": 5,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a method `constructor` implemented in typescript source (`src/three/LoungeEnvironment3D.ts`), operative features including constructor"
+      },
+      {
+        "number": 6,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `hemi` implemented in typescript source (`src/three/LoungeEnvironment3D.ts`), operative features including hemi"
+      },
+      {
+        "number": 7,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `keyLight` implemented in typescript source (`src/three/LoungeEnvironment3D.ts`), operative features including key, light"
+      },
+      {
+        "number": 8,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `goldBrassMat` implemented in typescript source (`src/three/LoungeEnvironment3D.ts`), operative features including gold, brass, mat"
+      },
+      {
+        "number": 9,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `darkMarbleMat` implemented in typescript source (`src/three/LoungeEnvironment3D.ts`), operative features including dark, marble, mat"
+      },
+      {
+        "number": 10,
+        "kind": "dependent",
+        "depends_on": 2,
+        "preamble": "system",
+        "body": "wherein the system further comprises a class `LoungeEnvironment3D` (`src/three/LoungeEnvironment3D.ts`)"
+      },
+      {
+        "number": 11,
+        "kind": "dependent",
+        "depends_on": 2,
+        "preamble": "system",
+        "body": "wherein the system further comprises a class `CasinoShellHUD` (`src/ui/CasinoShellHUD.ts`)"
+      },
+      {
+        "number": 12,
+        "kind": "dependent",
+        "depends_on": 2,
+        "preamble": "system",
+        "body": "wherein the system further comprises a class `SlotCabinet3D` (`src/three/SlotCabinet3D.ts`)"
+      }
+    ],
+    "enablement": {
+      "sufficient": true,
+      "checks": [
+        "3 independent claim(s) define the monopoly perimeter.",
+        "Claim categories cover method, system and computer-readable medium.",
+        "Independent claim recites a detailed limitation set.",
+        "9 dependent claims provide fallback positions.",
+        "Abstract within 150-word limit (69 words).",
+        "667 public-layer units support the claimed subject matter."
+      ],
+      "warnings": [
+        "Independent claim body is thin — add more limitations.",
+        "Independent claim body is thin — add more limitations.",
+        "Detailed description does not reference concrete code units.",
+        "No pseudocode/algorithm section — enablement risk under § 112(a)."
+      ]
+    },
+    "cpc_codes": [
+      "G06F 12/08",
+      "G06F 16/22",
+      "G06F 16/245",
+      "G06F 16/953",
+      "G06F 18/23",
+      "G06F 30/20",
+      "G06F 8/30",
+      "G06F 8/70",
+      "G06F 9/54",
+      "G06T 15/00",
+      "G10L 19/00",
+      "H04L 9/32"
+    ],
+    "trade_secret_excluded": 3,
+    "jurisdiction": "uspto"
+  },
+  "clusters": [],
+  "analysis_manifest": {
+    "repo_merkle_root": "5a6781b1ca6389374cdad65261cf4f52989c7f1e595c9d2361b406cff8643dc0",
+    "corpus_sha256": "9cfbda243591f3cdc4ef1856ee168dee382b85c4e1e6d7a0c6dbb371bbb57355",
+    "corpus_entries": 18,
+    "forge_version": "0.1.0",
+    "offline_mode": true
+  }
+}

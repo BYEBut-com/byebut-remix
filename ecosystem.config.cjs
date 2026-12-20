@@ -235,7 +235,7 @@ module.exports = {
         // root por nombre — allowlist de env, nunca paths arbitrarios.
         // Sin esta línea el swarm solo escribe en este monorepo.
         BYEBUT_WORKSPACE_ROOTS:
-          'abisalis=C:\\Users\\byebu\\Desktop\\AbisaliS;orbita=C:\\Users\\byebu\\Desktop\\ssgrok-workspace;opiticode=C:/Users/byebu/Downloads/opiticode',
+          'abisalis=C:\\Users\\byebu\\Desktop\\AbisaliS;orbita=C:\\Users\\byebu\\Desktop\\ssgrok-workspace;opiticode=C:/Users/byebu/Downloads/opiticode;kova=C:/Users/byebu/Downloads/kova-club;nomad=C:/Users/byebu/Downloads/nomad-hacker-kit;aurelia=C:/Users/byebu/Downloads/aurelia-xr-casino;superarita=C:/Users/byebu/Downloads/superarita',
         // DiffReviewAgent defaulteaba a qwen2.5-coder:7b (Ollama muerto → 503
         // en cohesion-remediate step 9). Apuntar al mesh :8092.
         BYEBUT_REVIEW_MODEL: 'gemini-flash-lite-latest',

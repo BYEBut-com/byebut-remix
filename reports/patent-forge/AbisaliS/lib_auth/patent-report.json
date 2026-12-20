@@ -1,0 +1,178 @@
+{
+  "repo_root": "\\\\?\\C:\\Users\\byebu\\Desktop\\AbisaliS",
+  "generated_at": "2026-12-20T00:52:40.824500700Z",
+  "files_ingested": 54,
+  "invariants_extracted": 2016,
+  "patent_public_units": 1950,
+  "trade_secret_units": 66,
+  "seal": {
+    "timestamp": "2026-12-20T00:52:37.644035700Z",
+    "merkle_root": "0dfdada1b4a98e4131e671cbe1aa42b43ee48577879c95c248b0e267684ab624",
+    "file_count": 54,
+    "total_bytes": 939861
+  },
+  "prior_art": {
+    "cpc_codes": [
+      "G06F 11/14",
+      "G06F 11/30",
+      "G06F 11/34",
+      "G06F 11/36",
+      "G06F 16/245",
+      "G06F 16/953",
+      "G06F 17/11",
+      "G06F 30/20",
+      "G06F 8/30",
+      "G06F 8/70",
+      "G06F 8/71",
+      "G06F 9/50",
+      "G06F 9/54",
+      "G06N 20/00",
+      "G06Q 20/00",
+      "G06T 15/00",
+      "G06T 9/00",
+      "H03M 7/30",
+      "H04L 67/00",
+      "H04L 67/02",
+      "H04L 9/32"
+    ],
+    "novelty_delta": 0.99636734,
+    "fto_risk": "low",
+    "top_matches": [],
+    "potentially_obvious": [],
+    "semantic_novelty_delta": 0.8843754,
+    "embedder_used": "hashing-tfidf"
+  },
+  "draft": {
+    "title": "System and method for unit-sector-total with prior-art differentiation and cryptographic claim synthesis",
+    "abstract_text": "A computer-implemented system and method directed to unit-sector-total implemented across 1950 source units in 44 file(s) under `lib/auth`, evaluated for non-obviousness against a prior-art corpus (novelty delta 1.00) and classified under CPC/IPC (G06F 11/14, G06F 11/30, G06F 11/34, G06F 11/36, G06F 16/245, G06F 16/953, G06F 17/11, G06F 30/20, G06F 8/30, G06F 8/70, G06F 8/71, G06F 9/50, G06F 9/54, G06N 20/00, G06Q 20/00, G06T 15/00, G06T 9/00, H03M 7/30, H04L 67/00, H04L 67/02, H04L 9/32), with claims synthesized under USPTO/EPO conventions and sealed by a SHA-256 repository-state anchor.",
+    "background": "The present disclosure relates generally to automated intellectual-property generation from source code, and more particularly to local-first systems that extract technical invariants, evaluate their non-obviousness against prior art, and synthesize patent claims with cryptographic priority anchoring.",
+    "summary": "The disclosed subject matter comprises the technical units clustered under `lib/auth`: 1950 public-layer invariants whose aggregate novelty score is 0.45, including the most novel functions, data structures and interfaces driving the claimed method and system.",
+    "detailed_description": "## Detailed Description — Invention Cluster\n\n### `SESSION_COOKIE_NAME` (Function, novelty 0.71)\n\n`SESSION_COOKIE_NAME = 'abisalis_session'`\n\nFile: `server/auth.ts`\n\n### `AuthenticatedUser` (Interface, novelty 0.71)\n\n`interface AuthenticatedUser {`\n\nFile: `server/auth.ts`\n\n### `AuthedRequest` (Interface, novelty 0.71)\n\n`interface AuthedRequest extends Request {`\n\nFile: `server/auth.ts`\n\n### `existing` (Function, novelty 0.71)\n\n`existing = db`\n\nFile: `server/auth.ts`\n\n### `parts` (Function, novelty 0.71)\n\n`parts = storedHash.split(':')`\n\nFile: `server/auth.ts`\n\n### `expectedBuf` (Function, novelty 0.71)\n\n`expectedBuf = Buffer.from(expectedHex, 'hex')`\n\nFile: `server/auth.ts`\n\n### `parseCookies` (Function, novelty 0.71)\n\n`function parseCookies(cookieHeader: string | undefined): Record<string, string> {`\n\nFile: `server/auth.ts`\n\n### `result` (Function, novelty 0.71)\n\n`result: Record<string, string> = {}`\n\nFile: `server/auth.ts`\n\n### `eqIdx` (Function, novelty 0.71)\n\n`eqIdx = part.indexOf('=')`\n\nFile: `server/auth.ts`\n\n### `key` (Function, novelty 0.71)\n\n`key = part.slice(0, eqIdx).trim()`\n\nFile: `server/auth.ts`\n\n### `val` (Function, novelty 0.71)\n\n`val = part.slice(eqIdx + 1).trim()`\n\nFile: `server/auth.ts`\n\n### `authHeader` (Function, novelty 0.71)\n\n`authHeader = req.header('authorization')`\n\nFile: `server/auth.ts`\n\n### `bearer` (Function, novelty 0.71)\n\n`bearer = authHeader.slice(7).trim()`\n\nFile: `server/auth.ts`\n\n### `cookies` (Function, novelty 0.71)\n\n`cookies = parseCookies(req.header('cookie'))`\n\nFile: `server/auth.ts`\n\n### `issueSession` (Function, novelty 0.71)\n\n`issueSession = (res: Response, user: AuthenticatedUser): string => {`\n\nFile: `server/auth.ts`\n\n",
+    "claims": [
+      {
+        "number": 1,
+        "kind": "independent",
+        "preamble": "A computer-implemented method for unit-sector-total",
+        "body": "(a) performing {\n    architectureId,\n    materialId,\n    depthM,\n    safetyFactor,\n    swarmSize,\n    collectorTopology,\n    sphereDiameterM,\n    flowM3s,\n    hotSourceC,\n    thermalInputMW,\n    salinityDeltaMolL,\n    membraneAreaM2,\n    currentSpeedMs,\n    rotorDiameterM,\n    zeroCableMode,\n    cableDistanceKm,\n    cableLossPct,\n    cableCostPerMeterUSD,\n    shipDailyRateUSD,\n    deploymentDaysPerUnit,\n    operatingLifeYears,\n    energyPriceUSDkWh,\n    chargeArbitragePriceUSDkWh,\n    h2PriceUSDkg,\n  }; (b) performing totalAnnualEnergyMWh; (c) performing cycleEnergyMWhPerUnit; (d) performing annualDischargeMWhPerUnit; (e) performing annualEnergyCostForArbitrageUSD; (f) performing totalAnnualCostUSD; and (g) performing capexUSDPerUnitMetric"
+      },
+      {
+        "number": 2,
+        "kind": "independent",
+        "preamble": "A system for unit-sector-total",
+        "body": "comprising (a) a interface `AuthenticatedUser`; (b) a interface `AuthedRequest`; (c) a interface `MaterialSpec`; (d) a interface `ArchitectureMeta`; (e) a interface `SitePreset`; (f) a interface `PhysicalInvariant`"
+      },
+      {
+        "number": 3,
+        "kind": "independent",
+        "preamble": "A non-transitory computer-readable medium storing instructions that, when executed by one or more processors, cause the one or more processors to perform operations comprising",
+        "body": "the method of claim 1 for unit-sector-total"
+      },
+      {
+        "number": 4,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `SESSION_COOKIE_NAME` implemented in typescript source (`server/auth.ts`), operative features including session, cookie, name"
+      },
+      {
+        "number": 5,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a interface `AuthenticatedUser` implemented in typescript source (`server/auth.ts`), operative features including authenticated, user"
+      },
+      {
+        "number": 6,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a interface `AuthedRequest` implemented in typescript source (`server/auth.ts`), operative features including authed, request"
+      },
+      {
+        "number": 7,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `existing` implemented in typescript source (`server/auth.ts`), operative features including existing"
+      },
+      {
+        "number": 8,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `parts` implemented in typescript source (`server/auth.ts`), operative features including parts"
+      },
+      {
+        "number": 9,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `expectedBuf` implemented in typescript source (`server/auth.ts`), operative features including expected, buf"
+      },
+      {
+        "number": 10,
+        "kind": "dependent",
+        "depends_on": 2,
+        "preamble": "system",
+        "body": "wherein the system further comprises a class `ApiClientError` (`src/utils/publicApi.ts`)"
+      },
+      {
+        "number": 11,
+        "kind": "dependent",
+        "depends_on": 2,
+        "preamble": "system",
+        "body": "wherein the system further comprises a class `ApiError` (`server/errors.ts`)"
+      }
+    ],
+    "enablement": {
+      "sufficient": true,
+      "checks": [
+        "3 independent claim(s) define the monopoly perimeter.",
+        "Claim categories cover method, system and computer-readable medium.",
+        "Independent claim recites a detailed limitation set.",
+        "Independent claim recites a detailed limitation set.",
+        "8 dependent claims provide fallback positions.",
+        "Abstract within 150-word limit (87 words).",
+        "1950 public-layer units support the claimed subject matter."
+      ],
+      "warnings": [
+        "Independent claim body is thin — add more limitations.",
+        "Detailed description does not reference concrete code units.",
+        "No pseudocode/algorithm section — enablement risk under § 112(a)."
+      ]
+    },
+    "cpc_codes": [
+      "G06F 11/14",
+      "G06F 11/30",
+      "G06F 11/34",
+      "G06F 11/36",
+      "G06F 16/245",
+      "G06F 16/953",
+      "G06F 17/11",
+      "G06F 30/20",
+      "G06F 8/30",
+      "G06F 8/70",
+      "G06F 8/71",
+      "G06F 9/50",
+      "G06F 9/54",
+      "G06N 20/00",
+      "G06Q 20/00",
+      "G06T 15/00",
+      "G06T 9/00",
+      "H03M 7/30",
+      "H04L 67/00",
+      "H04L 67/02",
+      "H04L 9/32"
+    ],
+    "trade_secret_excluded": 66,
+    "jurisdiction": "uspto"
+  },
+  "clusters": [],
+  "analysis_manifest": {
+    "repo_merkle_root": "0dfdada1b4a98e4131e671cbe1aa42b43ee48577879c95c248b0e267684ab624",
+    "corpus_sha256": "9cfbda243591f3cdc4ef1856ee168dee382b85c4e1e6d7a0c6dbb371bbb57355",
+    "corpus_entries": 18,
+    "forge_version": "0.1.0",
+    "offline_mode": true
+  }
+}

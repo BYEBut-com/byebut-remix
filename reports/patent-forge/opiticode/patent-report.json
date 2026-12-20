@@ -1,0 +1,236 @@
+{
+  "repo_root": "\\\\?\\C:\\Users\\byebu\\Downloads\\opiticode",
+  "generated_at": "2026-12-20T00:54:55.986030700Z",
+  "files_ingested": 83,
+  "invariants_extracted": 1013,
+  "patent_public_units": 987,
+  "trade_secret_units": 26,
+  "seal": {
+    "timestamp": "2026-12-20T00:54:55.536668800Z",
+    "merkle_root": "497c4ca23a05a0ef2569593a591af9e4d81d41092de337ad458f0caa28609c21",
+    "file_count": 83,
+    "total_bytes": 923755
+  },
+  "prior_art": {
+    "cpc_codes": [
+      "G06F 11/30",
+      "G06F 11/34",
+      "G06F 11/36",
+      "G06F 16/22",
+      "G06F 16/245",
+      "G06F 16/30",
+      "G06F 16/953",
+      "G06F 18/2433",
+      "G06F 21/60",
+      "G06F 30/20",
+      "G06F 8/30",
+      "G06F 8/70",
+      "G06F 8/71",
+      "G06F 9/00",
+      "G06F 9/54",
+      "G06N 20/00",
+      "G06Q 20/00",
+      "G06Q 20/40",
+      "G06Q 50/18",
+      "G06T 15/00",
+      "G06T 9/00",
+      "G10L 19/00",
+      "H04L 67/00",
+      "H04L 9/00",
+      "H04L 9/32"
+    ],
+    "novelty_delta": 0.9897128,
+    "fto_risk": "low",
+    "top_matches": [],
+    "potentially_obvious": [],
+    "semantic_novelty_delta": 0.86925304,
+    "embedder_used": "hashing-tfidf"
+  },
+  "draft": {
+    "title": "System and method for hash-selected-copy with prior-art differentiation and cryptographic claim synthesis",
+    "abstract_text": "A computer-implemented system and method directed to hash-selected-copy implemented across 374 source units in 24 file(s) under `src/components`, evaluated for non-obviousness against a prior-art corpus (novelty delta 0.99) and classified under CPC/IPC (G06F 11/30, G06F 11/34, G06F 11/36, G06F 16/22, G06F 16/245, G06F 16/30, G06F 16/953, G06F 18/2433, G06F 21/60, G06F 30/20, G06F 8/30, G06F 8/70, G06F 8/71, G06F 9/00, G06F 9/54, G06N 20/00, G06Q 20/00, G06Q 20/40, G06Q 50/18, G06T 15/00, G06T 9/00, G10L 19/00, H04L 67/00, H04L 9/00, H04L 9/32), with claims synthesized under USPTO/EPO conventions and sealed by a SHA-256 repository-state anchor.",
+    "background": "The present disclosure relates generally to automated intellectual-property generation from source code, and more particularly to local-first systems that extract technical invariants, evaluate their non-obviousness against prior art, and synthesize patent claims with cryptographic priority anchoring.",
+    "summary": "The disclosed subject matter comprises the technical units clustered under `src/components`: 374 public-layer invariants whose aggregate novelty score is 0.36, including the most novel functions, data structures and interfaces driving the claimed method and system.",
+    "detailed_description": "## Detailed Description — Invention Cluster\n\n### `ZeroKnowledgeSecurityDashboard` (Function, novelty 0.75)\n\n`ZeroKnowledgeSecurityDashboard: React.FC<ZeroKnowledgeSecurityDashboardProps> = ({`\n\nFile: `src/components/ZeroKnowledgeSecurityDashboard.tsx`\n\n### `isEs` (Function, novelty 0.75)\n\n`isEs = language === 'es'`\n\nFile: `src/components/ZeroKnowledgeSecurityDashboard.tsx`\n\n### `[isBenchmarking, setIsBenchmarking]` (Function, novelty 0.75)\n\n`[isBenchmarking, setIsBenchmarking] = useState(false)`\n\nFile: `src/components/ZeroKnowledgeSecurityDashboard.tsx`\n\n### `[hashChecks, setHashChecks]` (Function, novelty 0.75)\n\n`[hashChecks, setHashChecks] = useState<HashIntegrityCheck[]>([])`\n\nFile: `src/components/ZeroKnowledgeSecurityDashboard.tsx`\n\n### `[rootMerkleHash, setRootMerkleHash]` (Function, novelty 0.75)\n\n`[rootMerkleHash, setRootMerkleHash] = useState<string>('')`\n\nFile: `src/components/ZeroKnowledgeSecurityDashboard.tsx`\n\n### `[isVerifyingHashes, setIsVerifyingHashes]` (Function, novelty 0.75)\n\n`[isVerifyingHashes, setIsVerifyingHashes] = useState<boolean>(false)`\n\nFile: `src/components/ZeroKnowledgeSecurityDashboard.tsx`\n\n### `[isTamperedSimulation, setIsTamperedSimulation]` (Function, novelty 0.75)\n\n`[isTamperedSimulation, setIsTamperedSimulation] = useState<boolean>(false)`\n\nFile: `src/components/ZeroKnowledgeSecurityDashboard.tsx`\n\n### `[tamperedDatasetId, setTamperedDatasetId]` (Function, novelty 0.75)\n\n`[tamperedDatasetId, setTamperedDatasetId] = useState<string | null>(null)`\n\nFile: `src/components/ZeroKnowledgeSecurityDashboard.tsx`\n\n### `[securityLogs, setSecurityLogs]` (Function, novelty 0.75)\n\n`[securityLogs, setSecurityLogs] = useState<SecurityEventLog[]>([])`\n\nFile: `src/components/ZeroKnowledgeSecurityDashboard.tsx`\n\n### `[copiedHashId, setCopiedHashId]` (Function, novelty 0.75)\n\n`[copiedHashId, setCopiedHashId] = useState<string | null>(null)`\n\nFile: `src/components/ZeroKnowledgeSecurityDashboard.tsx`\n\n### `[piiRules, setPiiRules]` (Function, novelty 0.75)\n\n`[piiRules, setPiiRules] = useState<PiiRedactionRule[]>(INITIAL_PII_RULES)`\n\nFile: `src/components/ZeroKnowledgeSecurityDashboard.tsx`\n\n### `[testInput, setTestInput]` (Function, novelty 0.75)\n\n`[testInput, setTestInput] = useState<string>(`\n\nFile: `src/components/ZeroKnowledgeSecurityDashboard.tsx`\n\n### `benchmarkTimeoutRef` (Function, novelty 0.75)\n\n`benchmarkTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)`\n\nFile: `src/components/ZeroKnowledgeSecurityDashboard.tsx`\n\n### `copyTimeoutRef` (Function, novelty 0.75)\n\n`copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)`\n\nFile: `src/components/ZeroKnowledgeSecurityDashboard.tsx`\n\n### `hasLoggedInitRef` (Function, novelty 0.75)\n\n`hasLoggedInitRef = useRef(false)`\n\nFile: `src/components/ZeroKnowledgeSecurityDashboard.tsx`\n\n",
+    "claims": [
+      {
+        "number": 1,
+        "kind": "independent",
+        "preamble": "A computer-implemented method for hash-selected-copy",
+        "body": "(a) performing [copiedHashId, setCopiedHashId]; (b) performing [inputError, setInputError]; (c) performing [rootMerkleHash, setRootMerkleHash]; (d) performing [testInput, setTestInput]; (e) performing handleCopyHash; (f) performing { user, authBusy, authError, signIn, signUp, signOutUser, clearAuthError }; and (g) performing {\n    cells,\n    signals,\n    mitosisHistory,\n    variants,\n    selectedCell,\n    setSelectedCell,\n    isSimulatingLive,\n    setIsSimulatingLive,\n    swarmStats,\n    triggerMitosis,\n    injectAnomalyAndSelfRepair,\n  }"
+      },
+      {
+        "number": 2,
+        "kind": "independent",
+        "preamble": "A system for hash-selected-copy",
+        "body": "comprising (a) a class `ErrorBoundary`"
+      },
+      {
+        "number": 3,
+        "kind": "independent",
+        "preamble": "A non-transitory computer-readable medium storing instructions that, when executed by one or more processors, cause the one or more processors to perform operations comprising",
+        "body": "the method of claim 1 for hash-selected-copy"
+      },
+      {
+        "number": 4,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `ZeroKnowledgeSecurityDashboard` implemented in typescript source (`src/components/ZeroKnowledgeSecurityDashboard.tsx`), operative features including zero, knowledge, security"
+      },
+      {
+        "number": 5,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `isEs` implemented in typescript source (`src/components/ZeroKnowledgeSecurityDashboard.tsx`), operative features including is, es"
+      },
+      {
+        "number": 6,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `[isBenchmarking, setIsBenchmarking]` implemented in typescript source (`src/components/ZeroKnowledgeSecurityDashboard.tsx`), operative features including [is, benchmarking, ,"
+      },
+      {
+        "number": 7,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `[hashChecks, setHashChecks]` implemented in typescript source (`src/components/ZeroKnowledgeSecurityDashboard.tsx`), operative features including [hash, checks, ,"
+      },
+      {
+        "number": 8,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `[rootMerkleHash, setRootMerkleHash]` implemented in typescript source (`src/components/ZeroKnowledgeSecurityDashboard.tsx`), operative features including [root, merkle, hash"
+      },
+      {
+        "number": 9,
+        "kind": "dependent",
+        "depends_on": 1,
+        "preamble": "method",
+        "body": "wherein the method further comprises a function `[isVerifyingHashes, setIsVerifyingHashes]` implemented in typescript source (`src/components/ZeroKnowledgeSecurityDashboard.tsx`), operative features including [is, verifying, hashes"
+      },
+      {
+        "number": 10,
+        "kind": "dependent",
+        "depends_on": 2,
+        "preamble": "system",
+        "body": "wherein the system further comprises a class `ErrorBoundary` (`src/components/ErrorBoundary.tsx`)"
+      }
+    ],
+    "enablement": {
+      "sufficient": true,
+      "checks": [
+        "3 independent claim(s) define the monopoly perimeter.",
+        "Claim categories cover method, system and computer-readable medium.",
+        "Independent claim recites a detailed limitation set.",
+        "7 dependent claims provide fallback positions.",
+        "Detailed description anchors 20 extracted code units.",
+        "Abstract within 150-word limit (95 words).",
+        "987 public-layer units support the claimed subject matter."
+      ],
+      "warnings": [
+        "Independent claim body is thin — add more limitations.",
+        "Independent claim body is thin — add more limitations.",
+        "No pseudocode/algorithm section — enablement risk under § 112(a)."
+      ]
+    },
+    "cpc_codes": [
+      "G06F 11/30",
+      "G06F 11/34",
+      "G06F 11/36",
+      "G06F 16/22",
+      "G06F 16/245",
+      "G06F 16/30",
+      "G06F 16/953",
+      "G06F 18/2433",
+      "G06F 21/60",
+      "G06F 30/20",
+      "G06F 8/30",
+      "G06F 8/70",
+      "G06F 8/71",
+      "G06F 9/00",
+      "G06F 9/54",
+      "G06N 20/00",
+      "G06Q 20/00",
+      "G06Q 20/40",
+      "G06Q 50/18",
+      "G06T 15/00",
+      "G06T 9/00",
+      "G10L 19/00",
+      "H04L 67/00",
+      "H04L 9/00",
+      "H04L 9/32"
+    ],
+    "trade_secret_excluded": 26,
+    "jurisdiction": "uspto"
+  },
+  "clusters": [
+    {
+      "key": "src/components",
+      "units": 374,
+      "mean_novelty": 0.36171058,
+      "novelty_delta": 0.99318457,
+      "top_unit": "text"
+    },
+    {
+      "key": "server/schemas",
+      "units": 38,
+      "mean_novelty": 0.42179877,
+      "novelty_delta": 0.99468625,
+      "top_unit": "REWRITE_COPY_JSON_SCHEMA"
+    },
+    {
+      "key": "src/hooks",
+      "units": 110,
+      "mean_novelty": 0.47465006,
+      "novelty_delta": 0.99386835,
+      "top_unit": "newVariant"
+    },
+    {
+      "key": "server/services",
+      "units": 171,
+      "mean_novelty": 0.51029706,
+      "novelty_delta": 0.98700535,
+      "top_unit": "constructor"
+    },
+    {
+      "key": "src",
+      "units": 77,
+      "mean_novelty": 0.44659767,
+      "novelty_delta": 0.9864897,
+      "top_unit": "CopyVariant"
+    },
+    {
+      "key": "src/contexts",
+      "units": 10,
+      "mean_novelty": 0.71558857,
+      "novelty_delta": 1.0,
+      "top_unit": "useAuth"
+    },
+    {
+      "key": "src/utils",
+      "units": 44,
+      "mean_novelty": 0.49303076,
+      "novelty_delta": 0.97341514,
+      "top_unit": "csv"
+    },
+    {
+      "key": "src/services",
+      "units": 88,
+      "mean_novelty": 0.32982737,
+      "novelty_delta": 0.9873142,
+      "top_unit": "payload"
+    }
+  ],
+  "analysis_manifest": {
+    "repo_merkle_root": "497c4ca23a05a0ef2569593a591af9e4d81d41092de337ad458f0caa28609c21",
+    "corpus_sha256": "9cfbda243591f3cdc4ef1856ee168dee382b85c4e1e6d7a0c6dbb371bbb57355",
+    "corpus_entries": 18,
+    "forge_version": "0.1.0",
+    "offline_mode": true
+  }
+}
