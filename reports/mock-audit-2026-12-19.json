@@ -1,0 +1,219 @@
+{
+ "generated_at": "2026-12-19T23:07:26.451Z",
+ "root": "C:\\Users\\byebu\\Desktop\\ByeBut Remix",
+ "summary": {
+  "files_scanned": 2817,
+  "total_findings": 25,
+  "critical": 0,
+  "by_id": {
+   "simulated_flag": 21,
+   "math_random": 4
+  },
+  "by_severity": {
+   "info": 21,
+   "high": 4
+  }
+ },
+ "findings": [
+  {
+   "id": "simulated_flag",
+   "file": "server/routes/agent.ts",
+   "line": 53,
+   "snippet": "simulated: true,",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "server/routes/agent_learning.ts",
+   "line": 569,
+   "snippet": "simulated: true;",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "server/routes/agent_learning.ts",
+   "line": 589,
+   "snippet": "simulated: true,",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "server/routes/agent_learning.ts",
+   "line": 876,
+   "snippet": "...(agentResponse.simulated ? { simulated: true, fallback_used: true } : {}),",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "server/routes/agent_learning.ts",
+   "line": 921,
+   "snippet": "...(agentResponse.simulated ? { simulated: true, fallback_used: true } : {}),",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "server/routes/metaverse.ts",
+   "line": 112,
+   "snippet": "simulated: true,",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "server/routes/metaverse.ts",
+   "line": 372,
+   "snippet": "simulated: true,",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "server/routes/prediction-saas.ts",
+   "line": 196,
+   "snippet": "simulated: true,",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "server/routes/prediction-saas.ts",
+   "line": 241,
+   "snippet": "simulated: true,",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "math_random",
+   "file": "server/services/threatMesh.ts",
+   "line": 385,
+   "snippet": ".update(`${id.nodeId}:${input.kind}:${input.indicator}:${Date.now()}:${Math.random()}`)",
+   "severity": "high",
+   "critical_path": false
+  },
+  {
+   "id": "math_random",
+   "file": "landing-next/src/components/agent/ByeButAgentConsole.tsx",
+   "line": 987,
+   "snippet": "const delay = baseDelay * Math.pow(2, attempt) + Math.random() * 500;",
+   "severity": "high",
+   "critical_path": false
+  },
+  {
+   "id": "math_random",
+   "file": "landing-next/src/components/agent/ByeButAgentConsole.tsx",
+   "line": 1000,
+   "snippet": "const delay = baseDelay * Math.pow(2, attempt) + Math.random() * 500;",
+   "severity": "high",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "landing-next/src/components/ide/DisruptiveAppGenerator.tsx",
+   "line": 140,
+   "snippet": "simulated: true,",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "math_random",
+   "file": "landing-next/src/components/ide/StudioPanel.tsx",
+   "line": 107,
+   "snippet": "{ id: `${Date.now()}-${Math.random()}`, time, phase, message, file },",
+   "severity": "high",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "rust-sidecar/src/modules/blockchain/solana_bridge.rs",
+   "line": 369,
+   "snippet": "\"Operación mint completada exitosamente [SIMULATED]\"",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "rust-sidecar/src/modules/blockchain/solana_bridge.rs",
+   "line": 534,
+   "snippet": "\"Operación burn completada exitosamente [SIMULATED]\"",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "rust-sidecar/src/modules/blockchain/solana_bridge.rs",
+   "line": 551,
+   "snippet": "info!(\"Iniciando escucha de eventos de Solana [SIMULATED]\");",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "rust-sidecar/src/modules/blockchain/solana_bridge.rs",
+   "line": 586,
+   "snippet": "bump: 255, // [SIMULATED] Bump seed",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "rust-autonomous-sidecar/src/subagents/battery_hook.rs",
+   "line": 92,
+   "snippet": "s.contains(\"\\\"simulated\\\":true\") || s.contains(\"\\\"simulated\\\": true\") || s.contains(\"[SIMULATED]\")",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "rust-autonomous-sidecar/src/subagents/self_training.rs",
+   "line": 60,
+   "snippet": "if serialized.contains(\"[SIMULATED]\") {",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "rust-autonomous-sidecar/src/subagents/self_training.rs",
+   "line": 61,
+   "snippet": "return Err(\"Output rechazado: contiene marcador [SIMULATED]\".into());",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "rust-shared-modules/src/learning/battery.rs",
+   "line": 208,
+   "snippet": "|| serialized.contains(\"[SIMULATED]\")",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "rust-shared-modules/src/learning/battery.rs",
+   "line": 210,
+   "snippet": "return Err(\"output rechazado: marcador [SIMULATED] / simulated:true\".into());",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "rust-shared-modules/src/learning/battery.rs",
+   "line": 210,
+   "snippet": "return Err(\"output rechazado: marcador [SIMULATED] / simulated:true\".into());",
+   "severity": "info",
+   "critical_path": false
+  },
+  {
+   "id": "simulated_flag",
+   "file": "rust-shared-modules/src/llm/canonical_rag.rs",
+   "line": 31,
+   "snippet": "pub const BYEBUT_SYSTEM_PROMPT: &str = \"Sos un agente del swarm ByeBut a estándar senior/principal. Operás sobre el repo que indique cada task (por defecto el m",
+   "severity": "info",
+   "critical_path": false
+  }
+ ]
+}

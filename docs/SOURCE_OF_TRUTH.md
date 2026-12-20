@@ -24,6 +24,7 @@
 | `byebut-dev-gateway` | 4040 |
 | `byebut-analytics-engine` | 8093 |
 | `byebut-tech-lead` | 8094 |
+| `byebut-superarita` | 8096 |
 | `byebut-scribe` | 8790 |
 | `improvement-auto-apply` | — |
 | `duo-loop` | — |

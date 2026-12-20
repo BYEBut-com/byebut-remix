@@ -3,7 +3,7 @@
     "dead_code_action": {
       "failed": 0,
       "implemented": 5,
-      "rejected": 14
+      "rejected": 16
     },
     "deprecated_module_referenced": {
       "failed": 4,
@@ -28,14 +28,14 @@
     "orphan_module": {
       "failed": 0,
       "implemented": 5,
-      "rejected": 11
+      "rejected": 13
     },
     "unwrap_in_production": {
       "failed": 8,
       "implemented": 6,
-      "rejected": 6
+      "rejected": 8
     }
   },
   "schema": "improvement-pattern-stats/v1",
-  "updated_at": "2026-12-16T10:21:21.667263200+00:00"
+  "updated_at": "2026-12-19T06:00:29.310631400+00:00"
 }

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T11:40:59.237Z",
+  "generated_at": "2026-12-20T00:15:40.128Z",
   "repo": "byebut-remix",
   "routes": {
     "dashboard": [
@@ -85,11 +85,7 @@
       "ui-optimization",
       "valuation"
     ],
-    "ide": [
-      "(raíz)",
-      "[landing-preview]",
-      "[preview]"
-    ]
+    "ide": ["(raíz)", "[landing-preview]", "[preview]", "[superarita]"]
   },
   "services": [
     {
@@ -143,6 +139,10 @@
     {
       "name": "byebut-tech-lead",
       "port": 8094
+    },
+    {
+      "name": "byebut-superarita",
+      "port": 8096
     },
     {
       "name": "byebut-scribe",
@@ -205,6 +205,7 @@
     "CodeAnalysisAgent",
     "CodeGenerationAgent",
     "CodeHealthAgent",
+    "CommandExecAgent",
     "CompassAgent",
     "CompilerFixAgent",
     "ComplianceAgent",
@@ -336,6 +337,7 @@
     "BYEBUT_AGENT_WALL_BUDGET_MS",
     "BYEBUT_ALERT_SLACK_CHANNEL",
     "BYEBUT_ALERT_WEBHOOK_URL",
+    "BYEBUT_ALLOW_MANIFEST_WRITE",
     "BYEBUT_AM_DISTILL",
     "BYEBUT_AM_DISTILL_CALLERS",
     "BYEBUT_AM_MAX_RECORDS",
@@ -621,6 +623,7 @@
     "BYEBUT_SELFPLAY_V2",
     "BYEBUT_SELFPLAY_V2_INTERVAL_SECS",
     "BYEBUT_SELF_AUDIT_SECS",
+    "BYEBUT_SENESCENCE_COOLDOWN_HOURS",
     "BYEBUT_SENESCENCE_ERR_RATE",
     "BYEBUT_SENESCENCE_MAX_TASKS",
     "BYEBUT_SENESCENCE_MIN_SAMPLES",
@@ -926,6 +929,7 @@
     "OPEN_METEO_API_KEY",
     "OTEL_EXPORTER_OTLP_ENDPOINT",
     "PATENT_FORGE_BIN",
+    "PNL_SIDECAR_KEY",
     "PORT",
     "POSTMARK_API_KEY",
     "PREDICTION_MARKET_BETS_ENABLED",
@@ -963,6 +967,7 @@
     "RUST_MEDIA_SIDECAR_HOST",
     "RUST_MEDIA_SIDECAR_PORT",
     "RUST_MEDIA_SIDECAR_URL",
+    "RUST_PNL_SIDECAR_URL",
     "RUST_PREDICTION_SIDECAR_PORT",
     "RUST_PREDICTION_SIDECAR_URL",
     "RUST_SIDECAR_CORE_PORT",
@@ -1368,6 +1373,7 @@
     "valuation-unified",
     "verify-docsverifier-gate",
     "verify-mission-context",
+    "vertical-audit-swarm-2026-12-19",
     "vertical-brain-wiring",
     "vertical-forecast-coverage-audit",
     "verticals-predictor-map",
