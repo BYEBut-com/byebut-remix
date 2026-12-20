@@ -14,6 +14,7 @@
 
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'fs';
 import { resolve, join } from 'path';
+import { isDeepStrictEqual } from 'node:util';
 import { openApiSpec } from '../openapi.js';
 
 function run() {
@@ -50,7 +51,19 @@ function run() {
       return;
     }
 
-    if (readFileSync(OUTPUT_FILE, 'utf-8') !== json) {
+    let existingSpec: unknown;
+    try {
+      existingSpec = JSON.parse(readFileSync(OUTPUT_FILE, 'utf-8'));
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      console.error(
+        `❌ docs/api/openapi.json is invalid; run npm run generate:openapi (${detail}).`
+      );
+      process.exitCode = 1;
+      return;
+    }
+
+    if (!isDeepStrictEqual(existingSpec, openApiSpec)) {
       console.error('❌ docs/api/openapi.json is stale; run npm run generate:openapi.');
       process.exitCode = 1;
       return;
