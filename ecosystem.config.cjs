@@ -48,9 +48,12 @@ const cleanProxyEnv = {
 
 const base = {
   autorestart: true,
-  max_restarts: 10,
+  // Ventana de gracia amplia: un huérfano puede retener el puerto hasta que
+  // auto-remediate lo mate (ciclo ~minutos). Con max_restarts bajo el proceso
+  // caía en restart-loop y pm2 lo daba por muerto ("swarm caído").
+  max_restarts: 50,
   restart_delay: 3000,
-  exp_backoff_restart_delay: 500,
+  exp_backoff_restart_delay: 2000,
   merge_logs: true,
 };
 
