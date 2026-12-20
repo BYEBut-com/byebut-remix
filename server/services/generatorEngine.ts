@@ -2721,6 +2721,7 @@ function endpointRouteFileName(endpointPath: string): string {
     .map((segment) =>
       [...segment]
         .map((character) =>
+          // eslint-disable-next-line no-control-regex -- sanitiza caracteres de control en nombres de ruta
           character === ':' ? '-' : /[<>:"|?*,\u0000-\u001f]/.test(character) ? '_' : character
         )
         .join('')
@@ -2750,11 +2751,14 @@ function endpointMountPath(endpointPath: string): string {
   const normalizedPath = `/${rawSegments
     .map((segment) => {
       if (/^:[A-Za-z_][A-Za-z0-9_]*$/.test(segment)) return segment;
-      return segment
-        .replace(/[<>:"|?*,\u0000-\u001f]/g, '-')
-        .replace(/[^A-Za-z0-9._~-]/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^[.-]+|[.-]+$/g, '');
+      return (
+        segment
+          // eslint-disable-next-line no-control-regex -- sanitiza caracteres de control en paths de ruta
+          .replace(/[<>:"|?*,\u0000-\u001f]/g, '-')
+          .replace(/[^A-Za-z0-9._~-]/g, '-')
+          .replace(/-+/g, '-')
+          .replace(/^[.-]+|[.-]+$/g, '')
+      );
     })
     .filter(Boolean)
     .join('/')}`;

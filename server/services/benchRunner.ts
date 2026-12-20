@@ -390,7 +390,7 @@ function isPublicIpv4(ip: string): boolean {
   if (!m) return false;
   const parts = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
   if (parts.some((p) => p > 255)) return false;
-  const [a, b, c] = parts;
+  const [a = 0, b = 0, c = 0] = parts;
   return !PRIVATE_V4.some((f) => f(a, b, c));
 }
 
@@ -409,8 +409,8 @@ function expandIpv6(ip: string): number[] | null {
     }
     return out;
   };
-  const left = parse(halves[0]);
-  const right = halves.length === 2 ? parse(halves[1]) : [];
+  const left = parse(halves[0] ?? '');
+  const right = halves.length === 2 ? parse(halves[1] ?? '') : [];
   if (left === null || right === null) return null;
   if (halves.length === 1) {
     return left.length === 8 ? left : null;
@@ -425,16 +425,17 @@ function isPublicIpv6(ip: string): boolean {
   if (!h) return false;
   // IPv4-mapeada ::ffff:a.b.c.d → validar la v4 embebida.
   if (h.slice(0, 5).every((x) => x === 0) && h[5] === 0xffff) {
-    const v4 = `${h[6] >> 8}.${h[6] & 0xff}.${h[7] >> 8}.${h[7] & 0xff}`;
+    const v4 = `${(h[6] ?? 0) >> 8}.${(h[6] ?? 0) & 0xff}.${(h[7] ?? 0) >> 8}.${(h[7] ?? 0) & 0xff}`;
     return isPublicIpv4(v4);
   }
   const allZero = h.every((x) => x === 0);
   if (allZero) return false; // :: unspecified
   if (h.slice(0, 7).every((x) => x === 0) && h[7] === 1) return false; // ::1 loopback
-  if ((h[0] & 0xfe00) === 0xfc00) return false; // fc00::/7 unique-local
-  if ((h[0] & 0xffc0) === 0xfe80) return false; // fe80::/10 link-local
-  if (h[0] === 0x2001 && h[1] === 0x0db8) return false; // 2001:db8::/32 doc
-  if ((h[0] & 0xff00) === 0xff00) return false; // ff00::/8 multicast
+  const h0 = h[0] ?? 0;
+  if ((h0 & 0xfe00) === 0xfc00) return false; // fc00::/7 unique-local
+  if ((h0 & 0xffc0) === 0xfe80) return false; // fe80::/10 link-local
+  if (h0 === 0x2001 && h[1] === 0x0db8) return false; // 2001:db8::/32 doc
+  if ((h0 & 0xff00) === 0xff00) return false; // ff00::/8 multicast
   return true;
 }
 
@@ -562,13 +563,15 @@ const MAX_BODY_BYTES = 1024 * 1024;
 function percentile(sorted: number[], p: number): number | null {
   if (sorted.length === 0) return null;
   const idx = Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1);
-  return sorted[Math.max(0, idx)];
+  return sorted[Math.max(0, idx)] ?? null;
 }
 
 function median(sorted: number[]): number | null {
   if (sorted.length === 0) return null;
   const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  return sorted.length % 2
+    ? (sorted[mid] ?? null)
+    : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
 }
 
 /**
@@ -644,7 +647,7 @@ function speedScoreForP95(p95: number, maxScore: number): { score: number; detai
       };
     }
   }
-  return { score: tiers[tiers.length - 1][1] as number, detail: `p95 ${Math.round(p95)}ms` };
+  return { score: tiers[tiers.length - 1]?.[1] ?? 0, detail: `p95 ${Math.round(p95)}ms` };
 }
 
 /**
@@ -768,7 +771,7 @@ export function computeProbeScore(items: BenchItemResult[]): {
     [4000, 16],
     [Infinity, 6],
   ];
-  let speedScore = tiers[tiers.length - 1][1];
+  let speedScore = tiers[tiers.length - 1]?.[1] ?? 0;
   let speedDetail = `p95 ${Math.round(p95)}ms`;
   for (const [limit, s] of tiers) {
     if (p95 <= limit) {

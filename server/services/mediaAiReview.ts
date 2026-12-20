@@ -101,7 +101,7 @@ async function resolveSource(
   const m = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(source.value);
   if (m) {
     if (m[1]) mime = m[1];
-    b64 = m[3];
+    b64 = m[3] ?? '';
   }
   const buf = Buffer.from(b64, 'base64');
   if (buf.length === 0) throw new Error('source.value no decodifica a bytes');

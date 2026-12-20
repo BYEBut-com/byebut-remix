@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Gauge, RefreshCw, ShieldCheck, TrendingDown, AlertTriangle, Info } from 'lucide-react';
 import { buildApiUrl } from '@/lib/api';
 
@@ -284,9 +285,9 @@ export default function AccuracyPage() {
             </p>
             <p className="text-xs text-zinc-500">
               Este informe puede anclarse en ByeBut Chain L1 para verificación pública del hash —{' '}
-              <a href="/verify" className="text-sky-400 hover:underline">
+              <Link href="/verify" className="text-sky-400 hover:underline">
                 verificador
-              </a>{' '}
+              </Link>{' '}
               ·{' '}
               <a href="/legal/risk-disclosure" className="text-sky-400 hover:underline">
                 riesgo y descargo

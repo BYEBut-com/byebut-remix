@@ -134,6 +134,13 @@ export default [
       'server/test_*.js',
       'server/services/mercadoPago/smoke-tests.js',
       'verify-t21.js',
+      // Directorios no-fuente: runtime local, backups y datos de agentes.
+      '.local-runtime/**',
+      'backups/**',
+      'tmp/**',
+      'tmp_*.cjs',
+      '.agents/**',
+      'ecosystem.config.cjs',
     ],
   },
   {

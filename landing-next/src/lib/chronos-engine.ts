@@ -818,7 +818,7 @@ function canTransitionDisplay(): boolean {
   const probe = document.createElement('div');
   probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
   document.body.appendChild(probe);
-  getComputedStyle(probe).display;
+  void getComputedStyle(probe).display;
   probe.style.display = 'none';
   cachedSupportsDisplayTransition = getComputedStyle(probe).display === 'block';
   probe.remove();

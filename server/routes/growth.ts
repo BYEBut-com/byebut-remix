@@ -497,8 +497,8 @@ router.get('/report/:campaign_id', async (req: Request, res: Response) => {
   if (error) return fail(res, 500, 'db_error', { detail: error.message });
 
   const byVariant = new Map<string, Record<string, number>>();
-  let holdout = { users: 0, conversions: 0 };
-  let exposed = { users: 0, conversions: 0 };
+  const holdout = { users: 0, conversions: 0 };
+  const exposed = { users: 0, conversions: 0 };
   const holdoutUsers = new Set<string>();
   const exposedUsers = new Set<string>();
 
