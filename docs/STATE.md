@@ -1,5 +1,14 @@
 # STATE — Estado actual del sistema
 
+## ✅ Sesión 2026-12-20 (noche): deploys — sidecar blue-green LIVE + Vercel prod + quality-gates destrabados + swarm audit en curso
+
+- **Blue-green sidecar**: `rebuild-sidecar.mjs rust-autonomous-sidecar` → LIVE OK. Activo `:8084` (full env, binario con acceptance/provenance/deps), standby `:9084` (silent, rollback=flip). Verificado live: `POST /mission/verify-mission-context` plan_only devuelve `dependency_warnings` → código nuevo sirviendo.
+- **Commits**: `2b82803f` fix(swarm) acceptance+provenance+deps · `6e282e0a` chore(lint) quality-gates CI (type-check strict-null en benchRunner/mediaAiReview; eslint ignores dirs no-fuente: 828→0 errores; fixes menores en routes/generatorEngine/landing) · `d8f4333f` chore WIP acumulado (hand-concierge landing, device-agent, rust-shared-modules, reports/battery churn). Push a `main`.
+- **GitHub Actions**: workflow `railway-vercel-integrated-deploy.yml` NO corre — cuenta con payments fallidos / spending limit ("job was not started"). Requiere acción humana en Billing.
+- **Vercel prod deployado por CLI**: `vercel deploy --prod` desde ROOT del repo (proyecto `byebut-remix`, no `landing-next`) — el `.vercelignore` raíz incluye `packages/pricing` (dep `file:` de landing-next; deployar desde landing-next/ rompe el build remoto con "Can't resolve '@byebut/pricing'"). Deployment `dpl_39ZMo8RyMG3br77Y9U7zv9DiokeQ` → Ready, aliases byebut.com/www.byebut.com/byebut-remix.vercel.app → 200. OJO: `VERCEL_TOKEN` de `.env` está vencido ("User not found"); el CLI usa login global `byebut-1`.
+- **Swarm trabajo masivo iniciado**: goal `verticals-readiness-audit-2026-12-20` (background) — auditoría existe/parcial/ausente por vertical (familia, escuela, empresa, healthcare, gobierno, retail, casino, agro, esg, web3) en UI/API/datos/billing/métricas → `reports/vertical-readiness-2026-12-20.md`. Poll: `GET /api/v1/subagents/tasks/verticals-readiness-audit-2026-12-20`.
+- **Pendiente honesto**: videos Full HD/4K y features por vertical no empezados — dependen del mapa del audit; billing de GitHub Actions y token Vercel requieren credenciales humanas.
+
 ## ✅ Sesión 2026-12-20 (tarde): cierre del loop — acceptance_verified parseable + provenance + deps implícitas
 
 - **Preflight**: `npm run session:check` exit 1 inicial → restaurado: Docker Desktop arriba (Postgres/Redis), `pm2 resurrect` (20 procesos), 7 binarios `target/debug` squatters muertos (ocupaban puertos canónicos :8080/:8083/:8084/:8087/:8090/:8091/:4040), sidecars release reiniciados. Estado final exit 0: 11/11 sidecars, express-api :3102, landing :3100 (boot ~93s), swarm :9084 healthy (77 subagents). `ERR_BLOCKED_BY_CLIENT` diagnosticado como filtrado client-side (extensión/AV), no red del host: curl externo 200 y browser integrado carga localhost OK.
