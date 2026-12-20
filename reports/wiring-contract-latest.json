@@ -1,7 +1,7 @@
 {
   "schema": "wiring-contract/v1",
-  "generated_at": "2026-12-20T01:09:02.012Z",
-  "git_sha": "38c01d7c",
+  "generated_at": "2026-12-20T03:22:38.380Z",
+  "git_sha": "2395b8f8",
   "audit_file": "reports/wiring-audit-2026-12-20.json",
   "metrics": {
     "rust_orphans_total": 722,
@@ -21,8 +21,8 @@
         "detail_capped": false
       },
       "rust-autonomous-sidecar": {
-        "total_public_items": 1371,
-        "wired": 965,
+        "total_public_items": 1372,
+        "wired": 966,
         "orphans": 76,
         "orphans_listed": 76,
         "detail_capped": false

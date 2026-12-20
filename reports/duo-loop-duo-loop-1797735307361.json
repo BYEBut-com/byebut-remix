@@ -1,0 +1,210 @@
+{
+  "task_id": "duo-loop-1797735307361",
+  "pair": "plan-verify",
+  "status": "failed",
+  "response": {
+    "success": false,
+    "task_id": "duo-loop-1797735307361",
+    "agent_name": "DuoOrchestrator:plan-verify",
+    "result": {
+      "abort_reason": "no se pudo registrar el handoff PlanningAgent → RepoInspectorAgent: error sending request for url (http://localhost:8080/api/swarm/nervio/event)",
+      "auto_duo": false,
+      "converged": false,
+      "duo": true,
+      "final_verdict": "nervio_handoff_failed",
+      "next_steps": [
+        {
+          "action": "Leer las objeciones del verifier",
+          "hint": "Están redactadas para reinyectarse al proposer en la próxima ronda",
+          "via": "result.objections + result.rounds[i].verifiers[].objections"
+        },
+        {
+          "action": "Reintentar el dúo con los parámetros del verifier corregidos",
+          "hint": "Si el verifier fue inconclusive, probablemente le faltan sus params de entrada",
+          "via": "POST /api/v1/subagents/duo — ajustar parameters (target_path, file_path, etc.)"
+        },
+        {
+          "action": "Ejecutar el proposer solo si el debate no converge",
+          "hint": "Sin verifier el resultado es el de siempre — el dúo es una capa de verificación, no un requisito",
+          "via": "POST /api/v1/subagents/execute {\"agent_name\":\"PlanningAgent\"}"
+        }
+      ],
+      "objections": [],
+      "pair": "plan-verify",
+      "pair_declared": true,
+      "proposal": {
+        "agent_performance_prediction": {
+          "agent_name": "PlanningAgent",
+          "confidence": 0.8333333333333334,
+          "samples": 25,
+          "score": 0.7222222222222222,
+          "source": "agent_metrics",
+          "task_type": "duo_plan"
+        },
+        "agent_selection_mode": "explicit",
+        "confidence_score": 0.28500000000000003,
+        "domain": "general",
+        "generated_at": "2026-12-20T03:00:28.326694400Z",
+        "goal": "Revisar y verificar el par plan-verify con evidencia real del workspace",
+        "next_steps": [
+          {
+            "action": "Ejecutar el plan paso a paso vía execute_pipeline",
+            "hint": "Cada step referencia un agente registrado",
+            "via": "POST /api/v1/subagents/pipeline"
+          }
+        ],
+        "overall_risk_score": 45,
+        "parallelization_opportunities": [
+          [
+            "llm_step_1",
+            "llm_step_2",
+            "llm_step_3",
+            "llm_step_4",
+            "llm_step_5",
+            "llm_step_6"
+          ],
+          [
+            "llm_step_2",
+            "llm_step_3",
+            "llm_step_4",
+            "llm_step_5",
+            "llm_step_6"
+          ],
+          [
+            "llm_step_3",
+            "llm_step_4",
+            "llm_step_5",
+            "llm_step_6"
+          ],
+          [
+            "llm_step_4",
+            "llm_step_5",
+            "llm_step_6"
+          ],
+          [
+            "llm_step_5",
+            "llm_step_6"
+          ]
+        ],
+        "plan_id": "807deaee-eeb3-48e2-b38c-082ee60d7bd9",
+        "recommendations": [
+          "Goal 'Revisar y verificar el par plan-verify con evidencia real del workspace' in domain 'general' decomposed into 6 steps",
+          "Critical steps require human approval before execution",
+          "Execute prediction engine check before starting implementation",
+          "Enable Observer to track predictions vs actual results"
+        ],
+        "stage_timings_ms": {
+          "agent_execute": 142326,
+          "agent_instinct": 0,
+          "agent_perf_predict": 3,
+          "bridge_feedback": 0,
+          "cache_check": 5,
+          "cache_write": 95,
+          "nervio_intent": 0,
+          "post_hooks": 41,
+          "predictor": 5020,
+          "routing": 0,
+          "step_timing_predict": 10,
+          "unattributed": 173183
+        },
+        "steps": [
+          {
+            "acceptance_criteria": [],
+            "assigned_agent": "CodeAnalysisAgent",
+            "dependencies": [],
+            "description": "Inspeccionar el repositorio para identificar los archivos/scripts/documentos que conforman el par plan-verify (plan de ejecución y su correspondiente verificación), mapear dependencias y ubicaciones exactas en el workspace.",
+            "estimated_cost_usd": 0,
+            "estimated_duration_hours": 1,
+            "priority": "high",
+            "step_id": "llm_step_1",
+            "step_number": 1,
+            "title": "Explorar workspace y localizar par plan-verify"
+          },
+          {
+            "acceptance_criteria": [],
+            "assigned_agent": "CodeAnalysisAgent",
+            "dependencies": [],
+            "description": "Analizar el código y lógica del plan y de su verificación asociada para detectar inconsistencias, pasos no verificados, supuestos sin evidencia y posibles huecos de cobertura.",
+            "estimated_cost_usd": 0,
+            "estimated_duration_hours": 1.5,
+            "priority": "high",
+            "step_id": "llm_step_2",
+            "step_number": 2,
+            "title": "Analizar coherencia entre plan y verify"
+          },
+          {
+            "acceptance_criteria": [],
+            "assigned_agent": "CodeAnalysisAgent",
+            "dependencies": [],
+            "description": "Correr el script/proceso de verify sobre el plan actual en el workspace real, capturando logs y salidas como evidencia concreta de ejecución (no simulada).",
+            "estimated_cost_usd": 0,
+            "estimated_duration_hours": 1,
+            "priority": "critical",
+            "step_id": "llm_step_3",
+            "step_number": 3,
+            "title": "Ejecutar verificación real contra evidencia del workspace"
+          },
+          {
+            "acceptance_criteria": [],
+            "assigned_agent": "CodeAnalysisAgent",
+            "dependencies": [],
+            "description": "Validar que el flujo plan->verify funcione de extremo a extremo con datos reales, confirmando que la verificación efectivamente detecta éxitos y fallos correctamente.",
+            "estimated_cost_usd": 0,
+            "estimated_duration_hours": 1,
+            "priority": "high",
+            "step_id": "llm_step_4",
+            "step_number": 4,
+            "title": "Validar resultados end-to-end del par plan-verify"
+          },
+          {
+            "acceptance_criteria": [],
+            "assigned_agent": "CodeAnalysisAgent",
+            "dependencies": [],
+            "description": "Aplicar correcciones puntuales (search/replace) a los archivos existentes del par plan-verify en base a los hallazgos de análisis y ejecución.",
+            "estimated_cost_usd": 0,
+            "estimated_duration_hours": 1,
+            "priority": "high",
+            "step_id": "llm_step_5",
+            "step_number": 5,
+            "title": "Corregir bloqueos o fallos detectados"
+          },
+          {
+            "acceptance_criteria": [],
+            "assigned_agent": "CodeAnalysisAgent",
+            "dependencies": [],
+            "description": "Redactar un reporte honesto en reports/ documentando qué se verificó, con qué evidencia real del workspace, qué funcionó y qué no, incluyendo logs y comandos ejecutados.",
+            "estimated_cost_usd": 0,
+            "estimated_duration_hours": 0.5,
+            "priority": "medium",
+            "step_id": "llm_step_6",
+            "step_number": 6,
+            "title": "Reportar evidencia y estado final"
+          }
+        ],
+        "total_estimated_cost_usd": 0,
+        "total_estimated_duration_hours": 6,
+        "total_steps": 6
+      },
+      "proposer": "PlanningAgent",
+      "rollback_errors": [],
+      "rolled_back": [],
+      "rounds": [],
+      "rounds_run": 1,
+      "simulated": false,
+      "trace_path": ".agents/data/duo/duo-loop-1797735307361.json",
+      "verifier_mode": "tools",
+      "verifiers": [
+        "RepoInspectorAgent",
+        "ChronosAgent"
+      ],
+      "wall_time_ms": 323488,
+      "warnings": []
+    },
+    "execution_time_ms": 323488,
+    "wall_time_ms": 323488,
+    "overhead_ms": 0,
+    "error": "DUO_NOT_CONVERGED: nervio_handoff_failed — ver result.objections y result.rounds",
+    "error_code": "EXECUTION_FAILED"
+  },
+  "completed_at": "2026-12-20T03:00:31.645921300+00:00"
+}

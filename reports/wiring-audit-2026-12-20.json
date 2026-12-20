@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T01:08:56.116Z",
+  "generated_at": "2026-12-20T03:47:31.813Z",
   "summary": {
     "express_routes": 3920,
     "next_api_routes": 81,
@@ -27275,8 +27275,8 @@
       "orphan_count": 84
     },
     "rust-autonomous-sidecar": {
-      "total_public_items": 1371,
-      "wired_in_main_or_lib": 965,
+      "total_public_items": 1372,
+      "wired_in_main_or_lib": 966,
       "orphans": [
         {
           "name": "adapt_plan",
