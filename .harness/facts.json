@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T07:07:10.077Z",
+  "generated_at": "2026-12-20T11:12:50.569Z",
   "repo": "byebut-remix",
   "routes": {
     "dashboard": [
@@ -1314,6 +1314,7 @@
     "frontend-deadcode-sweep",
     "frontend-inventory",
     "frontend-organize",
+    "hand-concierge-v1",
     "higiene-huerfanos",
     "hooks-middleware-fusion",
     "ideas-en-el-aire",
@@ -1353,6 +1354,7 @@
     "rag-v2-recon",
     "release-check",
     "repair-confirm-api-2026-12-19",
+    "repair-descendants-rerun",
     "research-bt-ranking",
     "research-free-llm-providers",
     "research-resilience-analisis",
