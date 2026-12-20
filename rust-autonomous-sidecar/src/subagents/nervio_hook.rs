@@ -473,7 +473,11 @@ fn cell_for(task: &Task) -> String {
 pub async fn post_event(payload: serde_json::Value) -> Result<serde_json::Value, String> {
     let url = format!("{}/api/swarm/nervio/event", nervio_url());
     let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(4))
+        // 4s abortaba con la máquina cargada (:8080 Express + builds
+        // concurrentes → POST >4s → "error sending request" →
+        // nervio_handoff_failed en duos). 15s da margen; el gate de
+        // política sigue siendo fail-closed, solo espera más la resp.
+        .timeout(std::time::Duration::from_secs(15))
         .build()
         .map_err(|e| e.to_string())?;
     let mut req = client.post(&url).json(&payload);
