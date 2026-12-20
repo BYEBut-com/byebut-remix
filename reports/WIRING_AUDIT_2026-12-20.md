@@ -4,15 +4,15 @@
 
 | Métrica | Valor |
 |---|---|
-| Rutas Express relevadas | 3920 |
-| Llamadas API desde frontend | 437 |
+| Rutas Express relevadas | 3922 |
+| Llamadas API desde frontend | 441 |
 | **Frontend → backend FALTANTE** | **0** |
 | Rutas Express sin caller frontend | 14 |
 | Rutas Express sin caller en NINGÚN código | 12 |
 | ↳ de esas: infra conocida (health/metrics/mounts) | 9 |
 | ↳ candidatas a revisión (posible dead code) | 3 |
 | **Env vars referenciadas sin definir** | **0** |
-| Env vars solo con default | 179 |
+| Env vars solo con default | 182 |
 | Items Rust públicos huérfanos (no vistos en main/lib) | 722 |
 
 ## 1. Frontend llama endpoints que NO existen en Express
@@ -60,7 +60,7 @@ _Ninguno._
   - `/api/v1/co2/calculate-savings`
 
 ### rust-autonomous-sidecar (:8084)
-- Rutas Rust: 120 | Proxied paths: 25
+- Rutas Rust: 120 | Proxied paths: 26
 - Rutas Rust nunca proxied (inalcanzables vía Express) — top 15:
   - `/api/agent/capabilities`
   - `/api/health/dependencies`
@@ -155,7 +155,7 @@ _Ninguno._
 ### rust-sidecar-core: 84/719 items no referenciados en main.rs/lib.rs
 `is_retryable` (rust-sidecar-core/src/error.rs), `habit_tracker` (rust-sidecar-core/src/error.rs), `rate_limit` (rust-sidecar-core/src/error.rs), `initiate_password_reset` (rust-sidecar-core/src/modules/auth.rs), `confirm_password_reset` (rust-sidecar-core/src/modules/auth.rs), `setup_mfa` (rust-sidecar-core/src/modules/auth.rs), `verify_mfa_setup` (rust-sidecar-core/src/modules/auth.rs), `sso_authenticate` (rust-sidecar-core/src/modules/auth.rs), `logout` (rust-sidecar-core/src/modules/auth.rs), `validate_password_strength_detailed` (rust-sidecar-core/src/modules/auth.rs), `validate_email_format` (rust-sidecar-core/src/modules/auth.rs), `validate_token` (rust-sidecar-core/src/modules/auth.rs), `set_swarm_orchestrator` (rust-sidecar-core/src/modules/blind_relay.rs), `ws_connect` (rust-sidecar-core/src/modules/blind_relay.rs), `Co2BatchResult` (rust-sidecar-core/src/modules/co2_tracker.rs)
 
-### rust-autonomous-sidecar: 76/1372 items no referenciados en main.rs/lib.rs
+### rust-autonomous-sidecar: 76/1373 items no referenciados en main.rs/lib.rs
 `adapt_plan` (rust-autonomous-sidecar/src/adaptive_planning.rs), `create_router` (rust-autonomous-sidecar/src/advanced_patterns.rs), `create_pool` (rust-autonomous-sidecar/src/advanced_patterns.rs), `invalidate` (rust-autonomous-sidecar/src/advanced_patterns.rs), `generate_token` (rust-autonomous-sidecar/src/advanced_patterns.rs), `authorize` (rust-autonomous-sidecar/src/advanced_patterns.rs), `get_techniques_by_language` (rust-autonomous-sidecar/src/advanced_techniques.rs), `record_reasoning` (rust-autonomous-sidecar/src/agentic_reasoning.rs), `get_capabilities_by_category` (rust-autonomous-sidecar/src/agent_capabilities.rs), `get_capabilities_by_framework` (rust-autonomous-sidecar/src/agent_capabilities.rs), `contract_json` (rust-autonomous-sidecar/src/agent_contracts.rs), `evaluate_policy` (rust-autonomous-sidecar/src/agent_vc.rs), `get_algorithms_by_category` (rust-autonomous-sidecar/src/algorithms.rs), `get_designs_by_category` (rust-autonomous-sidecar/src/api_design.rs), `evaluate_decision` (rust-autonomous-sidecar/src/autonomous_decision.rs)
 
 ### rust-media-sidecar: 4/118 items no referenciados en main.rs/lib.rs
@@ -174,7 +174,7 @@ _Ninguno._
 ### Referenciadas SIN definir y SIN default (0)
 
 
-### Con default (informativo, 179)
+### Con default (informativo, 182)
 
 - `RUST_WS_URL` — server/config/sidecar.ts, server/routes/broadcast.test.ts
 - `RECONCILIATION_SCHEDULE` — server/cron/paymentReconciliation.ts

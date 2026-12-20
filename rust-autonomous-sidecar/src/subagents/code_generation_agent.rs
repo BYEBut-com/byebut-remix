@@ -51,6 +51,7 @@ pub struct AllowedCodeFile {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub struct CodeGenerationRequest {
     pub instruction: String,
     pub allowed_files: Vec<AllowedCodeFile>,

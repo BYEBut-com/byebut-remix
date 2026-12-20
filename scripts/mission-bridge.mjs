@@ -45,7 +45,16 @@ async function api(method, p, body, timeoutMs = 30000) {
     signal: AbortSignal.timeout(timeoutMs),
   });
   const text = await res.text();
-  try { return { status: res.status, json: JSON.parse(text) }; } catch { return { status: res.status, json: { raw: text } }; }
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`Sidecar returned invalid JSON: ${method} ${p} (HTTP ${res.status})`, { cause: error });
+  }
+  if (!res.ok) {
+    throw new Error(`Sidecar request failed: ${method} ${p} returned HTTP ${res.status}`);
+  }
+  return { status: res.status, json };
 }
 
 function summarizeParams(params) {

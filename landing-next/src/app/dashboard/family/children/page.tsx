@@ -6,7 +6,7 @@
  * (catch-all proxy → Express :3102 /api/child-devices/*).
  * Pantalla y reglas se enriquecen con /api/child-devices/:id/screen-time
  * y /api/v1/device-rules/:id (device_rules es la fuente real de controles).
- * Soporta: listar, vincular por código, pausar/reanudar, eliminar.
+ * Soporta: listar, iniciar enrolamiento, pausar/reanudar y eliminar.
  */
 
 import { useState, useEffect, useCallback } from 'react';
@@ -29,8 +29,8 @@ import {
   Pause,
   Play,
 } from 'lucide-react';
+import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import {
   Dialog,
   DialogContent,
@@ -95,6 +95,18 @@ interface DeviceRule {
 interface DeviceDetails {
   screenTime?: ScreenTimeData | null;
   rules?: DeviceRule[];
+}
+
+interface DeviceEnrollment {
+  token: string;
+  manualCode: string;
+  qrCodeUrl: string;
+  expiresAt: string;
+}
+
+interface DeviceAgentRelease {
+  version: string | null;
+  downloadUrl: string | null;
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -491,8 +503,13 @@ export default function ChildrenPage() {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [linkCode, setLinkCode] = useState('');
-  const [linking, setLinking] = useState(false);
+  const [enrollment, setEnrollment] = useState<DeviceEnrollment | null>(null);
+  const [enrollmentStarting, setEnrollmentStarting] = useState(false);
+  const [enrollmentError, setEnrollmentError] = useState<string | null>(null);
+  const [enrollmentStatus, setEnrollmentStatus] = useState<string | null>(null);
+  const [agentRelease, setAgentRelease] = useState<DeviceAgentRelease | null>(null);
+  const [agentReleaseLoading, setAgentReleaseLoading] = useState(false);
+  const [agentReleaseError, setAgentReleaseError] = useState<string | null>(null);
   const [controlsDevice, setControlsDevice] = useState<ChildDevice | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const confirm = useConfirm();
@@ -532,6 +549,53 @@ export default function ChildrenPage() {
       setLoading(false);
     }
   }, [session?.access_token]);
+
+  const fetchAgentRelease = useCallback(async () => {
+    setAgentReleaseLoading(true);
+    setAgentReleaseError(null);
+    try {
+      const res = await fetch('/api/v1/device-agent/version', {
+        headers: authHeaders(),
+        signal: AbortSignal.timeout(6000),
+      });
+      const body: unknown = await res.json();
+      if (!res.ok) {
+        const payload =
+          typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
+        const message =
+          typeof payload.message === 'string'
+            ? payload.message
+            : typeof payload.error === 'string'
+              ? payload.error
+              : `Error ${res.status}`;
+        throw new Error(message);
+      }
+      if (typeof body !== 'object' || body === null) {
+        throw new Error('El manifiesto de descarga no tiene un formato válido.');
+      }
+      const data = body as Record<string, unknown>;
+
+      let downloadUrl: string | null = null;
+      if (typeof data.download_url === 'string' && data.download_url.trim()) {
+        const parsedUrl = new URL(data.download_url);
+        if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') {
+          throw new Error('El manifiesto devolvió una URL de descarga no válida.');
+        }
+        downloadUrl = parsedUrl.toString();
+      }
+
+      setAgentRelease({
+        version: typeof data.version === 'string' ? data.version : null,
+        downloadUrl,
+      });
+    } catch (e) {
+      setAgentReleaseError(
+        e instanceof Error ? e.message : 'No se pudo consultar la descarga del agente.'
+      );
+    } finally {
+      setAgentReleaseLoading(false);
+    }
+  }, [authHeaders]);
 
   const fetchDeviceDetails = useCallback(
     async (list: ChildDevice[]) => {
@@ -584,45 +648,138 @@ export default function ChildrenPage() {
     void fetchDeviceDetails(devices);
   }, [devices, fetchDeviceDetails]);
 
-  const handleLinkDevice = async () => {
-    const code = linkCode.trim().toUpperCase();
-    if (code.length !== 6) {
-      toast({
-        title: 'Código inválido',
-        description: 'El código de vinculación tiene exactamente 6 caracteres.',
-        variant: 'destructive',
-      });
-      return;
-    }
+  useEffect(() => {
+    if (dialogOpen) void fetchAgentRelease();
+  }, [dialogOpen, fetchAgentRelease]);
 
-    setLinking(true);
+  const handleStartEnrollment = async () => {
+    setEnrollmentStarting(true);
+    setEnrollmentError(null);
+    setEnrollmentStatus(null);
     try {
-      const res = await fetch('/api/child-devices/link-by-code', {
+      const res = await fetch('/api/v1/devices/enrollment/start', {
         method: 'POST',
         headers: authHeaders(),
-        body: JSON.stringify({ registration_code: code }),
+        body: JSON.stringify({ platform: 'windows' }),
+        signal: AbortSignal.timeout(10000),
       });
-      const data = await res.json().catch(() => ({}));
+      const body: unknown = await res.json();
       if (!res.ok) {
-        throw new Error(data?.message || data?.error || `Error ${res.status}`);
+        const payload =
+          typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
+        const message =
+          typeof payload.message === 'string'
+            ? payload.message
+            : typeof payload.error === 'string'
+              ? payload.error
+              : `Error ${res.status}`;
+        throw new Error(message);
       }
-      toast({
-        title: 'Dispositivo vinculado',
-        description: data?.message || 'El dispositivo quedó bajo control parental.',
+      if (typeof body !== 'object' || body === null) {
+        throw new Error('El backend devolvió una respuesta de vinculación no válida.');
+      }
+      const data = body as Record<string, unknown>;
+
+      if (
+        typeof data.token !== 'string' ||
+        data.token.length < 32 ||
+        typeof data.manual_code !== 'string' ||
+        !/^[0-9]{6}$/.test(data.manual_code) ||
+        typeof data.qr_code_url !== 'string' ||
+        !data.qr_code_url.startsWith('data:image/') ||
+        typeof data.expires_at !== 'string' ||
+        !Number.isFinite(Date.parse(data.expires_at))
+      ) {
+        throw new Error('El backend no devolvió los datos completos de vinculación.');
+      }
+
+      setEnrollment({
+        token: data.token,
+        manualCode: data.manual_code,
+        qrCodeUrl: data.qr_code_url,
+        expiresAt: data.expires_at,
       });
-      setLinkCode('');
-      setDialogOpen(false);
-      await fetchDevices();
+      setEnrollmentStatus('Esperando que el agente instalado reclame el código.');
     } catch (e) {
       toast({
-        title: 'No se pudo vincular',
+        title: 'No se pudo generar el código',
         description: e instanceof Error ? e.message : 'Error desconocido',
         variant: 'destructive',
       });
     } finally {
-      setLinking(false);
+      setEnrollmentStarting(false);
     }
   };
+
+  useEffect(() => {
+    if (!dialogOpen || !enrollment) return;
+
+    let active = true;
+    let polling = false;
+    const pollEnrollment = async () => {
+      if (polling || !active) return;
+      if (new Date(enrollment.expiresAt).getTime() <= Date.now()) {
+        setEnrollmentError('El código venció. Generá uno nuevo para continuar.');
+        setEnrollmentStatus(null);
+        setEnrollment(null);
+        return;
+      }
+
+      polling = true;
+      try {
+        const res = await fetch(
+          `/api/v1/devices/enrollment/status/${encodeURIComponent(enrollment.token)}`,
+          { headers: authHeaders(), signal: AbortSignal.timeout(6000) }
+        );
+        const body: unknown = await res.json();
+        if (typeof body !== 'object' || body === null) {
+          throw new Error('El backend devolvió un estado de vinculación no válido.');
+        }
+        const data = body as Record<string, unknown>;
+        if (!res.ok || data.status === 'not_found') {
+          const message =
+            typeof data.message === 'string'
+              ? data.message
+              : typeof data.error === 'string'
+                ? data.error
+                : `Error ${res.status}`;
+          throw new Error(message);
+        }
+
+        if (data.status === 'claimed' || data.status === 'completed') {
+          if (!active) return;
+          setEnrollment(null);
+          setEnrollmentStatus(null);
+          setDialogOpen(false);
+          toast({
+            title: 'Dispositivo vinculado',
+            description: 'El agente se conectó al panel familiar.',
+          });
+          await fetchDevices();
+          return;
+        }
+
+        if (active) setEnrollmentStatus('Código activo. Esperando la conexión del agente…');
+      } catch (e) {
+        if (active) {
+          setEnrollmentStatus(
+            e instanceof Error
+              ? `No se pudo consultar el estado: ${e.message}`
+              : 'No se pudo consultar el estado de vinculación.'
+          );
+        }
+      } finally {
+        polling = false;
+      }
+    };
+
+    void pollEnrollment();
+    const interval = window.setInterval(() => void pollEnrollment(), 3000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [authHeaders, dialogOpen, enrollment, fetchDevices, toast]);
 
   const handlePauseResume = async (device: ChildDevice) => {
     const paused = isPaused(device);
@@ -713,7 +870,7 @@ export default function ChildrenPage() {
             </span>
           </div>
           <p className="mt-1 text-sm text-slate-400">
-            Gestioná los dispositivos, límites de pantalla y controles parentales
+            Gestioná los dispositivos y los hábitos digitales de la familia
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -742,43 +899,117 @@ export default function ChildrenPage() {
                 Agregar dispositivo
               </button>
             </DialogTrigger>
-            <DialogContent className="border-slate-800 bg-slate-900/95 text-white sm:max-w-[425px]">
+            <DialogContent className="border-slate-800 bg-slate-900/95 text-white sm:max-w-[480px]">
               <DialogHeader>
-                <DialogTitle className="text-white">Vincular dispositivo de menor</DialogTitle>
+                <DialogTitle className="text-white">Agregar dispositivo</DialogTitle>
                 <DialogDescription className="text-slate-400">
-                  En el dispositivo del menor, abrí la app ByeBut y generá el código de vinculación.
-                  Tiene validez de 15 minutos y se usa una sola vez.
+                  Generá el código desde este panel, instalá el agente en Windows y cargalo en la
+                  pantalla local del dispositivo. El código vence en 15 minutos y se usa una sola
+                  vez.
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="space-y-2">
-                  <label
-                    htmlFor="link-code"
-                    className="text-sm font-medium leading-none text-slate-200"
+              <div className="space-y-4 py-3">
+                {!enrollment ? (
+                  <button
+                    id="start-device-enrollment"
+                    type="button"
+                    onClick={() => void handleStartEnrollment()}
+                    disabled={enrollmentStarting}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-cyan-500 disabled:cursor-wait disabled:opacity-50"
                   >
-                    Código de vinculación (6 caracteres)
-                  </label>
-                  <Input
-                    id="link-code"
-                    placeholder="Ej: ABC123"
-                    maxLength={6}
-                    value={linkCode}
-                    onChange={(e) => setLinkCode(e.target.value.toUpperCase())}
-                    className="border-slate-700 bg-slate-950 font-mono uppercase tracking-widest text-white placeholder:text-slate-500 focus-visible:ring-cyan-500"
-                  />
+                    {enrollmentStarting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                    Generar código de vinculación
+                  </button>
+                ) : (
+                  <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-4 text-center">
+                    <p className="text-xs font-medium uppercase tracking-wide text-cyan-200">
+                      Código para ingresar en el agente
+                    </p>
+                    <p
+                      className="mt-2 font-mono text-3xl font-bold tracking-[0.3em] text-white"
+                      aria-label={`Código ${enrollment.manualCode}`}
+                    >
+                      {enrollment.manualCode}
+                    </p>
+                    <p className="mt-2 text-xs text-slate-400">
+                      Vence a las{' '}
+                      {new Date(enrollment.expiresAt).toLocaleTimeString('es-UY', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </p>
+                    {enrollment.qrCodeUrl.startsWith('data:image/') && (
+                      <Image
+                        src={enrollment.qrCodeUrl}
+                        alt="Código QR de vinculación"
+                        width={144}
+                        height={144}
+                        unoptimized
+                        className="mx-auto mt-4 rounded-lg bg-white p-2"
+                      />
+                    )}
+                  </div>
+                )}
+
+                {enrollmentError && (
+                  <p role="alert" className="text-sm text-rose-300">
+                    {enrollmentError}
+                  </p>
+                )}
+                {enrollmentStatus && (
+                  <p role="status" aria-live="polite" className="text-sm text-slate-300">
+                    {enrollmentStatus}
+                  </p>
+                )}
+
+                <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+                  <p className="text-sm font-semibold text-white">Agente para Windows</p>
+                  {agentReleaseLoading || (!agentRelease && !agentReleaseError) ? (
+                    <p className="mt-2 text-xs text-slate-400">
+                      Consultando si hay una descarga publicada…
+                    </p>
+                  ) : agentReleaseError ? (
+                    <div className="mt-2 space-y-2">
+                      <p role="alert" className="text-xs text-rose-300">
+                        No se pudo consultar la descarga: {agentReleaseError}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => void fetchAgentRelease()}
+                        className="text-xs font-medium text-cyan-300 underline underline-offset-2"
+                      >
+                        Reintentar consulta
+                      </button>
+                    </div>
+                  ) : agentRelease?.downloadUrl ? (
+                    <a
+                      href={agentRelease.downloadUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-flex items-center text-sm font-semibold text-cyan-300 underline underline-offset-2"
+                    >
+                      Descargar agente{agentRelease.version ? ` v${agentRelease.version}` : ''}
+                    </a>
+                  ) : (
+                    <p className="mt-2 text-xs text-amber-200">
+                      El instalador todavía no está publicado. No hay una descarga disponible desde
+                      este panel.
+                    </p>
+                  )}
                 </div>
               </div>
               <DialogFooter className="gap-2">
-                <button
-                  id="save-child-btn"
-                  type="button"
-                  onClick={handleLinkDevice}
-                  disabled={linking || linkCode.trim().length !== 6}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-cyan-500 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {linking && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-                  Vincular dispositivo
-                </button>
+                {enrollment && (
+                  <button
+                    type="button"
+                    onClick={() => void handleStartEnrollment()}
+                    disabled={enrollmentStarting}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-200 transition-colors hover:bg-slate-800 disabled:cursor-wait disabled:opacity-50"
+                  >
+                    {enrollmentStarting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                    Generar otro código
+                  </button>
+                )}
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -872,8 +1103,8 @@ export default function ChildrenPage() {
                 No hay dispositivos vinculados. Agregá el primero →
               </h3>
               <p className="mt-1 max-w-md text-sm text-slate-400">
-                Generá el código de vinculación en la app ByeBut del dispositivo del menor y cargalo
-                acá.
+                Generá un código desde el panel, instalá el agente disponible y vinculá el
+                dispositivo desde su pantalla local.
               </p>
               <button
                 type="button"

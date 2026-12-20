@@ -77,13 +77,7 @@ class TrayIcon:
             pystray.MenuItem("Ver Estado", self.show_status, default=True),
             pystray.MenuItem("Dashboard Local", self.open_local_dashboard),
             pystray.MenuItem("Vincular Dispositivo", self.show_link_dialog),
-            pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Código de Registro", self.show_registration_code),
         ]
-        
-        # Add QR code option if available
-        if QR_GENERATOR_AVAILABLE:
-            menu_items.append(pystray.MenuItem("Mostrar QR de Vinculación", self.show_qr_code))
         
         menu_items.extend([
             pystray.MenuItem("Estadísticas de Uso", self.show_usage_stats),
@@ -118,7 +112,7 @@ class TrayIcon:
 
             tk.Label(
                 root,
-                text="Ingresá el código de vinculación de 6 dígitos\nque te dio tu mamá en el dashboard de ByeBut:",
+                text="Ingresá el código de seis dígitos que generó una persona adulta en el panel familiar:",
                 font=('Arial', 10),
                 wraplength=340,
                 justify='center'
@@ -488,6 +482,34 @@ class LocalWebServer:
         def status():
             """Get device status"""
             return jsonify(self._get_status_data())
+
+        @self.app.route('/api/enroll', methods=['POST'])
+        def enroll():
+            """Claim the parent-generated enrollment code from the local UI."""
+            if request.host.split(':')[0].lower() not in {'127.0.0.1', 'localhost'}:
+                return jsonify({'success': False, 'message': 'Local access only'}), 403
+
+            origin = request.headers.get('Origin')
+            if origin and origin.rstrip('/') != request.host_url.rstrip('/'):
+                return jsonify({'success': False, 'message': 'Cross-origin request rejected'}), 403
+
+            payload = request.get_json(silent=True)
+            if not isinstance(payload, dict):
+                return jsonify({'success': False, 'message': 'A JSON object is required'}), 400
+
+            manual_code = payload.get('manual_code')
+            if isinstance(manual_code, str):
+                manual_code = manual_code.strip()
+            if (
+                not isinstance(manual_code, str)
+                or len(manual_code) != 6
+                or not manual_code.isascii()
+                or not manual_code.isdecimal()
+            ):
+                return jsonify({'success': False, 'message': 'Enter the six-digit parent code'}), 400
+
+            success, message = self.agent.claim_with_code(manual_code)
+            return jsonify({'success': success, 'message': message}), 200 if success else 400
         
         @self.app.route('/api/usage')
         def usage():
@@ -505,6 +527,13 @@ class LocalWebServer:
                     'network_blocked': self.agent.is_network_blocked
                 })
             else:
+                if not self.agent.is_linked:
+                    return jsonify({
+                        'success': False,
+                        'error': 'DEVICE_NOT_LINKED',
+                        'message': 'Vinculá el dispositivo desde el panel familiar antes de aplicar reglas.',
+                    }), 403
+
                 # Set enforcement status
                 data = request.json
                 action = data.get('action')
@@ -521,6 +550,13 @@ class LocalWebServer:
         @self.app.route('/api/unlink', methods=['POST'])
         def unlink():
             """Unlink device from parent account"""
+            if not self.agent.is_linked:
+                return jsonify({
+                    'success': False,
+                    'error': 'DEVICE_NOT_LINKED',
+                    'message': 'Este dispositivo todavía no está vinculado.',
+                }), 403
+
             success = self.agent.unlink_device()
             return jsonify({'success': success})
         
@@ -566,9 +602,13 @@ class LocalWebServer:
         .status-value.inactive { color: #ef4444; }
         .button { background: #0d9488; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; transition: background 0.2s; }
         .button:hover { background: #0f766e; }
+        .button:disabled { opacity: 0.6; cursor: wait; }
         .button.danger { background: #dc2626; }
         .button.danger:hover { background: #b91c1c; }
-        .registration-code { background: #1e1e1e; padding: 15px; border-radius: 8px; font-family: monospace; font-size: 16px; text-align: center; letter-spacing: 2px; margin: 10px 0; }
+        .code-input { width: 100%; margin: 10px 0; padding: 12px; border: 1px solid #444; border-radius: 8px; background: #101010; color: white; font: 700 20px monospace; letter-spacing: 6px; text-align: center; }
+        .enrollment-message { min-height: 1.5em; margin-top: 10px; color: #aaa; }
+        .enrollment-message.error { color: #fca5a5; }
+        .enrollment-message.success { color: #6ee7b7; }
     </style>
 </head>
 <body>
@@ -603,14 +643,18 @@ class LocalWebServer:
             </div>
         </div>
         
-        <div class="status-card" id="registration-card" style="display: none;">
-            <h2 style="margin-bottom: 15px;">Código de Registro</h2>
-            <p style="color: #888; margin-bottom: 10px;">Usa este código en el dashboard parental para vincular este dispositivo:</p>
-            <div class="registration-code" id="registration-code">Loading...</div>
-            <button class="button" onclick="copyRegistrationCode()">Copiar Código</button>
+        <div class="status-card" id="enrollment-card" style="display: none;">
+            <h2 style="margin-bottom: 15px;">Vincular con el panel familiar</h2>
+            <p style="color: #aaa; margin-bottom: 10px;">Ingresá el código de seis dígitos que generó un adulto en el panel familiar.</p>
+            <form id="enrollment-form">
+                <label for="manual-code">Código de vinculación</label>
+                <input class="code-input" id="manual-code" name="manual_code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+                <button class="button" id="enrollment-submit" type="submit">Vincular dispositivo</button>
+            </form>
+            <p class="enrollment-message" id="enrollment-message" role="status" aria-live="polite"></p>
         </div>
         
-        <div class="status-card">
+        <div class="status-card" id="actions-card" style="display: none;">
             <h2 style="margin-bottom: 15px;">Acciones</h2>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 <button class="button" onclick="blockNetwork()">Bloquear Red</button>
@@ -632,15 +676,51 @@ class LocalWebServer:
                 document.getElementById('enforcement-status').textContent = data.enforcement_status;
                 document.getElementById('network-status').textContent = data.network_blocked ? 'Bloqueado' : 'Activo';
                 document.getElementById('network-status').className = 'status-value ' + (data.network_blocked ? 'inactive' : 'active');
-                
-                if (data.registration_code && !data.is_linked) {
-                    document.getElementById('registration-card').style.display = 'block';
-                    document.getElementById('registration-code').textContent = data.registration_code;
-                }
+                document.getElementById('enrollment-card').style.display = data.is_linked ? 'none' : 'block';
+                document.getElementById('actions-card').style.display = data.is_linked ? 'block' : 'none';
             } catch (error) {
                 console.error('Error loading status:', error);
             }
         }
+
+        document.getElementById('enrollment-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const input = document.getElementById('manual-code');
+            const submit = document.getElementById('enrollment-submit');
+            const message = document.getElementById('enrollment-message');
+            const manualCode = input.value.trim();
+            message.className = 'enrollment-message';
+
+            if (!/^[0-9]{6}$/.test(manualCode)) {
+                message.textContent = 'El código debe tener exactamente seis dígitos.';
+                message.classList.add('error');
+                return;
+            }
+
+            submit.disabled = true;
+            message.textContent = 'Vinculando el dispositivo…';
+            try {
+                const response = await fetch('/api/enroll', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ manual_code: manualCode })
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    throw new Error(data.message || `Error ${response.status}`);
+                }
+
+                input.value = '';
+                message.textContent = data.message || 'Dispositivo vinculado correctamente.';
+                message.classList.add('success');
+                await loadStatus();
+            } catch (error) {
+                message.textContent = error instanceof Error ? error.message : 'No se pudo vincular el dispositivo.';
+                message.classList.add('error');
+            } finally {
+                submit.disabled = false;
+            }
+        });
         
         async function blockNetwork() {
             if (confirm('¿Estás seguro de bloquear el acceso a red?')) {
@@ -697,13 +777,6 @@ class LocalWebServer:
                     alert('Error: ' + error.message);
                 }
             }
-        }
-        
-        function copyRegistrationCode() {
-            const code = document.getElementById('registration-code').textContent;
-            navigator.clipboard.writeText(code).then(() => {
-                alert('Código copiado al portapapeles');
-            });
         }
         
         // Load status on page load and refresh every 5 seconds

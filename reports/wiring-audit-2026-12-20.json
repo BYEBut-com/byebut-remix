@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-12-20T03:47:31.813Z",
+  "generated_at": "2026-12-20T18:08:05.863Z",
   "summary": {
-    "express_routes": 3920,
+    "express_routes": 3922,
     "next_api_routes": 81,
-    "frontend_api_calls": 437,
+    "frontend_api_calls": 441,
     "frontend_calls_missing_backend": 0,
     "express_routes_uncalled_by_frontend": 14,
     "express_routes_uncalled_anywhere": 12,
     "express_routes_uncalled_infra": 9,
     "express_routes_uncalled_review": 3,
-    "infra_api_call_sites": 981,
+    "infra_api_call_sites": 982,
     "express_routes_by_surface": {
       "public": 1252,
-      "admin": 1791,
+      "admin": 1793,
       "user": 856,
       "unknown": 21
     },
@@ -22,7 +22,7 @@
       "unknown": 7
     },
     "env_vars_missing": 0,
-    "env_vars_default_only": 179,
+    "env_vars_default_only": 182,
     "rust_orphan_items_total": 722
   },
   "express_routes": [
@@ -7299,6 +7299,12 @@
       "surface": "admin"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/subagents/feedback",
+      "file": "server/routes/subagents.ts",
+      "surface": "admin"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/subagents/metrics",
       "file": "server/routes/subagents.ts",
@@ -7541,6 +7547,12 @@
     {
       "method": "POST",
       "path": "/api/subagents/suggest",
+      "file": "server/routes/subagents.ts",
+      "surface": "admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/subagents/feedback",
       "file": "server/routes/subagents.ts",
       "surface": "admin"
     },
@@ -25796,7 +25808,7 @@
     "rust-autonomous-sidecar": {
       "port": 8084,
       "rust_routes": 120,
-      "proxied_paths": 25,
+      "proxied_paths": 26,
       "proxied_but_missing_in_rust": [],
       "rust_routes_never_proxied": [
         "/api/agent/capabilities",
@@ -25847,7 +25859,6 @@
         "/api/v1/subagents/evolution/proposals/{id}/debate",
         "/api/v1/subagents/evolution/proposals/{id}/decision",
         "/api/v1/subagents/execute",
-        "/api/v1/subagents/feedback",
         "/api/v1/subagents/goal",
         "/api/v1/subagents/guardian/briefing",
         "/api/v1/subagents/maintenance/last",
@@ -25898,7 +25909,8 @@
         "/api/v1/ux-orchestration/tasks",
         "/api/v1/ux-orchestration/tasks/update",
         "/carbon",
-        "/live"
+        "/live",
+        "/ready"
       ],
       "proxy_files": [
         "server/routes/subagents.ts"
@@ -27275,8 +27287,8 @@
       "orphan_count": 84
     },
     "rust-autonomous-sidecar": {
-      "total_public_items": 1372,
-      "wired_in_main_or_lib": 966,
+      "total_public_items": 1373,
+      "wired_in_main_or_lib": 967,
       "orphans": [
         {
           "name": "adapt_plan",
@@ -29499,6 +29511,26 @@
         ]
       },
       {
+        "name": "BYEBUT_VC_ISSUER_URL",
+        "defined_in": null,
+        "files": [
+          "scripts/strategy/swarm-digest.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
+        "name": "SWARM_DIGEST_LOOKBACK_HOURS",
+        "defined_in": null,
+        "files": [
+          "scripts/strategy/swarm-digest.mjs"
+        ],
+        "kinds": [
+          "node"
+        ]
+      },
+      {
         "name": "API_BASE_URL",
         "defined_in": null,
         "files": [
@@ -29655,6 +29687,16 @@
         "defined_in": null,
         "files": [
           "rust-autonomous-sidecar/src/subagents/improvement_discovery_agent.rs"
+        ],
+        "kinds": [
+          "rust"
+        ]
+      },
+      {
+        "name": "BYEBUT_ACCEPTANCE_REVIEW",
+        "defined_in": null,
+        "files": [
+          "rust-autonomous-sidecar/src/subagents/mission_deducer.rs"
         ],
         "kinds": [
           "rust"
@@ -36337,7 +36379,7 @@
         ]
       }
     ],
-    "total_refs": 785,
-    "total_defined": 815
+    "total_refs": 788,
+    "total_defined": 816
   }
 }

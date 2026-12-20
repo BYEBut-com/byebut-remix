@@ -32,7 +32,7 @@
 | `self_generated/` | `prediction_feedback.jsonl`                    | Ground truth predicción→outcome real (POST /predictions/feedback, dedup por prediction_id)                                                                                                                                | 0       |
 | `self_generated/` | `battery_regulated.jsonl`                      | Regulator: research web automático para dominios bajo mínimo (battery_regulator.rs, source "automated", conf 0.4)                                                                                                         | 0       |
 | `self_generated/` | `battery_inbox.jsonl`                          | Ingesta genérica vía POST /api/v1/battery/record — incluye hook de subagentes (agent executions → domain "agent:<name>", source "agent:<name>", dedup por task_id)                                                        | 0       |
-| `self_generated/` | `github_repos.jsonl`                           | Top repos públicos por vertical (scripts/github_harvest.py → POST /battery/record, file "github_repos", source "github_harvest", domain = watchlist, dedup_key domain:repo). Solo metadata + extracto README — sin código | 1       |
+| `self_generated/` | `github_repos.jsonl`                           | Harvest legacy: metadata + extractos de README; excluido de RAG y del nuevo flujo. `scripts/github_harvest.py` ahora deja candidatos metadata-only en `.agents/data/public-research/` para síntesis y verificación separadas | 35      |
 
 **Total canonical**: ~280K records en 40 archivos (conteo real 2026-11-29). OJO: `self_generated/battery_inbox.jsonl` (~158K) es STAGING excluido del RAG y `prediction_feedback.jsonl` (~120K) entra al corpus pero desde 2026-11-29 el parser filtra records `domain:"selfplay*"` (escape hatch `BYEBUT_RAG_INCLUDE_SELFPLAY=1`). Desglose real de `self_generated/` en §Self-generated actual.
 
@@ -45,7 +45,7 @@
 | `session_learnings.jsonl`                                                                                    | 762     | SCRIBE distill + verify determinístico (62% domain "General")                  |
 | `curriculum_learnings.jsonl`                                                                                 | 92      | Auto-curriculum :8084                                                          |
 | `strategic_learnings.jsonl`                                                                                  | 62      | prediction:strategic                                                           |
-| `github_repos.jsonl`                                                                                         | 35      | harvest repos                                                                  |
+| `github_repos.jsonl`                                                                                         | 35      | harvest legacy con extractos; excluido de RAG                                  |
 | `frontend_learnings.jsonl`                                                                                   | 31      | QA shape                                                                       |
 | `research_learnings.jsonl`                                                                                   | 38      | knowledge flywheel                                                             |
 | `math2corpus.jsonl`                                                                                          | 51      | corpus math (MANIFEST viejo decía 636 — stale)                                 |

@@ -1,122 +1,141 @@
-# ByeBut Remix - Product Vision
+# ByeBut — Visión de producto
 
-**Reescrito 2026-12-04** contra el código y los endpoints reales (ver `docs/audits/coherence-map-2026-12-04.md` para la evidencia completa). Este documento describe lo que el producto **es hoy**, no lo que aspiraba a ser. Las decisiones de posicionamiento pendientes están marcadas explícitamente en §6.
+> **Actualizada: 2026-12-20.** Esta visión describe el propósito del sistema; no es un catálogo de dashboards ni una declaración de que todas sus capacidades ya estén completas. La implementación verificable y sus límites se mantienen en `docs/STATE.md`, `docs/PENDIENTES.md`, código y pruebas.
 
-## 0. Principio rector — Soberanía local-first (definido 2026-12-04)
+## 1. La visión
 
-> **ByeBut es local-first soberano**: corre donde está el usuario, posee sus datos e identidad (DID + VC + Shamir), consume inteligencia de cloud como proveedor intercambiable a través de su propio gateway — nunca al revés. Las big tech son proveedores de modelos; ByeBut es el dueño de la relación con la persona.
+**ByeBut construye un sistema de desarrollo que aprende mientras convierte ideas en capacidades reales.**
 
-Doctrina del usuario: _"Somos local, pero le competimos a los cloud. Los aprendemos, los utilizamos, pero no dejamos que nos utilicen — sí nosotros a ellos."_ Y: _"Nunca dejar de competir contra nosotros mismos, entendiendo cómo se maneja el mercado."_
+La unidad central no es una app, un vertical, un endpoint ni un modelo. Es el ciclo completo que ayuda a una persona a:
 
-### 0.0 Naming de cara al usuario (decidido 2026-12-04)
+1. capturar una idea y volverla una pregunta o hipótesis comprobable;
+2. investigar el contexto relevante y consultar conocimiento acumulado;
+3. descomponer el trabajo, asignar agentes y declarar permisos y alcance;
+4. producir código, contenido, simulaciones u otros artefactos;
+5. probarlos contra criterios explícitos;
+6. reparar fallas con el resultado real de la verificación;
+7. registrar procedencia, métricas y decisiones;
+8. aprender de los resultados para mejorar la siguiente ejecución;
+9. contrastar esa mejora contra una línea base y competidores, sin declarar victoria por intuición.
 
-Nada de jerga ("soberano", "umbral", "DID", "ZK") en copy público. Los nombres simples elegidos:
+La ambición es cerrar este ciclo con cada vez menos trabajo perdido entre idea, ejecución y evidencia. El sistema todavía está en construcción: tener un agente, una ruta o una demo no demuestra por sí solo un ciclo completo ni autonomía confiable.
 
-| Concepto técnico                    | Nombre para el usuario                                                                              |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Capa de identidad soberana completa | **"Tus datos, tus reglas"**                                                                         |
-| Recovery Shamir (threshold k-of-n)  | **"Llaves de repuesto"** — dividís tu acceso entre personas de confianza; solo se necesitan algunas |
-| ZKP / selective disclosure          | **"Comprobantes privados"** — probás algo sin mostrar tus datos                                     |
-| Custodia zero-knowledge             | **"Solo vos tenés la llave"**                                                                       |
+## 2. Qué lugar ocupan las apps y verticales
 
-Regla: en UI, landings y marketing se usa la columna derecha. Los términos técnicos quedan para docs técnicos y código.
+Familias, escuelas, empresas, agricultura, energía, medios, robótica, casino u otros dominios no son productos aislados que definan por separado la identidad de ByeBut. Son **contextos donde el sistema aplica, prueba y amplía sus capacidades**. Una capacidad reusable que nace en un contexto puede después servir a otros.
 
-### 0.1 Los 5 pilares y su estado real en código
+Las APIs, agentes, sidecars, simuladores y experiencias pueden ser útiles por sí mismos y eventualmente sostener ingresos. Eso es una vía de validación y continuidad, no el propósito que reemplaza al sistema de aprendizaje y desarrollo. No se debe optimizar la narrativa para “vender una vertical” si eso oculta el ciclo que las conecta.
 
-| Pilar                      | Qué significa                                  | Estado verificado                                                                                                                                                                     |
-| -------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Local-first**            | Enforcement y datos sensibles on-device        | ✅ device-agent (Python) + rust-device-agent; métricas/co2 en edge                                                                                                                    |
-| **Identidad soberana**     | El usuario posee su identidad, no Google/Meta  | 🟡 `/identity` scope live en rust-sidecar: DIDs, personas, selective disclosure, auth-requests (ZK-SSO), escrow — **recién creado 2026-12-04, falta exposición al frontend**          |
-| **Custodia soberana**      | Ni ByeBut puede recuperar llaves sin threshold | 🟡 `recovery.rs` (Shamir GF(2^8) + timelock) implementado y montado (`/identity/.../reconstruct`); `verifiable_credentials.rs` + `web_attestation.rs` wired — falta UI y casos de uso |
-| **Pruebas sin exposición** | Demostrar verdad sin revelar datos             | 🟡 ZKP verify dashboard existe; VC presentations + auth-requests son la base — falta el flujo usuario-facing                                                                          |
-| **Cloud como proveedor**   | Usar LLMs externos vía gateway propio          | ✅ `rust-llm-sidecar` Fusion (multi-modelo) + billing propio; 🟡 falta garantía de que datos de usuario no viajen en claro a providers remotos (envelope/ZK)                          |
+La superficie pública puede presentar una experiencia sencilla y específica. La plataforma interna puede ser extensa. No se expone el IDE, el Swarm ni sus controles internos como producto público sin diseño, autorización y evidencia correspondientes.
 
-### 0.2 Lectura estratégica (contexto: era de agentes)
+## 3. Tres loops que deben converger
 
-Las grandes plataformas (Google/Gemini, Microsoft/Copilot, OpenAI, Meta, xAI) convergen en **super-apps agénticas** y **comercio agéntico** (ACP, AP2, UCP). El hueco que ninguna cubre: **gobernanza de la autoridad delegada** — quién autorizó al agente, con qué alcance, cómo se prueba. ByeBut ya tiene las piezas (agentes locales + consentimiento + ZKP + identidad soberana): la jugada es ser la **capa de autoridad para agentes** — no competir con los modelos, ser dueño de la relación con la persona.
+### A. Loop de creación
 
-## 1. Qué es ByeBut hoy
+**Idea → investigación → plan → ejecución → pruebas → reparación → resultado utilizable.**
 
-ByeBut es una **plataforma ecosistémica multi-vertical**: una capa de bienestar digital (hábitos, acuerdos familiares, monitoreo de dispositivos) más una capa de utilidades Web3/financieras ($BYE token, wallet, marketplace NFT, créditos de carbono on-chain, ZKP) más herramientas creativas (Video Studio, media sidecar) y un casino online provably-fair.
+Un cambio cuenta como terminado cuando cumple su criterio de aceptación y se puede demostrar; no cuando un agente dice que terminó o cuando se generó un archivo.
 
-No es una sola cosa: es un ecosistema donde cada vertical tiene su propio dashboard, su propio onboarding y su propia landing parcial. La arquitectura lo soporta (multi-tenant por organización, módulos con paywall, sidecars especializados); lo que falta es **un relato único** que lo explique.
+### B. Loop de aprendizaje
 
-## 2. Capas del producto (verificadas)
+**Resultado observado → procedencia → outcome → calibración → memoria recuperable → decisión futura mejor informada.**
 
-### 2.1 Bienestar digital — el core original
+El Predictor puede estimar y medir resultados donde haya datos. La batería canónica puede dar contexto a ejecuciones posteriores. Ninguno debe presentarse como una mejora automática si no hay outcomes verificables que la sustenten.
 
-- Perfiles familiares, acuerdos digitales, calendario, chat, gamificación, hábitos (`/dashboard/family/*`)
-- Control de dispositivos vía `device-agent` (Python) + app de escritorio
-- Métricas de pantalla, CO₂, puntos ecológicos
-- **Madurez**: la vertical más completa y la única con flujo onboarding→dashboard probado de punta a punta.
+### C. Loop competitivo
 
-### 2.2 Verticales organizacionales
+**Prueba comparable → brecha medible → siguiente desafío → nueva prueba.**
 
-- Dashboards por industria: school, enterprise, government, healthcare, retail, office — con métricas org-scoped reales.
-- 12 verticales B2B adicionales (agro, energy, fintech, hospitality, legal, logistics, manufacturing, nonprofit, real-estate, revenue, sales, service) — **CRUD genérico sobre `{vertical}_items`**, infraestructura real pero sin lógica de dominio todavía.
-- **Madurez**: métricas y CRUD persisten; las features de dominio verticales son mayormente pendientes.
+La comparación busca descubrir qué sistema resuelve mejor cada clase de trabajo y en qué condiciones. No es una tabla de marcas basada en marketing ni una carrera por proclamar un ganador total.
 
-### 2.3 Capa Web3 / económica
+El salto decisivo es que estos loops dejen de ser herramientas dispersas y formen un proceso observable: ejecución conectada, evaluación fresca, claims respaldados y memoria que realmente influye en la siguiente decisión.
 
-- Token $BYE: wallet con balance, staking, transacciones (`/dashboard/wallet`, `layer2Wallet`)
-- Marketplace NFT (`/dashboard/nft`, `/dashboard/marketplace`, `nftMarketplace`)
-- Créditos de carbono on-chain + certificados ESG (`carbonCredits`, `esgOnchain`, `esg-certificates`)
-- ZKP verify (`/dashboard/zkp`)
-- **Madurez**: funcional en código; es un negocio distinto al de bienestar y hoy convive sin narrativa que lo explique.
+## 4. Qué tenemos hoy — lectura acotada a evidencia
 
-### 2.4 Herramientas creativas / dev
+La actividad del 4 al 20 de diciembre amplió el trabajo desde identidad, enrutamiento y agentes hasta verificación, auto-reparación, operación multi-repo y métricas. El historial local contiene **214 commits no mergeados fechados en ese intervalo**; la cuenta incluye código, documentación, reportes y mantenimiento, no equivale a 214 features completas.
 
-- Video Studio (`/video-studio`, `/dashboard/video-studio` admin-only) — generación de video con agentes
-- FactCheck API (`/factcheck`) — verificación factual B2B
-- IDE interno (`/ide`) — no expuesto a usuarios finales
-- **Madurez**: tools reales, audiencia interna/B2B, no parte del funnel de consumo.
+| Capacidad                                       | Evidencia actual                                                                                                                             | Estado honesto                                                                                                                     |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Orquestar agentes y workflows                   | Sidecar autónomo, contratos, workflows, BrowserAgent, CLI/ACP y ejecución en varios workspaces (`docs/STATE.md`; `rust-autonomous-sidecar/`) | Hay componentes conectados y ejecuciones probadas; no toda tarea ni todo agente tiene cobertura equivalente.                       |
+| Controlar quién escribe y qué puede tocar       | Nervio, credenciales verificables de agentes, scopes, políticas, `write_paths`, GitAgent y precondiciones hash read-before-write             | Controles existentes con rutas de verificación; no significan que cualquier tarea se pueda ejecutar sin supervisión.               |
+| Verificar y reparar cambios                     | Verificador de imports y TypeScript, errores estructurados hacia reparación, métricas de verificación y loops verify→repair                  | Base real y pruebas registradas; falta demostrar tasa sostenida de éxito y cero regresiones en una suite representativa.           |
+| Aprender de outcomes y seleccionar herramientas | Routing LLM por tarea, feedback/outcomes, Predictor, calibración y batería RAG                                                               | Infraestructura existente; el valor incremental por ejecución y la mejora frente a una línea base todavía deben medirse por tarea. |
+| Mantener la operación viva                      | Health checks, auto-remediación, blue-green, reintentos de bind en la flota reportados en `docs/STATE.md`                                    | Se registran despliegues y checks; disponibilidad y MTTR requieren series temporales, no una captura aislada.                      |
+| Trabajar en dominios diversos                   | Media, video, investigación, agricultura, mercado de datos, simulación matemática y Superarita                                               | Capacidades de profundidad desigual. Un simulador no equivale a hardware físico; un endpoint no prueba un producto completo.       |
+| Comparar resultados de forma reproducible       | ByeBut Bench tiene suites de APIs/HTTP, scorecards y metodología pública descrita en `docs/BENCH_PRODUCT_SPEC.md`                            | Sirve para targets compatibles; no compara por sí solo todo el ciclo de desarrollo de agentes.                                     |
 
-### 2.5 Casino — tres productos bajo un nombre
+### Lo que todavía no se puede afirmar
 
-| Identificador                                              | Qué es                                                 | Estado                                                                   |
-| ---------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `responsible-gaming` (landing `/casino`)                   | Landing de juego responsable                           | Marketing                                                                |
-| `eco-dimming` (signup `type=casino`, `/onboarding/casino`) | BEDS-2026: ahorro energético en TVs de casinos físicos | Producto real, naming confuso                                            |
-| `casino-games` (`/games/casino`, `/dashboard/casino`)      | Casino online con dinero real, provably-fair           | Real (self-play, RTP medido); dashboard de floor metrics es stub honesto |
+- Que ByeBut ya supera a Microsoft, Google, OpenAI, Anthropic, Cursor o Devin como sistema general.
+- Que el Swarm resuelva autónomamente cualquier repositorio o cierre siempre el ciclo sin intervención.
+- Que exista una métrica única, fresca y comparable de velocidad, calidad, coste y esfuerzo humano para todo el trabajo del 4 al 20.
+- Que resultados de simulaciones, demos, reportes históricos o endpoints presentes sean evidencia de uso sostenido en clientes o producción.
 
-**Pendiente crítico**: separar estos tres en identificadores distintos — hoy colisionan en analytics, signup y redirects.
+El repositorio también documenta límites abiertos; entre ellos, cobertura desigual de pruebas y agentes, fallos de schedulers, conectores que dependen de credenciales, medición incompleta de costes y tareas de dominio aún en CRUD o modo de simulación. El estado vigente debe leerse en `docs/PENDIENTES.md` y verificarse contra el runtime cuando el claim dependa de él.
 
-## 3. Segmentos: la realidad vs la oferta
+## 5. Escalera de competencia: el “Mortal Kombat” de desarrollo
 
-| Capa                        | Cantidad | Detalle                                                                                                               |
-| --------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------- |
-| Landing (`lib/segments.ts`) | 12       | families, schools, enterprise, government, healthcare, casino, retail, office, video-studio, tech-startups, web3, esg |
-| Signup `user_type`          | 4        | family, school, enterprise, casino(=Comercial)                                                                        |
-| Dashboard `account_type`    | 5        | family, school, enterprise, government, healthcare                                                                    |
-| Copy real en hero/benefits  | 3        | families, enterprise, schools                                                                                         |
+La escalera es un **plan de medición progresivo**, no una afirmación de que los niveles ya se ganaron. Se avanza solo con resultados reproducibles:
 
-**Regla práctica hoy**: solo families/schools/enterprise tienen historia completa (landing → signup → onboarding → dashboard). El resto existe como ruta pero sin narrativa.
+| Nivel                     | Desafío                                                                                   | Evidencia para pasar                                                                                                |
+| ------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 1. Resolver               | Completar una tarea pequeña y delimitada                                                  | Artefacto correcto y criterio de aceptación aprobado.                                                               |
+| 2. Modificar un repo      | Navegar contexto y cambiar varios archivos coherentemente                                 | Build/typecheck/test pertinentes, diff revisable y sin archivos fuera de alcance.                                   |
+| 3. Verificarse            | Detectar errores reales del propio cambio y repararlos                                    | Falla reproducible antes; verificación verde después; ningún éxito fabricado.                                       |
+| 4. Mantener el loop       | Planificar, ejecutar, probar, reparar y devolver evidencia con intervención humana medida | Repetición en tareas variadas, con reintentos, fallos y escalaciones reportados.                                    |
+| 5. Aprender               | Usar historial/outcomes para mejorar una decisión futura                                  | Comparación con baseline sin memoria, muestra suficiente y mejora que persiste fuera de la tarea de entrenamiento.  |
+| 6. Coordinar agentes      | Dividir trabajo y combinar propuestas/verificación sin conflictos                         | Calidad final, tiempo total y carga humana mejores que el mejor agente individual bajo el mismo presupuesto.        |
+| 7. Escalar y sostenerse   | Repetir el proceso en repos y dominios distintos                                          | Resultados por dominio, fiabilidad operativa y coste total medidos; fallos y límites publicados.                    |
+| 8. Mejorarse como sistema | Elegir y verificar cambios en su propio proceso de desarrollo                             | Cambios reversibles, gates independientes, evidencia antes/después y aprobación humana en acciones de alto impacto. |
 
-## 4. Qué NO somos (actualizado a la realidad)
+### Cómo jugar la escalera
 
-- **No somos solo parental control**: el bienestar familiar es una vertical, no el producto entero.
-- **No somos "solo crypto"**: la capa Web3 es un módulo más, no el núcleo.
-- **No somos un casino**: el casino es un vertical más (y el naming hoy lo hace parecer el centro).
-- **No prometemos lo que no existe**: dashboards genéricos se muestran como CRUD honesto, no como features de dominio; métricas de floor de casino devuelven disclaimer explícito.
+Cada “combate” debe fijar versión del competidor, tarea, repositorio/fixture, presupuesto de tiempo y herramientas, modelo disponible, intentos y reglas de red. Hay que registrar como mínimo:
 
-## 5. Arquitectura que lo sostiene
+- tasa de aceptación correcta y severidad de defectos escapados;
+- tiempo hasta primer resultado válido y tiempo total hasta aceptación;
+- número de intentos/reparaciones y minutos de supervisión humana;
+- pruebas pertinentes aprobadas, cambios fuera de alcance y regresiones;
+- coste medible (tokens/llamadas/infra) y fallos de disponibilidad, si hay datos;
+- procedencia, versión, método y muestras de cada métrica.
 
-- **Frontend**: Next.js App Router (`landing-next`), ~187 rutas, dark en dashboard/IDE, claro en landings verticales y onboarding.
-- **Backend**: Express (`server/`) con rutas por vertical, paywall por suscripción (`ModulePaywall`).
-- **Sidecars Rust**: 9 servicios (core, prediction, autonomous, media, game-dev, llm, dev-gateway, ws, byebut-sidecar) — predictions, agentes, generación de media, juegos.
-- **Datos**: Supabase (Postgres + Auth), org-scoping por membresía.
-- **Regla de honestidad vigente**: mocks se marcan `[SIMULATED]`, fallbacks declarados, stubs que responden disclaimer en vez de fingir datos.
+Los niveles pueden tener ganadores distintos. Un sistema puede vencer en latencia y perder en calidad, coste, privacidad o necesidad de intervención. Se comparan distribuciones y casos repetidos, no una sola corrida.
 
-## 6. Tensiones abiertas (decisiones pendientes)
+## 6. Matriz de adversarios y referentes
 
-1. **Posicionamiento único**: el principio rector de §0 ya propone la respuesta — liderar con **soberanía local-first** (identidad + autoridad + custodia) y contar las demás capas como lo que habilitan. Queda pendiente confirmar si la landing adopta ese relato.
-2. **Verticales genéricas**: ¿se invierte en features de dominio para los 12 CRUDs o se consolidan en menos verticales con profundidad?
-3. **Capa Web3**: ¿se cuenta como parte del producto mainstream o se mantiene como módulo separado (y quizá separado visualmente)?
-4. **Estética**: ¿lienzo claro institucional por defecto? La migración cuesta ~5000 clases hardcodeadas — ver auditoría §5.6.
-5. **Landing**: multipágina por segmento vs home única — depende de la decisión 1.
+Estos son **referentes para construir pruebas**, no resultados de una auditoría comparativa reciente ni una afirmación de equivalencia de capacidades. El producto y la versión exactos se fijan en cada benchmark.
 
-## 7. Cómo usar este documento
+| Arena                               | Referentes a desafiar                                                           | Pregunta que medimos                                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Asistencia de código en editor      | Microsoft/GitHub Copilot, Cursor                                                | ¿Quién comprende mejor el repo, hace el cambio mínimo y pasa las mismas pruebas?                             |
+| Agente de código que ejecuta tareas | OpenAI Codex, Claude Code, Devin                                                | ¿Quién completa más tareas reales con menor tiempo, menos correcciones humanas y menos regresiones?          |
+| Modelos y herramientas generales    | Google Gemini, OpenAI, Anthropic y otros disponibles                            | ¿Qué modelo es más adecuado por tipo de tarea, calidad, demora, coste y restricciones?                       |
+| Orquestación de agentes             | Frameworks y servicios multiagente vigentes que se seleccionen para cada prueba | ¿La coordinación mejora el resultado frente al mejor agente individual o solo agrega latencia y complejidad? |
+| Infraestructura de medición         | Benchmarks públicos y suites reproducibles                                      | ¿Las puntuaciones tienen metodología transparente, ground truth apropiado y resultados repetibles?           |
 
-- Si una feature nueva contradice §2 (capas reales), primero se actualiza este doc o se justifica la excepción.
-- Si una landing/page promete algo que no está en §2, es un bug de copy — se corrige o se implementa.
-- Los estados de madurez (§2) se verifican contra `server/routes/` y `landing-next/src/app/` — disco gana sobre este archivo.
+“Microsoft”, “Google”, “OpenAI”, “Anthropic”, “Cursor” y “Devin” delimitan una primera lista de referentes; no son una lista exhaustiva ni versiones congeladas. La siguiente versión debe registrar los productos concretos, fechas, condiciones, fuentes públicas y resultados del ensayo.
+
+## 7. Principios de producto y de prueba
+
+1. **El usuario conduce; el sistema amplifica.** El sistema entiende, ejecuta y aprende dentro del alcance autorizado; no reemplaza la dirección humana.
+2. **Demostrar antes de declarar.** Separar claramente idea, prototipo, simulación, test local, integración, despliegue y operación sostenida.
+3. **Comparar la tarea completa.** No enfrentar solo modelos cuando el objetivo real incluye contexto, edición, shell, tests, reparación, historial y supervisión.
+4. **No optimizar una sola cifra.** Velocidad sin corrección, autonomía sin control o volumen sin valor empeoran el sistema.
+5. **Aprendizaje con trazabilidad.** Cada outcome útil declara fuente, método, fecha y limitaciones. El predictor asesora; las reglas deterministas y los gates conservan autoridad en permisos, datos, pagos y operaciones críticas.
+6. **Memoria recuperable, no decorativa.** Un aprendizaje cuenta cuando una ejecución posterior lo recupera y puede mostrar un efecto medible.
+7. **Privacidad y seguridad desde el diseño.** Datos y credenciales solo se usan para la tarea autorizada; secretos y datos sensibles no se convierten en ejemplos de entrenamiento.
+8. **Iterar con cortes pequeños.** Probar hipótesis, conservar evidencia, revertir con seguridad y priorizar el cuello de botella medido.
+9. **La UI pública traduce la tecnología.** No obliga al usuario promedio a entender sidecars, agentes, endpoints o jerga interna para beneficiarse del trabajo.
+10. **Los productos B2B son resultados posibles del sistema.** Se validan por utilidad, adopción, soporte y economía reales; no se inventan clientes ni tracción.
+
+## 8. Próxima frontera
+
+La prioridad estratégica no es sumar otra lista de herramientas. Es **unificar y medir el loop de desarrollo**:
+
+1. Definir un conjunto de tareas representativas y repetibles que cubra edición, depuración, investigación y cambios multiarchivo.
+2. Establecer un baseline por tarea y capturar tiempo, calidad, reparación, supervisión y costes con procedencia.
+3. Conectar outcomes de ejecución con predictor y memoria, y verificar que cambian decisiones futuras.
+4. Ejecutar la misma batería contra referentes concretos y publicar una matriz por dimensión, no un ranking agregado engañoso.
+5. Usar las brechas para elegir el próximo “combate”, conservar el control humano y repetir.
+
+El criterio de avance no es cuántos agentes, endpoints o productos se agregan. Es cuánto más capaz, confiable, medible y útil se vuelve el sistema completo, ciclo tras ciclo.

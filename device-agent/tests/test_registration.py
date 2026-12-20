@@ -21,6 +21,7 @@ from unittest.mock import Mock, patch, MagicMock, mock_open
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from main import DeviceAgent
+from tray_icon import LocalWebServer
 
 
 @pytest.fixture
@@ -239,7 +240,33 @@ class TestDeviceRegistration:
         assert saved_state['public_key_hex'] is not None
         assert len(saved_state['private_key_hex']) == 64
         assert len(saved_state['public_key_hex']) == 64
-    
+
+    def test_first_run_waits_for_parent_code_before_starting_tracking(self, device_agent):
+        device_agent.parent_user_token = None
+        device_agent.enrollment_token = None
+        device_agent.device_id = None
+        device_agent.device_token = None
+        device_agent.enable_tray = True
+        device_agent.screen_time_tracker = object()
+        events = []
+
+        def wait_until_claimed(_seconds):
+            events.append('waiting')
+            device_agent.device_id = 'claimed-device-id'
+            device_agent.device_token = 'claimed-device-token'
+
+        def start_tracking():
+            events.append('tracking')
+            device_agent.should_run = False
+
+        with patch.object(device_agent, 'register_device', return_value=False) as register_device, \
+             patch.object(device_agent, 'start_local_ui', side_effect=lambda: events.append('ui') or True), \
+             patch.object(device_agent, 'start_screen_time_tracking', side_effect=start_tracking), \
+             patch('main.time.sleep', side_effect=wait_until_claimed):
+            device_agent.run()
+
+        register_device.assert_not_called()
+        assert events == ['ui', 'waiting', 'tracking']
     def test_register_device_already_registered(self, device_agent, sample_device_id, sample_device_token):
         """
         Test that registration is skipped if device is already registered.
@@ -293,6 +320,52 @@ class TestDeviceRegistration:
             assert result is False, "Registration should fail with incomplete response"
             assert device_agent.device_id == 'incomplete-device-123'
             assert device_agent.device_token is None
+
+
+@pytest.mark.unit
+class TestLocalEnrollment:
+    def test_local_ui_claims_parent_code(self):
+        agent = Mock()
+        agent.claim_with_code.return_value = (True, 'Device linked')
+        client = LocalWebServer(agent).app.test_client()
+
+        response = client.post(
+            '/api/enroll',
+            json={'manual_code': '123456'},
+            headers={'Origin': 'http://localhost'},
+        )
+
+        assert response.status_code == 200
+        assert response.get_json() == {'success': True, 'message': 'Device linked'}
+        agent.claim_with_code.assert_called_once_with('123456')
+
+    def test_local_ui_rejects_cross_origin_enrollment(self):
+        agent = Mock()
+        client = LocalWebServer(agent).app.test_client()
+
+        response = client.post(
+            '/api/enroll',
+            json={'manual_code': '123456'},
+            headers={'Origin': 'https://untrusted.example'},
+        )
+
+        assert response.status_code == 403
+        agent.claim_with_code.assert_not_called()
+
+    def test_unlinked_local_ui_cannot_apply_enforcement_or_unlink(self):
+        agent = Mock()
+        agent.is_linked = False
+        agent.current_enforcement_status = 'active'
+        agent.is_network_blocked = False
+        client = LocalWebServer(agent).app.test_client()
+
+        enforcement_response = client.post('/api/enforcement', json={'action': 'block'})
+        unlink_response = client.post('/api/unlink')
+
+        assert enforcement_response.status_code == 403
+        assert unlink_response.status_code == 403
+        agent.block_network.assert_not_called()
+        agent.unlink_device.assert_not_called()
 
 
 @pytest.mark.unit

@@ -1,0 +1,42 @@
+{
+  "name": "hand-concierge-v1",
+  "description": "Fase 1+ de La Mano: activo SVG articulado de la mano ByeBut + esqueleto del componente concierge. La Fase 0 (telemetría) ya está implementada. Doc rector: docs/LANDING_HAND_CONCIERGE_2026-12-20.md",
+  "goal": "hand concierge svg animated gestures landing",
+  "domain": "frontend",
+  "deduce": false,
+  "auto_execute": false,
+  "stop_on_failure": true,
+  "steps": [
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "instruction": "Crear landing-next/src/components/hand/HandConcierge.tsx ('use client'). Componente React que renderiza una mano SVG articulada (viewBox propio, paths por falange: pulgar, índice, medio, anular, meñique + palma + muñeca con reloj). Props: {gesture:'idle'|'peek'|'beckon'|'point'|'present'|'watch-flip'|'dismiss', size?:number, onDismiss?:()=>void, message?:string}. Animaciones CSS/SVG con keyframes parametrizables (easing con anticipación+overshoot+settle, 'magia sutil'). Estados: idle respira lento; watch-flip rota la muñeca 180° mostrando un reloj SVG en el dorso. Accesible: role='img', aria-label, botón dismiss visible, click/doble-click derecho/cierre. prefers-reduced-motion → solo idle estático. Sin emojis, TS strict, comentarios es-UY. NO implementar aún la lógica de triggers (eso es useHandConcierge, fase aparte) — solo el componente visual + gestos.",
+        "allowed_files": [
+          { "path": "landing-next/src/components/hand/HandConcierge.tsx", "mode": "Create" }
+        ],
+        "language": "typescript",
+        "natural_language": "es"
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "instruction": "Crear landing-next/src/hooks/useHandConcierge.ts ('use client'). Hook que consume las métricas de usePointerTelemetry (firma: recibe un getter de métricas agregadas o se suscribe a un store — decidir lo más simple: aceptar {getMetrics:()=>PointerAggregates|null} inyectado, o exponer un event bus mínimo window CustomEvent 'byebut:pointer-flush' que usePointerTelemetry emite en cada flush — preferir CustomEvent para no acoplar). Lógica de triggers: idle>20s en hero, scroll reversals>3 en 30s, scroll speed>2500px/s sostenido, dwell>45s sin click. Cap: máx 1 gesto cada 45s; dismiss permanente en sessionStorage 'byebut_hand_dismissed'. Devuelve {gesture, message, dismiss, visible}. Mensajes rioplatenses cortos por señal. prefers-reduced-motion → nunca dispara.",
+        "allowed_files": [
+          { "path": "landing-next/src/hooks/useHandConcierge.ts", "mode": "Create" },
+          { "path": "landing-next/src/hooks/usePointerTelemetry.ts", "mode": "Update" }
+        ],
+        "language": "typescript",
+        "natural_language": "es"
+      }
+    }
+  ],
+  "acceptance": [
+    "HandConcierge.tsx renderiza mano SVG con 7 gestos y dismiss accesible",
+    "useHandConcierge.ts dispara gestos solo por señales reales con caps y opt-out",
+    "prefers-reduced-motion desactiva toda animación",
+    "type-check de landing-next pasa"
+  ]
+}

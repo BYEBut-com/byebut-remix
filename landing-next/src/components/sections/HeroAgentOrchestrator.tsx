@@ -5,51 +5,15 @@
  *
  * Hero del ecosistema ByeBut:
  * - Atmósfera vertical reactiva + grilla espacial GPU-only (static en reduced-motion).
- * - Pulso REAL del Oráculo (/api/v1/predictions/accuracy) — cero métricas inventadas.
  * - CTAs magnéticos con sheen especular y acceso directo al Omni-Command (⌘K).
  */
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Activity, ArrowRight, Command, Globe, Search, Shield, Sparkles, Zap } from 'lucide-react';
+import { ArrowRight, Command, Globe, Search, Shield, Sparkles, Zap } from 'lucide-react';
 import { MagneticSurface } from '@/components/interactive/MotionPrimitives';
 import { openOmniCommand } from '@/lib/chronos-engine';
 
-interface OracleLiveStats {
-  samples: number;
-  brier: number;
-  drifting: boolean;
-}
-
 export function HeroAgentOrchestrator() {
-  const [oracle, setOracle] = useState<OracleLiveStats | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    fetch('/api/v1/predictions/accuracy', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (
-          active &&
-          data?.has_data &&
-          typeof data.samples === 'number' &&
-          typeof data.brier_score === 'number'
-        ) {
-          setOracle({
-            samples: data.samples,
-            brier: data.brier_score,
-            drifting: Boolean(data.drift?.is_drifting),
-          });
-        }
-      })
-      .catch(() => {
-        // Silencioso: degradación honesta sin números inventados
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
   return (
     <section
       data-vertical="default"
@@ -65,7 +29,7 @@ export function HeroAgentOrchestrator() {
 
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-4xl mx-auto space-y-7">
-          {/* Badge + Pulso Real del Oráculo */}
+          {/* Badge */}
           <div className="chronos-rise chronos-stagger-1 flex flex-wrap items-center justify-center gap-3">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 backdrop-blur-sm">
               <Sparkles className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
@@ -73,23 +37,6 @@ export function HeroAgentOrchestrator() {
                 Un motor · tres formas de ganar
               </p>
             </div>
-            <Link
-              href="/accuracy"
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/10 bg-zinc-900/70 text-xs text-slate-300 backdrop-blur-sm transition-colors hover:border-cyan-400/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-            >
-              <Activity
-                className={`w-3.5 h-3.5 ${oracle && !oracle.drifting ? 'text-emerald-400' : 'text-cyan-400'}`}
-                aria-hidden="true"
-              />
-              {oracle ? (
-                <span className="tabular-nums">
-                  Oráculo vivo: {oracle.samples.toLocaleString('es-UY')} muestras · Brier{' '}
-                  {oracle.brier.toFixed(3)}
-                </span>
-              ) : (
-                <span>Ver calibración pública del Oráculo</span>
-              )}
-            </Link>
           </div>
 
           {/* Headline cinética escalonada */}

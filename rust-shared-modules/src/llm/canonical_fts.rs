@@ -22,7 +22,7 @@
 //! PARSER COMPARTIDO: el parseo JSONL→example NO se duplica acá — usa
 //! `canonical_rag::parse_record_line` (pub(crate)) igual que el loader
 //! memory. Una sola verdad para los 3 schemas, filtros repo/golden/
-//! battery_inbox y campos dedup_key/confidence/source/ts.
+//! battery_inbox, harvests legacy y campos dedup_key/confidence/source/ts.
 //!
 //! Docs `doc:` (markdown canónico de `load_repo`): se indexan como
 //! pseudo-ejemplos con `source='doc'` y `file=<relpath>` — paridad total
@@ -261,6 +261,14 @@ impl CanonicalFtsIndex {
             conn.execute_batch("DELETE FROM examples; DELETE FROM files;")
                 .map_err(|e| format!("migrate wipe v3: {e}"))?;
         }
+        // user_version=4: los extracts del harvest legacy de GitHub no son
+        // conocimiento sintetizado y deben salir también del índice persistido.
+        if version < 4 {
+            conn.execute_batch("PRAGMA user_version=4")
+                .map_err(|e| format!("migrate user_version=4: {e}"))?;
+            conn.execute_batch("DELETE FROM examples; DELETE FROM files;")
+                .map_err(|e| format!("migrate wipe v4: {e}"))?;
+        }
         Ok(())
     }
 
@@ -332,13 +340,13 @@ impl CanonicalFtsIndex {
         // (parser compartido, sin drift posible).
         let local_repo = crate::learning::repo_tag();
         let golden_queries = crate::llm::canonical_rag::load_golden_queries(&root);
-        let include_inbox = crate::llm::canonical_rag::rag_include_inbox();
-
         let mut stats = RebuildStats::default();
         for file in &files {
-            if !include_inbox
-                && file.file_name().and_then(|n| n.to_str()) == Some("battery_inbox.jsonl")
-            {
+            let file_name = file
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or_default();
+            if !crate::llm::canonical_rag::rag_include_jsonl(file_name) {
                 continue;
             }
             stats.files_seen += 1;
@@ -374,6 +382,7 @@ impl CanonicalFtsIndex {
     /// Devuelve la acción tomada (para stats del benchmark).
     ///
     /// Todo el decide+parseo+escritura corre dentro de UN
+// @debt(id="debt-979c459d0997c04a", rank=20, roi=0.4)
 // @debt(id="debt-979c459d0997c04a", rank=20, roi=0.4)
 // @debt(id="debt-979c459d0997c04a", rank=19, roi=0.4)
 // @debt(id="debt-979c459d0997c04a", rank=19, roi=0.4)

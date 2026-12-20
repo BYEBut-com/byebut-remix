@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { UnfoldingHeader } from '@/components/interactive/UnfoldingHeader';
 import { ScrollReveal } from '@/components/interactive/ScrollReveal';
 import { useBehaviorTracking } from '@/hooks/useBehaviorTracking';
+import { usePointerTelemetry } from '@/hooks/usePointerTelemetry';
 import { useLandingAnalytics } from '@/hooks/useLandingAnalytics';
 import { useLandingContent } from '@/hooks/useLandingContent';
 import { AnnouncementSlot } from '@/components/marketing/AnnouncementSlot';
@@ -88,16 +89,24 @@ const EXPERIENCES = [
 export default function LandingPageClient() {
   // Telemetría real: comportamiento + content store. Todo fire-and-forget
   // — la landing funciona igual si el backend está caído.
-  const { trackBehavior, trackSectionView, trackClick } = useLandingAnalytics(null);
+  const { track, trackBehavior, trackSectionView, trackClick } = useLandingAnalytics(null);
   const { get: getLandingSection } = useLandingContent(null);
   const faqContent = getLandingSection('faq');
 
   // Activa el tracking de comportamiento (estaba importado pero nunca
   // invocado — cero telemetría salía de la landing).
-  useBehaviorTracking({
+  const { metrics: behaviorMetrics } = useBehaviorTracking({
     onBehaviorChange: trackBehavior,
     personalizeThreshold: 30,
     scrollThreshold: 0.5,
+  });
+
+  // Telemetría agregada de puntero/scroll ("La Mano" data layer): solo
+  // métricas agregadas, opt-out vía localStorage 'byebut_telemetry_optout'
+  // o navigator.doNotTrack. Alimenta el endpoint intelligence/track.
+  usePointerTelemetry({
+    track,
+    getSection: () => behaviorMetrics.current_section,
   });
 
   // Vista de sección por IntersectionObserver (sections clave de la home)

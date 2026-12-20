@@ -182,3 +182,23 @@ que un solo paper indexado.
 - `factcheck.rs`, `strategic.rs`, `market_research_engine.rs`,
   `crypto_health_engine.rs`, `battery_regulator.rs` → `research()`
   (firma histórica `Vec<DataSource>`, plan auto + fast).
+
+## Investigación pública de patrones
+
+`node scripts/research/public-pattern-loop.mjs --query "..."` usa esta API
+con `interpret:false` y `learn:false`, y luego pide al LLM local una síntesis
+abstracta con adaptación original e hipótesis verificable. Las propuestas se
+guardan en `.agents/data/public-research/proposals.jsonl`, fuera de la batería
+canónica. Se persisten citas y síntesis, no los extractos usados como evidencia;
+las frases extensas copiadas se rechazan. El script no genera ni modifica
+código y no promueve resultados sin implementación y verificación posteriores.
+Reenvía `SIDECAR_API_KEY` al servicio de investigación, `BYEBUT_RESEARCH_API_KEY`
+si se configuró autenticación de producto y `BYEBUT_LLM_API_KEY` al LLM; nunca
+persiste esos valores. La clave de investigación local debe coincidir con una
+de las claves configuradas en `BYEBUT_RESEARCH_API_KEYS`.
+
+`python scripts/github_harvest.py` es una etapa separada: consulta una
+watchlist fija y deja solo metadatos de repositorios en
+`.agents/data/public-research/candidates.jsonl`. No descarga README, código o
+assets ni escribe en la batería. Los harvests legacy permanecen archivados,
+pero se excluyen del RAG.

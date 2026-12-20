@@ -484,6 +484,17 @@ pub(crate) fn rag_include_inbox() -> bool {
         .unwrap_or(false)
 }
 
+/// El harvest público legacy contiene extractos de README sin una síntesis
+/// propia verificada; queda fuera del corpus aunque siga archivado en disco.
+/// Los nuevos candidatos viven en `.agents/data/public-research/`.
+pub(crate) fn rag_include_jsonl(file_name: &str) -> bool {
+    match file_name {
+        "github_repos.jsonl" => false,
+        "battery_inbox.jsonl" => rag_include_inbox(),
+        _ => true,
+    }
+}
+
 /// ¿Ingerir records `domain:"selfplay*"`? Son señal de stats/ground-truth
 /// (predictions feedback, self-play timing), no conocimiento recuperable —
 /// ~120K records `selfplay:*` (mayoría `selfplay:timing` con
@@ -730,20 +741,15 @@ impl CanonicalDataset {
         let mut examples = Vec::new();
         let local_repo = crate::learning::repo_tag();
         let golden_queries = load_golden_queries(canonical_root);
-        // battery_inbox.jsonl es STAGING (POST /api/v1/battery/record), no
-        // corpus curado — misma regla que siempre (ver rag_include_inbox).
-        let include_inbox = rag_include_inbox();
         for file in &files {
-            if !include_inbox
-                && file.file_name().and_then(|n| n.to_str()) == Some("battery_inbox.jsonl")
-            {
-                continue;
-            }
             let file_name = file
                 .file_name()
                 .unwrap_or_default()
                 .to_string_lossy()
                 .to_string();
+            if !rag_include_jsonl(&file_name) {
+                continue;
+            }
             let content = fs::read_to_string(file)
                 .map_err(|e| format!("Error leyendo {}: {}", file.display(), e))?;
             for line in content.lines() {
@@ -1860,6 +1866,12 @@ mod tests {
     use super::*;
 
     #[test]
+    fn legacy_public_repository_harvest_is_excluded_from_rag() {
+        assert!(!rag_include_jsonl("github_repos.jsonl"));
+        assert!(rag_include_jsonl("research_learnings.jsonl"));
+    }
+
+    #[test]
     fn loads_canonical_dataset() {
         let ds = CanonicalDataset::load(".agents/training/canonical")
             .expect("canonical dataset must load");
@@ -1899,6 +1911,12 @@ mod tests {
                 "expected {doc} to be available to canonical retrieval"
             );
         }
+        assert!(
+            !ds.examples
+                .iter()
+                .any(|example| example.source_file == "github_repos.jsonl"),
+            "legacy repository harvest must not enter canonical retrieval"
+        );
         let hits = ds.retrieve("¿cuántos subagentes tiene el autonomous sidecar?", 5);
         // Debe recuperar docs del repo O ejemplos SFT repo:* (ambos son
         // fuentes canónicas de hechos del codebase).

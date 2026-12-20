@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
   "portfolio_id": "byebut-strategy",
-  "updated_at": "2026-11-30",
-  "north_star": "Construir bienestar digital útil para familias, organizaciones y otras verticales validadas, manteniendo el control de datos, la claridad de la experiencia y la viabilidad del negocio. El producto público y las herramientas internas de desarrollo son superficies separadas. La selección de trabajo se rige por cuatro objetivos ponderados: revenue, tracción, funding ANII y deuda técnica/producción.",
+  "updated_at": "2026-12-20",
+  "north_star": "Construir un sistema de desarrollo que aprende mientras convierte ideas en capacidades reales. La selección de trabajo equilibra viabilidad económica, tracción, funding ANII y deuda técnica/producción. Las verticales y superficies son ámbitos de validación, no la identidad del sistema; las herramientas internas y el producto público permanecen separados.",
   "objectives": {
     "revenue": 30,
     "traction": 25,

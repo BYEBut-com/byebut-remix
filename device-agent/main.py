@@ -1580,20 +1580,37 @@ class DeviceAgent:
         logger.info(f"Device: {self.device_name} ({self.platform})")
         logger.info(f"Backend: {self.backend_url}")
         
-        # Register device if not already registered - FAIL-CLOSED
+        local_ui_started = False
+
+        # A first-run installation has no device credentials yet. Keep the
+        # local UI available so the parent can link it before enforcement starts.
         if not self.device_id or not self.device_token:
-            if not self.register_device():
-                logger.error("Registration failed. Device cannot operate without successful registration. Exiting.")
-                return
+            if self.parent_user_token or self.enrollment_token:
+                if not self.register_device():
+                    logger.error("Registration failed. Device cannot operate without successful registration. Exiting.")
+                    return
+            else:
+                if not self.enable_tray:
+                    logger.error("Device is not linked and the local enrollment UI is disabled.")
+                    return
+                if not self.start_local_ui():
+                    logger.error("Cannot enroll device because the local UI failed to start.")
+                    self.stop_local_ui()
+                    return
+
+                local_ui_started = True
+                logger.info("Waiting for the parent to link this device with a six-digit code.")
+                while self.should_run and not self.device_token:
+                    time.sleep(1)
+
+                if not self.should_run or not self.device_id or not self.device_token:
+                    logger.error("Device enrollment ended before valid device credentials were received.")
+                    self.stop_local_ui()
+                    return
         
-        if self.registration_code and not self.is_linked:
-            print("\n" + "="*60)
-            print(f"DEVICE REGISTRATION CODE: {self.registration_code}")
-            print("Use this code to link this device in the parent dashboard")
-            print("="*60 + "\n")
-        
-        # Start local UI (tray icon and web server)
-        if self.enable_tray:
+        # Start local UI for existing devices; first-run devices already need it
+        # while waiting for the parent-generated enrollment code.
+        if self.enable_tray and not local_ui_started:
             self.start_local_ui()
         
         # Start screen time tracking

@@ -1,0 +1,173 @@
+{
+  "artifacts": {
+    "latest": ".agents/data/swarm-digest.json",
+    "state": ".agents/data/swarm-digest-state.json"
+  },
+  "canonical": {
+    "by_file": {},
+    "files_scanned": 24,
+    "new_records": 16100,
+    "top_agents": [
+      {
+        "agent": "knowledge-distill",
+        "records": 157
+      },
+      {
+        "agent": "OutputTransformerAgent",
+        "records": 5
+      },
+      {
+        "agent": "CodeGenerationAgent",
+        "records": 10
+      },
+      {
+        "agent": "UnitTestAgent",
+        "records": 6
+      },
+      {
+        "agent": "game-dev-sidecar",
+        "records": 8
+      },
+      {
+        "agent": "session",
+        "records": 1
+      },
+      {
+        "agent": "devin",
+        "records": 2
+      },
+      {
+        "agent": "devin-market-analysis",
+        "records": 1
+      },
+      {
+        "agent": "factcheck-sidecar",
+        "records": 55
+      },
+      {
+        "agent": "devin_verified",
+        "records": 4
+      }
+    ],
+    "top_domains": [
+      {
+        "domain": "agent:SecurityAgent",
+        "records": 2
+      },
+      {
+        "domain": "ops:workspace_strip",
+        "records": 1
+      },
+      {
+        "domain": "research:deterministic_timeline_engine",
+        "records": 1
+      },
+      {
+        "domain": "repo:predictor_calibration",
+        "records": 14
+      },
+      {
+        "domain": "ops:policy-engine",
+        "records": 1
+      },
+      {
+        "domain": "physics:quantum-foundations",
+        "records": 1
+      },
+      {
+        "domain": "billing:mp_payments",
+        "records": 1
+      },
+      {
+        "domain": "design:measurement-frequency",
+        "records": 1
+      },
+      {
+        "domain": "techlead:architecture",
+        "records": 1
+      },
+      {
+        "domain": "devops:wiring-gate",
+        "records": 1
+      }
+    ],
+    "top_keywords": [
+      {
+        "count": 133,
+        "term": "cómo"
+      },
+      {
+        "count": 81,
+        "term": "qué"
+      },
+      {
+        "count": 47,
+        "term": "byebut"
+      },
+      {
+        "count": 29,
+        "term": "rust"
+      },
+      {
+        "count": 28,
+        "term": "sidecar"
+      },
+      {
+        "count": 19,
+        "term": "swarm"
+      },
+      {
+        "count": 18,
+        "term": "landing"
+      },
+      {
+        "count": 18,
+        "term": "loop"
+      },
+      {
+        "count": 14,
+        "term": "next"
+      },
+      {
+        "count": 13,
+        "term": "express"
+      },
+      {
+        "count": 12,
+        "term": "implementar"
+      },
+      {
+        "count": 11,
+        "term": "agentes"
+      }
+    ],
+    "verified_ratio": 0.09645962732919254,
+    "verified_records": 1553
+  },
+  "capability_ledger": {
+    "fresh": true,
+    "top_capability": null
+  },
+  "duo": {
+    "approved": 3,
+    "converged": 3,
+    "converged_rate": 0.6,
+    "failed": 2,
+    "total": 5,
+    "verdicts": {
+      "approve": 3,
+      "nervio_handoff_failed": 1
+    }
+  },
+  "generated_at": "2026-12-20T06:45:15.325062400+00:00",
+  "kind": "swarm_digest",
+  "recommendations": [
+    "Dominio 'selfplay:timing' concentra 6743/16100 records nuevos — priorizar missions en esa área para explotar el momentum de conocimiento",
+    "'llm_distilled' generó 1423 records — candidato a verifier dedicado si aún no tiene one",
+    "Solo 10% de records nuevos son verified — el BatteryVerifier (cada 6h) no alcanza; considerar bajar intervalo o agregar verifiers por dominio"
+  ],
+  "window": {
+    "lookback_hours": 48.0,
+    "watermark_mode": "per-file line counts"
+  }
+}

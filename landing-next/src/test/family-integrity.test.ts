@@ -4,6 +4,7 @@ import { createElement } from 'react';
 import { fireEvent, render, screen, waitFor, act } from '@testing-library/react';
 import nextConfig from '../../next.config.mjs';
 import FamilyDashboard from '../app/dashboard/family/page';
+import ChildrenPage from '../app/dashboard/family/children/page';
 import ChildProfileManager from '../components/dashboard/dashboard/ChildProfileManager';
 
 vi.mock('@/contexts/AuthContext', async (importOriginal) => {
@@ -12,6 +13,7 @@ vi.mock('@/contexts/AuthContext', async (importOriginal) => {
     ...mod,
     useAuth: () => ({
       session: {
+        access_token: 'test-access-token',
         user: {
           app_metadata: { role: 'admin' },
           user_metadata: { full_name: 'Test Admin' },
@@ -136,6 +138,109 @@ describe('family profile integration', () => {
       expect.stringMatching(/\/api\/v1\/drp\/status$/),
       expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
+  });
+
+  it('starts parent-led device enrollment and only links a published agent download', async () => {
+    let resolveStatus: ((response: Response) => void) | undefined;
+    const pendingStatus = new Promise<Response>((resolve) => {
+      resolveStatus = resolve;
+    });
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/child-devices/list')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({ devices: [] }),
+        } as Response);
+      }
+      if (url.includes('/api/v1/device-agent/version')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            version: '1.2.3',
+            download_url: 'https://downloads.example/agent.exe',
+          }),
+        } as Response);
+      }
+      if (url.includes('/api/v1/devices/enrollment/start')) {
+        return Promise.resolve({
+          ok: true,
+          status: 201,
+          json: async () => ({
+            token: `enroll_${'a'.repeat(64)}`,
+            manual_code: '123456',
+            qr_code_url: 'data:image/png;base64,abc',
+            expires_at: '2026-12-20T14:00:00.000Z',
+          }),
+        } as Response);
+      }
+      if (url.includes('/api/v1/devices/enrollment/status/')) return pendingStatus;
+      return Promise.reject(new Error(`Unexpected request: ${url}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await act(async () => {
+      render(createElement(ChildrenPage));
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: /Agregar dispositivo/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Generar código de vinculación/i }));
+
+    expect(await screen.findByText('123456')).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: /Descargar agente v1.2.3/i }).getAttribute('href')
+    ).toBe('https://downloads.example/agent.exe');
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/devices/enrollment/start',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ Authorization: 'Bearer test-access-token' }),
+      })
+    );
+
+    await act(async () => {
+      resolveStatus?.({
+        ok: true,
+        status: 200,
+        json: async () => ({ status: 'pending' }),
+      } as Response);
+    });
+  });
+
+  it('does not expose a fabricated installer link when no release is published', async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/child-devices/list')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({ devices: [] }),
+        } as Response);
+      }
+      if (url.includes('/api/v1/device-agent/version')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            version: null,
+            update_available: false,
+            message: 'No agent release manifest configured',
+          }),
+        } as Response);
+      }
+      return Promise.reject(new Error(`Unexpected request: ${url}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await act(async () => {
+      render(createElement(ChildrenPage));
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /Agregar dispositivo/i }));
+
+    expect(await screen.findByText(/El instalador todavía no está publicado/i)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Descargar agente/i })).toBeNull();
   });
 
   it('shows backend failures instead of inventing a system status', async () => {
