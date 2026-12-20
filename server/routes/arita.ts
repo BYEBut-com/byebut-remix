@@ -47,6 +47,7 @@ const RUNS_PATH = join(ARITA_DATA, 'runs.jsonl');
 const BENCH_SCRIPT = join(ROOT, 'scripts', 'arita-bench.mjs');
 
 const AUTONOMOUS_URL = process.env.RUST_AUTONOMOUS_SIDECAR_URL || 'http://127.0.0.1:8084';
+const PREDICTION_URL = process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087';
 const SIDECAR_KEY = process.env.SIDECAR_API_KEY?.trim() || '';
 
 // Sidecars del stack — fuente de verdad de puertos: scripts/setup/dev.mjs
@@ -122,11 +123,9 @@ const authenticateUserMw = authenticateUser();
 function aritaAuth(req: Request, res: Response, next: NextFunction): void {
   if (isServiceKey(req)) {
     if (!serviceScopeOk(req)) {
-      res
-        .status(403)
-        .json({
-          error: 'service key scope: GET + POST /goal + POST /bench + POST /entropy/* only',
-        });
+      res.status(403).json({
+        error: 'service key scope: GET + POST /goal + POST /bench + POST /entropy/* only',
+      });
       return;
     }
     (req as AuthenticatedRequest).user = {
@@ -201,16 +200,49 @@ function appendRun(record: Record<string, unknown>): void {
 // ---------- endpoints ----------
 
 /** GET /status — foto compuesta para dashboard/agentes. */
+async function fetchOracleCalibration() {
+  try {
+    const resp = await axios.get(`${PREDICTION_URL}/api/v1/predictions/calibration`, {
+      timeout: 2000,
+      headers: SIDECAR_KEY ? { 'x-sidecar-key': SIDECAR_KEY } : undefined,
+    });
+    const d = resp.data || {};
+    const curve = Array.isArray(d.calibration_curve) ? d.calibration_curve : [];
+    const total = curve.reduce((s: number, b: any) => s + (Number(b.count) || 0), 0);
+    const ece =
+      total > 0
+        ? curve.reduce(
+            (s: number, b: any) =>
+              s +
+              ((Number(b.count) || 0) / total) *
+                Math.abs((Number(b.predicted_avg) || 0) - (Number(b.observed_freq) || 0)),
+            0
+          )
+        : null;
+    return {
+      ok: true,
+      brier_score: d.brier_score ?? null,
+      ece: ece !== null ? Number(ece.toFixed(4)) : null,
+      sample_count: d.sample_count ?? d.total_samples ?? null,
+      drift_detected: d.drift_detected ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 router.get('/status', async (_req: Request, res: Response) => {
-  const [health, scoreboard] = await Promise.all([
+  const [health, scoreboard, oracle] = await Promise.all([
     healthSnapshot(),
     Promise.resolve(readJson(SCOREBOARD_PATH)),
+    fetchOracleCalibration(),
   ]);
   const up = Object.values(health).filter((h) => h.ok).length;
   res.json({
     arita: 'online',
     timestamp: new Date().toISOString(),
     sidecars: { up, total: Object.keys(health).length, detail: health },
+    oracle,
     scoreboard: scoreboard
       ? {
           timestamp: (scoreboard as any).timestamp,
@@ -262,14 +294,12 @@ router.post('/bench', (req: Request, res: Response) => {
   try {
     const child = spawn(process.execPath, args, { cwd: ROOT, detached: true, stdio: 'ignore' });
     child.unref();
-    res
-      .status(202)
-      .json({
-        status: 'bench_started',
-        mode,
-        pid: child.pid,
-        scoreboard: '/api/v1/arita/scoreboard',
-      });
+    res.status(202).json({
+      status: 'bench_started',
+      mode,
+      pid: child.pid,
+      scoreboard: '/api/v1/arita/scoreboard',
+    });
   } catch (e) {
     res.status(500).json({ error: 'bench spawn failed', detail: String(e) });
   }

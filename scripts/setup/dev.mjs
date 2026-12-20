@@ -197,6 +197,21 @@ export const SIDECARS = [
       BYEBUT_TECHLEAD_INTERVAL_SECS: '1800',
     },
   },
+  {
+    // SUPERARITA — gemelo digital robótico 3D con Bevy game engine.
+    // Puerto 8096 (8095 = stt_server.py whisper; 8093 = analytics-engine).
+    name: 'rust-superarita-sidecar',
+    portEnv: 'SUPERARITA_SIDECAR_PORT',
+    dir: 'rust-superarita-sidecar',
+    bin: 'rust-superarita-sidecar',
+    port: 8096,
+    health: 'http://127.0.0.1:8096/health',
+    env: {
+      HOST: '127.0.0.1',
+      SUPERARITA_SIDECAR_PORT: '8096',
+      RUST_LOG: 'info',
+    },
+  },
 ];
 
 // ---------- helpers ----------

@@ -161,6 +161,18 @@
       "contract": "docs/STATE.md §TECH_LEAD reviewer local",
       "failure_mode": "warn",
       "notes": "Corre por pm2 (byebut-tech-lead); pre-filtra parches con Ollama local qwen2.5:1.5b-instruct (fail-open)"
+    },
+    {
+      "name": "rust-superarita-sidecar",
+      "managed_by": "pm2",
+      "port": 8096,
+      "health": "http://127.0.0.1:8096/health",
+      "dir": "rust-superarita-sidecar",
+      "hw_role": "Renderizador 3D + física robótica",
+      "role": "Gemelo digital ARITA: escena Bevy 0.14 (humanoide PBR + animación procedural), telemetría QDD, métricas Oráculo, sugerencias predictivas",
+      "contract": "docs/STATE.md §SUPERARITA",
+      "failure_mode": "warn",
+      "notes": "Bevy sin audio (evita conflicto ALSA links con rust-media-sidecar); Actix Web en thread propio; 8095 lo ocupa stt_server.py (whisper)"
     }
   ],
   "onboard": [

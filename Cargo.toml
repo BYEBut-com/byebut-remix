@@ -16,6 +16,7 @@ members = [
     "rust-tech-lead-sidecar",
     "rust-math-engine",
     "rust-sim-engine",
+    "rust-superarita-sidecar",
     "byebut-lab",
 ]
 # Legacy monoliths and uncompilable crates are excluded

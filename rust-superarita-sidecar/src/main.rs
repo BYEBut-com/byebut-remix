@@ -1,0 +1,201 @@
+mod animations;
+mod arita_character;
+mod byebut_metrics;
+mod materials;
+mod physics;
+mod predictive_suggestions;
+mod scene;
+
+use actix_web::{web, App as ActixApp, HttpResponse, HttpServer, Responder};
+use bevy::prelude::*;
+use physics::{
+    compute_climb_metrics, compute_jump_test, compute_telemetry, RobotConfig, SimulationAction,
+};
+use serde::{Deserialize, Serialize};
+use std::sync::Mutex;
+
+const DEFAULT_PORT: u16 = 8096;
+
+fn sidecar_port() -> u16 {
+    std::env::var("SUPERARITA_SIDECAR_PORT")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(DEFAULT_PORT)
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct SceneState {
+    appearance: String,
+    action: String,
+    height_m: f32,
+    degraded: bool,
+}
+
+impl Default for SceneState {
+    fn default() -> Self {
+        Self {
+            appearance: "human".to_string(),
+            action: "idle".to_string(),
+            height_m: 1.74,
+            degraded: false,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct TelemetryRequest {
+    config: Option<RobotConfig>,
+    action: Option<SimulationAction>,
+    faults: Option<Vec<String>>,
+}
+
+struct AppState {
+    scene_state: Mutex<SceneState>,
+}
+
+async fn health() -> impl Responder {
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "healthy",
+        "service": "rust-superarita-sidecar",
+        "version": "0.1.0"
+    }))
+}
+
+async fn update_scene(
+    state: web::Data<AppState>,
+    payload: web::Json<SceneState>,
+) -> impl Responder {
+    let mut scene = state.scene_state.lock().unwrap();
+    *scene = payload.into_inner();
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "updated",
+        "scene": *scene
+    }))
+}
+
+async fn get_scene(state: web::Data<AppState>) -> impl Responder {
+    let scene = state.scene_state.lock().unwrap();
+    HttpResponse::Ok().json(serde_json::json!({
+        "scene": *scene
+    }))
+}
+
+/// Telemetría física + métricas REALES del stack ByeBut (sweep :8080-:8094,
+/// Oráculo :8087). Sidecars caídos se reportan como faults → health_gate.
+async fn telemetry_with_stack(
+    config: &RobotConfig,
+    action: SimulationAction,
+    faults: &[String],
+) -> physics::ComputedTelemetry {
+    let mut telemetry = compute_telemetry(config, action, faults, 0);
+    let snap = byebut_metrics::collect().await;
+
+    for port in &snap.down_sidecars {
+        telemetry
+            .bye_but
+            .active_faults
+            .push(format!("sidecar_down:{port}"));
+    }
+    telemetry.bye_but.sidecar_p50_ms = snap.p50_ms;
+    telemetry.bye_but.sidecar_sweep_ms = snap.sweep_ms;
+    telemetry.bye_but.sidecar_sweep_passed = snap.passed;
+    telemetry.bye_but.sidecar_sweep_total = snap.total;
+    telemetry.bye_but.sidecar_skew_ms = snap.skew_ms;
+    telemetry.bye_but.health_gate = physics::evaluate_health_gate(&telemetry.bye_but.active_faults);
+    if let Some(oracle) = snap.oracle {
+        telemetry.bye_but.oracle = oracle;
+    }
+    telemetry
+}
+
+async fn get_telemetry(payload: web::Json<TelemetryRequest>) -> impl Responder {
+    let config = payload.config.clone().unwrap_or_default();
+    let action = payload.action.unwrap_or(SimulationAction::Idle);
+    let faults = payload.faults.clone().unwrap_or_default();
+
+    let telemetry = telemetry_with_stack(&config, action, &faults).await;
+    HttpResponse::Ok().json(serde_json::json!({
+        "telemetry": telemetry,
+        "timestamp": chrono::Utc::now().to_rfc3339()
+    }))
+}
+
+async fn get_jump_test(payload: web::Json<Option<RobotConfig>>) -> impl Responder {
+    let config = payload.into_inner().unwrap_or_default();
+    let result = compute_jump_test(&config);
+    HttpResponse::Ok().json(serde_json::json!({
+        "jump_test": result,
+        "timestamp": chrono::Utc::now().to_rfc3339()
+    }))
+}
+
+async fn get_climb_metrics(payload: web::Json<Option<RobotConfig>>) -> impl Responder {
+    let config = payload.into_inner().unwrap_or_default();
+    let (grip_force_n, safety_factor) = compute_climb_metrics(&config);
+    HttpResponse::Ok().json(serde_json::json!({
+        "grip_force_n": grip_force_n,
+        "safety_factor": safety_factor,
+        "timestamp": chrono::Utc::now().to_rfc3339()
+    }))
+}
+
+async fn get_suggestions(payload: web::Json<TelemetryRequest>) -> impl Responder {
+    let config = payload.config.clone().unwrap_or_default();
+    let action = payload.action.unwrap_or(SimulationAction::Idle);
+    let faults = payload.faults.clone().unwrap_or_default();
+
+    let telemetry = telemetry_with_stack(&config, action, &faults).await;
+    let suggestions = predictive_suggestions::generate_suggestions(&config, &telemetry, action);
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "suggestions": suggestions,
+        "timestamp": chrono::Utc::now().to_rfc3339()
+    }))
+}
+
+fn http_server(app_state: web::Data<AppState>) {
+    let sys = actix_web::rt::System::new();
+    sys.block_on(async move {
+        let port = sidecar_port();
+        let server = HttpServer::new(move || {
+            ActixApp::new()
+                .app_data(app_state.clone())
+                .route("/health", web::get().to(health))
+                .route("/api/scene", web::get().to(get_scene))
+                .route("/api/scene", web::post().to(update_scene))
+                .route("/api/telemetry", web::post().to(get_telemetry))
+                .route("/api/jump-test", web::post().to(get_jump_test))
+                .route("/api/climb-metrics", web::post().to(get_climb_metrics))
+                .route("/api/suggestions", web::post().to(get_suggestions))
+        })
+        .bind(("127.0.0.1", port))
+        .expect("bind SuperARITA HTTP port");
+
+        tracing::info!("SuperARITA HTTP server on http://127.0.0.1:{}", port);
+        let _ = server.run().await;
+    });
+}
+
+fn bevy_main() {
+    let mut app = bevy::prelude::App::new();
+    let plugins = DefaultPlugins
+        .build()
+        .disable::<bevy::log::LogPlugin>()
+        .finish(&mut app);
+    app.add_plugins(plugins)
+        .add_plugins(scene::ScenePlugin)
+        .run();
+}
+
+fn main() {
+    tracing_subscriber::fmt::init();
+
+    let app_state = web::Data::new(AppState {
+        scene_state: Mutex::new(SceneState::default()),
+    });
+
+    // winit/Bevy exige el main thread en Windows; Actix va en un thread propio.
+    std::thread::spawn(move || http_server(app_state));
+
+    bevy_main();
+}

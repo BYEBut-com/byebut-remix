@@ -399,6 +399,23 @@ module.exports = {
       ...logs('tech-lead'),
     },
     {
+      // SUPERARITA — gemelo digital robótico 3D (Bevy render + Actix Web API).
+      // Puerto 8096 (8095 = stt_server.py whisper). OJO: levanta ventana
+      // Bevy en el escritorio — es la vista 3D del gemelo, no un servicio headless.
+      name: 'byebut-superarita',
+      cwd: path.join(ROOT, 'rust-superarita-sidecar'),
+      script: path.join(ROOT, 'target', 'release', 'rust-superarita-sidecar.exe'),
+      env: {
+        ...cleanProxyEnv,
+        HOST: '127.0.0.1',
+        SUPERARITA_SIDECAR_PORT: '8096',
+        RUST_LOG: 'info',
+        ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
+      },
+      ...base,
+      ...logs('superarita'),
+    },
+    {
       // SCRIBE daemon — escritor único del observer (hooks → curl POST /event).
       // Si está down, los hooks caen a capture.mjs (mismo ingest local).
       name: 'byebut-scribe',

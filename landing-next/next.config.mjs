@@ -180,6 +180,10 @@ const nextConfig = {
       process.env.NEXT_PUBLIC_LLM_SIDECAR_URL ||
       'http://127.0.0.1:8092'
     ).replace(/\/$/, '');
+    const superaritaSidecarUrl = (
+      process.env.SUPERARITA_SIDECAR_URL ||
+      'http://127.0.0.1:8096'
+    ).replace(/\/$/, '');
 
     return [
       // ── AEO: Markdown para agentes ──────────────────────────────────────
@@ -252,6 +256,14 @@ const nextConfig = {
       {
         source: '/api/llm/:path*',
         destination: `${llmSidecarUrl}/api/:path*`,
+      },
+      // rust-superarita-sidecar (:8096) — gemelo digital ARITA.
+      // /api/superarita/{scene,telemetry,suggestions,jump-test,climb-metrics}
+      // → sidecar /api/{...}. Endpoints internos del IDE, sin auth de usuario
+      // (el sidecar no tiene guard; la página ya pasa por authorizeIDEAccess).
+      {
+        source: '/api/superarita/:path*',
+        destination: `${superaritaSidecarUrl}/api/:path*`,
       },
       {
         source: '/api/media/:path*',

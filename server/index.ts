@@ -156,6 +156,7 @@ if (process.env.NODE_ENV === 'production') {
   allowedOrigins.push('https://www.byebut.com');
   allowedOrigins.push('https://byebut.com');
 }
+allowedOrigins.push('https://ais-dev-pmuogwevcylqfoizbucd4v-938241340707.us-east1.run.app');
 
 const isDevelopment = process.env.NODE_ENV !== 'production';
 

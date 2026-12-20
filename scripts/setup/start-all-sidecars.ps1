@@ -143,6 +143,20 @@ $sidecars = @(
       RUST_LOG = 'info'
     }
   }
+  @{
+    # SuperARITA: gemelo digital robótico 3D (Bevy + Actix Web).
+    # Puerto 8096 (8095 = stt_server.py whisper).
+    Name = 'rust-superarita-sidecar'
+    Directory = Join-Path $root 'rust-superarita-sidecar'
+    Binary = 'rust-superarita-sidecar'
+    HealthUrl = 'http://127.0.0.1:8096/health'
+    Port = 8096
+    Environment = @{
+      HOST = '127.0.0.1'
+      SUPERARITA_SIDECAR_PORT = '8096'
+      RUST_LOG = 'info'
+    }
+  }
 )
 
 $services = @()

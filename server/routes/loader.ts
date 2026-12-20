@@ -182,6 +182,7 @@ import mediaForgeRoutes from './mediaForge.js';
 import tasacionRoutes from './tasacion.js';
 import tasacionKeysRoutes from './tasacionKeys.js';
 import benchRoutes from './bench.js';
+import pnlRoutes from './pnl.js';
 import i18nLiveRoutes from './i18nLive.js';
 import aiOrchestratorRoutes from './ai_orchestrator.js';
 import subagentsRoutes from './subagents.js';
@@ -683,6 +684,9 @@ export function loadRoutes(app: Express) {
   // Game Dev Sidecar — proxy autenticado a rust-game-dev-sidecar:8090
   // (Unity/Unreal/Godot asset gen, design, code translation, learning)
   apiV1Router.use('/game-dev', gameDevRoutes);
+
+  // PNL (Procedural Neural Lite) — proxy honesto a rust-pnl-sidecar:8095
+  apiV1Router.use('/pnl', pnlRoutes);
 
   // Voice Orchestrator — /command ejecuta agentes autónomos y /confirm
   // aprueba acciones. Superficie de control interna: admin only.
