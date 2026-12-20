@@ -78,6 +78,7 @@ pub mod spec_chunker;
 pub mod staff_analysts;
 pub mod staff_ops;
 pub mod strategy_gate;
+pub mod swarm_digest_agent;
 pub mod swarm_trainer;
 pub mod test_execution_agent;
 pub mod testing;
@@ -360,6 +361,13 @@ impl AgentRegistry {
         agents.insert(
             "GuardianBriefingAgent".to_string(),
             vec!["guardian_briefing".to_string(), "briefing".to_string(), "owner_digest".to_string(), "daily_briefing".to_string(), "launch_readiness".to_string(), "status_digest".to_string(), "token_launch".to_string(), "executive_summary".to_string()],
+        );
+        // SwarmDigestAgent — síntesis de learnings/outcomes recientes:
+        // alimenta el loop learn→plan→execute→learn (el digest aterriza
+        // en la battery y rag_inject lo inyecta en tasks futuros).
+        agents.insert(
+            "SwarmDigestAgent".to_string(),
+            vec!["swarm_digest".to_string(), "knowledge_digest".to_string(), "learnings_digest".to_string(), "swarm_learning".to_string(), "meta_learning_digest".to_string(), "battery_synthesis".to_string(), "learning_trends".to_string()],
         );
         agents.insert(
             "FusionDelegateAgent".to_string(),
@@ -771,6 +779,17 @@ impl AgentRegistry {
             || normalized == "sprite" || normalized == "tileset" || normalized == "particle"
         {
             return Some("AssetGeneratorAgent".to_string());
+        }
+
+        // SwarmDigestAgent — antes del branch de GuardianBriefingAgent:
+        // "swarm_digest"/"knowledge_digest" no deben confundir con el
+        // briefing ejecutivo del operador (audiencia distinta).
+        if normalized.contains("swarm_digest") || normalized.contains("knowledge_digest")
+            || normalized.contains("learnings_digest") || normalized.contains("swarm_learning")
+            || normalized.contains("meta_learning_digest") || normalized.contains("battery_synthesis")
+            || normalized.contains("learning_trends")
+        {
+            return Some("SwarmDigestAgent".to_string());
         }
 
         // GuardianBriefingAgent — antes de los branches genéricos:
@@ -1328,6 +1347,13 @@ impl SubagentOrchestrator {
         agents.insert(
             "GuardianBriefingAgent".to_string(),
             Box::new(guardian_briefing_agent::GuardianBriefingAgent),
+        );
+        // SwarmDigestAgent: digest de learnings/outcomes para el swarm
+        // (machine-facing). Determinista, solo filesystem; su output
+        // vuelve a la battery vía battery_hook → cierra el loop.
+        agents.insert(
+            "SwarmDigestAgent".to_string(),
+            Box::new(swarm_digest_agent::SwarmDigestAgent),
         );
         // FusionDelegateAgent: puente al ByeBut Fusion de :8092
         // (rust-llm-sidecar) — sesiones multi-modelo main+sidekick con

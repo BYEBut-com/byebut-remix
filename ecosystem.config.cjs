@@ -464,6 +464,20 @@ module.exports = {
       ...logs('duo-loop'),
     },
     {
+      name: 'swarm-digest',
+      cwd: ROOT,
+      script: 'C:\\Program Files\\nodejs\\node.exe',
+      args: 'scripts/strategy/swarm-digest.mjs',
+      interpreter: 'none',
+      cron_restart: '15 * * * *',
+      autorestart: false,
+      env: {
+        ...cleanProxyEnv,
+        ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
+      },
+      ...logs('swarm-digest'),
+    },
+    {
       name: 'cohesion-sweep',
       cwd: ROOT,
       script: 'C:\\Program Files\\nodejs\\node.exe',
