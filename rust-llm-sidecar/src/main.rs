@@ -99,6 +99,28 @@ async fn main() -> std::io::Result<()> {
         cfg.max_runners
     );
 
+    // Bind-retry: si un huérfano retiene el puerto (AddrInUse), esperar a que
+    // auto-remediate lo libere en vez de crashear → pm2 restart-loop → swarm caído.
+    {
+        let mut bind_attempts = 0u32;
+        loop {
+            match std::net::TcpListener::bind(&bind) {
+                Ok(listener) => {
+                    drop(listener);
+                    break;
+                }
+                Err(e)
+                    if e.kind() == std::io::ErrorKind::AddrInUse && bind_attempts < 45 =>
+                {
+                    bind_attempts += 1;
+                    tracing::warn!(attempt = bind_attempts, "puerto ocupado (posible huérfano) — reintento en 2s (máx 90s)");
+                    tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+                }
+                Err(e) => return Err(e.into()),
+            }
+        }
+    }
+
     HttpServer::new(move || {
         let app = App::new()
             .wrap(Cors::permissive())

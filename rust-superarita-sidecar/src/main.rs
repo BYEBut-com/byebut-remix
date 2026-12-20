@@ -157,6 +157,28 @@ fn http_server(app_state: web::Data<AppState>) {
     let sys = actix_web::rt::System::new();
     sys.block_on(async move {
         let port = sidecar_port();
+        // Bind-retry: si un huérfano retiene el puerto (AddrInUse), esperar a que
+        // auto-remediate lo libere en vez de crashear (el thread no puede return Err).
+        {
+            let mut bind_attempts = 0u32;
+            loop {
+                match std::net::TcpListener::bind(("127.0.0.1", port)) {
+                    Ok(listener) => {
+                        drop(listener);
+                        break;
+                    }
+                    Err(e)
+                        if e.kind() == std::io::ErrorKind::AddrInUse && bind_attempts < 45 =>
+                    {
+                        bind_attempts += 1;
+                        tracing::warn!(attempt = bind_attempts, "puerto ocupado (posible huérfano) — reintento en 2s (máx 90s)");
+                        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+                    }
+                    Err(e) => panic!("bind SuperARITA HTTP port: {e}"),
+                }
+            }
+        }
+
         let server = HttpServer::new(move || {
             ActixApp::new()
                 .app_data(app_state.clone())
