@@ -221,10 +221,51 @@ fn repo_root_slash() -> Option<String> {
         .filter(|p| !p.is_empty())
 }
 
-/// Convierte un path absoluto bajo la raíz del repo a relativo
-/// (`rust-*/**` style). Paths absolutos fuera del repo → `None` (deny).
-/// Acepta `C:\...` y `C:/...`; el match de prefijo es case-insensitive
-/// porque Windows es case-insensitive.
+/// Roots contra los que un path absoluto puede relativizarse: el repo del
+/// sidecar (ancla de `policy_lists.json`) + los workspaces declarados en
+/// `BYEBUT_WORKSPACE_ROOT`/`BYEBUT_WORKSPACE_ROOTS` — el mismo conjunto que
+/// `WorkspaceRegistry` autoriza para escritura de agentes. Sin esto, un
+/// `target_path` absoluto dentro de OTRO workspace registrado (p.ej.
+/// `byebut-multiverse-blockchain-split`) caía en Deny aunque el swarm tenga
+/// permiso de escritura ahí.
+fn candidate_roots_slash() -> Vec<String> {
+    let mut roots = Vec::new();
+    if let Some(root) = repo_root_slash() {
+        roots.push(root);
+    }
+    let mut push_env = |key: &str| {
+        if let Ok(value) = std::env::var(key) {
+            for entry in value.split(';') {
+                let entry = entry.trim();
+                // Formato `nombre=path` (BYEBUT_WORKSPACE_ROOTS) o path
+                // pelado (BYEBUT_WORKSPACE_ROOT).
+                let path = entry.rsplit_once('=').map(|(_, p)| p).unwrap_or(entry);
+                let path = path
+                    .trim()
+                    .trim_matches('"')
+                    .trim_matches('\'')
+                    .replace('\\', "/");
+                let is_absolute = path.starts_with('/')
+                    || path.starts_with("//")
+                    || path.as_bytes().get(1) == Some(&b':');
+                if is_absolute {
+                    let path = path.trim_end_matches('/').to_string();
+                    if !path.is_empty() && !roots.iter().any(|r| r == &path) {
+                        roots.push(path);
+                    }
+                }
+            }
+        }
+    };
+    push_env("BYEBUT_WORKSPACE_ROOT");
+    push_env("BYEBUT_WORKSPACE_ROOTS");
+    roots
+}
+
+/// Convierte un path absoluto bajo CUALQUIER root conocido a relativo al
+/// root que lo contiene (`rust-*/**` style). Paths absolutos fuera de todos
+/// los roots → `None` (deny). Acepta `C:\...` y `C:/...`; el match de
+/// prefijo es case-insensitive porque Windows es case-insensitive.
 fn relativize_absolute_path(path: &str) -> Option<String> {
     let normalized = path
         .trim()
@@ -237,17 +278,26 @@ fn relativize_absolute_path(path: &str) -> Option<String> {
     if !is_absolute {
         return None;
     }
-    let root = repo_root_slash()?;
-    let needle = format!("{root}/");
-    let head = normalized.get(..needle.len())?;
-    if !head.eq_ignore_ascii_case(&needle) {
-        return None;
+    relativize_under_roots(&normalized, &candidate_roots_slash())
+}
+
+/// Núcleo puro del relativizado: primer root que prefija `normalized`
+/// (case-insensitive, separador `/`) y del que sale un `rest` válido.
+fn relativize_under_roots(normalized: &str, roots: &[String]) -> Option<String> {
+    for root in roots {
+        let needle = format!("{root}/");
+        let Some(head) = normalized.get(..needle.len()) else {
+            continue;
+        };
+        if !head.eq_ignore_ascii_case(&needle) {
+            continue;
+        }
+        let rest = &normalized[needle.len()..];
+        if !rest.is_empty() && !rest.split('/').any(|p| p == "..") {
+            return Some(rest.to_string());
+        }
     }
-    let rest = &normalized[needle.len()..];
-    if rest.is_empty() || rest.split('/').any(|p| p == "..") {
-        return None;
-    }
-    Some(rest.to_string())
+    None
 }
 
 fn evaluate_file_scope(scope: &FileScope, path: &str) -> PolicyDecision {
@@ -869,6 +919,45 @@ mod tests {
             PolicyDecision::Deny,
             "absoluto fuera del repo debe bloquear: {outside}"
         );
+    }
+
+    #[test]
+    fn relativize_under_roots_accepts_secondary_workspace_roots() {
+        // Regresión 2026-12-20: improvement-auto-apply escanea OTROS
+        // workspaces registrados (p.ej. byebut-multiverse-blockchain-split)
+        // y el policy engine solo conocía el root del sidecar →
+        // policy_denied sobre target_path absolutos válidos.
+        let roots = vec![
+            "C:/Users/byebu/Desktop/ByeBut Remix".to_string(),
+            "C:/Users/byebu/Desktop/byebut-multiverse-blockchain-split".to_string(),
+        ];
+        // Windows-style con backslashes ya normalizado a `/` por el caller.
+        let inside_secondary =
+            "C:/Users/byebu/Desktop/byebut-multiverse-blockchain-split/rust-shared-modules/src/lib.rs";
+        assert_eq!(
+            relativize_under_roots(inside_secondary, &roots),
+            Some("rust-shared-modules/src/lib.rs".to_string()),
+            "path dentro de un workspace registrado debe relativizarse a ESE root"
+        );
+        // Case-insensitive (Windows).
+        let upper =
+            "c:/users/byebu/desktop/byebut-multiverse-blockchain-split/rust-sidecar/src/main.rs";
+        assert_eq!(
+            relativize_under_roots(upper, &roots),
+            Some("rust-sidecar/src/main.rs".to_string())
+        );
+        // `..` sigue rechazado aunque el path empiece bajo un root.
+        let traversal =
+            "C:/Users/byebu/Desktop/byebut-multiverse-blockchain-split/../secrets/token.json";
+        assert_eq!(relativize_under_roots(traversal, &roots), None);
+        // Fuera de TODOS los roots → None (deny).
+        let outside = "C:/Users/byebu/Desktop/otro-proyecto/src/lib.rs";
+        assert_eq!(relativize_under_roots(outside, &roots), None);
+        // Prefijo que NO es segmento completo no matchea
+        // (`ByeBut Remix-evil` no es `ByeBut Remix`).
+        let prefix_attack =
+            "C:/Users/byebu/Desktop/ByeBut Remix-evil/rust-sidecar/src/main.rs";
+        assert_eq!(relativize_under_roots(prefix_attack, &roots), None);
     }
 
     #[test]
