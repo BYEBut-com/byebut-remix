@@ -25,6 +25,52 @@
 
 ## 🔧 Código — accionables por agente
 
+### Sesión 2026-12-20 — diagnóstico producción Railway (deploy viejo)
+
+- [ ] **Backend Railway corre build de hace ~37 días**: `GET https://byebut-remix-production.up.railway.app/health` reportó uptime ≈3.215.908s y `/api/v1/compass/state`, `/verticals/status`, `/arita/status`, `/square/state` devuelven **404** (rutas montadas en `loader.ts` entre 27-nov y 19-dic). `origin/main` está sincronizado (`a24909d7`) — el código nuevo existe, no está deployado. **Acción**: 👤 humano — `railway login` + redeploy desde `main` (Railway CLI está deslogueada en esta máquina; no se pudo entrar a logs ni env vars).
+- [ ] **401 masivos en dashboard prod**: `/api/v1/dashboard/*`, `/devices/list`, `/predictions/crypto/health-score`, `/blockchain-l1/vai` → 401. Verificar post-redeploy si era sesión expirada o auth desactualizada del build viejo.
+- [ ] **`ENABLE_MULTI_TENANT` apagado en Railway**: `GET /api/v1/organizations` → 503 `feature_disabled` (by design del código, pero la UI lo llama igual). Decidir: setear la flag o hacer que el frontend maneje el 503 graceful.
+- [ ] **`/dashboard/video-studio` 503 en prod**: probable consecuencia del backend viejo; re-verificar post-redeploy.
+
+### La Mano — concierge gestual + telemetría de interacción (sesión 2026-12-20)
+
+Doc rector: `docs/LANDING_HAND_CONCIERGE_2026-12-20.md`. La mano del logo cobra
+vida en landing/onboarding, guía con gestos de mago, se puede cerrar/despedir,
+y muestra en su reloj el tiempo de scrolleo que ahorró (medido por nuestra
+propia telemetría). Fases: 0 data layer ✅ → 1 activo SVG → 2 motor de
+comportamiento → 3 gestos → 4 payoff reloj → 5 cerebro chat → 6 eye-tracking
+opt-in → 7 rollout.
+
+- [x] **Fase 0 — data layer de interacción**: `landing-next/src/hooks/usePointerTelemetry.ts`
+  mide agregados (puntero: distancia/velocidad/reversas/idle/clicks; scroll:
+  distancia/velocidad/profundidad/reversas/dwell por sección; visible/hidden,
+  coarse pointer, reduced-motion). Flush 15s + pagehide → `intelligence/track`
+  con `section='telemetry:pointer'`, `metadata.kind='pointer_session'`.
+  Opt-out: `localStorage 'byebut_telemetry_optout'='1'` o `navigator.doNotTrack`.
+  Cableado en `LandingPageClient.tsx`. Sin coordenadas crudas — solo agregados.
+- [ ] **Fase 1 — activo SVG de la mano**: diseñar mano articulada (falanges +
+  muñeca) con identidad ByeBut. Referencias: `public/images/brand/quantum-hand-atom.jpg`,
+  `public/byebut-logo.svg`. Regla de calidad: si no es hermosa, no sale
+  (misma regla que el avatar 3D — ver AVATAR_LLM_INTEGRATION doc).
+- [ ] **Fase 2 — `useHandConcierge`**: señales de intervención sobre las métricas
+  de `usePointerTelemetry` (idle en hero, scroll rápido, reversas, dwell anómalo);
+  cap de frecuencia, dismiss permanente, respeta prefers-reduced-motion.
+- [ ] **Fase 3 — gestos**: biblioteca idle/peek/beckon/point/present/watch-flip/
+  dismiss con easing "de mago" (anticipación + overshoot + settle).
+- [ ] **Fase 4 — payoff del reloj**: calcular tiempo de scrolleo ahorrado desde
+  métricas propias; mostrarlo en el gesto watch-flip.
+- [ ] **Fase 5 — cerebro**: gesto → chat concierge reusando pipeline
+  `avatarChat.ts`/`/api/llm/chat` + RAG de producto.
+- [ ] **Fase 6 — eye tracking opt-in (tardío)**: face mesh lazy (MediaPipe/TF.js),
+  solo agregados de gaze, indicador de cámara visible, revoke instantáneo,
+  NUNCA subir frames/video.
+- [ ] **Fase 7 — rollout**: `/` → medir vs baseline → 8 `/onboarding/*` →
+  landings públicas (carbon, energy, roi, factcheck). Contrato de medición de
+  intervenciones ya existe: `GET /next-action`, `POST /intervention`.
+- [ ] **Dataset/moat**: correlacionar pointer_session + next-action +
+  intervention outcome + conversión para reentrenar recomendaciones
+  (`landingIntelligenceService`).
+
 ### Pipeline documental y handoff de agentes (sesión 2026-12-20)
 
 - [x] **Deploy del índice RAG de arquitectura** — **DEPLOYADO 2026-12-20**: blue-green live OK, activo `:8084` (full), standby `:9084` (silent). `/health` → `subagents_count:77, dataset_examples:23244`. Incluye CANONICAL_DOCS + depends_on + routing + acceptance_verified + policy multi-root + code_review route + feedback_collection capability.
@@ -44,7 +90,7 @@
 - [x] **Dependencias de PlanningAgent se pierden** — **RESUELTO 2026-12-20**: `plan_to_pipeline_steps` ahora mapea `PlannedStep.dependencies` (step_ids) a `depends_on` (índices) con `step_id_to_index`; ids desconocidos, self-deps y deps futuras se descartan con `tracing::warn`. Test `plan_dependencies_resolve_to_depends_on_indices` cubre resolución + descarte. Pendiente de deploy blue-green del binario.
 - [ ] **Handoff explícito de missions** (parcial 2026-12-20): escaneo de 147 `.agents/missions/*.json` (695 steps) encontró 0 `depends_on`; solo 14 steps tienen `context_from_results=true` y 681 no reciben resultados previos. **Fix aplicado**: `deduce_steps` ahora encadena `depends_on[i]=[i-1]` en missions deducidas — un fallo temprano skipea dependientes honestamente en vez de correrlos a ciegas. Steps explícitos ya preservan `depends_on` del JSON (`enrich_explicit_steps` no lo toca) — falta que los autores de missions lo declaren donde haya consumo real; `context_from_results` sigue sin activarse globalmente (pendiente de revisión de paralelismo/tamaño).
 - [x] **Acceptance no se verifica** — **2026-12-20**: `execute_mission` ahora corre un paso `InsightsAgent` de acceptance-review post-repair cuando la misión declara criterios; parsea `CRITERIO <n>: PASS|FAIL` y expone `acceptance_verified` (true/false/null honesto) + `acceptance_review` en el resultado. Opt-out `BYEBUT_ACCEPTANCE_REVIEW=0`. Pendiente de deploy blue-green. Revisar además la política que excluye steps `skipped:` del `all_succeeded` aunque no se marque si eran obligatorios.
-- [ ] **Repair no recalcula descendientes**: Goal repair (una ronda por defecto, con writer) y mission repair (un retry para errores reconocidos de parámetros) corren después de la secuencia inicial; los pasos posteriores que ya tuvieron éxito no se reejecutan si se corrigió un productor anterior. Usar el grafo validado para reejecutar solo descendientes afectados y propagar el resultado reparado.
+- [x] **Repair no recalcula descendientes** — **IMPLEMENTADO + DEPLOYADO 2026-12-20**: mission `repair-descendants-rerun` ejecutada por el swarm (PatchAgent aplicó 3 edits exactos en `goal_pipeline.rs`, CommandExecAgent `cargo check` exit 0, FSM succeeded en 247s). Helpers `repair_descendants`/`runnable_descendants` + batch `-desc{i}` con `depends_on` remapeado: los descendientes de un step reparado con éxito se re-ejecutan; un dep no reparado deja al descendiente skipped honesto. Tests nuevos `repair_descendants_finds_transitive_closure` + `runnable_descendants_skips_steps_with_unrepaired_failed_dep` pasan; los 2 fallos de `goal_pipeline::tests` (`patch_agent_step_without_edits...`, `writer_file_path_prefers...`) son PRE-EXISTENTES en HEAD (verificado con stash). Blue-green LIVE OK: activo `:8084`. **Limitación conocida**: el batch desc no ve el resultado del productor reparado vía `context_from_results` (solo ve steps anteriores del mismo batch).
 - [ ] **Provenance del contexto y feedback** (parcial 2026-12-20): goal/mission son fail-open ante el broker, y el handoff conserva `assembled_context` pero pierde el estado `web.degraded`/fuente. Reportar explícitamente contexto ausente o degradado. `CalibrationMonitor` procesa métricas de calibración/drift, no reacciones de conversación; `AdaptivePlanner` no tiene consumidor de producción. **Feedback RESUELTO**: `useFeedbackLoop` ahora postea a `/api/v1/subagents/feedback` (proxy Express nuevo → `rag_feedback.jsonl` en :8084) en vez de `/execute` con `feedback_collection` inexistente; `SwarmDigestAgent` consume el archivo y eleva recomendaciones si el loop está seco o ratings <3. Queda pendiente: que el feedback ajuste respuestas (hoy solo alimenta digest/battery), y el perfil de estilo es de formato de código, no de voz conversacional. Cualquier personalización de tono debe ser explícita, opt-in y revocable; no inferir sueño, salud, ánimo u otros rasgos sensibles.
 - [x] ~~**Preflight del slot autónomo blue-green**~~ — **RESUELTO 2026-12-20**: `session-check.mjs` toma el slot activo de `.local-runtime/subagent-active.json` para `/health` y Power Governor, y expone puerto/origen en JSON. `node --check scripts/setup/session-check.mjs` pasó; la corrida final `node scripts/setup/session-check.mjs --quick --json` terminó exit 0 con el slot `:9084` healthy, Power Governor disponible en el mismo puerto y `critical=[]`.
 

@@ -1785,6 +1785,60 @@ fn failed_dependency(
         })
 }
 
+/// Descendientes (closure transitivo sobre depends_on) de los steps
+/// que el repair dejó en éxito. Solo aristas hacia atrás ya validadas
+/// por step_dep_indices; un step sin deps nunca es descendiente.
+pub(crate) fn repair_descendants(
+    steps: &[PipelineStepRequest],
+    repaired_ok: &[usize],
+) -> std::collections::BTreeSet<usize> {
+    let mut children: HashMap<usize, Vec<usize>> = HashMap::new();
+    for (j, s) in steps.iter().enumerate() {
+        for d in step_dep_indices(s, j, steps.len()) {
+            children.entry(d as usize).or_default().push(j);
+        }
+    }
+    let mut affected = std::collections::BTreeSet::new();
+    let mut stack: Vec<usize> = repaired_ok.to_vec();
+    while let Some(cur) = stack.pop() {
+        if let Some(ch) = children.get(&cur) {
+            for &c in ch {
+                if affected.insert(c) {
+                    stack.push(c);
+                }
+            }
+        }
+    }
+    affected
+}
+
+/// Subset de affected re-ejecutable tras el repair: un descendiente
+/// corre solo si TODOS sus deps originales están en el subset runnable
+/// (se remapean a índices del batch) o resolvieron con éxito sin ser
+/// re-corridos. Un dep fallido/no reparado deja al descendiente en su
+/// estado skipped/failed original — honesto, no se fuerza la corrida.
+pub(crate) fn runnable_descendants(
+    steps: &[PipelineStepRequest],
+    affected: &std::collections::BTreeSet<usize>,
+    results: &[SubagentResult],
+) -> std::collections::BTreeSet<usize> {
+    let mut runnable = std::collections::BTreeSet::new();
+    for &i in affected {
+        let Some(step) = steps.get(i) else { continue };
+        let deps_ok = step_dep_indices(step, i, steps.len())
+            .iter()
+            .all(|&d| {
+                let d = d as usize;
+                runnable.contains(&d)
+                    || (!affected.contains(&d)
+                        && results.get(d).map(|r| r.success).unwrap_or(false))
+            });
+        if deps_ok {
+            runnable.insert(i);
+        }
+    }
+    runnable
+}
 /// Resultado `SkippedStep` honesto: ocupa la posición del step en
 /// `results` sin ejecutarlo (mismo patrón que el skip por
 /// `stop_on_failure`, pero por dependencia rota).
@@ -3571,9 +3625,58 @@ impl SubagentOrchestrator {
                     merged.insert(orig_idx, res.clone());
                 }
             }
+            let repaired_idxs: Vec<usize> = merged.keys().copied().collect();
             for (idx, res) in merged {
                 if idx < results.len() {
                     results[idx] = res;
+                }
+            }
+
+            // Re-correr descendientes de los steps que el repair dejó en
+            // éxito: un consumidor del productor fallido quedó skipped:
+            // (o conservó output stale) y sin este paso el goal puede
+            // declarar éxito con la cadena rota — auditoría 2026-12-20.
+            let repaired_ok: Vec<usize> = repaired_idxs
+                .into_iter()
+                .filter(|&i| results.get(i).map(|r| r.success).unwrap_or(false))
+                .collect();
+            if !repaired_ok.is_empty() {
+                let affected = repair_descendants(&steps_backup, &repaired_ok);
+                let runnable = runnable_descendants(&steps_backup, &affected, &results);
+                if !runnable.is_empty() {
+                    let runnable_vec: Vec<usize> = runnable.iter().copied().collect();
+                    let mut pos_of: HashMap<usize, usize> = HashMap::new();
+                    let mut desc_steps: Vec<PipelineStepRequest> = Vec::new();
+                    for &i in &runnable_vec {
+                        pos_of.insert(i, desc_steps.len());
+                        let mut s = steps_backup[i].clone();
+                        s.task_id = Some(format!("{base_id}-repair{round}-desc{i}"));
+                        let mapped: Vec<usize> = step_dep_indices(&s, i, steps_backup.len())
+                            .into_iter()
+                            .filter(|&d| runnable.contains(&(d as usize)))
+                            .map(|d| pos_of[&(d as usize)])
+                            .collect();
+                        s.depends_on = if mapped.is_empty() {
+                            None
+                        } else {
+                            Some(mapped)
+                        };
+                        desc_steps.push(s);
+                    }
+                    let desc_results = self
+                        .execute_pipeline_steps(
+                            desc_steps,
+                            &format!("{base_id}-repair{round}-desc"),
+                            false,
+                        )
+                        .await;
+                    for (j, &orig) in runnable_vec.iter().enumerate() {
+                        if let Some(res) = desc_results.get(j) {
+                            if orig < results.len() {
+                                results[orig] = res.clone();
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -3993,6 +4096,46 @@ mod tests {
         // index=2: dep 0 válida, 2=self inválida, 9>total inválida.
         assert_eq!(step_dep_indices(&step, 2, 3), vec![0]);
         assert!(step_dep_indices(&pipe_step("A", None), 0, 1).is_empty());
+    }
+
+    #[test]
+    fn repair_descendants_finds_transitive_closure() {
+        // 0=productor, 1 depends_on[0], 2 depends_on[1], 3 sin deps.
+        let steps = vec![
+            pipe_step("A", None),
+            pipe_step("A", Some(vec![0])),
+            pipe_step("A", Some(vec![1])),
+            pipe_step("A", None),
+        ];
+        let affected = repair_descendants(&steps, &[0]);
+        assert_eq!(affected.iter().copied().collect::<Vec<_>>(), vec![1, 2]);
+        // Step sin hijos y set vacío no producen descendientes.
+        assert!(repair_descendants(&steps, &[3]).is_empty());
+        assert!(repair_descendants(&steps, &[]).is_empty());
+    }
+
+    #[test]
+    fn runnable_descendants_skips_steps_with_unrepaired_failed_dep() {
+        // 0 productor reparado; 1-2 cadena; 3 falló y NO se reparó;
+        // 4 depende de 2 (ok) y de 3 (rota) → queda fuera del runnable.
+        let steps = vec![
+            pipe_step("A", None),
+            pipe_step("A", Some(vec![0])),
+            pipe_step("A", Some(vec![1])),
+            pipe_step("A", None),
+            pipe_step("A", Some(vec![2, 3])),
+        ];
+        let affected = repair_descendants(&steps, &[0]);
+        assert_eq!(affected.iter().copied().collect::<Vec<_>>(), vec![1, 2, 4]);
+        let results = vec![
+            SubagentResult::success("t0".into(), "A".into(), json!({}), 1),
+            SubagentResult::success("t1".into(), "A".into(), json!({}), 1),
+            SubagentResult::success("t2".into(), "A".into(), json!({}), 1),
+            SubagentResult::failure("t3".into(), "A".into(), "fail".into(), 1),
+            SubagentResult::success("t4".into(), "A".into(), json!({}), 1),
+        ];
+        let runnable = runnable_descendants(&steps, &affected, &results);
+        assert_eq!(runnable.iter().copied().collect::<Vec<_>>(), vec![1, 2]);
     }
 
     // ── Contract builders por agente (FIX P0) ──────────────────────

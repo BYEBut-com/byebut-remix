@@ -1,5 +1,14 @@
 # STATE — Estado actual del sistema
 
+## ✅ Sesión 2026-12-20: dogfood del loop — el swarm implementó "repair no recalcula descendientes" end-to-end
+
+- **Preflight**: `npm run session-check` exit 0 (11/11 sidecars; web DOWN pero no requerida — se operó directo contra el sidecar). Auth directo al swarm: `x-sidecar-key` (`SIDECAR_API_KEY` de `.env`) + `x-agent-vc` (`BYEBUT_AGENT_VC`); curl a loopback funcionó en esta sesión.
+- **Baseline del loop**: mission `verify-mission-context` → FSM `succeeded` en 46s (deduce→execute→acceptance review). `acceptance_verified=null` honesto: InsightsAgent corre pero no produce veredictos `CRITERIO <n>: PASS|FAIL` parseables — gap recurrente.
+- **Trabajo real vía swarm**: mission `repair-descendants-rerun` (`.agents/missions/`, 2 steps con `depends_on:[0]` — dogfooding del propio fix de depends_on). PatchAgent aplicó 3 edits search/replace exactos en `goal_pipeline.rs` (397ms); CommandExecAgent corrió `cargo check -p rust-autonomous-sidecar` exit 0 (2m49s); InsightsAgent acceptance review; FSM `succeeded` en 247s.
+- **Fix deployado**: helpers `repair_descendants`/`runnable_descendants` + re-run de descendientes post-repair con `depends_on` remapeado. `cargo test goal_pipeline`: 21 tests, los 2 nuevos pasan; 2 fallos pre-existentes en HEAD (no del patch, verificado con stash). Blue-green LIVE OK vía `rebuild-sidecar.mjs`: activo `:8084`, standby `:9084`.
+- **Lecciones del loop**: (1) `search`/`replace` de PatchAgent debe respetar CRLF del archivo — normalizar `\n`→`\r\n` antes de generar la mission; (2) `cargo check`/`test` desde CommandExecAgent funciona con `cwd` + `timeout_secs` (clamp 600); (3) `acceptance_verified` sigue null porque el reviewer no emite el formato esperado — próximo candidato de mejora del loop; (4) hay 2 `cargo build --release` concurrentes posibles — el rebuild espera el lock correctamente pero duplican trabajo.
+- **Pendiente honesto**: commit del fix + mission pendiente (working tree tiene mucho churn de schedulers ajeno); los 2 tests rotos pre-existentes de `goal_pipeline::tests` quedan para triage; `context_from_results` del batch desc no ve al productor reparado.
+
 ## ✅ Sesión 2026-12-20: auditoría de secuencias y preflight blue-green
 
 - **Preflight corregido**: `scripts/setup/session-check.mjs` ahora resuelve el slot de `rust-autonomous-sidecar` desde `.local-runtime/subagent-active.json` y usa el mismo destino para `/health` y Power Governor; el fallback conserva `RUST_AUTONOMOUS_SIDECAR_URL`/`dev.mjs`. La salida JSON expone puerto y origen del slot.
