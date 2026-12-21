@@ -1,0 +1,20 @@
+{
+  "ts": "2026-12-20T20:15:00.173Z",
+  "base": "http://127.0.0.1:8084",
+  "http_status": 500,
+  "success": false,
+  "agent": "SwarmDigestAgent",
+  "error": "CONTAINMENT REJECTED: smoke_quarantine:SwarmDigestAgent",
+  "digest_summary": null,
+  "raw": {
+    "success": false,
+    "task_id": "469e21d2-717a-4190-be5c-b57497a28024",
+    "agent_name": "SwarmDigestAgent",
+    "result": null,
+    "execution_time_ms": 0,
+    "wall_time_ms": 1,
+    "overhead_ms": 1,
+    "error": "CONTAINMENT REJECTED: smoke_quarantine:SwarmDigestAgent",
+    "error_code": "CONTAINMENT_REJECTED"
+  }
+}

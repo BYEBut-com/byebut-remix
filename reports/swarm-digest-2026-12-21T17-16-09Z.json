@@ -1,0 +1,200 @@
+{
+  "artifacts": {
+    "latest": ".agents/data/swarm-digest.json",
+    "state": ".agents/data/swarm-digest-state.json"
+  },
+  "canonical": {
+    "by_file": {},
+    "files_scanned": 24,
+    "new_records": 10412,
+    "top_agents": [
+      {
+        "agent": "knowledge-distill",
+        "records": 3
+      },
+      {
+        "agent": "ObservabilityAgent",
+        "records": 22
+      },
+      {
+        "agent": "UnitTestAgent",
+        "records": 93
+      },
+      {
+        "agent": "GuardianBriefingAgent",
+        "records": 48
+      },
+      {
+        "agent": "InsightsAgent",
+        "records": 7
+      },
+      {
+        "agent": "CodeAnalysisAgent",
+        "records": 9
+      },
+      {
+        "agent": "RepoInspectorAgent",
+        "records": 45
+      },
+      {
+        "agent": "CompassAgent",
+        "records": 17
+      },
+      {
+        "agent": "DocsVerifierAgent",
+        "records": 16
+      },
+      {
+        "agent": "devin_session",
+        "records": 1
+      }
+    ],
+    "top_domains": [
+      {
+        "domain": "prediction:feedback:agent_timing:observabilityagent",
+        "records": 4
+      },
+      {
+        "domain": "prediction:feedback:agent_perf:release_test",
+        "records": 16
+      },
+      {
+        "domain": "prediction:feedback:agent_perf:envmeshagent",
+        "records": 8
+      },
+      {
+        "domain": "prediction:feedback:agent_perf:repo_inspect",
+        "records": 33
+      },
+      {
+        "domain": "agent:SwarmDigestAgent",
+        "records": 1
+      },
+      {
+        "domain": "Media",
+        "records": 2
+      },
+      {
+        "domain": "Blockchain",
+        "records": 2
+      },
+      {
+        "domain": "Autonomous",
+        "records": 1
+      },
+      {
+        "domain": "prediction:strategic",
+        "records": 2
+      },
+      {
+        "domain": "prediction:feedback:agent_perf:docfreshnessagent",
+        "records": 10
+      }
+    ],
+    "top_keywords": [
+      {
+        "count": 6,
+        "term": "cómo"
+      },
+      {
+        "count": 2,
+        "term": "agentes"
+      },
+      {
+        "count": 2,
+        "term": "byebut"
+      },
+      {
+        "count": 2,
+        "term": "learn"
+      },
+      {
+        "count": 2,
+        "term": "sidecar"
+      },
+      {
+        "count": 1,
+        "term": "abrir"
+      },
+      {
+        "count": 1,
+        "term": "actualizado"
+      },
+      {
+        "count": 1,
+        "term": "analizar"
+      },
+      {
+        "count": 1,
+        "term": "aprender"
+      },
+      {
+        "count": 1,
+        "term": "arquitectura"
+      },
+      {
+        "count": 1,
+        "term": "avoid"
+      },
+      {
+        "count": 1,
+        "term": "batería"
+      }
+    ],
+    "verified_ratio": 0.029965424510180562,
+    "verified_records": 312
+  },
+  "capability_ledger": {
+    "fresh": true,
+    "top_capability": null
+  },
+  "duo": {
+    "approved": 1,
+    "converged": 1,
+    "converged_rate": 1.0,
+    "failed": 0,
+    "total": 1,
+    "verdicts": {
+      "approve": 1
+    }
+  },
+  "feedback": {
+    "avg_rating": 4.5,
+    "present": true,
+    "recent": [
+      {
+        "agent": "ide-feedback",
+        "note": "deploy verification 2026-12-20",
+        "rating": 4,
+        "ts": "2026-12-20T08:11:52.822437100+00:00"
+      },
+      {
+        "agent": "Devin",
+        "note": "verificacion capa F",
+        "rating": 5,
+        "ts": "2026-11-22T07:50:31.386134400+00:00"
+      }
+    ],
+    "records": 2,
+    "top_agents": [
+      {
+        "agent": "ide-feedback",
+        "records": 1
+      },
+      {
+        "agent": "Devin",
+        "records": 1
+      }
+    ]
+  },
+  "generated_at": "2026-12-21T17:16:09.203313700+00:00",
+  "kind": "swarm_digest",
+  "recommendations": [
+    "'llm_distilled' generó 98 records — candidato a verifier dedicado si aún no tiene one",
+    "Solo 3% de records nuevos son verified — el BatteryVerifier no alcanza el volumen; considerar bajar BATTERY_VERIFIER_INTERVAL_SECS o agregar verifiers por dominio"
+  ],
+  "window": {
+    "lookback_hours": 24.0,
+    "watermark_mode": "per-file line counts"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "timestamp": "2026-12-21T17:16:33.885Z",
+  "duration_ms": 12074,
+  "scan": {
+    "ok": true,
+    "total_proposals": 6
+  },
+  "score_deltas": [
+    {
+      "id": "agent-WorkflowImporterAgent",
+      "score_delta": null
+    },
+    {
+      "id": "agent-InternalToolsAgent",
+      "score_delta": null
+    },
+    {
+      "id": "agent-GitAgent",
+      "score_delta": null
+    }
+  ],
+  "reports": [
+    {
+      "id": "agent-WorkflowImporterAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "WorkflowImporterAgent",
+          "skipped": "no_probe"
+        }
+      ],
+      "timestamp": "2026-12-21T17:16:32.527Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "score_delta": null
+    },
+    {
+      "id": "agent-InternalToolsAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "InternalToolsAgent",
+          "skipped": "no_probe"
+        }
+      ],
+      "timestamp": "2026-12-21T17:16:32.533Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "score_delta": null
+    },
+    {
+      "id": "agent-GitAgent",
+      "kind": "agent",
+      "proposals": [
+        {
+          "pattern_id": "agent_health",
+          "agent": "GitAgent",
+          "skipped": "no_probe"
+        }
+      ],
+      "timestamp": "2026-12-21T17:16:32.535Z",
+      "discovery": {
+        "matched": 0,
+        "total": 6
+      },
+      "score_delta": null
+    }
+  ]
+}

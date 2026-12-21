@@ -1,0 +1,272 @@
+{
+  "ts": "2026-12-21T17:16:10.814Z",
+  "base": "http://127.0.0.1:9084",
+  "http_status": 200,
+  "success": true,
+  "agent": "SwarmDigestAgent",
+  "error": null,
+  "digest_summary": {
+    "new_records": 10412,
+    "verified_ratio": 0.029965424510180562,
+    "duo": {
+      "approved": 1,
+      "converged": 1,
+      "converged_rate": 1,
+      "failed": 0,
+      "total": 1,
+      "verdicts": {
+        "approve": 1
+      }
+    },
+    "recommendations": [
+      "'llm_distilled' generó 98 records — candidato a verifier dedicado si aún no tiene one",
+      "Solo 3% de records nuevos son verified — el BatteryVerifier no alcanza el volumen; considerar bajar BATTERY_VERIFIER_INTERVAL_SECS o agregar verifiers por dominio"
+    ]
+  },
+  "raw": {
+    "success": true,
+    "task_id": "4f5952fe-b051-4716-9517-eb627aa6a300",
+    "agent_name": "SwarmDigestAgent",
+    "result": {
+      "agent_performance_prediction": {
+        "agent_name": "SwarmDigestAgent",
+        "confidence": 0.2857142857142857,
+        "samples": 2,
+        "score": 0.7064458333333333,
+        "source": "agent_metrics",
+        "task_type": "swarm_digest"
+      },
+      "agent_selection_mode": "explicit",
+      "artifacts": {
+        "latest": ".agents/data/swarm-digest.json",
+        "state": ".agents/data/swarm-digest-state.json"
+      },
+      "canonical": {
+        "by_file": {},
+        "files_scanned": 24,
+        "new_records": 10412,
+        "top_agents": [
+          {
+            "agent": "knowledge-distill",
+            "records": 3
+          },
+          {
+            "agent": "ObservabilityAgent",
+            "records": 22
+          },
+          {
+            "agent": "UnitTestAgent",
+            "records": 93
+          },
+          {
+            "agent": "GuardianBriefingAgent",
+            "records": 48
+          },
+          {
+            "agent": "InsightsAgent",
+            "records": 7
+          },
+          {
+            "agent": "CodeAnalysisAgent",
+            "records": 9
+          },
+          {
+            "agent": "RepoInspectorAgent",
+            "records": 45
+          },
+          {
+            "agent": "CompassAgent",
+            "records": 17
+          },
+          {
+            "agent": "DocsVerifierAgent",
+            "records": 16
+          },
+          {
+            "agent": "devin_session",
+            "records": 1
+          }
+        ],
+        "top_domains": [
+          {
+            "domain": "prediction:feedback:agent_timing:observabilityagent",
+            "records": 4
+          },
+          {
+            "domain": "prediction:feedback:agent_perf:release_test",
+            "records": 16
+          },
+          {
+            "domain": "prediction:feedback:agent_perf:envmeshagent",
+            "records": 8
+          },
+          {
+            "domain": "prediction:feedback:agent_perf:repo_inspect",
+            "records": 33
+          },
+          {
+            "domain": "agent:SwarmDigestAgent",
+            "records": 1
+          },
+          {
+            "domain": "Media",
+            "records": 2
+          },
+          {
+            "domain": "Blockchain",
+            "records": 2
+          },
+          {
+            "domain": "Autonomous",
+            "records": 1
+          },
+          {
+            "domain": "prediction:strategic",
+            "records": 2
+          },
+          {
+            "domain": "prediction:feedback:agent_perf:docfreshnessagent",
+            "records": 10
+          }
+        ],
+        "top_keywords": [
+          {
+            "count": 6,
+            "term": "cómo"
+          },
+          {
+            "count": 2,
+            "term": "agentes"
+          },
+          {
+            "count": 2,
+            "term": "byebut"
+          },
+          {
+            "count": 2,
+            "term": "learn"
+          },
+          {
+            "count": 2,
+            "term": "sidecar"
+          },
+          {
+            "count": 1,
+            "term": "abrir"
+          },
+          {
+            "count": 1,
+            "term": "actualizado"
+          },
+          {
+            "count": 1,
+            "term": "analizar"
+          },
+          {
+            "count": 1,
+            "term": "aprender"
+          },
+          {
+            "count": 1,
+            "term": "arquitectura"
+          },
+          {
+            "count": 1,
+            "term": "avoid"
+          },
+          {
+            "count": 1,
+            "term": "batería"
+          }
+        ],
+        "verified_ratio": 0.029965424510180562,
+        "verified_records": 312
+      },
+      "capability_ledger": {
+        "fresh": true,
+        "top_capability": null
+      },
+      "duo": {
+        "approved": 1,
+        "converged": 1,
+        "converged_rate": 1,
+        "failed": 0,
+        "total": 1,
+        "verdicts": {
+          "approve": 1
+        }
+      },
+      "feedback": {
+        "avg_rating": 4.5,
+        "present": true,
+        "recent": [
+          {
+            "agent": "ide-feedback",
+            "note": "deploy verification 2026-12-20",
+            "rating": 4,
+            "ts": "2026-12-20T08:11:52.822437100+00:00"
+          },
+          {
+            "agent": "Devin",
+            "note": "verificacion capa F",
+            "rating": 5,
+            "ts": "2026-11-22T07:50:31.386134400+00:00"
+          }
+        ],
+        "records": 2,
+        "top_agents": [
+          {
+            "agent": "ide-feedback",
+            "records": 1
+          },
+          {
+            "agent": "Devin",
+            "records": 1
+          }
+        ]
+      },
+      "generated_at": "2026-12-21T17:16:09.203313700+00:00",
+      "kind": "swarm_digest",
+      "next_steps": [
+        {
+          "action": "Encadenar con un agente complementario",
+          "hint": "Ver /api/v1/subagents/agents para el registry completo",
+          "via": "POST /api/v1/subagents/execute"
+        }
+      ],
+      "prediction_metadata": {
+        "confidence": 0.2857142857142857,
+        "risk_level": "low",
+        "suggested_action": "Proceed",
+        "technical_debt_score": null
+      },
+      "recommendations": [
+        "'llm_distilled' generó 98 records — candidato a verifier dedicado si aún no tiene one",
+        "Solo 3% de records nuevos son verified — el BatteryVerifier no alcanza el volumen; considerar bajar BATTERY_VERIFIER_INTERVAL_SECS o agregar verifiers por dominio"
+      ],
+      "stage_timings_ms": {
+        "agent_execute": 1826,
+        "agent_instinct": 0,
+        "agent_perf_predict": 15,
+        "bridge_feedback": 0,
+        "cache_check": 6,
+        "cache_write": 7,
+        "nervio_intent": 380,
+        "post_hooks": 10,
+        "predictor": 8,
+        "routing": 0,
+        "step_timing_predict": 2,
+        "unattributed": 7
+      },
+      "window": {
+        "lookback_hours": 24,
+        "watermark_mode": "per-file line counts"
+      }
+    },
+    "execution_time_ms": 247,
+    "wall_time_ms": 2261,
+    "overhead_ms": 2014,
+    "error": null,
+    "error_code": null
+  }
+}

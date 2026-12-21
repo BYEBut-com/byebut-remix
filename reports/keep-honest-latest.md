@@ -1,7 +1,9 @@
-# KeepHonest — 2026-12-16T14:36:09.948Z
+# KeepHonest — 2026-12-21T12:26:55.099Z
 
 | Estado | Claim | Lente | Sev | Detalle |
 |---|---|---|---|---|
+| error | llm-overview-live | wiring | medium | This operation was aborted |
+| error | predictions-overview-live | wiring | high | This operation was aborted |
 | ok | registry-self-check | claims | critical | OK 14 claims |
 | ok | bridge-automation-metrics | wiring | critical | HTTP 200 |
 | ok | bridge-predictions-metrics | wiring | high | HTTP 200 |
@@ -12,7 +14,5 @@
 | ok | learning-webhooks-canonical | wiring | medium | HTTP 200 |
 | ok | core-zkp-relay-auth-health | wiring | high | HTTP 200 |
 | ok | core-superpowers-overview | wiring | high | HTTP 200 |
-| ok | llm-overview-live | wiring | medium | HTTP 200 |
 | ok | autonomous-overview-live | wiring | high | HTTP 200 |
-| ok | predictions-overview-live | wiring | high | HTTP 200 |
 | ok | express-uptime-status-live | wiring | high | HTTP 200 |
