@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { Layers, CheckCircle2, Banknote, Search } from 'lucide-react';
 import { authenticatedFetch } from '@/lib/api';
 import { ForecastPanel } from '@/components/tasacion/ForecastPanel';
 import { getVerticalSuiteMeta } from '@/lib/verticalSuites';
@@ -52,6 +53,28 @@ const STATUS_LABELS: Record<VerticalItem['status'], string> = {
   archived: 'Archivado',
 };
 
+const STATUS_BADGE: Record<VerticalItem['status'], string> = {
+  active: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
+  pending: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
+  inactive: 'bg-slate-500/10 text-slate-400 border-slate-500/30',
+  archived: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/30',
+};
+
+function StatusBadge({ status }: { status: VerticalItem['status'] }) {
+  return (
+    <span
+      className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${STATUS_BADGE[status] ?? STATUS_BADGE.inactive}`}
+    >
+      {STATUS_LABELS[status] ?? status}
+    </span>
+  );
+}
+
+function fmtValue(v: number | null | undefined): string {
+  if (v === null || v === undefined) return '—';
+  return v.toLocaleString('es-UY', { maximumFractionDigits: 0 });
+}
+
 export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const [orgs, setOrgs] = useState<OrgOption[]>([]);
@@ -70,6 +93,7 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
   const [value, setValue] = useState('');
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
+  const [query, setQuery] = useState('');
 
   const loadOrganizations = useCallback(async () => {
     try {
@@ -198,6 +222,31 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
 
   const suiteMeta = getVerticalSuiteMeta(config.verticalKey);
 
+  const q = query.trim().toLowerCase();
+  const visibleItems = useMemo(() => {
+    if (!q) return items;
+    return items.filter(
+      (i) =>
+        i.title.toLowerCase().includes(q) ||
+        (i.category ?? '').toLowerCase().includes(q) ||
+        (i.description ?? '').toLowerCase().includes(q)
+    );
+  }, [items, q]);
+
+  const byCategory = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const i of items) {
+      const key = i.category || 'general';
+      map.set(key, (map.get(key) ?? 0) + 1);
+    }
+    return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  }, [items]);
+
+  const categoryLabel = useMemo(() => {
+    const m = new Map(config.categories.map((c) => [c.value, c.label]));
+    return (v: string) => m.get(v) ?? v;
+  }, [config.categories]);
+
   return (
     <div className="space-y-6 p-4 md:p-6">
       <header className="flex flex-col gap-4 border-b border-white/[0.08] pb-4 md:flex-row md:items-center md:justify-between">
@@ -288,25 +337,56 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
           className="space-y-6"
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
-              <p className="text-xs font-medium text-slate-500">Total registros</p>
-              <p className="mt-1 text-2xl font-bold text-white">{stats.total ?? items.length}</p>
+            <div className="flex items-center gap-4 rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
+              <div className="rounded-lg bg-sky-500/10 p-2.5 text-sky-400">
+                <Layers className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-500">Total registros</p>
+                <p className="mt-0.5 text-2xl font-bold text-white">
+                  {stats.total ?? items.length}
+                </p>
+              </div>
             </div>
-            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
-              <p className="text-xs font-medium text-slate-500">Activos</p>
-              <p className="mt-1 text-2xl font-bold text-emerald-400">
-                {stats.active ?? items.filter((i) => i.status === 'active').length}
-              </p>
+            <div className="flex items-center gap-4 rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
+              <div className="rounded-lg bg-emerald-500/10 p-2.5 text-emerald-400">
+                <CheckCircle2 className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-500">Activos</p>
+                <p className="mt-0.5 text-2xl font-bold text-emerald-400">
+                  {stats.active ?? items.filter((i) => i.status === 'active').length}
+                </p>
+              </div>
             </div>
-            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
-              <p className="text-xs font-medium text-slate-500">Valor acumulado</p>
-              <p className="mt-1 text-2xl font-bold text-white">
-                {(stats.totalValue ?? items.reduce((a, b) => a + (b.value || 0), 0)).toLocaleString(
-                  'es-UY'
-                )}
-              </p>
+            <div className="flex items-center gap-4 rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
+              <div className="rounded-lg bg-amber-500/10 p-2.5 text-amber-400">
+                <Banknote className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-500">Valor acumulado</p>
+                <p className="mt-0.5 text-2xl font-bold text-white">
+                  {fmtValue(stats.totalValue ?? items.reduce((a, b) => a + (b.value || 0), 0))}
+                </p>
+              </div>
             </div>
           </div>
+
+          {byCategory.length > 0 && (
+            <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
+              <p className="text-xs font-medium text-slate-500">Distribución por categoría</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {byCategory.map(([cat, n]) => (
+                  <span
+                    key={cat}
+                    className="rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1 text-xs text-slate-300"
+                  >
+                    {categoryLabel(cat)} <span className="font-semibold text-white">{n}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
           {config.forecastDomain && config.forecastFeatures && (
             <ForecastPanel
@@ -414,6 +494,20 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
             </div>
           </form>
 
+          {items.length > 0 && (
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={`Buscar en ${config.itemLabel.toLowerCase()}…`}
+                aria-label={`Buscar registros de ${config.title}`}
+                className="w-full rounded-lg border border-white/[0.12] bg-[#0D1117] py-2 pl-9 pr-3 text-sm text-slate-200 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+              />
+            </div>
+          )}
+
           <div
             className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#151B2E]"
             tabIndex={0}
@@ -450,21 +544,31 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
                       </div>
                     </td>
                   </tr>
-                ) : items.length === 0 ? (
+                ) : visibleItems.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-6 text-center text-slate-400">
-                      Sin registros todavía — agregá el primero con el formulario de arriba.
+                    <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
+                      {items.length === 0 ? (
+                        <div className="space-y-2">
+                          <p>Sin registros todavía.</p>
+                          <p className="text-xs text-slate-500">
+                            Agregá el primero con el formulario de arriba o pedinos una demo con
+                            datos de ejemplo.
+                          </p>
+                        </div>
+                      ) : (
+                        <p>Ningún registro coincide con «{query}» — probá otra búsqueda.</p>
+                      )}
                     </td>
                   </tr>
                 ) : (
-                  items.map((i) => (
+                  visibleItems.map((i) => (
                     <tr key={i.id} className="transition-colors hover:bg-white/[0.02]">
                       <td className="px-4 py-3 font-medium text-slate-200">{i.title}</td>
                       <td className="px-4 py-3 text-slate-400">{i.category || '—'}</td>
-                      <td className="px-4 py-3 text-slate-400">
-                        {STATUS_LABELS[i.status] || i.status}
+                      <td className="px-4 py-3">
+                        <StatusBadge status={i.status} />
                       </td>
-                      <td className="px-4 py-3 text-slate-300">{i.value ?? '—'}</td>
+                      <td className="px-4 py-3 text-slate-300">{fmtValue(i.value)}</td>
                       <td className="px-4 py-3">
                         <div className="flex gap-2">
                           <button

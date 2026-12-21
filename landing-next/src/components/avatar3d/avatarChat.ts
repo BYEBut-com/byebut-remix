@@ -496,7 +496,7 @@ const NAV_DESTINATIONS: NavDestination[] = [
     path: '/dashboard/eco-timing',
     label: 'Eco Timing',
   },
-  { re: /video|studio/i, path: '/dashboard/video-studio', label: 'Video Studio' },
+  { re: /video|studio/i, path: '/admin/internal/video-studio', label: 'Video Studio' },
   { re: /esg|sostenibilidad/i, path: '/dashboard/esg', label: 'ESG' },
   {
     re: /dispositivo|device|smart ?tv|tele/i,

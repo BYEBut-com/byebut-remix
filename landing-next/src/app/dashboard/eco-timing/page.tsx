@@ -303,7 +303,12 @@ export default function EcoTimingDashboard() {
               <Sparkles size={20} />
             </div>
             <div>
-              <h1 className="text-xl font-bold tracking-tight">Eco Timing</h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-bold tracking-tight">Eco Timing</h1>
+                <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-white/10 text-purple-300 border border-purple-500/30">
+                  Sector: Casino
+                </span>
+              </div>
               <p className="text-xs text-white/40">
                 Energy · Eco-Dimming · Compliance · Player Experience
               </p>
@@ -319,7 +324,7 @@ export default function EcoTimingDashboard() {
             </div>
             {updated && (
               <span className="text-xs text-white/30 hidden sm:block">
-                {updated.toLocaleTimeString('es-AR')}
+                {updated.toLocaleTimeString('es-UY')}
               </span>
             )}
             <button

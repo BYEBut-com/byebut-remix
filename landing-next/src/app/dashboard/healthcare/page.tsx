@@ -14,7 +14,7 @@ export default function HealthcarePage() {
           { value: 'equipo', label: 'Equipamiento médico' },
           { value: 'protocolo', label: 'Protocolo' },
         ],
-        forecastDomain: 'Healthcare',
+        forecastDomain: 'Health',
         forecastTitle: 'Proyección de Demanda Clínica',
         forecastFeatures: { consultas_dia: 60, camas_ocupadas: 18, personal: 12 },
         monetizationNote: 'Planes para instituciones de salud en preparación. Ver /pricing.',

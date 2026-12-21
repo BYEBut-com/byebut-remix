@@ -201,7 +201,12 @@ export default function EsgCertificatesPage() {
   return (
     <div className="space-y-8 pb-12">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Certificados ESG</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-3xl font-bold tracking-tight text-white">Certificados ESG</h1>
+          <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-emerald-400 border border-emerald-800/40">
+            Sector: ESG
+          </span>
+        </div>
         <p className="text-slate-400 mt-2">
           Tus certificados de ahorros de carbono verificados con Merkle proof
         </p>
@@ -307,13 +312,13 @@ export default function EsgCertificatesPage() {
                 <div>
                   <p className="text-slate-400">Emitido:</p>
                   <p className="font-medium">
-                    {new Date(cert.issued_date).toLocaleDateString('es-AR')}
+                    {new Date(cert.issued_date).toLocaleDateString('es-UY')}
                   </p>
                 </div>
                 <div>
                   <p className="text-slate-400">Válido hasta:</p>
                   <p className="font-medium">
-                    {new Date(cert.valid_until).toLocaleDateString('es-AR')}
+                    {new Date(cert.valid_until).toLocaleDateString('es-UY')}
                   </p>
                 </div>
               </div>

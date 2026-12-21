@@ -165,7 +165,9 @@ export default function EsgDashboardPage() {
               <p className="text-emerald-300/60 text-xs font-semibold uppercase tracking-wider">
                 Score global
               </p>
-              <p className="text-5xl font-black text-white mt-1">{data.esg_score.toFixed(1)}</p>
+              <p className="text-5xl font-black text-white mt-1">
+                {(data.esg_score ?? 0).toFixed(1)}
+              </p>
               <p className="text-emerald-300/60 text-xs">sobre 100 puntos</p>
             </div>
             <button
@@ -189,11 +191,18 @@ export default function EsgDashboardPage() {
       />
 
       {/* ── Tabs ─────────────────────────────────────────────────────── */}
-      <div className="flex gap-1 p-1 rounded-xl w-fit bg-white/[0.05] border border-white/[0.08]">
+      <div
+        role="tablist"
+        aria-label="Secciones del reporte ESG"
+        className="flex gap-1 p-1 rounded-xl w-fit bg-white/[0.05] border border-white/[0.08]"
+      >
         {TABS.map((tab) => (
           <button
             key={tab.id}
             id={`esg-tab-${tab.id}`}
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            aria-controls={`esg-panel-${tab.id}`}
             onClick={() => setActiveTab(tab.id)}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 ${
               activeTab === tab.id
@@ -209,7 +218,12 @@ export default function EsgDashboardPage() {
 
       {/* ── Tab: Overview ────────────────────────────────────────────── */}
       {activeTab === 'overview' && (
-        <div className="space-y-6">
+        <div
+          id="esg-panel-overview"
+          role="tabpanel"
+          aria-labelledby="esg-tab-overview"
+          className="space-y-6"
+        >
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Co2TrendChart
               total_co2_saved_tonnes={data.total_co2_saved_tonnes}
@@ -241,11 +255,20 @@ export default function EsgDashboardPage() {
       )}
 
       {/* ── Tab: Certificates ────────────────────────────────────────── */}
-      {activeTab === 'certificates' && <EsgCertificatesTable certificates={certificates} />}
+      {activeTab === 'certificates' && (
+        <div id="esg-panel-certificates" role="tabpanel" aria-labelledby="esg-tab-certificates">
+          <EsgCertificatesTable certificates={certificates} />
+        </div>
+      )}
 
       {/* ── Tab: Standards ───────────────────────────────────────────── */}
       {activeTab === 'standards' && (
-        <div className="space-y-6">
+        <div
+          id="esg-panel-standards"
+          role="tabpanel"
+          aria-labelledby="esg-tab-standards"
+          className="space-y-6"
+        >
           <EsgStandardsBanner esg_rating={data.esg_rating} esg_score={data.esg_score} />
           <AuditabilityInfo reportHash={data.report_hash} generatedAt={data.generated_at} />
         </div>

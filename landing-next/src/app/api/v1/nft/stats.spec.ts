@@ -24,7 +24,7 @@ function configureSupabase({ missingSessions = false } = {}) {
     string,
     { data: unknown; count: number | null; error: { code: string } | null }
   > = {
-    screen_time_sessions: {
+    carbon_logs: {
       data: [],
       count: 0,
       error: missingSessions ? { code: 'PGRST205' } : null,

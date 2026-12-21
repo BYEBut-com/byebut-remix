@@ -19,12 +19,19 @@ interface Organization {
 
 type LoadState = 'loading' | 'ready' | 'no-org' | 'error';
 
+type EnterpriseTab = 'overview' | 'analytics' | 'esg';
+
+const ENTERPRISE_TABS: { id: EnterpriseTab; label: string }[] = [
+  { id: 'overview', label: 'Resumen' },
+  { id: 'analytics', label: 'Analytics' },
+  { id: 'esg', label: 'ESG' },
+];
+
 export default function EnterpriseDashboard() {
   const [state, setState] = useState<LoadState>('loading');
   const [organizations, setOrganizations] = useState<Organization[]>([]);
-  const [activeTab, setActiveTab] = useState<'overview' | 'teams' | 'esg' | 'analytics'>(
-    'overview'
-  );
+  const [selectedOrgId, setSelectedOrgId] = useState<string>('');
+  const [activeTab, setActiveTab] = useState<EnterpriseTab>('overview');
 
   const load = useCallback(async () => {
     setState('loading');
@@ -45,6 +52,9 @@ export default function EnterpriseDashboard() {
           ? json.organizations
           : [];
       setOrganizations(list);
+      setSelectedOrgId((current) =>
+        list.some((o) => o.id === current) ? current : (list[0]?.id ?? '')
+      );
       setState(list.length > 0 ? 'ready' : 'no-org');
     } catch {
       setState('error');
@@ -70,7 +80,9 @@ export default function EnterpriseDashboard() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-3xl font-bold tracking-tight text-white">
-              {organizations[0]?.name ?? 'Panel de Empresas'}
+              {organizations.find((o) => o.id === selectedOrgId)?.name ??
+                organizations[0]?.name ??
+                'Panel de Empresas'}
             </h1>
             <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400 border border-cyan-800/40">
               Sector: Corporativo
@@ -83,6 +95,20 @@ export default function EnterpriseDashboard() {
         </div>
 
         <div className="flex items-center gap-3">
+          {organizations.length > 1 && (
+            <select
+              value={selectedOrgId}
+              onChange={(e) => setSelectedOrgId(e.target.value)}
+              className="bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-cyan-500/40"
+              aria-label="Seleccionar organización"
+            >
+              {organizations.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name ?? o.id}
+                </option>
+              ))}
+            </select>
+          )}
           <button
             onClick={() => void load()}
             className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors"
@@ -152,19 +178,75 @@ export default function EnterpriseDashboard() {
         </div>
       )}
 
-      {state === 'ready' && organizations.length > 0 && (
-        <div className="space-y-8">
-          <EnterpriseDashboardPanel organizationId={organizations[0]?.id} />
-          <DataAnalyticsDashboardPanel organizationId={organizations[0]?.id} />
-          <ForecastPanel
-            domain="Economics"
-            title="Proyección económica del negocio"
-            orgId={organizations[0]?.id}
-          />
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            <ESGDashboardPanel organizationId={organizations[0]?.id} />
-            <OrganizationSynchronyPanel />
+      {state === 'ready' && organizations.length > 0 && selectedOrgId && (
+        <div className="space-y-6">
+          {/* ── Tabs ─────────────────────────────────────────── */}
+          <div
+            role="tablist"
+            aria-label="Secciones del panel enterprise"
+            className="flex flex-wrap gap-2 border-b border-slate-800 pb-1"
+          >
+            {ENTERPRISE_TABS.map((tab) => {
+              const selected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  type="button"
+                  id={`enterprise-tab-${tab.id}`}
+                  aria-selected={selected}
+                  aria-controls={`enterprise-panel-${tab.id}`}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${
+                    selected
+                      ? 'border-cyan-400 text-cyan-300'
+                      : 'border-transparent text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+            <Link
+              href="/dashboard/enterprise/employees"
+              className="ml-auto self-center text-xs font-medium text-slate-400 hover:text-cyan-300"
+            >
+              Empleados →
+            </Link>
           </div>
+
+          {activeTab === 'overview' && (
+            <section
+              id="enterprise-panel-overview"
+              role="tabpanel"
+              aria-labelledby="enterprise-tab-overview"
+              className="space-y-8"
+            >
+              <EnterpriseDashboardPanel organizationId={selectedOrgId} />
+              <ForecastPanel
+                domain="Economics"
+                title="Proyección económica del negocio"
+                orgId={selectedOrgId}
+              />
+              <OrganizationSynchronyPanel />
+            </section>
+          )}
+
+          {activeTab === 'analytics' && (
+            <section
+              id="enterprise-panel-analytics"
+              role="tabpanel"
+              aria-labelledby="enterprise-tab-analytics"
+            >
+              <DataAnalyticsDashboardPanel organizationId={selectedOrgId} />
+            </section>
+          )}
+
+          {activeTab === 'esg' && (
+            <section id="enterprise-panel-esg" role="tabpanel" aria-labelledby="enterprise-tab-esg">
+              <ESGDashboardPanel organizationId={selectedOrgId} />
+            </section>
+          )}
         </div>
       )}
       <ComplianceDisclaimer vertical="Enterprise" />

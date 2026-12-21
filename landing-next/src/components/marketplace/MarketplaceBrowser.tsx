@@ -190,9 +190,11 @@ export function MarketplaceBrowser({
     <div className="space-y-6">
       {/* ── Balance bar ───────────────────────────────────────────────── */}
       <div className="flex items-center justify-between rounded-lg border bg-muted/40 px-4 py-2">
-        <span className="text-sm font-medium">Your eco points balance</span>
+        <span className="text-sm font-medium">Tu balance de puntos eco</span>
         <span className="flex items-center gap-1 text-sm font-bold text-green-700 dark:text-green-400">
-          <span aria-label="Eco points balance">{memberId ? balance.toLocaleString() : '—'}</span>
+          <span aria-label="Balance de puntos eco">
+            {memberId ? balance.toLocaleString() : '—'}
+          </span>
           <span className="font-normal text-muted-foreground">pts</span>
         </span>
       </div>
@@ -226,20 +228,20 @@ export function MarketplaceBrowser({
       <div
         className="flex flex-wrap items-center gap-3"
         role="search"
-        aria-label="Marketplace filters"
+        aria-label="Filtros del marketplace"
       >
         <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <Filter className="h-4 w-4" aria-hidden="true" />
-          <span className="sr-only">Filters</span>
+          <span className="sr-only">Filtros</span>
         </div>
 
         {/* Category */}
         <Select value={category} onValueChange={handleCategoryChange}>
-          <SelectTrigger className="w-44" aria-label="Filter by category">
-            <SelectValue placeholder="All categories" />
+          <SelectTrigger className="w-44" aria-label="Filtrar por categoría">
+            <SelectValue placeholder="Todas las categorías" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All categories</SelectItem>
+            <SelectItem value="all">Todas las categorías</SelectItem>
             {(Object.keys(NFT_TYPE_LABELS) as NFTType[]).map((type) => (
               <SelectItem key={type} value={type}>
                 {NFT_TYPE_LABELS[type]}
@@ -250,35 +252,35 @@ export function MarketplaceBrowser({
 
         {/* Rarity */}
         <Select value={rarity} onValueChange={handleRarityChange}>
-          <SelectTrigger className="w-36" aria-label="Filter by rarity">
-            <SelectValue placeholder="All rarities" />
+          <SelectTrigger className="w-36" aria-label="Filtrar por rareza">
+            <SelectValue placeholder="Todas las rarezas" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All rarities</SelectItem>
-            <SelectItem value="common">Common</SelectItem>
-            <SelectItem value="rare">Rare</SelectItem>
-            <SelectItem value="epic">Epic</SelectItem>
-            <SelectItem value="legendary">Legendary</SelectItem>
+            <SelectItem value="all">Todas las rarezas</SelectItem>
+            <SelectItem value="common">Común</SelectItem>
+            <SelectItem value="rare">Raro</SelectItem>
+            <SelectItem value="epic">Épico</SelectItem>
+            <SelectItem value="legendary">Legendario</SelectItem>
           </SelectContent>
         </Select>
 
         {/* Sort */}
         <Select value={sort} onValueChange={handleSortChange}>
-          <SelectTrigger className="w-40" aria-label="Sort listings">
-            <SelectValue placeholder="Sort by" />
+          <SelectTrigger className="w-40" aria-label="Ordenar listados">
+            <SelectValue placeholder="Ordenar por" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="newest">Newest first</SelectItem>
-            <SelectItem value="popular">Most popular</SelectItem>
-            <SelectItem value="price_low">Price: low → high</SelectItem>
-            <SelectItem value="price_high">Price: high → low</SelectItem>
+            <SelectItem value="newest">Más nuevos primero</SelectItem>
+            <SelectItem value="popular">Más populares</SelectItem>
+            <SelectItem value="price_low">Precio: menor → mayor</SelectItem>
+            <SelectItem value="price_high">Precio: mayor → menor</SelectItem>
           </SelectContent>
         </Select>
 
         {/* Result count */}
         {!isLoading && pageData && (
           <span className="ml-auto text-xs text-muted-foreground">
-            {pageData.total} listing{pageData.total !== 1 ? 's' : ''}
+            {pageData.total} listado{pageData.total !== 1 ? 's' : ''}
           </span>
         )}
       </div>
@@ -288,7 +290,7 @@ export function MarketplaceBrowser({
         <div
           className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"
           aria-busy="true"
-          aria-label="Loading marketplace listings"
+          aria-label="Cargando listados del marketplace"
         >
           {Array.from({ length: 8 }).map((_, i) => (
             <NFTCardSkeleton key={i} />
@@ -298,16 +300,16 @@ export function MarketplaceBrowser({
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-16 gap-3 text-center">
             <ShoppingBag className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-            <p className="font-medium">No listings found</p>
+            <p className="font-medium">No se encontraron listados</p>
             <p className="text-sm text-muted-foreground">
-              Try adjusting your filters to see more results.
+              Probá ajustar los filtros para ver más resultados.
             </p>
           </CardContent>
         </Card>
       ) : (
         <div
           className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"
-          aria-label="Marketplace listings"
+          aria-label="Listados del marketplace"
         >
           {listings.map((listing) => {
             // Convert MarketplaceNFT → NFT shape expected by NFTCard
@@ -339,12 +341,12 @@ export function MarketplaceBrowser({
 
       {/* ── Pagination ────────────────────────────────────────────────── */}
       {!isLoading && totalPages > 1 && (
-        <nav className="flex items-center justify-center gap-3" aria-label="Pagination">
+        <nav className="flex items-center justify-center gap-3" aria-label="Paginación">
           <button
             type="button"
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1}
-            aria-label="Previous page"
+            aria-label="Página anterior"
             className={[
               'inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors',
               'hover:bg-accent hover:text-accent-foreground',
@@ -353,18 +355,18 @@ export function MarketplaceBrowser({
             ].join(' ')}
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            Prev
+            Anterior
           </button>
 
           <span className="text-sm text-muted-foreground" aria-live="polite">
-            Page <strong>{page}</strong> of <strong>{totalPages}</strong>
+            Página <strong>{page}</strong> de <strong>{totalPages}</strong>
           </span>
 
           <button
             type="button"
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page >= totalPages}
-            aria-label="Next page"
+            aria-label="Página siguiente"
             className={[
               'inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors',
               'hover:bg-accent hover:text-accent-foreground',
@@ -372,7 +374,7 @@ export function MarketplaceBrowser({
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
             ].join(' ')}
           >
-            Next
+            Siguiente
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </nav>

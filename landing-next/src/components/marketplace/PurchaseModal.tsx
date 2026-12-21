@@ -53,7 +53,9 @@ export function PurchaseModal({ nft, balance, onConfirm, onClose }: PurchaseModa
       await onConfirm(nft);
       setSucceeded(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Purchase failed. Please try again.');
+      setError(
+        err instanceof Error ? err.message : 'No se pudo completar la compra. Probá de nuevo.'
+      );
     } finally {
       setIsPurchasing(false);
     }
@@ -83,9 +85,9 @@ export function PurchaseModal({ nft, balance, onConfirm, onClose }: PurchaseModa
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShoppingBag className="h-5 w-5" aria-hidden="true" />
-            Confirm Purchase
+            Confirmar compra
           </DialogTitle>
-          <DialogDescription>Review the details before completing your purchase.</DialogDescription>
+          <DialogDescription>Revisá los detalles antes de completar tu compra.</DialogDescription>
         </DialogHeader>
 
         {/* NFT summary */}
@@ -108,22 +110,22 @@ export function PurchaseModal({ nft, balance, onConfirm, onClose }: PurchaseModa
 
           {/* Price */}
           <div className="flex items-center justify-between border-t pt-3">
-            <span className="text-sm text-muted-foreground">Price</span>
+            <span className="text-sm text-muted-foreground">Precio</span>
             <span className="flex items-center gap-1 font-bold">
               <Leaf className="h-4 w-4 text-green-600" aria-hidden="true" />
-              {nft.price_eco_points.toLocaleString()} eco points
+              {nft.price_eco_points.toLocaleString()} puntos eco
             </span>
           </div>
 
           {/* Balance */}
           <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">Your balance</span>
+            <span className="text-sm text-muted-foreground">Tu balance</span>
             <span className="font-medium">{balance.toLocaleString()} pts</span>
           </div>
 
           {/* Remaining after purchase */}
           <div className="flex items-center justify-between border-t pt-3">
-            <span className="text-sm text-muted-foreground">Balance after</span>
+            <span className="text-sm text-muted-foreground">Balance después</span>
             <span
               className={[
                 'font-bold',
@@ -143,9 +145,9 @@ export function PurchaseModal({ nft, balance, onConfirm, onClose }: PurchaseModa
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              You need{' '}
-              <strong>{(nft.price_eco_points - balance).toLocaleString()} more eco points</strong>{' '}
-              to complete this purchase.
+              Te faltan{' '}
+              <strong>{(nft.price_eco_points - balance).toLocaleString()} puntos eco</strong> para
+              completar esta compra.
             </span>
           </div>
         )}
@@ -169,7 +171,7 @@ export function PurchaseModal({ nft, balance, onConfirm, onClose }: PurchaseModa
           >
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              Purchase complete! <strong>{nft.name}</strong> has been added to your collection.
+              ¡Compra completa! <strong>{nft.name}</strong> se agregó a tu colección.
             </span>
           </div>
         )}
@@ -186,7 +188,7 @@ export function PurchaseModal({ nft, balance, onConfirm, onClose }: PurchaseModa
               'disabled:cursor-not-allowed disabled:opacity-50',
             ].join(' ')}
           >
-            {succeeded ? 'Close' : 'Cancel'}
+            {succeeded ? 'Cerrar' : 'Cancelar'}
           </button>
 
           {!succeeded && (
@@ -208,12 +210,12 @@ export function PurchaseModal({ nft, balance, onConfirm, onClose }: PurchaseModa
                     className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
                     aria-hidden="true"
                   />
-                  Processing…
+                  Procesando…
                 </>
               ) : (
                 <>
                   <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-                  Confirm Purchase
+                  Confirmar compra
                 </>
               )}
             </button>

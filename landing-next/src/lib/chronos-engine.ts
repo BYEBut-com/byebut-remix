@@ -298,7 +298,7 @@ export const VERTICAL_ATMOSPHERES: Record<VerticalAtmosphereKey, VerticalAtmosph
     accentRgb: '167, 139, 250',
     secondaryRgb: '16, 185, 129',
     springProfile: 'tactile',
-    dashboardHref: '/dashboard/video-studio',
+    dashboardHref: '/admin/internal/video-studio',
     publicHref: '/video-studio',
   },
   developers: {

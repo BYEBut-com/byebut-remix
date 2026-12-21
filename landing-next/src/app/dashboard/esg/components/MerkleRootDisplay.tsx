@@ -80,7 +80,7 @@ export default function MerkleRootDisplay({
         <div>
           <p className="text-slate-400 font-medium">Eventos verificados</p>
           <p className="font-bold text-slate-200 text-base mt-0.5">
-            {events_verified.toLocaleString('es-AR')}
+            {events_verified.toLocaleString('es-UY')}
           </p>
         </div>
         {report_hash && (

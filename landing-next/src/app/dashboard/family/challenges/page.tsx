@@ -266,9 +266,11 @@ function FamilyChallengesPageContent() {
     try {
       setLoading(true);
       const response = await fetch(`/api/v1/dashboard/challenges?account_id=${accountId}`, {
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
+        signal: AbortSignal.timeout(10000),
       });
 
       if (!response.ok) {
@@ -368,10 +370,12 @@ function FamilyChallengesPageContent() {
 
       const response = await fetch('/api/v1/dashboard/challenges', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(10000),
       });
 
       if (!response.ok) {
@@ -414,10 +418,12 @@ function FamilyChallengesPageContent() {
     try {
       const response = await fetch(`/api/v1/dashboard/challenges/${challengeId}/join`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ member_id: memberId }),
+        signal: AbortSignal.timeout(10000),
       });
 
       if (!response.ok) {
@@ -469,8 +475,13 @@ function FamilyChallengesPageContent() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Desafíos familiares</h1>
-          <p className="text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-bold tracking-tight text-white">Desafíos familiares</h1>
+            <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400 border border-cyan-800/40">
+              Sector: Familia
+            </span>
+          </div>
+          <p className="text-slate-400">
             Seguí el progreso de tu familia hacia objetivos de bienestar digital
           </p>
         </div>

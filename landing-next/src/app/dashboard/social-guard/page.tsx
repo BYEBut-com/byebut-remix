@@ -88,9 +88,14 @@ export default function SocialGuardPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-6">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
-          <ShieldCheck className="h-6 w-6" /> Social Guard
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1 className="flex items-center gap-2 text-2xl font-bold">
+            <ShieldCheck className="h-6 w-6" /> Social Guard
+          </h1>
+          <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400 border border-cyan-800/40">
+            Sector: Familia
+          </span>
+        </div>
         <p className="mt-1 text-sm text-muted-foreground">
           Pegá un mensaje sospechoso (SMS, email, chat) y detectamos tácticas de manipulación:
           urgencia, suplantación, pedidos de dinero o claves, aislamiento, chantaje y más.

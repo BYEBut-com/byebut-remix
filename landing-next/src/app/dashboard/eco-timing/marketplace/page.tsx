@@ -129,10 +129,13 @@ export default function EcoTimingMarketplacePage() {
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
       <div className="max-w-7xl mx-auto px-6 py-12">
         <div className="mb-12">
-          <h1 className="text-4xl font-bold text-white mb-4 flex items-center gap-3">
+          <div className="mb-4 flex items-center gap-3">
             <Package className="w-10 h-10 text-emerald-400" />
-            Marketplace de Juegos Provably-Fair
-          </h1>
+            <h1 className="text-4xl font-bold text-white">Marketplace de Juegos Provably-Fair</h1>
+            <span className="self-center text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-purple-300 border border-purple-500/30">
+              Sector: Casino
+            </span>
+          </div>
           <p className="text-slate-400 text-lg">
             Motor de juegos play-money/B2B con RNG verificable (commit-reveal) y matemática
             calibrada. Sin apuestas con dinero real.
@@ -171,7 +174,7 @@ export default function EcoTimingMarketplacePage() {
                     <p className="text-slate-400 text-xs">Pozo progresivo</p>
                     <p className="text-white flex items-center gap-1">
                       <Coins className="w-3 h-3" />
-                      {game.pot != null ? game.pot.toLocaleString('es-AR') : '—'}
+                      {game.pot != null ? game.pot.toLocaleString('es-UY') : '—'}
                     </p>
                   </div>
                 </div>

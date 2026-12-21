@@ -438,7 +438,12 @@ export default function BillingContent() {
     <div className="min-h-screen bg-[#0B0F19] py-8">
       <div className="max-w-6xl mx-auto px-4">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-100 mb-2">Suscripción</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-bold text-slate-100">Suscripción</h1>
+            <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400 border border-cyan-800/40">
+              Sector: Billing
+            </span>
+          </div>
           <p className="text-slate-400">Elige el plan que mejor se adapte a tu familia</p>
         </div>
 

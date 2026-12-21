@@ -14,7 +14,7 @@ export default function HospitalityPage() {
           { value: 'reserva', label: 'Reserva' },
           { value: 'servicio', label: 'Servicio adicional' },
         ],
-        forecastDomain: 'Hospitality',
+        forecastDomain: 'Travel',
         forecastTitle: 'Proyección de Ocupación',
         forecastFeatures: { habitaciones: 40, ocupacion_pct: 72, temporada: 1 },
         monetizationNote:

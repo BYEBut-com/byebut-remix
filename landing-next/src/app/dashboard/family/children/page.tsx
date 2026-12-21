@@ -528,6 +528,7 @@ export default function ChildrenPage() {
     try {
       const token = session?.access_token;
       const res = await fetch('/api/child-devices/list', {
+        credentials: 'include',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         signal: AbortSignal.timeout(6000),
       });
@@ -555,6 +556,7 @@ export default function ChildrenPage() {
     setAgentReleaseError(null);
     try {
       const res = await fetch('/api/v1/device-agent/version', {
+        credentials: 'include',
         headers: authHeaders(),
         signal: AbortSignal.timeout(6000),
       });

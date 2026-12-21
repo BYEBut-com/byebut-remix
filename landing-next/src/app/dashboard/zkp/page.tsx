@@ -90,6 +90,9 @@ export default function ZkpDashboardPage() {
                 <h1 className="text-2xl font-bold tracking-tight text-white">
                   Demostrador Schnorr sobre Ristretto255
                 </h1>
+                <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-indigo-300 border border-indigo-800/40">
+                  Sector: Web3
+                </span>
               </div>
               <p className="text-sm text-slate-400 mt-1">
                 Prueba criptográfica de conocimiento generada localmente. No demuestra una política

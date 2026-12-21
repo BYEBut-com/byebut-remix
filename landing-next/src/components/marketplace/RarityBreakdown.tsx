@@ -22,25 +22,25 @@ interface RarityConfig {
 
 const RARITY_CONFIG: Record<NFTRarity, RarityConfig> = {
   common: {
-    label: 'Common',
+    label: 'Común',
     badgeClass:
       'bg-zinc-900 text-gray-700 border border-zinc-700 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600',
     dotClass: 'bg-gray-400',
   },
   rare: {
-    label: 'Rare',
+    label: 'Raro',
     badgeClass:
       'bg-blue-100 text-blue-700 border border-blue-300 dark:bg-blue-900 dark:text-blue-300 dark:border-blue-700',
     dotClass: 'bg-emerald-500',
   },
   epic: {
-    label: 'Epic',
+    label: 'Épico',
     badgeClass:
       'bg-purple-100 text-purple-700 border border-purple-300 dark:bg-purple-900 dark:text-purple-300 dark:border-purple-700',
     dotClass: 'bg-emerald-500',
   },
   legendary: {
-    label: 'Legendary',
+    label: 'Legendario',
     badgeClass:
       'bg-yellow-100 text-yellow-700 border border-yellow-400 dark:bg-yellow-900 dark:text-yellow-300 dark:border-yellow-600',
     dotClass: 'bg-yellow-500',
@@ -76,26 +76,26 @@ export function RarityBreakdown({
   return (
     <Card className={cn(className)}>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">Collection Stats</CardTitle>
-        <CardDescription>Rarity breakdown of your NFTs</CardDescription>
+        <CardTitle className="text-base">Estadísticas de tu colección</CardTitle>
+        <CardDescription>Distribución de rarezas de tus NFTs</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Total value */}
         <div className="flex items-center justify-between rounded-md bg-muted/50 px-3 py-2">
-          <span className="text-sm text-muted-foreground">Total collection value</span>
+          <span className="text-sm text-muted-foreground">Valor total de la colección</span>
           <span className="font-semibold text-sm">
-            {totalValueEcoPoints.toLocaleString()} eco pts
+            {totalValueEcoPoints.toLocaleString()} puntos eco
           </span>
         </div>
 
         {/* Total count */}
         <div className="flex items-center justify-between px-1">
-          <span className="text-sm text-muted-foreground">Total NFTs</span>
+          <span className="text-sm text-muted-foreground">Total de NFTs</span>
           <span className="font-semibold text-sm">{totalNFTs}</span>
         </div>
 
         {/* Per-rarity breakdown */}
-        <div className="space-y-2" role="list" aria-label="Rarity breakdown">
+        <div className="space-y-2" role="list" aria-label="Distribución por rareza">
           {RARITY_ORDER.map((rarity) => {
             const count = breakdown[rarity];
             const config = RARITY_CONFIG[rarity];

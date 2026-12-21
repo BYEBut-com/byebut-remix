@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Sparkles,
   TrendingUp,
@@ -71,20 +71,58 @@ export default function CarbonNFTDashboardPage() {
   const [isMinting, setIsMinting] = useState(false);
   const [showMintModal, setShowMintModal] = useState(false);
   const [mintCo2Kg, setMintCo2Kg] = useState(25);
+  const mintModalRef = useRef<HTMLDivElement>(null);
+  const detailModalRef = useRef<HTMLDivElement>(null);
+  const [selectedMinerDetail, setSelectedMinerDetail] = useState<Miner | null>(null);
 
-  // Cierra el modal de mint con Escape (accesibilidad de teclado)
   useEffect(() => {
-    if (!showMintModal) return;
+    if (!showMintModal && !selectedMinerDetail) return;
+
+    const activeModal = selectedMinerDetail ? detailModalRef.current : mintModalRef.current;
+    if (!activeModal) return;
+
+    const previousActiveElement = document.activeElement as HTMLElement | null;
+    const focusableSelector =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const focusableElements = Array.from(
+      activeModal.querySelectorAll<HTMLElement>(focusableSelector)
+    ).filter((element) => !element.hasAttribute('hidden'));
+
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements[focusableElements.length - 1];
+    firstElement?.focus();
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowMintModal(false);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (selectedMinerDetail) {
+          setSelectedMinerDetail(null);
+        } else if (showMintModal) {
+          setShowMintModal(false);
+        }
+        return;
+      }
+
+      if (e.key !== 'Tab') return;
+
+      if (e.shiftKey && document.activeElement === firstElement) {
+        e.preventDefault();
+        lastElement?.focus();
+      } else if (!e.shiftKey && document.activeElement === lastElement) {
+        e.preventDefault();
+        firstElement?.focus();
+      }
     };
+
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [showMintModal]);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      previousActiveElement?.focus();
+    };
+  }, [showMintModal, selectedMinerDetail]);
   const [filterRarity, setFilterRarity] = useState<string>('all');
   const [claimSuccess, setClaimSuccess] = useState(false);
   const [claimedAmount, setClaimedAmount] = useState<number | null>(null);
-  const [selectedMinerDetail, setSelectedMinerDetail] = useState<Miner | null>(null);
   const [buyingId, setBuyingId] = useState<string | null>(null);
   const [notification, setNotification] = useState<{
     message: string;
@@ -354,9 +392,14 @@ export default function CarbonNFTDashboardPage() {
               <Leaf className="w-7 h-7" />
             </div>
             <div>
-              <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
-                Verdes NFT · Carbon Collectibles
-              </h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
+                  Verdes NFT · Carbon Collectibles
+                </h1>
+                <span className="self-center text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-emerald-400 border border-emerald-800/40">
+                  Sector: Web3
+                </span>
+              </div>
               <p className="text-sm text-slate-400">
                 {process.env.NEXT_PUBLIC_BLOCKCHAIN_ENABLED === 'true'
                   ? 'Minería de CO₂ verificada on-chain mediante Proof of Disconnection (PoD) y bienestar digital.'
@@ -412,70 +455,84 @@ export default function CarbonNFTDashboardPage() {
       </div>
 
       {/* Hero Stats (GoMining Style Cards) */}
-      <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800/80 backdrop-blur-xl shadow-xl">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
-            <span>BALANCE TOTAL CO₂</span>
-            <Leaf className="w-4 h-4 text-emerald-400" />
-          </div>
-          <div className="text-2xl md:text-3xl font-black text-slate-100">
-            {totalCO2Miners.toFixed(1)}{' '}
-            <span className="text-sm font-normal text-emerald-400">kg CO₂</span>
-          </div>
-          <div className="text-xs text-slate-400 mt-2 flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />{' '}
-            {miners.length > 0 && miners.every((m) => m.verificationHash || m.txHash)
-              ? 'Miners con prueba de existencia verificable'
-              : 'Pruebas de existencia por miner en cada tarjeta'}
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800/80 backdrop-blur-xl shadow-xl">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
-            <span>YIELD DIARIO (24H)</span>
-            <Zap className="w-4 h-4 text-amber-400" />
-          </div>
-          <div className="text-2xl md:text-3xl font-black text-slate-100">
-            +${totalDailyYieldUSD.toFixed(3)}{' '}
-            <span className="text-xs font-normal text-amber-400">USD/día</span>
-          </div>
-          <div className="text-xs text-emerald-400 mt-2 flex items-center gap-1 font-medium">
-            <TrendingUp className="w-3.5 h-3.5" /> Pago automático diario
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800/80 backdrop-blur-xl shadow-xl">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
-            <span>VALOR DEL PORTAFOLIO</span>
-            <Coins className="w-4 h-4 text-cyan-400" />
-          </div>
-          <div className="text-2xl md:text-3xl font-black text-slate-100">
-            ${totalPortfolioUSD.toFixed(2)}{' '}
-            <span className="text-xs font-normal text-cyan-400">USD</span>
-          </div>
-          <div className="text-xs text-slate-400 mt-2">
-            {miners.length} {miners.length === 1 ? 'Miner Activo' : 'Miners Activos'}
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-950/40 to-slate-900/90 border border-emerald-500/30 backdrop-blur-xl shadow-xl flex flex-col justify-between">
-          <div>
-            <div className="text-xs text-emerald-300 font-semibold mb-1">
-              RECOMPENSAS ACUMULADAS
+      {isLoading ? (
+        <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800/80 animate-pulse"
+            >
+              <div className="h-3 w-24 bg-slate-800 rounded mb-3" />
+              <div className="h-8 w-32 bg-slate-800 rounded" />
             </div>
-            <div className="text-2xl font-black text-emerald-400">
-              ${totalAccruedYield.toFixed(2)} USD
+          ))}
+        </div>
+      ) : (
+        <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800/80 backdrop-blur-xl shadow-xl">
+            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+              <span>BALANCE TOTAL CO₂</span>
+              <Leaf className="w-4 h-4 text-emerald-400" />
+            </div>
+            <div className="text-2xl md:text-3xl font-black text-slate-100">
+              {totalCO2Miners.toFixed(1)}{' '}
+              <span className="text-sm font-normal text-emerald-400">kg CO₂</span>
+            </div>
+            <div className="text-xs text-slate-400 mt-2 flex items-center gap-1">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />{' '}
+              {miners.length > 0 && miners.every((m) => m.verificationHash || m.txHash)
+                ? 'Miners con prueba de existencia verificable'
+                : 'Pruebas de existencia por miner en cada tarjeta'}
             </div>
           </div>
-          <button
-            onClick={handleClaimYield}
-            className="mt-3 w-full py-2 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20"
-          >
-            <Coins className="w-4 h-4" />
-            {claimSuccess ? '¡Reclamado con Éxito!' : 'Cobrar Recompensas'}
-          </button>
+
+          <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800/80 backdrop-blur-xl shadow-xl">
+            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+              <span>YIELD DIARIO (24H)</span>
+              <Zap className="w-4 h-4 text-amber-400" />
+            </div>
+            <div className="text-2xl md:text-3xl font-black text-slate-100">
+              +${totalDailyYieldUSD.toFixed(3)}{' '}
+              <span className="text-xs font-normal text-amber-400">USD/día</span>
+            </div>
+            <div className="text-xs text-emerald-400 mt-2 flex items-center gap-1 font-medium">
+              <TrendingUp className="w-3.5 h-3.5" /> Pago automático diario
+            </div>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800/80 backdrop-blur-xl shadow-xl">
+            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+              <span>VALOR DEL PORTAFOLIO</span>
+              <Coins className="w-4 h-4 text-cyan-400" />
+            </div>
+            <div className="text-2xl md:text-3xl font-black text-slate-100">
+              ${totalPortfolioUSD.toFixed(2)}{' '}
+              <span className="text-xs font-normal text-cyan-400">USD</span>
+            </div>
+            <div className="text-xs text-slate-400 mt-2">
+              {miners.length} {miners.length === 1 ? 'Miner Activo' : 'Miners Activos'}
+            </div>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-950/40 to-slate-900/90 border border-emerald-500/30 backdrop-blur-xl shadow-xl flex flex-col justify-between">
+            <div>
+              <div className="text-xs text-emerald-300 font-semibold mb-1">
+                RECOMPENSAS ACUMULADAS
+              </div>
+              <div className="text-2xl font-black text-emerald-400">
+                ${totalAccruedYield.toFixed(2)} USD
+              </div>
+            </div>
+            <button
+              onClick={handleClaimYield}
+              className="mt-3 w-full py-2 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20"
+            >
+              <Coins className="w-4 h-4" />
+              {claimSuccess ? '¡Reclamado con Éxito!' : 'Cobrar Recompensas'}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Tabs Navigation */}
       <div className="max-w-7xl mx-auto mb-6 flex items-center gap-2 border-b border-slate-800">
@@ -816,6 +873,7 @@ export default function CarbonNFTDashboardPage() {
           onClick={() => setShowMintModal(false)}
         >
           <div
+            ref={mintModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="mint-modal-title"
@@ -960,36 +1018,10 @@ export default function CarbonNFTDashboardPage() {
       {/* DETAIL & AUDIT MODAL */}
       {selectedMinerDetail && (
         <div
+          ref={detailModalRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="nft-modal-title"
-          ref={(node) => {
-            if (!node) return;
-            const focusableElements = node.querySelectorAll<HTMLElement>(
-              'a, button, input, select, textarea, [tabindex]:not([tabindex="-1"]'
-            );
-            const firstElement = focusableElements[0];
-            const lastElement = focusableElements[focusableElements.length - 1];
-            if (firstElement) firstElement.focus();
-
-            const handleKeyDown = (e: KeyboardEvent) => {
-              if (e.key === 'Tab') {
-                if (e.shiftKey) {
-                  if (document.activeElement === firstElement) {
-                    e.preventDefault();
-                    lastElement?.focus();
-                  }
-                } else {
-                  if (document.activeElement === lastElement) {
-                    e.preventDefault();
-                    firstElement?.focus();
-                  }
-                }
-              }
-            };
-            node.addEventListener('keydown', handleKeyDown);
-            return () => node.removeEventListener('keydown', handleKeyDown);
-          }}
           className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
         >
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 max-w-lg w-full shadow-2xl animate-in zoom-in-95 duration-200 relative">

@@ -7,7 +7,7 @@ interface AuditabilityInfoProps {
 
 export default function AuditabilityInfo({ reportHash, generatedAt }: AuditabilityInfoProps) {
   const formattedDate = generatedAt
-    ? new Date(generatedAt).toLocaleString('es-AR', {
+    ? new Date(generatedAt).toLocaleString('es-UY', {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',

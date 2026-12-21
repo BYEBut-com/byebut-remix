@@ -93,7 +93,7 @@ const VERTICALS: VerticalEntry[] = [
     statusKey: 'office',
   },
   {
-    href: '/dashboard/video-studio',
+    href: '/admin/internal/video-studio',
     label: 'Video Studio',
     description: 'Producción y edición de contenido',
     icon: Clapperboard,
@@ -111,7 +111,7 @@ const ACCOUNT_TYPE_ROUTES: Record<string, string> = {
   retail: '/dashboard/retail',
   casino: '/dashboard/eco-timing',
   office: '/dashboard/office',
-  'video-studio': '/dashboard/video-studio',
+  'video-studio': '/admin/internal/video-studio',
 };
 
 interface VerticalStatus {

@@ -85,7 +85,7 @@ function toCardNFT(row: BackendCollectionNFT): NFT {
     id: row.id,
     // El backend /equip acepta tanto el PK `id` como el token `nft_id`.
     nft_id: row.nft_id ?? row.id,
-    name: row.name ?? row.title ?? 'Untitled NFT',
+    name: row.name ?? row.title ?? 'NFT sin título',
     description: row.description ?? undefined,
     image_url: row.image_url ?? nftImageFromAttributes(row.attributes),
     rarity: NFT_RARITIES.has(row.rarity as NFTRarity) ? (row.rarity as NFTRarity) : 'common',
@@ -150,12 +150,13 @@ function EmptyCollection() {
   return (
     <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-16 text-center">
       <ShoppingBag className="h-12 w-12 text-muted-foreground mb-4" aria-hidden="true" />
-      <h3 className="text-lg font-semibold">No NFTs yet</h3>
+      <h3 className="text-lg font-semibold">Todavía no tenés NFTs</h3>
       <p className="mt-1 text-sm text-muted-foreground max-w-xs">
-        Visit the marketplace to discover and collect achievement badges, premium skins, and more!
+        Visitá el marketplace para descubrir y coleccionar insignias de logros, skins premium y
+        mucho más.
       </p>
       <Button asChild variant="outline" className="mt-4">
-        <a href="/dashboard/marketplace/nft">Browse Marketplace</a>
+        <a href="/dashboard/marketplace/nft">Explorar marketplace</a>
       </Button>
     </div>
   );
@@ -249,7 +250,7 @@ export function CollectionGrid({
       const res = await authenticatedFetch(`/api/v1/marketplace/collection?${params.toString()}`);
 
       if (!res.ok) {
-        throw new Error(`Failed to load collection (${res.status})`);
+        throw new Error(`No se pudo cargar la colección (${res.status})`);
       }
 
       const data: CollectionResponse = await res.json();
@@ -257,7 +258,7 @@ export function CollectionGrid({
       setRarityBreakdown(data.rarity_breakdown ?? { common: 0, rare: 0, epic: 0, legendary: 0 });
       setTotalValueEcoPoints(data.total_value_eco_points ?? 0);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
+      const message = err instanceof Error ? err.message : 'Error desconocido';
       setError(message);
       // Keep stale data visible if any
     } finally {
@@ -313,9 +314,9 @@ export function CollectionGrid({
           );
         }
 
-        showToast('NFT equipped!');
+        showToast('¡NFT equipado!');
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Equip failed';
+        const msg = err instanceof Error ? err.message : 'No se pudo equipar';
         showToast(`Error: ${msg}`);
       } finally {
         setEquippingId(null);
@@ -345,9 +346,9 @@ export function CollectionGrid({
         // Refrescar: el unequip es global por member, no solo esta card.
         await fetchCollection();
 
-        showToast('NFT unequipped');
+        showToast('NFT desequipado');
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Unequip failed';
+        const msg = err instanceof Error ? err.message : 'No se pudo desequipar';
         showToast(`Error: ${msg}`);
       } finally {
         setEquippingId(null);
@@ -383,7 +384,7 @@ export function CollectionGrid({
         <div className="text-sm text-muted-foreground">
           {!isLoading && !error && (
             <span>
-              {nfts.length} NFT{nfts.length !== 1 ? 's' : ''} in your collection
+              {nfts.length} NFT{nfts.length !== 1 ? 's' : ''} en tu colección
             </span>
           )}
         </div>
@@ -392,10 +393,10 @@ export function CollectionGrid({
           size="sm"
           onClick={() => fetchCollection()}
           disabled={isLoading}
-          aria-label="Refresh collection"
+          aria-label="Actualizar colección"
         >
           <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
-          <span className="ml-1.5">Refresh</span>
+          <span className="ml-1.5">Actualizar</span>
         </Button>
       </div>
 
@@ -410,7 +411,7 @@ export function CollectionGrid({
             className="underline hover:no-underline focus:outline-none"
             onClick={() => fetchCollection()}
           >
-            retry
+            reintentar
           </button>
         </div>
       )}
@@ -452,9 +453,9 @@ export function CollectionGrid({
                             className="w-full"
                             disabled={equippingId === nft.nft_id}
                             onClick={() => handleUnequip(nft)}
-                            aria-label={`Unequip ${nft.name}`}
+                            aria-label={`Desequipar ${nft.name}`}
                           >
-                            {equippingId === nft.nft_id ? 'Unequipping…' : 'Unequip'}
+                            {equippingId === nft.nft_id ? 'Desequipando…' : 'Desequipar'}
                           </Button>
                         ) : (
                           <Button
@@ -462,9 +463,9 @@ export function CollectionGrid({
                             className="w-full"
                             disabled={equippingId === nft.nft_id}
                             onClick={() => handleEquip(nft)}
-                            aria-label={`Equip ${nft.name}`}
+                            aria-label={`Equipar ${nft.name}`}
                           >
-                            {equippingId === nft.nft_id ? 'Equipping…' : 'Equip'}
+                            {equippingId === nft.nft_id ? 'Equipando…' : 'Equipar'}
                           </Button>
                         )
                       }

@@ -61,32 +61,32 @@ export interface MarketplaceFilters {
 
 export const RARITY_STYLES: Record<NFTRarity, { label: string; className: string }> = {
   common: {
-    label: 'Common',
+    label: 'Común',
     className:
       'bg-gray-100 text-gray-700 border-gray-300 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600',
   },
   rare: {
-    label: 'Rare',
+    label: 'Raro',
     className:
       'bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-700',
   },
   epic: {
-    label: 'Epic',
+    label: 'Épico',
     className:
       'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-900/40 dark:text-purple-300 dark:border-purple-700',
   },
   legendary: {
-    label: 'Legendary',
+    label: 'Legendario',
     className:
       'bg-yellow-100 text-yellow-700 border-yellow-400 dark:bg-yellow-900/40 dark:text-yellow-300 dark:border-yellow-600',
   },
 };
 
 export const NFT_TYPE_LABELS: Record<NFTType, string> = {
-  achievement_badge: 'Achievement Badge',
-  premium_skin: 'Premium Skin',
-  power_up: 'Power-Up',
-  carbon_credit: 'Carbon Credit',
+  achievement_badge: 'Insignia de logro',
+  premium_skin: 'Skin premium',
+  power_up: 'Power-up',
+  carbon_credit: 'Crédito de carbono',
 };
 
 // ── API helpers ───────────────────────────────────────────────────────────

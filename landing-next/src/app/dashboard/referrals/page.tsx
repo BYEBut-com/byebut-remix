@@ -210,7 +210,12 @@ export default function ReferralsPage() {
             <Gift className="w-3.5 h-3.5" />
             No disponible
           </div>
-          <h1 className="text-3xl font-black text-white mb-2">Programa de Referidos</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-black text-white">Programa de Referidos</h1>
+            <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-emerald-400 border border-emerald-800/40">
+              Sector: Referidos
+            </span>
+          </div>
           <p className="text-slate-400">
             Invita amigos y <span className="text-emerald-400 font-semibold">ambos ganan</span>: 30
             días VIP, tokens $BYE y Brotes Ecológicos
@@ -366,7 +371,7 @@ export default function ReferralsPage() {
                         <div>
                           <p className="text-sm font-semibold text-slate-200">{ref.label}</p>
                           <p className="text-xs text-slate-500">
-                            {new Date(ref.createdAt).toLocaleDateString('es-AR', {
+                            {new Date(ref.createdAt).toLocaleDateString('es-UY', {
                               day: '2-digit',
                               month: 'short',
                               year: 'numeric',

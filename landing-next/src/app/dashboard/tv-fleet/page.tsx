@@ -400,6 +400,8 @@ export default function TvFleetPage() {
       {/* Toast */}
       {toast && (
         <div
+          role="status"
+          aria-live="polite"
           className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-2xl text-sm font-bold shadow-2xl ${
             toast.ok ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'
           }`}
@@ -411,7 +413,12 @@ export default function TvFleetPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white">TV Fleet</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-bold tracking-tight text-white">TV Fleet</h1>
+            <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-emerald-400 border border-emerald-800/40">
+              Sector: Flotas
+            </span>
+          </div>
           <p className="text-slate-400 mt-2">
             Flota de pantallas Smart TV de la organización — estado, ahorro y control remoto
           </p>
@@ -634,6 +641,7 @@ export default function TvFleetPage() {
                                   !!sendingCmd || d.status === 'offline' || d.status === 'suspended'
                                 }
                                 title={meta.title}
+                                aria-label={`${meta.title} — ${d.deviceName}`}
                                 className="p-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-300 hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                               >
                                 {busy ? (

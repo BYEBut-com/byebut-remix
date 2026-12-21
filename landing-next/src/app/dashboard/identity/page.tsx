@@ -276,10 +276,15 @@ export default function IdentityDashboardPage() {
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-white">
-            <ShieldCheck className="text-emerald-400" size={26} />
-            Mi identidad digital
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="flex items-center gap-2 text-2xl font-bold text-white">
+              <ShieldCheck className="text-emerald-400" size={26} />
+              Mi identidad digital
+            </h1>
+            <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-emerald-400 border border-emerald-800/40">
+              Sector: Identidad
+            </span>
+          </div>
           <p className="mt-1 text-sm text-slate-400">
             Tu identidad verificable, bajo tu control: probá quién sos sin entregar tus datos y
             elegí qué compartís.

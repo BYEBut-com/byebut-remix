@@ -73,7 +73,7 @@ export default function Co2TrendChart({ total_co2_saved_tonnes, loading }: Co2Tr
           <p className="text-xs text-slate-500 mt-0.5">Últimas 12 semanas — datos sintéticos</p>
         </div>
         <span className="text-xs font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-full">
-          {(total_co2_saved_tonnes * 1000).toLocaleString('es-AR')} kg total
+          {(total_co2_saved_tonnes * 1000).toLocaleString('es-UY')} kg total
         </span>
       </div>
 

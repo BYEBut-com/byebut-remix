@@ -7,7 +7,6 @@ import {
   ArrowLeftRight,
   CheckCircle,
   Coins,
-  Leaf,
   Loader2,
   RefreshCw,
   TrendingDown,
@@ -170,10 +169,12 @@ export default function MarketplacePage() {
       <div className="max-w-5xl mx-auto px-6 py-12">
         <div className="mb-10 flex items-start justify-between">
           <div>
-            <h1 className="text-4xl font-bold text-white mb-3 flex items-center gap-3">
-              <Leaf className="w-10 h-10 text-emerald-400" />
-              Puntos Eco
-            </h1>
+            <div className="mb-3 flex items-center gap-3">
+              <h1 className="text-4xl font-bold text-white">Puntos Eco</h1>
+              <span className="self-center text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-emerald-400 border border-emerald-800/40">
+                Sector: Eco
+              </span>
+            </div>
             <p className="text-slate-400 text-lg">
               Tu saldo de puntos ecológicos y transferencias entre la familia
             </p>
@@ -201,7 +202,7 @@ export default function MarketplacePage() {
               Saldo actual
             </div>
             <div className="text-4xl font-bold text-white">
-              {loading ? '…' : balance === null ? '—' : balance.toLocaleString('es-AR')}
+              {loading ? '…' : balance === null ? '—' : balance.toLocaleString('es-UY')}
             </div>
             <p className="text-xs text-slate-400 mt-1">puntos ecológicos</p>
           </div>
@@ -320,7 +321,7 @@ export default function MarketplacePage() {
                           {t.description ? ` — ${t.description}` : ''}
                         </p>
                         <p className="text-[11px] text-slate-500">
-                          {new Date(t.created_at).toLocaleString('es-AR')}
+                          {new Date(t.created_at).toLocaleString('es-UY')}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
@@ -330,7 +331,7 @@ export default function MarketplacePage() {
                           }`}
                         >
                           {positive ? '+' : ''}
-                          {t.amount.toLocaleString('es-AR')}
+                          {t.amount.toLocaleString('es-UY')}
                         </span>
                         {positive ? (
                           <TrendingUp className="w-4 h-4 text-emerald-400" />

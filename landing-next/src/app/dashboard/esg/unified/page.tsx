@@ -43,6 +43,10 @@ function isFrameworkOutput(value: unknown): value is FrameworkOutput {
   );
 }
 
+const inputCls =
+  'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500';
+const labelCls = 'block text-sm font-medium text-slate-300 mb-1';
+
 export default function ESGUnifiedPage() {
   const { currentOrg, orgs, setCurrentOrg, loading: orgLoading, error: orgError } = useOrg();
   const [frameworks, setFrameworks] = useState<Framework[]>([]);
@@ -166,22 +170,27 @@ export default function ESGUnifiedPage() {
   };
 
   return (
-    <div className="p-6">
-      <h1 className="text-3xl font-bold mb-6">ESG Unified Platform</h1>
-      <p className="text-gray-600 mb-8">
+    <div className="p-6 bg-slate-950 min-h-full text-white">
+      <div className="flex items-center gap-3 mb-6">
+        <h1 className="text-3xl font-bold text-white">ESG Unified Platform</h1>
+        <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-emerald-400 border border-emerald-800/40">
+          Sector: ESG
+        </span>
+      </div>
+      <p className="text-slate-400 mb-2">
         Mapeo cross-framework automático: GRI ↔ SASB ↔ ISSB ↔ CDP ↔ EU Taxonomy ↔ CSRD ↔ SFDR
       </p>
-      <p className="text-sm text-gray-600 mb-6">
+      <p className="text-sm text-slate-500 mb-6">
         Los reportes se generan con los datos enviados y no se conserva historial en esta vista.
       </p>
 
       {/* Frameworks selector */}
       <div className="mb-6">
-        <label className="block text-sm font-medium mb-2">Seleccionar Framework</label>
+        <label className={labelCls}>Seleccionar Framework</label>
         <select
           value={selectedFramework}
           onChange={(e) => setSelectedFramework(e.target.value)}
-          className="w-full p-2 border rounded"
+          className={inputCls}
         >
           {frameworks.map((fw) => (
             <option key={fw.id} value={fw.id}>
@@ -192,11 +201,11 @@ export default function ESGUnifiedPage() {
       </div>
 
       {/* Input form */}
-      <div className="bg-white rounded-lg shadow p-6 mb-8">
-        <h2 className="text-xl font-bold mb-4">Datos de Reporte</h2>
+      <div className="bg-[#151B2E] rounded-lg border border-white/[0.08] p-6 mb-8">
+        <h2 className="text-xl font-bold mb-4 text-white">Datos de Reporte</h2>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Organización</label>
+            <label className={labelCls}>Organización</label>
             <select
               value={currentOrg?.id ?? ''}
               onChange={(event) => {
@@ -204,7 +213,7 @@ export default function ESGUnifiedPage() {
                 if (organization) setCurrentOrg(organization);
               }}
               disabled={orgLoading || orgs.length === 0}
-              className="w-full p-2 border rounded"
+              className={inputCls}
             >
               <option value="">
                 {orgLoading ? 'Cargando organizaciones...' : 'Seleccionar organización'}
@@ -217,117 +226,125 @@ export default function ESGUnifiedPage() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Periodo Inicio</label>
+            <label className={labelCls}>Periodo Inicio</label>
             <input
               type="date"
               value={inputData.reporting_period_start}
               onChange={(e) =>
                 setInputData({ ...inputData, reporting_period_start: e.target.value })
               }
-              className="w-full p-2 border rounded"
+              className={inputCls}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Periodo Fin</label>
+            <label className={labelCls}>Periodo Fin</label>
             <input
               type="date"
               value={inputData.reporting_period_end}
               onChange={(e) => setInputData({ ...inputData, reporting_period_end: e.target.value })}
-              className="w-full p-2 border rounded"
+              className={inputCls}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Scope 1 Emisiones (tonnes)</label>
+            <label className={labelCls}>Scope 1 Emisiones (tonnes)</label>
             <input
               type="number"
               value={inputData.scope1_emissions_tonnes}
               onChange={(e) =>
                 setInputData({ ...inputData, scope1_emissions_tonnes: e.target.value })
               }
-              className="w-full p-2 border rounded"
+              className={inputCls}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">
-              Scope 2 Location-Based (tonnes)
-            </label>
+            <label className={labelCls}>Scope 2 Location-Based (tonnes)</label>
             <input
               type="number"
               value={inputData.scope2_location_based_tonnes}
               onChange={(e) =>
                 setInputData({ ...inputData, scope2_location_based_tonnes: e.target.value })
               }
-              className="w-full p-2 border rounded"
+              className={inputCls}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Scope 2 Market-Based (tonnes)</label>
+            <label className={labelCls}>Scope 2 Market-Based (tonnes)</label>
             <input
               type="number"
               value={inputData.scope2_market_based_tonnes}
               onChange={(e) =>
                 setInputData({ ...inputData, scope2_market_based_tonnes: e.target.value })
               }
-              className="w-full p-2 border rounded"
+              className={inputCls}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Scope 3 Emisiones (tonnes)</label>
+            <label className={labelCls}>Scope 3 Emisiones (tonnes)</label>
             <input
               type="number"
               value={inputData.scope3_emissions_tonnes}
               onChange={(e) =>
                 setInputData({ ...inputData, scope3_emissions_tonnes: e.target.value })
               }
-              className="w-full p-2 border rounded"
+              className={inputCls}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Consumo Energía (kWh)</label>
+            <label className={labelCls}>Consumo Energía (kWh)</label>
             <input
               type="number"
               value={inputData.energy_consumption_kwh}
               onChange={(e) =>
                 setInputData({ ...inputData, energy_consumption_kwh: e.target.value })
               }
-              className="w-full p-2 border rounded"
+              className={inputCls}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Energía Renovable (kWh)</label>
+            <label className={labelCls}>Energía Renovable (kWh)</label>
             <input
               type="number"
               value={inputData.renewable_energy_kwh}
               onChange={(e) => setInputData({ ...inputData, renewable_energy_kwh: e.target.value })}
-              className="w-full p-2 border rounded"
+              className={inputCls}
             />
           </div>
         </div>
         <button
           onClick={handleIngest}
           disabled={loading || orgLoading || !currentOrg}
-          className="mt-4 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+          className="mt-4 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-500 disabled:opacity-50"
         >
           {loading ? 'Procesando...' : 'Ingestar y Generar Reportes'}
         </button>
         {(orgError || error) && (
-          <p role="alert" className="mt-4 text-red-600">
-            {orgError ?? error}
-          </p>
+          <div className="mt-4 flex items-center gap-3">
+            <p role="alert" className="text-red-400">
+              {orgError ?? error}
+            </p>
+            {!orgError && error && (
+              <button
+                onClick={() => void fetchFrameworks()}
+                className="text-xs px-3 py-1 rounded border border-slate-700 text-slate-300 hover:bg-slate-800"
+              >
+                Reintentar
+              </button>
+            )}
+          </div>
         )}
         {!orgLoading && !orgError && orgs.length === 0 && (
-          <p className="mt-4 text-gray-600">No hay organizaciones disponibles para reportar.</p>
+          <p className="mt-4 text-slate-500">No hay organizaciones disponibles para reportar.</p>
         )}
       </div>
 
       {/* Output */}
       {output && (
-        <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-xl font-bold mb-4">Reporte {selectedFramework}</h2>
+        <div className="bg-[#151B2E] rounded-lg border border-white/[0.08] p-6">
+          <h2 className="text-xl font-bold mb-4 text-white">Reporte {selectedFramework}</h2>
           <div className="mb-4">
             <span className="font-medium">Compliance Score:</span>{' '}
             <span
-              className={`font-bold ${output.is_auditable !== false && output.compliance_score !== null && output.compliance_score >= 80 ? 'text-green-600' : 'text-red-600'}`}
+              className={`font-bold ${output.is_auditable !== false && output.compliance_score !== null && output.compliance_score >= 80 ? 'text-emerald-400' : 'text-red-400'}`}
             >
               {output.is_auditable !== false && output.compliance_score !== null
                 ? `${output.compliance_score.toFixed(1)}%`
@@ -339,7 +356,7 @@ export default function ESGUnifiedPage() {
               <span className="font-medium">Gaps:</span>
               <ul className="list-disc list-inside ml-4 mt-2">
                 {output.gaps.map((gap, i) => (
-                  <li key={i} className="text-red-600">
+                  <li key={i} className="text-red-400">
                     {gap}
                   </li>
                 ))}
@@ -347,8 +364,8 @@ export default function ESGUnifiedPage() {
             </div>
           )}
           <div>
-            <h3 className="font-bold mb-2">Disclosures</h3>
-            <pre className="bg-gray-100 p-4 rounded overflow-auto text-sm">
+            <h3 className="font-bold mb-2 text-white">Disclosures</h3>
+            <pre className="bg-slate-900 border border-slate-800 p-4 rounded-lg overflow-auto text-sm text-slate-300">
               {JSON.stringify(output.disclosures, null, 2)}
             </pre>
           </div>

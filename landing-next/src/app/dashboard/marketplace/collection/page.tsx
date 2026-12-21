@@ -17,8 +17,8 @@ import { ChevronRight, ShoppingBag } from 'lucide-react';
 import { CollectionGrid } from '@/components/marketplace/CollectionGrid';
 
 export const metadata: Metadata = {
-  title: 'My Collection | Marketplace | ByeBut',
-  description: 'View and manage your NFT collection — equip badges, skins, and power-ups.',
+  title: 'Mi colección | Marketplace | ByeBut',
+  description: 'Ver y administrar tu colección NFT — equipá insignias, skins y power-ups.',
 };
 
 // ---------------------------------------------------------------------------
@@ -53,9 +53,14 @@ export default function CollectionPage() {
 
       {/* Page header */}
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">My Collection</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-3xl font-bold tracking-tight text-white">Mi colección</h1>
+          <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-emerald-400 border border-emerald-800/40">
+            Sector: Marketplace
+          </span>
+        </div>
         <p className="text-muted-foreground">
-          Manage your NFTs — equip badges, skins, and power-ups to show them off.
+          Administrá tus NFTs — equipá insignias, skins y power-ups para mostrarlos.
         </p>
       </div>
 

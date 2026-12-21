@@ -95,7 +95,7 @@ function EnrollContent() {
 
         <ol className="text-left text-sm text-zinc-300 space-y-3 list-decimal list-inside">
           <li>Instalá el agente en la computadora si hay una descarga publicada</li>
-          <li>En esa computadora, abrí http://127.0.0.1:8083 e ingresá el código de arriba</li>
+          <li>En esa computadora, abrí http://127.0.0.1:8097 e ingresá el código de arriba</li>
           <li>El panel familiar confirmará la vinculación cuando el agente se conecte</li>
         </ol>
 

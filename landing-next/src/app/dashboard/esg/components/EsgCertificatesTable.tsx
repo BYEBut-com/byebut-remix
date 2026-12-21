@@ -8,7 +8,7 @@ interface EsgCertificatesTableProps {
 }
 
 function CertificateRow({ cert }: { cert: EsgCertificate }) {
-  const issued = new Date(cert.issued_date).toLocaleDateString('es-AR', {
+  const issued = new Date(cert.issued_date).toLocaleDateString('es-UY', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

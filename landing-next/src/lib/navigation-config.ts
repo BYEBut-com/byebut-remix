@@ -78,7 +78,7 @@ export const NAV_ITEMS: NavItem[] = [
     requiredModule: 'carbon_esg',
   },
   {
-    href: '/dashboard/video-studio',
+    href: '/admin/internal/video-studio',
     label: 'dashboard.videoStudio',
     icon: 'Film',
     accountTypes: ['family', 'enterprise', 'school', 'government', 'healthcare'],

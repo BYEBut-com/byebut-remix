@@ -111,8 +111,11 @@ function CarbonDashboardContent() {
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
             <Leaf className="h-8 w-8 text-green-600" />
             Carbono
+            <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-emerald-400 border border-emerald-800/40">
+              Sector: Carbono
+            </span>
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-slate-400 mt-1">
             Seguimiento de tu impacto ambiental y huella de carbono
           </p>
         </div>

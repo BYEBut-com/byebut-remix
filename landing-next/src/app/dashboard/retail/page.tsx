@@ -14,7 +14,7 @@ export default function RetailPage() {
           { value: 'producto', label: 'Producto / SKU' },
           { value: 'campana', label: 'Campaña en tienda' },
         ],
-        forecastDomain: 'Retail',
+        forecastDomain: 'Shopping',
         forecastTitle: 'Proyección de Demanda Retail',
         forecastFeatures: { tickets_dia: 150, ticket_promedio: 45, stock_rotacion: 4 },
         monetizationNote: 'Planes para comercios y cadenas disponibles en /pricing.',

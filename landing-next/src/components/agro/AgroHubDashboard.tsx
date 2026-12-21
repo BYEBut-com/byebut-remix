@@ -8,7 +8,6 @@ import {
   Pencil,
   Plus,
   RefreshCw,
-  Sprout,
   Trash2,
   TrendingUp,
   Wifi,
@@ -151,6 +150,18 @@ function fmtDateTime(value: string | null | undefined): string {
   return Number.isNaN(d.getTime())
     ? value
     : d.toLocaleString('es-UY', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+function timeAgo(value: string | null | undefined): string {
+  if (!value) return '';
+  const diff = Date.now() - new Date(value).getTime();
+  if (Number.isNaN(diff) || diff < 0) return '';
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'ahora';
+  if (mins < 60) return `hace ${mins} min`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `hace ${hours} h`;
+  return `hace ${Math.floor(hours / 24)} d`;
 }
 
 const METRIC_LABELS: Record<string, string> = {
@@ -539,13 +550,15 @@ export function AgroHubDashboard() {
   const items = overview?.items ?? [];
 
   return (
-    <main className="min-h-screen space-y-8 bg-slate-950 p-6 text-slate-100 md:p-8">
+    <main className="space-y-8 pb-16 text-slate-100">
       {/* Header */}
       <header className="flex flex-col justify-between gap-4 border-b border-slate-800 pb-6 md:flex-row md:items-center">
         <div>
-          <div className="mb-1 flex items-center gap-2 text-emerald-400">
-            <Sprout className="h-5 w-5" />
-            <span className="text-sm font-medium">Agro Hub</span>
+          <div className="mb-1 flex items-center gap-2">
+            <span className="text-sm font-medium text-emerald-400">Agro Hub</span>
+            <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-emerald-400 border border-emerald-800/40">
+              Sector: Agro
+            </span>
           </div>
           <h1 className="text-3xl font-bold tracking-tight text-white">Agro</h1>
           <p className="mt-1 text-sm text-slate-400">
@@ -792,6 +805,11 @@ export function AgroHubDashboard() {
                       {reading.source}
                       {reading.device_id ? ` · ${reading.device_id}` : ''}
                     </span>
+                    {reading.recorded_at && (
+                      <span className="ml-1 text-[10px] text-slate-600">
+                        · {timeAgo(reading.recorded_at)}
+                      </span>
+                    )}
                   </span>
                   <span className="font-medium text-white">
                     {Number(reading.value).toLocaleString('es-UY')}

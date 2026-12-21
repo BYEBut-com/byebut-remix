@@ -106,7 +106,7 @@ async function readError(res: Response, fallback: string): Promise<string> {
 function formatTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleString('es-AR', {
+  return date.toLocaleString('es-UY', {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',

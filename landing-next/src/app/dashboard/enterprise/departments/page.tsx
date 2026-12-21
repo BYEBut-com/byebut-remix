@@ -138,8 +138,13 @@ export default function EnterpriseDepartmentsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Departamentos</h1>
-          <p className="text-muted-foreground">Estructura organizacional y headcount por equipo</p>
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-bold tracking-tight text-white">Departamentos</h1>
+            <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400 border border-cyan-800/40">
+              Sector: Enterprise
+            </span>
+          </div>
+          <p className="text-slate-400">Estructura organizacional y headcount por equipo</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void load()}>
           <RefreshCw className="mr-2 h-4 w-4" aria-hidden />

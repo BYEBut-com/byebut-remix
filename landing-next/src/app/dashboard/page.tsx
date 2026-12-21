@@ -399,7 +399,7 @@ export default async function DashboardPage() {
             className="px-4 py-2 text-white rounded-lg text-sm font-medium hover:opacity-90 transition-all duration-200 hover:scale-105 active:scale-95"
             style={{ backgroundColor: COLORS.primary }}
           >
-            Agregar widget
+            Widgets
           </a>
           {isInternalAdmin && (
             <Link

@@ -34,6 +34,13 @@ export interface NFT {
 
 // ── Rarity colour map ─────────────────────────────────────────────────────────
 
+const RARITY_LABELS: Record<NFTRarity, string> = {
+  common: 'Común',
+  rare: 'Raro',
+  epic: 'Épico',
+  legendary: 'Legendario',
+};
+
 const RARITY_BADGE_CLASSES: Record<NFTRarity, string> = {
   common: 'bg-zinc-900 text-gray-700 border-zinc-700 dark:bg-gray-800 dark:text-gray-300',
   rare: 'bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-900 dark:text-blue-300',
@@ -66,7 +73,7 @@ interface NFTCardProps {
 }
 
 export function NFTCard({ nft, action, onBuy, disabled = false, className }: NFTCardProps) {
-  const rarityLabel = nft.rarity.charAt(0).toUpperCase() + nft.rarity.slice(1);
+  const rarityLabel = RARITY_LABELS[nft.rarity];
 
   return (
     <article
@@ -81,10 +88,10 @@ export function NFTCard({ nft, action, onBuy, disabled = false, className }: NFT
       {nft.is_equipped === true && (
         <div
           className="absolute top-2 right-2 z-10 flex items-center gap-1 rounded-full bg-green-600 px-2 py-0.5 text-xs font-semibold text-white shadow"
-          aria-label="Equipped"
+          aria-label="Equipado"
         >
           <span aria-hidden="true">✓</span>
-          Equipped
+          Equipado
         </div>
       )}
 
@@ -125,7 +132,7 @@ export function NFTCard({ nft, action, onBuy, disabled = false, className }: NFT
 
         {nft.purchase_price_eco_points !== undefined && (
           <p className="text-xs text-muted-foreground">
-            {nft.purchase_price_eco_points.toLocaleString()} eco pts
+            {nft.purchase_price_eco_points.toLocaleString()} puntos eco
           </p>
         )}
 
@@ -136,9 +143,9 @@ export function NFTCard({ nft, action, onBuy, disabled = false, className }: NFT
             onClick={() => onBuy(nft)}
             disabled={disabled}
             className="mt-1 w-full rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-            aria-label={`Buy ${nft.name}`}
+            aria-label={`Comprar ${nft.name}`}
           >
-            Buy
+            Comprar
           </button>
         ) : action ? (
           <div className="mt-1">{action}</div>

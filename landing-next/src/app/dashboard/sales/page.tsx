@@ -14,7 +14,7 @@ export default function SalesPage() {
           { value: 'propuesta', label: 'Propuesta enviada' },
           { value: 'cierre', label: 'Cierre / Contrato' },
         ],
-        forecastDomain: 'Sales',
+        forecastDomain: 'Economics',
         forecastTitle: 'Proyección de Ventas',
         forecastFeatures: { leads: 80, conversion_pct: 15, ticket_promedio: 1200 },
         monetizationNote: 'Integración CRM y planes comerciales en preparación. Ver /pricing.',

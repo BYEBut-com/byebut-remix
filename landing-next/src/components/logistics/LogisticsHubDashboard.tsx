@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { authenticatedFetch } from '@/lib/api';
 import { ForecastPanel } from '@/components/tasacion/ForecastPanel';
+import { CustodyPanel } from '@/components/logistics/CustodyPanel';
 
 interface OrgOption {
   id: string;
@@ -35,7 +36,7 @@ interface CarbonActivity {
   created_at?: string;
 }
 
-type TabId = 'overview' | 'operations' | 'fleet-carbon' | 'monetization';
+type TabId = 'overview' | 'custody' | 'operations' | 'fleet-carbon' | 'monetization';
 
 // Dark theme — el dashboard es dark-only (#0B0F19 / superficies #151B2E).
 const inputCls =
@@ -217,6 +218,7 @@ export function LogisticsHubDashboard() {
 
   const tabs: { id: TabId; label: string }[] = [
     { id: 'overview', label: 'Resumen' },
+    { id: 'custody', label: 'Cadena de Custodia' },
     { id: 'operations', label: 'Operaciones & Rutas' },
     { id: 'fleet-carbon', label: 'Flota & Carbono' },
     { id: 'monetization', label: 'Planes' },
@@ -322,13 +324,13 @@ export function LogisticsHubDashboard() {
             </div>
           </div>
 
-          {tradeInfo && (
+          {tradeInfo && tradeInfo.success !== false && tradeInfo.data != null && (
             <div className="rounded-xl border border-white/[0.08] bg-[#151B2E] p-4">
               <h2 className="text-sm font-semibold text-slate-300">
                 Comercio Exterior (Datos Externos)
               </h2>
               <pre className="mt-2 max-h-40 overflow-auto rounded bg-white/[0.04] p-3 text-xs text-slate-300">
-                {JSON.stringify(tradeInfo, null, 2)}
+                {JSON.stringify(tradeInfo.data ?? tradeInfo, null, 2)}
               </pre>
             </div>
           )}
@@ -339,6 +341,12 @@ export function LogisticsHubDashboard() {
             features={{ distancia_km: 120, carga_kg: 5000, combustible: 1, ruta: 3 }}
             orgId={organizationId || undefined}
           />
+        </section>
+      )}
+
+      {activeTab === 'custody' && (
+        <section id="panel-custody" role="tabpanel" aria-labelledby="tab-custody">
+          <CustodyPanel orgId={organizationId} />
         </section>
       )}
 

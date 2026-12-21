@@ -73,7 +73,7 @@ export default function MetricsComparisonChart({
           <Tooltip
             contentStyle={{ borderRadius: '8px', border: '1px solid #e5e7eb' }}
             formatter={(v, name) => [
-              typeof v === 'number' ? v.toLocaleString('es-AR') : String(v ?? ''),
+              typeof v === 'number' ? v.toLocaleString('es-UY') : String(v ?? ''),
               String(name),
             ]}
           />

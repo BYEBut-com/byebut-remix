@@ -178,7 +178,7 @@ export function useCommandRegistry(onRunEngine?: (engine: InnovationEngine) => v
         description: 'Entorno de desarrollo integrado',
         icon: Sparkles,
         keywords: ['ide', 'editor', 'code', 'development'],
-        action: () => router.push('/dashboard/ide'),
+        action: () => router.push('/ide'),
         category: 'navigation',
         priority: 5,
       },

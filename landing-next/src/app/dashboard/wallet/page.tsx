@@ -516,7 +516,10 @@ export default function WalletDashboardPage() {
               className="text-xs text-slate-300 block mb-1.5 font-medium"
               htmlFor="fld-direccion-destino-64-caractere"
             >
-              Dirección destino (64 caracteres hex)
+              Dirección destino
+              <span className="ml-1.5 text-[10px] font-normal text-slate-500">
+                64 caracteres hex
+              </span>
             </label>
             <input
               id="fld-direccion-destino-64-caractere"

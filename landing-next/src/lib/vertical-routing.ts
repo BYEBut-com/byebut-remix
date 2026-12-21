@@ -37,7 +37,7 @@ const VERTICAL_DASHBOARD_MAP: Record<string, string> = {
   api: '/dashboard/api',
   esg: '/dashboard/esg',
   'esg-certificates': '/dashboard/esg-certificates',
-  'video-studio': '/dashboard/video-studio',
+  'video-studio': '/admin/internal/video-studio',
 };
 
 /**

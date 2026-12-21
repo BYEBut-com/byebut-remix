@@ -23,7 +23,7 @@ import { MarketplaceBrowserWrapper } from '@/components/marketplace/MarketplaceB
 export const metadata: Metadata = {
   title: 'Puntos Eco · Marketplace | ByeBut',
   description:
-    'Spend your eco points on achievement badges, premium skins, power-ups, and carbon credits. For carbon-miner NFTs priced in USD, see Verdes NFT (/dashboard/nft).',
+    'Canjeá tus puntos eco por insignias de logros, skins premium, power-ups y créditos de carbono. Para los NFT de mineros de carbono con precio en USD, mirá Verdes NFT (/dashboard/nft).',
 };
 
 export default function MarketplacePage() {
@@ -35,12 +35,17 @@ export default function MarketplacePage() {
           <ShoppingBag className="h-6 w-6 text-primary" aria-hidden="true" />
         </div>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Puntos Eco <span className="text-primary">· Marketplace</span>
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-bold tracking-tight">
+              Puntos Eco <span className="text-primary">· Marketplace</span>
+            </h1>
+            <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-emerald-400 border border-emerald-800/40">
+              Sector: Marketplace
+            </span>
+          </div>
           <p className="mt-1 text-muted-foreground">
-            Spend your eco points on achievement badges, premium dashboard skins, power-ups, and
-            verified carbon credits.
+            Canjeá tus puntos ecológicos por insignias de logros, skins premium del dashboard,
+            power-ups y créditos de carbono verificados.
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             ¿Buscás los Verdes NFT con precio en USD y yield diario?{' '}

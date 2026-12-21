@@ -35,6 +35,10 @@ interface DashboardStats {
     total: number;
     online: number;
   };
+  screenTime?: {
+    todayMinutes?: number;
+    weeklyAverageMinutes?: number;
+  } | null;
 }
 
 interface DashboardDevice {
@@ -59,6 +63,14 @@ interface FamilyChallenge {
 
 interface DashboardChallengesResponse {
   challenges?: FamilyChallenge[];
+}
+
+function formatMinutes(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  if (h === 0) return `${m} min`;
+  if (m === 0) return `${h} h`;
+  return `${h} h ${m} min`;
 }
 
 function formatLastSeen(iso?: string | null): string {
@@ -161,6 +173,8 @@ export default function FamilyDashboard() {
   const onlineDevices =
     stats?.devices?.online ?? devices.filter((d) => d.status === 'online').length;
   const activeChallenges = challengesResponse?.challenges?.length ?? null;
+  const screenToday = stats?.screenTime?.todayMinutes;
+  const screenWeeklyAvg = stats?.screenTime?.weeklyAverageMinutes;
 
   if (loading && !drpStatus) {
     return (
@@ -240,10 +254,26 @@ export default function FamilyDashboard() {
 
         <MetricCard
           title="Tiempo de pantalla"
-          value="—"
+          value={
+            typeof screenToday === 'number'
+              ? formatMinutes(screenToday)
+              : statsLoading && !stats
+                ? '—'
+                : 'Sin datos'
+          }
           icon={Clock}
-          status="neutral"
-          subtitle="Disponible al vincular dispositivos"
+          status={
+            typeof screenToday === 'number'
+              ? screenToday > (screenWeeklyAvg ?? 0) * 1.2
+                ? 'warning'
+                : 'healthy'
+              : 'neutral'
+          }
+          subtitle={
+            typeof screenWeeklyAvg === 'number'
+              ? `Promedio: ${formatMinutes(screenWeeklyAvg)}/día`
+              : 'Disponible al vincular dispositivos'
+          }
         />
       </div>
 
@@ -426,6 +456,15 @@ export default function FamilyDashboard() {
               );
             })}
           </div>
+        )}
+
+        {devices.length > 6 && (
+          <p className="mt-4 text-xs text-slate-500">
+            Mostrando 6 de {devices.length} dispositivos ·{' '}
+            <Link href="/dashboard/family/children" className="text-cyan-400 hover:underline">
+              Ver todos →
+            </Link>
+          </p>
         )}
       </div>
     </div>
