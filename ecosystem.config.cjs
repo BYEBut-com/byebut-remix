@@ -436,6 +436,24 @@ module.exports = {
       ...logs('scribe'),
     },
     {
+      // Simulador de sensor agro para demos — escribe lecturas realistas en
+      // agro_sensor_readings (org byebut-demo-uy) cada
+      // BYEBUT_AGRO_SENSOR_INTERVAL segundos para que /dashboard/agro se vea
+      // vivo sin hardware. Para apagarlo: pm2 stop byebut-agro-sensor-sim.
+      name: 'byebut-agro-sensor-sim',
+      cwd: ROOT,
+      script: 'C:\\Program Files\\nodejs\\node.exe',
+      args: '--import tsx scripts/demo/agro-sensor-sim.ts',
+      interpreter: 'none',
+      env: {
+        ...cleanProxyEnv,
+        ALLOW_REMOTE_SEED: 'true',
+        BYEBUT_AGRO_SENSOR_INTERVAL: '300',
+      },
+      ...base,
+      ...logs('agro-sensor-sim'),
+    },
+    {
       name: 'improvement-auto-apply',
       cwd: ROOT,
       script: 'C:\\Program Files\\nodejs\\node.exe',
