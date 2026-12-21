@@ -50,7 +50,8 @@ pero existen como namespaces del proyecto): `byebut.app`, `byebut.network`,
   es el dominio de facto; este documento lo vuelve SSOT.
 - **Vercel (verificado 2026-12-21)**: `byebut.com` y `www.byebut.com` están
   asignados al proyecto de producción `byebut-remix`; su Root Directory es
-  `landing-next`. El proyecto aparte `landing-next` no tiene dominio propio.
+  `landing-next`. El proyecto Vercel aparte `landing-next` fue eliminado;
+  el directorio `landing-next/` del monorepo sigue siendo la app publicada.
 - **Supabase confirmado**: proyecto real `bcnlkieshcjseyyqnrwx.supabase.co`
   (Auth + Postgres) referenciado en configs del repo. Railway aloja
   backend + Redis. GitHub org: `BYEBut-com/byebut-remix`.
