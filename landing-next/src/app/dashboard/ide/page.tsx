@@ -1,16 +1,10 @@
+import { redirect } from 'next/navigation';
+
 /**
- * Dashboard IDE Page
- *
- * Renders the IDE in /dashboard/ide/ route.
- * Auth and layout are handled by dashboard/ide/layout.tsx
- * (which escapes the parent DashboardShell).
- *
- * This page is now identical to /ide/page.tsx
- * to ensure feature parity and reduce complexity.
+ * El IDE canónico vive en /ide (layout propio, authorizeIDEAccess).
+ * /dashboard/ide era un duplicado exacto — ahora redirige para no
+ * mantener dos entrypoints del mismo producto interno.
  */
-
-import { IDEDashboard } from '@/components/ide/IDEDashboard';
-
-export default function DashboardIDEPage() {
-  return <IDEDashboard />;
+export default function DashboardIDERedirect() {
+  redirect('/ide');
 }

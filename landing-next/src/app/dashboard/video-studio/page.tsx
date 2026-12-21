@@ -1,19 +1,10 @@
-import { notFound } from 'next/navigation';
-import { checkAdminAccess } from '@/lib/admin-access';
-import NeuralStudioSovereign from '@/components/video/NeuralStudioSovereign';
+import { redirect } from 'next/navigation';
 
 /**
- * Video Studio es un vertical interno por ahora (ver src/lib/modules.ts):
- * solo admins internos (misma regla que /admin/internal y /ide).
- * Clientes → 404, la ruta no se anuncia.
+ * Movido a /admin/internal/video-studio — Video Studio es un vertical
+ * interno (solo admins) y ahora vive consolidado en el área admin/internal.
+ * Este stub preserva links viejos (/dashboard/video-studio).
  */
-export default async function DashboardVideoStudioPage() {
-  const access = await checkAdminAccess();
-  if (access !== 'allowed') notFound();
-
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      <NeuralStudioSovereign />
-    </div>
-  );
+export default function DashboardVideoStudioRedirect() {
+  redirect('/admin/internal/video-studio');
 }

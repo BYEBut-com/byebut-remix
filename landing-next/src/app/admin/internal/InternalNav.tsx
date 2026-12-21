@@ -33,6 +33,8 @@ const LINKS = [
   { href: '/admin/internal/swarm-intelligence', label: 'Swarm' },
   { href: '/admin/internal/ui-optimization', label: 'UI Optimization' },
   { href: '/admin/internal/repairs', label: 'Repairs' },
+  { href: '/admin/internal/swarm-trainer', label: 'Swarm Trainer' },
+  { href: '/admin/internal/video-studio', label: 'Video Studio' },
   { href: '/ide', label: 'IDE' },
 ];
 
