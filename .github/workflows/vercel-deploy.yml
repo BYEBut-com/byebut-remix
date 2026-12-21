@@ -36,6 +36,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # Keep the repository root as the upload context for file:../packages/pricing.
       - name: Deploy to Vercel
         uses: amondnet/vercel-action@v25
         with:
@@ -43,7 +44,6 @@ jobs:
           vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
           vercel-args: ${{ github.event.inputs.environment == 'preview' && '' || '--prod' }}
-          working-directory: ./landing-next
 
       - name: Get Vercel URL
         id: vercel-url
