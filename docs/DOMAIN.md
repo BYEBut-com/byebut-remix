@@ -48,9 +48,9 @@ pero existen como namespaces del proyecto): `byebut.app`, `byebut.network`,
 
 - `byebut.com` ya aparece ~129 veces en el repo y `www.byebut.com` ~20 —
   es el dominio de facto; este documento lo vuelve SSOT.
-- **Deploy confirmado por el owner (2026-11-19)**: `byebut.com` está
-  LIVE en Vercel (landing `landing-next`). Pendiente verificar qué
-  subdominios ya resuelven y cuáles faltan apuntar.
+- **Vercel (verificado 2026-12-21)**: `byebut.com` y `www.byebut.com` están
+  asignados al proyecto de producción `byebut-remix`; su Root Directory es
+  `landing-next`. El proyecto aparte `landing-next` no tiene dominio propio.
 - **Supabase confirmado**: proyecto real `bcnlkieshcjseyyqnrwx.supabase.co`
   (Auth + Postgres) referenciado en configs del repo. Railway aloja
   backend + Redis. GitHub org: `BYEBut-com/byebut-remix`.
@@ -74,10 +74,10 @@ Esto no lo puede hacer un agente desde el código; es paso a paso para el owner:
 3. **SSL**: si el hosting es Vercel/Railway/Cloudflare, el certificado se
    emite automático al apuntar el DNS — verificar que https://byebut.com
    responda con candado antes de anunciar la URL.
-4. **Deploys**: en Vercel/Railway dashboard, agregar `byebut.com` como
-   custom domain del proyecto `landing-next` (y el dominio de la API para
-   `api.byebut.com`). Los workflows de GitHub ya tienen URLs — actualizar
-   secrets `NEXT_PUBLIC_APP_URL`/`BYEBUT_PUBLIC_URL` al dominio real.
+4. **Deploys**: conservar `byebut.com` y `www.byebut.com` en el proyecto
+   canónico `byebut-remix` de Vercel; configurar el dominio de la API por
+   separado para `api.byebut.com`. Los workflows de GitHub ya tienen URLs —
+   actualizar secrets `NEXT_PUBLIC_APP_URL`/`BYEBUT_PUBLIC_URL` al dominio real.
 5. **Email**: para enviar desde `@byebut.com` (Resend/Postmark/SendGrid
    ya referenciados en el repo), configurar SPF + DKIM + DMARC en el DNS
    del registrador con los registros que te dé el proveedor de email.
