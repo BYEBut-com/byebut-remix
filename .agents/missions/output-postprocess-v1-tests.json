@@ -1,0 +1,40 @@
+{
+  "name": "output-postprocess-v1-tests",
+  "description": "Verificacion cargo test de la capa output_postprocess ya cableada en middleware.rs (mission output-postprocess-v1: PatchAgent aplico los 7 edits; los steps de test fallaron por nervio gate sin paths declarados).",
+  "goal": "Correr cargo test de los modulos nuevos (output_postprocess, output_playbook via subagents::) y de middleware para verificar que la capa compila y los tests pasan.",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": true,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_agent": "InsightsAgent",
+  "synthesis_query": "Reporta el resultado de los tests cargo de la capa output_postprocess: pasaron output_postprocess y middleware? Algún fallo? Resume estado final de la mision.",
+  "acceptance": [
+    "cargo test --lib subagents::output_postprocess verde",
+    "cargo test --lib subagents::middleware verde"
+  ],
+  "steps": [
+    {
+      "agent_name": "CommandExecAgent",
+      "task_type": "exec_command",
+      "parameters": {
+        "command": "cargo test --lib subagents::output_postprocess",
+        "cwd": "rust-autonomous-sidecar",
+        "timeout_secs": 600,
+        "write_paths": ["rust-autonomous-sidecar/target"]
+      }
+    },
+    {
+      "agent_name": "CommandExecAgent",
+      "task_type": "exec_command",
+      "depends_on": [0],
+      "context_from_results": true,
+      "parameters": {
+        "command": "cargo test --lib subagents::middleware",
+        "cwd": "rust-autonomous-sidecar",
+        "timeout_secs": 300,
+        "write_paths": ["rust-autonomous-sidecar/target"]
+      }
+    }
+  ]
+}

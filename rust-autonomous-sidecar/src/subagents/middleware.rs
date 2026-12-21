@@ -18,7 +18,9 @@
 //!     → idempotency (run-once por agent+task_id — G4.x, OPT-IN)
 //!       → resilience (CB por agente + limiter opt-in + DLQ/poison — FASE 3c)
 //!         → retry (RetryPolicy + RetryBudget + full_jitter — D4.x)
-//!           → core = supervisor::execute_guarded (spawn + RestartBudget
+//!           → output_postprocess (ops deterministas + OutputMeta —
+//!             doctrina asset-forge; kill-switch BYEBUT_AGENT_OUTPUT_POSTPROCESS)
+//!             → core = supervisor::execute_guarded (spawn + RestartBudget
 //!             por panic + wall_budget por intento — F3.2/A2.3/B6)
 //! ```
 //!
@@ -154,6 +156,9 @@ pub struct ExecCtx {
     pub task_type: String,
     pub attempts: Arc<AtomicU32>,
     pub retries: Arc<AtomicU32>,
+    /// OutputMeta del postprocess determinista — Arc<Mutex> compartido
+    /// por las capas: la capa interna escribe, audit (externa) lee.
+    pub output_meta: Arc<Mutex<Option<super::output_postprocess::OutputMeta>>>,
 }
 
 impl ExecCtx {
@@ -164,6 +169,7 @@ impl ExecCtx {
             task_type: spec.task_type.clone(),
             attempts: Arc::new(AtomicU32::new(0)),
             retries: Arc::new(AtomicU32::new(0)),
+            output_meta: Arc::new(Mutex::new(None)),
         }
     }
 }
@@ -461,6 +467,24 @@ fn audit_entry(ctx: &ExecCtx, result: &SubagentResult, wall_ms: u64) -> Value {
     if !result.success {
         entry["failure_kind"] = json!(super::classify_failure_kind(result.error.as_deref()));
     }
+    // Proveniencia del postprocess (capa determinista): que ops
+    // transformaron el output y si algun gate fallo. La capa interna
+    // escribe en ctx.output_meta; audit (externa) lo lee al final.
+    if let Some(meta) = ctx
+        .output_meta
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+    {
+        entry["output_meta"] = json!({
+            "ops_applied": meta.ops_applied,
+            "bytes_in": meta.bytes_in,
+            "bytes_out": meta.bytes_out,
+            "truncated": meta.truncated,
+            "redactions": meta.redactions,
+            "gate_failed": meta.gate_failed,
+        });
+    }
     entry
 }
 
@@ -557,6 +581,10 @@ fn is_transient(result: &SubagentResult) -> bool {
         "503",
         "overloaded",
         "try again",
+        // output_gate: el postprocess rechazo el output (vacio/schema/
+        // budget). Transitorio porque el output LLM varia por intento —
+        // retry acotado por RetryPolicy, luego DLQ como validation.
+        "output_gate",
     ];
     MARKERS.iter().any(|m| err.contains(m))
 }
@@ -1004,6 +1032,53 @@ fn resilience_layer(inner: AgentHandler) -> AgentHandler {
     }
 }
 
+// ─── Capa output_postprocess (doctrina asset-forge → agentes) ─────────
+//
+// Espejo de rust-media-sidecar/src/modules/asset_postprocess.rs: el
+// agente genera (incierto) → esta capa purifica (determinista, cero
+// LLM) → OutputMeta mide → gate_failed dispara retry/fallo.
+// Las ops las resuelve output_playbook::recommended_ops(agent_name);
+// vector vacio = passthrough (comportamiento pre-capa).
+// Kill-switch: BYEBUT_AGENT_OUTPUT_POSTPROCESS=off.
+
+fn output_postprocess_enabled() -> bool {
+    !env_off("BYEBUT_AGENT_OUTPUT_POSTPROCESS")
+}
+
+/// Capa output_postprocess: aplica ops deterministas a result.result
+/// ANTES de que retry/audit vean el resultado. Va dentro de retry
+/// (cada intento se postprocesa) y fuera de core. Solo toca exitos —
+/// un failure no tiene output que purificar. gate_failed convierte el
+/// resultado en failure "output_gate: ..." (marcador transitorio —
+/// el output LLM varia por intento, retry acotado por RetryPolicy).
+fn output_postprocess_layer(inner: AgentHandler) -> AgentHandler {
+    Arc::new(move |ctx: ExecCtx| -> AgentFuture {
+        let inner = inner.clone();
+        Box::pin(async move {
+            let mut result = inner(ctx.clone()).await;
+            if !result.success {
+                return result;
+            }
+            let ops = super::output_postprocess::ops_for(&ctx.agent_name);
+            if ops.is_empty() {
+                return result;
+            }
+            let meta = super::output_postprocess::apply_ops(&mut result, &ops);
+            let gate_failed = meta.gate_failed.clone();
+            // Ultimo intento gana: audit ve el meta del resultado final.
+            *ctx
+                .output_meta
+                .lock()
+                .unwrap_or_else(|e| e.into_inner()) = Some(meta);
+            if let Some(reason) = gate_failed {
+                result.success = false;
+                result.error = Some(format!("output_gate: {reason}"));
+            }
+            result
+        })
+    })
+}
+
 // ─── Composición y entry point ────────────────────────────────────────
 
 /// Construye y ejecuta el stack de middleware para una ejecución de
@@ -1054,8 +1129,12 @@ where
         return core(ctx).await;
     }
 
-    // Orden: timing ∘ audit ∘ idempotency ∘ resilience ∘ retry ∘ core.
+    // Orden: timing ∘ audit ∘ idempotency ∘ resilience ∘ retry ∘
+    // output_postprocess ∘ core.
     let mut handler = core;
+    if output_postprocess_enabled() {
+        handler = output_postprocess_layer(handler);
+    }
     if retry_enabled() {
         handler = retry_layer(handler);
     }

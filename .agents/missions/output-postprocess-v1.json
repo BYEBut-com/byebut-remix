@@ -1,0 +1,82 @@
+{
+  "name": "output-postprocess-v1",
+  "description": "Capa determinista output_postprocess para subagentes (doctrina asset-forge): wiring en el stack CPS de middleware.rs + tests cargo + sintesis. Los archivos output_postprocess.rs y output_playbook.rs ya existen y compilan (cargo check verde); los modulos ya estan declarados en mod.rs.",
+  "goal": "Conectar la capa output_postprocess en middleware.rs: ExecCtx.output_meta (Arc<Mutex> compartido), audit_entry publica output_meta en el JSONL, is_transient reconoce 'output_gate', nueva output_postprocess_layer entre retry y core, kill-switch BYEBUT_AGENT_OUTPUT_POSTPROCESS. Luego cargo test de los modulos nuevos y de middleware.",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": true,
+  "parallel": false,
+  "synthesize": true,
+  "synthesis_agent": "InsightsAgent",
+  "synthesis_query": "Analiza el resultado de la mision output-postprocess-v1: se aplicaron los 7 edits de PatchAgent sobre middleware.rs? Los tests de output_postprocess y middleware pasaron? Que quedo pendiente para dar por cerrada la capa de postprocess determinista de agentes?",
+  "acceptance": [
+    "middleware.rs compila con la nueva capa output_postprocess_layer en el stack CPS",
+    "audit_entry incluye output_meta (ops_applied, bytes_in/out, truncated, redactions, gate_failed) en el JSONL",
+    "is_transient reconoce el marcador 'output_gate'",
+    "kill-switch BYEBUT_AGENT_OUTPUT_POSTPROCESS=off desactiva la capa",
+    "cargo test --lib subagents::output_postprocess verde",
+    "cargo test --lib subagents::middleware verde"
+  ],
+  "steps": [
+    {
+      "agent_name": "PatchAgent",
+      "task_type": "code_patch",
+      "parameters": {
+        "file_path": "rust-autonomous-sidecar/src/subagents/middleware.rs",
+        "atomic": true,
+        "edits": [
+          {
+            "search": "pub struct ExecCtx {\n    pub agent_name: String,\n    pub task_id: String,\n    pub task_type: String,\n    pub attempts: Arc<AtomicU32>,\n    pub retries: Arc<AtomicU32>,\n}",
+            "replace": "pub struct ExecCtx {\n    pub agent_name: String,\n    pub task_id: String,\n    pub task_type: String,\n    pub attempts: Arc<AtomicU32>,\n    pub retries: Arc<AtomicU32>,\n    /// OutputMeta del postprocess determinista — Arc<Mutex> compartido\n    /// por las capas: la capa interna escribe, audit (externa) lee.\n    pub output_meta: Arc<Mutex<Option<super::output_postprocess::OutputMeta>>>,\n}"
+          },
+          {
+            "search": "            attempts: Arc::new(AtomicU32::new(0)),\n            retries: Arc::new(AtomicU32::new(0)),\n        }",
+            "replace": "            attempts: Arc::new(AtomicU32::new(0)),\n            retries: Arc::new(AtomicU32::new(0)),\n            output_meta: Arc::new(Mutex::new(None)),\n        }"
+          },
+          {
+            "search": "    if !result.success {\n        entry[\"failure_kind\"] = json!(super::classify_failure_kind(result.error.as_deref()));\n    }\n    entry\n}",
+            "replace": "    if !result.success {\n        entry[\"failure_kind\"] = json!(super::classify_failure_kind(result.error.as_deref()));\n    }\n    // Proveniencia del postprocess (capa determinista): que ops\n    // transformaron el output y si algun gate fallo. La capa interna\n    // escribe en ctx.output_meta; audit (externa) lo lee al final.\n    if let Some(meta) = ctx\n        .output_meta\n        .lock()\n        .unwrap_or_else(|e| e.into_inner())\n        .clone()\n    {\n        entry[\"output_meta\"] = json!({\n            \"ops_applied\": meta.ops_applied,\n            \"bytes_in\": meta.bytes_in,\n            \"bytes_out\": meta.bytes_out,\n            \"truncated\": meta.truncated,\n            \"redactions\": meta.redactions,\n            \"gate_failed\": meta.gate_failed,\n        });\n    }\n    entry\n}"
+          },
+          {
+            "search": "        \"try again\",\n    ];",
+            "replace": "        \"try again\",\n        // output_gate: el postprocess rechazo el output (vacio/schema/\n        // budget). Transitorio porque el output LLM varia por intento —\n        // retry acotado por RetryPolicy, luego DLQ como validation.\n        \"output_gate\",\n    ];"
+          },
+          {
+            "search": "// ─── Composición y entry point ────────────────────────────────────────",
+            "replace": "// ─── Capa output_postprocess (doctrina asset-forge → agentes) ─────────\n//\n// Espejo de rust-media-sidecar/src/modules/asset_postprocess.rs: el\n// agente genera (incierto) → esta capa purifica (determinista, cero\n// LLM) → OutputMeta mide → gate_failed dispara retry/fallo.\n// Las ops las resuelve output_playbook::recommended_ops(agent_name);\n// vector vacio = passthrough (comportamiento pre-capa).\n// Kill-switch: BYEBUT_AGENT_OUTPUT_POSTPROCESS=off.\n\nfn output_postprocess_enabled() -> bool {\n    !env_off(\"BYEBUT_AGENT_OUTPUT_POSTPROCESS\")\n}\n\n/// Capa output_postprocess: aplica ops deterministas a result.result\n/// ANTES de que retry/audit vean el resultado. Va dentro de retry\n/// (cada intento se postprocesa) y fuera de core. Solo toca exitos —\n/// un failure no tiene output que purificar. gate_failed convierte el\n/// resultado en failure \"output_gate: ...\" (marcador transitorio —\n/// el output LLM varia por intento, retry acotado por RetryPolicy).\nfn output_postprocess_layer(inner: AgentHandler) -> AgentHandler {\n    Arc::new(move |ctx: ExecCtx| -> AgentFuture {\n        let inner = inner.clone();\n        Box::pin(async move {\n            let mut result = inner(ctx.clone()).await;\n            if !result.success {\n                return result;\n            }\n            let ops = super::output_postprocess::ops_for(&ctx.agent_name);\n            if ops.is_empty() {\n                return result;\n            }\n            let meta = super::output_postprocess::apply_ops(&mut result, &ops);\n            let gate_failed = meta.gate_failed.clone();\n            // Ultimo intento gana: audit ve el meta del resultado final.\n            *ctx\n                .output_meta\n                .lock()\n                .unwrap_or_else(|e| e.into_inner()) = Some(meta);\n            if let Some(reason) = gate_failed {\n                result.success = false;\n                result.error = Some(format!(\"output_gate: {reason}\"));\n            }\n            result\n        })\n    })\n}\n\n// ─── Composición y entry point ────────────────────────────────────────"
+          },
+          {
+            "search": "//!         → retry (RetryPolicy + RetryBudget + full_jitter — D4.x)\n//!           → core = supervisor::execute_guarded (spawn + RestartBudget",
+            "replace": "//!         → retry (RetryPolicy + RetryBudget + full_jitter — D4.x)\n//!           → output_postprocess (ops deterministas + OutputMeta —\n//!             doctrina asset-forge; kill-switch BYEBUT_AGENT_OUTPUT_POSTPROCESS)\n//!             → core = supervisor::execute_guarded (spawn + RestartBudget"
+          },
+          {
+            "search": "    // Orden: timing ∘ audit ∘ idempotency ∘ resilience ∘ retry ∘ core.\n    let mut handler = core;\n    if retry_enabled() {\n        handler = retry_layer(handler);\n    }",
+            "replace": "    // Orden: timing ∘ audit ∘ idempotency ∘ resilience ∘ retry ∘\n    // output_postprocess ∘ core.\n    let mut handler = core;\n    if output_postprocess_enabled() {\n        handler = output_postprocess_layer(handler);\n    }\n    if retry_enabled() {\n        handler = retry_layer(handler);\n    }"
+          }
+        ]
+      }
+    },
+    {
+      "agent_name": "CommandExecAgent",
+      "task_type": "exec_command",
+      "depends_on": [0],
+      "context_from_results": true,
+      "parameters": {
+        "command": "cargo test --lib subagents::output_postprocess",
+        "cwd": "rust-autonomous-sidecar",
+        "timeout_secs": 600
+      }
+    },
+    {
+      "agent_name": "CommandExecAgent",
+      "task_type": "exec_command",
+      "depends_on": [1],
+      "context_from_results": true,
+      "parameters": {
+        "command": "cargo test --lib subagents::middleware",
+        "cwd": "rust-autonomous-sidecar",
+        "timeout_secs": 300
+      }
+    }
+  ]
+}

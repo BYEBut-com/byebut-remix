@@ -54,6 +54,8 @@ pub mod mission_deducer;
 pub mod nexus_agent;
 pub mod observability_agent;
 pub mod oracle_scribe_agent;
+pub mod output_playbook;
+pub mod output_postprocess;
 pub mod output_transformer_agent;
 pub mod patch_agent;
 pub mod planning_agent;
