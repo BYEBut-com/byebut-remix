@@ -245,7 +245,7 @@
 ### Tales de Mileto — GapAnalyzerAgent
 
 - **Dominio**: analisis · **Alcance**: `read_only`
-- **Rol**: analiza gaps de cobertura — código sin tests ni docs y rutas desprotegidas, sobre listas explícitas o escaneando `target_dir` (determinista).
+- **Rol**: detecta archivos fuente sin test o Markdown asociado por nombre, sobre listas explícitas o escaneando `target_dir`; no mide cobertura ejecutada ni valida autorización de rutas.
 
 ### Hipatia — CodeAnalysisAgent
 

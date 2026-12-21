@@ -148,10 +148,12 @@ workspace. El éxito esperado es `converged: true` y
 ## Subagent: AssetDiscoveryAgent / GapAnalyzerAgent / RevenueValidatorAgent (2026-12-05 — registry completo: **52 agentes**)
 
 - **AssetDiscoveryAgent** (`subagents/asset_discovery_agent.rs`): descubre rutas, subagentes y componentes del workspace (`asset_discovery`, `inventory`, `repo_assets`, `read_only`, determinista).
-- **GapAnalyzerAgent** (`subagents/gap_analyzer_agent.rs`): analiza gaps de tests/docs y rutas desprotegidas (`gap_analysis`, `coverage_gaps`, `doc_gaps`, `read_only`, determinista).
+- **GapAnalyzerAgent** (`subagents/gap_analyzer_agent.rs`): detecta archivos fuente sin test o Markdown asociado por nombre (`gap_analysis`, `coverage_gaps`, `doc_gaps`, `read_only`, determinista); no mide cobertura de ejecución ni valida autorización de rutas. Las estimaciones de esfuerzo/costo quedan sin valor hasta tener un modelo y datos de entrada verificables.
+- **SwarmDigestAgent** (`subagents/swarm_digest_agent.rs`): sintetiza registros recientes de la battery, duos, capability ledger y feedback en un digest determinista; al activar `write_report`/`update_state`, el caller declara los dos archivos de `.agents/data` y el directorio `reports` en `write_paths` para pasar Nervio (`swarm_digest`, `knowledge_digest`, `learnings_digest`, `workspace_write`). Cada ejecución limita registros nuevos a 100–5000 por archivo.
+- **GitAgent** (`subagents/git_agent.rs`): ejecuta operaciones git allowlisteadas en roots registrados; las mutaciones requieren `confirm=true` y aprobación `workspace_write`, con denylist permanente para operaciones destructivas.
 - **RevenueValidatorAgent** (`subagents/revenue_validator_agent.rs`): valida readiness de monetización — billing endpoints, pricing config, checkout y webhooks (`revenue_validation`, `monetization_check`, `billing_readiness`, `read_only`, determinista).
 - **Expansiones multi-tarea y endpoints agregados (:8084)**:
-  - `AutoRepairAgent`: modos `scan|propose|pipeline` leyendo archivos del workspace.
+  - `AutoRepairAgent`: `scan|propose` son read-only; `apply|pipeline|full|verify_repair` pasan por `repair_policy` y Nervio con paths; `restart_service` pasa por `repair_policy` y valida nombres PM2 antes de ejecutarlos.
   - `SecurityAgent`: modos `audit_file|scan_dir|audit_and_propose|pipeline` (cap 100 archivos).
   - `ChronosAgent`: modos `plan_build|check_cycles|workspace_graph` con `auto_workspace` por defecto.
   - `ObservabilityAgent`: consume `event_hub::capacity_snapshot()` para detectar agentes degradados incluso con Alertmanager externo caído.

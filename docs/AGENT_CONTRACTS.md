@@ -39,6 +39,16 @@ Si un proceso termina abruptamente, revisar sus reservas con
 `node scripts/nervio/activate-nervio-writes.mjs` y liberar el commitment
 solo después de confirmar que el writer ya no puede modificar esos paths.
 
+`AutoRepairAgent` tiene permisos por modo: `scan|propose` son read-only;
+`apply|pipeline|full|verify_repair` pasan por Nervio con paths de escritura;
+`restart_service` usa la política de control de procesos y acepta solo
+nombres PM2 simples, sin sintaxis de shell. Los modos desconocidos se
+clasifican como destructivos.
+
+`SwarmDigestAgent` debe recibir `write_paths` para los dos archivos de
+estado/digest y el directorio `reports` cuando persiste; su modo dry-run
+declara intención read-only y no avanza el watermark.
+
 ## Por qué existe (patrón adaptado)
 
 Se adaptó el patrón de "skills" (núcleo corto + referencias específicas +

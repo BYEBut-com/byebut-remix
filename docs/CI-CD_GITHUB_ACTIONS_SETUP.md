@@ -39,7 +39,7 @@ La configuración CI/CD de ByeBut implementa un pipeline automatizado de 7 jobs 
 
 ````VERCEL_TOKEN=<tu_token_vercel>
 VERCEL_ORG_ID=<tu_org_id>
-VERCEL_PROJECT_ID_LANDING=<tu_project_id>
+VERCEL_PROJECT_ID=<tu_project_id>
 
 ```text
 **Cómo obtener**:
@@ -47,9 +47,13 @@ VERCEL_PROJECT_ID_LANDING=<tu_project_id>
 1. [Vercel Dashboard]([https://vercel.com/dashboard](https://vercel.com/dashboard)) → Settings → Tokens
 2. Crear nuevo token (scope: Full Access)
 3. Copiar en `VERCEL_TOKEN`
-4. Vercel Project → Settings → General → Project ID → copiar en `VERCEL_PROJECT_ID_LANDING`
+4. Vercel Project `byebut-remix` → Settings → General → Project ID → copiar en `VERCEL_PROJECT_ID`
 
 **Referencia**: Used in job `deploy-vercel`, step `Deploy to Vercel`
+
+El proyecto canónico tiene Root Directory `landing-next`, pero el CLI debe
+ejecutarse desde la raíz del repositorio para que `.vercelignore` incluya
+`packages/pricing` y `server/types`, dependencias locales del monorepo.
 
 ---
 
@@ -151,7 +155,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<tu_anon_key>
 | ------------------------------- | ---------------------- | ------------------ | -------- |
 | `VERCEL_TOKEN`                  | Vercel token           | deploy-vercel      | Required |
 | `VERCEL_ORG_ID`                 | Vercel org ID          | deploy-vercel      | Required |
-| `VERCEL_PROJECT_ID_LANDING`     | Project ID             | deploy-vercel      | Required |
+| `VERCEL_PROJECT_ID`             | Project ID             | deploy-vercel      | Required |
 | `RAILWAY_TOKEN`                 | Railway auth token     | deploy-railway     | Required |
 | `RAILWAY_PROJECT_ID`            | Railway project ID     | deploy-railway     | Required |
 | `SUPABASE_PROJECT_ID`           | bcnlkieshcjseyyqnrwx   | migrate            | Required |
@@ -376,3 +380,17 @@ cd server && npm run build
 **Responsable**: CI/CD Agent
 **Estado**: Ready for production
 ````
+
+
+---
+
+## Auditoría de frescura — 2026-12-21 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-09-05
+> - Último commit del archivo: 2026-12-08
+> - Commits del repo en la ventana de auditoría: 406
+> - Reporte completo: `\\?\C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-21T13-50-32Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
