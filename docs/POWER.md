@@ -1,5 +1,16 @@
-# POWER — Power Governor + arquitectura de energía del enjambre
+# POWER — Power Monitor (ex-Power Governor) + arquitectura de energía del enjambre
 
+> **Nombre visible: Power Monitor.** El sistema se llama técnicamente
+> "Power Governor" (módulo `power.rs`, endpoints `/api/v1/power/*`, env
+> `BYEBUT_POWER_*` — nada de eso cambia), pero el nombre honesto de lo que
+> hace HOY es *monitor*: observa y loguea, no actúa.
+>
+> **Estado actual: `BYEBUT_POWER_MODE=monitor`** — evalúa qué dormiría/
+> despertaría y loguea `would_sleep`/`would_wake`, SIN ejecutar `pm2 stop/start`.
+> La activación real (`mode=on`) está pendiente de plan — ver `docs/PENDIENTES.md`.
+> Historial: estuvo `on` (2026-11-24) pero el churn sleep/wake generaba
+> falsos "sidecars down" → se bajó a `monitor` el 2026-12-12.
+>
 > Implementado 2026-11-24 en `rust-autonomous-sidecar/src/power.rs` (+ wiring en
 > Express `server/services/powerGovernor.ts`/`powerWakePatch.ts` y ~20 callers Rust).
 > Este doc es la referencia operativa: qué duerme, qué despierta, cómo se opera.

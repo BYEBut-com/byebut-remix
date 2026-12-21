@@ -40,7 +40,7 @@ server/services/wiringAuditShared.ts → runner+caché del audit (route + compas
 | `innovate` Innovación en la red      | evolution ledger, smoke, MAE predicción, learning     | /evolution/status, /smoke/last, /capacity, /learning/metrics, :8087       |
 
 Cada `FieldSignal` lleva `source` + `status` (`ok|degraded|down|asleep|unknown`)
-— **nunca se promedian caídas**. `asleep` (Power Governor) no es `down`.
+— **nunca se promedian caídas**. `asleep` (Power Monitor) no es `down`.
 
 ## Modos de autonomía (`BYEBUT_COMPASS_MODE` o `POST /api/v1/compass/mode`)
 

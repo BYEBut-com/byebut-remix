@@ -286,7 +286,7 @@ function resolveAutonomousSidecarTarget() {
   return resolvedTarget(fallback.health, 'dev.mjs-fallback', warning);
 }
 
-// Power Governor del slot autónomo activo: los servicios dormibles
+// Power Monitor (ex-Power Governor) del slot autónomo activo: los servicios dormibles
 // reportan state='asleep' — NO son caída, es ahorro de RAM/CPU por diseño
 // (wake-on-demand vía ensure_url, ~1ms en caliente). Sin esta consulta el
 // check reportaba "9 sidecars down" cuando en realidad el governor tenía
@@ -618,7 +618,7 @@ const docs = checkDocs();
 const remediation = checkRemediation();
 const mb = checkMotherboard(sidecars, pm2);
 
-// Reclasificación Power Governor: un servicio 'asleep' no es "down" —
+// Reclasificación Power Monitor: un servicio 'asleep' no es "down" —
 // está detenido por diseño (ahorro de RAM) y despierta on-demand. Solo se
 // reclasifica si el governor lo reporta dormido; si el status no está
 // disponible se mantiene el comportamiento conservador (unhealthy = down).
@@ -711,7 +711,7 @@ if (JSON_OUT) {
     if (pm2.cronFailed?.length) console.log(`  ⚠ cron última corrida fallida (self-heal próximo tick): ${pm2.cronFailed.join(', ')}`);
     if (pm2BadReal.length) console.log(`  ⚠ caídos: ${pm2BadReal.join(', ')}`);
     const pm2Asleep = (pm2.bad ?? []).filter((n) => asleepPm2.has(n));
-    if (pm2Asleep.length) console.log(`  💤 asleep (power governor): ${pm2Asleep.join(', ')}`);
+    if (pm2Asleep.length) console.log(`  💤 asleep (power monitor): ${pm2Asleep.join(', ')}`);
     if (pm2.zombies?.length) console.log(`  ⚠ zombies: ${pm2.zombies.join(', ')}`);
     if (pm2.unstable?.length) console.log(`  ⚠ reinicios altos: ${pm2.unstable.join(', ')}`);
   } else {
@@ -724,7 +724,7 @@ if (JSON_OUT) {
   );
   for (const s of sidecars) {
     const mark = s.healthy ? '✓' : s.asleep ? '💤' : '✗';
-    const note = s.asleep ? ' (asleep — power governor, despierta on-demand)' : '';
+    const note = s.asleep ? ' (asleep — power monitor, despierta on-demand)' : '';
     // latencyMs = liveness (/live). Si el readiness profundo (/health)
     // está degradado se muestra aparte — no confundir con "por caer".
     const deepNote =

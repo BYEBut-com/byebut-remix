@@ -4,11 +4,11 @@
  *
  * Fuentes (todas vía proxies Express → sidecars Rust):
  * - GET /api/v1/subagents/verdict      → green|yellow|red + razones
- * - GET /api/v1/subagents/power/status → tabla energética (Power Governor)
+ * - GET /api/v1/subagents/power/status → tabla energética (Power Monitor)
  * - GET /api/v1/autonomous-rust/capacity → métricas por agente del event bus
  *
  * Distingue "dormido" (asleep) de "caído" (down): un servicio dormido por
- * el Power Governor no es una falla.
+ * el Power Monitor no es una falla.
  */
 
 'use client';
@@ -492,7 +492,7 @@ export default function SystemPulsePanel({ readOnly = false }: { readOnly?: bool
         </div>
       )}
 
-      {/* Energía / Power Governor */}
+      {/* Energía / Power Monitor */}
       <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
           <h2 className="text-xl font-semibold text-white flex items-center gap-2">
@@ -517,7 +517,7 @@ export default function SystemPulsePanel({ readOnly = false }: { readOnly?: bool
         </div>
 
         {!power ? (
-          <p className="text-slate-500 text-sm">Power Governor no responde (sidecar :8084).</p>
+          <p className="text-slate-500 text-sm">Power Monitor no responde (sidecar :8084).</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             {power.services.map((s) => {
@@ -707,7 +707,7 @@ export default function SystemPulsePanel({ readOnly = false }: { readOnly?: bool
       <div className="text-xs text-slate-500 flex items-center gap-2 pb-4">
         <Server className="w-3.5 h-3.5" />
         Datos: sidecar :8084 (verdict + power) y event bus (capacity). El modo{' '}
-        <span className="text-slate-300">{power?.mode ?? 'monitor'}</span> del Power Governor define
+        <span className="text-slate-300">{power?.mode ?? 'monitor'}</span> del Power Monitor define
         si "dormir" actúa de verdad o solo observa.
       </div>
     </div>

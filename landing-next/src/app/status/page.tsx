@@ -61,7 +61,7 @@ export default function StatusPage() {
   }, []);
 
   const services = data ? Object.entries(data.services) : [];
-  // 'asleep' no es falla: un servicio dormido por el Power Governor
+  // 'asleep' no es falla: un servicio dormido por el Power Monitor
   // está bien — cuenta como operativo para el banner general.
   const allUp = services.every(([, w]) => {
     const s = w['24h']?.last_status;

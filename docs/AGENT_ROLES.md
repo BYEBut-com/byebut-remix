@@ -11,6 +11,8 @@
 >
 > La figura es el **nombre propio** del agente (capa de identidad, `docs/FRACTAL_PANTEON.md`).
 > El nombre técnico (`XxxAgent`) es el ID estable en APIs, logs y trazas — no cambia.
+> Para servicios/sidecars/schedulers (infra, no agentes) los apodos memorables
+> viven en `docs/NOMBRES_AMIGABLES.md`.
 > El conocimiento profundo NO vive en la ficha: vive en la battery RAG y en los skills.
 > La ficha dice quién es y qué puede tocar; la sabiduría se consulta.
 

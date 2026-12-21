@@ -6,7 +6,7 @@
 
 ## 1. Preflight y salud
 
-- `npm run session:check` — UN comando: pm2, health de sidecars, web, Postgres/Redis, power governor, squatters, wiring-gate, docs-verify, placa-madre, Compass/Escuadra. Exit 1 = críticos caídos y el output dice cómo levantarlos.
+- `npm run session:check` — UN comando: pm2, health de sidecars, web, Postgres/Redis, power monitor, squatters, wiring-gate, docs-verify, placa-madre, Compass/Escuadra. Exit 1 = críticos caídos y el output dice cómo levantarlos.
 - `npm run dev:status` / `dev:up [--profile web|sidecars|all] [--only a,b]` / `dev:down` — orquestador `scripts/setup/dev.mjs`.
 - pm2 directo: `pm2 list`, `pm2 logs <name> --lines 200`, `pm2 restart <name>`.
 
