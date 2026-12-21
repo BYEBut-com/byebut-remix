@@ -94,6 +94,7 @@ import logisticsRoutes from './logistics.js';
 import salesRoutes from './sales.js';
 import serviceRoutes from './service.js';
 import agroRoutes from './agro.js';
+import rfRoutes from './rf.js';
 import manufacturingRoutes from './manufacturing.js';
 import legalRoutes from './legal.js';
 import hospitalityRoutes from './hospitality.js';
@@ -607,6 +608,7 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/sales', salesRoutes);
   apiV1Router.use('/service', serviceRoutes);
   apiV1Router.use('/agro', agroRoutes);
+  apiV1Router.use('/rf', rfRoutes);
   apiV1Router.use('/manufacturing', manufacturingRoutes);
   apiV1Router.use('/legal', legalRoutes);
   apiV1Router.use('/hospitality', hospitalityRoutes);
