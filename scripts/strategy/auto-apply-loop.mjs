@@ -8,9 +8,16 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { resolveAutonomousSidecarBaseUrl } from '../setup/active-sidecar-url.mjs';
+import { submitAndPollTask } from './capability-loop-http.mjs';
 
 const ROOT = process.cwd();
-const BASE = process.env.BYEBUT_SIDECAR_URL || 'http://127.0.0.1:8084';
+try { process.loadEnvFile('.env'); } catch {}
+const BASE = resolveAutonomousSidecarBaseUrl({
+  root: ROOT,
+  explicitUrl: process.env.BYEBUT_SIDECAR_URL,
+  envUrl: process.env.RUST_AUTONOMOUS_SIDECAR_URL,
+});
 const args = process.argv.slice(2);
 const SCOPE = args[args.indexOf('--scope') + 1] || 'rust-shared-modules';
 const MAX = parseInt(args[args.indexOf('--max') + 1] || '30', 10);
@@ -18,25 +25,19 @@ const DRY = args.includes('--dry-run');
 const TS = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const OUT = `reports/auto-apply-${TS}.json`;
 
-try { process.loadEnvFile('.env'); } catch {}
 const KEY = process.env.SIDECAR_API_KEY || process.env.BYEBUT_SIDECAR_KEY || '';
 const VC = process.env.BYEBUT_AGENT_VC || process.env.BYEBUT_AGENT_VC_INTERNAL || '';
 const H = { 'Content-Type': 'application/json', 'X-Sidecar-Key': KEY, 'x-agent-vc': VC };
 
 async function exec(agent_name, task_type, parameters, task_id) {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const r = await fetch(`${BASE}/api/v1/subagents/execute`, {
-        method: 'POST', headers: H,
-        body: JSON.stringify({ agent_name, task_type, parameters, task_id }),
-      });
-      const j = await r.json().catch(() => ({}));
-      return { http: r.status, ok: j.success === true || !!j.result, body: j };
-    } catch (e) {
-      if (attempt === 2) return { http: 0, ok: false, body: { error: String(e?.cause?.code || e.message) } };
-      await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
-    }
-  }
+  return submitAndPollTask({
+    base: BASE,
+    headers: H,
+    agentName: agent_name,
+    taskType: task_type,
+    parameters,
+    taskId: task_id,
+  });
 }
 
 const t0 = Date.now();

@@ -14,6 +14,7 @@ import path from 'node:path';
 import { classifyExecutionOutcome, improvementWriteScope, matchesCapability, paramsFor } from './proposal-params.mjs';
 import { submitAndPollTask } from './capability-loop-http.mjs';
 import { withNervioWrite } from '../nervio/emit-intent.mjs';
+import { resolveAutonomousSidecarBaseUrl } from '../setup/active-sidecar-url.mjs';
 
 let MOD_RS = null;
 // agent name → archivo fuente: mod.rs registra `module::AgentName`.
@@ -138,7 +139,11 @@ async function agentHealthImprove(cap, capReport, TS) {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 try { process.loadEnvFile('.env'); } catch {}
-const BASE = process.env.BYEBUT_SIDECAR_URL || 'http://127.0.0.1:8084';
+const BASE = resolveAutonomousSidecarBaseUrl({
+  root: ROOT,
+  explicitUrl: process.env.BYEBUT_SIDECAR_URL,
+  envUrl: process.env.RUST_AUTONOMOUS_SIDECAR_URL,
+});
 const KEY = process.env.SIDECAR_API_KEY || process.env.BYEBUT_SIDECAR_KEY || '';
 const VC = process.env.BYEBUT_AGENT_VC || process.env.BYEBUT_AGENT_VC_INTERNAL || '';
 const H = { 'Content-Type': 'application/json', 'X-Sidecar-Key': KEY, 'x-agent-vc': VC };

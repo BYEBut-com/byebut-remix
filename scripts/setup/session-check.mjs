@@ -57,6 +57,27 @@ function httpOk(url, timeoutMs = 2000) {
   });
 }
 
+function httpStatus(url, timeoutMs = 2000) {
+  return new Promise((resolveStatus) => {
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      resolveStatus(result);
+    };
+    const req = request(url, { method: 'GET', timeout: timeoutMs }, (res) => {
+      res.resume();
+      finish({ statusCode: res.statusCode ?? null });
+    });
+    req.on('timeout', () => {
+      req.destroy();
+      finish({ error: 'timeout' });
+    });
+    req.on('error', (error) => finish({ error: error.code || 'request_failed' }));
+    req.end();
+  });
+}
+
 async function httpProbe(url, timeoutMs = 2000) {
   const started = Date.now();
   const healthy = await httpOk(url, timeoutMs);
@@ -344,13 +365,36 @@ async function checkWeb() {
   const out = [];
   for (const c of candidates) {
     let up = null;
+    let lastProbe = {};
     for (const url of c.urls) {
-      if (await httpOk(`${url}/`)) {
+      lastProbe = await httpStatus(`${url}/`);
+      if (lastProbe.statusCode === 200) {
         up = url;
         break;
       }
     }
-    out.push({ name: c.name, url: up });
+    // Mismo patrón que sidecars: un retry absorbe falsos negativos por
+    // saturación transitoria del host (CPU/RAM al límite → timeout de 2s
+    // con proceso sano, caso real 2026-12-21). Solo reintenta si el error
+    // fue timeout — un connection refused no mejora esperando.
+    if (!up && lastProbe.error === 'timeout') {
+      await new Promise((r) => setTimeout(r, 400));
+      for (const url of c.urls) {
+        lastProbe = await httpStatus(`${url}/`);
+        if (lastProbe.statusCode === 200) {
+          up = url;
+          lastProbe.retried = true;
+          break;
+        }
+      }
+    }
+    out.push({
+      name: c.name,
+      url: up,
+      statusCode: lastProbe.statusCode ?? null,
+      error: lastProbe.error ?? null,
+      ...(lastProbe.retried ? { retried: true } : {}),
+    });
   }
   return out;
 }
@@ -693,7 +737,14 @@ if (JSON_OUT) {
     console.log(`power        ${power.note ?? 'no disponible'} — asleep no distinguible de down`);
   }
 
-  for (const w of web) console.log(`web          ${w.name.padEnd(13)} ${w.url ?? 'DOWN (ni :310x ni :300x)'}`);
+  for (const w of web) {
+    const status = w.url
+      ? `${w.url} HTTP ${w.statusCode}${w.retried ? ' (ok tras retry)' : ''}`
+      : w.error === 'timeout'
+        ? 'DOWN (timeout — posible saturación del host, no necesariamente caído)'
+        : `DOWN (HTTP ${w.statusCode ?? w.error ?? 'sin respuesta'})`;
+    console.log(`web          ${w.name.padEnd(13)} ${status}`);
+  }
 
   console.log(`datos        postgres:${data.postgres ? 'up' : 'DOWN'} redis:${data.redis ? `up${data.redisDetail ? ` (${data.redisDetail})` : ''}` : 'DOWN'}`);
   console.log(`scribe       :8790 ${scribe ? 'up' : 'down (hooks usan fallback capture.mjs)'}`);

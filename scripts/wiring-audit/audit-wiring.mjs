@@ -826,7 +826,9 @@ function parseEnvVars() {
     // `(?!\s*\|\|)`): el lookahead negativo hace backtracking sobre el
     // nombre greedily capturado y produce fantasma truncados
     // (`RUST_SIDECAR_URL` → `RUST_SIDECAR_UR`) que inflan env_vars_missing.
-    for (const m of code.matchAll(/process\.env\.([A-Z][A-Z0-9_]+)(\s*\|\|\s*[^\s,;)]+)?/g)) {
+    // `??` (nullish coalescing) también es default válido — scripts/demo
+    // lo usa (`process.env.X ?? 60`) y el audit lo marcaba missing falso.
+    for (const m of code.matchAll(/process\.env\.([A-Z][A-Z0-9_]+)(\s*(?:\|\||\?\?)\s*[^\s,;)]+)?/g)) {
       add(m[1], f, 'node', m[2] !== undefined);
     }
     for (const m of code.matchAll(/process\.env\[['"]([A-Z][A-Z0-9_]+)['"]\]/g)) add(m[1], f, 'node', false);

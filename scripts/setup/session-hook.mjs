@@ -8,17 +8,22 @@
  *   session:check` (preflight) antes de iterar, y registra el inicio de la
  *   sesión en .local-runtime/session-hooks/ para trazabilidad.
  *
- * Stop → bloquea UNA vez por sesión (stop_hook_active evita el loop) con el
- *   checklist de postflight: tests/typecheck, STATE.md si cambió estado
- *   volátil, knowledge-distill si hubo conocimiento reusable, session:check
- *   si se tocó infra. Si no aplica nada, el agente responde breve y el
- *   segundo stop pasa limpio.
+ * Stop → cierra con EVIDENCIA, no con honor system. session-proof.mjs lee
+ *   el event stream del observer y verifica que la sesión haya corrido una
+ *   verificación (test/typecheck/docs:verify/...) posterior al último write.
+ *   Sin writes que califiquen → pasa limpio. Con writes sin verify → bloquea
+ *   UNA vez (stop_hook_active + marker .closed) con los checks sugeridos.
+ *   Si el proof no puede computarse (stream ilegible) → fallback al
+ *   checklist legacy. Default SESSION_PROOF=warn (solo logging — el gate
+ *   nunca genera fricción salvo que se pida explícito); =block habilita
+ *   el bloqueo; =off lo apaga del todo.
  */
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { computeSessionProof } from '../agent-observer/session-proof.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const STATE_DIR = join(ROOT, '.local-runtime', 'session-hooks');
@@ -118,8 +123,9 @@ if (event === 'SessionStart') {
         'ByeBut session-start: antes de iterar código corré `npm run session:check` ' +
         '(preflight: pm2, 9 sidecars, web, Postgres/Redis, Compass/Escuadra). ' +
         'Exit 1 = críticos caídos; el output indica cómo levantarlos. ' +
-        'Al cerrar la sesión: test/typecheck específico + docs/STATE.md si cambió ' +
-        'estado volátil + byebut-knowledge-distill si hubo conocimiento reusable.',
+        'Al cerrar la sesión el hook verifica evidencia real del event stream ' +
+        '(writes sin verify posterior = block con checks sugeridos). Si no ' +
+        'aplica, respondé una línea y frená — el próximo stop pasa.',
     },
   });
   process.exit(0);
@@ -142,6 +148,42 @@ if (event === 'Stop') {
   }
 
   const ev = gatherEvidence(sessionId);
+
+  // Session-proof: veredicto basado en el event stream real. Se computa
+  // siempre que el modo no sea 'off' — en 'warn' solo queda registrado.
+  const proofMode = (process.env.SESSION_PROOF || 'warn').toLowerCase();
+  let proof = null;
+  if (proofMode !== 'off' && sessionId !== 'unknown') {
+    try {
+      proof = computeSessionProof(sessionId);
+      try {
+        writeFileSync(
+          join(STATE_DIR, `${sessionId}.proof.json`),
+          JSON.stringify(proof, null, 2)
+        );
+      } catch {
+        /* noop — el artefacto de auditoría nunca bloquea */
+      }
+    } catch {
+      proof = null; // stream ilegible → fallback al checklist legacy
+    }
+  }
+  if (proofMode === 'warn') process.exit(0);
+
+  if (proof && proof.verdict === 'pass') process.exit(0);
+
+  if (proof && proof.verdict === 'block') {
+    out({
+      decision: 'block',
+      reason:
+        `${proof.reason} ` +
+        `Además: si cambió estado volátil (sidecars, puertos, features) actualizá docs/STATE.md; ` +
+        `si hubo conocimiento reusable destilalo (byebut-knowledge-distill); ` +
+        `si tocaste infra corré npm run session:check.`,
+    });
+    process.exit(0);
+  }
+
   const evidence =
     (typeof ev.dirtyFiles === 'number'
       ? ` Evidencia: ${ev.dirtyFiles} archivo(s) sin commitear` +

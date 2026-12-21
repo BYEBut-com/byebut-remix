@@ -27,6 +27,9 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publishEvent } from './event_bus.mjs';
 import { collectScribeEvents } from './daemonFeed.mjs';
+// Regex de verificación: single source en session-proof.mjs (el gate de
+// Stop y el scoring de turnos no pueden divergir).
+import { VERIFY_CMD } from './session-proof.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const STREAM_DIR = join(ROOT, '.agents', 'data', 'event_stream');
@@ -60,10 +63,9 @@ const maxIdx = args.indexOf('--max');
 const MAX_TURNS = maxIdx >= 0 ? parseInt(args[maxIdx + 1], 10) : 40;
 const POLL_MS = 60_000;
 
-// Commands that count as "verification" of the agent's work.
-const VERIFY_CMD = /(cargo\s+(test|check|clippy|build)|npm\s+(test|run\s+build|run\s+lint)|pnpm\s+(test|build)|yarn\s+(test|build)|pytest|vitest|jest|tsc\b|go\s+test|mypy|eslint|next\s+build)/i;
-// Commands whose failure strongly signals a broken turn.
-const BUILD_FAIL_STRONG = /(cargo\s+test|npm\s+test|pytest|vitest|jest|go\s+test|next\s+build)/i;
+// VERIFY_CMD vive en session-proof.mjs (import arriba) — single source
+// compartida con el gate de Stop. BUILD_FAIL_STRONG queda exportada del
+// mismo módulo para quien la necesite.
 
 function loadJson(path, fallback) {
   try { return JSON.parse(readFileSync(path, 'utf8')); } catch { return fallback; }

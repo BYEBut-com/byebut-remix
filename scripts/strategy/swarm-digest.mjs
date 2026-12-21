@@ -19,11 +19,16 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveAutonomousSidecarBaseUrl } from '../setup/active-sidecar-url.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 try { process.loadEnvFile(path.join(ROOT, '.env')); } catch {}
 
-const BASE = (process.env.BYEBUT_SIDECAR_URL || 'http://127.0.0.1:8084').replace(/\/+$/, '');
+const BASE = resolveAutonomousSidecarBaseUrl({
+  root: ROOT,
+  explicitUrl: process.env.BYEBUT_SIDECAR_URL,
+  envUrl: process.env.RUST_AUTONOMOUS_SIDECAR_URL,
+});
 const VC_ISSUER = (process.env.BYEBUT_VC_ISSUER_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
 const KEY = process.env.SIDECAR_API_KEY || process.env.BYEBUT_SIDECAR_KEY || '';
 const VC_CACHE = path.join(ROOT, '.local-runtime', 'swarm-digest-vc.json');
@@ -91,6 +96,14 @@ async function main() {
         lookback_hours: lookback,
         write_report: !dryRun,
         update_state: !dryRun,
+        nervio_intent: dryRun ? 'read' : 'write',
+        ...(dryRun ? {} : {
+          write_paths: [
+            '.agents/data/swarm-digest-state.json',
+            '.agents/data/swarm-digest.json',
+            'reports',
+          ],
+        }),
       },
     },
     timeoutMs: 120_000,

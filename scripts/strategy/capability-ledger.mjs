@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { withNervioWrite } from '../nervio/emit-intent.mjs';
+import { resolveAutonomousSidecarBaseUrl } from '../setup/active-sidecar-url.mjs';
 
 try {
   process.loadEnvFile?.('.env');
@@ -202,7 +203,11 @@ async function fetchWithTimeout(url, headers = {}, timeoutMs = 2000) {
  * @param {boolean} quiet
  */
 export async function generateCapabilityLedger(quiet = false) {
-  const baseUrl = process.env.BYEBUT_SIDECAR_URL || 'http://127.0.0.1:8084';
+  const baseUrl = resolveAutonomousSidecarBaseUrl({
+    root: process.cwd(),
+    explicitUrl: process.env.BYEBUT_SIDECAR_URL,
+    envUrl: process.env.RUST_AUTONOMOUS_SIDECAR_URL,
+  });
   const apiKey = process.env.SIDECAR_API_KEY || process.env.BYEBUT_SIDECAR_KEY || '';
   const agentVc = process.env.BYEBUT_AGENT_VC || process.env.BYEBUT_AGENT_VC_INTERNAL || '';
 
