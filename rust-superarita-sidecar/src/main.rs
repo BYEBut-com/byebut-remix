@@ -1,6 +1,8 @@
 mod animations;
 mod arita_character;
 mod byebut_metrics;
+mod design;
+mod environment;
 mod materials;
 mod physics;
 mod predictive_suggestions;
@@ -8,6 +10,8 @@ mod scene;
 
 use actix_web::{web, App as ActixApp, HttpResponse, HttpServer, Responder};
 use bevy::prelude::*;
+use design::{DesignSpec, EnvironmentEvaluation, Gait, OptimizeRequest};
+use environment::{terrain_spec, EnvironmentSpec, TerrainId};
 use physics::{
     compute_climb_metrics, compute_jump_test, compute_telemetry, RobotConfig, SimulationAction,
 };
@@ -155,6 +159,80 @@ async fn get_suggestions(payload: web::Json<TelemetryRequest>) -> impl Responder
     }))
 }
 
+#[derive(Debug, Deserialize)]
+struct EnvironmentEvalRequest {
+    design: Option<DesignSpec>,
+    environment: EnvironmentSpec,
+    gait: Option<Gait>,
+    design_name: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct DesignBatchRequest {
+    designs: Vec<DesignSpec>,
+    environment: EnvironmentSpec,
+    gait: Option<Gait>,
+}
+
+async fn get_terrain_catalog() -> impl Responder {
+    let terrains: Vec<_> = TerrainId::ALL
+        .iter()
+        .map(|t| {
+            let s = terrain_spec(*t);
+            serde_json::json!({
+                "id": s.id,
+                "label": s.label,
+                "friction": s.friction,
+                "sinkage_resistance": s.sinkage_resistance,
+                "grip": s.grip,
+                "stability_factor": s.stability_factor,
+                "speed_factor": s.speed_factor,
+                "is_water": s.is_water,
+                "notes": s.notes,
+            })
+        })
+        .collect();
+    HttpResponse::Ok().json(serde_json::json!({
+        "terrains": terrains,
+        "gravity_presets": environment::GRAVITY_PRESETS,
+    }))
+}
+
+async fn post_environment_evaluate(payload: web::Json<EnvironmentEvalRequest>) -> impl Responder {
+    let design = payload.design.clone().unwrap_or_default();
+    let gait = payload.gait.unwrap_or(Gait::Walk);
+    let eval: EnvironmentEvaluation =
+        design::evaluate_design(&design, &payload.environment, gait, payload.design_name.clone());
+    HttpResponse::Ok().json(serde_json::json!({
+        "evaluation": eval,
+        "timestamp": chrono::Utc::now().to_rfc3339()
+    }))
+}
+
+async fn post_design_evaluate_batch(payload: web::Json<DesignBatchRequest>) -> impl Responder {
+    let gait = payload.gait.unwrap_or(Gait::Walk);
+    let results: Vec<EnvironmentEvaluation> = payload
+        .designs
+        .iter()
+        .enumerate()
+        .map(|(i, d)| {
+            design::evaluate_design(d, &payload.environment, gait, Some(format!("design-{i}")))
+        })
+        .collect();
+    HttpResponse::Ok().json(serde_json::json!({
+        "evaluations": results,
+        "timestamp": chrono::Utc::now().to_rfc3339()
+    }))
+}
+
+async fn post_design_optimize(payload: web::Json<OptimizeRequest>) -> impl Responder {
+    let response = design::optimize(&payload);
+    HttpResponse::Ok().json(serde_json::json!({
+        "optimization": response,
+        "timestamp": chrono::Utc::now().to_rfc3339()
+    }))
+}
+
 fn http_server(app_state: web::Data<AppState>) {
     let sys = actix_web::rt::System::new();
     sys.block_on(async move {
@@ -191,6 +269,10 @@ fn http_server(app_state: web::Data<AppState>) {
                 .route("/api/jump-test", web::post().to(get_jump_test))
                 .route("/api/climb-metrics", web::post().to(get_climb_metrics))
                 .route("/api/suggestions", web::post().to(get_suggestions))
+                .route("/api/terrain-catalog", web::get().to(get_terrain_catalog))
+                .route("/api/environment/evaluate", web::post().to(post_environment_evaluate))
+                .route("/api/design/evaluate-batch", web::post().to(post_design_evaluate_batch))
+                .route("/api/design/optimize", web::post().to(post_design_optimize))
         })
         .bind(("127.0.0.1", port))
         .expect("bind SuperARITA HTTP port");
@@ -212,6 +294,15 @@ fn bevy_main(scene_shared: Arc<Mutex<SceneState>>) {
         .run();
 }
 
+fn window_enabled() -> bool {
+    // Headless por defecto: el sidecar corre como servicio PM2 y la ventana
+    // Bevy/winit no debe abrirse en el escritorio del usuario. Para dev local
+    // con gemelo 3D: SUPERARITA_WINDOW=1.
+    std::env::var("SUPERARITA_WINDOW")
+        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        .unwrap_or(false)
+}
+
 fn main() {
     tracing_subscriber::fmt::init();
 
@@ -220,8 +311,12 @@ fn main() {
         scene_state: scene_shared.clone(),
     });
 
-    // winit/Bevy exige el main thread en Windows; Actix va en un thread propio.
-    std::thread::spawn(move || http_server(app_state));
-
-    bevy_main(scene_shared);
+    if window_enabled() {
+        // winit/Bevy exige el main thread en Windows; Actix va en un thread propio.
+        std::thread::spawn(move || http_server(app_state));
+        bevy_main(scene_shared);
+    } else {
+        tracing::info!("SuperARITA headless: solo API HTTP (sin ventana Bevy)");
+        http_server(app_state);
+    }
 }

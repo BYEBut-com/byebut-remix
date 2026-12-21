@@ -12,6 +12,8 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { SuperaritaViewport } from '@/components/ide/superarita/SuperaritaViewport';
+import type { SimulationAction } from '@/components/ide/superarita/robotics/physics';
 
 const API = '/api/superarita';
 
@@ -83,6 +85,76 @@ type SuggestionsResponse = {
 
 const ACTIONS = ['idle', 'walk', 'run', 'jump', 'dance', 'climb'] as const;
 
+// ── Entorno físico (environment.rs / design.rs del sidecar) ──────────────
+
+type TerrainInfo = {
+  id: string;
+  label: string;
+  friction: number;
+  grip: number;
+  stability_factor: number;
+  speed_factor: number;
+  is_water: boolean;
+  notes: string;
+};
+
+type GaitOption = {
+  gait: string;
+  feasible: boolean;
+  power_w: number;
+  speed_mps: number;
+  blockers: string[];
+};
+
+type EnvEval = {
+  medium: string;
+  mass_kg: number;
+  weight_n: number;
+  apparent_weight_n: number | null;
+  power_w: number;
+  speed_mps: number;
+  autonomy_min_at_full: number;
+  knee_safety_factor: number;
+  feasible: boolean;
+  blockers: string[];
+  warnings: string[];
+  gait_options: GaitOption[];
+};
+
+type OptimizeResult = {
+  evaluated: number;
+  feasible_count: number;
+  winner: {
+    rank: number;
+    name: string;
+    score: number;
+    all_terrain_feasible: boolean;
+    worst_autonomy_min: number;
+    worst_stability: number;
+    infeasible_terrains: string[];
+    rationale: string;
+    design: {
+      height_m: number;
+      base_weight_kg: number;
+      chassis_material: string;
+      qdd_peak_torque_nm: number;
+      gear_ratio: number;
+      battery_capacity_wh: number;
+      waterproof_rating: string;
+      thrusters: boolean;
+    };
+  } | null;
+};
+
+const GAITS = ['idle', 'walk', 'run', 'jump', 'climb', 'swim', 'dive', 'boost'] as const;
+const GRAVITY_PRESETS: Array<{ id: string; label: string; g: number }> = [
+  { id: 'moon', label: 'Luna', g: 1.62 },
+  { id: 'mars', label: 'Marte', g: 3.71 },
+  { id: 'earth', label: 'Tierra', g: 9.81 },
+  { id: 'venus', label: 'Venus', g: 8.87 },
+  { id: 'jupiter', label: 'Júpiter', g: 24.79 },
+];
+
 const PRIORITY_STYLE: Record<string, string> = {
   critical: 'border-red-500/60 bg-red-500/10 text-red-300',
   high: 'border-orange-500/60 bg-orange-500/10 text-orange-300',
@@ -122,6 +194,16 @@ export default function SuperAritaPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // Entorno físico
+  const [terrains, setTerrains] = useState<TerrainInfo[]>([]);
+  const [envTerrain, setEnvTerrain] = useState('hard_floor');
+  const [gravityId, setGravityId] = useState('earth');
+  const [envGait, setEnvGait] = useState<string>('walk');
+  const [waterDepth, setWaterDepth] = useState(0);
+  const [envEval, setEnvEval] = useState<EnvEval | null>(null);
+  const [optResult, setOptResult] = useState<OptimizeResult | null>(null);
+  const [envBusy, setEnvBusy] = useState(false);
+
   const post = useCallback(async (path: string, body: unknown = {}) => {
     const res = await fetch(`${API}${path}`, {
       method: 'POST',
@@ -155,6 +237,55 @@ export default function SuperAritaPage() {
       if (pollRef.current) clearInterval(pollRef.current);
     };
   }, [refresh]);
+
+  // Catálogo de terrenos (una sola vez)
+  useEffect(() => {
+    fetch(`${API}/terrain-catalog`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((data) => {
+        if (Array.isArray(data?.terrains)) setTerrains(data.terrains);
+      })
+      .catch(() => {});
+  }, []);
+
+  const gravityG = GRAVITY_PRESETS.find((p) => p.id === gravityId)?.g ?? 9.81;
+  const currentTerrain = terrains.find((t) => t.id === envTerrain);
+
+  const evaluateEnv = async () => {
+    setEnvBusy(true);
+    try {
+      const res = await post('/environment/evaluate', {
+        environment: {
+          terrain: envTerrain,
+          gravity_mps2: gravityG,
+          water_depth_m: waterDepth,
+        },
+        gait: envGait,
+        design_name: 'arita-actual',
+      });
+      setEnvEval(res.evaluation);
+    } catch {
+      setEnvEval(null);
+    } finally {
+      setEnvBusy(false);
+    }
+  };
+
+  const runOptimize = async () => {
+    setEnvBusy(true);
+    try {
+      const res = await post('/design/optimize', {
+        required_terrains: [envTerrain],
+        mission_gait: envGait,
+        objective: 'all_terrain',
+      });
+      setOptResult(res.optimization);
+    } catch {
+      setOptResult(null);
+    } finally {
+      setEnvBusy(false);
+    }
+  };
 
   const setAction = async (action: string) => {
     setBusy(action);
@@ -233,92 +364,107 @@ export default function SuperAritaPage() {
 
       {/* Contenido */}
       <div className="grid flex-1 grid-cols-12 gap-4 overflow-hidden p-4">
-        {/* Columna izquierda: escena + acciones */}
-        <section className="col-span-3 flex flex-col gap-4 overflow-y-auto">
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Escena
-            </h2>
-            {scene ? (
-              <dl className="space-y-1.5 text-sm">
-                <div className="flex justify-between">
-                  <dt className="text-slate-500">Acción</dt>
-                  <dd className="font-mono text-cyan-300">{scene.action}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-slate-500">Altura</dt>
-                  <dd className="font-mono">{scene.height_m.toFixed(2)} m</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-slate-500">Apariencia</dt>
-                  <dd className="font-mono">{scene.appearance}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-slate-500">Degradado</dt>
-                  <dd
-                    className={`font-mono ${scene.degraded ? 'text-red-400' : 'text-emerald-400'}`}
-                  >
-                    {scene.degraded ? 'sí' : 'no'}
-                  </dd>
-                </div>
-              </dl>
-            ) : (
-              <p className="text-sm text-slate-500">Sin datos del sidecar.</p>
-            )}
-
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              {ACTIONS.map((a) => (
-                <button
-                  key={a}
-                  onClick={() => setAction(a)}
-                  disabled={busy !== null}
-                  className={`rounded-md border px-2 py-1.5 text-xs font-medium transition-colors ${
-                    scene?.action === a
-                      ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-300'
-                      : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25'
-                  } disabled:opacity-40`}
-                >
-                  {a}
-                </button>
-              ))}
-            </div>
+        {/* Columna izquierda: viewport 3D + escena/acciones */}
+        <section className="col-span-4 flex min-h-0 flex-col gap-4">
+          <div className="h-[52vh] min-h-[300px]">
+            <SuperaritaViewport
+              action={
+                (scene?.action === 'run' ? 'walk' : (scene?.action ?? 'idle')) as SimulationAction
+              }
+              degraded={scene?.degraded ?? false}
+              heightM={scene?.height_m ?? 1.74}
+              loadPct={telemetry?.system_load_pct ?? 0}
+              onActionChange={(a) => {
+                void setAction(a).catch(() => {});
+              }}
+            />
           </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+              <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Escena
+              </h2>
+              {scene ? (
+                <dl className="space-y-1.5 text-sm">
+                  <div className="flex justify-between">
+                    <dt className="text-slate-500">Acción</dt>
+                    <dd className="font-mono text-cyan-300">{scene.action}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-slate-500">Altura</dt>
+                    <dd className="font-mono">{scene.height_m.toFixed(2)} m</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-slate-500">Apariencia</dt>
+                    <dd className="font-mono">{scene.appearance}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-slate-500">Degradado</dt>
+                    <dd
+                      className={`font-mono ${scene.degraded ? 'text-red-400' : 'text-emerald-400'}`}
+                    >
+                      {scene.degraded ? 'sí' : 'no'}
+                    </dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="text-sm text-slate-500">Sin datos del sidecar.</p>
+              )}
 
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Pruebas físicas
-            </h2>
-            <div className="flex gap-2">
-              <button
-                onClick={runJumpTest}
-                disabled={busy !== null}
-                className="flex-1 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1.5 text-xs text-slate-300 hover:border-white/25 disabled:opacity-40"
-              >
-                Jump test
-              </button>
-              <button
-                onClick={runClimb}
-                disabled={busy !== null}
-                className="flex-1 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1.5 text-xs text-slate-300 hover:border-white/25 disabled:opacity-40"
-              >
-                Climb metrics
-              </button>
-            </div>
-            {jumpTest && (
-              <pre className="mt-3 max-h-40 overflow-auto rounded-md bg-black/40 p-2 text-[10px] text-slate-400">
-                {JSON.stringify(jumpTest, null, 1)}
-              </pre>
-            )}
-            {climb && (
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <Metric label="Grip force" value={climb.grip_force_n.toFixed(0)} unit="N" />
-                <Metric
-                  label="Safety factor"
-                  value={climb.safety_factor.toFixed(2)}
-                  accent={climb.safety_factor >= 1.5}
-                />
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                {ACTIONS.map((a) => (
+                  <button
+                    key={a}
+                    onClick={() => setAction(a)}
+                    disabled={busy !== null}
+                    className={`rounded-md border px-2 py-1.5 text-xs font-medium transition-colors ${
+                      scene?.action === a
+                        ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-300'
+                        : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25'
+                    } disabled:opacity-40`}
+                  >
+                    {a}
+                  </button>
+                ))}
               </div>
-            )}
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+              <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Pruebas físicas
+              </h2>
+              <div className="flex gap-2">
+                <button
+                  onClick={runJumpTest}
+                  disabled={busy !== null}
+                  className="flex-1 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1.5 text-xs text-slate-300 hover:border-white/25 disabled:opacity-40"
+                >
+                  Jump test
+                </button>
+                <button
+                  onClick={runClimb}
+                  disabled={busy !== null}
+                  className="flex-1 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1.5 text-xs text-slate-300 hover:border-white/25 disabled:opacity-40"
+                >
+                  Climb metrics
+                </button>
+              </div>
+              {jumpTest && (
+                <pre className="mt-3 max-h-40 overflow-auto rounded-md bg-black/40 p-2 text-[10px] text-slate-400">
+                  {JSON.stringify(jumpTest, null, 1)}
+                </pre>
+              )}
+              {climb && (
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Metric label="Grip force" value={climb.grip_force_n.toFixed(0)} unit="N" />
+                  <Metric
+                    label="Safety factor"
+                    value={climb.safety_factor.toFixed(2)}
+                    accent={climb.safety_factor >= 1.5}
+                  />
+                </div>
+              )}
+            </div>
           </div>
         </section>
 
@@ -437,6 +583,208 @@ export default function SuperAritaPage() {
                     {f}
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+
+          {/* Entorno físico: terreno + gravedad + gait → evaluación y optimización */}
+          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Entorno físico
+            </h2>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="col-span-2 text-[10px] uppercase tracking-wider text-slate-500">
+                Terreno
+                <select
+                  value={envTerrain}
+                  onChange={(e) => setEnvTerrain(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-xs text-slate-200"
+                >
+                  {terrains.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                      {t.is_water ? ' 🌊' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-[10px] uppercase tracking-wider text-slate-500">
+                Gravedad
+                <select
+                  value={gravityId}
+                  onChange={(e) => setGravityId(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-xs text-slate-200"
+                >
+                  {GRAVITY_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label} · {p.g} m/s²
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-[10px] uppercase tracking-wider text-slate-500">
+                Gait
+                <select
+                  value={envGait}
+                  onChange={(e) => setEnvGait(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-xs text-slate-200"
+                >
+                  {GAITS.map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {currentTerrain?.is_water && (
+                <label className="col-span-2 text-[10px] uppercase tracking-wider text-slate-500">
+                  Profundidad agua (m)
+                  <input
+                    type="number"
+                    min={0}
+                    max={50}
+                    step={0.5}
+                    value={waterDepth}
+                    onChange={(e) => setWaterDepth(Number(e.target.value) || 0)}
+                    className="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-xs text-slate-200"
+                  />
+                </label>
+              )}
+            </div>
+            {currentTerrain?.notes && (
+              <p className="mt-2 text-[11px] leading-snug text-slate-500">{currentTerrain.notes}</p>
+            )}
+            <div className="mt-3 flex gap-2">
+              <button
+                onClick={evaluateEnv}
+                disabled={envBusy}
+                className="flex-1 rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2 py-1.5 text-xs font-medium text-cyan-300 hover:bg-cyan-500/20 disabled:opacity-40"
+              >
+                Evaluar diseño
+              </button>
+              <button
+                onClick={runOptimize}
+                disabled={envBusy}
+                className="flex-1 rounded-md border border-violet-500/40 bg-violet-500/10 px-2 py-1.5 text-xs font-medium text-violet-300 hover:bg-violet-500/20 disabled:opacity-40"
+              >
+                Optimizar (13k configs)
+              </button>
+            </div>
+
+            {envEval && (
+              <div className="mt-3 space-y-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                      envEval.feasible
+                        ? 'bg-emerald-500/15 text-emerald-300'
+                        : 'bg-red-500/15 text-red-300'
+                    }`}
+                  >
+                    {envEval.feasible ? 'Viable' : 'No viable'}
+                  </span>
+                  <span className="font-mono text-[11px] text-slate-400">
+                    {envEval.medium} · {envEval.mass_kg.toFixed(1)} kg
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <Metric label="Peso" value={envEval.weight_n.toFixed(0)} unit="N" />
+                  <Metric
+                    label="Peso aparente"
+                    value={
+                      envEval.apparent_weight_n != null ? envEval.apparent_weight_n.toFixed(0) : '—'
+                    }
+                    unit="N"
+                  />
+                  <Metric label="Potencia" value={envEval.power_w.toFixed(0)} unit="W" accent />
+                  <Metric label="Velocidad" value={envEval.speed_mps.toFixed(2)} unit="m/s" />
+                  <Metric
+                    label="Autonomía"
+                    value={envEval.autonomy_min_at_full.toFixed(0)}
+                    unit="min"
+                  />
+                  <Metric
+                    label="SF rodilla"
+                    value={envEval.knee_safety_factor.toFixed(2)}
+                    accent={envEval.knee_safety_factor >= 1.2}
+                  />
+                </div>
+                {envEval.blockers.length > 0 && (
+                  <div className="rounded-md border border-red-500/30 bg-red-500/10 p-2">
+                    {envEval.blockers.map((b) => (
+                      <div key={b} className="font-mono text-[10px] text-red-200/80">
+                        ⛔ {b}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {envEval.warnings.length > 0 && (
+                  <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-2">
+                    {envEval.warnings.map((w) => (
+                      <div key={w} className="font-mono text-[10px] text-amber-200/80">
+                        ⚠ {w}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div>
+                  <div className="mb-1 text-[10px] font-semibold uppercase text-slate-500">
+                    Gaits en este entorno
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {envEval.gait_options.map((g) => (
+                      <span
+                        key={g.gait}
+                        title={
+                          g.blockers.length > 0
+                            ? g.blockers.join(' · ')
+                            : `${g.power_w.toFixed(0)} W`
+                        }
+                        className={`rounded px-1.5 py-0.5 font-mono text-[9px] ${
+                          g.feasible
+                            ? 'bg-emerald-500/10 text-emerald-300'
+                            : 'bg-slate-700/40 text-slate-500 line-through'
+                        }`}
+                      >
+                        {g.gait} · {g.power_w.toFixed(0)}W
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {optResult && (
+              <div className="mt-3 rounded-md border border-violet-500/30 bg-violet-500/5 p-2">
+                <div className="mb-1 text-[10px] font-semibold uppercase text-violet-300">
+                  Optimización · {optResult.evaluated.toLocaleString('es-UY')} evaluados ·{' '}
+                  {optResult.feasible_count.toLocaleString('es-UY')} viables
+                </div>
+                {optResult.winner ? (
+                  <div className="text-[11px] leading-snug text-slate-300">
+                    <div className="font-mono text-cyan-300">
+                      #{optResult.winner.rank} {optResult.winner.name} · score{' '}
+                      {optResult.winner.score.toFixed(1)}
+                    </div>
+                    <div>
+                      {optResult.winner.design.height_m.toFixed(2)} m ·{' '}
+                      {optResult.winner.design.base_weight_kg.toFixed(0)} kg ·{' '}
+                      {optResult.winner.design.chassis_material} ·{' '}
+                      {optResult.winner.design.battery_capacity_wh.toFixed(0)} Wh
+                    </div>
+                    <div className="text-slate-400">
+                      {optResult.winner.design.waterproof_rating}
+                      {optResult.winner.design.thrusters ? ' + thrusters' : ''} · peor autonomía{' '}
+                      {optResult.winner.worst_autonomy_min.toFixed(0)} min · peor estabilidad{' '}
+                      {optResult.winner.worst_stability.toFixed(2)}
+                    </div>
+                    <div className="mt-1 text-slate-500">{optResult.winner.rationale}</div>
+                  </div>
+                ) : (
+                  <div className="text-[11px] text-slate-400">
+                    Ninguna configuración viable para este terreno.
+                  </div>
+                )}
               </div>
             )}
           </div>
