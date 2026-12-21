@@ -42,6 +42,7 @@
       "Cargo.toml",
       "Cargo.lock",
       "landing-next/package.json",
+      "landing-next",
       "server/package.json",
       "landing-next/src/**/*.ts",
       "landing-next/src/**/*.tsx",

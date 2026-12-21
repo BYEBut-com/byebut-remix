@@ -1,3 +1,45 @@
+# 🔧 CONTRACT: Resolver el slot autónomo activo en los loops programados — 2026-12-21
+
+**Status**: COMPLETED (tests y docs verificados; sin deploy live)
+
+**Goal**: Los cron de capability-loop, swarm-digest e improvement-auto-apply llaman al slot declarado en `.local-runtime/subagent-active.json`, no a un puerto fijo que pueda ser standby.
+
+**No objetivos**: No cambiar autorización ni contratos de agentes; no borrar cuarentenas; no disparar mutaciones de agentes ni reiniciar servicios para ocultar fallos.
+
+**Archivos en alcance**: `scripts/setup/active-sidecar-url.mjs`, su test, `scripts/setup/session-check.mjs`, `scripts/strategy/capability-loop.mjs`, `scripts/strategy/capability-ledger.mjs`, `scripts/strategy/swarm-digest.mjs`, `scripts/strategy/auto-apply-loop.mjs`, y este registro.
+
+**Aceptación**: tests del resolver demuestran precedencia del slot activo frente al fallback local; tests focalizados de capability-loop pasan; `docs:verify` y `keep:honest` pasan. El chequeo web reporta código HTTP/error sin cambiar el criterio de salud 200. Un smoke o cron live solo se declara verde con evidencia de corrida nueva.
+
+**Rollback**: revertir exclusivamente el helper y sus imports/call sites; conservar otros cambios locales y no modificar `.local-runtime` manualmente.
+
+# 🔒 CONTRACT: Clasificar y limitar AutoRepairAgent por modo — 2026-12-21
+
+**Status**: COMPLETED (tests y docs verificados; sin deploy live)
+
+**Goal**: Los modos de solo lectura y mutación de AutoRepairAgent tengan scopes distintos; las escrituras locales declaren paths Nervio y `restart_service` no interprete nombres de proceso como comandos.
+
+**No objetivos**: No cambiar los overrides de aprobación configurados por el usuario; no ejecutar reparaciones ni reinicios durante esta validación; no modificar otros agentes sin evidencia.
+
+**Archivos en alcance**: `rust-autonomous-sidecar/src/agent_contracts.rs`, `repair_policy.rs`, `subagents/auto_repair_agent.rs`, `subagents/nervio_hook.rs`, sus tests, `docs/AGENT_CONTRACTS.md`, `docs/SUBAGENT_REGISTRY.md`, y este registro.
+
+**Aceptación**: tests focalizados cubren clasificación de modos, intents Nervio, validación de nombres PM2 y scope del contrato; `docs:verify` pasa. No se ejecutan acciones mutantes live.
+
+**Rollback**: revertir únicamente los cambios de scope/gate de AutoRepairAgent, su validación de nombres y la documentación directa; conservar otros cambios locales.
+
+# 🔧 CONTRACT: Declarar outputs Nervio para SwarmDigest — 2026-12-21
+
+**Status**: IN_PROGRESS (corrección local; falta el próximo tick)
+
+**Goal**: El runner de SwarmDigest use el slot activo y declare los outputs que el agente realmente persiste, sin omitir el gate Nervio ni autorizar paths arbitrarios.
+
+**No objetivos**: No disparar POST manuales; no borrar cuarentenas; no reiniciar ni desplegar el sidecar con el worktree compartido.
+
+**Archivos en alcance**: `scripts/strategy/swarm-digest.mjs`, el test de `nervio_hook`, contrato/documentación directa de SwarmDigest y este registro.
+
+**Aceptación**: `node --check` y tests focalizados pasan; el próximo tick programado debe usar `:9084` y superar el error `write_intent sin paths declarados`. Rechazos posteriores de cuarentena u otra política siguen siendo fallos explícitos, no éxito.
+
+**Rollback**: revertir solo la declaración de intención/paths del runner y sus tests/docs; no tocar el puntero de slot ni el estado de cuarentena.
+
 # ~~ACTIVE WAVE — Provider-neutral billing ingestion — 2026-10-07~~ ✅ COMPLETADO
 
 Contract detallado: [PAYMENT_PROVIDER_CONTRACT_2026-10-07.md](PAYMENT_PROVIDER_CONTRACT_2026-10-07.md).

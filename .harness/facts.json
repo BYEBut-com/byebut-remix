@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T11:12:50.569Z",
+  "generated_at": "2026-12-21T17:09:50.713Z",
   "repo": "byebut-remix",
   "routes": {
     "dashboard": [
@@ -79,11 +79,13 @@
       "settings",
       "subagent-executor",
       "swarm-intelligence",
+      "swarm-trainer",
       "system",
       "technical-debt",
       "topology-3d",
       "ui-optimization",
-      "valuation"
+      "valuation",
+      "video-studio"
     ],
     "ide": ["(raíz)", "[landing-preview]", "[preview]", "[superarita]"]
   },
@@ -147,6 +149,10 @@
     {
       "name": "byebut-scribe",
       "port": 8790
+    },
+    {
+      "name": "byebut-agro-sensor-sim",
+      "port": null
     },
     {
       "name": "improvement-auto-apply",
@@ -227,6 +233,7 @@
     "EnvMeshAgent",
     "FusionDelegateAgent",
     "GapAnalyzerAgent",
+    "GitAgent",
     "GroundTruthAgent",
     "GuardianBriefingAgent",
     "ImprovementDiscoveryAgent",
@@ -260,6 +267,7 @@
     "SemanticReviewAgent",
     "ServiceGuardianAgent",
     "SimScenarioAgent",
+    "SwarmDigestAgent",
     "TechnologyAgent",
     "TestExecutionAgent",
     "UnitTestAgent",
@@ -608,6 +616,7 @@
     "BYEBUT_REPAIR_ROUNDS",
     "BYEBUT_REPO",
     "BYEBUT_REPO_ROOT",
+    "BYEBUT_RESEARCH_API_KEY",
     "BYEBUT_RESEARCH_API_KEYS",
     "BYEBUT_RESEARCH_EMAIL",
     "BYEBUT_RESEARCH_MODE",
@@ -1088,6 +1097,8 @@
     "db:migrate",
     "db:migrate:dry",
     "db:push:migration",
+    "demo:agro-sensor",
+    "demo:rf-sensor",
     "deploy:check",
     "dev",
     "dev:all",
@@ -1180,7 +1191,9 @@
     "security:snyk:auth",
     "security:snyk:monitor",
     "seed:db",
+    "seed:demo-accounts",
     "seed:demo-parent",
+    "seed:demo-verticals",
     "session:check",
     "setup:env",
     "smoke:all",
@@ -1340,6 +1353,8 @@
     "orphan-queue-webhook-impl",
     "orphan-wave2-design",
     "orphan-wave3-common-fsm",
+    "output-postprocess-v1",
+    "output-postprocess-v1-tests",
     "p1-p2-delegation",
     "paywall-conversion-wiring",
     "perf-blockers-analysis",

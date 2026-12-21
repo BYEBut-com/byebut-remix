@@ -19,6 +19,7 @@ Regla de oro: AGENTS.md manda sobre este archivo si hay conflicto.
 | `byebut-tech-lead` | 8094 |
 | `byebut-superarita` | 8096 |
 | `byebut-scribe` | 8790 |
+| `byebut-agro-sensor-sim` | — |
 | `improvement-auto-apply` | — |
 | `duo-loop` | — |
 | `swarm-digest` | — |
