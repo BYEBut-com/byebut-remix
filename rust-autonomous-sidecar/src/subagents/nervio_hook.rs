@@ -159,7 +159,7 @@ fn write_paths(task: &Task, agent_name: &str) -> Vec<String> {
             "allowed_files",
         ],
     );
-    if !is_read_only(agent_name) {
+    if !is_read_only(task, agent_name) {
         paths.extend(
             task.parameters
                 .get("file_path")
@@ -231,10 +231,33 @@ const READ_ONLY_AGENTS: &[&str] = &[
 /// en agent_contracts (fuente de verdad — antes la lista estaba hardcodeada
 /// y 21 agentes read_only del contrato quedaban fuera → sus `paths` de
 /// inspección se convertían en write_intent → rejects falsos de la médula).
-fn is_read_only(agent_name: &str) -> bool {
+fn is_read_only(task: &Task, agent_name: &str) -> bool {
+    if agent_name == "AutoRepairAgent" {
+        return matches!(
+            task.parameters
+                .get("mode")
+                .and_then(|value| value.as_str())
+                .unwrap_or("scan"),
+            "scan" | "propose"
+        );
+    }
     READ_ONLY_AGENTS.contains(&agent_name)
         || crate::agent_contracts::contract_for(agent_name)
             .is_some_and(|c| c.write_scope == "read_only")
+}
+
+fn requires_workspace_paths(task: &Task, agent_name: &str) -> bool {
+    if agent_name == "AutoRepairAgent" {
+        return !matches!(
+            task.parameters
+                .get("mode")
+                .and_then(|value| value.as_str())
+                .unwrap_or("scan"),
+            "scan" | "propose" | "restart_service"
+        );
+    }
+    crate::agent_contracts::contract_for(agent_name)
+        .is_some_and(|contract| contract.write_scope == "workspace_write")
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -254,7 +277,7 @@ fn io_intent(task: &Task, agent_name: &str) -> (IoIntent, Vec<String>) {
     // Agentes read-only: TODAS las keys de paths declaradas son targets de
     // inspección, nunca writes — `files`/`targets`/`allowed_files` no deben
     // convertirse en write_intent (generaban rejects falsos del gate).
-    let read_only = is_read_only(agent_name);
+    let read_only = is_read_only(task, agent_name);
     if let Some(v) = task
         .parameters
         .get("nervio_intent")
@@ -262,6 +285,16 @@ fn io_intent(task: &Task, agent_name: &str) -> (IoIntent, Vec<String>) {
     {
         match v.trim().to_lowercase().as_str() {
             "read" | "readonly" => {
+                if agent_name == "AutoRepairAgent"
+                    && requires_workspace_paths(task, agent_name)
+                {
+                    let mut p = write_paths(task, agent_name);
+                    p.extend(paths_from_keys(task, &["paths"]));
+                    p.extend(context_paths(task));
+                    p.sort();
+                    p.dedup();
+                    return (IoIntent::Write, p);
+                }
                 let mut p = paths_from_keys(task, &["read_paths", "read_files", "paths"]);
                 p.extend(context_paths(task));
                 p.sort();
@@ -276,7 +309,18 @@ fn io_intent(task: &Task, agent_name: &str) -> (IoIntent, Vec<String>) {
                 p.dedup();
                 return (IoIntent::Write, p);
             }
-            "none" | "off" | "skip" => return (IoIntent::None, Vec::new()),
+            "none" | "off" | "skip" => {
+                if agent_name == "AutoRepairAgent"
+                    && requires_workspace_paths(task, agent_name)
+                {
+                    let mut p = write_paths(task, agent_name);
+                    p.extend(context_paths(task));
+                    p.sort();
+                    p.dedup();
+                    return (IoIntent::Write, p);
+                }
+                return (IoIntent::None, Vec::new());
+            }
             _ => {}
         }
     }
@@ -377,7 +421,7 @@ fn io_intent(task: &Task, agent_name: &str) -> (IoIntent, Vec<String>) {
     if read.is_empty() {
         return (IoIntent::None, Vec::new());
     }
-    let intent = if is_read_only(agent_name) {
+    let intent = if is_read_only(task, agent_name) {
         IoIntent::Read
     } else {
         IoIntent::Write
@@ -455,7 +499,7 @@ fn cell_for(task: &Task) -> String {
             "docs" | "AGENTS.md" | "README.md" => Some("docs"),
             ".agents" | ".devin" => Some("skills"),
             ".nervio" => Some("nervio"),
-            "scripts" => Some("scripts"),
+            "scripts" | "reports" => Some("scripts"),
             _ => None,
         };
         if let Some(c) = cell {
@@ -552,10 +596,7 @@ pub(crate) async fn maybe_intent(task: &Task, agent_name: &str) -> Result<(), St
         // Un intent Read sin paths no escribe nada — no hay nada que gatear
         // (DocFreshnessAgent/ImprovementDiscoveryAgent son workspace_write
         // por capacidad pero esta task solo lee → antes reject falso).
-        if intent != IoIntent::Read
-            && crate::agent_contracts::contract_for(agent_name)
-                .is_some_and(|contract| contract.write_scope == "workspace_write")
-        {
+        if intent != IoIntent::Read && requires_workspace_paths(task, agent_name) {
             tracing::error!(
                 "nervio gate: writer {} no declaró paths para la tarea {}",
                 agent_name,
@@ -799,7 +840,7 @@ pub(crate) fn maybe_report(task: &Task, agent_name: &str, result: &SubagentResul
 
 #[cfg(test)]
 mod tests {
-    use super::{IoIntent, io_intent};
+    use super::{IoIntent, io_intent, requires_workspace_paths};
     use crate::subagents::Task;
     use serde_json::json;
     use std::collections::HashMap;
@@ -844,6 +885,67 @@ mod tests {
             io_intent(&reader, "RepoInspectorAgent"),
             (IoIntent::Read, vec!["src/input.rs".to_string()])
         );
+    }
+
+    #[test]
+    fn auto_repair_mode_controls_intent_and_cannot_downgrade_writes() {
+        let scan = task(json!({"mode":"scan","file_path":"src/lib.rs"}));
+        assert_eq!(
+            io_intent(&scan, "AutoRepairAgent"),
+            (IoIntent::Read, vec!["src/lib.rs".to_string()])
+        );
+
+        let write = task(json!({"mode":"verify_repair","file_path":"src/lib.rs"}));
+        assert_eq!(
+            io_intent(&write, "AutoRepairAgent"),
+            (IoIntent::Write, vec!["src/lib.rs".to_string()])
+        );
+        assert!(requires_workspace_paths(&write, "AutoRepairAgent"));
+
+        for intent in ["read", "none"] {
+            let downgraded = task(json!({
+                "mode":"verify_repair",
+                "file_path":"src/lib.rs",
+                "nervio_intent":intent
+            }));
+            assert_eq!(
+                io_intent(&downgraded, "AutoRepairAgent"),
+                (IoIntent::Write, vec!["src/lib.rs".to_string()])
+            );
+        }
+
+        let restart = task(json!({
+            "mode":"restart_service",
+            "service_name":"byebut-api"
+        }));
+        assert_eq!(
+            io_intent(&restart, "AutoRepairAgent"),
+            (IoIntent::None, Vec::new())
+        );
+        assert!(!requires_workspace_paths(&restart, "AutoRepairAgent"));
+    }
+
+    #[test]
+    fn swarm_digest_persistence_uses_declared_output_paths() {
+        let digest = task(json!({
+            "write_paths":[
+                ".agents/data/swarm-digest-state.json",
+                ".agents/data/swarm-digest.json",
+                "reports"
+            ]
+        }));
+        assert_eq!(
+            io_intent(&digest, "SwarmDigestAgent"),
+            (
+                IoIntent::Write,
+                vec![
+                    ".agents/data/swarm-digest-state.json".to_string(),
+                    ".agents/data/swarm-digest.json".to_string(),
+                    "reports".to_string()
+                ]
+            )
+        );
+        assert!(requires_workspace_paths(&digest, "SwarmDigestAgent"));
     }
 
     #[test]

@@ -28,8 +28,8 @@ pub struct DetectedGap {
     pub category: String,
     pub gap_description: String,
     pub severity: String,
-    pub estimated_effort_hours: f64,
-    pub estimated_cost_usd: f64,
+    pub estimated_effort_hours: Option<f64>,
+    pub estimated_cost_usd: Option<f64>,
 }
 
 pub struct GapAnalyzerAgent;
@@ -54,34 +54,21 @@ impl GapAnalyzerAgent {
         for file in code_without_tests {
             gaps.push(DetectedGap {
                 category: "dev".to_string(),
-                gap_description: format!("Código sin tests: {}", file),
+                gap_description: format!("Sin archivo de test asociado por nombre: {}", file),
                 severity: "medium".to_string(),
-                estimated_effort_hours: 4.0,
-                estimated_cost_usd: 200.0,
+                estimated_effort_hours: None,
+                estimated_cost_usd: None,
             });
         }
 
-        // Analizar gaps de documentación
         let undocumented = self.find_undocumented(&req.code_files, &req.doc_files);
         for file in undocumented {
             gaps.push(DetectedGap {
                 category: "prod".to_string(),
-                gap_description: format!("Falta documentación: {}", file),
+                gap_description: format!("Sin archivo Markdown asociado por nombre: {}", file),
                 severity: "low".to_string(),
-                estimated_effort_hours: 2.0,
-                estimated_cost_usd: 100.0,
-            });
-        }
-
-        // Analizar gaps de producción (endpoints sin auth)
-        let unprotected_endpoints = self.find_unprotected_endpoints(&req.code_files);
-        for endpoint in unprotected_endpoints {
-            gaps.push(DetectedGap {
-                category: "prod".to_string(),
-                gap_description: format!("Endpoint sin auth: {}", endpoint),
-                severity: "critical".to_string(),
-                estimated_effort_hours: 8.0,
-                estimated_cost_usd: 400.0,
+                estimated_effort_hours: None,
+                estimated_cost_usd: None,
             });
         }
 
@@ -111,41 +98,88 @@ impl GapAnalyzerAgent {
     fn find_code_without_tests(&self, code_files: &[String], test_files: &[String]) -> Vec<String> {
         let test_basenames: Vec<String> = test_files
             .iter()
-            .filter_map(|f| f.split('/').next_back())
-            .filter_map(|f| f.strip_suffix(".test.ts").or_else(|| f.strip_suffix(".test.rs")))
+            .filter_map(|file| test_file_stem(file))
             .map(|s| s.to_string())
             .collect();
 
         code_files
             .iter()
-            .filter(|f| {
-                let basename = f.split('/').next_back().unwrap_or_default();
-                let stem = basename.strip_suffix(".ts").or_else(|| basename.strip_suffix(".rs")).unwrap_or_default();
-                !test_basenames.contains(&stem.to_string())
-            })
+            .filter(|file| source_file_stem(file).is_some_and(|stem| !test_basenames.contains(&stem.to_string())))
             .cloned()
             .collect()
     }
 
     fn find_undocumented(&self, code_files: &[String], doc_files: &[String]) -> Vec<String> {
-        // Simplificado: detectar archivos sin docstring al inicio
+        let documented_stems: Vec<String> = doc_files
+            .iter()
+            .filter_map(|file| file_name(file).strip_suffix(".md"))
+            .map(str::to_string)
+            .collect();
+
         code_files
             .iter()
-            .filter(|f| f.ends_with(".rs") || f.ends_with(".ts"))
-            .filter(|f| !doc_files.contains(f))
+            .filter(|file| {
+                source_file_stem(file)
+                    .is_some_and(|stem| !documented_stems.contains(&stem.to_string()))
+            })
             .cloned()
             .collect()
+    }
+}
+
+fn file_name(path: &str) -> &str {
+    path.rsplit(|character| character == '/' || character == '\\')
+        .next()
+        .unwrap_or(path)
+}
+
+fn source_file_stem(path: &str) -> Option<&str> {
+    let name = file_name(path);
+    if name.ends_with(".d.ts") || is_test_file(path) {
+        return None;
     }
 
-    fn find_unprotected_endpoints(&self, code_files: &[String]) -> Vec<String> {
-        // Simplificado: detectar routes sin requireAuth
-        code_files
-            .iter()
-            .filter(|f| f.contains("routes/") && f.ends_with(".ts"))
-            .filter(|f| !f.contains("auth") && !f.contains("public"))
-            .cloned()
-            .collect()
+    [".tsx", ".ts", ".jsx", ".js", ".rs"]
+        .iter()
+        .find_map(|suffix| name.strip_suffix(suffix))
+}
+
+fn test_file_stem(path: &str) -> Option<&str> {
+    let name = file_name(path);
+    for suffix in [
+        ".test.tsx",
+        ".spec.tsx",
+        ".test.ts",
+        ".spec.ts",
+        ".test.jsx",
+        ".spec.jsx",
+        ".test.js",
+        ".spec.js",
+        ".test.rs",
+        ".spec.rs",
+        "_test.rs",
+    ] {
+        if let Some(stem) = name.strip_suffix(suffix) {
+            return Some(stem);
+        }
     }
+
+    if path
+        .split(|character| character == '/' || character == '\\')
+        .any(|part| matches!(part, "test" | "tests" | "__tests__"))
+    {
+        return [".tsx", ".ts", ".jsx", ".js", ".rs"]
+            .iter()
+            .find_map(|suffix| name.strip_suffix(suffix));
+    }
+
+    None
+}
+
+fn is_test_file(path: &str) -> bool {
+    test_file_stem(path).is_some()
+        || file_name(path).starts_with("test_")
+        || file_name(path).contains("_test.")
 }
 
 fn scan_dir_for_gap_inputs(
@@ -185,11 +219,11 @@ fn scan_dir_for_gap_inputs(
                 .replace('\\', "/");
             if rel.ends_with(".md") {
                 doc_files.push(rel);
-            } else if rel.contains("test") || rel.contains("__tests__") {
+            } else if is_test_file(&rel) {
                 test_files.push(rel);
             } else if matches!(
                 p.extension().and_then(|e| e.to_str()),
-                Some("rs" | "ts" | "tsx" | "js")
+                Some("rs" | "ts" | "tsx" | "js" | "jsx")
             ) {
                 code_files.push(rel);
             }
@@ -250,7 +284,7 @@ impl Subagent for GapAnalyzerAgent {
                 "total_gaps": analysis.total_gaps,
                 "gaps": analysis.gaps,
                 "analysis_duration_ms": analysis.analysis_duration_ms,
-                "next_step": {"agent_name": "UnitTestAgent", "reason": "cubrir archivos detectados sin tests"},
+                "next_step": {"agent_name": "UnitTestAgent", "reason": "revisar archivos sin test asociado por nombre"},
             }),
             start.elapsed().as_millis() as u64,
         )
@@ -293,5 +327,42 @@ mod tests {
         let response = agent.analyze(req);
         assert_eq!(response.asset_id, "test-asset");
         assert!(response.total_gaps > 0);
+    }
+
+    #[test]
+    fn test_gap_analysis_matches_tsx_tests_and_does_not_infer_auth_from_paths() {
+        let agent = GapAnalyzerAgent::new();
+        let response = agent.analyze(GapAnalyzerRequest {
+            asset_id: "tsx-fixture".to_string(),
+            code_files: vec![
+                "src/components/Panel.tsx".to_string(),
+                "src/routes/payments.ts".to_string(),
+                "src/types.d.ts".to_string(),
+            ],
+            test_files: vec!["src/components/Panel.spec.tsx".to_string()],
+            doc_files: vec![
+                "docs/Panel.md".to_string(),
+                "docs/payments.md".to_string(),
+            ],
+        });
+
+        assert_eq!(response.total_gaps, 1);
+        assert_eq!(
+            response.gaps[0].gap_description,
+            "Sin archivo de test asociado por nombre: src/routes/payments.ts"
+        );
+        assert_eq!(response.gaps[0].estimated_effort_hours, None);
+        assert_eq!(response.gaps[0].estimated_cost_usd, None);
+    }
+
+    #[test]
+    fn test_directory_and_backslash_paths_match_test_files() {
+        let agent = GapAnalyzerAgent::new();
+        let files_without_tests = agent.find_code_without_tests(
+            &["src\\components\\Panel.tsx".to_string()],
+            &["src\\components\\__tests__\\Panel.tsx".to_string()],
+        );
+
+        assert!(files_without_tests.is_empty());
     }
 }

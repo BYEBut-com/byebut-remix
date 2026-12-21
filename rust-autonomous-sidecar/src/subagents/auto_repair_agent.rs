@@ -90,6 +90,29 @@ impl AutoRepairAgent {
         patches
     }
 
+    fn parse_service_names(service_name: &str) -> Result<Vec<&str>, &'static str> {
+        if service_name.len() > 2048 {
+            return Err("service_name excede el límite permitido");
+        }
+        let names: Vec<&str> = service_name.split_whitespace().collect();
+        if names.is_empty() || names.len() > 16 {
+            return Err("service_name requiere entre 1 y 16 nombres PM2");
+        }
+        for name in &names {
+            let mut bytes = name.bytes();
+            if !bytes
+                .next()
+                .is_some_and(|byte| byte.is_ascii_alphanumeric())
+                || !bytes
+                    .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
+                || name.len() > 128
+            {
+                return Err("service_name contiene un nombre PM2 inválido");
+            }
+        }
+        Ok(names)
+    }
+
     fn apply_patches(
         root: &Path,
         file_path: &str,
@@ -269,11 +292,32 @@ impl Subagent for AutoRepairAgent {
 
         // ─── MODE: RESTART_SERVICE (uptime auto-healing) ───────────────────
         if mode == "restart_service" {
-            let service_name = task
+            let service_name = match task
                 .parameters
                 .get("service_name")
                 .and_then(|v| v.as_str())
-                .unwrap_or("unknown");
+            {
+                Some(name) => name,
+                None => {
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        self.name(),
+                        "restart_service requiere service_name".to_string(),
+                        start.elapsed().as_millis() as u64,
+                    );
+                }
+            };
+            let names = match Self::parse_service_names(service_name) {
+                Ok(names) => names,
+                Err(reason) => {
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        self.name(),
+                        reason.to_string(),
+                        start.elapsed().as_millis() as u64,
+                    );
+                }
+            };
 
             tracing::info!(
                 service = service_name,
@@ -283,15 +327,19 @@ impl Subagent for AutoRepairAgent {
             // service_name puede traer varios procesos separados por
             // espacio (p.ej. slots blue-green del sidecar autónomo) —
             // se reinician todos y el éxito exige que TODOS respondan.
-            let names: Vec<&str> = service_name.split_whitespace().collect();
             let mut all_ok = true;
             let mut stdout = String::new();
             let mut stderr = String::new();
             for name in &names {
-                let output = crate::hidden_command::hidden_tokio_command("powershell")
-                    .args(&["-Command", &format!("pm2 restart {}", name)])
-                    .output()
-                    .await;
+                let output = if cfg!(windows) {
+                    let mut command = crate::hidden_command::hidden_tokio_command("cmd");
+                    command.args(["/c", "pm2", "restart", *name]);
+                    command.output().await
+                } else {
+                    let mut command = crate::hidden_command::hidden_tokio_command("pm2");
+                    command.args(["restart", *name]);
+                    command.output().await
+                };
                 match output {
                     Ok(out) => {
                         all_ok &= out.status.success();
@@ -492,5 +540,20 @@ mod tests {
         let patches = AutoRepairAgent::build_patch_proposals("src/api.rs", "let x = foo().unwrap();\n");
         assert_eq!(patches.len(), 1);
         assert_eq!(patches[0]["pattern"], "unwrap_in_production");
+    }
+
+    #[test]
+    fn parses_multiple_safe_pm2_names() {
+        assert_eq!(
+            AutoRepairAgent::parse_service_names("byebut-api byebut-autonomous-sidecar").unwrap(),
+            vec!["byebut-api", "byebut-autonomous-sidecar"]
+        );
+    }
+
+    #[test]
+    fn rejects_shell_syntax_and_option_names() {
+        assert!(AutoRepairAgent::parse_service_names("api; whoami").is_err());
+        assert!(AutoRepairAgent::parse_service_names("--all").is_err());
+        assert!(AutoRepairAgent::parse_service_names(" ").is_err());
     }
 }

@@ -24,8 +24,8 @@ use std::time::{Duration, Instant};
 use walkdir::WalkDir;
 
 const MAX_OUTPUT_TAIL_BYTES: usize = 16 * 1024;
-const DEFAULT_TIMEOUT_SECS: u64 = 600;
-const MAX_TIMEOUT_SECS: u64 = 1200;
+const DEFAULT_TIMEOUT_SECS: u64 = 120;
+const MAX_TIMEOUT_SECS: u64 = 300;
 
 /// Resuelve un path de parámetro contra el workspace declarado por el task
 /// (`parameters.workspace` / `workspace_root`, vía `task_root`). Paths
@@ -139,7 +139,25 @@ pub(crate) fn detect_test_command(dir: &Path, test_filter: Option<&str>) -> Opti
                 }
             }
         }
-        // npm test -- --watchAll=false (Vitest/Jest); en Windows npm es .cmd
+        let pkg_content = std::fs::read_to_string(dir.join("package.json")).unwrap_or_default();
+        let uses_vitest = pkg_content.contains("vitest");
+
+        if uses_vitest {
+            let (prog, prefix): (String, Vec<String>) = if cfg!(windows) {
+                ("cmd".to_string(), vec!["/c".to_string(), "npx".to_string()])
+            } else {
+                ("npx".to_string(), vec![])
+            };
+            let mut args = prefix;
+            args.push("vitest".to_string());
+            args.push("run".to_string());
+            if let Some(f) = test_filter {
+                args.push(f.to_string());
+            }
+            return Some((prog, args));
+        }
+
+        // npm test -- --watchAll=false (Jest); en Windows npm es .cmd
         let (prog, prefix): (String, Vec<String>) = if cfg!(windows) {
             ("cmd".to_string(), vec!["/c".to_string(), "npm".to_string()])
         } else {
@@ -148,14 +166,7 @@ pub(crate) fn detect_test_command(dir: &Path, test_filter: Option<&str>) -> Opti
         let mut args = prefix;
         args.push("test".to_string());
         args.push("--".to_string());
-        // `--watchAll=false` es flag de Jest — en proyectos Vitest rompe
-        // con "Unknown option" (goal f413be61). Detectar el runner real.
-        let uses_vitest = std::fs::read_to_string(dir.join("package.json"))
-            .map(|c| c.contains("vitest"))
-            .unwrap_or(false);
-        if !uses_vitest {
-            args.push("--watchAll=false".to_string());
-        }
+        args.push("--watchAll=false".to_string());
         if let Some(f) = test_filter {
             args.push(f.to_string());
         }
@@ -186,7 +197,7 @@ pub(crate) fn run_test_command(dir: &Path, prog: &str, args: &[String], timeout:
 
     let start = Instant::now();
     let deadline = start + timeout;
-    let mut poll_interval = Duration::from_millis(50);
+    let mut poll_interval = Duration::from_millis(100);
     let (status, timed_out) = loop {
         match child.try_wait().map_err(|e| format!("Error esperando test: {e}"))? {
             Some(s) => break (Some(s), false),
@@ -197,7 +208,7 @@ pub(crate) fn run_test_command(dir: &Path, prog: &str, args: &[String], timeout:
             }
             None => {
                 std::thread::sleep(poll_interval);
-                if poll_interval < Duration::from_millis(250) {
+                if poll_interval < Duration::from_millis(100) {
                     poll_interval += Duration::from_millis(25);
                 }
             }

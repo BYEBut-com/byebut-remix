@@ -35,8 +35,8 @@
 //!   default true).
 //! - `write_report` (bool, default true), `update_state` (bool,
 //!   default true — false = dry-run de agregación sin mover watermark).
-//! - `max_new_records` (default 5000): cap de líneas nuevas leídas por
-//!   archivo para no clavar el digest en un catch-up gigante.
+//! - `max_new_records` (default 5000, clamp 100..=5000): cap de líneas
+//!   nuevas leídas por archivo para evitar un catch-up gigante.
 
 use super::workspace_registry::task_root;
 use super::{Subagent, SubagentResult, Task};
@@ -51,6 +51,8 @@ const LATEST_REL: &str = ".agents/data/swarm-digest.json";
 const REPORTS_DIR: &str = "reports";
 const CANONICAL_REL: &str = ".agents/training/canonical/self_generated";
 const FEEDBACK_REL: &str = ".agents/data/rag_feedback.jsonl";
+const MIN_NEW_RECORDS_PER_FILE: usize = 100;
+const MAX_NEW_RECORDS_PER_FILE: usize = 5_000;
 
 const STOPWORDS: &[&str] = &[
     // ES
@@ -74,6 +76,10 @@ fn param_usize(task: &Task, name: &str, default: usize) -> usize {
         .and_then(|v| v.as_u64())
         .map(|v| v as usize)
         .unwrap_or(default)
+}
+
+fn bounded_max_new_records(value: usize) -> usize {
+    value.clamp(MIN_NEW_RECORDS_PER_FILE, MAX_NEW_RECORDS_PER_FILE)
 }
 
 fn param_bool(task: &Task, name: &str, default: bool) -> bool {
@@ -410,7 +416,11 @@ impl Subagent for SwarmDigestAgent {
         let include_ledger = param_bool(task, "include_ledger", true);
         let write_report = param_bool(task, "write_report", true);
         let update_state = param_bool(task, "update_state", true);
-        let max_new = param_usize(task, "max_new_records", 5000).max(100);
+        let max_new = bounded_max_new_records(param_usize(
+            task,
+            "max_new_records",
+            MAX_NEW_RECORDS_PER_FILE,
+        ));
 
         // ── 1) Records nuevos del canonical battery ──
         let canonical_dir = workspace.join(CANONICAL_REL);
@@ -641,4 +651,23 @@ impl Subagent for SwarmDigestAgent {
     fn clone_box(&self) -> Box<dyn Subagent> {
         Box::new(self.clone())
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_record_limit_is_bounded_per_file() {
+        assert_eq!(bounded_max_new_records(0), MIN_NEW_RECORDS_PER_FILE);
+        assert_eq!(
+            bounded_max_new_records(MAX_NEW_RECORDS_PER_FILE),
+            MAX_NEW_RECORDS_PER_FILE
+        );
+        assert_eq!(
+            bounded_max_new_records(usize::MAX),
+            MAX_NEW_RECORDS_PER_FILE
+        );
+    }
+
 }

@@ -308,19 +308,29 @@ fn evaluate_file_scope(scope: &FileScope, path: &str) -> PolicyDecision {
             None => return PolicyDecision::Deny,
         },
     };
-    let path = candidate.as_str();
-    if scope
-        .denied
-        .iter()
-        .any(|pattern| glob_matches(pattern, &path, true))
-    {
-        return PolicyDecision::Deny;
-    }
-    if !scope.allowed.is_empty()
-        && !scope
-            .allowed
+    let candidates = if candidate.rsplit('/').next().is_some_and(|name| name.contains('.')) {
+        vec![candidate.clone()]
+    } else {
+        vec![candidate.clone(), format!("{candidate}/__probe__.tsx")]
+    };
+
+    for candidate in &candidates {
+        if scope
+            .denied
             .iter()
-            .any(|pattern| glob_matches(pattern, &path, true))
+            .any(|pattern| glob_matches(pattern, candidate, true))
+        {
+            return PolicyDecision::Deny;
+        }
+    }
+
+    if !scope.allowed.is_empty()
+        && !candidates.iter().any(|candidate| {
+            scope
+                .allowed
+                .iter()
+                .any(|pattern| glob_matches(pattern, candidate, true))
+        })
     {
         return PolicyDecision::Deny;
     }
@@ -976,6 +986,8 @@ mod tests {
             "rust-prediction-sidecar/src/api", // target tipo directorio
             "rust-sidecar",                  // raíz del crate (target tipo dir)
             "rust-sidecar/src/modules",       // subdirectorio anidado
+            "landing-next/src/app/dashboard", // target read-only de GapAnalyzer
+            "landing-next",                   // raíz usada por runners UnitTestAgent
         ] {
             assert_eq!(
                 evaluate_file_scope(&lists.file_scope, path),
@@ -993,6 +1005,7 @@ mod tests {
             "secrets/token.json",
             "supabase/migrations/20261204_ad_network_tables.sql",
             "config/policy_lists.json",
+            "landing-next/next.config.mjs",
         ] {
             assert_eq!(
                 evaluate_file_scope(&lists.file_scope, path),

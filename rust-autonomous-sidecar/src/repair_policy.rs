@@ -82,6 +82,12 @@ pub fn classify(agent: &str, action: &str) -> RiskLevel {
         ("UptimeSentryAgent", "uptime") | ("UptimeSentryAgent", "record") => {
             RiskLevel::SafeWrite
         }
+        ("AutoRepairAgent", "scan" | "propose") => RiskLevel::ReadOnly,
+        (
+            "AutoRepairAgent",
+            "apply" | "pipeline" | "full" | "verify_repair" | "restart_service",
+        ) => RiskLevel::ProcessControl,
+        ("AutoRepairAgent", _) => RiskLevel::Destructive,
         // Escritores del workspace y control de servicios: aprobación
         // humana por defecto (process_control — BYEBUT_REPAIR_REQUIRE_APPROVAL
         // =off la saltea en dev). El gate central de execute_for_agent
@@ -93,8 +99,6 @@ pub fn classify(agent: &str, action: &str) -> RiskLevel {
         | ("CodeGenerationAgent", _)
         | ("WarningCleanerAgent", _)
         | ("UptimeSentryAgent", _) => RiskLevel::ProcessControl,
-        // AutoRepairAgent hoy es solo análisis — read_only.
-        ("AutoRepairAgent", _) => RiskLevel::ReadOnly,
         // PowerGovernor — dormir un servicio es process_control (puede
         // tumbar tráfico); despertarlo es safe_write (restaurativo).
         ("PowerGovernor", "sleep_service") => RiskLevel::ProcessControl,
@@ -223,7 +227,15 @@ pub enum GateOutcome {
 /// Decide si una acción puede ejecutarse. `params` es el objeto
 /// `task.parameters` completo (se usa para fingerprint y approval_id).
 pub fn gate(agent: &str, action: &str, params: &Value, task_id: Option<&str>) -> GateOutcome {
-    let risk = classify(agent, action);
+    let classification_action = if agent == "AutoRepairAgent" {
+        params
+            .get("mode")
+            .and_then(Value::as_str)
+            .unwrap_or("scan")
+    } else {
+        action
+    };
+    let risk = classify(agent, classification_action);
     if risk <= RiskLevel::SafeWrite {
         return GateOutcome::Allow;
     }
@@ -257,7 +269,8 @@ pub fn gate(agent: &str, action: &str, params: &Value, task_id: Option<&str>) ->
     // de hacer esperar cada una por un humano, se auto-aprueban TODAS
     // menos las que huelen a destrucción real (denylist). Lo genuinamente
     // destructivo (disk_cleanup, drops, deletes) sigue yendo a cola humana.
-    if risk == RiskLevel::Destructive && auto_approve_destructive(&fp) {
+    let auto_approve_mode = std::env::var("BYEBUT_REPAIR_AUTO_APPROVE").unwrap_or_default();
+    if risk == RiskLevel::Destructive && auto_approve_destructive(&fp, &auto_approve_mode) {
         audit_auto_approved(agent, action, &fp);
         return GateOutcome::Allow;
     }
@@ -316,10 +329,11 @@ const DESTRUCTIVE_DENYLIST: &[&str] = &[
     "reset", "shutdown", "kill", "purge", "destroy", "erase", "disk_",
 ];
 
-fn auto_approve_destructive(fp: &str) -> bool {
-    let mode = std::env::var("BYEBUT_REPAIR_AUTO_APPROVE")
-        .map(|v| v.trim().to_lowercase())
-        .unwrap_or_default();
+fn auto_approve_destructive(fp: &str, policy: &str) -> bool {
+    if fp.split('|').next() == Some("AutoRepairAgent") {
+        return false;
+    }
+    let mode = policy.trim().to_lowercase();
     if mode != "smart" && mode != "all" {
         return false;
     }
@@ -498,6 +512,33 @@ mod tests {
     }
 
     #[test]
+    fn classify_auto_repair_by_mode() {
+        for mode in ["scan", "propose"] {
+            assert_eq!(classify("AutoRepairAgent", mode), RiskLevel::ReadOnly);
+        }
+        for mode in [
+            "apply",
+            "pipeline",
+            "full",
+            "verify_repair",
+            "restart_service",
+        ] {
+            assert_eq!(classify("AutoRepairAgent", mode), RiskLevel::ProcessControl);
+        }
+        assert_eq!(
+            classify("AutoRepairAgent", "future_mode"),
+            RiskLevel::Destructive
+        );
+    }
+
+    #[test]
+    fn auto_repair_unknown_modes_are_never_auto_approved() {
+        let fp = fingerprint("AutoRepairAgent", "repair", &json!({"mode":"future_mode"}));
+        assert!(!auto_approve_destructive(&fp, "smart"));
+        assert!(!auto_approve_destructive(&fp, "all"));
+    }
+
+    #[test]
     fn classify_verify_actions_are_safe_write() {
         // Verificación pura no muta el workspace — antes caía al
         // catch-all de writers y llenaba approvals (swarm_trainer).
@@ -552,12 +593,15 @@ mod tests {
 
     #[test]
     fn auto_approve_smart_blocks_denylist() {
-        std::env::set_var("BYEBUT_REPAIR_AUTO_APPROVE", "smart");
         // Acciones benignas del catch-all → auto-aprueba.
         assert!(auto_approve_destructive(
-            "PatentForgeAgent|composite_step|{}"
+            "PatentForgeAgent|composite_step|{}",
+            "smart"
         ));
-        assert!(auto_approve_destructive("SomeAgent|generate_report|{}"));
+        assert!(auto_approve_destructive(
+            "SomeAgent|generate_report|{}",
+            "smart"
+        ));
         // Denylist → NO auto-aprueba (sigue yendo a cola humana).
         for action in [
             "disk_cleanup",
@@ -573,15 +617,19 @@ mod tests {
         ] {
             let fp = format!("Agent|{}|{{}}", action);
             assert!(
-                !auto_approve_destructive(&fp),
+                !auto_approve_destructive(&fp, "smart"),
                 "{} debió quedar gated",
                 action
             );
         }
-        // off → nada auto-aprueba.
-        std::env::set_var("BYEBUT_REPAIR_AUTO_APPROVE", "off");
-        assert!(!auto_approve_destructive("Agent|composite_step|{}"));
-        std::env::remove_var("BYEBUT_REPAIR_AUTO_APPROVE");
+        assert!(!auto_approve_destructive(
+            "Agent|composite_step|{}",
+            "off"
+        ));
+        assert!(!auto_approve_destructive(
+            "AutoRepairAgent|repair|{\"mode\":\"restart_service\"}",
+            "all"
+        ));
     }
 
     #[test]

@@ -101,10 +101,14 @@ pub const CONTRACTS: &[AgentContract] = &[
         agent: "AutoRepairAgent",
         purpose: "SPARK: pipeline de análisis y propuestas accionables de reparación (lee workspace real, detecta unwrap/TODO/leaks/OOM y propone parches). Modos extra: restart_service (pm2, uptime healing) y verify_repair (patch + verificación rustfmt antes de escribir).",
         task_types: &["repair", "fix", "auto", "correction"],
-        inputs: &["mode (scan|propose|pipeline|apply|restart_service|verify_repair)", "file_path", "target_path", "content", "patches[]", "service_name", "task.context"],
+        inputs: &["mode (scan|propose|pipeline|apply|full|restart_service|verify_repair)", "file_path", "target_path", "content", "patches[]", "service_name", "task.context"],
         outputs: &["optimization_findings", "suggested_patches", "circuit_breaker_status", "next_step", "repair_type", "verified"],
-        limits: &["Advisory por defecto: propone parches, no muta el disco", "verify_repair escribe file_path SOLO tras verificación rustfmt (exige write_paths para gate nervio)", "restart_service ejecuta pm2 restart (multi-nombre separado por espacios)"],
-        write_scope: "read_only",
+        limits: &[
+            "scan/propose son read-only; apply/pipeline/full/verify_repair pasan por repair_policy y requieren paths Nervio",
+            "restart_service pasa por repair_policy y valida nombres PM2 antes de invocar el proceso manager",
+            "Modos desconocidos se clasifican destructive y no usan auto-aprobación smart/all",
+        ],
+        write_scope: "service_control",
         fallback: Some("CompilerFixAgent para errores rustc puntuales"),
         references: &[REGISTRY_DOC, "docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md"],
     },
@@ -479,7 +483,7 @@ pub const CONTRACTS: &[AgentContract] = &[
     },
     AgentContract {
         agent: "GapAnalyzerAgent",
-        purpose: "Analiza gaps de cobertura (código sin tests ni docs y rutas desprotegidas) sobre listas explícitas o escaneando target_dir.",
+        purpose: "Detecta archivos fuente sin test o Markdown asociado por nombre sobre listas explícitas o escaneando target_dir; no mide cobertura de ejecución ni valida autorización de rutas.",
         task_types: &["gap_analysis", "coverage_gaps", "doc_gaps"],
         inputs: &["asset_id", "target_dir", "max_files", "code_files[]", "test_files[]", "doc_files[]"],
         outputs: &["total_gaps", "gaps[]", "analysis_duration_ms", "next_step"],
@@ -890,6 +894,86 @@ pub const CONTRACTS: &[AgentContract] = &[
         write_scope: "delegates_http",
         fallback: Some("POST directo a :8087 /api/v1/simulations/duo-scenarios"),
         references: &[REGISTRY_DOC, "docs/UNIVERSE_SIM_SPEC.md", "docs/DUO_ENGINE.md"],
+    },
+    AgentContract {
+        agent: "SwarmDigestAgent",
+        purpose: "Sintetiza learnings canónicos, resultados de duos, capability ledger y feedback en recomendaciones deterministas para el swarm.",
+        task_types: &["swarm_digest", "knowledge_digest", "learnings_digest"],
+        inputs: &[
+            "lookback_hours (1..=720)",
+            "top_keywords (1..=30)",
+            "include_duo",
+            "include_ledger",
+            "write_report",
+            "update_state",
+            "write_paths (when persistence is enabled)",
+            "max_new_records (100..=5000 por archivo)",
+        ],
+        outputs: &[
+            "kind",
+            "window",
+            "canonical",
+            "duo",
+            "capability_ledger",
+            "feedback",
+            "recommendations",
+            "artifacts",
+        ],
+        limits: &[
+            "Determinista, sin LLM",
+            "La persistencia requiere write_paths para .agents/data y reports",
+            "max_new_records se limita a 100..=5000 por archivo",
+        ],
+        write_scope: "workspace_write",
+        fallback: None,
+        references: &[REGISTRY_DOC],
+    },
+    AgentContract {
+        agent: "GitAgent",
+        purpose: "Ejecuta operaciones git allowlisteadas dentro de workspaces registrados con confirmación y policy para mutaciones.",
+        task_types: &[
+            "git",
+            "git_status",
+            "git_diff",
+            "git_commit",
+            "git_push",
+            "git_pull",
+            "git_branch",
+            "git_log",
+            "version_control",
+            "vcs",
+            "commit_changes",
+            "push_changes",
+        ],
+        inputs: &[
+            "op (allowlist)",
+            "cwd | workspace (root registrado)",
+            "args[]",
+            "message (commit)",
+            "confirm (requerido para mutaciones)",
+            "staged",
+            "limit (1..=200)",
+            "timeout_secs (10..=300)",
+        ],
+        outputs: &[
+            "op",
+            "argv",
+            "cwd",
+            "exit_code",
+            "timed_out",
+            "duration_ms",
+            "output_tail",
+            "success",
+        ],
+        limits: &[
+            "Spawn directo sin shell y cwd validado contra WorkspaceRegistry",
+            "Mutaciones requieren confirm=true y pasan por workspace approval",
+            "Denylist bloquea force-push, reset --hard, clean destructivo y rewrite de historia",
+            "Timeout clamp 10..=300s",
+        ],
+        write_scope: "workspace_write",
+        fallback: None,
+        references: &[REGISTRY_DOC],
     },
     AgentContract {
         agent: "UptimeSentryAgent",
@@ -1950,6 +2034,30 @@ mod tests {
     }
 
     #[test]
+    fn git_agent_contract_keeps_mutations_behind_workspace_approval() {
+        let contract = contract_for("GitAgent").expect("GitAgent contract");
+        assert_eq!(contract.write_scope, "workspace_write");
+        assert!(contract
+            .limits
+            .iter()
+            .any(|limit| limit.contains("workspace approval")));
+    }
+
+    #[test]
+    fn auto_repair_contract_declares_its_mutating_scope() {
+        let contract = contract_for("AutoRepairAgent").expect("AutoRepairAgent contract");
+        assert_eq!(contract.write_scope, "service_control");
+        assert!(contract
+            .limits
+            .iter()
+            .any(|limit| limit.contains("scan/propose son read-only")));
+        assert!(contract
+            .limits
+            .iter()
+            .any(|limit| limit.contains("restart_service")));
+    }
+
+    #[test]
     fn asset_and_revenue_maintenance_probes_match_read_only_contracts() {
         for (agent, task_type) in [
             ("AssetDiscoveryAgent", "asset_discovery"),
@@ -2044,11 +2152,22 @@ mod tests {
         for p in SMOKE_PROBES.iter().chain(MAINTENANCE_PROBES) {
             let c = contract_for(p.agent)
                 .unwrap_or_else(|| panic!("smoke probe de agente sin contrato: {}", p.agent));
+            let safe_scope = matches!(
+                c.write_scope,
+                "delegates_http" | "read_only" | "llm_generate"
+            );
+            let safe_auto_repair_probe = p.agent == "AutoRepairAgent"
+                && serde_json::from_str::<serde_json::Value>(p.parameters)
+                    .ok()
+                    .and_then(|params| {
+                        params
+                            .get("mode")
+                            .and_then(serde_json::Value::as_str)
+                            .map(|mode| matches!(mode, "scan" | "propose"))
+                    })
+                    .unwrap_or(false);
             assert!(
-                matches!(
-                    c.write_scope,
-                    "delegates_http" | "read_only" | "llm_generate"
-                ),
+                safe_scope || safe_auto_repair_probe,
                 "smoke probe {} tiene scope mutante o de control: {}",
                 p.agent,
                 c.write_scope
