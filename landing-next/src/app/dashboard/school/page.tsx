@@ -11,6 +11,7 @@ import {
   Clock,
   Wifi,
   Building2,
+  AlertTriangle,
 } from 'lucide-react';
 import { MetricCard } from '@/components/dashboard/widgets/MetricCard';
 import { LoadingSkeleton } from '@/components/dashboard/widgets/LoadingSkeleton';
@@ -26,6 +27,8 @@ interface SchoolInstitution {
 interface SchoolClassroom {
   id: string;
   name: string;
+  grade?: string | null;
+  subject?: string | null;
   teacherName?: string;
   activeSession?: boolean;
   sessionStartedAt?: string | null;
@@ -37,6 +40,10 @@ interface SchoolWeeklyReport {
   totalSessions: number;
   totalMinutes: number;
   totalDevices: number;
+  devicesOnline?: number;
+  classroomDevicesTotal?: number;
+  classroomDevicesOnline?: number;
+  totalMembers?: number;
   period?: { from: string; to: string };
 }
 
@@ -54,6 +61,13 @@ interface SchoolDashboardData {
 }
 
 type LoadState = 'loading' | 'ready' | 'no-institution' | 'error';
+
+function fmtDateTime(value: string): string {
+  const d = new Date(value);
+  return Number.isNaN(d.getTime())
+    ? value
+    : d.toLocaleString('es-UY', { dateStyle: 'short', timeStyle: 'short' });
+}
 
 async function fetchJson<T>(url: string): Promise<T | null> {
   try {
@@ -130,6 +144,18 @@ export default function SchoolDashboard() {
 
         <div className="flex items-center gap-3">
           <Link
+            href="/dashboard/school/classrooms"
+            className="px-3.5 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-200 text-sm font-semibold hover:bg-slate-700 transition-colors"
+          >
+            Aulas
+          </Link>
+          <Link
+            href="/dashboard/school/students"
+            className="px-3.5 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-200 text-sm font-semibold hover:bg-slate-700 transition-colors"
+          >
+            Estudiantes
+          </Link>
+          <Link
             href="/dashboard/carbon/activities"
             className="px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-semibold hover:bg-emerald-500/20 transition-colors"
           >
@@ -163,15 +189,28 @@ export default function SchoolDashboard() {
       )}
 
       {state === 'error' && (
-        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">
-          No se pudo cargar el dashboard de la institución. Verificá tu conexión e intentá de nuevo.
+        <div className="p-8 rounded-3xl bg-slate-900/60 border border-amber-500/30 text-center space-y-3">
+          <AlertTriangle className="w-10 h-10 text-amber-400 mx-auto" />
+          <h2 className="text-lg font-semibold text-white">
+            No se pudo cargar el dashboard escolar
+          </h2>
+          <p className="text-sm text-slate-400 max-w-md mx-auto">
+            Verificá tu conexión e intentá de nuevo en unos segundos.
+          </p>
+          <button
+            onClick={() => void load()}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 text-slate-950 text-sm font-semibold hover:bg-cyan-400 transition-colors"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Reintentar
+          </button>
         </div>
       )}
 
       {state === 'ready' && dashboard && (
         <>
           {/* ── Metrics Grid ──────────────────────────────────── */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
             <MetricCard
               title="Sesiones esta semana"
               value={dashboard.weeklyReport.totalSessions}
@@ -190,11 +229,32 @@ export default function SchoolDashboard() {
             />
 
             <MetricCard
-              title="Dispositivos"
-              value={dashboard.weeklyReport.totalDevices}
+              title="Dispositivos en línea"
+              value={
+                dashboard.weeklyReport.classroomDevicesOnline ??
+                dashboard.weeklyReport.devicesOnline ??
+                dashboard.weeklyReport.totalDevices
+              }
+              unit={`/ ${dashboard.weeklyReport.classroomDevicesTotal ?? dashboard.weeklyReport.totalDevices}`}
               icon={Monitor}
-              status={dashboard.weeklyReport.totalDevices > 0 ? 'healthy' : 'neutral'}
-              subtitle="Registrados en aulas"
+              status={
+                (dashboard.weeklyReport.classroomDevicesOnline ??
+                  dashboard.weeklyReport.devicesOnline ??
+                  0) > 0 ||
+                (dashboard.weeklyReport.classroomDevicesTotal ??
+                  dashboard.weeklyReport.totalDevices) > 0
+                  ? 'healthy'
+                  : 'neutral'
+              }
+              subtitle="En aulas ahora"
+            />
+
+            <MetricCard
+              title="Miembros activos"
+              value={dashboard.weeklyReport.totalMembers ?? '—'}
+              icon={Users}
+              status="neutral"
+              subtitle="Docentes, admins y estudiantes"
             />
 
             <MetricCard
@@ -248,6 +308,25 @@ export default function SchoolDashboard() {
                         {classroom.activeSession ? 'en clase' : 'sin sesión'}
                       </span>
                     </div>
+                    {(classroom.grade || classroom.subject) && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {classroom.grade && (
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                            {classroom.grade}
+                          </span>
+                        )}
+                        {classroom.subject && (
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                            {classroom.subject}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {classroom.activeSession && classroom.sessionStartedAt && (
+                      <p className="text-[10px] text-emerald-400/80">
+                        Sesión iniciada {fmtDateTime(classroom.sessionStartedAt)}
+                      </p>
+                    )}
                     <div className="space-y-1.5 text-xs text-slate-400">
                       <div className="flex justify-between">
                         <span>Docente:</span>

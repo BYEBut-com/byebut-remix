@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, Users, Monitor, Wifi, Building2, RefreshCw } from 'lucide-react';
+import { BookOpen, Users, Monitor, Wifi, Building2, RefreshCw, AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui';
 import { Badge } from '@/components/ui/badge';
@@ -95,8 +95,19 @@ export default function SchoolClassroomsPage() {
 
   if (state === 'error' || !dashboard) {
     return (
-      <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">
-        No se pudieron cargar las aulas. Verificá tu conexión e intentá de nuevo.
+      <div className="p-8 rounded-3xl bg-slate-900/60 border border-amber-500/30 text-center space-y-3">
+        <AlertTriangle className="w-10 h-10 text-amber-400 mx-auto" />
+        <h2 className="text-lg font-semibold text-white">No se pudieron cargar las aulas</h2>
+        <p className="text-sm text-slate-400">
+          Verificá tu conexión e intentá de nuevo en unos segundos.
+        </p>
+        <button
+          onClick={() => void load()}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 text-slate-950 text-sm font-semibold hover:bg-cyan-400 transition-colors"
+        >
+          <RefreshCw className="w-4 h-4" />
+          Reintentar
+        </button>
       </div>
     );
   }
@@ -107,8 +118,13 @@ export default function SchoolClassroomsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Aulas</h1>
-          <p className="text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-bold tracking-tight text-white">Aulas</h1>
+            <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400 border border-cyan-800/40">
+              Sector: Escuelas
+            </span>
+          </div>
+          <p className="text-slate-400">
             {dashboard.institution.name} — aulas, docentes y dispositivos
           </p>
         </div>

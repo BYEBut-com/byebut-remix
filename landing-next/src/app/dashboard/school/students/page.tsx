@@ -148,8 +148,13 @@ export default function SchoolStudentsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Estudiantes</h1>
-          <p className="text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-bold tracking-tight text-white">Estudiantes</h1>
+            <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400 border border-cyan-800/40">
+              Sector: Escuelas
+            </span>
+          </div>
+          <p className="text-slate-400">
             {institutionName} — dispositivos de alumnos registrados en aulas
           </p>
         </div>
@@ -202,9 +207,16 @@ export default function SchoolStudentsPage() {
         </CardHeader>
         <CardContent>
           {state === 'error' ? (
-            <p className="py-8 text-center text-sm text-amber-400">
-              No se pudieron cargar los dispositivos. Intentá de nuevo.
-            </p>
+            <div className="py-8 text-center space-y-3">
+              <p className="text-sm text-amber-400">No se pudieron cargar los dispositivos.</p>
+              <button
+                onClick={() => void load()}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 text-xs font-semibold hover:bg-cyan-400 transition-colors"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Reintentar
+              </button>
+            </div>
           ) : rows.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
               No hay dispositivos registrados todavía. Los alumnos aparecen acá cuando se vincula su
@@ -246,6 +258,11 @@ export default function SchoolStudentsPage() {
                 </tbody>
               </table>
             </div>
+          )}
+          {state === 'ready' && classroomCount > 12 && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Mostrando dispositivos de las primeras 12 aulas de {classroomCount}.
+            </p>
           )}
         </CardContent>
       </Card>

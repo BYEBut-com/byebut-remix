@@ -531,19 +531,64 @@ router.get('/institutions/:id/dashboard', requireAuth, async (req: Request, res:
       .eq('status', 'online');
 
     // Aulas reales (school_classrooms) con nombre del docente
-    const { data: classroomRows } = await supabaseAdmin
+    const { data: classroomRowsRaw } = await supabaseAdmin
       .from('school_classrooms')
       .select('id, name, grade, subject, teacher_id, school_teachers(name)')
       .eq('institution_id', id)
       .order('created_at', { ascending: true });
 
-    const classrooms = (classroomRows ?? []).map((c: any) => ({
+    const classroomRows = (classroomRowsRaw ?? []).map((c: any) => ({
       id: c.id,
       name: c.name,
       grade: c.grade ?? null,
       subject: c.subject ?? null,
       teacherName: c.school_teachers?.name ?? null,
     }));
+
+    // Sesión activa y dispositivos por aula (classroom_devices + class_sessions)
+    const classroomIds = classroomRows.map((c) => c.id);
+    const deviceStats = new Map<string, { total: number; online: number }>();
+    const activeSessionByClassroom = new Map<string, string>();
+    let classroomDevicesTotal = 0;
+    let classroomDevicesOnline = 0;
+    if (classroomIds.length > 0) {
+      const [devicesResult, sessionsResult] = await Promise.all([
+        supabaseAdmin
+          .from('classroom_devices')
+          .select('classroom_id, status')
+          .in('classroom_id', classroomIds),
+        supabaseAdmin
+          .from('class_sessions')
+          .select('classroom_id, started_at')
+          .in('classroom_id', classroomIds)
+          .eq('is_active', true)
+          .is('ended_at', null),
+      ]);
+      for (const d of devicesResult.data ?? []) {
+        const cur = deviceStats.get(d.classroom_id) ?? { total: 0, online: 0 };
+        cur.total += 1;
+        if (d.status === 'online') cur.online += 1;
+        deviceStats.set(d.classroom_id, cur);
+        classroomDevicesTotal += 1;
+        if (d.status === 'online') classroomDevicesOnline += 1;
+      }
+      for (const s of sessionsResult.data ?? []) {
+        if (!activeSessionByClassroom.has(s.classroom_id)) {
+          activeSessionByClassroom.set(s.classroom_id, s.started_at);
+        }
+      }
+    }
+
+    const classrooms = classroomRows.map((c) => {
+      const stats = deviceStats.get(c.id);
+      return {
+        ...c,
+        activeSession: activeSessionByClassroom.has(c.id),
+        sessionStartedAt: activeSessionByClassroom.get(c.id) ?? null,
+        devicesOnline: stats?.online ?? 0,
+        devicesTotal: stats?.total ?? 0,
+      };
+    });
 
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
@@ -580,6 +625,8 @@ router.get('/institutions/:id/dashboard', requireAuth, async (req: Request, res:
         totalMinutes: Math.round(totalMinutes),
         totalDevices: deviceCount ?? 0,
         devicesOnline: onlineCount ?? 0,
+        classroomDevicesTotal: classroomDevicesTotal || (deviceCount ?? 0),
+        classroomDevicesOnline: classroomDevicesOnline,
         totalMembers: memberCount ?? 0,
         period: {
           from: weekAgo.toISOString(),
