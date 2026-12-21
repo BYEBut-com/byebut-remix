@@ -127,14 +127,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Deploy from the repo root so .vercelignore includes the local pricing package.
       - name: Deploy to Vercel
-        uses: vercel/action@master
-        with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID_LANDING }}
-          working-directory: ./landing-next
-          production: true
+        run: npx --yes vercel@68.7.0 deploy --prod --yes --token "$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
   # Job 5: Deploy to Railway (Express)
   deploy-railway:

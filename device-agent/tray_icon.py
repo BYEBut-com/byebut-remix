@@ -159,7 +159,7 @@ class TrayIcon:
     def open_local_dashboard(self, icon=None, item=None) -> None:
         """Open the local web dashboard"""
         if self.local_server:
-            webbrowser.open('http://127.0.0.1:8083')
+            webbrowser.open(f'http://127.0.0.1:{self.local_server.port}')
         else:
             self._show_message("Error", "Dashboard local no disponible")
     
@@ -457,7 +457,8 @@ Para soporte, contacta a support@byebut.com
 class LocalWebServer:
     """
     Local web server for parental control interface.
-    Runs on http://127.0.0.1:8083 (changed from 8081 to avoid conflict with Go Backend)
+    Runs on http://127.0.0.1:8097 by default. The port can be overridden
+    with BYEBUT_LOCAL_UI_PORT; 8083 belongs to rust-media-sidecar.
     """
     
     def __init__(self, agent):
@@ -465,7 +466,15 @@ class LocalWebServer:
         self.app = Flask(__name__)
         self.server_thread = None
         self.running = False
-        self.port = 8083
+        try:
+            configured_port = int(os.getenv('BYEBUT_LOCAL_UI_PORT', '8097'))
+        except (TypeError, ValueError):
+            configured_port = 8097
+        self.port = (
+            configured_port
+            if 1024 <= configured_port <= 65535 and configured_port != 8083
+            else 8097
+        )
         
         # Setup routes
         self._setup_routes()

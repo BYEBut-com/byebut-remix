@@ -324,6 +324,25 @@ class TestDeviceRegistration:
 
 @pytest.mark.unit
 class TestLocalEnrollment:
+    def test_local_ui_uses_dedicated_default_port(self):
+        agent = Mock()
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('BYEBUT_LOCAL_UI_PORT', None)
+            local_server = LocalWebServer(agent)
+        assert local_server.port == 8097
+
+    def test_local_ui_honors_valid_port_override(self):
+        agent = Mock()
+        with patch.dict(os.environ, {'BYEBUT_LOCAL_UI_PORT': '8197'}, clear=False):
+            local_server = LocalWebServer(agent)
+        assert local_server.port == 8197
+
+    def test_local_ui_rejects_invalid_port_override(self):
+        agent = Mock()
+        with patch.dict(os.environ, {'BYEBUT_LOCAL_UI_PORT': '8083'}, clear=False):
+            local_server = LocalWebServer(agent)
+        assert local_server.port == 8097
+
     def test_local_ui_claims_parent_code(self):
         agent = Mock()
         agent.claim_with_code.return_value = (True, 'Device linked')
