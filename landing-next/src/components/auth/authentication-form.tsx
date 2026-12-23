@@ -33,15 +33,26 @@ import { Logo } from '@/components/brand';
 import { FAMILY_PRICING } from '@byebut/pricing';
 
 type AuthMode = 'login' | 'register' | 'forgot';
-type UserType = 'family' | 'school' | 'enterprise' | 'casino';
+type UserType =
+  | 'family'
+  | 'school'
+  | 'enterprise'
+  | 'eco-timing'
+  | 'healthcare'
+  | 'government'
+  | 'retail'
+  | 'office';
 
-// Opciones de perfil de uso — mismo set que usaba /signup (userType viaja al
-// backend y define el vertical inicial del onboarding).
+// Opciones de perfil de uso alineadas con las rutas de /onboarding/*
 const USER_TYPE_OPTIONS: { type: UserType; icon: any; label: string; desc: string }[] = [
   { type: 'family', icon: Users, label: 'Familia', desc: 'Día a día y dispositivos del hogar' },
   { type: 'school', icon: GraduationCap, label: 'Escuela', desc: 'Aulas, dispositivos y foco' },
   { type: 'enterprise', icon: Building2, label: 'Empresa', desc: 'Equipos y organizaciones' },
-  { type: 'casino', icon: Tv, label: 'Eco Timing', desc: 'Ahorro energético en pantallas' },
+  { type: 'eco-timing', icon: Tv, label: 'Eco Timing', desc: 'Ahorro energético en pantallas' },
+  { type: 'healthcare', icon: ShieldCheck, label: 'Salud', desc: 'Clínicas y centros médicos' },
+  { type: 'government', icon: Globe, label: 'Gobierno', desc: 'Organismos públicos y municipios' },
+  { type: 'retail', icon: CreditCard, label: 'Retail', desc: 'Comercios y puntos de venta' },
+  { type: 'office', icon: Building2, label: 'Oficina', desc: 'Espacios híbridos y coworks' },
 ];
 
 // Planes que muestran badge y disparan checkout post-registro (mismo mapa que
@@ -259,11 +270,11 @@ export function AuthenticationForm({
       if (!(await applyReferral())) return;
 
       // Solo los planes pagos explícitos van a checkout — el resto
-      // (trial-7, free, desconocidos) entra directo al dashboard.
+      // entra directo al onboarding de la vertical elegida.
       const payablePlan = PAYABLE_PLANS.has(plan) ? plan : null;
       const targetUrl = payablePlan
         ? `/dashboard/billing?newUser=true&autoCheckout=true&plan=${payablePlan}`
-        : '/dashboard?newUser=true';
+        : `/onboarding/${userType}?newUser=true`;
 
       setTimeout(() => {
         window.location.href = nextPath || targetUrl;

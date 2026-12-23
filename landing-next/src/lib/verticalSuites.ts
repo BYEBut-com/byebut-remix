@@ -186,8 +186,8 @@ export const VERTICAL_SUITES: Record<string, VerticalSuiteMeta> = {
   },
 
   // Media & Gaming
-  casino: {
-    vertical: 'casino',
+  'eco-timing': {
+    vertical: 'eco-timing',
     suite: 'media-gaming',
     suiteLabel: 'Media & Gaming',
     monetization: 'included-corporate',
