@@ -290,6 +290,23 @@ class DeviceAgent:
             except Exception as e:
                 logger.error(f"Failed to initialize inactive rewards: {e}")
         
+        # Camera agent (Robot Twin FPV — detections only, opt-in via
+        # BYEBUT_CAMERA_ENABLED=1 o --enable-camera). Detections salen por
+        # POST /api/v1/device-agent/camera/detections; nunca frames crudos.
+        self.camera_agent = None
+        self.enable_camera = os.getenv('BYEBUT_CAMERA_ENABLED', '0').lower() in ('1', 'true', 'yes')
+
+        # Personal system agent (self-optimization for user's desktop — opt-in via
+        # BYEBUT_PERSONAL_OPTIMIZATION_ENABLED=1 o --enable-personal-optimization).
+        # Monitors performance, cleans disk, tracks usage, estimates carbon footprint.
+        self.personal_agent = None
+        self.enable_personal_optimization = os.getenv('BYEBUT_PERSONAL_OPTIMIZATION_ENABLED', '0').lower() in ('1', 'true', 'yes')
+        self.personal_only = os.getenv('BYEBUT_PERSONAL_ONLY', '0').lower() in ('1', 'true', 'yes')
+
+        # Personal system widget (tray icon with dashboard control)
+        self.personal_widget = None
+        self._distiller = None
+
         # Initialize auto-updater
         self.auto_updater = None
         if AUTO_UPDATER_AVAILABLE:
@@ -1582,6 +1599,27 @@ class DeviceAgent:
         
         local_ui_started = False
 
+        # Personal system agent (self-optimization) no requiere enrollment —
+        # corre en modo local sobre la máquina del propio usuario.
+        if not self.enable_personal_optimization and not self.personal_only:
+            pass
+        else:
+            self.enable_personal_optimization = True
+            self._start_personal_system_agent()
+
+        # Modo personal-only: solo optimización self, sin control parental.
+        # Saltea enrollment, enforcement, heartbeat y pantalla — corre el
+        # loop mínimo de métricas personales hasta Ctrl+C.
+        if self.personal_only:
+            logger.info("Modo personal-only: sin enrollment ni enforcement parental.")
+            try:
+                while self.should_run:
+                    time.sleep(1)
+            except KeyboardInterrupt:
+                pass
+            self.stop()
+            return
+
         # A first-run installation has no device credentials yet. Keep the
         # local UI available so the parent can link it before enforcement starts.
         if not self.device_id or not self.device_token:
@@ -1620,7 +1658,10 @@ class DeviceAgent:
         # Start anti-tampering watchdog
         if self.anti_tampering:
             self.anti_tampering.start_watchdog()
-        
+
+        # Start camera agent (detections-only "eyes" — Robot Twin FPV)
+        self._start_camera_agent()
+
         # Main loop - STATE-DRIVEN (Layer 1 - Brain of 5-layer architecture)
         logger.info("Starting state-driven main loop...")
         logger.info("Architecture Layer 1: Brain - The loop asks based on state gaps, not time-based polling")
@@ -1859,9 +1900,235 @@ class DeviceAgent:
                 return False
         return False
 
+    def _start_camera_agent(self) -> None:
+        """Start the camera detection agent if enabled and enrolled.
+
+        Lazy import: camera_agent lives in src/ and cv2 is optional — a
+        missing module or camera must never break the device agent.
+        """
+        if not self.enable_camera:
+            return
+        if not self.device_token:
+            logger.info("Camera agent skipped: device not enrolled yet")
+            return
+        try:
+            try:
+                from src.camera_agent import CameraAgent, DetectionEmitter
+            except ImportError:
+                from camera_agent import CameraAgent, DetectionEmitter  # type: ignore
+
+            emitter = DetectionEmitter(self.backend_url, self.device_token)
+            self.camera_agent = CameraAgent(
+                interval_s=float(os.getenv('BYEBUT_CAMERA_INTERVAL_S', '5')),
+                emitter=emitter,
+            )
+            if self.camera_agent.start():
+                logger.info("Camera agent started (detections-only mode)")
+            else:
+                self.camera_agent = None
+        except Exception as e:
+            logger.error(f"Failed to start camera agent: {e}")
+            self.camera_agent = None
+
+    def _start_personal_system_agent(self) -> None:
+        """Start the personal system optimization agent if enabled.
+
+        Lazy import: personal_system_agent lives in src/ and must never break
+        the device agent. This agent monitors performance, cleans disk,
+        tracks usage, and estimates carbon footprint.
+
+        Note: Personal optimization runs even without enrollment (self-mode).
+        """
+        if not self.enable_personal_optimization:
+            return
+        try:
+            try:
+                from src.personal_system_agent import PersonalSystemAgent
+            except ImportError:
+                from personal_system_agent import PersonalSystemAgent  # type: ignore
+
+            self.personal_agent = PersonalSystemAgent(
+                backend_url=self.backend_url,
+                metrics_retention_hours=int(os.getenv('BYEBUT_METRICS_RETENTION_HOURS', '24'))
+            )
+            logger.info("Personal system agent started (self-optimization mode)")
+
+            # Start widget if available
+            self._start_personal_widget()
+        except Exception as e:
+            logger.error(f"Failed to start personal system agent: {e}")
+            self.personal_agent = None
+
+    def _start_personal_widget(self) -> None:
+        """Start the personal system widget (tray icon with dashboard)."""
+        if not self.personal_agent:
+            return
+        try:
+            try:
+                from src.personal_system_widget import PersonalSystemWidget
+            except ImportError:
+                from personal_system_widget import PersonalSystemWidget  # type: ignore
+
+            def on_widget_shutdown():
+                logger.info("Personal widget shutdown requested")
+
+            def on_widget_updates(updates):
+                # Sincronizar toggles del widget con el agente
+                if self.personal_agent:
+                    for key, enabled in updates.items():
+                        self.personal_agent.set_module_enabled(key, enabled)
+                # Refrescar checks del menú tray
+                try:
+                    if self.personal_widget and self.personal_widget.icon:
+                        self.personal_widget.icon.update_menu()
+                except Exception:
+                    pass
+
+            def metrics_provider():
+                # Última muestra de métricas para el panel del dashboard
+                if self.personal_agent and self.personal_agent.metrics_history:
+                    from dataclasses import asdict
+                    return asdict(self.personal_agent.metrics_history[-1])
+                return None
+
+            self.personal_widget = PersonalSystemWidget(
+                on_shutdown=on_widget_shutdown,
+                metrics_provider=metrics_provider,
+            )
+            # Encadenar: primero actualiza widget.modules, después propaga al agente
+            _orig_cb = self.personal_widget._update_modules_callback
+            def _chained(updates):
+                _orig_cb(updates)
+                on_widget_updates(updates)
+            self.personal_widget._update_modules_callback = _chained
+            self.personal_widget.start()
+            logger.info("Personal system widget started (tray icon)")
+
+            # Start metrics collection loop in background
+            self._start_personal_metrics_loop()
+        except Exception as e:
+            logger.error(f"Failed to start personal widget: {e}")
+            self.personal_widget = None
+
+    def _start_personal_metrics_loop(self) -> None:
+        """Start background loop for personal metrics collection."""
+        import threading
+
+        def metrics_loop():
+            tick = 0
+            while self.should_run and self.personal_agent:
+                try:
+                    # Collect metrics every 30 seconds
+                    metrics = self.personal_agent.collect_metrics()
+                    logger.debug(f"[PersonalAgent] CPU: {metrics.cpu_percent}% RAM: {metrics.ram_percent}%")
+
+                    # Check if cleanup is needed
+                    if self.personal_agent.should_cleanup():
+                        stats = self.personal_agent.perform_cleanup()
+                        logger.info(f"[PersonalAgent] Cleanup: {stats.total_freed_mb} MB freed")
+
+                    # Sample de uso de apps (top procesos)
+                    self.personal_agent.sample_usage()
+
+                    # Flush de telemetría persistida (JSONL local)
+                    try:
+                        self.personal_agent.flush_dirty_older_than()
+                    except Exception:
+                        pass
+
+                    # Sincronizar listeners de input (mouse/kb/clipboard/screen)
+                    self.personal_agent.sync_input_tracker()
+
+                    # Observador de pantalla: snapshot cada ~2 min si está habilitado
+                    tick += 1
+                    if tick % 4 == 0 and self.personal_agent.modules_enabled.get("ui_observer"):
+                        snap = self.personal_agent.observe_screen_once()
+                        if snap:
+                            self.personal_agent.persist_event("ui_observer", snap)
+                            logger.info(
+                                f"[PersonalAgent] UI: {snap.get('process')} — "
+                                f"{snap.get('title', '')[:50]} ({snap.get('element_count')} elementos)"
+                            )
+
+                    # Auditoría de archivos: cada ~30 min si está habilitado
+                    if tick % 60 == 0 and self.personal_agent.modules_enabled.get("filesystem"):
+                        try:
+                            self.personal_agent.run_filesystem_audit(
+                                root_path=os.path.expanduser("~"), max_files=100000
+                            )
+                        except Exception as audit_err:
+                            logger.error(f"[PersonalAgent] FS audit error: {audit_err}")
+
+                    # Destilador de telemetría: cada ~15 min — comprime lo crudo
+                    # en insights canónicos y postea al backend
+                    if tick % 30 == 0:
+                        try:
+                            if self._distiller is None:
+                                try:
+                                    from src.telemetry_distiller import TelemetryDistiller
+                                except ImportError:
+                                    from telemetry_distiller import TelemetryDistiller  # type: ignore
+                                data_dir = os.path.join(
+                                    os.path.dirname(os.path.abspath(__file__)), "data"
+                                )
+                                self._distiller = TelemetryDistiller(
+                                    data_dir=data_dir, backend_url=self.backend_url
+                                )
+                            result = self._distiller.run(hours=24, post=True)
+                            logger.info(
+                                f"[PersonalAgent] Distiller: {len(result.get('modules', {}))} módulos "
+                                f"destilados, posted={result.get('_posted')}"
+                            )
+                        except Exception as dist_err:
+                            logger.error(f"[PersonalAgent] Distiller error: {dist_err}")
+
+                    # Update widget con conteos reales por módulo
+                    if self.personal_widget:
+                        counts = self.personal_agent.module_counts()
+                        for mod_key, count in counts.items():
+                            self.personal_widget.update_module_status(
+                                mod_key, True, count
+                            )
+
+                    time.sleep(30)
+                except Exception as e:
+                    logger.error(f"[PersonalAgent] Metrics loop error: {e}")
+                    time.sleep(30)
+
+        thread = threading.Thread(target=metrics_loop, daemon=True)
+        thread.start()
+        logger.info("Personal metrics loop started")
+
+    def _stop_camera_agent(self) -> None:
+        if self.camera_agent is not None:
+            try:
+                self.camera_agent.stop()
+            except Exception as e:
+                logger.error(f"Failed to stop camera agent: {e}")
+            self.camera_agent = None
+
+    def _stop_personal_system_agent(self) -> None:
+        if self.personal_agent is not None:
+            try:
+                self.personal_agent.flush_all()
+            except Exception:
+                pass
+            if self.personal_agent.input_tracker:
+                try:
+                    self.personal_agent.input_tracker.stop()
+                except Exception:
+                    pass
+            logger.info("Personal system agent stopped")
+            self.personal_agent = None
+        if self.personal_widget is not None:
+            self.personal_widget.stop()
+            self.personal_widget = None
+
     def stop(self) -> None:
         """Stop the agent"""
         self.should_run = False
+        self._stop_camera_agent()
+        self._stop_personal_system_agent()
         
         # Cleanup storage manager
         if self.storage_manager:
@@ -1950,6 +2217,24 @@ def main():
         help='Enable anti-tampering protection (default: true)'
     )
     parser.add_argument(
+        '--enable-camera',
+        type=lambda x: x.lower() in ['true', '1', 'yes'],
+        default=os.getenv('BYEBUT_CAMERA_ENABLED', '0').lower() in ('1', 'true', 'yes'),
+        help='Enable camera detections agent - detections only, no raw frames (default: BYEBUT_CAMERA_ENABLED env or false)'
+    )
+    parser.add_argument(
+        '--enable-personal-optimization',
+        action='store_true',
+        default=os.getenv('BYEBUT_PERSONAL_OPTIMIZATION_ENABLED', '0').lower() in ('1', 'true', 'yes'),
+        help='Enable personal system optimization agent - monitors performance, cleans disk, tracks usage, carbon footprint (default: BYEBUT_PERSONAL_OPTIMIZATION_ENABLED env or false)'
+    )
+    parser.add_argument(
+        '--personal-only',
+        action='store_true',
+        default=os.getenv('BYEBUT_PERSONAL_ONLY', '0').lower() in ('1', 'true', 'yes'),
+        help='Run ONLY personal self-optimization modules — no parental control, no enrollment, no enforcement (default: BYEBUT_PERSONAL_ONLY env or false)'
+    )
+    parser.add_argument(
         '--log-level',
         type=str,
         choices=['DEBUG', 'INFO', 'WARNING', 'ERROR'],
@@ -1975,6 +2260,9 @@ def main():
     agent.polling_interval = args.polling_interval
     agent.heartbeat_interval = args.heartbeat_interval
     agent.enable_tray = args.enable_tray
+    agent.enable_camera = args.enable_camera
+    agent.enable_personal_optimization = args.enable_personal_optimization or args.personal_only
+    agent.personal_only = args.personal_only
     
     # Disable updater if requested
     if not args.enable_updater and agent.auto_updater:

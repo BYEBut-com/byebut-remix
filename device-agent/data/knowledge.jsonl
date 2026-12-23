@@ -1,0 +1,59 @@
+{"ts": "2026-12-22T05:52:29.141581", "fact": "focus_ratio_24h=1.0 (alto)", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T05:52:29.141581", "fact": "alerta_disco_critico", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T05:52:29.141581", "fact": "app_top_24h=Devin.exe(690s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T05:52:29.141581", "fact": "cpu_avg_24h=68.9% ram_avg=93.1%", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T06:09:51.694686", "fact": "app_top_24h=Devin.exe(1860s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T06:09:51.694686", "fact": "cpu_avg_24h=62.8% ram_avg=88.4%", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T06:19:41.512800", "fact": "app_top_24h=Devin.exe(2670s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T06:19:41.512800", "fact": "cpu_avg_24h=54.4% ram_avg=86.9%", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T06:33:51.399258", "fact": "app_top_24h=System Idle Process(3780s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T06:33:51.399258", "fact": "cpu_avg_24h=48.5% ram_avg=85.7%", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T06:37:22.278789", "fact": "app_top_24h=System Idle Process(4140s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T06:37:22.278789", "fact": "cpu_avg_24h=46.3% ram_avg=85.1%", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T06:37:22.278789", "fact": "duplicados_disco=0.43GB", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T06:51:00.727339", "fact": "app_top_24h=System Idle Process(5520s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T06:51:00.727339", "fact": "cpu_avg_24h=45.6% ram_avg=86.5%", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T06:54:43.686284", "fact": "app_top_24h=System Idle Process(5910s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T06:54:43.686284", "fact": "cpu_avg_24h=45.0% ram_avg=86.3%", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T07:10:37.658441", "fact": "app_top_24h=System Idle Process(7440s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T07:10:37.658441", "fact": "cpu_avg_24h=45.4% ram_avg=85.0%", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T07:12:28.792309", "fact": "app_top_24h=System Idle Process(7620s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T07:12:28.792309", "fact": "cpu_avg_24h=45.4% ram_avg=84.8%", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T07:27:58.004263", "fact": "app_top_24h=System Idle Process(9180s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T07:27:58.004263", "fact": "cpu_avg_24h=46.9% ram_avg=83.7%", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T07:29:46.606668", "fact": "app_top_24h=System Idle Process(9390s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T07:29:46.606668", "fact": "cpu_avg_24h=47.1% ram_avg=83.6%", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T07:47:30.646074", "fact": "app_top_24h=System Idle Process(11100s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T07:47:30.646074", "fact": "cpu_avg_24h=48.3% ram_avg=82.3%", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T08:06:30.268400", "fact": "app_top_24h=System Idle Process(12810s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T08:06:30.268400", "fact": "cpu_avg_24h=50.9% ram_avg=82.4%", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T08:06:34.813752", "fact": "app_top_24h=System Idle Process(12840s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-22T08:06:34.813752", "fact": "cpu_avg_24h=50.9% ram_avg=82.5%", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T15:52:57.052684", "fact": "app_top_24h=GGnet.exe(900s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T15:52:57.052684", "fact": "cpu_avg_24h=54.1% ram_avg=76.1%", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T16:13:15.070974", "fact": "app_top_24h=GGnet.exe(1800s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T16:13:15.070974", "fact": "cpu_avg_24h=52.2% ram_avg=75.4%", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T16:40:40.698555", "fact": "app_top_24h=GGnet.exe(3210s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T16:40:40.698555", "fact": "cpu_avg_24h=47.8% ram_avg=77.0%", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T16:58:30.300125", "fact": "app_top_24h=GGnet.exe(4050s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T16:58:30.300125", "fact": "cpu_avg_24h=47.6% ram_avg=77.1%", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T17:15:54.642724", "fact": "app_top_24h=GGnet.exe(4950s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T17:15:54.642724", "fact": "cpu_avg_24h=46.8% ram_avg=76.6%", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T17:34:14.234639", "fact": "app_top_24h=GGnet.exe(5850s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T17:34:14.234639", "fact": "cpu_avg_24h=47.6% ram_avg=76.6%", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T17:52:12.861759", "fact": "app_top_24h=GGnet.exe(6750s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T17:52:12.861759", "fact": "cpu_avg_24h=49.2% ram_avg=76.9%", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T18:10:35.691845", "fact": "app_top_24h=GGnet.exe(7650s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T18:10:35.691845", "fact": "cpu_avg_24h=50.3% ram_avg=77.0%", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T18:28:36.716885", "fact": "app_top_24h=GGnet.exe(8550s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T18:28:36.716885", "fact": "cpu_avg_24h=51.3% ram_avg=76.8%", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T18:45:20.459677", "fact": "app_top_24h=System Idle Process(9240s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T18:45:20.459677", "fact": "cpu_avg_24h=52.6% ram_avg=76.6%", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T18:45:30.073329", "fact": "app_top_24h=System Idle Process(9270s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T18:47:09.972736", "fact": "cpu_avg_24h=52.9% ram_avg=76.6%", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T19:05:07.419431", "fact": "app_top_24h=System Idle Process(9990s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T19:05:07.419431", "fact": "cpu_avg_24h=54.2% ram_avg=77.0%", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T19:25:18.635138", "fact": "app_top_24h=System Idle Process(10830s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T19:25:18.635138", "fact": "cpu_avg_24h=54.8% ram_avg=77.2%", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T19:44:15.827366", "fact": "app_top_24h=System Idle Process(11070s)", "source": "telemetry_distiller"}
+{"ts": "2026-12-23T19:44:15.827366", "fact": "cpu_avg_24h=57.5% ram_avg=78.5%", "source": "telemetry_distiller"}

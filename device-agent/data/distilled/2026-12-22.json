@@ -1,0 +1,221 @@
+{
+  "generated_at": "2026-12-22T08:06:34.813752",
+  "window_hours": 24,
+  "modules": {
+    "usage": {
+      "samples": 2175,
+      "top_apps": [
+        {
+          "app": "System Idle Process",
+          "seconds": 12840.0,
+          "avg_cpu": 293.9,
+          "peak_mem_mb": 0.0
+        },
+        {
+          "app": "Devin.exe",
+          "seconds": 12540.0,
+          "avg_cpu": 38.0,
+          "peak_mem_mb": 1112.8
+        },
+        {
+          "app": "vmmem",
+          "seconds": 11760.0,
+          "avg_cpu": 22.0,
+          "peak_mem_mb": 1359.6
+        },
+        {
+          "app": "rust-prediction-sidecar.exe",
+          "seconds": 10950.0,
+          "avg_cpu": 80.8,
+          "peak_mem_mb": 1514.5
+        },
+        {
+          "app": "rust-analyzer.exe",
+          "seconds": 5130.0,
+          "avg_cpu": 2.9,
+          "peak_mem_mb": 6825.6
+        },
+        {
+          "app": "System",
+          "seconds": 4770.0,
+          "avg_cpu": 31.8,
+          "peak_mem_mb": 0.1
+        },
+        {
+          "app": "MsMpEng.exe",
+          "seconds": 2280.0,
+          "avg_cpu": 47.7,
+          "peak_mem_mb": 473.6
+        },
+        {
+          "app": "llama-server.exe",
+          "seconds": 2220.0,
+          "avg_cpu": 103.0,
+          "peak_mem_mb": 1891.7
+        },
+        {
+          "app": "rustc.exe",
+          "seconds": 870.0,
+          "avg_cpu": 15.9,
+          "peak_mem_mb": 4220.7
+        },
+        {
+          "app": "GGnet.exe",
+          "seconds": 540.0,
+          "avg_cpu": 76.8,
+          "peak_mem_mb": 2320.4
+        }
+      ],
+      "total_hours": 18.12
+    },
+    "performance": {
+      "samples": 435,
+      "cpu_avg": 50.9,
+      "cpu_max": 100.0,
+      "ram_avg": 82.5,
+      "disk_avg": 90.5,
+      "disk_max": 91.0,
+      "temp_max": null,
+      "hours_covered": 3.62
+    },
+    "mouse": {
+      "clicks": 650,
+      "scrolls": 2135,
+      "moves": 105565,
+      "clicks_per_hour": 21.4
+    },
+    "keyboard": {
+      "keystrokes": 173,
+      "top_keys": [
+        {
+          "key": "down",
+          "count": 58
+        },
+        {
+          "key": "shift_r",
+          "count": 40
+        },
+        {
+          "key": "ctrl_l",
+          "count": 31
+        },
+        {
+          "key": "up",
+          "count": 10
+        },
+        {
+          "key": "print_screen",
+          "count": 7
+        },
+        {
+          "key": "ctrl_r",
+          "count": 6
+        },
+        {
+          "key": "<107>",
+          "count": 6
+        },
+        {
+          "key": "\u0016",
+          "count": 4
+        },
+        {
+          "key": "\u0003",
+          "count": 3
+        },
+        {
+          "key": "right",
+          "count": 2
+        },
+        {
+          "key": "\r",
+          "count": 2
+        },
+        {
+          "key": "enter",
+          "count": 2
+        },
+        {
+          "key": "f12",
+          "count": 2
+        }
+      ]
+    },
+    "ui_observer": {
+      "snapshots": 106,
+      "elements_seen": 2252,
+      "top_apps_observed": [
+        {
+          "app": "Devin.exe",
+          "observations": 76
+        },
+        {
+          "app": "python.exe",
+          "observations": 10
+        },
+        {
+          "app": "SearchApp.exe",
+          "observations": 4
+        },
+        {
+          "app": "GGnet.exe",
+          "observations": 4
+        },
+        {
+          "app": "chrome.exe",
+          "observations": 3
+        },
+        {
+          "app": "csrss.exe",
+          "observations": 3
+        },
+        {
+          "app": "explorer.exe",
+          "observations": 2
+        },
+        {
+          "app": "ApplicationFrameHost.exe",
+          "observations": 2
+        },
+        {
+          "app": "Taskmgr.exe",
+          "observations": 1
+        },
+        {
+          "app": "regedit.exe",
+          "observations": 1
+        }
+      ]
+    },
+    "screen": {
+      "captures": 1518,
+      "unique_scenes": 1517
+    },
+    "clipboard": {
+      "copies": 6,
+      "unique_contents": 3,
+      "avg_size_chars": 3083.0
+    },
+    "cleanup": {
+      "runs": 431,
+      "total_freed_mb": 2.23
+    },
+    "filesystem": {
+      "files": 100000,
+      "dirs": 16919,
+      "size_gb": 2.39,
+      "duplicates_wasted_gb": 0.43,
+      "duplicate_groups": 10386,
+      "empty_dirs": 0,
+      "large_files": 2,
+      "temp_files": 1301
+    }
+  },
+  "derived": {
+    "focus_ratio": 1.0,
+    "focus_label": "alto",
+    "alert_cpu_saturation": true,
+    "alert_disk_critical": true,
+    "typing_active": true
+  }
+}

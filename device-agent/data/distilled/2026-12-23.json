@@ -1,0 +1,212 @@
+{
+  "generated_at": "2026-12-23T19:44:15.827366",
+  "window_hours": 24,
+  "modules": {
+    "usage": {
+      "samples": 2035,
+      "top_apps": [
+        {
+          "app": "System Idle Process",
+          "seconds": 11070.0,
+          "avg_cpu": 269.5,
+          "peak_mem_mb": 0.0
+        },
+        {
+          "app": "System",
+          "seconds": 10800.0,
+          "avg_cpu": 47.1,
+          "peak_mem_mb": 0.1
+        },
+        {
+          "app": "rust-prediction-sidecar.exe",
+          "seconds": 10260.0,
+          "avg_cpu": 88.7,
+          "peak_mem_mb": 1764.3
+        },
+        {
+          "app": "GGnet.exe",
+          "seconds": 8940.0,
+          "avg_cpu": 48.0,
+          "peak_mem_mb": 1703.2
+        },
+        {
+          "app": "vmmem",
+          "seconds": 6480.0,
+          "avg_cpu": 23.7,
+          "peak_mem_mb": 5027.7
+        },
+        {
+          "app": "python.exe",
+          "seconds": 4290.0,
+          "avg_cpu": 51.0,
+          "peak_mem_mb": 132.0
+        },
+        {
+          "app": "Devin.exe",
+          "seconds": 2970.0,
+          "avg_cpu": 43.4,
+          "peak_mem_mb": 1462.2
+        },
+        {
+          "app": "GGNet.exe",
+          "seconds": 2430.0,
+          "avg_cpu": 43.2,
+          "peak_mem_mb": 504.4
+        },
+        {
+          "app": "rustc.exe",
+          "seconds": 1200.0,
+          "avg_cpu": 94.1,
+          "peak_mem_mb": 5242.9
+        },
+        {
+          "app": "MsMpEng.exe",
+          "seconds": 750.0,
+          "avg_cpu": 34.4,
+          "peak_mem_mb": 391.7
+        }
+      ],
+      "total_hours": 16.96
+    },
+    "performance": {
+      "samples": 407,
+      "cpu_avg": 57.5,
+      "cpu_max": 100.0,
+      "ram_avg": 78.5,
+      "disk_avg": 77.6,
+      "disk_max": 78.3,
+      "temp_max": null,
+      "hours_covered": 3.39
+    },
+    "mouse": {
+      "clicks": 3686,
+      "scrolls": 632,
+      "moves": 125594,
+      "clicks_per_hour": 53.0
+    },
+    "keyboard": {
+      "keystrokes": 69,
+      "top_keys": [
+        {
+          "key": "shift",
+          "count": 29
+        },
+        {
+          "key": "backspace",
+          "count": 8
+        },
+        {
+          "key": "enter",
+          "count": 6
+        },
+        {
+          "key": "s",
+          "count": 4
+        },
+        {
+          "key": "i",
+          "count": 2
+        },
+        {
+          "key": "B",
+          "count": 2
+        },
+        {
+          "key": "u",
+          "count": 2
+        },
+        {
+          "key": "e",
+          "count": 2
+        },
+        {
+          "key": "n",
+          "count": 2
+        },
+        {
+          "key": "a",
+          "count": 2
+        },
+        {
+          "key": "space",
+          "count": 2
+        },
+        {
+          "key": "p",
+          "count": 2
+        },
+        {
+          "key": "A",
+          "count": 1
+        },
+        {
+          "key": "m",
+          "count": 1
+        },
+        {
+          "key": "b",
+          "count": 1
+        }
+      ]
+    },
+    "ui_observer": {
+      "snapshots": 101,
+      "elements_seen": 1487,
+      "top_apps_observed": [
+        {
+          "app": "GGnet.exe",
+          "observations": 71
+        },
+        {
+          "app": "Devin.exe",
+          "observations": 18
+        },
+        {
+          "app": "csrss.exe",
+          "observations": 5
+        },
+        {
+          "app": "chrome.exe",
+          "observations": 4
+        },
+        {
+          "app": "msedge.exe",
+          "observations": 2
+        },
+        {
+          "app": "explorer.exe",
+          "observations": 1
+        }
+      ]
+    },
+    "screen": {
+      "captures": 1448,
+      "unique_scenes": 1448
+    },
+    "clipboard": {
+      "copies": 3,
+      "unique_contents": 2,
+      "avg_size_chars": 31.0
+    },
+    "cleanup": {
+      "runs": 2,
+      "total_freed_mb": 0.98
+    },
+    "filesystem": {
+      "files": 100000,
+      "dirs": 16919,
+      "size_gb": 2.39,
+      "duplicates_wasted_gb": 0.43,
+      "duplicate_groups": 10386,
+      "empty_dirs": 0,
+      "large_files": 2,
+      "temp_files": 1301
+    }
+  },
+  "derived": {
+    "focus_ratio": 1.0,
+    "focus_label": "alto",
+    "alert_cpu_saturation": true,
+    "typing_active": false
+  }
+}

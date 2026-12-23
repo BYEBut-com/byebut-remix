@@ -11,3 +11,21 @@ qrcode>=7.4.0
 # Platform-specific dependencies (install as needed)
 # For macOS: pyobjc-framework-Quartz (for screen inactivity detection)
 # For Linux: python-xlib (for X11 screen detection)
+
+# Camera agent (Robot Twin FPV, opt-in via BYEBUT_CAMERA_ENABLED=1).
+# Headless build: no GUI deps. Sin cv2 el CameraAgent queda idle —
+# no es requerido para correr el device-agent.
+# opencv-python-headless>=4.8.0
+
+# Personal System Agent (self-optimization, opt-in via
+# BYEBUT_PERSONAL_OPTIMIZATION_ENABLED=1). Widget tray + UI observer.
+uiautomation>=2.0.18
+pynput>=1.7.6
+mss>=9.0.1
+pyperclip>=1.8.2
+
+# Voz (Chat ByeBut): STT whisper local + grabación de mic + TTS vía backend.
+# faster-whisper baja el modelo (~75MB tiny / ~466MB small) en el primer uso.
+sounddevice>=0.4.6
+numpy>=1.24.0
+faster-whisper>=1.0.0
