@@ -1,1 +1,0 @@
-Investiga la instalación de Playwright en el repo. Busca archivos playwright.config.*, carpetas node_modules/@playwright, .cache/ms-playwright, o evidencia de binarios chromium instalados. Devuelve la ruta de instalación de chromium si existe, o qué falta para que E2ETestAgent funcione. No modifiques archivos.

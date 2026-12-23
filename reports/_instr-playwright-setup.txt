@@ -1,1 +1,0 @@
-Instala y configura Playwright en el repo para E2ETestAgent. Ejecuta npm install @playwright/test -D y npx playwright install chromium. Luego crea playwright.config.mjs con projects: [{name:'chromium',use:{browserName:'chromium'}}]. No modifiques otros archivos. Devuelve la ruta del config creado.

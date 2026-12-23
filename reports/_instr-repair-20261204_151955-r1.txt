@@ -1,7 +1,0 @@
-Mejora scripts/strategy/capability-loop.mjs: (1) agrega un modo --parallel que corra sondas de agent-health en paralelo con concurrencia acotada (default 3). (2) agrega --fail-fast para salir al primer error de capability. (3) agrega --skip-system para procesar solo kind=agent. Sin LLM, usando Promise.all con límite. Mantén contract-check y error-category. Devuelve summary de cambios.
-
-
-INTENTO 1 FALLÓ VERIFICACIÓN. Error: Error en codegen: 
-TIMEOUT
-Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 94
-. Corregí los archivos para que pasen node --check/JSON.parse/verify-cmd. Mismo formato de salida, sin markers ###FILE.

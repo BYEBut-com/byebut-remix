@@ -1,7 +1,0 @@
-{
-  "goal": "ESTUDIO DE MERCADO Y MONETIZACION — ByeBut Remix (repo root: C:/Users/byebu/Desktop/ByeBut Remix). Para cada producto vendible del repo — FactCheck API (verificacion factual soberana con ClaimReview/SEO), ByeBut Studio (generador full-stack NL→app), Fusion engines (7 engines de fusion de senales), Game-dev sidecar (asset forge + playbooks), Predictions engine, Media generation, Blockchain L1 + UDLP, Swarm de 41 agentes — investigar: (1) competidores directos reales en el mercado 2026 (usa WebSearchAgent/DocumentationAgent — 7 APIs publicas via :8087 /research/query); (2) propuesta de valor REAL vs pitch (que hace el codigo, no lo que promete el doc); (3) pricing existente en el repo (factcheck: pro $49 / business $299 USD/mes via MercadoPago; studio: ¿cobra?) vs pricing de mercado; (4) canal de venta natural (API B2B, suscripcion, marketplace); (5) que falta para vender (landing publica, docs, SDK, SLA, facturacion). Complementar con docs/VALUATION_CURRENT.md y docs/CAPABILITY_INVENTORY_2026-11-11.md del repo. READ-ONLY. Entregable: reports/audit_swarm/market.md con una ficha por producto: competidores, posicionamiento, modelo de monetizacion recomendado, brechas. JSON resultado: top-5 oportunidades de monetizacion ordenadas por factibilidad.",
-  "domain": "docs",
-  "auto_execute": true,
-  "background": true,
-  "step_parameters": { "target_path": "C:/Users/byebu/Desktop/ByeBut Remix", "read_only": true }
-}

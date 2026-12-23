@@ -1,5 +1,0 @@
-{
-  "category": "scalability",
-  "description": "Eliminating ~80 orphaned speculative Rust modules (fusion divina shells, duplicate RAG, disabled media_generation copies, byebut_notebook, candle_mistral, fusion placeholder stubs) from a 700-file Rust workspace while keeping sentient_architect for API exposure and merging swarm-harness duplicates",
-  "source": "manual"
-}

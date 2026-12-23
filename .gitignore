@@ -534,3 +534,7 @@ recordings/
 /plan-test*.json
 /Usersbyebu*.txt
 /C*Usersbyebu*.txt
+
+# Generated audit/loop reports
+reports/
+

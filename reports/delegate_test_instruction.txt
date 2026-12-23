@@ -1,1 +1,0 @@
-Crea un archivo reports/test_output.txt con el texto "DELEGATE-VERIFY-LOOP test successful".

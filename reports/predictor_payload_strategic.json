@@ -1,5 +1,0 @@
-{
-  "query": "Consolidacion de monorepo ByeBut: evaluar que hacer con modulos Rust huerfanos y especulativos (sentient_architect, omniscient_tester, predictive_debugger, quantum_speculative_engine, quantum_performance_optimizer, sentinel_security, central_nervous_system, code_clone_army, byebut_rag, candle_mistral, byebut_notebook, fusion stubs, media_generation duplicados, swarm_mesh, smart_cache, post_quantum_lattice). Criterio: fusionar lo que tenga valor unico, eliminar el resto.",
-  "domain": "codebase_governance",
-  "analysis_depth": "deep"
-}
