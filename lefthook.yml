@@ -32,3 +32,9 @@ pre-push:
     # Deeper BICC cache prune before pushing (7-day retention)
     bicc-prune:
       run: node scripts/bicc-prune.cjs --days 7
+    # Verificar cobertura de verticales y ausencia de fetch('/api/...') relativos
+    dashboard-wiring:
+      run: node scripts/verify-dashboard-wiring.mjs
+    # Verificar que docs y facts.json estén sincronizados con el disco
+    docs-verify:
+      run: npm run docs:verify

@@ -42,6 +42,20 @@ if (relativeFetchHits.length > 0) {
   );
 }
 
+const authFormPath = path.join(root, 'landing-next/src/components/auth/authentication-form.tsx');
+const onboardingDir = path.join(root, 'landing-next/src/app/onboarding');
+
+// 3. Verificar que cada perfil en USER_TYPE_OPTIONS tenga su /onboarding/<type>/page.tsx
+const authSrc = fs.readFileSync(authFormPath, 'utf8');
+const userTypesBlock = authSrc.match(/const USER_TYPE_OPTIONS[\s\S]*?\]\s*;/)?.[0] || '';
+const userTypes = [...userTypesBlock.matchAll(/\{\s*type:\s*'([a-z0-9-]+)'/g)].map((m) => m[1]);
+const missingOnboarding = userTypes.filter(
+  (t) => !fs.existsSync(path.join(onboardingDir, t, 'page.tsx'))
+);
+if (missingOnboarding.length > 0) {
+  errors.push(`Perfiles en Signup sin /onboarding/<type>/page.tsx: ${missingOnboarding.join(', ')}`);
+}
+
 if (errors.length > 0) {
   console.error('❌ Falló verify-dashboard-wiring:\n- ' + errors.join('\n- '));
   process.exit(1);
