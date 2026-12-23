@@ -30,6 +30,7 @@
  */
 
 import { Router, Request, Response, NextFunction } from 'express';
+import { SmartBriefSchema, compileSmartBriefData } from './smartBrief.js';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { z } from 'zod';
 import { validateApiKey, consumeMediaforgeCredits } from '../services/apiKeys.js';
@@ -210,6 +211,7 @@ const GenerateSchema = z
   .object({
     type: z.enum(['image', 'video']),
     prompt: z.string().min(1).max(2000),
+    brief: SmartBriefSchema.optional(),
     // Imagen (ImageGenerationRequest del sidecar)
     size: z.enum(['256x256', '512x512', '1024x1024', 'square', 'hd']).optional(),
     style: z.string().max(200).optional(),
@@ -344,8 +346,8 @@ router.get('/', (_req: Request, res: Response): void => {
       ...billingReferencePayload(),
       mediaforge_pricing: MEDIAFORGE_PRICING,
       credits:
-        '1 crédito = 1 imagen ó 1 segundo de video; /generate consume créditos y devuelve 402 CREDITS_EXHAUSTED al agotar el tope mensual de la key.',
-      note: 'La quota efectiva la define monthly_request_limit / monthly_credit_limit de cada API key (configurable por org admin).',
+        'Créditos internos de cuota MediaForge, no saldo de proveedor: 1 crédito = 1 imagen ó 1 segundo de video. /generate consume créditos antes de renderizar y devuelve 402 CREDITS_EXHAUSTED al agotar el tope. Son distintos del metering de requests de API.',
+      note: 'La cuota efectiva la definen monthly_request_limit / monthly_credit_limit de cada API key. Requests autenticados también se registran en una suscripción API activa y pueden afectar su overage.',
     },
     endpoints: [
       { method: 'GET', path: '/', auth: 'public', description: 'Este catálogo' },
@@ -394,6 +396,9 @@ router.use(requireApiKey);
 router.post('/generate', generateRateLimiter, async (req: Request, res: Response) => {
   try {
     const body = GenerateSchema.parse(req.body);
+    const effectivePrompt = body.brief
+      ? `${body.prompt} | Contexto: ${compileSmartBriefData(body.brief).effectivePromptContext}`
+      : body.prompt;
 
     // ─── Billing por créditos (MEDIAFORGE_PRICING) ──────────────────────────
     // 1 crédito = 1 imagen ó 1 segundo de video. Se consume ANTES de llamar
@@ -423,7 +428,7 @@ router.post('/generate', generateRateLimiter, async (req: Request, res: Response
       endpoint = '/api/v1/media/generate-image';
       timeoutMs = 60_000;
       upstream = {
-        prompt: body.prompt,
+        prompt: effectivePrompt,
         provider: body.provider ?? 'sovereign',
         size: body.size ?? '512x512',
         ...(body.style ? { style: body.style } : {}),
@@ -432,7 +437,7 @@ router.post('/generate', generateRateLimiter, async (req: Request, res: Response
       endpoint = '/api/v1/media/generate-video';
       timeoutMs = 120_000;
       upstream = {
-        prompt: body.prompt,
+        prompt: effectivePrompt,
         duration_seconds: durationSeconds,
         fps: body.fps ?? 15,
         resolution: body.resolution ?? '720p',

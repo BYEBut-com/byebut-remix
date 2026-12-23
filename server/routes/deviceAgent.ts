@@ -16,11 +16,100 @@
  */
 
 import { Router, Request, Response } from 'express';
+import axios from 'axios';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { requireDeviceAuth } from '../middleware/deviceAuth.js';
 import { logger } from '../services/logger.js';
 
 const router = Router();
+
+/**
+ * Emisión fire-and-forget de `custom:robot:detection` al bus Nervio
+ * (POST :8080/api/swarm/nervio/event — rust-sidecar swarm.rs). Un solo
+ * evento por request con resumen del batch; nunca bloquea ni rompe el
+ * ingest si Nervio está caído. Config: NERVIO_EVENT_URL (default :8080).
+ */
+function emitRobotDetectionToNervio(
+  deviceId: string,
+  rows: Array<{ label: string; conf: number; ts_ms: number }>
+): void {
+  const url = process.env.NERVIO_EVENT_URL || 'http://127.0.0.1:8080/api/swarm/nervio/event';
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (process.env.SIDECAR_API_KEY) {
+    headers['x-sidecar-key'] = process.env.SIDECAR_API_KEY;
+  }
+  const top = rows
+    .slice()
+    .sort((a, b) => b.conf - a.conf)
+    .slice(0, 5)
+    .map((r) => `${r.label}@${r.conf.toFixed(2)}`)
+    .join(',');
+  axios
+    .post(
+      url,
+      {
+        from: `device-agent:${deviceId}`,
+        kind: 'custom:robot:detection',
+        task: 'robot-twin-fpv',
+        note: JSON.stringify({
+          device_id: deviceId,
+          count: rows.length,
+          top_detections: top,
+          latest_ts_ms: Math.max(...rows.map((r) => r.ts_ms)),
+        }),
+      },
+      { headers, timeout: 3000 }
+    )
+    .catch((err) => {
+      logger.debug('[device-agent] nervio emit failed (non-blocking)', {
+        error: String(err),
+      });
+    });
+}
+
+/**
+ * Emisión fire-and-forget de un insight personal destilado al bus Nervio
+ * (`custom:personal:insight`) — mismo patrón que robot detections: un solo
+ * evento por POST con resumen compacto; nunca bloquea ni rompe el ingest.
+ */
+function emitPersonalInsightToNervio(deviceLabel: string, insights: Record<string, unknown>): void {
+  const url = process.env.NERVIO_EVENT_URL || 'http://127.0.0.1:8080/api/swarm/nervio/event';
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (process.env.SIDECAR_API_KEY) {
+    headers['x-sidecar-key'] = process.env.SIDECAR_API_KEY;
+  }
+  const modules = (insights.modules ?? {}) as Record<string, unknown>;
+  const derived = (insights.derived ?? {}) as Record<string, unknown>;
+  const alertCount = Array.isArray(derived.alerts) ? derived.alerts.length : 0;
+  axios
+    .post(
+      url,
+      {
+        from: `device-agent:personal:${deviceLabel}`,
+        kind: 'custom:personal:insight',
+        task: 'personal-system-agent',
+        note: JSON.stringify({
+          generated_at: insights.generated_at ?? null,
+          window_hours: insights.window_hours ?? null,
+          modules: Object.keys(modules),
+          module_count: Object.keys(modules).length,
+          derived_keys: Object.keys(derived),
+          alerts: alertCount,
+        }),
+      },
+      { headers, timeout: 3000 }
+    )
+    .catch((err) => {
+      logger.debug('[device-agent] nervio personal emit failed (non-blocking)', {
+        error: String(err),
+      });
+    });
+}
+
+function isLoopback(req: Request): boolean {
+  const ip = req.ip || req.socket.remoteAddress || '';
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+}
 
 // ─── Enforcement Rules ─────────────────────────────────────────────────────
 
@@ -175,6 +264,195 @@ router.get('/version', async (_req: Request, res: Response) => {
     mandatory: process.env.BYEBUT_AGENT_UPDATE_MANDATORY === 'true',
     platform: 'windows',
   });
+});
+
+// ─── Camera Detections (Robot Twin FPV — detections only) ─────────────────
+
+/**
+ * POST /api/v1/device-agent/camera/detections
+ *
+ * Ingest de descriptores de detección on-device emitidos por
+ * device-agent/src/camera_agent.py (spec: docs/ROBOT_TWIN_FPV_SPEC.md).
+ * NUNCA se aceptan frames crudos — solo {ts_ms, seq, label, conf, bbox,
+ * track_id?, model?} o un batch {detections: [...]}.
+ *
+ * Persiste en public.robot_detections (migración 20261222040000) y
+ * devuelve 202. La emisión del evento Nervio robot:detection queda
+ * para la fase de wiring sidecar (el bus vive en Rust, no en Express).
+ */
+interface DetectionPayload {
+  ts_ms: number;
+  seq: number;
+  label: string;
+  conf: number;
+  bbox: [number, number, number, number];
+  track_id?: number | null;
+  model?: string;
+}
+
+const MAX_BATCH = 50;
+const MAX_LABEL_LEN = 64;
+const MAX_MODEL_LEN = 64;
+
+function parseDetection(raw: unknown): DetectionPayload | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const d = raw as Record<string, unknown>;
+  const tsMs = Number(d.ts_ms);
+  const seq = Number(d.seq);
+  const conf = Number(d.conf);
+  const label = typeof d.label === 'string' ? d.label.slice(0, MAX_LABEL_LEN) : '';
+  const bboxRaw = d.bbox;
+  const bbox =
+    Array.isArray(bboxRaw) &&
+    bboxRaw.length === 4 &&
+    bboxRaw.every((n) => Number.isFinite(Number(n)))
+      ? (bboxRaw.map(Number) as [number, number, number, number])
+      : null;
+  if (!Number.isFinite(tsMs) || !Number.isFinite(seq) || !Number.isFinite(conf)) return null;
+  if (!label || !bbox || conf < 0 || conf > 1) return null;
+  const out: DetectionPayload = {
+    ts_ms: Math.trunc(tsMs),
+    seq: Math.trunc(seq),
+    label,
+    conf,
+    bbox,
+    track_id: Number.isFinite(Number(d.track_id)) ? Math.trunc(Number(d.track_id)) : null,
+    model:
+      typeof d.model === 'string' && d.model.length > 0
+        ? d.model.slice(0, MAX_MODEL_LEN)
+        : 'frame-diff-heuristic',
+  };
+  return out;
+}
+
+router.post('/camera/detections', requireDeviceAuth, async (req: Request, res: Response) => {
+  try {
+    const deviceId = req.device?.device_id;
+    const userId = req.device?.user_id;
+    if (!deviceId || !userId) {
+      return res.status(401).json({ error: 'UNAUTHORIZED', message: 'Device token required' });
+    }
+
+    const body = req.body as Record<string, unknown> | null;
+    const itemsRaw = Array.isArray(body?.detections)
+      ? (body!.detections as unknown[])
+      : body
+        ? [body]
+        : [];
+    if (itemsRaw.length === 0 || itemsRaw.length > MAX_BATCH) {
+      return res.status(400).json({
+        error: 'BAD_REQUEST',
+        message: `detections must be 1..${MAX_BATCH} items`,
+      });
+    }
+
+    const rows = itemsRaw
+      .map(parseDetection)
+      .filter((d): d is DetectionPayload => d !== null)
+      .map((d) => ({
+        device_id: deviceId,
+        user_id: userId,
+        ts_ms: d.ts_ms,
+        seq: d.seq,
+        label: d.label,
+        conf: d.conf,
+        bbox: d.bbox,
+        track_id: d.track_id,
+        model: d.model,
+      }));
+
+    if (rows.length === 0) {
+      return res.status(400).json({ error: 'BAD_REQUEST', message: 'no valid detections' });
+    }
+
+    const { error } = await supabaseAdmin.from('robot_detections').insert(rows);
+    if (error) {
+      logger.error('[device-agent] robot_detections insert failed', { error: String(error) });
+      return res.status(500).json({ error: 'INTERNAL_ERROR' });
+    }
+
+    emitRobotDetectionToNervio(deviceId, rows);
+
+    return res.status(202).json({ accepted: rows.length });
+  } catch (error) {
+    logger.error('[device-agent] camera detections endpoint failed', { error: String(error) });
+    return res.status(500).json({ error: 'INTERNAL_ERROR' });
+  }
+});
+
+/**
+ * POST /api/v1/device-agent/personal/telemetry/insights
+ *
+ * Recibe insights destilados del Personal System Agent (modo self,
+ * sin enrollment). Loopback-only: solo acepta requests desde 127.0.0.1
+ * — el agente corre en la misma máquina que el backend en modo dev.
+ * Persiste en `personal_insights` para consumo de dashboards/predictor.
+ */
+router.post('/personal/telemetry/insights', async (req: Request, res: Response) => {
+  try {
+    if (!isLoopback(req)) {
+      return res.status(403).json({ error: 'FORBIDDEN', message: 'loopback only' });
+    }
+
+    const insights = req.body?.insights;
+    if (!insights || typeof insights !== 'object') {
+      return res.status(400).json({ error: 'BAD_REQUEST', message: 'insights object required' });
+    }
+
+    const { error } = await supabaseAdmin.from('personal_insights').insert({
+      generated_at: insights.generated_at || new Date().toISOString(),
+      window_hours: insights.window_hours ?? null,
+      modules: insights.modules ?? {},
+      derived: insights.derived ?? {},
+      source: 'personal-system-agent',
+    });
+
+    if (error) {
+      logger.error('[device-agent] personal_insights insert failed', { error: String(error) });
+      return res.status(500).json({ error: 'INTERNAL_ERROR' });
+    }
+
+    emitPersonalInsightToNervio('self', insights as Record<string, unknown>);
+
+    return res.status(202).json({ accepted: true });
+  } catch (error) {
+    logger.error('[device-agent] personal telemetry endpoint failed', { error: String(error) });
+    return res.status(500).json({ error: 'INTERNAL_ERROR' });
+  }
+});
+
+/**
+ * GET /api/v1/device-agent/personal/telemetry/insights?limit=N
+ *
+ * Lectura de los insights destilados del Personal System Agent.
+ * Loopback-only (mismo criterio que el POST — dato sensible de la máquina
+ * local). Primer consumidor real de `personal_insights`: dashboards/IDE
+ * internos y el swarm (vía evento Nervio emitido en el POST) pueden leer
+ * la serie histórica.
+ */
+router.get('/personal/telemetry/insights', async (req: Request, res: Response) => {
+  try {
+    if (!isLoopback(req)) {
+      return res.status(403).json({ error: 'FORBIDDEN', message: 'loopback only' });
+    }
+
+    const limit = Math.min(Math.max(Number(req.query.limit ?? 10) || 10, 1), 100);
+    const { data, error } = await supabaseAdmin
+      .from('personal_insights')
+      .select('id, generated_at, window_hours, modules, derived, source, created_at')
+      .order('generated_at', { ascending: false })
+      .limit(limit);
+
+    if (error) {
+      logger.error('[device-agent] personal_insights query failed', { error: String(error) });
+      return res.status(500).json({ error: 'INTERNAL_ERROR' });
+    }
+
+    return res.json({ insights: data ?? [], count: data?.length ?? 0 });
+  } catch (error) {
+    logger.error('[device-agent] personal insights GET failed', { error: String(error) });
+    return res.status(500).json({ error: 'INTERNAL_ERROR' });
+  }
 });
 
 export default router;

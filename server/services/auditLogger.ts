@@ -122,7 +122,8 @@ export type AuditEventType =
   | 'device_registration_success'
   | 'device_registration_failure'
   | 'chain_anchor_success'
-  | 'chain_anchor_failed';
+  | 'chain_anchor_failed'
+  | 'ip_report_received';
 
 export interface AuditLogEntry {
   userId?: string | null;

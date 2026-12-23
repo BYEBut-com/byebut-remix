@@ -18,6 +18,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { RUST_SIDECAR_URL, SIDECAR_API_PATHS } from '../config/sidecar.js';
 import { r2Config, uploadFile } from '../services/storageR2.js';
 import { optionalAuth } from '../middleware/auth.js';
+import { imageGenerationRateLimiter } from '../middleware/rateLimiter.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createReadStream, existsSync } from 'node:fs';
 import path from 'node:path';
@@ -198,215 +199,225 @@ router.get('/health', async (_req: Request, res: Response) => {
  * POST /api/v1/video/image/generate
  * Generate marketing image using Rust sidecar
  */
-router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
-  try {
-    const userId = getUserId(req);
-    if (!userId) {
-      return res.status(401).json({ error: 'User not authenticated' });
-    }
-
-    // Validate input
-    const validatedData = ImageGenerationRequestSchema.parse(req.body);
-
-    // R2 es preferido pero NO bloqueante: si no está configurado o falla la
-    // subida, la imagen se sirve desde disco local (/file/:name) — antes un
-    // 503/502 acá dejaba la generación sin resultado aunque el sidecar
-    // hubiera producido bytes válidos.
-    const r2Available =
-      r2Config.isConfigured &&
-      (() => {
-        try {
-          r2PublicUrl('generated-images/storage-preflight');
-          return true;
-        } catch {
-          return false;
-        }
-      })();
-
-    // Call Rust sidecar for image generation.
-    // Real contract (verificado en rust-sidecar/src/api/neural_media.rs):
-    // POST /api/v1/media/generate-image
-    // Body: { prompt, provider, size, style?, context? }
-    // Providers que devuelven BYTES reales:
-    //   - "pollinations"|"flux"|"flux-pro"|"turbo" → shape FLAT:
-    //     { success, provider, model, format, width, height, size_bytes,
-    //       generation_time_ms, engine, data_base64, metadata }
-    //   - "sd-turbo"|"local-sd" → shape FLAT análoga con data_base64.
-    //   - "openai"|"local" (state path, hoy inalcanzable: NeuralMediaState
-    //     está deshabilitado en main.rs) → { result: MediaGenerationResult }
-    //     donde result.media_data es Vec<u8> → array de números JSON.
-    //   - "sovereign"|""|default → { result: { id, media_type, bytes_len,
-    //     style, engine } } SIN bytes — solo metadata del render procedural.
-    // Por eso 'auto' mapea a 'pollinations' (FLUX real, gratis, sin API key).
-    const FORMAT_TO_SIZE: Record<string, string> = {
-      square: '1024x1024',
-      portrait: '576x1024',
-      landscape: '1024x576',
-      story: '576x1024',
-    };
-    const SIDECAR_PROVIDER_MAP: Record<string, string> = {
-      auto: 'pollinations',
-      openai: 'openai',
-    };
-    let result: any;
-    let imageBuffer: Buffer | null = null;
-    let imageFormat = 'png';
+router.post(
+  '/generate',
+  verifyAuth,
+  imageGenerationRateLimiter,
+  async (req: Request, res: Response) => {
     try {
-      const rustResponse = await fetch(
-        `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.MEDIA}/generate-image`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
-          },
-          body: JSON.stringify({
-            prompt: validatedData.prompt,
-            provider: SIDECAR_PROVIDER_MAP[validatedData.provider] ?? 'pollinations',
-            size: FORMAT_TO_SIZE[validatedData.format] ?? '1024x1024',
-            style: validatedData.style_preset,
-          }),
-          signal: AbortSignal.timeout(30000), // pollinations/FLUX remoto puede tardar >10s
-        }
-      );
-
-      if (!rustResponse.ok) {
-        throw new Error(`Rust sidecar responded with ${rustResponse.status}`);
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: 'User not authenticated' });
       }
-      const payload: any = await rustResponse.json();
 
-      // Shape FLAT (pollinations / sd-turbo): bytes en data_base64 a nivel raíz.
-      if (typeof payload?.data_base64 === 'string' && payload.data_base64.length > 0) {
-        imageBuffer = Buffer.from(payload.data_base64, 'base64');
-        imageFormat = typeof payload.format === 'string' ? payload.format : 'png';
-        result = {
-          provider: payload.provider,
-          model: payload.model,
-          engine: payload.engine,
-          format: payload.format,
-          width: payload.width,
-          height: payload.height,
-          metadata: {
-            ...(payload.metadata && typeof payload.metadata === 'object' ? payload.metadata : {}),
-            width: payload.width,
-            height: payload.height,
-            generation_time_ms: payload.generation_time_ms,
-            size_bytes: payload.size_bytes,
-          },
-          storage_url: undefined,
-        };
-      } else {
-        // Shape envuelto { result: MediaGenerationResult } (state path / cache).
-        const inner = payload?.result ?? payload;
-        imageBuffer = inner?.media_data ? bufferFromMediaData(inner.media_data) : null;
-        imageFormat = typeof inner?.format === 'string' ? inner.format : 'png';
-        result = {
-          ...inner,
-          provider: inner?.provider,
-          model: inner?.model,
-          metadata: {
-            ...(inner?.metadata && typeof inner.metadata === 'object' ? inner.metadata : {}),
-            width: inner?.width,
-            height: inner?.height,
-            generation_time_ms: inner?.generation_time_ms,
-            cost_usd: inner?.cost_usd,
-          },
-        };
-      }
-    } catch (rustError) {
-      logger.warn('[ImageGen] Rust sidecar image generation failed:', {
-        error: rustError,
-      });
-      result = {};
-    }
+      // Validate input
+      const validatedData = ImageGenerationRequestSchema.parse(req.body);
 
-    // Fallback: motor soberano local (:8083) — PNG procedural real, sin API
-    // externa. Necesario porque Pollinations/FLUX empezó a devolver 402
-    // (payment required) y dejaba la generación sin bytes.
-    if (!imageBuffer || imageBuffer.length === 0) {
-      try {
-        const mediaUrl = process.env.RUST_MEDIA_SIDECAR_URL || 'http://localhost:8083';
-        const mediaRes = await fetch(`${mediaUrl}/api/v1/media/generate-image`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
-          },
-          body: JSON.stringify({
-            prompt: validatedData.prompt,
-            size: FORMAT_TO_SIZE[validatedData.format] ?? '1024x1024',
-            style: validatedData.style_preset ?? undefined,
-          }),
-          signal: AbortSignal.timeout(60000),
-        });
-        if (mediaRes.ok) {
-          const payload: any = await mediaRes.json();
-          const b64 = typeof payload?.image_base64 === 'string' ? payload.image_base64 : null;
-          if (b64) {
-            const comma = b64.indexOf(',');
-            imageBuffer = Buffer.from(comma >= 0 ? b64.slice(comma + 1) : b64, 'base64');
-            imageFormat = 'png';
+      // R2 es preferido pero NO bloqueante: si no está configurado o falla la
+      // subida, la imagen se sirve desde disco local (/file/:name) — antes un
+      // 503/502 acá dejaba la generación sin resultado aunque el sidecar
+      // hubiera producido bytes válidos.
+      const r2Available =
+        r2Config.isConfigured &&
+        (() => {
+          try {
+            r2PublicUrl('generated-images/storage-preflight');
+            return true;
+          } catch {
+            return false;
+          }
+        })();
+
+      // Motor de imagen. Decisión 2026-12-21: Pollinations eliminado — era el
+      // único provider externo del camino default y ya no es confiable (tier
+      // anónimo con créditos Pollen, 402 intermitentes, hasta ~40s de retries
+      // antes del fallback). 'auto' va DIRECTO al motor soberano :8083
+      // (BSRE, bytes PNG reales, 0 egreso). Providers explícitos ('openai')
+      // siguen yendo a :8080 con fallback soberano.
+      //
+      // Contrato real (verificado):
+      //   :8080 /api/v1/media/generate-image — providers openai/local/
+      //     sd-turbo/sovereign; 'sovereign' devuelve solo metadata (sin bytes).
+      //   :8083 /api/v1/media/generate-image — SovereignRenderEngine, devuelve
+      //     { image_base64: "data:image/png;base64,..." } con bytes reales.
+      const FORMAT_TO_SIZE: Record<string, string> = {
+        square: '1024x1024',
+        portrait: '576x1024',
+        landscape: '1024x576',
+        story: '576x1024',
+      };
+      const SIDECAR_PROVIDER_MAP: Record<string, string> = {
+        auto: 'sovereign',
+        openai: 'openai',
+      };
+      const isAutoProvider = validatedData.provider === 'auto';
+      let result: any = {};
+      let imageBuffer: Buffer | null = null;
+      let imageFormat = 'png';
+
+      // 'auto' salta el sidecar :8080 por completo: no hay provider externo
+      // que intentar y se evita la latencia de fallo del camino viejo.
+      if (!isAutoProvider) {
+        try {
+          const rustResponse = await fetch(
+            `${RUST_SIDECAR_URL}${SIDECAR_API_PATHS.MEDIA}/generate-image`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
+              },
+              body: JSON.stringify({
+                prompt: validatedData.prompt,
+                provider: SIDECAR_PROVIDER_MAP[validatedData.provider] ?? 'sovereign',
+                size: FORMAT_TO_SIZE[validatedData.format] ?? '1024x1024',
+                style: validatedData.style_preset,
+              }),
+              signal: AbortSignal.timeout(30000),
+            }
+          );
+
+          if (!rustResponse.ok) {
+            throw new Error(`Rust sidecar responded with ${rustResponse.status}`);
+          }
+          const payload: any = await rustResponse.json();
+
+          // Shape FLAT (providers que devuelven bytes): data_base64 a nivel raíz.
+          if (typeof payload?.data_base64 === 'string' && payload.data_base64.length > 0) {
+            imageBuffer = Buffer.from(payload.data_base64, 'base64');
+            imageFormat = typeof payload.format === 'string' ? payload.format : 'png';
             result = {
-              provider: 'sovereign-local',
-              model: 'sovereign-render',
-              engine: 'rust-media-sidecar',
-              metadata: { fallback: 'media-sidecar-sovereign' },
+              provider: payload.provider,
+              model: payload.model,
+              engine: payload.engine,
+              format: payload.format,
+              width: payload.width,
+              height: payload.height,
+              metadata: {
+                ...(payload.metadata && typeof payload.metadata === 'object'
+                  ? payload.metadata
+                  : {}),
+                width: payload.width,
+                height: payload.height,
+                generation_time_ms: payload.generation_time_ms,
+                size_bytes: payload.size_bytes,
+              },
               storage_url: undefined,
             };
-            logger.info('[ImageGen] Generada con fallback soberano :8083');
+          } else {
+            // Shape envuelto { result: MediaGenerationResult } (state path / cache).
+            const inner = payload?.result ?? payload;
+            imageBuffer = inner?.media_data ? bufferFromMediaData(inner.media_data) : null;
+            imageFormat = typeof inner?.format === 'string' ? inner.format : 'png';
+            result = {
+              ...inner,
+              provider: inner?.provider,
+              model: inner?.model,
+              metadata: {
+                ...(inner?.metadata && typeof inner.metadata === 'object' ? inner.metadata : {}),
+                width: inner?.width,
+                height: inner?.height,
+                generation_time_ms: inner?.generation_time_ms,
+                cost_usd: inner?.cost_usd,
+              },
+            };
           }
+        } catch (rustError) {
+          logger.warn('[ImageGen] Rust sidecar image generation failed:', {
+            error: rustError,
+          });
         }
-      } catch (fallbackError) {
-        logger.warn('[ImageGen] Fallback soberano también falló', { error: fallbackError });
       }
-    }
 
-    if (!imageBuffer || imageBuffer.length === 0) {
-      return res.status(502).json({
-        error: 'image_bytes_unavailable',
-        message: 'El servicio de generación no devolvió bytes de imagen utilizables.',
-      });
-    }
+      // Motor soberano local (:8083) — PNG procedural real BSRE, sin API
+      // externa. Es el camino ÚNICO para 'auto' y el fallback de los
+      // providers explícitos.
+      if (!imageBuffer || imageBuffer.length === 0) {
+        try {
+          const mediaUrl = process.env.RUST_MEDIA_SIDECAR_URL || 'http://localhost:8083';
+          const mediaRes = await fetch(`${mediaUrl}/api/v1/media/generate-image`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(SIDECAR_API_KEY ? { 'x-sidecar-key': SIDECAR_API_KEY } : {}),
+            },
+            body: JSON.stringify({
+              prompt: validatedData.prompt,
+              size: FORMAT_TO_SIZE[validatedData.format] ?? '1024x1024',
+              style: validatedData.style_preset ?? undefined,
+            }),
+            signal: AbortSignal.timeout(60000),
+          });
+          if (mediaRes.ok) {
+            const payload: any = await mediaRes.json();
+            const b64 = typeof payload?.image_base64 === 'string' ? payload.image_base64 : null;
+            if (b64) {
+              const comma = b64.indexOf(',');
+              imageBuffer = Buffer.from(comma >= 0 ? b64.slice(comma + 1) : b64, 'base64');
+              imageFormat = 'png';
+              result = {
+                provider: 'sovereign-local',
+                model: 'sovereign-render',
+                engine: 'rust-media-sidecar',
+                metadata: { fallback: 'media-sidecar-sovereign' },
+                storage_url: undefined,
+              };
+              logger.info('[ImageGen] Generada con fallback soberano :8083');
+            }
+          }
+        } catch (fallbackError) {
+          logger.warn('[ImageGen] Fallback soberano también falló', { error: fallbackError });
+        }
+      }
 
-    const fmt = imageFormat.toLowerCase();
-    const ext = fmt === 'jpg' || fmt === 'jpeg' ? 'jpg' : fmt === 'webp' ? 'webp' : 'png';
-    const mime = ext === 'jpg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/png';
-    const imageId = uuidv4();
-    const fileName = `${imageId}.${ext}`;
-    let storageUrl: string | null = null;
-
-    if (r2Available) {
-      const key = `generated-images/${userId}/${fileName}`;
-      try {
-        await uploadFile(key, imageBuffer, mime, {
-          metadata: {
-            user_id: userId,
-            provider: String(result?.provider ?? 'unknown'),
-            format: ext,
-          },
+      if (!imageBuffer || imageBuffer.length === 0) {
+        return res.status(502).json({
+          error: 'image_bytes_unavailable',
+          message: 'El servicio de generación no devolvió bytes de imagen utilizables.',
         });
-        storageUrl = r2PublicUrl(key);
-        result.storage_url = storageUrl;
-        logger.info(`[ImageGen] Stored generated image in R2: ${key}`);
-      } catch (storageError) {
-        logger.warn('[ImageGen] R2 upload failed, fallback a disco local', { error: storageError });
       }
-    }
 
-    if (!storageUrl) {
-      await mkdir(GENERATED_IMAGE_DIR, { recursive: true });
-      await writeFile(path.join(GENERATED_IMAGE_DIR, fileName), imageBuffer);
-      storageUrl = localAssetUrl(req, fileName);
-      result.storage_url = storageUrl;
-      logger.info(`[ImageGen] Stored generated image locally: ${fileName}`);
-    }
+      const fmt = imageFormat.toLowerCase();
+      const ext = fmt === 'jpg' || fmt === 'jpeg' ? 'jpg' : fmt === 'webp' ? 'webp' : 'png';
+      const mime = ext === 'jpg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/png';
+      const imageId = uuidv4();
+      const fileName = `${imageId}.${ext}`;
+      let storageUrl: string | null = null;
 
-    // Store in database (skip if database unavailable)
-    try {
-      const client = await pool.connect();
+      if (r2Available) {
+        const key = `generated-images/${userId}/${fileName}`;
+        try {
+          await uploadFile(key, imageBuffer, mime, {
+            metadata: {
+              user_id: userId,
+              provider: String(result?.provider ?? 'unknown'),
+              format: ext,
+            },
+          });
+          storageUrl = r2PublicUrl(key);
+          result.storage_url = storageUrl;
+          logger.info(`[ImageGen] Stored generated image in R2: ${key}`);
+        } catch (storageError) {
+          logger.warn('[ImageGen] R2 upload failed, fallback a disco local', {
+            error: storageError,
+          });
+        }
+      }
+
+      if (!storageUrl) {
+        await mkdir(GENERATED_IMAGE_DIR, { recursive: true });
+        await writeFile(path.join(GENERATED_IMAGE_DIR, fileName), imageBuffer);
+        storageUrl = localAssetUrl(req, fileName);
+        result.storage_url = storageUrl;
+        logger.info(`[ImageGen] Stored generated image locally: ${fileName}`);
+      }
+
+      // Store in database (skip if database unavailable)
       try {
-        const dbResult = await client.query(
-          `
+        const client = await pool.connect();
+        try {
+          const dbResult = await client.query(
+            `
           INSERT INTO generated_images (
             user_id, prompt, format, quality, style_preset, provider,
             storage_url, metadata, status
@@ -414,57 +425,60 @@ router.post('/generate', verifyAuth, async (req: Request, res: Response) => {
           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
           RETURNING *
           `,
-          [
-            userId,
-            validatedData.prompt,
-            validatedData.format,
-            validatedData.quality,
-            validatedData.style_preset,
-            result.provider || 'openai',
-            result.storage_url || null,
-            JSON.stringify(result.metadata || {}),
-            result.storage_url ? 'completed' : 'pending',
-          ]
-        );
+            [
+              userId,
+              validatedData.prompt,
+              validatedData.format,
+              validatedData.quality,
+              validatedData.style_preset,
+              result.provider || 'openai',
+              result.storage_url || null,
+              JSON.stringify(result.metadata || {}),
+              result.storage_url ? 'completed' : 'pending',
+            ]
+          );
 
-        const image = dbResult.rows[0];
-        logger.info(`Image generated: ${image.id} by user ${userId}`);
+          const image = dbResult.rows[0];
+          logger.info(`Image generated: ${image.id} by user ${userId}`);
+
+          res.status(201).json(ImageResponseSchema.parse(image));
+        } finally {
+          client.release();
+        }
+      } catch (dbError) {
+        // If database fails, still return the generated image
+        logger.warn('Database unavailable, returning image without persistence', {
+          error: dbError,
+        });
+
+        const image = {
+          id: uuidv4(),
+          user_id: userId,
+          prompt: validatedData.prompt,
+          format: validatedData.format,
+          quality: validatedData.quality,
+          style_preset: validatedData.style_preset,
+          provider: result.provider || 'openai',
+          storage_url: result.storage_url || null,
+          metadata: result.metadata || {},
+          status: result.storage_url ? 'completed' : 'pending',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        };
 
         res.status(201).json(ImageResponseSchema.parse(image));
-      } finally {
-        client.release();
       }
-    } catch (dbError) {
-      // If database fails, still return the generated image
-      logger.warn('Database unavailable, returning image without persistence', { error: dbError });
-
-      const image = {
-        id: uuidv4(),
-        user_id: userId,
-        prompt: validatedData.prompt,
-        format: validatedData.format,
-        quality: validatedData.quality,
-        style_preset: validatedData.style_preset,
-        provider: result.provider || 'openai',
-        storage_url: result.storage_url || null,
-        metadata: result.metadata || {},
-        status: result.storage_url ? 'completed' : 'pending',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-
-      res.status(201).json(ImageResponseSchema.parse(image));
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: 'Invalid input', details: error.issues });
+      }
+      logger.error('Error generating image:', error);
+      res.status(500).json({ error: 'Internal server error' });
     }
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.issues });
-    }
-    logger.error('Error generating image:', error);
-    res.status(500).json({ error: 'Internal server error' });
+
+    return;
   }
-
-  return;
-});
+);
 
 /**
  * GET /api/v1/video/image/file/:name

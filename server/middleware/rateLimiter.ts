@@ -28,6 +28,7 @@
 import rateLimit, { Options, ipKeyGenerator } from 'express-rate-limit';
 import RedisStore from 'rate-limit-redis';
 import { Request } from 'express';
+import type { AuthenticatedRequest } from './auth.js';
 import type { Redis } from 'ioredis';
 import { emitServiceWarning } from '../utils/optionalServiceLogging.js';
 import { registerRedisCloser } from '../services/redisLifecycle.js';
@@ -141,6 +142,33 @@ if (redisUrl) {
  * disable only in development (not recommended for any non-local environment).
  */
 const disableRateLimiting = process.env.DISABLE_RATE_LIMITING === 'true';
+
+function mediaGenerationKeyGenerator(req: Request): string {
+  const userId = (req as AuthenticatedRequest).user?.id;
+  if (userId) return `user:${userId}`;
+
+  const ipAddress = req.ip ?? req.socket.remoteAddress;
+  return ipAddress ? `ip:${ipKeyGenerator(ipAddress)}` : 'ip:unknown';
+}
+
+function createMediaGenerationRateLimiter(limit: number, mediaType: 'image' | 'video') {
+  return rateLimit({
+    windowMs: 60 * 1000,
+    max: disableRateLimiting ? 100000 : limit,
+    skip: () => disableRateLimiting,
+    keyGenerator: mediaGenerationKeyGenerator,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      error: 'TOO_MANY_REQUESTS',
+      message: `Too many ${mediaType} generation requests. Please try again later.`,
+    },
+  });
+}
+
+// Default MemoryStore keeps these expensive-generation limits independent of Redis availability.
+export const imageGenerationRateLimiter = createMediaGenerationRateLimiter(5, 'image');
+export const videoGenerationRateLimiter = createMediaGenerationRateLimiter(2, 'video');
 
 export const authRateLimiter = rateLimit({
   windowMs: 5 * 60 * 1000, // 5 minutes

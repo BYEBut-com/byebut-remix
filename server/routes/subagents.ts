@@ -6,6 +6,7 @@
  */
 
 import * as express from 'express';
+import { SmartBriefSchema, compileSmartBriefData } from './smartBrief.js';
 import { randomUUID } from 'node:crypto';
 import axios, { AxiosError } from 'axios';
 import * as path from 'path';
@@ -252,6 +253,19 @@ router.post('/execute', async (req, res) => {
     }
     if (taskType !== undefined && (typeof taskType !== 'string' || taskType.length > 100)) {
       return res.status(400).json({ error: 'invalid_task_type' });
+    }
+    if (req.body?.brief !== undefined) {
+      const parsedBrief = SmartBriefSchema.safeParse(req.body.brief);
+      if (!parsedBrief.success) {
+        return res
+          .status(400)
+          .json({ error: 'invalid_smart_brief', details: parsedBrief.error.flatten() });
+      }
+      const compiledBrief = compileSmartBriefData(parsedBrief.data);
+      req.body.parameters = { ...(req.body.parameters ?? {}), smart_brief: compiledBrief };
+      if (typeof req.body.description === 'string') {
+        req.body.description = `${req.body.description}\n\n[SmartBrief]: ${compiledBrief.effectivePromptContext}`;
+      }
     }
     // BYEGlyph: si el caller presenta parameters.glyph, es una credencial
     // single-use que autoriza ESTA ejecución. Se verifica y quema antes de

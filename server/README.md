@@ -213,6 +213,35 @@ The router also exposes other landing-intelligence operations: public recommenda
 
 The complete route census is [`docs/API_SURFACE.md`](../docs/API_SURFACE.md). The selected OpenAPI contracts are sourced from `server/openapi.ts` and exported to [`docs/api/openapi.json`](../docs/api/openapi.json). Swagger/OpenAPI serving routes are admin-gated.
 
+### IP Trust Layer (notice & takedown)
+
+Mounted at `/api/v1/ip-trust` (`server/routes/ipTrust.ts`). Spec: [`docs/IP_TRUST_LAYER.md`](../docs/IP_TRUST_LAYER.md).
+
+| Method and path | Access | Contract |
+|---|---|---|
+| `POST /reports` | Public, rate-limited (5/10min/IP) + honeypot | Creates an IP infringement report; requires `good_faith_attestation: true`. Returns `tracking_token` once. |
+| `GET /reports/:id?token=` | Public + token | Report status for the reporter. |
+| `POST /reports/:id/withdraw` | Public + token | Reporter withdraws before decision. |
+| `POST /reports/:id/counter` | Public, rate-limited | Counter-notice from the accused party (email must match `accused.email`); optional ZKP proof verified against core sidecar. |
+| `GET /score/:actorHash` | Public | Transparent trust score (sha256 of accused email). |
+| `GET /admin/reports`, `GET /admin/reports/:id`, `GET /admin/reports/:id/evidence` | Admin | List, detail and hash-chained evidence pack. |
+| `POST /admin/reports/:id/triage` | Admin | `{deep:true}` adds `duo_facts` debate; auto-triage runs 3 swarm lenses in parallel with a daily cap. |
+| `POST /admin/reports/:id/decision` | Admin | `taken_down`/`dismissed`/`countered_upheld`; confirmed infringement adds a strike and anchors the verdict on L1 (best-effort). |
+| `GET /admin/anchor/:hash` | Admin | Verifies an L1 attestation. |
+
+### Env Signals (señales externas → env_beliefs)
+
+Mounted at `/api/v1/env-signals` (`server/routes/envSignals.ts` + `server/services/envSignals.ts`). Spec: [`docs/MIND_MODEL.md`](../docs/MIND_MODEL.md) §4.3 · catálogo: [`docs/EXTERNAL_SIGNALS_SOURCES.md`](../docs/EXTERNAL_SIGNALS_SOURCES.md) (109 fuentes, registro `.harness/external-sources.json` regenerable con `npm run signals:registry`).
+
+| Method and path | Access | Contract |
+|---|---|---|
+| `GET /sources` | Public | Source registry + due flags (cadence per tier). |
+| `GET /beliefs[?domain=&limit=]` | Public | Verified `env_beliefs` rows (provenance: `source_urls`, `snapshot_ids`, `tier_min`, `falsifier`). |
+| `POST /run` | Admin | `{limit?, extract?, sourceIds?}` — fetches due sources into `external_signal_snapshots` (sha256 evidence); `extract:true` runs LLM extraction (:8092 `/api/chat`) → validated upsert into `env_beliefs`. Daily cap `ENV_SIGNALS_EXTRACT_CAP` (default 20). |
+| `GET /snapshots/:sourceId` | Admin | Recent fetch snapshots for a source (evidence trail). |
+
+Anti-hallucination rules enforced server-side: beliefs only persist with non-empty `source_urls` restricted to actually-fetched URLs, mandatory `falsifier`, confidence clamped 0..1, and every belief links `snapshot_ids` (hashed body evidence).
+
 ### Internal App Generator workflow
 
 `POST /api/v1/generator/create-app` accepts the existing template fields and an optional
@@ -384,6 +413,29 @@ Response:
 | `R2_PUBLIC_URL`        | Alias compatible para la URL pública del bucket                |
 
 `POST /api/v1/video/image/generate` devuelve `storage_url` solo después de subir bytes a R2. Sin bytes, credenciales o URL pública configurada, responde con error explícito; no devuelve data URIs ni URLs de proveedores como sustituto del almacenamiento.
+
+Las rutas de generación tienen límites específicos además del límite global de la API: imagen 5/min y video 2/min por usuario autenticado (o IP si no hay sesión). Usan el `MemoryStore` de `express-rate-limit`, por lo que el contador es por proceso y no coordina varias instancias.
+
+#### Cuotas y autorización de costo de generación
+
+MediaForge es nuestro producto/API sobre el motor BSRE local. Su endpoint `POST /api/v1/mediaforge/generate` aplica dos medidores distintos:
+
+- **Cuota mensual de requests de API**: cada ruta autenticada incrementa el contador de la API key. Si la organización tiene una suscripción `api` activa, el uso también se registra en esa suscripción y puede afectar su overage (`trackMediaForgeUsage` → `trackAPIUsage`). Consultar el plan/límite antes de cualquier prueba; `GET /usage` también es una llamada autenticada que cuenta.
+- **Créditos internos de generación**: 1 por imagen y 1 por segundo de video. No son saldo de un proveedor ni un débito monetario. Se descuentan antes de llamar al motor; el flujo actual no los devuelve automáticamente si la generación falla. Al agotar el límite, la ruta responde `402 CREDITS_EXHAUSTED`. Esto no elimina el metering separado de requests ni garantiza que una cuenta no tenga overage.
+
+El generador directo del estudio (`POST /api/v1/video/image/generate` y `POST /api/v1/video/generate`) no llama al contador de créditos MediaForge, pero puede persistir en R2 si está configurado; el proveedor de imagen `openai` también puede implicar costo externo. Para una prueba interna sin cuota de producto, usar la ruta directa, `provider=auto` (motor local) y storage local con R2 no configurado. Si esos ajustes no se pueden verificar, no disparar la generación hasta autorizar explícitamente el servicio/costo posible. La disponibilidad de una key o credencial no equivale a autorización de gasto.
+
+#### Interpretación visual con hipótesis
+
+`POST /api/v1/analyze/image/interpret` acepta `multipart/form-data` con:
+
+- `file`: una imagen PNG, JPEG o WebP de hasta 8 MiB.
+- `remote_processing_consent=true`: consentimiento obligatorio para enviar imagen y relato al proveedor visual remoto configurado.
+- `context` (opcional): relato o hipótesis de la persona, hasta 2.000 caracteres.
+
+La respuesta `analysis` separa observaciones y texto visible de la relación con el relato; incluye entre dos y cinco hipótesis, alternativas, evidencia enlazada a observaciones, incógnitas, comprobaciones posibles y texto narrable. `evidence_fit` es cualitativo y no calibrado; no son probabilidades ni causas confirmadas. La forma se valida en `server/services/imageInterpretation.ts`; referencias a observaciones inexistentes se rechazan.
+
+La consola mantiene la imagen seleccionada localmente hasta que la persona confirma el consentimiento y pulsa **Interpretar imagen**. La narración se reproduce solo a pedido. La generación conceptual es una acción separada: envía el prompt de la hipótesis elegida al generador y no vuelve a enviar la imagen original. Se informan únicamente el modelo, la latencia y las dimensiones que devuelve el servicio.
 
 ### Blind Relay
 

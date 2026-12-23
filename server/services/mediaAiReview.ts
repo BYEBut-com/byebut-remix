@@ -1,5 +1,5 @@
 /**
- * mediaAiReview — análisis de audio/video con modelos frontier (Astra)
+ * mediaAiReview — análisis de imagen/audio/video con modelos multimodales
  * a través del rust-llm-sidecar (:8092).
  *
  * Flujo real (contrato OpenAI Responses API, verificado en docs oficiales
@@ -7,6 +7,7 @@
  *   1. El binario se sube a POST {LLM}/v1/files (multipart, purpose=user_data)
  *      → file_id. El sidecar stremeá a temp file en disco (videos grandes).
  *   2. POST {LLM}/v1/responses con el file_id:
+ *      - image → content {type:"input_image",file_id}
  *      - video → tools:[{type:"video_read",execution:"server"}] +
  *        content {type:"input_video_reference",execution:"server",file_id}
  *      - audio → content {type:"input_audio",file_id}
@@ -36,7 +37,7 @@ const DEFAULT_MODEL = process.env.MEDIA_AI_MODEL || 'gpt-6.3-astra';
 const MAX_BYTES = Number(process.env.MEDIA_AI_MAX_MB || '400') * 1024 * 1024;
 const SYNC_TIMEOUT_MS = Number(process.env.MEDIA_AI_TIMEOUT_MS || '600000');
 
-export type MediaKind = 'video' | 'audio';
+export type MediaKind = 'image' | 'video' | 'audio';
 
 export interface MediaSource {
   type: 'url' | 'base64';
@@ -50,6 +51,7 @@ export interface AnalyzeMediaOptions {
   source: MediaSource;
   prompt: string;
   model?: string;
+  timeout_ms?: number;
   keep_file?: boolean;
   persistent?: boolean;
 }
@@ -66,7 +68,14 @@ async function llmFetch(path: string, init: RequestInit): Promise<Response> {
 }
 
 function kindDefaults(kind: MediaKind): { mime: string; ext: string } {
-  return kind === 'video' ? { mime: 'video/mp4', ext: 'mp4' } : { mime: 'audio/mpeg', ext: 'mp3' };
+  switch (kind) {
+    case 'image':
+      return { mime: 'image/png', ext: 'png' };
+    case 'video':
+      return { mime: 'video/mp4', ext: 'mp4' };
+    case 'audio':
+      return { mime: 'audio/mpeg', ext: 'mp3' };
+  }
 }
 
 /** Resuelve el source a bytes + filename + mime. Sin `path` a propósito:
@@ -111,7 +120,12 @@ async function resolveSource(
 }
 
 /** Sube el binario a /v1/files del sidecar → file_id de OpenAI. */
-async function uploadFile(bytes: Buffer, filename: string, mime: string): Promise<string> {
+async function uploadFile(
+  bytes: Buffer,
+  filename: string,
+  mime: string,
+  timeoutMs: number
+): Promise<string> {
   const form = new FormData();
   form.append('purpose', 'user_data');
   form.append('file', new Blob([bytes], { type: mime }), filename);
@@ -119,7 +133,7 @@ async function uploadFile(bytes: Buffer, filename: string, mime: string): Promis
     method: 'POST',
     headers: LLM_KEY ? { 'x-api-key': LLM_KEY } : {},
     body: form,
-    signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const v = (await r.json().catch(() => ({}))) as { id?: string; error?: unknown };
   if (!r.ok || !v.id) {
@@ -151,9 +165,11 @@ function responsesBody(
   persistent: boolean
 ): Record<string, unknown> {
   const mediaRef =
-    kind === 'video'
-      ? { type: 'input_video_reference', execution: 'server', file_id: fileId }
-      : { type: 'input_audio', file_id: fileId };
+    kind === 'image'
+      ? { type: 'input_image', file_id: fileId }
+      : kind === 'video'
+        ? { type: 'input_video_reference', execution: 'server', file_id: fileId }
+        : { type: 'input_audio', file_id: fileId };
   const body: Record<string, unknown> = {
     model,
     input: [
@@ -186,8 +202,9 @@ export interface AnalyzeMediaResult {
 
 export async function analyzeMedia(opts: AnalyzeMediaOptions): Promise<AnalyzeMediaResult> {
   const model = opts.model || DEFAULT_MODEL;
+  const timeoutMs = opts.timeout_ms ?? SYNC_TIMEOUT_MS;
   const { bytes, filename, mime } = await resolveSource(opts.source, opts.kind);
-  const fileId = await uploadFile(bytes, filename, mime);
+  const fileId = await uploadFile(bytes, filename, mime, timeoutMs);
 
   const endpoint = opts.persistent ? '/api/v1/persistent' : '/v1/responses';
   const body = responsesBody(opts.kind, fileId, opts.prompt, model, !!opts.persistent);
@@ -197,7 +214,7 @@ export async function analyzeMedia(opts: AnalyzeMediaOptions): Promise<AnalyzeMe
       method: 'POST',
       headers: authHeaders(),
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const v = (await r.json().catch(() => ({}))) as Record<string, unknown> & {
       error?: { message?: string } | string;

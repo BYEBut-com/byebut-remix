@@ -679,10 +679,12 @@ async function invokeAgentCore(request: {
   try {
     const fullPrompt = buildFullPrompt(request.prompt, request.context, request.domain);
 
+    const sidecarApiKey = process.env.SIDECAR_API_KEY;
     const response = await fetch(config.endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...(sidecarApiKey ? { 'x-sidecar-key': sidecarApiKey } : {}),
       },
       body: JSON.stringify({
         prompt: fullPrompt,

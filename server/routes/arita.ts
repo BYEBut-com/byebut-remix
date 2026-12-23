@@ -259,6 +259,7 @@ router.get('/scoreboard', (_req: Request, res: Response) => {
   if (!data)
     return res.status(404).json({ error: 'scoreboard no existe — corré npm run arita:bench' });
   res.json(data);
+  return;
 });
 
 /** GET /runs — últimas N ejecuciones registradas (budget vs real). */
@@ -281,6 +282,7 @@ router.get('/runs', (req: Request, res: Response) => {
   } catch (e) {
     res.status(500).json({ error: 'runs read failed' });
   }
+  return;
 });
 
 /**
@@ -484,6 +486,7 @@ router.post('/entropy/commit', async (req: Request, res: Response) => {
   } catch (e) {
     res.status(502).json({ error: 'beacon_unreachable', detail: String(e).slice(0, 200) });
   }
+  return;
 });
 
 /** POST /entropy/reveal — verifica un commitment revelando el secret. */
@@ -497,6 +500,7 @@ router.post('/entropy/reveal', (req: Request, res: Response) => {
   const result = revealCommitment(commitmentId, secret);
   if (!result.commitment) return res.status(404).json({ error: 'commitment_not_found' });
   res.json({ verified: result.verified, commitment: result.commitment });
+  return;
 });
 
 export default router;
