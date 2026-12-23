@@ -136,6 +136,12 @@ impl Oracle for CodeCratesDownloads {
         let (total_now, _, _) = fetch_crate(&name).await?;
         Ok((total_now - reference).max(0.0))
     }
+
+    fn scalar_prediction(&self, _pending: &PendingOutcome) -> Option<f64> {
+        // El scalar es el delta de downloads en la ventana: baseline
+        // "no hubo descargas nuevas" = 0.
+        Some(0.0)
+    }
 }
 
 #[cfg(test)]

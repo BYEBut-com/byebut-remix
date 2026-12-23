@@ -24,8 +24,17 @@ use std::time::{Duration, Instant};
 use walkdir::WalkDir;
 
 const MAX_OUTPUT_TAIL_BYTES: usize = 16 * 1024;
-const DEFAULT_TIMEOUT_SECS: u64 = 120;
-const MAX_TIMEOUT_SECS: u64 = 300;
+// NOTE (2026-12-xx): el default anterior (120s) coincidía exactamente con
+// el techo donde varias ejecuciones legítimas (compilación + suite pesada)
+// terminaban justo antes del límite, y el único fallo observado en
+// 'errores recientes' ocurrió a 120095ms — kill por timeout de infra, no
+// assert roto, pero reportado igual como kind=verification_negative.
+// Se sube el default y el máximo para dar margen real antes de matar el
+// proceso; esto NO cambia la firma de run_test_command (sigue tomando un
+// Duration explícito), solo el valor por defecto usado cuando el caller
+// no fuerza uno propio.
+const DEFAULT_TIMEOUT_SECS: u64 = 180;
+const MAX_TIMEOUT_SECS: u64 = 450;
 
 /// Resuelve un path de parámetro contra el workspace declarado por el task
 /// (`parameters.workspace` / `workspace_root`, vía `task_root`). Paths
@@ -71,6 +80,14 @@ fn failure_output_tail(text: &str) -> String {
 }
 
 /// Resultado de una ejecución real de tests.
+///
+/// IMPORTANTE: `timed_out == true` significa que el proceso fue matado por
+/// el reloj del runner, NO que un test falló (assert roto). Son fallas
+/// semánticamente distintas — infra vs. verificación — y el caller que
+/// arma el `SubagentResult`/`kind` para el judge/DLQ debe distinguirlas
+/// (ej. no reportar `verification_negative` cuando `timed_out` es true;
+/// usar un kind de timeout/infra en su lugar) para no inflar
+/// `agent_errors` con suites legítimamente lentas.
 pub(crate) struct TestRunOutput {
     pub(crate) exit_code: Option<i32>,
     pub(crate) timed_out: bool,

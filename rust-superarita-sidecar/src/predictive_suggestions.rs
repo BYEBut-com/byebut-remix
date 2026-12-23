@@ -117,13 +117,18 @@ pub fn generate_suggestions(
     // 6. Sugerencia basada en acción actual
     match action {
         SimulationAction::Jump => {
-            if telemetry.bye_but.oracle.brier_score > 0.1 {
+            if let Some(brier_score) = telemetry
+                .bye_but
+                .oracle
+                .brier_score
+                .filter(|score| *score > 0.1)
+            {
                 suggestions.push(Suggestion {
                     id: "oracle-jump-risk".to_string(),
                     title: "Riesgo elevado en salto según Oráculo".to_string(),
                     description: format!(
                         "El Oráculo reporta Brier score de {:.3} durante salto. Considerar verificar margen de torque antes de saltos repetidos.",
-                        telemetry.bye_but.oracle.brier_score
+                        brier_score
                     ),
                     priority: "medium".to_string(),
                     category: "prediction".to_string(),
@@ -157,13 +162,21 @@ pub fn generate_suggestions(
     }
 
     // 7. Stack ByeBut - latencia
-    if telemetry.bye_but.sidecar_sweep_ms > 20.0 {
+    if let Some(sweep_ms) = telemetry
+        .bye_but
+        .sidecar_sweep_ms
+        .filter(|sweep_ms| *sweep_ms > 20.0)
+    {
+        let p50 = telemetry
+            .bye_but
+            .sidecar_p50_ms
+            .map(|p50_ms| format!("{p50_ms:.1}ms"))
+            .unwrap_or_else(|| "sin muestra".to_string());
         suggestions.push(Suggestion {
             id: "sidecar-latency".to_string(),
             title: "Latencia de sidecars elevada".to_string(),
             description: format!(
-                "El sweep de sidecars está tardando {:.1}ms (p50: {:.1}ms). Revisar carga de los sidecars Rust.",
-                telemetry.bye_but.sidecar_sweep_ms, telemetry.bye_but.sidecar_p50_ms
+                "El sweep de sidecars está tardando {sweep_ms:.1}ms (p50: {p50}). Revisar carga de los sidecars Rust."
             ),
             priority: "medium".to_string(),
             category: "infrastructure".to_string(),
@@ -196,5 +209,25 @@ pub fn generate_suggestions(
             battery_charge_pct: config.battery_charge_pct,
             max_joint_temp_c: telemetry.max_joint_temp_c,
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_calibration_data_does_not_create_oracle_risk_suggestion() {
+        let config = RobotConfig::default();
+        let telemetry = crate::physics::compute_telemetry(&config, SimulationAction::Jump, &[]);
+
+        let response = generate_suggestions(&config, &telemetry, SimulationAction::Jump);
+
+        assert!(
+            response
+                .suggestions
+                .iter()
+                .all(|suggestion| suggestion.id != "oracle-jump-risk")
+        );
     }
 }

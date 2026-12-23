@@ -131,6 +131,11 @@ impl Oracle for FinanceCoingecko {
             .ok_or_else(|| format!("coingecko: no price for {}", asset))?;
         pct_return(pending.reference_value, current)
     }
+
+    fn scalar_prediction(&self, _pending: &PendingOutcome) -> Option<f64> {
+        // Baseline "precio no se mueve" = 0% retorno.
+        Some(0.0)
+    }
 }
 
 #[cfg(test)]

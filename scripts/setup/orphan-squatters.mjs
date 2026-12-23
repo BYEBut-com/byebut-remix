@@ -211,6 +211,13 @@ export function managedPidsFromStateFiles(runtimeDir = RUNTIME_DIR) {
   };
   try {
     for (const f of readdirSync(runtimeDir)) {
+      if (/^bicc-service-\d+\.pid$/.test(f)) {
+        try {
+          const pid = Number(readFileSync(join(runtimeDir, f), 'utf8').trim());
+          if (Number.isInteger(pid) && pid > 0) pids.add(pid);
+        } catch { /* pid file ilegible */ }
+        continue;
+      }
       if (!/^(devup-.+|services-.+|sidecars-.+)\.json$/.test(f)) continue;
       try {
         collect(JSON.parse(readFileSync(join(runtimeDir, f), 'utf8')));

@@ -40,6 +40,7 @@ pub struct AgentContract {
 
 const REGISTRY_DOC: &str = "docs/SUBAGENT_REGISTRY.md";
 const EXCELLENCE_SKILL: &str = ".agents/skills/byebut-excellence/SKILL.md";
+const RUST_DOCTRINE_SKILL: &str = ".agents/skills/byebut-rust-doctrine/SKILL.md";
 
 /// Tabla canónica de contratos — una fila por agente registrado en
 /// `SubagentOrchestrator::with_prediction_bridge`. Mantener ordenada por
@@ -110,7 +111,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
         write_scope: "service_control",
         fallback: Some("CompilerFixAgent para errores rustc puntuales"),
-        references: &[REGISTRY_DOC, "docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md"],
+        references: &[REGISTRY_DOC, "docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md", RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "CasinoGameAgent",
@@ -124,7 +125,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
         write_scope: "delegates_http",
         fallback: Some("rust-game-dev-sidecar caído → ninguna (fail explícito)"),
-        references: &[REGISTRY_DOC, "docs/CASINO_GAMES.md", "docs/CASINO_B2B_PLAYBOOK.md"],
+        references: &[REGISTRY_DOC, "docs/CASINO_GAMES.md", "docs/CASINO_B2B_PLAYBOOK.md", RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "AssetGeneratorAgent",
@@ -135,7 +136,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         limits: &["Depende de :8090/:8083 vivos", "No escribe archivos directamente", "No admite resultados simulados"],
         write_scope: "delegates_http",
         fallback: Some("rust-game-dev-sidecar caído → fail explícito"),
-        references: &[REGISTRY_DOC, "docs/GAME_DEV_SIDECAR.md"],
+        references: &[REGISTRY_DOC, "docs/GAME_DEV_SIDECAR.md", RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "PluginBuilderAgent",
@@ -146,7 +147,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         limits: &["Solo Unity/Godot", "No genera paquetes binarios fuera del sidecar", "Depende de :8090 vivo"],
         write_scope: "delegates_http",
         fallback: Some("engine no soportado → caller_error explícito"),
-        references: &[REGISTRY_DOC, "docs/GAME_DEV_SIDECAR.md"],
+        references: &[REGISTRY_DOC, "docs/GAME_DEV_SIDECAR.md", RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "ChiefOfStaffAgent",
@@ -213,7 +214,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         limits: &["Determinista/regex+AST, sin LLM", "Complementa a DebtTrackerAgent (DIANA)"],
         write_scope: "read_only",
         fallback: Some("DebtTrackerAgent para deuda profunda"),
-        references: &[REGISTRY_DOC],
+        references: &[REGISTRY_DOC, RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "CodeGenerationAgent",
@@ -240,6 +241,7 @@ pub const CONTRACTS: &[AgentContract] = &[
             REGISTRY_DOC,
             "docs/STUDIO.md",
             "rust-autonomous-sidecar/src/subagents/nervio_hook.rs",
+            RUST_DOCTRINE_SKILL,
         ],
     },
     AgentContract {
@@ -255,7 +257,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
         write_scope: "read_only",
         fallback: None,
-        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md"],
+        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md", RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "CommandExecAgent",
@@ -302,7 +304,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
         write_scope: "read_only",
         fallback: Some("PatchAgent para aplicar el fix sugerido"),
-        references: &[REGISTRY_DOC],
+        references: &[REGISTRY_DOC, RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "ComplianceAgent",
@@ -397,7 +399,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
         write_scope: "read_only",
         fallback: Some("Revisión manual / SemanticReviewAgent para dead-code (rol distinto)"),
-        references: &[REGISTRY_DOC],
+        references: &[REGISTRY_DOC, RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "DocFreshnessAgent",
@@ -450,7 +452,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         limits: &["Requiere browsers/herramientas instaladas", "Timeout por runner"],
         write_scope: "read_only",
         fallback: Some("IntegrationTestAgent para APIs/DB"),
-        references: &[REGISTRY_DOC],
+        references: &[REGISTRY_DOC, RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "EnvMeshAgent",
@@ -490,7 +492,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         limits: &["Solo lectura dentro del workspace root", "Determinista, sin LLM"],
         write_scope: "read_only",
         fallback: Some("ImprovementDiscoveryAgent para backlog completo"),
-        references: &[REGISTRY_DOC],
+        references: &[REGISTRY_DOC, RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "GroundTruthAgent",
@@ -532,7 +534,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
         write_scope: "workspace_write",
         fallback: Some("CodeAnalysisAgent para métricas puntuales, SemanticReviewAgent para dead-code"),
-        references: &[REGISTRY_DOC],
+        references: &[REGISTRY_DOC, RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "IntegrationTestAgent",
@@ -543,7 +545,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         limits: &["Requiere servicios/DB levantados según el test", "Timeout por runner"],
         write_scope: "read_only",
         fallback: Some("UnitTestAgent para tests unitarios"),
-        references: &[REGISTRY_DOC],
+        references: &[REGISTRY_DOC, RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "InternalToolsAgent",
@@ -585,7 +587,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
         write_scope: "service_control",
         fallback: Some("MigrationValidatorAgent"),
-        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md"],
+        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md", RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "MigrationValidatorAgent",
@@ -596,7 +598,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         limits: &["Validación estática — no ejecuta la migración contra la DB"],
         write_scope: "read_only",
         fallback: Some("Revisión manual del SQL"),
-        references: &[REGISTRY_DOC],
+        references: &[REGISTRY_DOC, RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "NexusAgent",
@@ -607,7 +609,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         limits: &["Decide ruteo; la ejecución la hace el agente destino"],
         write_scope: "read_only",
         fallback: Some("AgentRegistry rule-based routing (default del orchestrator)"),
-        references: &[REGISTRY_DOC],
+        references: &[REGISTRY_DOC, RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "ObservabilityAgent",
@@ -659,6 +661,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         references: &[
             REGISTRY_DOC,
             "rust-autonomous-sidecar/src/subagents/nervio_hook.rs",
+            RUST_DOCTRINE_SKILL,
         ],
     },
     AgentContract {
@@ -674,7 +677,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
         write_scope: "read_only",
         fallback: Some("PerformanceTestAgent"),
-        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md"],
+        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md", RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "PerformanceTestAgent",
@@ -685,7 +688,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         limits: &["Requiere k6/artillery instalados", "Load tests pueden ser lentos — timeout por runner"],
         write_scope: "read_only",
         fallback: Some("UnitTestAgent para verificar correctness primero"),
-        references: &[REGISTRY_DOC],
+        references: &[REGISTRY_DOC, RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "PlanningAgent",
@@ -699,7 +702,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
         write_scope: "llm_generate",
         fallback: Some("Chain manual vía parameters.chain en /subagents/execute"),
-        references: &[REGISTRY_DOC, "docs/PLANNING_AGENT_STRATEGIC_PREDICTIONS_IMPLEMENTATION_2026-10-28.md"],
+        references: &[REGISTRY_DOC, "docs/PLANNING_AGENT_STRATEGIC_PREDICTIONS_IMPLEMENTATION_2026-10-28.md", RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "PredictionValidationAgent",
@@ -794,7 +797,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
         write_scope: "delegates_http",
         fallback: Some("UnitTestAgent"),
-        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md"],
+        references: &[REGISTRY_DOC, "docs/AGENT_ROLES.md", RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "RevenueValidatorAgent",
@@ -827,7 +830,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         limits: &["Requiere cargo audit / npm audit disponibles", "No corrige: reporta"],
         write_scope: "read_only",
         fallback: Some("SecurityAgent para assessment semántico"),
-        references: &[REGISTRY_DOC],
+        references: &[REGISTRY_DOC, RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "SemanticReviewAgent",
@@ -840,7 +843,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
         write_scope: "read_only",
         fallback: Some("WiringAuditAgent para orphan detection base"),
-        references: &[REGISTRY_DOC],
+        references: &[REGISTRY_DOC, RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "ServiceGuardianAgent",
@@ -874,7 +877,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
         write_scope: "delegates_http",
         fallback: Some("POST directo a :8087 /api/v1/simulations/scenarios"),
-        references: &[REGISTRY_DOC, "docs/UNIVERSE_SIM_SPEC.md"],
+        references: &[REGISTRY_DOC, "docs/UNIVERSE_SIM_SPEC.md", RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "DuoSimAgent",
@@ -999,7 +1002,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         limits: &["RAG + Ollama local", "Ojo: 'debt'/'technical_debt' rutean a DebtTrackerAgent antes"],
         write_scope: "llm_generate",
         fallback: Some("PlanningAgent para plan de migración"),
-        references: &[REGISTRY_DOC],
+        references: &[REGISTRY_DOC, RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "TestExecutionAgent",
@@ -1010,7 +1013,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         limits: &["Runner genérico — para suites específicas usar los agentes *TestAgent dedicados"],
         write_scope: "read_only",
         fallback: Some("UnitTestAgent/IntegrationTestAgent según el tipo de test"),
-        references: &[REGISTRY_DOC, "docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md"],
+        references: &[REGISTRY_DOC, "docs/AGENTES_DIANA_SPARK_OMNITEST_MAPEO_2026-11-03.md", RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "UnitTestAgent",
@@ -1025,7 +1028,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
         write_scope: "read_only",
         fallback: Some("IntegrationTestAgent para tests que requieren servicios"),
-        references: &[REGISTRY_DOC],
+        references: &[REGISTRY_DOC, RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "WarningCleanerAgent",
@@ -1036,7 +1039,7 @@ pub const CONTRACTS: &[AgentContract] = &[
         limits: &["Solo toolchain Rust", "clippy --fix puede tocar archivos — verificar diff después"],
         write_scope: "workspace_write",
         fallback: Some("CompilerFixAgent para errores (no warnings)"),
-        references: &[REGISTRY_DOC],
+        references: &[REGISTRY_DOC, RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "WebSearchAgent",
@@ -1091,19 +1094,21 @@ pub const CONTRACTS: &[AgentContract] = &[
     },
     AgentContract {
         agent: "WorkspaceWriterAgent",
-        purpose: "Escritura real de documentos/docs acotada al workspace (WriteScope::Workspace excluye archivos sensibles). Delega en WriteEngine: acepta `ops[]` unificadas, `edits`, `dry_run`, `verify`, `atomic` y `target_workspace` además del contrato legacy `file_path`+`content`+`mode`.",
-        task_types: &["document", "docs", "writeup", "write_docs", "document_write", "write_document", "documentation_write"],
-        inputs: &["content/path del documento a escribir", "ops[]", "edits", "dry_run", "verify", "atomic", "target_workspace"],
+        purpose: "Escritura real de documentos/docs acotada al workspace (WriteScope::Workspace excluye archivos sensibles). Delega en WriteEngine: acepta `ops[]` unificadas, `edits`, `dry_run`, `verify`, `atomic` y `target_workspace` además del contrato legacy `file_path`+`content`+`mode`. Modo generativo opt-in: `generate:true` + `instruction` → el contenido lo produce el LLM (:8092) y sigue el mismo write path con todas las garantías — rehab del codegen del swarm (CodeGenerationAgent bloqueado por silicon).",
+        task_types: &["document", "docs", "writeup", "write_docs", "document_write", "write_document", "documentation_write", "llm_write", "file_generate", "author_file", "generate_file"],
+        inputs: &["content/path del documento a escribir", "ops[]", "edits", "dry_run", "verify", "atomic", "target_workspace", "generate", "instruction"],
         outputs: &["written", "path", "files[]", "rollback_entries[]", "verification"],
         limits: &[
             "Solo workspace; exclusión de archivos sensibles",
             "dry_run devuelve diff sin escribir; verify corre codegen_verifier post-write con rollback",
             "atomic default true en planes multi-archivo",
             "Dos entradas de routing en AgentRegistry (document* y write*)",
+            "generate:true requiere instruction no vacío; el LLM devuelve contenido crudo (se strippean code fences)",
+            "generate:true NO bypasea WriteScope ni post_write_gate — mismo perímetro que escritura literal",
         ],
         write_scope: "workspace_write",
         fallback: Some("PatchAgent para ediciones quirúrgicas"),
-        references: &[REGISTRY_DOC],
+        references: &[REGISTRY_DOC, RUST_DOCTRINE_SKILL],
     },
     AgentContract {
         agent: "FusionDelegateAgent",
@@ -1163,7 +1168,23 @@ pub const CONTRACTS: &[AgentContract] = &[
         ],
         write_scope: "read_only",
         fallback: Some("responder error tipado math_engine_unavailable si el crate falla — nunca inventar números"),
-        references: &["docs/MATH_PRIMITIVES_ENGINE_SPEC.md"],
+        references: &["docs/MATH_PRIMITIVES_ENGINE_SPEC.md", RUST_DOCTRINE_SKILL],
+    },
+    AgentContract {
+        agent: "PsiqueAgent",
+        purpose: "Mind Model del sistema: destila señales internas (event stream: prompts del operador + razonamiento del agente) y externas (env-signals) en creencias verificables por actor (actor_beliefs) y por dominio (env_beliefs). Es la capa cognitiva de la plataforma — modela mentes humanas y artificiales con el mismo loop predictivo que el resto del sistema.",
+        task_types: &["mind_model", "belief_distill", "actor_beliefs", "psique_scan", "signal_sweep", "env_signals_run", "beliefs_query"],
+        inputs: &["days","maxSessions","actors","agentKey","limit","extract","sourceIds","actor_type","actor_key"],
+        outputs: &["sessions_scanned","inserted","beliefs","fetched","extracted"],
+        limits: &[
+            "Delega en Express :3102 /api/v1/mind-model + /api/v1/env-signals — nunca escribe beliefs por su cuenta",
+            "Extracción LLM con cap diario (MIND_MODEL_SCAN_DAILY_CAP / ENV_SIGNALS_EXTRACT_CAP) — no puede forzar gasto",
+            "Fail-open: Express/LLM caído devuelve error honesto, nunca inventa creencias",
+            "Solo lectura de datos ya consentidos/públicos — actor_beliefs de menores requiere flujo parental (Fase 4, no implementada)",
+        ],
+        write_scope: "delegates_http",
+        fallback: Some("EnvSignals manual vía POST /api/v1/env-signals/run (admin)"),
+        references: &[REGISTRY_DOC],
     },
 ];
 
@@ -1354,6 +1375,13 @@ pub const SMOKE_PROBES: &[SmokeProbe] = &[
         // CPU-bound determinista (~ms) y consult_ensemble:false no
         // registra pending — cero escritura en :8087.
         parameters: r#"{"preset":"duo-sim","seed":1,"consult_ensemble":false}"#,
+    },
+    SmokeProbe {
+        agent: "PsiqueAgent",
+        task_type: "beliefs_query",
+        // GET /api/v1/mind-model/status — lectura pura del estado del
+        // Mind Model: sin scan, sin extracción LLM, cero gasto diario.
+        parameters: r#"{"status":true}"#,
     },
 ];
 

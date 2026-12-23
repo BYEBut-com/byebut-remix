@@ -149,4 +149,10 @@ impl Oracle for TechEndoflife {
         let (days_now, _, _, _) = fetch_days_to_eol(&product).await?;
         Ok(days_now)
     }
+
+    fn scalar_prediction(&self, pending: &PendingOutcome) -> Option<f64> {
+        // Días a EOL: baseline persistencia = días al predecir (el reloj
+        // corre ~1 día/día; la ventana es corta).
+        Some(pending.reference_value)
+    }
 }

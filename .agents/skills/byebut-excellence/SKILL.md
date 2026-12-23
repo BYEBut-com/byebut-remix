@@ -90,7 +90,7 @@ For complex tasks that require agent coordination, use:
 
 ### Agent Health & Status
 
-- **List all agents**: `GET /api/v1/subagents/list`
+- **List all agents**: `GET /api/v1/subagents/agents` (requiere header `X-Sidecar-Key`)
 - **Agent health**: `GET /api/v1/subagents/health`
 - **Learning metrics**: `GET /api/v1/subagents/learning/metrics`
 
@@ -164,7 +164,7 @@ This skill supplements AGENTS.md by:
 
 → Verify agent is registered in autonomous sidecar
 → Check agent registration logs in `.agents/data/`
-→ Use `GET /api/v1/subagents/list` to see available agents
+→ Use `GET /api/v1/subagents/agents` to see available agents (requiere `X-Sidecar-Key`)
 
 ### "Agent execution failed"
 

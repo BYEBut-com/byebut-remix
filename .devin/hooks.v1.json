@@ -46,6 +46,11 @@
       "hooks": [
         {
           "type": "command",
+          "command": "curl.exe -sf -m 5 -X POST \"http://127.0.0.1:8790/event\" -H \"Content-Type: application/json\" --data-binary @- || node ./scripts/agent-observer/capture.mjs",
+          "timeout": 8
+        },
+        {
+          "type": "command",
           "command": "node ./scripts/setup/session-hook.mjs",
           "timeout": 5
         }

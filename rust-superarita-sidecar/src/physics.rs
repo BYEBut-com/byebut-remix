@@ -137,21 +137,21 @@ pub struct JumpTestResult {
     pub timestamp: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct OracleMetrics {
-    pub brier_score: f32,
-    pub ece: f32,
-    pub samples: u64,
-    pub drift_status: String,
+    pub brier_score: Option<f32>,
+    pub ece: Option<f32>,
+    pub samples: Option<u64>,
+    pub drift_status: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ByeButStackMetrics {
-    pub sidecar_p50_ms: f32,
-    pub sidecar_sweep_ms: f32,
-    pub sidecar_sweep_passed: usize,
-    pub sidecar_sweep_total: usize,
-    pub sidecar_skew_ms: f32,
+    pub sidecar_p50_ms: Option<f32>,
+    pub sidecar_sweep_ms: Option<f32>,
+    pub sidecar_sweep_passed: Option<usize>,
+    pub sidecar_sweep_total: Option<usize>,
+    pub sidecar_skew_ms: Option<f32>,
     pub health_gate: String,
     pub active_faults: Vec<String>,
     pub oracle: OracleMetrics,
@@ -176,10 +176,6 @@ pub struct ComputedTelemetry {
 
 fn round2(v: f32) -> f32 {
     (v * 100.0).round() / 100.0
-}
-
-fn round4(v: f32) -> f32 {
-    (v * 10000.0).round() / 10000.0
 }
 
 fn clamp(v: f32, min: f32, max: f32) -> f32 {
@@ -212,40 +208,10 @@ pub fn evaluate_health_gate(faults: &[String]) -> String {
     }
 }
 
-pub fn compute_oracle_metrics(faults: &[String], system_load_pct: f32, sample_offset: u64) -> OracleMetrics {
-    let degraded = !faults.is_empty();
-    let load_factor = clamp(system_load_pct / 100.0, 0.0, 1.0);
-    let brier_score = round4(if degraded {
-        0.148 + load_factor * 0.042
-    } else {
-        0.041 + load_factor * 0.018
-    });
-    let ece = round4(if degraded {
-        0.092 + load_factor * 0.031
-    } else {
-        0.017 + load_factor * 0.009
-    });
-    let drift_status = if degraded {
-        "DRIFT"
-    } else if load_factor > 0.78 {
-        "WATCH"
-    } else {
-        "STABLE"
-    };
-
-    OracleMetrics {
-        brier_score,
-        ece,
-        samples: 14820 + sample_offset,
-        drift_status: drift_status.to_string(),
-    }
-}
-
 pub fn compute_telemetry(
     config: &RobotConfig,
     action: SimulationAction,
     faults: &[String],
-    sample_offset: u64,
 ) -> ComputedTelemetry {
     let effective_weight_kg = compute_effective_weight_kg(config);
     let com_height_m = compute_center_of_mass_m(config);
@@ -328,14 +294,14 @@ pub fn compute_telemetry(
     let max_joint_temp_c = joints.iter().map(|j| j.temp_c).fold(0.0, f32::max);
 
     let bye_but = ByeButStackMetrics {
-        sidecar_p50_ms: 2.4,
-        sidecar_sweep_ms: 12.8,
-        sidecar_sweep_passed: 10,
-        sidecar_sweep_total: 10,
-        sidecar_skew_ms: 1.2,
+        sidecar_p50_ms: None,
+        sidecar_sweep_ms: None,
+        sidecar_sweep_passed: None,
+        sidecar_sweep_total: None,
+        sidecar_skew_ms: None,
         health_gate: evaluate_health_gate(faults),
         active_faults: faults.to_vec(),
-        oracle: compute_oracle_metrics(faults, system_load_pct, sample_offset),
+        oracle: OracleMetrics::default(),
     };
 
     ComputedTelemetry {
@@ -392,4 +358,23 @@ pub fn compute_climb_metrics(config: &RobotConfig) -> (f32, f32) {
     let grip_force_n = mass_kg * GRAVITY * 1.5;
     let safety_factor = config.qdd_peak_torque_nm / (grip_force_n / 100.0);
     (round2(grip_force_n), round2(safety_factor))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn telemetry_without_live_stack_data_does_not_fabricate_metrics() {
+        let telemetry = compute_telemetry(&RobotConfig::default(), SimulationAction::Idle, &[]);
+
+        assert_eq!(telemetry.bye_but.oracle.brier_score, None);
+        assert_eq!(telemetry.bye_but.oracle.samples, None);
+        assert_eq!(telemetry.bye_but.oracle.drift_status, None);
+        assert_eq!(telemetry.bye_but.sidecar_p50_ms, None);
+
+        let serialized = serde_json::to_value(&telemetry).unwrap();
+        assert!(serialized["bye_but"]["oracle"]["brier_score"].is_null());
+        assert!(serialized["bye_but"]["sidecar_p50_ms"].is_null());
+    }
 }

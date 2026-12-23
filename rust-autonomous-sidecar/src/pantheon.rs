@@ -418,6 +418,11 @@ pub const PANTHEON: &[PantheonEntry] = &[
         figure: "Argos",
         domain: "seguridad",
     },
+    PantheonEntry {
+        agent: "PsiqueAgent",
+        figure: "Psique",
+        domain: "memoria",
+    },
 ];
 
 /// Entrada del panteón para un agente técnico, si existe.

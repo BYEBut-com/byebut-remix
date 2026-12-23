@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T22:47:47.637Z",
+  "generated_at": "2026-12-23T23:18:19.528Z",
   "repo": "byebut-remix",
   "routes": {
     "dashboard": [
@@ -1261,7 +1261,9 @@
     "validate:strategy",
     "verification:cron",
     "verify",
+    "verify:all",
     "verify:config",
+    "verify:dashboard-wiring",
     "verify:legacy-drop",
     "verify:phase4",
     "verify:rls",

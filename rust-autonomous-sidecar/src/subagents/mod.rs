@@ -36,6 +36,7 @@ pub mod diff_review_agent;
 pub mod doc_freshness_agent;
 pub mod docs_verifier_agent;
 pub mod duo;
+pub mod inference_router;
 pub mod document_writer_agent;
 pub mod env_mesh_agent;
 pub mod evolution;
@@ -68,6 +69,7 @@ pub mod sim_scenario_agent;
 pub mod duo_sim_agent;
 pub mod supervisor;
 pub mod predictions;
+pub mod psique_agent;
 pub mod repo_inspector_agent;
 pub mod repo_profiler_agent;
 pub mod patent_forge_agent;
@@ -467,6 +469,11 @@ impl AgentRegistry {
             vec!["math_optimize_gd".to_string(), "math_bayes".to_string(), "math_least_squares".to_string(), "math_npv".to_string(), "math_kelly".to_string(), "math_montecarlo".to_string(), "math_integrate".to_string(), "math_vector".to_string(), "math_fft".to_string(), "math_pid".to_string(), "math_kirchhoff".to_string(), "math_genetic".to_string(), "math_bigint".to_string()],
         );
 
+        agents.insert(
+            "PsiqueAgent".to_string(),
+            vec!["mind_model".to_string(), "belief".to_string(), "psique".to_string(), "actor_beliefs".to_string(), "env_signals".to_string(), "signal_sweep".to_string(), "memory".to_string(), "cognition".to_string()],
+        );
+
         Self { agents }
     }
 
@@ -609,6 +616,11 @@ impl AgentRegistry {
         // task_types namespaced duo_sim_* / duo_what_if.
         if normalized.starts_with("duo_sim_") || normalized == "duo_what_if" {
             return Some("DuoSimAgent".to_string());
+        }
+
+        // PsiqueAgent (forge 2026-12-21)
+        if normalized.contains("mind_model") {
+            return Some("PsiqueAgent".to_string());
         }
 
         // Fase 1: Prioridad alta para agentes críticos
@@ -977,6 +989,16 @@ impl AgentRegistry {
             || normalized.contains("discovery")
         {
             return Some("AutoDiscoveryAgent".to_string());
+        }
+
+        // WorkspaceWriterAgent modo generativo (rehab codegen 2026-12-22):
+        // task_types namespaced para pedir archivos autorados por LLM
+        // (:8092) sin colisionar con CodeGenerationAgent (grado C bloqueado
+        // por silicon). Requiere parameters.generate=true + instruction.
+        if normalized.starts_with("llm_write") || normalized.starts_with("file_generate")
+            || normalized.starts_with("author_file") || normalized.starts_with("generate_file")
+        {
+            return Some("WorkspaceWriterAgent".to_string());
         }
 
         if normalized.contains("security") || normalized.contains("vulnerability") || normalized.contains("audit") {
@@ -1486,6 +1508,8 @@ impl SubagentOrchestrator {
 
         agents.insert("DuoSimAgent".to_string(), Box::new(duo_sim_agent::DuoSimAgent::new()));
 
+        agents.insert("PsiqueAgent".to_string(), Box::new(psique_agent::PsiqueAgent::new()));
+
         // Alloy 3e: validar el grafo de deps agente→agente una vez por
         // proceso (topo_order sin ciclos ni deps faltantes; warn-only,
         // las deps son declarativas y no bloquean el registro).
@@ -1579,6 +1603,18 @@ impl SubagentOrchestrator {
             Some(t) => {
                 deadline_scoped = t;
                 &deadline_scoped
+            }
+            None => task,
+        };
+        // Inference Triad (Fase 4): router opt-in — task_type infer_*
+        // o parameters.infer_classify → tipa y rutea maquinaria
+        // (abductive inyecta parameters.duo → lo toma el check de abajo).
+        // Devuelve None → task intacto, cero regresión.
+        let inference_scoped;
+        let task = match inference_router::apply(task) {
+            Some(t) => {
+                inference_scoped = t;
+                &inference_scoped
             }
             None => task,
         };

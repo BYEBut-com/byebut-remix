@@ -51,7 +51,12 @@
       "reports/**/*",
       "reports/*.json",
       "packages/**/*.ts",
-      "supabase/functions/**/*.ts"
+      "supabase/functions/**/*.ts",
+      "supabase/migrations/**",
+      "device-agent/**/*.py",
+      "device-agent/src/**",
+      "src/**/*.py",
+      "test/**/*.py"
     ],
     "denied": ["**/.env*", "**/secrets/**"]
   }

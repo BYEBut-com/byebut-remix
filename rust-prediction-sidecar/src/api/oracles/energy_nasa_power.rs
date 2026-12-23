@@ -206,6 +206,11 @@ impl Oracle for EnergyNasaPower {
             None => Err(format!("power: {} aún no publicado (-999)", target)),
         }
     }
+
+    fn scalar_prediction(&self, pending: &PendingOutcome) -> Option<f64> {
+        // Irradiancia del día: baseline = media de días recientes.
+        Some(pending.reference_value)
+    }
 }
 
 #[cfg(test)]

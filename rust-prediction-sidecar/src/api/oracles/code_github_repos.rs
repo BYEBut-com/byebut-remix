@@ -155,4 +155,9 @@ impl Oracle for CodeGithubRepos {
         // actual = delta de stars en la ventana (contadores acumulados).
         Ok((stars_now - pending.reference_value).max(0.0))
     }
+
+    fn scalar_prediction(&self, _pending: &PendingOutcome) -> Option<f64> {
+        // El scalar es el delta de stars en la ventana: baseline 0.
+        Some(0.0)
+    }
 }

@@ -85,6 +85,9 @@ function buildRecord(payload) {
         }
       : null,
     prompt: truncate(payload.prompt ?? null, MAX_STR),
+    // Stop hook: last_assistant_message = el razonamiento/texto completo
+    // del agente (Mind Model — las "pensamientos" del agente son señal).
+    last_assistant_message: truncate(payload.last_assistant_message ?? null, 12000),
     source: payload.source ?? null,
     reason: payload.reason ?? null,
     summary: truncate(payload.summary ?? null, MAX_STR),

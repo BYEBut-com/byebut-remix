@@ -38,6 +38,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | Dirección de sesión (cómo el humano guía al agente)                 | `.agents/rules/session-direction.md`                                       |
 | Oracle-first design (consultar al predictor antes de decidir)      | `.agents/rules/oracle-first-design.md`                                     |
 | Motor de universos paralelos (simulador determinista, spec)        | `docs/UNIVERSE_SIM_SPEC.md`                                                |
+| Enjambre de skills ejecutables (manifiesto, routing, telemetría)   | `docs/SKILLS_SWARM_SPEC.md`                                                |
 
 ## Reglas de mantenimiento de este archivo
 
@@ -228,6 +229,10 @@ Ningún texto visible para el usuario final (landing, páginas de marketing, pri
 - `created_at`, `updated_at`
 
 **Billing Ledger**: `billing_ledger` — `supabase/migrations/20261007000001_verified_billing_ledger.sql`. Revenue metrics SOLO de entradas aprobadas y recurrentes respaldadas por proveedor; excluir rejected, refunded, pending.
+
+**Autorización de gasto y cuota**: ningún agente inicia llamadas a proveedores pagos, operaciones que puedan debitar dinero, recursos cloud tarifados ni endpoints que consuman cuotas/créditos de una cuenta sin autorización explícita del humano en la tarea actual. Tener credenciales, una API key o una autorización anterior no alcanza. Para evitar fricción, usar por defecto el camino local sin proveedor pago ni cuota de producto; pedir autorización solo si no hay una alternativa verificablemente gratuita, indicando proveedor/operación y el máximo de dinero o créditos. No hacer reintentos ni lotes que excedan ese alcance. No asumir que una ruta local carece de costo de almacenamiento: verificar si persiste en R2 u otro servicio tarifado.
+
+En MediaForge, los créditos de generación son unidades internas de cuota del producto (imagen=1; video=1 por segundo), no saldo de proveedor. Son distintos del contador de requests de la API: cada llamada autenticada también usa cuota mensual y, con una suscripción API activa, se registra para su metering/overage. Una llamada de cliente con su API key consume el uso descrito por el contrato; un agente no debe llamarla para probar sin autorización expresa. Para pruebas propias, preferir las rutas locales directas que no descuentan créditos MediaForge, tras verificar provider y storage efectivos. Si una operación puede producir un cargo externo o una cuota facturable y no está claro, detener solo esa operación, no toda la tarea.
 
 **Tablas physicas deprecadas** (NO escribir; solo SELECT para compatibilidad legacy):
 

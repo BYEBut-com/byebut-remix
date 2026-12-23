@@ -199,6 +199,11 @@ impl Oracle for EnvAirqualityPm25 {
             .map(|(_, v)| *v)
             .ok_or_else(|| format!("airq: {} fuera de ventana past_days", target_s))
     }
+
+    fn scalar_prediction(&self, pending: &PendingOutcome) -> Option<f64> {
+        // PM2.5 del día: baseline = pronóstico de media diaria.
+        Some(pending.reference_value)
+    }
 }
 
 #[cfg(test)]

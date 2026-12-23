@@ -279,6 +279,12 @@ impl Oracle for WeatherOpenMeteo {
         let actual_max = fetch_actual_max(&city, &date).await?;
         Ok(actual_max - pending.reference_value)
     }
+
+    fn scalar_prediction(&self, _pending: &PendingOutcome) -> Option<f64> {
+        // El scalar es el delta (max real − max pronosticado): baseline
+        // "el pronóstico fue exacto" = 0 °C de error.
+        Some(0.0)
+    }
 }
 
 #[cfg(test)]

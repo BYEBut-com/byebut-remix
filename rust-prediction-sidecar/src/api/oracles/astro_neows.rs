@@ -188,6 +188,11 @@ impl Oracle for AstroNeows {
         miss_lunar_of(&body, &neo_id)
             .ok_or_else(|| format!("neows: neo {} not found near {}", neo_id, approach))
     }
+
+    fn scalar_prediction(&self, pending: &PendingOutcome) -> Option<f64> {
+        // Distancia lunar estimada: baseline persistencia = estimación hoy.
+        Some(pending.reference_value)
+    }
 }
 
 #[cfg(test)]

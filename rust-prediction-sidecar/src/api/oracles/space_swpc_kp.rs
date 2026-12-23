@@ -124,6 +124,11 @@ impl Oracle for SpaceSwpcKp {
             .map(|r| r.kp)
             .ok_or_else(|| format!("swpc: no Kp published after {} yet", after))
     }
+
+    fn scalar_prediction(&self, pending: &PendingOutcome) -> Option<f64> {
+        // Kp del próximo slot: baseline persistencia = Kp actual.
+        Some(pending.reference_value)
+    }
 }
 
 #[cfg(test)]

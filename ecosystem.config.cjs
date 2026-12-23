@@ -612,5 +612,21 @@ module.exports = {
       },
       ...logs('canonical-rotate'),
     },
+    {
+      // ETL swarm → Postgres local (schema analytics): carga incremental de
+      // .agents/data/*.jsonl + .nervio/events.jsonl con offsets por archivo
+      // y rollups diarios (grano America/Montevideo). Manual: npm run etl:swarm
+      name: 'byebut-etl-swarm',
+      cwd: ROOT,
+      script: 'C:\\Program Files\\nodejs\\node.exe',
+      args: 'scripts/etl/swarm-daily.mjs',
+      interpreter: 'none',
+      cron_restart: '45 6 * * *',
+      autorestart: false,
+      env: {
+        ...cleanProxyEnv,
+      },
+      ...logs('etl-swarm'),
+    },
   ],
 };

@@ -47,7 +47,6 @@ pub mod media_cache;
 pub mod media_subagent; // ✅ Sub-agente delegable desde SevenStepExecutor
 pub mod multi_reference; // ✅ FASE 1 — Multi-Reference Engine for feature extraction
 pub mod openai_adapter;
-pub mod pollinations_adapter;
 pub mod predictive_assets; // ✅ PAP — Predictive Asset Engine
 pub mod provider_adapter;
 pub mod quality_checker;

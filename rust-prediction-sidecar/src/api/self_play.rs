@@ -38,7 +38,7 @@ use serde_json::json;
 use tracing::{info, warn};
 use uuid::Uuid;
 
-use crate::api::domain_predictors::{ensemble_shared, timing_shared};
+use crate::api::domain_predictors::{ensemble_shared, learning_engine_shared, timing_shared};
 use crate::prediction_modules::domain_type::DomainType;
 use crate::prediction_modules::ensemble_forecaster::PredictionContext;
 use crate::prediction_modules::outcome_bus::{dispatch_outcome, OutcomeEnvelope, OutcomeStream};
@@ -1228,6 +1228,13 @@ pub async fn run_cycle() -> serde_json::Value {
                     )
                 }
             };
+            // Confidence calibrada por la accuracy histórica del dominio
+            // (learning_engine::calibrate_confidence, mismo criterio que
+            // unified_engine). Sin esto el ensemble reporta su confianza
+            // cruda (~95-100) y domains con outcomes reales medidos mal
+            // (p.ej. probes selfplay) inflan confidence_calibration.
+            let conf = learning_engine_shared().calibrate_confidence(conf, Some(record_domain));
+
             for m in &mut ensemble_members {
                 m.predicted_impact = 0.0;
                 m.predicted_cost = 0.0;
@@ -1244,7 +1251,14 @@ pub async fn run_cycle() -> serde_json::Value {
                 predicted_time_hours: pt,
                 actual_time_hours: at,
                 confidence_pct: conf,
-                was_successful: ok,
+                // was_successful = la PREDICCIÓN de tiempo acertó
+                // (±25% del actual medido), no "el probe corrió" —
+                // `ok` es solo ejecución. Mandar ok envenenaba
+                // confidence_calibration con ~100% success artificial.
+                was_successful: crate::prediction_modules::learning_engine::time_prediction_success(
+                    pt, at,
+                )
+                .unwrap_or(false),
                 executed_at: Utc::now(),
                 method_id: Some(method_id),
                 features,

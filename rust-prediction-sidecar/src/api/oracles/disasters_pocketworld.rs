@@ -127,6 +127,11 @@ impl Oracle for DisastersPocketworld {
             .ok_or("pocketworld: missing meta.category")?;
         fetch_count(&category).await
     }
+
+    fn scalar_prediction(&self, pending: &PendingOutcome) -> Option<f64> {
+        // Desastres activos: baseline persistencia = conteo al predecir.
+        Some(pending.reference_value)
+    }
 }
 
 #[cfg(test)]

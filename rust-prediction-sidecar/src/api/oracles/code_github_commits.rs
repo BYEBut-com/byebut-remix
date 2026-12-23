@@ -178,6 +178,11 @@ impl Oracle for CodeGithubCommits {
             .map(|(_, t)| *t)
             .ok_or_else(|| format!("gh_commits: week {} aún no publicada para {}", target_week, repo))
     }
+
+    fn scalar_prediction(&self, pending: &PendingOutcome) -> Option<f64> {
+        // Commits de la semana: baseline = total de la última semana.
+        Some(pending.reference_value)
+    }
 }
 
 #[cfg(test)]

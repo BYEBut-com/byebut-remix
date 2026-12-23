@@ -137,6 +137,11 @@ impl Oracle for BcuUyuFx {
             .ok_or_else(|| format!("uyfx: currency {} not in response", cur))?;
         pct_return(pending.reference_value, *current)
     }
+
+    fn scalar_prediction(&self, _pending: &PendingOutcome) -> Option<f64> {
+        // Baseline "cotización no se mueve" = 0% retorno.
+        Some(0.0)
+    }
 }
 
 #[cfg(test)]

@@ -154,6 +154,10 @@ pub struct TargetModel {
     pub ridge: Option<RidgeModel>,
     pub knn: Option<KnnModel>,
     pub holdout_mae: f64,
+    /// MAE relativo al target medio del holdout (escala-free, comparable
+    /// entre dominios/dims). `None` en modelos persistidos antes del campo.
+    #[serde(default)]
+    pub holdout_rel_mae: Option<f64>,
     pub train_samples: usize,
     pub trained_at: String,
 }
@@ -197,7 +201,15 @@ fn outcome_pair(r: &PredictionExecutionRecord, dim: &str) -> Option<(f64, f64)> 
             "time_hours" => (r.predicted_time_hours, r.actual_time_hours),
             _ => return None,
         };
-        if p > 0.0 && a.is_finite() {
+        // Rango válido = lo que predict() puede expresar: impact se clampea
+        // a [0,1]; un actual fuera de rango (p.ej. oráculos que escriben su
+        // scalar crudo — downloads, scores) no es una muestra de impact y
+        // envenenaría el modelo con targets inaprendibles.
+        let in_range = match dim {
+            "impact" => (0.0..=1.0).contains(&p) && (0.0..=1.0).contains(&a),
+            _ => true,
+        };
+        if p > 0.0 && a.is_finite() && in_range {
             Some((p, a))
         } else {
             None
@@ -427,6 +439,11 @@ impl MlPredictor {
         }
         *self.domain_counts.write().expect("invariant") = counts.clone();
 
+        // Re-train autoritativo: limpiar modelos previos (incl. persistidos).
+        // Si no, un modelo que deja de ser entrenable (p.ej. sus samples
+        // quedan filtrados por rango) seguiría votando como zombie.
+        self.models.write().expect("invariant").clear();
+
         let dims = observed_dims(records);
         let mut trained = 0usize;
         for dim in &dims {
@@ -452,6 +469,12 @@ impl MlPredictor {
                 // Candidatos: ridge λ=1.0 y knn k=5.
                 let ridge = train_ridge(&train, 1.0);
                 let knn = train_knn(&train, 5);
+                let holdout_actuals: Vec<f64> =
+                    holdout.iter().map(|s| s.target).collect();
+                let target_scale =
+                    (holdout_actuals.iter().map(|a| a.abs()).sum::<f64>()
+                        / holdout_actuals.len() as f64)
+                        .max(1e-9);
 
                 let mut best: Option<(String, f64, RidgeModel, KnnModel)> = None;
                 if let Some(r) = &ridge {
@@ -463,22 +486,21 @@ impl MlPredictor {
                                 ridge: Some(r.clone()),
                                 knn: None,
                                 holdout_mae: 0.0,
+                                holdout_rel_mae: None,
                                 train_samples: train.len(),
                                 trained_at: String::new(),
                             };
                             tm.predict(&s.features)
                         })
                         .collect();
-                    let actuals: Vec<f64> = holdout.iter().map(|s| s.target).collect();
-                    let error = mae(&preds, &actuals);
+                    let error = mae(&preds, &holdout_actuals);
                     best = Some(("ridge".into(), error, r.clone(), knn.clone()));
                 }
                 // knn siempre existe; comparar
                 {
                     let preds: Vec<f64> =
                         holdout.iter().map(|s| knn.predict(&s.features)).collect();
-                    let actuals: Vec<f64> = holdout.iter().map(|s| s.target).collect();
-                    let error = mae(&preds, &actuals);
+                    let error = mae(&preds, &holdout_actuals);
                     if best.as_ref().map(|(_, e, _, _)| error < *e).unwrap_or(true) {
                         best = Some((
                             "knn".into(),
@@ -500,6 +522,7 @@ impl MlPredictor {
                         ridge: if r.weights.is_empty() { None } else { Some(r) },
                         knn: Some(k),
                         holdout_mae: error,
+                        holdout_rel_mae: Some(error / target_scale),
                         train_samples: samples.len(),
                         trained_at: chrono::Utc::now().to_rfc3339(),
                     };
@@ -527,6 +550,7 @@ impl MlPredictor {
                     "target": t,
                     "kind": m.kind,
                     "holdout_mae": m.holdout_mae,
+                    "holdout_rel_mae": m.holdout_rel_mae,
                     "train_samples": m.train_samples,
                     "trained_at": m.trained_at,
                 })
@@ -795,5 +819,50 @@ mod tests {
         // Singular → None
         let a_sing = vec![vec![1.0, 1.0], vec![1.0, 1.0]];
         assert!(solve_linear_system(&a_sing, &b).is_none());
+    }
+
+    #[test]
+    fn out_of_range_impact_actuals_do_not_train() {
+        // Oráculos que escriben su scalar crudo en actual_impact (downloads,
+        // scores ≫ 1) no son muestras de impact: el modelo no debe existir
+        // para ese target, aunque cost/time_hours sí se entrenen.
+        let ml = MlPredictor::new().with_min_samples(30);
+        let mut records = synthetic_records(200, DomainType::SoftwareEngineering, 1.0);
+        for r in &mut records {
+            r.actual_impact = 48_000_000.0; // p.ej. npm downloads
+        }
+        ml.train(&records);
+        let ctx = PredictionContext {
+            domain: Some(DomainType::SoftwareEngineering),
+            features: HashMap::new(),
+            timestamp: None,
+        };
+        let member = ml.predict(&ctx).expect("cost/time deben tener modelo");
+        assert_eq!(
+            member.predicted_impact, 0.0,
+            "sin muestras válidas de impact no debe votarse impact"
+        );
+        assert!(member.predicted_cost > 0.0);
+    }
+
+    #[test]
+    fn retrain_removes_stale_models() {
+        // Un modelo que deja de ser entrenable en un re-train no debe
+        // sobrevivir como zombie (upsert sin clear).
+        let ml = MlPredictor::new().with_min_samples(30);
+        ml.train(&synthetic_records(200, DomainType::Technology, 1.0));
+        let mut records = synthetic_records(200, DomainType::Technology, 1.0);
+        for r in &mut records {
+            r.actual_impact = 1e6;
+        }
+        ml.train(&records);
+        let ctx = PredictionContext {
+            domain: Some(DomainType::Technology),
+            features: HashMap::new(),
+            timestamp: None,
+        };
+        let member = ml.predict(&ctx).expect("cost/time siguen con modelo");
+        assert_eq!(member.predicted_impact, 0.0, "modelo zombie de impact");
+        assert!(member.predicted_cost > 0.0);
     }
 }

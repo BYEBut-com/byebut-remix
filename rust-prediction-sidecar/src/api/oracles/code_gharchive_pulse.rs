@@ -181,6 +181,11 @@ impl Oracle for CodeGharchivePulse {
         let (total, _, _) = count_events_gz(&bytes)?;
         Ok(total as f64)
     }
+
+    fn scalar_prediction(&self, pending: &PendingOutcome) -> Option<f64> {
+        // Eventos de la hora: baseline = total de la hora previa.
+        Some(pending.reference_value)
+    }
 }
 
 #[cfg(test)]

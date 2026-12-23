@@ -141,6 +141,11 @@ impl Oracle for GeoUsgsQuakes {
             .unwrap_or(4.5);
         count_quakes(start, end, mag).await
     }
+
+    fn scalar_prediction(&self, pending: &PendingOutcome) -> Option<f64> {
+        // Conteo de sismos: baseline persistencia = conteo trailing 24h.
+        Some(pending.reference_value)
+    }
 }
 
 #[cfg(test)]

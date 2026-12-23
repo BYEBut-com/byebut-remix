@@ -318,6 +318,18 @@ pub struct GenerateReq {
     pub raw: Option<bool>,
     #[serde(default)]
     pub options: Option<GenerateOptions>,
+    // Mismo fallback OpenAI-style que ChatReq: max_tokens/temperature
+    // top-level antes se ignoraban → default 512 truncaba salidas largas.
+    #[serde(default)]
+    pub max_tokens: Option<u32>,
+    #[serde(default)]
+    pub temperature: Option<f64>,
+    #[serde(default)]
+    pub top_p: Option<f64>,
+    #[serde(default)]
+    pub top_k: Option<u32>,
+    #[serde(default)]
+    pub stop: Option<Value>,
     /// task_type opcional para routing aprendido (se loguea en
     /// llm_requests.task_type). No afecta la inferencia.
     #[serde(default)]
@@ -405,12 +417,12 @@ pub async fn generate(
     let opts = body.options.as_ref();
     let payload = json!({
         "prompt": body.prompt,
-        "n_predict": opts.and_then(|o| o.num_predict).map(|n| n as i64).unwrap_or(-1),
-        "temperature": opts.and_then(|o| o.temperature).unwrap_or(0.7),
-        "top_p": opts.and_then(|o| o.top_p).unwrap_or(0.9),
-        "top_k": opts.and_then(|o| o.top_k).unwrap_or(40),
+        "n_predict": opts.and_then(|o| o.num_predict).or(body.max_tokens).map(|n| n as i64).unwrap_or(-1),
+        "temperature": opts.and_then(|o| o.temperature).or(body.temperature).unwrap_or(0.7),
+        "top_p": opts.and_then(|o| o.top_p).or(body.top_p).unwrap_or(0.9),
+        "top_k": opts.and_then(|o| o.top_k).or(body.top_k).unwrap_or(40),
         "stream": stream,
-        "stop": opts.and_then(|o| o.stop.clone()),
+        "stop": opts.and_then(|o| o.stop.clone()).or_else(|| body.stop.clone()),
     });
 
     if stream {
@@ -515,23 +527,28 @@ async fn generate_via_chat(
 
     let max_tokens = opts
         .and_then(|o| o.num_predict)
+        .or(body.max_tokens)
         .map(|n| n as u64)
         .or_else(|| dp_u64(&model, "num_predict"))
         .unwrap_or(512);
     let temperature = opts
         .and_then(|o| o.temperature)
+        .or(body.temperature)
         .or_else(|| dp_f64(&model, "temperature"))
         .unwrap_or(0.7);
     let top_p = opts
         .and_then(|o| o.top_p)
+        .or(body.top_p)
         .or_else(|| dp_f64(&model, "top_p"))
         .unwrap_or(0.9);
     let top_k = opts
         .and_then(|o| o.top_k)
+        .or(body.top_k)
         .map(|n| n as u64)
         .or_else(|| dp_u64(&model, "top_k"));
     let stop = opts
         .and_then(|o| o.stop.clone())
+        .or_else(|| body.stop.clone())
         .or_else(|| dp_stop(&model).map(|v| json!(v)));
 
     let mut payload = json!({
@@ -632,6 +649,20 @@ pub struct ChatReq {
     pub stream: Option<bool>,
     #[serde(default)]
     pub options: Option<GenerateOptions>,
+    // Campos estilo OpenAI: varios callers (mindModel, envSignals,
+    // agent_learning) envían max_tokens/temperature top-level y antes
+    // se ignoraban en silencio → num_predict caía al default 512 y los
+    // JSON largos se truncaban. options.* (Ollama) tiene precedencia.
+    #[serde(default)]
+    pub max_tokens: Option<u32>,
+    #[serde(default)]
+    pub temperature: Option<f64>,
+    #[serde(default)]
+    pub top_p: Option<f64>,
+    #[serde(default)]
+    pub top_k: Option<u32>,
+    #[serde(default)]
+    pub stop: Option<Value>,
     /// task_type opcional para routing aprendido.
     #[serde(default)]
     pub task_type: Option<String>,
@@ -691,23 +722,28 @@ pub async fn chat(
     }
     let max_tokens = opts
         .and_then(|o| o.num_predict)
+        .or(body.max_tokens)
         .map(|n| n as u64)
         .or_else(|| dp_u64(&model, "num_predict"))
         .unwrap_or(512);
     let temperature = opts
         .and_then(|o| o.temperature)
+        .or(body.temperature)
         .or_else(|| dp_f64(&model, "temperature"))
         .unwrap_or(0.7);
     let top_p = opts
         .and_then(|o| o.top_p)
+        .or(body.top_p)
         .or_else(|| dp_f64(&model, "top_p"))
         .unwrap_or(0.9);
     let top_k = opts
         .and_then(|o| o.top_k)
+        .or(body.top_k)
         .map(|n| n as u64)
         .or_else(|| dp_u64(&model, "top_k"));
     let stop = opts
         .and_then(|o| o.stop.clone())
+        .or_else(|| body.stop.clone())
         .or_else(|| dp_stop(&model).map(|v| json!(v)));
 
     let mut payload = json!({
@@ -1926,17 +1962,21 @@ fn llm_cache_enabled() -> bool {
         .unwrap_or(true)
 }
 
-/// Cache key normalizada: endpoint + modelo + contenido (lowercase,
-/// whitespace colapsado, truncado). Respuestas idénticas a la misma
-/// pregunta no vuelven a gastar tokens.
+/// Cache key normalizada: endpoint + modelo + hash del contenido
+/// (lowercase, whitespace colapsado). Antes se truncaba a 4000 chars:
+/// prompts largos con el mismo prefijo (p.ej. digests de Mind Model que
+/// comparten instrucciones + primeras sesiones) colisionaban y servían
+/// la respuesta de OTRO prompt. El hash cubre el contenido completo.
 fn cache_key(endpoint: &str, model: &str, content: &str) -> String {
+    use std::hash::{Hash, Hasher};
     let norm = content
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
         .to_lowercase();
-    let truncated: String = norm.chars().take(4000).collect();
-    format!("{endpoint}|{model}|{truncated}")
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    norm.hash(&mut h);
+    format!("{endpoint}|{model}|{:016x}", h.finish())
 }
 
 // --- Provider remoto (DeepSeek) ----------------------------------------------
@@ -2153,23 +2193,37 @@ async fn generate_remote(
         messages.push(json!({"role": "system", "content": sys}));
     }
     messages.push(json!({"role": "user", "content": body.prompt}));
+    // Params de generación en la cache key (ver chat_remote): sin ellos
+    // una respuesta truncada por cap viejo se servía para siempre.
+    let gen_max_tokens = opts
+        .and_then(|o| o.num_predict)
+        .or(body.max_tokens)
+        .map(|n| n as u64)
+        .unwrap_or(512);
+    let gen_temperature = opts
+        .and_then(|o| o.temperature)
+        .or(body.temperature)
+        .unwrap_or(0.7);
+    let gen_top_p = opts.and_then(|o| o.top_p).or(body.top_p).unwrap_or(0.9);
+    let gen_stop = opts.and_then(|o| o.stop.clone()).or_else(|| body.stop.clone());
     let payload = crate::remote::openai_payload(
         &model.name,
         messages,
         body.stream.unwrap_or(false),
-        opts.and_then(|o| o.num_predict)
-            .map(|n| n as u64)
-            .unwrap_or(512),
-        opts.and_then(|o| o.temperature).unwrap_or(0.7),
-        opts.and_then(|o| o.top_p).unwrap_or(0.9),
-        opts.and_then(|o| o.stop.clone()),
+        gen_max_tokens,
+        gen_temperature,
+        gen_top_p,
+        gen_stop,
     );
     // Cache gate: solo no-stream (streaming no se cachea en v1).
     let ck = if llm_cache_enabled() && !body.stream.unwrap_or(false) {
         let content = format!(
-            "{}\n{}",
+            "{}\n{}\n||gen:{}|{}|{}",
             body.system.clone().unwrap_or_default(),
-            body.prompt
+            body.prompt,
+            gen_max_tokens,
+            gen_temperature,
+            gen_top_p
         );
         Some(cache_key("generate", &model.name, &content))
     } else {
@@ -2243,8 +2297,17 @@ async fn generate_remote(
         "eval_count": ct,
         "total_duration": start.elapsed().as_nanos() as i64,
     });
+    // Nunca cachear respuestas vacías: un provider que devuelve "" en un
+    // arranque en frío envenena la key para siempre (cache sin TTL) y el
+    // mismo prompt nunca vuelve a ejecutarse. Ídem truncadas ("length").
+    let truncated = v
+        .pointer("/choices/0/finish_reason")
+        .and_then(|f| f.as_str())
+        == Some("length");
     if let Some(key) = &ck {
-        store::cache_put(key, "generate", &used_model, &out.to_string());
+        if !content.trim().is_empty() && !truncated {
+            store::cache_put(key, "generate", &used_model, &out.to_string());
+        }
     }
     Ok(HttpResponse::Ok().json(out))
 }
@@ -2279,9 +2342,31 @@ async fn chat_remote(
         .iter()
         .map(|m| json!({"role": m.role, "content": m.content.clone()}))
         .collect();
+    // Params de generación resueltos una vez: entran al payload y a la
+    // cache key. Sin ellos en la key, una respuesta truncada por un cap
+    // viejo (p.ej. 512) quedaba servida para siempre a requests que
+    // pedían más tokens (incidente mind-model 2026-12-23).
+    let gen_max_tokens = opts
+        .and_then(|o| o.num_predict)
+        .or(body.max_tokens)
+        .map(|n| n as u64)
+        .or_else(|| dp_u64(&model, "num_predict"))
+        .unwrap_or(512);
+    let gen_temperature = opts
+        .and_then(|o| o.temperature)
+        .or(body.temperature)
+        .unwrap_or(0.7);
+    let gen_top_p = opts.and_then(|o| o.top_p).or(body.top_p).unwrap_or(0.9);
+    let gen_stop = opts.and_then(|o| o.stop.clone()).or_else(|| body.stop.clone());
     // Cache key antes de mover `messages` al payload.
     let ck = if llm_cache_enabled() && !body.stream.unwrap_or(false) {
-        let content = serde_json::to_string(&messages).unwrap_or_default();
+        let content = format!(
+            "{}\n||gen:{}|{}|{}",
+            serde_json::to_string(&messages).unwrap_or_default(),
+            gen_max_tokens,
+            gen_temperature,
+            gen_top_p
+        );
         Some(cache_key("chat", &model.name, &content))
     } else {
         None
@@ -2307,14 +2392,13 @@ async fn chat_remote(
         &model.name,
         messages,
         body.stream.unwrap_or(false),
-        opts.and_then(|o| o.num_predict)
-            .map(|n| n as u64)
-            .unwrap_or(512),
-        opts.and_then(|o| o.temperature).unwrap_or(0.7),
-        opts.and_then(|o| o.top_p).unwrap_or(0.9),
-        opts.and_then(|o| o.stop.clone()),
+        gen_max_tokens,
+        gen_temperature,
+        gen_top_p,
+        gen_stop,
     );
-    if let Some(tk) = opts.and_then(|o| o.top_k) {
+    let top_k = opts.and_then(|o| o.top_k).or(body.top_k);
+    if let Some(tk) = top_k {
         payload["top_k"] = json!(tk);
     }
     let RemoteChatOk {
@@ -2367,8 +2451,17 @@ async fn chat_remote(
         "prompt_eval_count": pt,
         "eval_count": ct,
     });
+    // Ídem generate: respuestas vacías no se cachean (ver comentario arriba).
+    // Tampoco las truncadas por el provider (finish_reason "length"): son
+    // JSON incompletos que envenenaban el cache (incidente 2026-12-23).
+    let truncated = v
+        .pointer("/choices/0/finish_reason")
+        .and_then(|f| f.as_str())
+        == Some("length");
     if let Some(key) = &ck {
-        store::cache_put(key, "chat", &used_model, &out.to_string());
+        if !content.trim().is_empty() && !truncated {
+            store::cache_put(key, "chat", &used_model, &out.to_string());
+        }
     }
     Ok(HttpResponse::Ok().json(out))
 }

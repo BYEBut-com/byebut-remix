@@ -6,13 +6,16 @@
 //! por `oracle_id`; los oráculos son fail-soft: cualquier error de red o
 //! de parseo se loguea y se salta el ciclo, nunca crashea el scheduler.
 //!
-//! Semántica de escalares (documentada también por oráculo):
+//! Semántica de escalares (contrato vigente):
 //!   - `reference_value`: valor de referencia al predecir (necesario para
 //!     computar retornos % en resolve; para oráculos de nivel es el nivel
 //!     actual y queda como feature contextual).
-//!   - `predicted_impact`: lo que predice el ensemble (mismo espacio
-//!     escalar que `actual_impact`).
-//!   - `actual_impact`: lo que devuelve la API al resolver.
+//!   - El scalar de `resolve()` NO es `impact`: es la métrica propia del
+//!     oráculo (retorno %, downloads, días a EOL, delta °C...). El engine
+//!     lo registra en `outcomes[scalar_dim]` con su baseline de
+//!     `scalar_prediction` — el triple legacy queda en centinela 0/0.
+//!   - `actual_impact`: ya no lo escriben los oráculos (era la fuente de
+//!     scalars crudos — npm downloads ~48M — envenenando la dim impact).
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::OnceLock;
@@ -24,7 +27,9 @@ use tracing::warn;
 use uuid::Uuid;
 
 use crate::prediction_modules::domain_type::DomainType;
-use crate::prediction_modules::learning_engine::EnsembleMember;
+use crate::prediction_modules::learning_engine::{
+    is_valid_extra_dim, EnsembleMember,
+};
 
 pub mod astro_donki_flares;
 pub mod astro_neows;
@@ -157,6 +162,47 @@ pub trait Oracle: Send + Sync {
         _pending: &PendingOutcome,
     ) -> Result<HashMap<String, f64>, String> {
         Ok(HashMap::new())
+    }
+
+    /// Dim nombrada donde el engine registra el scalar de `resolve()`.
+    /// Default: `oracle_{id}_{key}` saneado a snake_case válido — una dim
+    /// por INSTANCIA (BTCUSDT ≠ ETHUSDT, EUR ≠ JPY). `None` = el oráculo
+    /// no produce scalar registrable (cae al path legacy del triple).
+    fn scalar_dim(&self, pending: &PendingOutcome) -> Option<String> {
+        let key = pending
+            .meta
+            .get("oracle_key")
+            .cloned()
+            .or_else(|| {
+                pending
+                    .oracle
+                    .split(':')
+                    .nth(1)
+                    .map(str::to_string)
+            })
+            .unwrap_or_default();
+        let raw = if key.is_empty() {
+            format!("oracle_{}", self.id())
+        } else {
+            format!("oracle_{}_{}", self.id(), key)
+        };
+        let dim = sanitize_dim_name(&raw);
+        if is_valid_extra_dim(&dim) {
+            Some(dim)
+        } else {
+            None
+        }
+    }
+
+    /// Predicción baseline del scalar EN EL MISMO ESPACIO que `resolve()`.
+    /// Se registra como par (predicted, actual) en `scalar_dim` y compite
+    /// como member `oracle_persist_{id}` del ensemble. `None` = sin
+    /// baseline → el engine usa el path legacy del triple para no perder
+    /// el outcome. Cada oráculo declara el suyo: 0.0 para retornos %
+    /// ("el precio no se mueve"), `reference_value` para métricas de
+    /// nivel (persistencia), 0.0 para deltas.
+    fn scalar_prediction(&self, _pending: &PendingOutcome) -> Option<f64> {
+        None
     }
 
     /// Matching legacy: registros viejos sin `oracle_id` (ej "binance_BTCUSDT").
@@ -457,6 +503,52 @@ pub async fn nasa_get(path_and_query: &str) -> Result<serde_json::Value, String>
 // Helpers comunes de features/meta
 // ============================================================================
 
+/// Normaliza un nombre crudo a dim snake_case válida (`is_valid_extra_dim`):
+/// lowercase, `[a-z0-9_]`, sin guiones/dobles underscores, ≤64 chars.
+/// Si el saneado supera 64 chars se trunca con sufijo hash FNV-1a del raw
+/// para no colisionar dos keys largas distintas.
+pub fn sanitize_dim_name(raw: &str) -> String {
+    let mut s = String::with_capacity(raw.len().min(80));
+    let mut last_sep = true; // evita '_' inicial
+    for b in raw.bytes() {
+        let c = if b.is_ascii_uppercase() {
+            (b + 32) as char
+        } else {
+            b as char
+        };
+        if c.is_ascii_lowercase() || c.is_ascii_digit() {
+            s.push(c);
+            last_sep = false;
+        } else if !last_sep {
+            s.push('_');
+            last_sep = true;
+        }
+    }
+    while s.ends_with('_') {
+        s.pop();
+    }
+    if s.is_empty() {
+        return "oracle_scalar".to_string();
+    }
+    if s.len() <= 64 {
+        return s;
+    }
+    // Truncado: sufijo hash FNV-1a del raw para no colisionar keys largas.
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in raw.as_bytes() {
+        h ^= *b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    let suffix = format!("_{:08x}", (h & 0xffff_ffff) as u32);
+    let keep = 64usize.saturating_sub(suffix.len());
+    s.truncate(keep);
+    while s.ends_with('_') {
+        s.pop();
+    }
+    s.push_str(&suffix);
+    s
+}
+
 /// Par genérico de retornos % usado por oráculos de precio (FX, metales,
 /// índices, binance): actual = (nuevo - ref) / ref * 100.
 pub fn pct_return(reference: f64, current: f64) -> Result<f64, String> {
@@ -482,4 +574,37 @@ pub fn log_resolve_err(id: &str, p: &PendingOutcome, err: &str) {
         p.resolve_attempts + 1,
         err
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sanitize_dim_name_basic() {
+        assert_eq!(sanitize_dim_name("oracle_binance_BTCUSDT"), "oracle_binance_btcusdt");
+        assert_eq!(sanitize_dim_name("fx_frankfurter:EUR"), "fx_frankfurter_eur");
+        assert_eq!(sanitize_dim_name("owner/repo-name"), "owner_repo_name");
+        assert_eq!(sanitize_dim_name("@scope/pkg"), "scope_pkg");
+        assert_eq!(sanitize_dim_name("---"), "oracle_scalar");
+        assert_eq!(sanitize_dim_name(""), "oracle_scalar");
+    }
+
+    #[test]
+    fn sanitize_dim_name_truncates_with_hash() {
+        let long_key = "a".repeat(80);
+        let dim = sanitize_dim_name(&format!("oracle_x_{}", long_key));
+        assert!(dim.len() <= 64);
+        assert!(is_valid_extra_dim(&dim));
+        // Dos keys largas distintas no deben colisionar.
+        let dim2 = sanitize_dim_name(&format!("oracle_x_{}", "b".repeat(80)));
+        assert_ne!(dim, dim2);
+    }
+
+    #[test]
+    fn sanitize_dim_name_never_core_dim() {
+        // Aunque el raw contenga "impact", el prefijo oracle_ lo salva.
+        let dim = sanitize_dim_name("oracle_impact_x");
+        assert!(is_valid_extra_dim(&dim));
+    }
 }

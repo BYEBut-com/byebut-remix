@@ -148,4 +148,11 @@ impl Oracle for CodeHackernews {
         // Stories creadas DESPUÉS del predict (ventana predict→resolve).
         count_stories(&topic, predict_ts, now).await
     }
+
+    fn scalar_prediction(&self, _pending: &PendingOutcome) -> Option<f64> {
+        // El scalar es count de la ventana predict→resolve (minutos),
+        // pero reference_value es count_7d — espacios distintos, no hay
+        // baseline de persistencia honesto. Baseline "cero stories".
+        Some(0.0)
+    }
 }

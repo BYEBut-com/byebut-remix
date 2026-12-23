@@ -1,0 +1,126 @@
+{
+  "generated_at": "2026-12-22T23:56:08.471792Z",
+  "patterns_count": 17,
+  "patterns": [
+    {
+      "type": "high_cpu",
+      "process": "System Idle Process",
+      "avg_cpu": 407.0687598116169,
+      "max_cpu": 555.0,
+      "suggestion": "System Idle Process consume mucho CPU (407.1% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "System",
+      "avg_cpu": 20.096656050955414,
+      "max_cpu": 74.2,
+      "suggestion": "System consume mucho CPU (20.1% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "svchost.exe",
+      "avg_cpu": 14.219072164948454,
+      "max_cpu": 99.6,
+      "suggestion": "svchost.exe consume mucho CPU (14.2% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "rustc.exe",
+      "avg_cpu": 52.671428571428564,
+      "max_cpu": 146.7,
+      "suggestion": "rustc.exe consume mucho CPU (52.7% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "vmmem",
+      "avg_cpu": 21.740988835725677,
+      "max_cpu": 27.0,
+      "suggestion": "vmmem consume mucho CPU (21.7% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "python.exe",
+      "avg_cpu": 12.19792,
+      "max_cpu": 16.2,
+      "suggestion": "python.exe consume mucho CPU (12.2% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "rust-analyzer.exe",
+      "avg_cpu": 35.733333333333334,
+      "max_cpu": 84.0,
+      "suggestion": "rust-analyzer.exe consume mucho CPU (35.7% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "rust-prediction-sidecar.exe",
+      "avg_cpu": 81.07313915857604,
+      "max_cpu": 121.7,
+      "suggestion": "rust-prediction-sidecar.exe consume mucho CPU (81.1% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "llama-server.exe",
+      "avg_cpu": 55.7,
+      "max_cpu": 171.4,
+      "suggestion": "llama-server.exe consume mucho CPU (55.7% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "GGnet.exe",
+      "avg_cpu": 39.26756756756757,
+      "max_cpu": 113.9,
+      "suggestion": "GGnet.exe consume mucho CPU (39.3% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "AggregatorHost.exe",
+      "avg_cpu": 13.2,
+      "max_cpu": 13.2,
+      "suggestion": "AggregatorHost.exe consume mucho CPU (13.2% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "rust-analyzer-proc-macro-srv.exe",
+      "avg_cpu": 22.5,
+      "max_cpu": 22.5,
+      "suggestion": "rust-analyzer-proc-macro-srv.exe consume mucho CPU (22.5% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_ram",
+      "process": "rust-analyzer.exe",
+      "avg_ram": 14.119835093141864,
+      "max_ram": 32.54636280355394,
+      "suggestion": "rust-analyzer.exe consume mucha RAM (14.1% promedio). Considerar cerrar o reducir."
+    },
+    {
+      "type": "high_ram",
+      "process": "vmmem",
+      "avg_ram": 5.048708245429051,
+      "max_ram": 5.759222728000037,
+      "suggestion": "vmmem consume mucha RAM (5.0% promedio). Considerar cerrar o reducir."
+    },
+    {
+      "type": "high_ram",
+      "process": "rustc.exe",
+      "avg_ram": 12.022905096920404,
+      "max_ram": 27.343604013535316,
+      "suggestion": "rustc.exe consume mucha RAM (12.0% promedio). Considerar cerrar o reducir."
+    },
+    {
+      "type": "high_ram",
+      "process": "rust-prediction-sidecar.exe",
+      "avg_ram": 5.598684554022626,
+      "max_ram": 6.659440457383561,
+      "suggestion": "rust-prediction-sidecar.exe consume mucha RAM (5.6% promedio). Considerar cerrar o reducir."
+    },
+    {
+      "type": "high_ram",
+      "process": "GGnet.exe",
+      "avg_ram": 6.4156385848393,
+      "max_ram": 8.824186200263398,
+      "suggestion": "GGnet.exe consume mucha RAM (6.4% promedio). Considerar cerrar o reducir."
+    }
+  ],
+  "summary": "=== Insights del sistema ===\n\u26a0 System Idle Process: CPU alta (407.1% promedio)\n\u26a0 System: CPU alta (20.1% promedio)\n\u26a0 svchost.exe: CPU alta (14.2% promedio)\n\u26a0 rustc.exe: CPU alta (52.7% promedio)\n\u26a0 vmmem: CPU alta (21.7% promedio)\n\u26a0 python.exe: CPU alta (12.2% promedio)\n\u26a0 rust-analyzer.exe: CPU alta (35.7% promedio)\n\u26a0 rust-prediction-sidecar.exe: CPU alta (81.1% promedio)\n\u26a0 llama-server.exe: CPU alta (55.7% promedio)\n\u26a0 GGnet.exe: CPU alta (39.3% promedio)\n\u26a0 AggregatorHost.exe: CPU alta (13.2% promedio)\n\u26a0 rust-analyzer-proc-macro-srv.exe: CPU alta (22.5% promedio)\n\u26a0 rust-analyzer.exe: RAM alta (14.1% promedio)\n\u26a0 vmmem: RAM alta (5.0% promedio)\n\u26a0 rustc.exe: RAM alta (12.0% promedio)\n\u26a0 rust-prediction-sidecar.exe: RAM alta (5.6% promedio)\n\u26a0 GGnet.exe: RAM alta (6.4% promedio)"
+}

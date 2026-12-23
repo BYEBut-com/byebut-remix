@@ -117,6 +117,11 @@ impl Oracle for FxFrankfurter {
             .ok_or_else(|| format!("fx: quote {} not in response", quote))?;
         pct_return(pending.reference_value, current)
     }
+
+    fn scalar_prediction(&self, _pending: &PendingOutcome) -> Option<f64> {
+        // Baseline "tipo de cambio no se mueve" = 0% retorno.
+        Some(0.0)
+    }
 }
 
 #[cfg(test)]

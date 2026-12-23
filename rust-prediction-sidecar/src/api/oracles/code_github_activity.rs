@@ -196,4 +196,9 @@ impl Oracle for CodeGithubActivity {
         let times = fetch_events_since(&repo, win_start, Some(win_start - Duration::hours(1))).await?;
         Ok(count_in_window(&times, win_start, win_end))
     }
+
+    fn scalar_prediction(&self, pending: &PendingOutcome) -> Option<f64> {
+        // Eventos en la ventana: baseline = total de la ventana previa.
+        Some(pending.reference_value)
+    }
 }

@@ -48,6 +48,7 @@ use crate::api::oracles::{
     PendingOutcome,
 };
 use crate::prediction_modules::ensemble_forecaster::PredictionContext;
+use crate::prediction_modules::learning_engine::{EnsembleMember, OutcomePair};
 use crate::prediction_modules::outcome_bus::{dispatch_outcome, OutcomeEnvelope, OutcomeStream};
 
 // ============================================================================
@@ -294,58 +295,112 @@ async fn resolve_pending(
                     }
                     continue;
                 }
-                // was_successful: la predicción le gana al baseline "cero"
-                // si su error es menor que |actual|; empate exacto en
-                // actual=0 solo gana si predijo 0 exacto.
-                let err = (p.predicted_impact - actual).abs();
-                let baseline = actual.abs();
-                let was_successful = err < baseline || (baseline == 0.0 && err == 0.0);
-
+                // Contrato vigente: el oráculo NUNCA mide el triple
+                // (impact/cost/time_hours) — su scalar es una métrica
+                // propia (retorno %, downloads, días, delta °C) y va a
+                // `outcomes[dim nombrada]`. Triple en centinela 0/0 =
+                // "sin outcome" → no vota en ninguna dim core.
                 let oid = if p.oracle_id.is_empty() {
                     oracle.id().to_string()
                 } else {
                     p.oracle_id.clone()
                 };
-                // Outcomes en dims extra: el oráculo declara qué resuelve
-                // (`outcome_dims`) y devuelve actuals; se cruzan con los
-                // predicted del ensemble guardados en el pendiente.
-                // Falla de dims extra NO descarta el registro — el triple
-                // legacy ya quedó medido.
                 let mut outcomes = BTreeMap::new();
+                let mut members = p.ensemble_members.clone();
+                let mut predicted_impact = 0.0;
+                let mut actual_impact = 0.0;
+                let mut was_successful = false;
+                let mut handled = false;
+
                 if !oracle.outcome_dims().is_empty() {
+                    // Oráculo multi-dim: resolve_outcomes llena outcomes;
+                    // was_successful se computa sobre el primer par
+                    // declarado (mismas unidades por construcción).
+                    handled = true;
                     match oracle.resolve_outcomes(&p).await {
                         Ok(actuals) => {
+                            let mut first_pair: Option<(f64, f64)> = None;
                             for dim in oracle.outcome_dims() {
                                 let (Some(&pred), Some(&act)) =
                                     (p.predicted_outcomes.get(*dim), actuals.get(*dim))
                                 else {
                                     continue;
                                 };
+                                if first_pair.is_none() {
+                                    first_pair = Some((pred, act));
+                                }
                                 outcomes.insert(
                                     dim.to_string(),
-                                    crate::prediction_modules::learning_engine::OutcomePair {
+                                    OutcomePair {
                                         predicted: pred,
                                         actual: act,
                                     },
                                 );
                             }
+                            was_successful = first_pair
+                                .map(|(pr, ar)| {
+                                    let err = (pr - ar).abs();
+                                    let baseline = ar.abs();
+                                    err < baseline || (baseline == 0.0 && err == 0.0)
+                                })
+                                .unwrap_or(false);
                         }
-                        Err(e) => warn!("[Oracle:{}] resolve_outcomes failed: {}", oracle.id(), e),
+                        Err(e) => {
+                            warn!("[Oracle:{}] resolve_outcomes failed: {}", oracle.id(), e)
+                        }
+                    }
+                } else if let (Some(dim), Some(pred)) =
+                    (oracle.scalar_dim(&p), oracle.scalar_prediction(&p))
+                {
+                    // Oráculo scalar migrado: el par va a la dim nombrada
+                    // y la baseline de persistencia compite como member
+                    // `oracle_persist_{id}` — el Hedge aprende por dominio
+                    // si "el valor no cambia" sirve como forecast.
+                    if pred.is_finite() {
+                        handled = true;
+                        outcomes.insert(
+                            dim.clone(),
+                            OutcomePair {
+                                predicted: pred,
+                                actual,
+                            },
+                        );
+                        members.push(EnsembleMember {
+                            method_id: format!("oracle_persist_{}", oid),
+                            predicted_impact: 0.0,
+                            predicted_cost: 0.0,
+                            predicted_time_hours: 0.0,
+                            confidence: 0.5,
+                            outcomes: BTreeMap::from([(dim, pred)]),
+                        });
+                        // was_successful: la baseline le gana al "cero"
+                        // en SU PROPIO espacio de unidades (pred y actual
+                        // son la misma métrica — antes se comparaba un
+                        // score ~0-1 contra 48M downloads).
+                        let err = (pred - actual).abs();
+                        let baseline = actual.abs();
+                        was_successful = err < baseline || (baseline == 0.0 && err == 0.0);
                     }
                 }
-                // El oráculo resuelve UN scalar (espacio actual_impact) +
-                // dims extra vía outcomes. cost/time_hours NO tienen
-                // outcome real: replicar el scalar del oráculo en esos
-                // campos fabricaba actuals (un retorno % comparado contra
-                // "costo" y "horas") → unknown_unknowns del 100% y votes
-                // de members envenenados. Convención self_play: par
-                // pred/actual en 0 = "no predije/medí esto" → no vota.
+
+                if !handled {
+                    // Fallback legacy: oráculo sin scalar_dim/prediction →
+                    // comportamiento histórico (scalar en actual_impact).
+                    // Deuda conocida: solo debe ocurrir si un oráculo
+                    // nuevo olvida implementar scalar_prediction.
+                    predicted_impact = p.predicted_impact;
+                    actual_impact = actual;
+                    let err = (p.predicted_impact - actual).abs();
+                    let baseline = actual.abs();
+                    was_successful = err < baseline || (baseline == 0.0 && err == 0.0);
+                }
+
                 let _ack = dispatch_outcome(OutcomeEnvelope {
                     source_stream: OutcomeStream::DevOutcome,
                     prediction_id: p.prediction_id,
                     domain: p.domain,
-                    predicted_impact: p.predicted_impact,
-                    actual_impact: actual,
+                    predicted_impact,
+                    actual_impact,
                     predicted_cost: 0.0,
                     actual_cost: 0.0,
                     predicted_time_hours: 0.0,
@@ -364,7 +419,7 @@ async fn resolve_pending(
                         );
                         f
                     },
-                    ensemble_members: p.ensemble_members.clone(),
+                    ensemble_members: members,
                     outcomes,
                 });
                 bump(&oid, |s| s.resolved += 1);

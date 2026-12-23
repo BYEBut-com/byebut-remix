@@ -53,6 +53,65 @@ struct TelemetryRequest {
     faults: Option<Vec<String>>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum MeasurementSource {
+    Simulated,
+    EstimatedFromConfiguration,
+    MeasuredLive,
+    Unavailable,
+    NotConnected,
+}
+
+#[derive(Serialize)]
+struct TelemetrySources {
+    robot_telemetry: MeasurementSource,
+    stack_health: MeasurementSource,
+    calibration_oracle: MeasurementSource,
+    physical_sensors: MeasurementSource,
+}
+
+#[derive(Serialize)]
+struct PhysicsSources {
+    robot_physics: MeasurementSource,
+    physical_sensors: MeasurementSource,
+}
+
+#[derive(Serialize)]
+struct DesignSources {
+    robot_physics: MeasurementSource,
+    camera_coverage: MeasurementSource,
+    physical_sensors: MeasurementSource,
+}
+
+fn telemetry_sources(oracle_available: bool) -> TelemetrySources {
+    TelemetrySources {
+        robot_telemetry: MeasurementSource::Simulated,
+        stack_health: MeasurementSource::MeasuredLive,
+        calibration_oracle: if oracle_available {
+            MeasurementSource::MeasuredLive
+        } else {
+            MeasurementSource::Unavailable
+        },
+        physical_sensors: MeasurementSource::NotConnected,
+    }
+}
+
+fn physics_sources() -> PhysicsSources {
+    PhysicsSources {
+        robot_physics: MeasurementSource::Simulated,
+        physical_sensors: MeasurementSource::NotConnected,
+    }
+}
+
+fn design_sources() -> DesignSources {
+    DesignSources {
+        robot_physics: MeasurementSource::Simulated,
+        camera_coverage: MeasurementSource::EstimatedFromConfiguration,
+        physical_sensors: MeasurementSource::NotConnected,
+    }
+}
+
 struct AppState {
     // Arc compartido con el mundo Bevy (resource SceneBridge) — POST /api/scene
     // escribe acá y el sistema sync_scene_bridge lo vuelca a la escena 3D.
@@ -86,14 +145,14 @@ async fn get_scene(state: web::Data<AppState>) -> impl Responder {
     }))
 }
 
-/// Telemetría física + métricas REALES del stack ByeBut (sweep :8080-:8094,
+/// Física simulada más métricas en vivo del stack ByeBut (sweep :8080-:8094,
 /// Oráculo :8087). Sidecars caídos se reportan como faults → health_gate.
 async fn telemetry_with_stack(
     config: &RobotConfig,
     action: SimulationAction,
     faults: &[String],
 ) -> physics::ComputedTelemetry {
-    let mut telemetry = compute_telemetry(config, action, faults, 0);
+    let mut telemetry = compute_telemetry(config, action, faults);
     let snap = byebut_metrics::collect().await;
 
     for port in &snap.down_sidecars {
@@ -103,9 +162,9 @@ async fn telemetry_with_stack(
             .push(format!("sidecar_down:{port}"));
     }
     telemetry.bye_but.sidecar_p50_ms = snap.p50_ms;
-    telemetry.bye_but.sidecar_sweep_ms = snap.sweep_ms;
-    telemetry.bye_but.sidecar_sweep_passed = snap.passed;
-    telemetry.bye_but.sidecar_sweep_total = snap.total;
+    telemetry.bye_but.sidecar_sweep_ms = Some(snap.sweep_ms);
+    telemetry.bye_but.sidecar_sweep_passed = Some(snap.passed);
+    telemetry.bye_but.sidecar_sweep_total = Some(snap.total);
     telemetry.bye_but.sidecar_skew_ms = snap.skew_ms;
     telemetry.bye_but.health_gate = physics::evaluate_health_gate(&telemetry.bye_but.active_faults);
     if let Some(oracle) = snap.oracle {
@@ -120,8 +179,10 @@ async fn get_telemetry(payload: web::Json<TelemetryRequest>) -> impl Responder {
     let faults = payload.faults.clone().unwrap_or_default();
 
     let telemetry = telemetry_with_stack(&config, action, &faults).await;
+    let measurement_sources = telemetry_sources(telemetry.bye_but.oracle.brier_score.is_some());
     HttpResponse::Ok().json(serde_json::json!({
         "telemetry": telemetry,
+        "measurement_sources": measurement_sources,
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))
 }
@@ -131,6 +192,7 @@ async fn get_jump_test(payload: web::Json<Option<RobotConfig>>) -> impl Responde
     let result = compute_jump_test(&config);
     HttpResponse::Ok().json(serde_json::json!({
         "jump_test": result,
+        "measurement_sources": physics_sources(),
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))
 }
@@ -141,6 +203,7 @@ async fn get_climb_metrics(payload: web::Json<Option<RobotConfig>>) -> impl Resp
     HttpResponse::Ok().json(serde_json::json!({
         "grip_force_n": grip_force_n,
         "safety_factor": safety_factor,
+        "measurement_sources": physics_sources(),
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))
 }
@@ -152,9 +215,11 @@ async fn get_suggestions(payload: web::Json<TelemetryRequest>) -> impl Responder
 
     let telemetry = telemetry_with_stack(&config, action, &faults).await;
     let suggestions = predictive_suggestions::generate_suggestions(&config, &telemetry, action);
+    let measurement_sources = telemetry_sources(telemetry.bye_but.oracle.brier_score.is_some());
 
     HttpResponse::Ok().json(serde_json::json!({
         "suggestions": suggestions,
+        "measurement_sources": measurement_sources,
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))
 }
@@ -205,6 +270,7 @@ async fn post_environment_evaluate(payload: web::Json<EnvironmentEvalRequest>) -
         design::evaluate_design(&design, &payload.environment, gait, payload.design_name.clone());
     HttpResponse::Ok().json(serde_json::json!({
         "evaluation": eval,
+        "measurement_sources": design_sources(),
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))
 }
@@ -221,6 +287,7 @@ async fn post_design_evaluate_batch(payload: web::Json<DesignBatchRequest>) -> i
         .collect();
     HttpResponse::Ok().json(serde_json::json!({
         "evaluations": results,
+        "measurement_sources": design_sources(),
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))
 }
@@ -229,8 +296,52 @@ async fn post_design_optimize(payload: web::Json<OptimizeRequest>) -> impl Respo
     let response = design::optimize(&payload);
     HttpResponse::Ok().json(serde_json::json!({
         "optimization": response,
+        "measurement_sources": design_sources(),
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn telemetry_provenance_distinguishes_live_oracle_from_missing_data() {
+        assert_eq!(
+            telemetry_sources(true).calibration_oracle,
+            MeasurementSource::MeasuredLive
+        );
+        assert_eq!(
+            telemetry_sources(false).calibration_oracle,
+            MeasurementSource::Unavailable
+        );
+        assert_eq!(
+            telemetry_sources(false).robot_telemetry,
+            MeasurementSource::Simulated
+        );
+
+        let serialized = serde_json::to_value(telemetry_sources(false)).unwrap();
+        assert_eq!(serialized["robot_telemetry"], "simulated");
+        assert_eq!(serialized["calibration_oracle"], "unavailable");
+    }
+
+    #[test]
+    fn design_provenance_marks_camera_coverage_as_configuration_based() {
+        let sources = design_sources();
+
+        assert_eq!(
+            sources.camera_coverage,
+            MeasurementSource::EstimatedFromConfiguration
+        );
+        assert_eq!(sources.physical_sensors, MeasurementSource::NotConnected);
+
+        let serialized = serde_json::to_value(sources).unwrap();
+        assert_eq!(
+            serialized["camera_coverage"],
+            "estimated_from_configuration"
+        );
+        assert_eq!(serialized["physical_sensors"], "not_connected");
+    }
 }
 
 fn http_server(app_state: web::Data<AppState>) {

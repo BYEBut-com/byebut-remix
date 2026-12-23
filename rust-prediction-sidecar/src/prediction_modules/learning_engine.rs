@@ -44,6 +44,48 @@ pub fn is_valid_extra_dim(dim: &str) -> bool {
         && !dim.as_bytes()[0].is_ascii_digit()
 }
 
+/// Tolerancia relativa para declarar una predicción exitosa — misma
+/// convención que business_oracle (desvío ≤ 25% del actual).
+pub const PREDICTION_SUCCESS_TOLERANCE: f64 = 0.25;
+
+/// ¿La predicción de tiempo acertó dentro de tolerancia? `None` cuando
+/// el par es el centinela "sin outcome" (pred<=0 && actual==0): no hay
+/// ground truth que evaluar y el caller decide qué hacer.
+pub fn time_prediction_success(predicted: f64, actual: f64) -> Option<bool> {
+    if predicted <= 0.0 && actual == 0.0 {
+        return None;
+    }
+    if actual <= 0.0 {
+        return Some(predicted <= 0.0);
+    }
+    Some(((predicted - actual).abs() / actual) <= PREDICTION_SUCCESS_TOLERANCE)
+}
+
+/// ¿El record viene del stream SelfPlay? `outcome_bus` estampa
+/// `features["source_stream_code"]` en todos los envelopes — es el
+/// marcador canónico (el method_id puede venir con o sin prefijo).
+fn is_selfplay_outcome(record: &PredictionExecutionRecord) -> bool {
+    record
+        .features
+        .get("source_stream_code")
+        .copied()
+        .unwrap_or(0.0)
+        == crate::prediction_modules::outcome_bus::OutcomeStream::SelfPlay.code()
+}
+
+/// Suma `dimension_votes` entre dominios (agregados globales).
+fn merge_dimension_votes<'a>(
+    maps: impl Iterator<Item = &'a BTreeMap<String, u64>>,
+) -> BTreeMap<String, u64> {
+    let mut sums: BTreeMap<String, u64> = BTreeMap::new();
+    for m in maps {
+        for (dim, n) in m {
+            *sums.entry(dim.clone()).or_insert(0) += n;
+        }
+    }
+    sums
+}
+
 /// ¿method_id sintético de smoke/test? Los emiten
 /// `scripts/smoke-ensemble.mjs` y los tests unitarios — nunca son
 /// métodos productivos del ensemble. Se excluyen de strategy search,
@@ -106,6 +148,12 @@ pub struct PredictionAccuracyMetrics {
     /// campos legacy. Vacío en métricas de antes del schema generalizado.
     #[serde(default)]
     pub dimension_accuracies: BTreeMap<String, f64>,
+    /// Registros que aportaron outcome real a cada dimensión. Sin esto
+    /// no se puede distinguir "dim sin votos" (EMA en 0 por omisión) de
+    /// "dim votada con accuracy 0" — `prediction_accuracy_pct` promedia
+    /// solo las dims core con votos>0.
+    #[serde(default)]
+    pub dimension_votes: BTreeMap<String, u64>,
     pub confidence_calibration: f64,
     pub total_predictions_made: i64,
     pub total_predictions_executed: i64,
@@ -119,6 +167,7 @@ impl Default for PredictionAccuracyMetrics {
             time_estimate_accuracy_pct: 0.0,
             impact_estimate_accuracy_pct: 0.0,
             dimension_accuracies: BTreeMap::new(),
+            dimension_votes: BTreeMap::new(),
             confidence_calibration: 0.0,
             total_predictions_made: 0,
             total_predictions_executed: 0,
@@ -485,13 +534,28 @@ impl PredictionLearningEngine {
         self.ingest(record, true);
     }
 
-    fn ingest(&self, record: PredictionExecutionRecord, persist: bool) {
+    fn ingest(&self, mut record: PredictionExecutionRecord, persist: bool) {
         // Records smoke/sintéticos: se aceptan (HTTP 200) pero no se
         // ingieren ni persisten — no son ground truth. Cubre tanto el
         // flag features.smoke_test como los ensemble_members
         // smoke_*/test_* de corridas viejas del smoke-ensemble.
         if is_smoke_record(&record) {
             return;
+        }
+        // SelfPlay reportaba was_successful = "el probe corrió" (el `ok`
+        // de ProbeOutcome: HTTP/TCP/LLM respondieron), NO "la predicción
+        // fue exacta" — los probes casi nunca fallan aunque el tiempo
+        // predicho erre ×10, así que confidence_calibration quedaba
+        // clavada en negativo (~conf − 1.0) en todos los dominios.
+        // Se recalcula desde el par time_hours con la tolerancia
+        // relativa estándar; otros streams conservan la semántica de
+        // su producer (oracle/business ya miden accuracy real).
+        if is_selfplay_outcome(&record) {
+            if let Some(ok) =
+                time_prediction_success(record.predicted_time_hours, record.actual_time_hours)
+            {
+                record.was_successful = ok;
+            }
         }
         let is_new_id = {
             let mut history = self.execution_history.write().expect(
@@ -585,6 +649,23 @@ impl PredictionLearningEngine {
             }
         }
 
+        // Votos por dim core — misma regla sentinel que el loop de
+        // accuracy legacy (no vota solo si pred<=0 && actual==0).
+        // Alimentan el promedio de prediction_accuracy_pct.
+        for (dim, predicted, actual) in [
+            ("cost", record.predicted_cost, record.actual_cost),
+            (
+                "time_hours",
+                record.predicted_time_hours,
+                record.actual_time_hours,
+            ),
+            ("impact", record.predicted_impact, record.actual_impact),
+        ] {
+            if !(predicted <= 0.0 && actual == 0.0) {
+                *metrics.dimension_votes.entry(dim.to_string()).or_insert(0) += 1;
+            }
+        }
+
         // Accuracy por dimensión nombrada (todas las dims votadas del
         // record). Las canónicas usan la MISMA fórmula que los campos
         // legacy (pred>0, denominador |pred| sin clamp); las extras usan
@@ -621,6 +702,12 @@ impl PredictionLearningEngine {
                 .entry(dim.to_string())
                 .or_insert(0.0);
             *entry = (*entry * (1.0 - alpha)) + (acc_pct * alpha);
+            // Dims core ya votaron en el bloque dedicado (regla legacy
+            // p>0||a!=0) — iter_outcomes las encadena de nuevo y sin
+            // este filtro contarían doble por record.
+            if !is_core_dim(dim) {
+                *metrics.dimension_votes.entry(dim.to_string()).or_insert(0) += 1;
+            }
         }
 
         let expected_confidence = if record.was_successful { 1.0 } else { 0.0 };
@@ -628,10 +715,31 @@ impl PredictionLearningEngine {
         metrics.confidence_calibration =
             (metrics.confidence_calibration * 0.95) + (confidence_diff * 0.05);
 
-        metrics.prediction_accuracy_pct = (metrics.cost_estimate_accuracy_pct
-            + metrics.time_estimate_accuracy_pct
-            + metrics.impact_estimate_accuracy_pct)
-            / 3.0;
+        // Accuracy global = media de las dims core CON votos. Antes era
+        // (cost+time+impact)/3 siempre: un dominio que solo predice
+        // time_hours reportaba ~1/3 de su accuracy real (selfplay:
+        // ~60% real → ~20% reportado en los 70 dominios).
+        let voted_core: Vec<f64> = [
+            ("cost", metrics.cost_estimate_accuracy_pct),
+            ("time_hours", metrics.time_estimate_accuracy_pct),
+            ("impact", metrics.impact_estimate_accuracy_pct),
+        ]
+        .into_iter()
+        .filter(|(dim, _)| {
+            metrics
+                .dimension_votes
+                .get(*dim)
+                .copied()
+                .unwrap_or(0)
+                > 0
+        })
+        .map(|(_, acc)| acc)
+        .collect();
+        metrics.prediction_accuracy_pct = if voted_core.is_empty() {
+            0.0
+        } else {
+            voted_core.iter().sum::<f64>() / voted_core.len() as f64
+        };
 
         self.detect_unknown_unknowns(&record);
 
@@ -689,6 +797,9 @@ impl PredictionLearningEngine {
                         / n,
                     dimension_accuracies: merge_dimension_accuracies(
                         all_metrics.iter().map(|m| &m.dimension_accuracies),
+                    ),
+                    dimension_votes: merge_dimension_votes(
+                        all_metrics.iter().map(|m| &m.dimension_votes),
                     ),
                     confidence_calibration: all_metrics
                         .iter()
@@ -821,6 +932,9 @@ impl PredictionLearningEngine {
                     / n,
                 dimension_accuracies: merge_dimension_accuracies(
                     all_metrics.iter().map(|m| &m.dimension_accuracies),
+                ),
+                dimension_votes: merge_dimension_votes(
+                    all_metrics.iter().map(|m| &m.dimension_votes),
                 ),
                 confidence_calibration: all_metrics
                     .iter()
@@ -1375,5 +1489,93 @@ mod tests {
         let metrics = engine.get_domain_metrics(DomainType::Technology);
         assert_eq!(metrics.total_predictions_made, 2);
         assert_eq!(metrics.total_predictions_executed, 2);
+    }
+
+    #[test]
+    fn selfplay_success_is_recomputed_from_prediction_error() {
+        let engine = PredictionLearningEngine::new();
+        // Réplica del poison real: probe ok (was_successful=true del
+        // producer) pero la predicción de tiempo erró ~700%.
+        let mut bad = sample_record();
+        bad.predicted_impact = 0.0;
+        bad.actual_impact = 0.0;
+        bad.predicted_cost = 0.0;
+        bad.actual_cost = 0.0;
+        bad.predicted_time_hours = 8.5e-5;
+        bad.actual_time_hours = 1.08e-5;
+        bad.was_successful = true;
+        bad.features
+            .insert("source_stream_code".to_string(), 4.0);
+        engine.record_execution(bad);
+
+        let history = engine.get_execution_history();
+        assert_eq!(history.len(), 1);
+        assert!(
+            !history[0].was_successful,
+            "selfplay con error ~700% no puede quedar was_successful"
+        );
+        // confidence 70% vs success=false → calibration gap positivo
+        // (sobre-confianza detectada), no el -0.3 del poison anterior.
+        let metrics = engine.get_domain_metrics(DomainType::Technology);
+        assert!(
+            metrics.confidence_calibration > 0.0,
+            "calibration={}",
+            metrics.confidence_calibration
+        );
+    }
+
+    #[test]
+    fn selfplay_good_prediction_keeps_success() {
+        let engine = PredictionLearningEngine::new();
+        let mut good = sample_record();
+        good.predicted_impact = 0.0;
+        good.actual_impact = 0.0;
+        good.predicted_cost = 0.0;
+        good.actual_cost = 0.0;
+        good.predicted_time_hours = 1.0e-4;
+        good.actual_time_hours = 1.1e-4; // ~9% error < 25%
+        good.was_successful = false; // producer pesimista: se corrige
+        good.features
+            .insert("source_stream_code".to_string(), 4.0);
+        engine.record_execution(good);
+        let history = engine.get_execution_history();
+        assert!(history[0].was_successful);
+    }
+
+    #[test]
+    fn non_selfplay_records_keep_producer_semantics() {
+        let engine = PredictionLearningEngine::new();
+        // Sin source_stream_code (o de otro stream) el was_successful
+        // del producer se respeta aunque la predicción sea mala.
+        let mut record = sample_record();
+        record.predicted_time_hours = 100.0;
+        record.actual_time_hours = 1.0;
+        record.was_successful = true;
+        engine.record_execution(record);
+        let history = engine.get_execution_history();
+        assert!(history[0].was_successful);
+    }
+
+    #[test]
+    fn prediction_accuracy_averages_only_voted_core_dims() {
+        let engine = PredictionLearningEngine::new();
+        // Solo time_hours tiene outcome real (convención selfplay/oracle:
+        // par pred/actual en 0 = "no predije esto" → no vota).
+        let mut record = sample_record();
+        record.predicted_impact = 0.0;
+        record.actual_impact = 0.0;
+        record.predicted_cost = 0.0;
+        record.actual_cost = 0.0;
+        record.predicted_time_hours = 4.0;
+        record.actual_time_hours = 2.0; // 100% error → acc 0
+        engine.record_execution(record);
+        let metrics = engine.get_domain_metrics(DomainType::Technology);
+        // Con el /3 viejo: (0+0+time_acc)/3. Ahora: solo time_hours votó.
+        assert_eq!(
+            metrics.prediction_accuracy_pct, metrics.time_estimate_accuracy_pct,
+            "accuracy global debe igualar la única dim votada"
+        );
+        assert_eq!(metrics.dimension_votes.get("time_hours"), Some(&1));
+        assert_eq!(metrics.dimension_votes.get("impact"), None);
     }
 }

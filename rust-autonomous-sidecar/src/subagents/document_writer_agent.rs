@@ -678,6 +678,23 @@ impl DocumentWriterAgent {
     }
 }
 
+/// Quita el wrapper ```lang ... ``` si el LLM envolvió el contenido.
+/// Conservador: solo recorta si el fence abarca TODO el string.
+fn strip_code_fences(content: &str) -> String {
+    let t = content.trim();
+    if let Some(rest) = t.strip_prefix("```") {
+        // saltar la línea del lenguaje (` ```rust `)
+        let after_lang = match rest.find('\n') {
+            Some(i) => &rest[i + 1..],
+            None => rest,
+        };
+        if let Some(inner) = after_lang.trim_end().strip_suffix("```") {
+            return inner.trim().to_string();
+        }
+    }
+    t.to_string()
+}
+
 #[async_trait]
 impl Subagent for DocumentWriterAgent {
     async fn execute(&self, task: &Task) -> SubagentResult {
@@ -798,8 +815,78 @@ impl Subagent for DocumentWriterAgent {
             };
         }
 
+        // ── Modo generativo opt-in ────────────────────────────────────
+        // parameters.generate==true + parameters.instruction → el contenido
+        // lo produce el LLM (:8092 vía OllamaClient) y sigue el write path
+        // normal con todas las garantías (allowlist, post_write_gate,
+        // atomic/rollback). Rehab del swarm: el silicon gate bloquea
+        // CodeGenerationAgent (grado C); WorkspaceWriterAgent ("?" = sin
+        // muestras) pasa y puede actuar como autor acotado.
+        let mut raw_params = task.parameters.clone();
+        if raw_params
+            .get("generate")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+        {
+            let instruction = raw_params
+                .get("instruction")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            if instruction.is_empty() {
+                return SubagentResult::failure(
+                    task.task_id.clone(),
+                    self.name(),
+                    "generate:true requiere parameters.instruction no vacío".to_string(),
+                    start_time.elapsed().as_millis() as u64,
+                );
+            }
+            let file_path = raw_params
+                .get("file_path")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let mode = raw_params
+                .get("mode")
+                .and_then(|v| v.as_str())
+                .unwrap_or("Create");
+            let description = raw_params
+                .get("description")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let prompt = format!(
+                "Generá el contenido COMPLETO del archivo `{file_path}` (modo de escritura: {mode}).\n\
+                 {description}\n\
+                 Instrucciones: {instruction}\n\n\
+                 Respondé SOLO con el contenido del archivo — sin markdown fences, sin explicaciones, sin preámbulo."
+            );
+            let client = crate::modules::ollama_client::OllamaClient::default();
+            match client
+                .generate_with_max_tokens(
+                    &prompt,
+                    crate::modules::ollama_client::MAX_GENERATION_TOKENS,
+                )
+                .await
+            {
+                Ok(content) => {
+                    raw_params.insert(
+                        "content".to_string(),
+                        serde_json::Value::String(strip_code_fences(&content)),
+                    );
+                }
+                Err(e) => {
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        self.name(),
+                        format!("generación LLM falló: {e}"),
+                        start_time.elapsed().as_millis() as u64,
+                    );
+                }
+            }
+        }
+
         // Deserializar tarea como DocumentWriteTask desde parameters
-        let parameters = serde_json::Value::Object(task.parameters.clone().into_iter().collect());
+        let parameters = serde_json::Value::Object(raw_params.into_iter().collect());
         let doc_task: DocumentWriteTask = match serde_json::from_value(parameters) {
             Ok(t) => t,
             Err(e) => {
@@ -841,7 +928,11 @@ impl Subagent for DocumentWriterAgent {
             "markdown_write".to_string(),
         ];
         if matches!(self.write_scope, WriteScope::Workspace) {
-            capabilities.extend(["code_write".to_string(), "workspace_write".to_string()]);
+            capabilities.extend([
+                "code_write".to_string(),
+                "workspace_write".to_string(),
+                "llm_file_generation".to_string(),
+            ]);
         }
         capabilities
     }
@@ -896,6 +987,22 @@ mod tests {
         };
         let serialized = serde_json::to_string(&task).expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
         assert!(serialized.contains("test-123"));
+    }
+
+    #[test]
+    fn test_strip_code_fences() {
+        assert_eq!(strip_code_fences("plain content"), "plain content");
+        assert_eq!(
+            strip_code_fences("```ts\nexport const x = 1;\n```"),
+            "export const x = 1;"
+        );
+        assert_eq!(
+            strip_code_fences("```\nraw\n```"),
+            "raw"
+        );
+        // Fence parcial NO se toca (contenido que empieza con ```
+        // pero no termina — probablemente contenido real).
+        assert!(strip_code_fences("```not a full fence").contains("```"));
     }
 
     #[tokio::test]

@@ -92,6 +92,11 @@ impl Oracle for BinanceBtc {
         let current = binance_price(&sym).await?;
         pct_return(pending.reference_value, current)
     }
+
+    fn scalar_prediction(&self, _pending: &PendingOutcome) -> Option<f64> {
+        // Baseline "precio no se mueve" = 0% retorno (espacio pct_return).
+        Some(0.0)
+    }
 }
 
 /// Delay global histórico (usado por el engine como fallback informativo).

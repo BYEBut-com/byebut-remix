@@ -63,6 +63,7 @@ struct PerformanceMetrics {
     uptime_seconds: u64,
     worker_threads: usize,
     blocking_threads: usize,
+    inference_router: serde_json::Value,
 }
 
 async fn get_metrics(req: HttpRequest) -> HttpResponse {
@@ -107,7 +108,7 @@ async fn get_metrics(req: HttpRequest) -> HttpResponse {
         .unwrap_or("")
         .to_lowercase();
     if accept.contains("openmetrics") || accept.contains("text/plain") {
-        let body = rust_shared_modules::prometheus::render(&[
+        let mut metric_rows: Vec<(&'static str, &'static str, f64)> = vec![
             (
                 "byebut_sidecar_uptime_seconds",
                 "Uptime del sidecar en segundos",
@@ -163,7 +164,11 @@ async fn get_metrics(req: HttpRequest) -> HttpResponse {
                 "Unix ts de la última corrida de smoke",
                 SMOKE_LAST_RUN_TS.load(Ordering::Relaxed) as f64,
             ),
-        ]);
+        ];
+        metric_rows.extend(
+            rust_autonomous_sidecar::subagents::inference_router::prometheus_metrics(),
+        );
+        let body = rust_shared_modules::prometheus::render(&metric_rows);
         return HttpResponse::Ok()
             .content_type("text/plain; version=0.0.4; charset=utf-8")
             .body(body);
@@ -179,6 +184,7 @@ async fn get_metrics(req: HttpRequest) -> HttpResponse {
         uptime_seconds: uptime_seconds as u64,
         worker_threads,
         blocking_threads,
+        inference_router: rust_autonomous_sidecar::subagents::inference_router::metrics_snapshot(),
     })
 }
 

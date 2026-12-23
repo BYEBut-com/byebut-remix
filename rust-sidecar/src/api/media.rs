@@ -1,25 +1,26 @@
 //! Media Generation API — Endpoints soberanos de imagen y video
 //!
-//! POST /api/v1/media/image/generate → bytes PNG reales (FLUX via Pollinations)
+//! POST /api/v1/media/image/generate → bytes PNG reales (generador local)
 //! POST /api/v1/media/video/generate → bytes MP4 reales (h264 via ffmpeg)
 //!
 //! Diseño:
-//! - Imagen: proxy opaco de Pollinations FLUX. El cliente recibe PNG bytes, no URL.
+//! - Imagen: generador algorítmico local (LocalImageGenerator). El cliente
+//!   recibe PNG bytes, no URL. 2026-12-21: Pollinations eliminado — era el
+//!   único provider externo del endpoint y ya no era confiable (créditos
+//!   Pollen, 402 intermitentes, latencia de retries).
 //! - Video: render de frames en Rust + ffmpeg h264. El cliente recibe MP4 bytes.
 //! - Ambos sin API key. Sin dependencias externas de modelos.
-//! - Content-Type apropiado en la respuesta (image/png, video/mp4).
 
 use actix_web::{web, HttpRequest, HttpResponse};
 use serde::{Deserialize, Serialize};
-use tracing::{error, info, warn};
+use tracing::{error, info};
 
 use crate::modules::business_context::BusinessSegment;
 use crate::modules::media_generation::{
     generate_video,
-    pollinations_adapter::PollinationsAdapter,
     provider_adapter::{
         GenerationMode, MediaGenerationRequest, MediaGenerationResult, MediaType, OutputFormat,
-        ProviderAdapter, Quality,
+        Quality,
     },
     LocalImageGenerator, VideoRequest,
 };
@@ -112,7 +113,7 @@ pub struct ErrorResponse {
 // POST /api/v1/media/image/generate
 // ─────────────────────────────────────────────
 
-/// Genera imagen PNG real usando Pollinations FLUX.
+/// Genera imagen PNG real con el generador algorítmico local.
 /// Devuelve bytes PNG directos con Content-Type: image/png.
 pub async fn generate_image(
     _req: HttpRequest,
@@ -167,31 +168,12 @@ pub async fn generate_image(
         num_variations: 1,
     };
 
-    // Selección de provider según `model` (antes se ignoraba):
-    // "flux"/"flux-pro"/"turbo" → Pollinations FLUX real (API gratuita,
-    // bytes PNG verdaderos); "local" → generador algorítmico soberano.
-    // Si Pollinations falla tras sus reintentos, fallback a local — el
-    // header X-Provider declara siempre el provider REAL usado.
-    let use_pollinations = !payload.model.eq_ignore_ascii_case("local");
-    let result: Result<MediaGenerationResult, String> = if use_pollinations {
-        let adapter = PollinationsAdapter::new(&payload.model);
-        match adapter.generate(&media_request).await {
-            Ok(r) => Ok(r),
-            Err(poll_err) => {
-                warn!(
-                    "Pollinations failed ({}), falling back to local generator",
-                    poll_err
-                );
-                LocalImageGenerator::generate(&media_request)
-                    .await
-                    .map_err(|e| e.to_string())
-            }
-        }
-    } else {
-        LocalImageGenerator::generate(&media_request)
-            .await
-            .map_err(|e| e.to_string())
-    };
+    // 2026-12-21: Pollinations eliminado — el campo `model` queda aceptado
+    // por compatibilidad pero ya no selecciona provider externo; siempre
+    // se usa el generador local soberano.
+    let result: Result<MediaGenerationResult, String> = LocalImageGenerator::generate(&media_request)
+        .await
+        .map_err(|e| e.to_string());
 
     match result {
         Ok(result) => {
@@ -202,9 +184,8 @@ pub async fn generate_image(
                 result.provider
             );
 
-            // Cabeceras de metadatos para el cliente
-            // Content-Type según el formato REAL devuelto (Pollinations
-            // puede devolver JPEG; el generador local siempre PNG).
+            // Cabeceras de metadatos para el cliente.
+            // Content-Type según el formato REAL devuelto por el generador.
             let content_type = match result.format.as_str() {
                 "jpeg" | "jpg" => "image/jpeg",
                 _ => "image/png",

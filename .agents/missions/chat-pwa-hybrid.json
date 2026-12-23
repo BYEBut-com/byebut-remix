@@ -1,0 +1,44 @@
+{
+  "name": "chat-pwa-hybrid",
+  "description": "Chat web hibrido: pagina /chat-hybrid en landing-next (Next.js 16 App Router) que consume la HTTP API del telemetry daemon (POST 127.0.0.1:8097/query {text} → {response, source, latency_ms, cached}). UI oscura standalone, sin nav publica. El engine ya clasifica 11 dominios con cache silencioso — la web solo es cliente delgado.",
+  "goal": "create chat-hybrid page in landing-next consuming telemetry daemon query API",
+  "domain": "frontend",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "step_parameters": {
+    "workspace": "byebut"
+  },
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "pattern": "export default function|use client",
+        "paths": ["landing-next/src/app/agent-test", "landing-next/src/app/demo"],
+        "max_results": 20,
+        "regex_mode": true
+      }
+    },
+    {
+      "agent_name": "CodeGenerationAgent",
+      "task_type": "code_generation",
+      "parameters": {
+        "instruction": "Crear page.tsx para /chat-hybrid: client component ('use client') que consume POST http://127.0.0.1:8097/query con JSON {text: query} y muestra {response, source, latency_ms, cached}. UI oscura (bg #0B0F19, texto claro), input + boton enviar, lista de mensajes con scroll, badge source+ms por respuesta. Fetch con try/catch → 'daemon offline' si falla. Next.js 16 App Router: solo page.tsx default export, sin APIs deprecadas. Sin dependencias nuevas — fetch nativo + useState.",
+        "allowed_files": [
+          { "path": "landing-next/src/app/chat-hybrid/page.tsx", "mode": "Create" }
+        ],
+        "evidence_files": ["landing-next/src/app/agent-test/page.tsx"],
+        "language": "typescript",
+        "natural_language": "es",
+        "target_workspace": "byebut"
+      }
+    }
+  ],
+  "acceptance": [
+    "landing-next/src/app/chat-hybrid/page.tsx existe y compila (typescript check del codegen post-gate)",
+    "La pagina hace fetch a 127.0.0.1:8097/query y renderiza response/source/latency_ms",
+    "No se agrego a navegacion publica ni dashboard"
+  ]
+}

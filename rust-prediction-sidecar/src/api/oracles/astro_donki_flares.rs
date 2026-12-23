@@ -122,6 +122,11 @@ impl Oracle for AstroDonkiFlares {
             .to_string();
         count_flares_for(&target).await
     }
+
+    fn scalar_prediction(&self, pending: &PendingOutcome) -> Option<f64> {
+        // Flares M/X del día: baseline persistencia = conteo de hoy.
+        Some(pending.reference_value)
+    }
 }
 
 #[cfg(test)]

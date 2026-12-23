@@ -111,6 +111,11 @@ impl Oracle for MetalsXau {
             .ok_or_else(|| format!("metals: {} not in spot response", symbol))?;
         pct_return(pending.reference_value, current)
     }
+
+    fn scalar_prediction(&self, _pending: &PendingOutcome) -> Option<f64> {
+        // Baseline "metal no se mueve" = 0% retorno.
+        Some(0.0)
+    }
 }
 
 #[cfg(test)]

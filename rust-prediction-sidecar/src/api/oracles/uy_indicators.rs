@@ -192,6 +192,10 @@ macro_rules! uy_oracle {
             async fn resolve(&self, pending: &PendingOutcome) -> Result<f64, String> {
                 resolve_series(&$spec, pending).await
             }
+            fn scalar_prediction(&self, _pending: &PendingOutcome) -> Option<f64> {
+                // Baseline "indicador no se mueve" = 0% retorno.
+                Some(0.0)
+            }
         }
     };
 }

@@ -155,6 +155,11 @@ impl Oracle for CodeNpmDownloads {
             .map(|(_, v)| *v)
             .ok_or_else(|| format!("npm: no data for {} {}", pkg, target_s))
     }
+
+    fn scalar_prediction(&self, pending: &PendingOutcome) -> Option<f64> {
+        // Downloads del día: baseline = media de los últimos 7 días.
+        Some(pending.reference_value)
+    }
 }
 
 #[cfg(test)]

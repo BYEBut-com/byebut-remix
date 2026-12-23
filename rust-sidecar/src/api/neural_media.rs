@@ -386,74 +386,6 @@ pub async fn generate_image(
 ) -> impl Responder {
     let start = std::time::Instant::now();
 
-    // Provider Pollinations (FLUX gratuito, sin API key) — imagen IA real.
-    // Se evalúa antes del fallback soberano porque `state` suele ser None
-    // (app_data de NeuralMediaState está deshabilitado en main.rs).
-    if matches!(
-        req.provider.as_str(),
-        "pollinations" | "flux" | "flux-pro" | "turbo"
-    ) {
-        use crate::modules::media_generation::pollinations_adapter::PollinationsAdapter;
-        use crate::modules::media_generation::provider_adapter::ProviderAdapter;
-        use base64::Engine;
-
-        // Parsear "WxH" del campo size; default 1024x1024
-        let (w, h) = req
-            .size
-            .split_once('x')
-            .and_then(|(a, b)| a.parse::<u32>().ok().zip(b.parse::<u32>().ok()))
-            .unwrap_or((1024, 1024));
-        let output_format = OutputFormat::Custom {
-            width: w,
-            height: h,
-        };
-
-        let media_req = MediaGenerationRequest {
-            id: Uuid::new_v4(),
-            media_type: MediaType::Image,
-            mode: GenerationMode::TextToImage,
-            prompt: req.prompt.clone(),
-            reference_image: None,
-            output_format,
-            quality: Quality::HD,
-            brand_constraints: None,
-            style_preset: req.style.clone(),
-            negative_prompt: None,
-            num_variations: 1,
-        };
-
-        let model = match req.provider.as_str() {
-            "flux-pro" => "flux-pro",
-            "turbo" => "turbo",
-            _ => "flux",
-        };
-        let adapter = PollinationsAdapter::new(model);
-
-        return match adapter.generate(&media_req).await {
-            Ok(result) => {
-                let data_b64 = base64::engine::general_purpose::STANDARD.encode(&result.media_data);
-                HttpResponse::Ok().json(serde_json::json!({
-                    "success": true,
-                    "provider": result.provider,
-                    "model": result.model,
-                    "format": result.format,
-                    "width": result.width,
-                    "height": result.height,
-                    "size_bytes": result.media_data.len(),
-                    "generation_time_ms": result.generation_time_ms,
-                    "engine": "Pollinations FLUX (remote, sin API key)",
-                    "data_base64": data_b64,
-                    "metadata": result.metadata,
-                }))
-            }
-            Err(e) => HttpResponse::BadGateway().json(serde_json::json!({
-                "success": false,
-                "error": "pollinations_failed",
-                "message": e.to_string(),
-            })),
-        };
-    }
-
     // Provider "sd-turbo" / "local-sd": Stable Diffusion 100% local en Vulkan/iGPU.
     // Sin servicios externos ni cuotas — ilimitado, lento pero soberano.
     if matches!(req.provider.as_str(), "sd-turbo" | "local-sd" | "sd") {
@@ -498,8 +430,14 @@ pub async fn generate_image(
         };
     }
 
-    // Si es modo soberano o por defecto sin state: usar Sovereign Render Engine (0 LLM)
-    if req.provider == "sovereign" || req.provider.is_empty() || state.is_none() {
+    // Si es modo soberano o por defecto sin state: usar Sovereign Render Engine (0 LLM).
+    // Los strings legacy de Pollinations ("pollinations"|"flux"|"flux-pro"|"turbo")
+    // ya no tienen provider externo — caen acá igual que "sovereign".
+    if req.provider == "sovereign"
+        || req.provider.is_empty()
+        || matches!(req.provider.as_str(), "pollinations" | "flux" | "flux-pro" | "turbo")
+        || state.is_none()
+    {
         let sov_req = SovereignRequest {
             output_type: "image".to_string(),
             prompt: req.prompt.clone(),
@@ -616,8 +554,10 @@ pub async fn generate_video_handler(req: web::Json<VideoGenerationRequest>) -> i
     // GRATIS, sin API key (cuota ZeroGPU anónima de HF). Verificado en vivo.
     // Sufijo "-smooth" (ej "ltx-smooth") → post-proceso RIFE: duplica fps
     // en iGPU/CPU (el "Frame Generation" de NVIDIA sin NVIDIA).
-    // Provider "ltx-i2v" → image-to-video: keyframe FLUX (o image_base64)
+    // Provider "ltx-i2v" → image-to-video: keyframe (image_base64 del request)
     // → LTX lo anima manteniendo sujeto/escena (consistencia visual).
+    // 2026-12-21: se eliminó el keyframe automático vía Pollinations (provider
+    // externo removido) — i2v ahora exige image_base64.
     if matches!(
         req.provider.as_deref(),
         Some("ltx-i2v") | Some("hf-ltx-i2v") | Some("i2v")
@@ -632,44 +572,17 @@ pub async fn generate_video_handler(req: web::Json<VideoGenerationRequest>) -> i
             (1280u32, 720u32)
         };
 
-        // Conseguir keyframe: image_base64 del request o FLUX via Pollinations
-        let keyframe: Option<Vec<u8>> = if let Some(b64) = &req.image_base64 {
-            base64::engine::general_purpose::STANDARD.decode(b64).ok()
-        } else {
-            // Keyframe automático: FLUX generate una imagen del prompt
-            use crate::modules::media_generation::pollinations_adapter::PollinationsAdapter;
-            use crate::modules::media_generation::provider_adapter::ProviderAdapter;
-            let img_req = MediaGenerationRequest {
-                id: Uuid::new_v4(),
-                media_type: MediaType::Image,
-                mode: GenerationMode::TextToImage,
-                prompt: req.prompt.clone(),
-                reference_image: None,
-                output_format:
-                    crate::modules::media_generation::provider_adapter::OutputFormat::Custom {
-                        width: w,
-                        height: h,
-                    },
-                quality: Quality::Standard,
-                brand_constraints: None,
-                style_preset: None,
-                negative_prompt: None,
-                num_variations: 1,
-            };
-            match PollinationsAdapter::new("flux").generate(&img_req).await {
-                Ok(r) => Some(r.media_data),
-                Err(e) => {
-                    tracing::warn!("Keyframe FLUX falló ({}), i2v sin imagen", e);
-                    None
-                }
-            }
-        };
+        // Keyframe: solo image_base64 del request (Pollinations eliminado).
+        let keyframe: Option<Vec<u8>> = req
+            .image_base64
+            .as_ref()
+            .and_then(|b64| base64::engine::general_purpose::STANDARD.decode(b64).ok());
 
         let Some(img_bytes) = keyframe else {
             return HttpResponse::BadGateway().json(serde_json::json!({
                 "success": false,
                 "error": "no_keyframe",
-                "message": "No se pudo obtener keyframe (image_base64 ni FLUX)",
+                "message": "i2v requiere image_base64 (keyframe). El keyframe automático externo fue removido.",
             }));
         };
 
