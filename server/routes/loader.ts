@@ -133,6 +133,10 @@ import insuranceRoutes from './insurance.js';
 import landingIntelligenceRoutes from './landingIntelligence.js';
 import landingContentRoutes from './landingContent.js';
 import leadsRoutes from './leads.js';
+import ipTrustRoutes from './ipTrust.js';
+import envSignalsRoutes from './envSignals.js';
+import mindModelRoutes from './mindModel.js';
+import inferenceRoutes from './inference.js';
 import contextRoutes from './context.js';
 import ecosystemRoutes from './ecosystem.js';
 import esgRoutes from './esg.js';
@@ -194,6 +198,7 @@ import marketplaceCarbonRoutes from './marketplace_carbon.js';
 import marketDataRoutes from './market-data.js';
 import mfaRoutes from './mfa.js';
 import adaptiveVideoRoutes from './adaptive_video.js';
+import smartBriefRoutes from './smartBrief.js';
 // Multi-Model Billing Routes
 import performanceBillingRoutes from './performanceBilling.js';
 import esgCertificationRoutes from './esgCertification.js';
@@ -379,6 +384,27 @@ export function loadRoutes(app: Express) {
   // POST público con honeypot; GET/PATCH admin dentro del router.
   apiV1Router.use('/leads', leadsRoutes);
 
+  // IP Trust Layer — notice & takedown verificable (/api/v1/ip-trust/*).
+  // POST /reports público con rate-limit + honeypot + token de seguimiento;
+  // admin (triage/decision/evidence) protegido por requireAdmin dentro del
+  // router. Spec: docs/IP_TRUST_LAYER.md.
+  apiV1Router.use('/ip-trust', ipTrustRoutes);
+
+  // Env Signals — señales externas → env_beliefs (Mind Model Fase 1.6).
+  // GET /sources + /beliefs públicos (datos públicos, solo lectura);
+  // POST /run + snapshots admin-only. Spec: docs/MIND_MODEL.md §4.3.
+  apiV1Router.use('/env-signals', envSignalsRoutes);
+
+  // Mind Model — actor_beliefs (Fase 1/1.5): destilación del event stream
+  // (prompts del operador + razonamiento del agente) → creencias por actor.
+  // GET /beliefs+/status públicos; POST /run admin. Spec: docs/MIND_MODEL.md.
+  apiV1Router.use('/mind-model', mindModelRoutes);
+
+  // Inference Triad — clasificador deductive/inductive/abductive +
+  // métricas de uso. POST /classify público; GET /metrics público
+  // (solo agregados). Spec: docs/INFERENCE_TRIAD_SPEC.md.
+  apiV1Router.use('/inference', inferenceRoutes);
+
   // Context API: dashboard_config por segmento + rag-query (Ollama local).
   // Antes /api/context/* no existía → useUserContext/AIInsightsPanel 404.
   apiV1Router.use('/context', contextRoutes);
@@ -399,6 +425,7 @@ export function loadRoutes(app: Express) {
   // mensual. Auth propia dentro del router (requireApiKey); NO es la
   // superficie JWT de /media (neural_media). Rate limit incluido.
   apiV1Router.use('/mediaforge', mediaForgeRoutes);
+  apiV1Router.use('/smart-brief', smartBriefRoutes);
   // Motor de Tasación — API B2B de proyecciones sobre :8087. Auth propia
   // (API key en el router, como mediaforge); NO es la superficie JWT de
   // /predictions (que es interna/admin). Naming público: nunca "predictor".
@@ -420,7 +447,26 @@ export function loadRoutes(app: Express) {
   // surface (approve/:id ejecuta acciones semi-autónomas). Admin only.
   apiV1Router.use('/ai', requireAdmin, aiOrchestratorRoutes);
   // Rust Subagents API (for IDE Predictive UX and Learning Loops)
-  apiV1Router.use('/subagents', extractJWT(), authenticateUser(), subagentsRoutes);
+  apiV1Router.use(
+    '/subagents',
+    (req, res, next) => {
+      const sidecarKey = req.header('x-sidecar-key');
+      const expectedKey = process.env.SIDECAR_API_KEY || process.env.RUST_SIDECAR_KEY;
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        sidecarKey &&
+        expectedKey &&
+        sidecarKey === expectedKey
+      ) {
+        return next();
+      }
+      return extractJWT()(req, res, (err) => {
+        if (err) return next(err);
+        return authenticateUser()(req, res, next);
+      });
+    },
+    subagentsRoutes
+  );
   // Oracle Flow — timeline/stats agregados del flujo predictivo (admin only,
   // gate dentro del router). Solo lectura sobre JSONL del swarm.
   apiV1Router.use('/oracle-flow', extractJWT(), authenticateUser(), oracleFlowRoutes);
