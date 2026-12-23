@@ -38,6 +38,7 @@
 | `byebut-improvement-loop` | — |
 | `canonical-sync` | — |
 | `canonical-rotate` | — |
+| `byebut-etl-swarm` | — |
 <!-- /GENERATED:services -->
 
 ---

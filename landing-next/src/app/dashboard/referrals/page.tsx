@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { authenticatedFetch, buildApiUrl } from '@/lib/api';
 import { useAuthStore } from '@/contexts/auth-store';
 import {
   Users,
@@ -151,7 +152,7 @@ export default function ReferralsPage() {
     }
 
     try {
-      const res = await fetch('/api/referrals', {
+      const res = await authenticatedFetch(buildApiUrl('/api/referrals'), {
         headers: { Authorization: `Bearer ${token}` },
         credentials: 'include',
       });

@@ -296,6 +296,16 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                   DPA
                 </Link>
               </li>
+              <li>
+                <Link href="/legal/ip-policy" className="hover:text-emerald-400 transition-colors">
+                  Propiedad Intelectual
+                </Link>
+              </li>
+              <li>
+                <Link href="/report-ip" className="hover:text-emerald-400 transition-colors">
+                  Reportar infracción de PI
+                </Link>
+              </li>
             </ul>
           </div>
         </div>

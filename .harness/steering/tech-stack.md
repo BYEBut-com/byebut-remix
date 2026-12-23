@@ -31,6 +31,7 @@ Regla de oro: AGENTS.md manda sobre este archivo si hay conflicto.
 | `byebut-improvement-loop` | — |
 | `canonical-sync` | — |
 | `canonical-rotate` | — |
+| `byebut-etl-swarm` | — |
 <!-- /GENERATED:services -->
 
 ## Frontend: Next.js 16 (`landing-next/`)

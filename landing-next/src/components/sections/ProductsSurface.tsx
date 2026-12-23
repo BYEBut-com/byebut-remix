@@ -89,8 +89,8 @@ const PRODUCTS = [
     description:
       'App móvil nativa en desarrollo. Mientras tanto, el dashboard web ya es usable desde el navegador del teléfono.',
     features: ['En desarrollo activo', 'Mientras tanto: web app móvil'],
-    cta: null,
-    ctaHref: null,
+    cta: 'Consultar',
+    ctaHref: '/contact',
     badges: ['Próximamente'],
     soon: true,
   },
@@ -103,8 +103,8 @@ const PRODUCTS = [
     description:
       'Interactuar con ByeBut desde WhatsApp, Telegram o Slack. En roadmap — hoy el bot existente es el de FactCheck.',
     features: ['En roadmap', 'Hoy: FactCheck bot en Telegram/WhatsApp'],
-    cta: null,
-    ctaHref: null,
+    cta: 'Consultar',
+    ctaHref: '/contact',
     badges: ['Próximamente'],
     soon: true,
   },
@@ -223,19 +223,13 @@ export function ProductsSurface() {
 
                     {/* CTA */}
                     <div className="lg:col-span-3 flex items-start justify-end">
-                      {product.ctaHref ? (
-                        <Link
-                          href={product.ctaHref}
-                          className="inline-flex items-center gap-2 text-sm font-medium text-emerald-400 hover:text-emerald-300 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 group-hover:translate-x-1 transition-transform"
-                        >
-                          <span>{product.cta}</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </Link>
-                      ) : (
-                        <span className="inline-flex items-center gap-2 text-sm font-medium text-zinc-600 cursor-default">
-                          <span>{product.cta ?? 'Próximamente'}</span>
-                        </span>
-                      )}
+                      <Link
+                        href={product.ctaHref}
+                        className="inline-flex items-center gap-2 text-sm font-medium text-emerald-400 hover:text-emerald-300 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 group-hover:translate-x-1 transition-transform"
+                      >
+                        <span>{product.cta}</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
                     </div>
                   </div>
                 </SpotlightBentoCard>

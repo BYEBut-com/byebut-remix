@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Building2, RefreshCw, ArrowRight } from 'lucide-react';
 import { LoadingSkeleton } from '@/components/dashboard/widgets/LoadingSkeleton';
+import { authenticatedFetch, buildApiUrl } from '@/lib/api';
 import EnterpriseDashboardPanel from '@/components/dashboard/dashboard/EnterpriseDashboard';
 import ESGDashboardPanel from '@/components/dashboard/dashboard/ESGDashboard';
 import DataAnalyticsDashboardPanel from '@/components/dashboard/dashboard/DataAnalyticsDashboard';
@@ -36,9 +37,7 @@ export default function EnterpriseDashboard() {
   const load = useCallback(async () => {
     setState('loading');
     try {
-      const res = await fetch('/api/v1/organizations', {
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await authenticatedFetch(buildApiUrl('/api/v1/organizations'), {
         signal: AbortSignal.timeout(10000),
       });
       if (!res.ok) {

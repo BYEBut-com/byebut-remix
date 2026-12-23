@@ -17,6 +17,7 @@ import { PWAInstallPromptWrapper } from '@/components/PWAInstallPromptWrapper';
 import { LiveTranslator } from '@/components/i18n/LiveTranslator';
 import { ScrollToTop } from '@/components/ScrollToTop';
 import { ChronosRuntime } from '@/components/interactive/ChronosRuntime';
+import { CraftThemeBridge } from '@/components/interactive/CraftThemeBridge';
 import { Toaster } from '@/components/ui/toaster';
 import { OrganizationSchema, WebsiteSchema } from '@/components/seo/StructuredData';
 import { Analytics } from '@/components/Analytics';
@@ -120,6 +121,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
         <I18nProvider>
           <ThemeProvider>
+            <CraftThemeBridge />
             <ErrorBoundary>
               <ReactQueryProvider>
                 <AuthProvider>

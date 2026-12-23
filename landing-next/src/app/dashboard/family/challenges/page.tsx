@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
+import { authenticatedFetch, buildApiUrl } from '@/lib/api';
 import { Trophy, Award, Plus, Calendar, TrendingUp, Users, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui';
@@ -206,7 +207,7 @@ function FamilyChallengesPageContent() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch('/api/v1/dashboard/accounts', {
+        const res = await authenticatedFetch(buildApiUrl('/api/v1/dashboard/accounts'), {
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
           signal: AbortSignal.timeout(10000),
@@ -265,13 +266,16 @@ function FamilyChallengesPageContent() {
 
     try {
       setLoading(true);
-      const response = await fetch(`/api/v1/dashboard/challenges?account_id=${accountId}`, {
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        signal: AbortSignal.timeout(10000),
-      });
+      const response = await authenticatedFetch(
+        buildApiUrl(`/api/v1/dashboard/challenges?account_id=${accountId}`),
+        {
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          signal: AbortSignal.timeout(10000),
+        }
+      );
 
       if (!response.ok) {
         throw new Error('Failed to fetch challenges');
@@ -368,7 +372,7 @@ function FamilyChallengesPageContent() {
         end_date: endDate.toISOString(),
       };
 
-      const response = await fetch('/api/v1/dashboard/challenges', {
+      const response = await authenticatedFetch(buildApiUrl('/api/v1/dashboard/challenges'), {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -416,15 +420,18 @@ function FamilyChallengesPageContent() {
     if (!accountId || !memberId) return;
 
     try {
-      const response = await fetch(`/api/v1/dashboard/challenges/${challengeId}/join`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ member_id: memberId }),
-        signal: AbortSignal.timeout(10000),
-      });
+      const response = await authenticatedFetch(
+        buildApiUrl(`/api/v1/dashboard/challenges/${challengeId}/join`),
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ member_id: memberId }),
+          signal: AbortSignal.timeout(10000),
+        }
+      );
 
       if (!response.ok) {
         throw new Error('Failed to join challenge');

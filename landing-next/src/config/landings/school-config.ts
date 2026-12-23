@@ -89,7 +89,7 @@ export const schoolConfig = {
           'Configuración acordada para el piloto',
         ],
         ctaText: 'Iniciar piloto',
-        ctaLink: '/contact?type=school&plan=pilot',
+        ctaLink: '/pricing',
       },
       {
         name: 'Escuela',

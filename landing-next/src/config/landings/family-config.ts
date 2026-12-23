@@ -50,9 +50,9 @@ export const familyConfig = {
         description: 'Bloqueo automático de contenido inapropiado',
       },
       {
-        icon: '💎',
-        title: 'Recompensas $BYE',
-        description: 'Gana tokens por tiempo offline positivo',
+        icon: '⚡',
+        title: 'Ahorro Energético',
+        description: 'Seguimiento de consumo y reducción de CO₂ por dispositivo',
       },
       {
         icon: '📊',

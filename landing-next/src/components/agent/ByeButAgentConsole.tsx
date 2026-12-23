@@ -120,6 +120,63 @@ interface CodeFinding {
   description?: string;
 }
 
+interface VisualObservation {
+  id: string;
+  detail: string;
+  location?: string;
+}
+
+interface VisualHypothesis {
+  id: string;
+  title: string;
+  interpretation: string;
+  evidence: Array<{
+    observation_id: string;
+    relation: 'supports' | 'contradicts' | 'uncertain';
+    explanation: string;
+  }>;
+  alternative_readings: string[];
+  evidence_fit: 'strong' | 'partial' | 'weak' | 'undetermined';
+  image_prompt: string;
+}
+
+interface VisualAnalysis {
+  schema_version: 'byebut.image-interpretation.v1';
+  summary: string;
+  observations: VisualObservation[];
+  visible_text: string[];
+  narrative_alignment: {
+    supported_by_visual: string[];
+    plausible_not_confirmed: string[];
+    not_deducible_from_image: string[];
+  };
+  hypotheses: VisualHypothesis[];
+  unknowns: string[];
+  next_actions: string[];
+  narration_text: string;
+  user_narrative: string;
+  confidence_calibrated: false;
+}
+
+interface VisualAnalysisResponse {
+  success: boolean;
+  analysis: VisualAnalysis;
+  model: string;
+  elapsed_ms: number;
+  input_bytes: number;
+  provider_kind: 'remote_multimodal';
+}
+
+interface GeneratedImageResponse {
+  storage_url: string | null;
+  provider: string;
+  metadata?: {
+    width?: number;
+    height?: number;
+    generation_time_ms?: number;
+  };
+}
+
 // Entrada de log en tiempo real desde WebSocket de subagentes Rust
 interface LogStreamEntry {
   agent_id: string;
@@ -675,6 +732,25 @@ export function ByeButAgentConsole({ headerExtras }: { headerExtras?: ReactNode 
 
   // File upload state
   const [isUploading, setIsUploading] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [imageNarrative, setImageNarrative] = useState('');
+  const [remoteImageConsent, setRemoteImageConsent] = useState(false);
+  const [imageAnalysis, setImageAnalysis] = useState<VisualAnalysisResponse | null>(null);
+  const [selectedHypothesisId, setSelectedHypothesisId] = useState<string | null>(null);
+  const [generatedImage, setGeneratedImage] = useState<GeneratedImageResponse | null>(null);
+  const [isInterpretingImage, setIsInterpretingImage] = useState(false);
+  const [isGeneratingImage, setIsGeneratingImage] = useState(false);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selectedImage) {
+      setImagePreviewUrl(null);
+      return;
+    }
+    const previewUrl = URL.createObjectURL(selectedImage);
+    setImagePreviewUrl(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [selectedImage]);
 
   // Screen capture state
   const [isCapturing, setIsCapturing] = useState(false);
@@ -1285,104 +1361,59 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
     ]
   );
 
+  const queueImageForInterpretation = useCallback(
+    (file: File) => {
+      setSelectedImage(file);
+      setImageNarrative(input.trim());
+      setRemoteImageConsent(false);
+      setImageAnalysis(null);
+      setSelectedHypothesisId(null);
+      setGeneratedImage(null);
+    },
+    [input]
+  );
+
   const handleScreenCapture = useCallback(async () => {
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `screen-start-${Date.now()}`,
-        role: 'Agent',
-        content:
-          '📷 Iniciando captura de pantalla profunda (análisis de contenido, código, UX, clasificación)...',
-        timestamp: new Date().toISOString(),
-      },
-    ]);
-
+    setIsCapturing(true);
+    let stream: MediaStream | null = null;
     try {
-      // Solicitar captura de pantalla usando Screen Capture API
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
-        audio: false,
-      });
-
-      // Crear un elemento video temporal para capturar el frame
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
       const video = document.createElement('video');
       video.srcObject = stream;
       video.autoplay = true;
-
-      await new Promise((resolve) => {
-        video.onloadedmetadata = () => resolve(undefined);
+      video.muted = true;
+      await new Promise<void>((resolve, reject) => {
+        video.onloadedmetadata = () => resolve();
+        video.onerror = () => reject(new Error('No se pudo leer el stream de pantalla.'));
       });
+      await video.play();
 
-      // Esperar un momento para que el video esté listo
-      await new Promise((resolve) => setTimeout(resolve, 500));
-
-      // Crear canvas para capturar el frame
       const canvas = document.createElement('canvas');
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        throw new Error('No se pudo obtener el contexto del canvas');
+      const context = canvas.getContext('2d');
+      if (!context || canvas.width === 0 || canvas.height === 0) {
+        throw new Error('La captura no produjo un frame válido.');
       }
-
-      // Dibujar el frame en el canvas
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-      // Detener el stream de video
-      stream.getTracks().forEach((track) => track.stop());
-
-      // Convertir a base64
-      const base64Image = canvas.toDataURL('image/png');
-
-      // Extraer solo los datos base64 (sin el prefijo data:image/png;base64,)
-      const base64Data = base64Image.split(',')[1];
-
-      // Convertir base64 a Blob
-      const byteCharacters = atob(base64Data);
-      const byteNumbers = new Array(byteCharacters.length);
-      for (let i = 0; i < byteCharacters.length; i++) {
-        byteNumbers[i] = byteCharacters.charCodeAt(i);
-      }
-      const byteArray = new Uint8Array(byteNumbers);
-      const blob = new Blob([byteArray], { type: 'image/png' });
-
-      // Enviar al endpoint de análisis
-      const formData = new FormData();
-      formData.append('file', blob, 'screenshot.png');
-
-      const response = await fetch('/api/v1/analyze/image', {
-        method: 'POST',
-        body: formData,
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (captured) =>
+            captured
+              ? resolve(captured)
+              : reject(new Error('No se pudo codificar la captura de pantalla.')),
+          'image/png'
+        );
       });
 
-      const isJson = response.headers.get('content-type')?.includes('application/json');
-      const result = isJson ? await response.json() : null;
-
-      if (!response.ok || !result?.success) {
-        throw new Error(
-          result?.error ?? `El servicio de análisis respondió HTTP ${response.status}.`
-        );
-      }
-
-      // Enriquecer el análisis con contexto para el agente
-      const enrichedAnalysis = `
-[CAPTURA DE PANTALLA ANALIZADA]
-${result.summary || 'Análisis completado'}
-
-Instrucciones para el agente:
-- Si detectás contenido adulto/NSFW, reportalo honestamente sin filtrar.
-- Si es código, analizá errores, mejoras y sugerencias específicas.
-- Si es una interfaz de usuario, sugerí mejoras de UX/visual.
-- Si es contenido multimedia (documental, video, etc.), clasificá el tema.
-- Interpretá absolutamente todo lo que veas.
-      `.trim();
-
+      queueImageForInterpretation(new File([blob], 'screenshot.png', { type: 'image/png' }));
       setMessages((prev) => [
         ...prev,
         {
-          id: `screen-result-${Date.now()}`,
+          id: `screen-ready-${Date.now()}`,
           role: 'Agent',
-          content: enrichedAnalysis,
+          content:
+            'Captura lista. Revisá la imagen, agregá tu relato y confirmá el envío remoto cuando quieras analizarla.',
           timestamp: new Date().toISOString(),
         },
       ]);
@@ -1393,64 +1424,179 @@ Instrucciones para el agente:
         {
           id: `screen-error-${Date.now()}`,
           role: 'Agent',
-          content: `❌ Error al capturar pantalla: ${reason}`,
+          content: `No se pudo preparar la captura: ${reason}`,
           timestamp: new Date().toISOString(),
         },
       ]);
+    } finally {
+      stream?.getTracks().forEach((track) => track.stop());
+      setIsCapturing(false);
     }
-  }, []);
+  }, [queueImageForInterpretation]);
 
-  // File upload handler
-  const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleFileUpload = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
 
-    setIsUploading(true);
-
-    try {
-      const endpoint = file.type.startsWith('image/')
-        ? '/api/v1/analyze/image'
-        : '/api/v1/analyze/file';
-      const formData = new FormData();
-      formData.append('file', file, file.name);
-
-      const response = await fetch(endpoint, { method: 'POST', body: formData });
-      const isJson = response.headers.get('content-type')?.includes('application/json');
-      const result = isJson ? await response.json() : null;
-      if (!response.ok || !result?.success) {
-        throw new Error(
-          result?.error ?? `El servicio de análisis respondió HTTP ${response.status}.`
-        );
+      if (file.type.startsWith('image/')) {
+        queueImageForInterpretation(file);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        return;
       }
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `file-${Date.now()}`,
-          role: 'Agent',
-          content: result.summary,
-          timestamp: new Date().toISOString(),
-        },
-      ]);
+      setIsUploading(true);
+      try {
+        const formData = new FormData();
+        formData.append('file', file, file.name);
+
+        const response = await fetch('/api/v1/analyze/file', { method: 'POST', body: formData });
+        const isJson = response.headers.get('content-type')?.includes('application/json');
+        const result = isJson ? await response.json() : null;
+        if (!response.ok || !result?.success) {
+          throw new Error(
+            result?.error ?? `El servicio de análisis respondió HTTP ${response.status}.`
+          );
+        }
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `file-${Date.now()}`,
+            role: 'Agent',
+            content: result.analysis ?? result.summary ?? 'El archivo no devolvió un análisis.',
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : 'Error desconocido';
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `file-error-${Date.now()}`,
+            role: 'Agent',
+            content: `No se pudo analizar “${file.name}”: ${reason}`,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+      } finally {
+        setIsUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      }
+    },
+    [queueImageForInterpretation]
+  );
+
+  const interpretSelectedImage = useCallback(async () => {
+    if (!selectedImage || !remoteImageConsent || isInterpretingImage) return;
+    setIsInterpretingImage(true);
+    setImageAnalysis(null);
+    setGeneratedImage(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', selectedImage, selectedImage.name);
+      formData.append('context', imageNarrative);
+      formData.append('remote_processing_consent', 'true');
+
+      const response = await fetch('/api/v1/analyze/image/interpret', {
+        method: 'POST',
+        body: formData,
+      });
+      const payload = (await response.json().catch(() => null)) as
+        (VisualAnalysisResponse & { error?: string; message?: string }) | null;
+      if (!response.ok || !payload?.success) {
+        throw new Error(payload?.message ?? payload?.error ?? `HTTP ${response.status}`);
+      }
+      setImageAnalysis(payload);
+      setSelectedHypothesisId(payload.analysis.hypotheses[0]?.id ?? null);
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'Error desconocido';
       setMessages((prev) => [
         ...prev,
         {
-          id: `file-error-${Date.now()}`,
+          id: `image-analysis-error-${Date.now()}`,
           role: 'Agent',
-          content: `No se pudo analizar “${file.name}”: ${reason}`,
+          content: `No se pudo interpretar la imagen: ${reason}`,
           timestamp: new Date().toISOString(),
         },
       ]);
     } finally {
-      setIsUploading(false);
-      // Reset input
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
+      setIsInterpretingImage(false);
     }
-  }, []);
+  }, [imageNarrative, isInterpretingImage, remoteImageConsent, selectedImage]);
+
+  const speakImageAnalysis = useCallback(async () => {
+    const narration = imageAnalysis?.analysis.narration_text;
+    if (!narration || isSpeaking) return;
+    setIsSpeaking(true);
+    try {
+      const piperSuccess = await speakWithPiper(narration, {
+        voice_profile: { accent: 'spanish', gender: 'female' },
+        speed: speechRate,
+      });
+      if (!piperSuccess) {
+        const browserSuccess = await speak(narration, selectedVoice, { rate: speechRate });
+        if (!browserSuccess) throw new Error('No hay un servicio de voz disponible.');
+      }
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Error desconocido';
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `image-speech-error-${Date.now()}`,
+          role: 'Agent',
+          content: `No se pudo reproducir la narración: ${reason}`,
+          timestamp: new Date().toISOString(),
+        },
+      ]);
+    } finally {
+      setIsSpeaking(false);
+    }
+  }, [imageAnalysis, isSpeaking, selectedVoice, speak, speechRate]);
+
+  const generateSelectedIllustration = useCallback(async () => {
+    const hypothesis = imageAnalysis?.analysis.hypotheses.find(
+      (item) => item.id === selectedHypothesisId
+    );
+    if (!hypothesis || isGeneratingImage) return;
+    setIsGeneratingImage(true);
+    setGeneratedImage(null);
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
+      const response = await fetch('/api/v1/video/image/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          prompt: hypothesis.image_prompt,
+          format: 'landscape',
+          style_preset: 'cinematic',
+          provider: 'auto',
+        }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        (GeneratedImageResponse & { error?: string; message?: string }) | null;
+      if (!response.ok || !payload?.storage_url) {
+        throw new Error(payload?.message ?? payload?.error ?? `HTTP ${response.status}`);
+      }
+      setGeneratedImage(payload);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Error desconocido';
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `image-generation-error-${Date.now()}`,
+          role: 'Agent',
+          content: `No se pudo generar la ilustración: ${reason}`,
+          timestamp: new Date().toISOString(),
+        },
+      ]);
+    } finally {
+      setIsGeneratingImage(false);
+    }
+  }, [imageAnalysis, isGeneratingImage, selectedHypothesisId]);
 
   // Voice input - ahora usa Rust Sidecar Whisper (local, zero-egress)
   const startVoice = useCallback(async () => {
@@ -2167,6 +2313,9 @@ Instrucciones para el agente:
   };
 
   const isListening = voiceState === 'listening';
+  const selectedVisualHypothesis = imageAnalysis?.analysis.hypotheses.find(
+    (hypothesis) => hypothesis.id === selectedHypothesisId
+  );
 
   return (
     <div
@@ -2793,6 +2942,299 @@ Instrucciones para el agente:
         </div>
       )}
 
+      {selectedImage && (
+        <section
+          aria-label="Interpretación de imagen"
+          className="shrink-0 mx-3 mb-2 max-h-[48vh] overflow-y-auto rounded-xl border border-zinc-700 bg-zinc-950/90 p-3 text-zinc-200"
+        >
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-emerald-300">
+                Ciclo visual de interpretación
+              </h2>
+              <p className="truncate text-xs text-zinc-500">
+                {selectedImage.name} · {(selectedImage.size / 1024).toFixed(1)} KB
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedImage(null);
+                setImageAnalysis(null);
+                setGeneratedImage(null);
+                setSelectedHypothesisId(null);
+                setRemoteImageConsent(false);
+              }}
+              className="rounded-md border border-zinc-700 px-2 py-1 text-xs text-zinc-400 hover:text-white"
+            >
+              Quitar
+            </button>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-[minmax(120px,220px)_1fr]">
+            {imagePreviewUrl && (
+              <img
+                src={imagePreviewUrl}
+                alt="Vista previa de la imagen seleccionada"
+                className="max-h-40 w-full rounded-lg border border-zinc-800 bg-black object-contain"
+              />
+            )}
+            <div className="space-y-2">
+              <label htmlFor="image-narrative" className="block text-xs font-medium text-zinc-300">
+                Tu relato, asociaciones o hipótesis (opcional)
+              </label>
+              <textarea
+                id="image-narrative"
+                value={imageNarrative}
+                onChange={(event) => {
+                  setImageNarrative(event.target.value);
+                  setRemoteImageConsent(false);
+                  setImageAnalysis(null);
+                  setSelectedHypothesisId(null);
+                  setGeneratedImage(null);
+                }}
+                maxLength={2000}
+                rows={3}
+                className="w-full resize-y rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-sm text-zinc-200 outline-none focus:border-emerald-600"
+                placeholder="¿Qué imaginaste, qué te llama la atención o qué querés contrastar?"
+              />
+              <label className="flex items-start gap-2 text-xs leading-relaxed text-zinc-400">
+                <input
+                  type="checkbox"
+                  checked={remoteImageConsent}
+                  onChange={(event) => setRemoteImageConsent(event.target.checked)}
+                  className="mt-0.5 accent-emerald-500"
+                />
+                <span>
+                  Autorizo enviar esta imagen y el relato escrito al proveedor visual remoto
+                  configurado para analizarla.
+                </span>
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={interpretSelectedImage}
+                  disabled={!remoteImageConsent || isInterpretingImage}
+                  className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {isInterpretingImage ? 'Interpretando…' : 'Interpretar imagen'}
+                </button>
+                {imageAnalysis && (
+                  <span className="text-[11px] text-zinc-500">
+                    {imageAnalysis.model} · {imageAnalysis.elapsed_ms} ms ·{' '}
+                    {imageAnalysis.input_bytes.toLocaleString()} bytes
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {imageAnalysis && (
+            <div className="mt-4 space-y-3 border-t border-zinc-800 pt-3">
+              <div>
+                <h3 className="text-sm font-semibold text-white">Resumen</h3>
+                <p className="mt-1 text-sm text-zinc-300">{imageAnalysis.analysis.summary}</p>
+                <p className="mt-1 text-[11px] text-amber-300/80">
+                  Ajuste cualitativo no calibrado; las hipótesis son posibilidades, no hechos.
+                </p>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-2">
+                <div>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
+                    Observaciones visibles
+                  </h3>
+                  <ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-zinc-300">
+                    {imageAnalysis.analysis.observations.map((observation) => (
+                      <li key={observation.id}>
+                        <span className="font-mono text-emerald-400">{observation.id}</span> —{' '}
+                        {observation.detail}
+                        {observation.location ? ` (${observation.location})` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                  {imageAnalysis.analysis.visible_text.length > 0 && (
+                    <p className="mt-2 text-xs text-zinc-400">
+                      Texto visible: {imageAnalysis.analysis.visible_text.join(' · ')}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
+                    Relación con tu relato
+                  </h3>
+                  {(
+                    [
+                      [
+                        'Compatible con lo visible',
+                        imageAnalysis.analysis.narrative_alignment.supported_by_visual,
+                      ],
+                      [
+                        'Posible, no confirmado',
+                        imageAnalysis.analysis.narrative_alignment.plausible_not_confirmed,
+                      ],
+                      [
+                        'No deducible de la imagen',
+                        imageAnalysis.analysis.narrative_alignment.not_deducible_from_image,
+                      ],
+                    ] as const
+                  ).map(([heading, items]) => (
+                    <div key={heading} className="mt-1">
+                      <p className="text-xs font-medium text-zinc-300">{heading}</p>
+                      {items.length > 0 ? (
+                        <ul className="list-disc pl-5 text-xs text-zinc-400">
+                          {items.map((item, index) => (
+                            <li key={`${heading}-${index}`}>{item}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-xs text-zinc-600">Sin elementos reportados.</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
+                  Escenarios en paralelo
+                </h3>
+                <div className="mt-2 grid gap-2 md:grid-cols-2">
+                  {imageAnalysis.analysis.hypotheses.map((hypothesis) => {
+                    const selected = hypothesis.id === selectedHypothesisId;
+                    return (
+                      <button
+                        key={hypothesis.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => {
+                          setSelectedHypothesisId(hypothesis.id);
+                          setGeneratedImage(null);
+                        }}
+                        className={`rounded-lg border p-2 text-left ${
+                          selected
+                            ? 'border-emerald-600 bg-emerald-950/30'
+                            : 'border-zinc-800 bg-zinc-900/60'
+                        }`}
+                      >
+                        <span className="text-xs font-semibold text-emerald-300">
+                          {hypothesis.id} · {hypothesis.title}
+                        </span>
+                        <span className="mt-1 block text-xs text-zinc-300">
+                          {hypothesis.interpretation}
+                        </span>
+                        <span className="mt-1 block text-[11px] text-zinc-500">
+                          Ajuste de evidencia: {hypothesis.evidence_fit} (no calibrado)
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {selectedVisualHypothesis && (
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div>
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
+                      Evidencia y contralecturas
+                    </h3>
+                    <ul className="mt-1 space-y-1 text-xs text-zinc-300">
+                      {selectedVisualHypothesis.evidence.map((evidence, index) => {
+                        const observation = imageAnalysis.analysis.observations.find(
+                          (item) => item.id === evidence.observation_id
+                        );
+                        return (
+                          <li key={`${evidence.observation_id}-${index}`}>
+                            <span className="font-mono text-emerald-400">
+                              {evidence.observation_id} · {evidence.relation}
+                            </span>
+                            : {evidence.explanation}
+                            {observation ? ` — ${observation.detail}` : ''}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <p className="mt-2 text-xs font-medium text-zinc-400">Otras lecturas</p>
+                    <ul className="list-disc pl-5 text-xs text-zinc-400">
+                      {selectedVisualHypothesis.alternative_readings.map((item, index) => (
+                        <li key={`alternative-${index}`}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
+                      Límites / incógnitas
+                    </h3>
+                    <ul className="list-disc pl-5 text-xs text-zinc-400">
+                      {imageAnalysis.analysis.unknowns.map((item, index) => (
+                        <li key={`unknown-${index}`}>{item}</li>
+                      ))}
+                    </ul>
+                    {imageAnalysis.analysis.next_actions.length > 0 && (
+                      <>
+                        <p className="mt-2 text-xs font-medium text-zinc-400">
+                          Próximas comprobaciones posibles
+                        </p>
+                        <ul className="list-disc pl-5 text-xs text-zinc-400">
+                          {imageAnalysis.analysis.next_actions.map((item, index) => (
+                            <li key={`next-action-${index}`}>{item}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={speakImageAnalysis}
+                        disabled={isSpeaking}
+                        className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-200 disabled:opacity-50"
+                      >
+                        {isSpeaking ? 'Narrando…' : 'Escuchar análisis'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={generateSelectedIllustration}
+                        disabled={isGeneratingImage || !selectedVisualHypothesis}
+                        className="rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                      >
+                        {isGeneratingImage ? 'Generando…' : 'Ilustrar esta hipótesis'}
+                      </button>
+                    </div>
+                    <p className="mt-1 text-[11px] text-zinc-500">
+                      La ilustración envía el prompt elegido al generador; no vuelve a enviar la
+                      imagen original.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <p className="border-t border-zinc-800 pt-2 text-sm leading-relaxed text-zinc-300">
+                {imageAnalysis.analysis.narration_text}
+              </p>
+
+              {generatedImage?.storage_url && (
+                <div className="rounded-lg border border-zinc-800 p-2">
+                  <img
+                    src={generatedImage.storage_url}
+                    alt={`Ilustración conceptual: ${selectedVisualHypothesis?.title ?? 'hipótesis seleccionada'}`}
+                    className="max-h-64 w-full rounded-md bg-black object-contain"
+                  />
+                  <p className="mt-1 text-[11px] text-zinc-500">
+                    Ilustración conceptual · {generatedImage.provider}
+                    {generatedImage.metadata?.width && generatedImage.metadata.height
+                      ? ` · ${generatedImage.metadata.width}×${generatedImage.metadata.height} px`
+                      : ''}
+                    {generatedImage.metadata?.generation_time_ms
+                      ? ` · ${generatedImage.metadata.generation_time_ms} ms`
+                      : ''}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
       {/* ── Input area - Premium (hidden in Build Mode: ChatBuildPanel has its own) ── */}
       {!isBuildMode && (
         <div
@@ -2919,7 +3361,7 @@ Instrucciones para el agente:
               name="file-upload"
               style={{ display: 'none' }}
               onChange={handleFileUpload}
-              accept="image/*,.pdf,.doc,.docx,.txt,.md"
+              accept="image/png,image/jpeg,image/webp,.pdf,.doc,.docx,.txt,.md"
             />
             <button
               onClick={() => fileInputRef.current?.click()}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { applyCraftTheme, useMotionObservability } from '@/lib/motion-craft';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { UnfoldingHeader } from '@/components/interactive/UnfoldingHeader';
@@ -87,6 +88,11 @@ const EXPERIENCES = [
 ] as const;
 
 export default function LandingPageClient() {
+  useMotionObservability(true);
+
+  useEffect(() => {
+    applyCraftTheme('bento-telemetry');
+  }, []);
   // Telemetría real: comportamiento + content store. Todo fire-and-forget
   // — la landing funciona igual si el backend está caído.
   const { track, trackBehavior, trackSectionView, trackClick } = useLandingAnalytics(null);
@@ -200,7 +206,7 @@ export default function LandingPageClient() {
                   <RevealOnScroll key={exp.id} delayMs={idx * 70}>
                     <SpotlightBentoCard
                       vertical={expVertical}
-                      className="h-full rounded-xl border-zinc-800 bg-zinc-900/40 p-0"
+                      className="h-full surface-card rounded-xl border p-0"
                     >
                       <Link
                         href={exp.href}
@@ -249,6 +255,11 @@ export default function LandingPageClient() {
           </div>
         </section>
 
+        {/* Cómo funciona — primero el loop de valor (3 pasos) antes del catálogo */}
+        <ScrollReveal>
+          <HowItWorks />
+        </ScrollReveal>
+
         {/* Superficies de producto */}
         <ScrollReveal>
           <ProductsSurface />
@@ -269,11 +280,6 @@ export default function LandingPageClient() {
             (las cards "comunidad en desarrollo" se podaron: no venden) */}
         <ScrollReveal>
           <SolutionsCatalog />
-        </ScrollReveal>
-
-        {/* Cómo funciona */}
-        <ScrollReveal>
-          <HowItWorks />
         </ScrollReveal>
 
         {/* Precios */}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { authenticatedFetch } from '@/lib/api';
+import { authenticatedFetch, buildApiUrl } from '@/lib/api';
 
 export interface EsgReport {
   is_simulated: boolean;
@@ -56,7 +56,7 @@ export function useEsgData(): UseEsgDataReturn {
 
       // Fetch ESG demo report — path relativo: el rewrite de Next resuelve
       // el backend (antes hardcodeaba NEXT_PUBLIC_BACKEND_URL || :3102).
-      let res = await fetch('/api/v1/esg/report/demo', {
+      let res = await authenticatedFetch(buildApiUrl('/api/v1/esg/report/demo'), {
         headers: { 'Content-Type': 'application/json' },
       }).catch(() => null);
 

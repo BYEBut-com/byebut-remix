@@ -1,10 +1,16 @@
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { checkAdminAccess } from '@/lib/admin-access';
 
 /**
- * El IDE canónico vive en /ide (layout propio, authorizeIDEAccess).
- * /dashboard/ide era un duplicado exacto — ahora redirige para no
- * mantener dos entrypoints del mismo producto interno.
+ * El IDE canónico vive en /ide (layout propio, checkAdminAccess).
+ * /dashboard/ide redirige a /ide solo para admins; para no-admins devuelve 404.
  */
-export default function DashboardIDERedirect() {
+export default async function DashboardIDERedirect() {
+  const access = await checkAdminAccess();
+
+  if (access !== 'allowed') {
+    notFound();
+  }
+
   redirect('/ide');
 }

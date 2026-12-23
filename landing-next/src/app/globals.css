@@ -88,6 +88,27 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  html[data-byebut-theme] body {
+    background-color: var(--bb-bg-canvas, #090D16);
+    color: var(--bb-text-primary, #F9FAFB);
+    transition: background-color var(--bb-duration-base, 360ms) var(--bb-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+      color var(--bb-duration-fast, 180ms) var(--bb-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  html[data-byebut-theme] .surface-card,
+  html[data-byebut-theme] .bento-card {
+    background-color: var(--bb-bg-surface, #111827);
+    border-color: var(--bb-border-subtle, #1F2937);
+    border-radius: var(--bb-radius-card, 1rem);
+    transition: transform var(--bb-duration-fast, 180ms) var(--bb-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+      border-color var(--bb-duration-fast, 180ms) var(--bb-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  html[data-byebut-theme] .surface-card:hover,
+  html[data-byebut-theme] .bento-card:hover {
+    border-color: var(--bb-border-active, rgba(16, 185, 129, 0.45));
+  }
+
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-plus-jakarta-sans);
     font-weight: 700;

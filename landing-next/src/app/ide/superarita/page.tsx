@@ -6,9 +6,8 @@
  * Panel interno del IDE que consume rust-superarita-sidecar (:8096)
  * vía rewrite /api/superarita/* → sidecar /api/*.
  *
- * Muestra: estado de escena, telemetría física QDD + métricas reales
- * del stack ByeBut (sweep de sidecars + Oráculo :8087), sugerencias
- * predictivas contextuales, y tests de salto/escalada.
+ * Muestra: estado de escena, física QDD simulada, salud del stack medida
+ * en vivo, procedencia de datos, sugerencias y tests de salto/escalada.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -46,20 +45,30 @@ type Telemetry = {
   joints: Joint[];
   max_joint_temp_c: number;
   bye_but: {
-    sidecar_p50_ms: number;
-    sidecar_sweep_ms: number;
-    sidecar_sweep_passed: number;
-    sidecar_sweep_total: number;
-    sidecar_skew_ms: number;
+    sidecar_p50_ms: number | null;
+    sidecar_sweep_ms: number | null;
+    sidecar_sweep_passed: number | null;
+    sidecar_sweep_total: number | null;
+    sidecar_skew_ms: number | null;
     health_gate: string;
     active_faults: string[];
     oracle: {
-      brier_score: number;
-      ece: number;
-      samples: number;
-      drift_status: string;
+      brier_score: number | null;
+      ece: number | null;
+      samples: number | null;
+      drift_status: string | null;
     };
   };
+};
+
+type MeasurementSource =
+  'simulated' | 'estimated_from_configuration' | 'measured_live' | 'unavailable' | 'not_connected';
+
+type TelemetrySources = {
+  robot_telemetry: MeasurementSource;
+  stack_health: MeasurementSource;
+  calibration_oracle: MeasurementSource;
+  physical_sensors: MeasurementSource;
 };
 
 type Suggestion = {
@@ -73,14 +82,8 @@ type Suggestion = {
 
 type SuggestionsResponse = {
   suggestions: Suggestion[];
-  generated_at: string;
-  context: {
-    action: string;
-    health_gate: string;
-    system_load_pct: number;
-    battery_charge_pct: number;
-    max_joint_temp_c: number;
-  };
+  measurement_sources?: TelemetrySources;
+  timestamp: string;
 };
 
 const ACTIONS = ['idle', 'walk', 'run', 'jump', 'dance', 'climb'] as const;
@@ -184,9 +187,27 @@ function Metric({
   );
 }
 
+function sourceLabel(source: MeasurementSource | undefined): string {
+  switch (source) {
+    case 'simulated':
+      return 'Simulado';
+    case 'estimated_from_configuration':
+      return 'Estimado desde configuración';
+    case 'measured_live':
+      return 'Medido en vivo';
+    case 'unavailable':
+      return 'No disponible';
+    case 'not_connected':
+      return 'No conectado';
+    default:
+      return 'Origen no informado';
+  }
+}
+
 export default function SuperAritaPage() {
   const [scene, setScene] = useState<SceneState | null>(null);
   const [telemetry, setTelemetry] = useState<Telemetry | null>(null);
+  const [telemetrySources, setTelemetrySources] = useState<TelemetrySources | null>(null);
   const [suggestions, setSuggestions] = useState<SuggestionsResponse | null>(null);
   const [jumpTest, setJumpTest] = useState<Record<string, unknown> | null>(null);
   const [climb, setClimb] = useState<{ grip_force_n: number; safety_factor: number } | null>(null);
@@ -223,7 +244,8 @@ export default function SuperAritaPage() {
       ]);
       setScene(sceneRes.scene);
       setTelemetry(telRes.telemetry);
-      setSuggestions(sugRes.suggestions);
+      setTelemetrySources(telRes.measurement_sources ?? null);
+      setSuggestions(sugRes);
       setSidecarUp(true);
     } catch {
       setSidecarUp(false);
@@ -472,10 +494,15 @@ export default function SuperAritaPage() {
         <section className="col-span-5 flex flex-col gap-4 overflow-y-auto">
           <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
             <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Telemetría física (QDD)
+              Telemetría del modelo QDD
             </h2>
             {telemetry ? (
               <>
+                <p className="mb-3 text-[11px] leading-snug text-slate-500">
+                  Valores calculados del modelo, no lecturas físicas. Telemetría:{' '}
+                  {sourceLabel(telemetrySources?.robot_telemetry)} · Sensores físicos:{' '}
+                  {sourceLabel(telemetrySources?.physical_sensors)}.
+                </p>
                 <div className="grid grid-cols-3 gap-2">
                   <Metric
                     label="Peso efectivo"
@@ -549,27 +576,44 @@ export default function SuperAritaPage() {
 
           <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
             <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Stack ByeBut (métricas reales)
+              Salud del stack ByeBut
             </h2>
             {bb ? (
-              <div className="grid grid-cols-3 gap-2">
-                <Metric
-                  label="Sidecars"
-                  value={`${bb.sidecar_sweep_passed}/${bb.sidecar_sweep_total}`}
-                  accent
-                />
-                <Metric label="Sweep" value={bb.sidecar_sweep_ms.toFixed(0)} unit="ms" />
-                <Metric label="p50 latencia" value={bb.sidecar_p50_ms.toFixed(1)} unit="ms" />
-                <Metric label="Skew" value={bb.sidecar_skew_ms.toFixed(1)} unit="ms" />
-                <Metric label="Oráculo Brier" value={bb.oracle.brier_score.toFixed(4)} />
-                <Metric label="Oráculo ECE" value={bb.oracle.ece.toFixed(4)} />
-                <Metric label="Samples" value={bb.oracle.samples.toLocaleString('es-UY')} />
-                <Metric
-                  label="Drift"
-                  value={bb.oracle.drift_status}
-                  accent={bb.oracle.drift_status === 'STABLE'}
-                />
-              </div>
+              <>
+                <p className="mb-3 text-[11px] leading-snug text-slate-500">
+                  Salud medida en vivo: {sourceLabel(telemetrySources?.stack_health)}. Oráculo de
+                  calibración: {sourceLabel(telemetrySources?.calibration_oracle)}.
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  <Metric
+                    label="Sidecars"
+                    value={
+                      bb.sidecar_sweep_passed != null && bb.sidecar_sweep_total != null
+                        ? `${bb.sidecar_sweep_passed}/${bb.sidecar_sweep_total}`
+                        : '—'
+                    }
+                    accent
+                  />
+                  <Metric label="Sweep" value={bb.sidecar_sweep_ms?.toFixed(0) ?? '—'} unit="ms" />
+                  <Metric
+                    label="p50 latencia"
+                    value={bb.sidecar_p50_ms?.toFixed(1) ?? '—'}
+                    unit="ms"
+                  />
+                  <Metric label="Skew" value={bb.sidecar_skew_ms?.toFixed(1) ?? '—'} unit="ms" />
+                  <Metric label="Oráculo Brier" value={bb.oracle.brier_score?.toFixed(4) ?? '—'} />
+                  <Metric label="Oráculo ECE" value={bb.oracle.ece?.toFixed(4) ?? '—'} />
+                  <Metric
+                    label="Muestras"
+                    value={bb.oracle.samples?.toLocaleString('es-UY') ?? '—'}
+                  />
+                  <Metric
+                    label="Drift"
+                    value={bb.oracle.drift_status ?? 'Sin datos'}
+                    accent={bb.oracle.drift_status === 'STABLE'}
+                  />
+                </div>
+              </>
             ) : (
               <p className="text-sm text-slate-500">Sin métricas del stack.</p>
             )}
@@ -592,6 +636,10 @@ export default function SuperAritaPage() {
             <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
               Entorno físico
             </h2>
+            <p className="mb-3 text-[11px] leading-snug text-slate-500">
+              Evaluación simulada; la cobertura de cámara se estima desde la configuración. No hay
+              sensores físicos conectados.
+            </p>
             <div className="grid grid-cols-2 gap-2">
               <label className="col-span-2 text-[10px] uppercase tracking-wider text-slate-500">
                 Terreno
@@ -798,10 +846,17 @@ export default function SuperAritaPage() {
             </h2>
             {suggestions && (
               <span className="text-[10px] text-slate-500">
-                {new Date(suggestions.generated_at).toLocaleTimeString('es-UY')}
+                {new Date(suggestions.timestamp).toLocaleTimeString('es-UY')}
               </span>
             )}
           </div>
+          {suggestions && (
+            <p className="text-[10px] leading-snug text-slate-500">
+              Fuentes: modelo {sourceLabel(suggestions.measurement_sources?.robot_telemetry)} ·
+              stack {sourceLabel(suggestions.measurement_sources?.stack_health)} · oráculo{' '}
+              {sourceLabel(suggestions.measurement_sources?.calibration_oracle)}.
+            </p>
+          )}
           {suggestions && suggestions.suggestions.length === 0 && (
             <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm text-emerald-300">
               Todo en orden — ninguna métrica supera los umbrales actuales.

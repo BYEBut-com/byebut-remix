@@ -302,7 +302,7 @@ function applySecurityHeaders(
   // Content Security Policy (sincronizado con next.config.ts)
   const isDev = process.env.NODE_ENV === 'development';
   let cspValue =
-    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://va.vercel-scripts.com https://*.vercel.sh https://vercel.live https://*.vercel.live; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https: wss: https://api.web3modal.org https://pulse.walletconnect.org; frame-src https://vercel.live https://*.vercel.live; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
+    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://va.vercel-scripts.com https://*.vercel.sh https://vercel.live https://*.vercel.live; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https: wss: https://api.web3modal.org https://pulse.walletconnect.org; media-src 'self' blob: https:; frame-src https://vercel.live https://*.vercel.live; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
 
   // En desarrollo o cuando la app corre localmente en loopback (pm2 next start),
   // permitir conexiones a orígenes loopback locales. Producción real (byebut.com)
@@ -325,6 +325,7 @@ function applySecurityHeaders(
       process.env.NEXT_PUBLIC_RUST_SIDECAR_URL,
       'http://127.0.0.1:8080'
     );
+    const telemetryOrigin = configuredOrigin(undefined, 'http://127.0.0.1:8097');
     const websocketOrigins = [
       configuredOrigin(process.env.NEXT_PUBLIC_WS_URL, 'ws://localhost:8080'),
       configuredOrigin(process.env.NEXT_PUBLIC_BACKEND_WS_URL, 'ws://localhost:3102'),
@@ -351,13 +352,26 @@ function applySecurityHeaders(
       return [...out];
     };
 
+    // Orígenes loopback HTTP locales (Express :3102, sidecars :8080/:8083, telemetry :8097).
+    // El media generado se sirve como URL absoluta http://localhost:3102 o
+    // http://127.0.0.1:3102 — sin esto img-src/media-src los bloquean.
+    const mediaOrigins = withLoopbackAliases([backendOrigin, rustOrigin, telemetryOrigin]).join(
+      ' '
+    );
+
     cspValue = cspValue.replace(
       "connect-src 'self' https: wss:",
-      `connect-src 'self' https: wss: ${withLoopbackAliases([
-        backendOrigin,
-        rustOrigin,
-        ...websocketOrigins,
-      ]).join(' ')}`
+      `connect-src 'self' https: wss: ${mediaOrigins} ${websocketOrigins.join(' ')}`
+    );
+    cspValue = cspValue.replace(
+      "img-src 'self' data: https:",
+      `img-src 'self' data: https: ${mediaOrigins}`
+    );
+    // media-src base ya existe ('self' blob: https:) — solo se le suman los
+    // orígenes loopback locales en dev/loopback.
+    cspValue = cspValue.replace(
+      "media-src 'self' blob: https:",
+      `media-src 'self' blob: https: ${mediaOrigins}`
     );
     if (isDev) {
       cspValue = cspValue.replace(

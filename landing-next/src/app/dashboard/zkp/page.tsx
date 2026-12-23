@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { authenticatedFetch, buildApiUrl } from '@/lib/api';
 import { ShieldCheck, Lock, CheckCircle, AlertTriangle, RefreshCw } from 'lucide-react';
 import { generateSchnorrProof, type SchnorrProof } from '@/lib/zkp/schnorr';
 
@@ -52,7 +53,7 @@ export default function ZkpDashboardPage() {
     setError(null);
 
     try {
-      const res = await fetch('/api/v1/zkp/verify', {
+      const res = await authenticatedFetch(buildApiUrl('/api/v1/zkp/verify'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ proof: generatedProof }),

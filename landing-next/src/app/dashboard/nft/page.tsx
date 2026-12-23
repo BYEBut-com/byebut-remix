@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { buildApiUrl } from '@/lib/api';
 import {
   Sparkles,
   TrendingUp,
@@ -137,8 +138,8 @@ export default function CarbonNFTDashboardPage() {
         const minersPath =
           selectedNetwork === 'solana' ? '/api/v1/solana/wallet-miners' : '/api/v1/nft/my-miners';
         const [statsRes, marketRes, minersRes] = await Promise.all([
-          fetch('/api/v1/nft/stats').catch(() => null),
-          fetch('/api/v1/nft/marketplace').catch(() => null),
+          authenticatedFetch(buildApiUrl('/api/v1/nft/stats')).catch(() => null),
+          authenticatedFetch(buildApiUrl('/api/v1/nft/marketplace')).catch(() => null),
           // /my-miners requiere auth (requireAuth) → Bearer de sesión Supabase.
           authenticatedFetch(minersPath).catch(() => null),
         ]);

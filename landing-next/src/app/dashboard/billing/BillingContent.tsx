@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/contexts/auth-store';
-import { authenticatedFetch } from '@/lib/api';
+import { authenticatedFetch, buildApiUrl } from '@/lib/api';
 import {
   CreditCard,
   Check,
@@ -110,17 +110,12 @@ export default function BillingContent() {
   const handleUpgrade = async (billingCycle: 'annual' | 'monthly' = 'annual') => {
     setLoading(true);
     try {
-      // Get authentication token from Supabase session if present (otherwise uses httpOnly cookie)
-      const accessToken = session?.access_token;
-
       // Call checkout API route
-      const response = await fetch('/api/checkout', {
+      const response = await authenticatedFetch(buildApiUrl('/api/checkout'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         },
-        credentials: 'include',
         body: JSON.stringify({
           planId: checkoutPlanId,
           billingCycle,
@@ -236,15 +231,11 @@ export default function BillingContent() {
 
     setLoading(true);
     try {
-      const accessToken = session?.access_token;
-
-      const response = await fetch('/api/payments/change-family-plan', {
+      const response = await authenticatedFetch(buildApiUrl('/api/payments/change-family-plan'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         },
-        credentials: 'include',
         body: JSON.stringify({
           subscriptionId: subscriptionStatus.subscriptionId,
           newBillingCycle,
@@ -307,15 +298,11 @@ export default function BillingContent() {
 
     setLoading(true);
     try {
-      const accessToken = session?.access_token;
-
-      const response = await fetch('/api/payments/cancel-subscription', {
+      const response = await authenticatedFetch(buildApiUrl('/api/payments/cancel-subscription'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         },
-        credentials: 'include',
         body: JSON.stringify({
           subscriptionId: subscriptionStatus.subscriptionId,
           reason: 'Cliente solicitó cancelación',

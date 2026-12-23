@@ -216,3 +216,31 @@ pero se excluyen del RAG.
 > - Reporte completo: `\\?\C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-21T00-10-07Z.json`
 >
 > Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
+
+
+---
+
+## Auditoría de frescura — 2026-12-22 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-11-20
+> - Último commit del archivo: 2026-12-21
+> - Commits del repo en la ventana de auditoría: 400
+> - Reporte completo: `\\?\C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-22T00-09-05Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
+
+
+---
+
+## Auditoría de frescura — 2026-12-23 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-11-20
+> - Último commit del archivo: 2026-12-21
+> - Commits del repo en la ventana de auditoría: 400
+> - Reporte completo: `\\?\C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-23T18-40-44Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.

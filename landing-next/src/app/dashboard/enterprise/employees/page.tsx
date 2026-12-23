@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { authenticatedFetch, buildApiUrl } from '@/lib/api';
 import Link from 'next/link';
 import { Users, Building2, RefreshCw, ArrowRight, UserPlus, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -47,11 +48,14 @@ export default function EnterpriseEmployeesPage() {
   const loadEmployees = useCallback(async (orgId: string) => {
     setEmployeesLoading(true);
     try {
-      const res = await fetch(`/api/v1/organizations/${orgId}/employees`, {
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(10000),
-      });
+      const res = await authenticatedFetch(
+        buildApiUrl(`/api/v1/organizations/${orgId}/employees`),
+        {
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(10000),
+        }
+      );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       setEmployees(Array.isArray(json?.data) ? json.data : []);
@@ -65,7 +69,7 @@ export default function EnterpriseEmployeesPage() {
   const load = useCallback(async () => {
     setState('loading');
     try {
-      const res = await fetch('/api/v1/organizations', {
+      const res = await authenticatedFetch(buildApiUrl('/api/v1/organizations'), {
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         signal: AbortSignal.timeout(10000),
@@ -102,16 +106,19 @@ export default function EnterpriseEmployeesPage() {
     setSubmitting(true);
     setActionError(null);
     try {
-      const res = await fetch(`/api/v1/organizations/${org.id}/employees`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          full_name: form.full_name.trim(),
-          email: form.email.trim() || undefined,
-          job_title: form.job_title.trim() || undefined,
-        }),
-      });
+      const res = await authenticatedFetch(
+        buildApiUrl(`/api/v1/organizations/${org.id}/employees`),
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            full_name: form.full_name.trim(),
+            email: form.email.trim() || undefined,
+            job_title: form.job_title.trim() || undefined,
+          }),
+        }
+      );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setForm({ full_name: '', email: '', job_title: '' });
       void loadEmployees(org.id);
@@ -126,10 +133,13 @@ export default function EnterpriseEmployeesPage() {
     if (!org) return;
     setActionError(null);
     try {
-      const res = await fetch(`/api/v1/organizations/${org.id}/employees/${employeeId}`, {
-        method: 'DELETE',
-        credentials: 'include',
-      });
+      const res = await authenticatedFetch(
+        buildApiUrl(`/api/v1/organizations/${org.id}/employees/${employeeId}`),
+        {
+          method: 'DELETE',
+          credentials: 'include',
+        }
+      );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       void loadEmployees(org.id);
     } catch {

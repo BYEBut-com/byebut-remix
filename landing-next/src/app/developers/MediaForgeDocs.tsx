@@ -38,8 +38,8 @@ const FEATURES = [
   },
   {
     icon: KeyRound,
-    title: 'API keys bb_* con quota mensual',
-    text: 'Misma credencial que la Public API: X-API-Key org-scoped, quota mensual configurable por clave (monthly_request_limit) y metering atómico. 429 QUOTA_EXCEEDED con Retry-After.',
+    title: 'Cuota de API y créditos internos',
+    text: 'Cada request autenticado consume una unidad de cuota mensual de API; POST /generate consume además 1 crédito por imagen o 1 por segundo de video. Los créditos son una cuota interna, no saldo de proveedor. Son medidores separados: el request también puede contarse en el overage de una suscripción API activa. Al agotar los créditos, la API responde 402.',
   },
   {
     icon: Gauge,
@@ -416,10 +416,13 @@ export default function MediaForgeDocs() {
                 <p className="text-sm text-zinc-400 leading-relaxed">
                   La cuota efectiva la define{' '}
                   <code className="font-mono text-cyan-300">monthly_request_limit</code> de cada API
-                  key (la configura el admin de la organización al emitirla). El plan de referencia
-                  de la plataforma es <strong className="text-white">apiAccess</strong>: USD 200/mes
-                  con 10.000 calls incluidos y USD 0,01 por call de overage — precios reales del
-                  catálogo de ByeBut, no estimaciones de esta página. Consultá{' '}
+                  key (la configura el admin de la organización al emitirla). Si la organización
+                  tiene una suscripción API activa, cada request autenticado también se registra
+                  para esa suscripción y puede computar al overage. El plan de referencia es{' '}
+                  <strong className="text-white">apiAccess</strong>: USD 200/mes con 10.000 calls
+                  incluidos y USD 0,01 por call de overage — precios reales del catálogo de ByeBut,
+                  no estimaciones de esta página. Este medidor es distinto de los créditos internos
+                  de generación. Consultá{' '}
                   <code className="font-mono text-cyan-300">GET /usage</code> para tu consumo real.
                 </p>
               </CardContent>

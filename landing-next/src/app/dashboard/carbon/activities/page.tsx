@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { authenticatedFetch, buildApiUrl } from '@/lib/api';
 import Link from 'next/link';
 import { ArrowLeft, Building2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui';
@@ -28,7 +29,7 @@ export default function CarbonActivitiesPage() {
   const load = useCallback(async () => {
     setState('loading');
     try {
-      const res = await fetch('/api/v1/organizations', {
+      const res = await authenticatedFetch(buildApiUrl('/api/v1/organizations'), {
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         signal: AbortSignal.timeout(10000),
@@ -47,11 +48,14 @@ export default function CarbonActivitiesPage() {
         // Fallback: instituciones escolares se puentean a organizations
         // vía /api/v1/schools/institutions/mine (devuelve carbon_org_id).
         try {
-          const schoolRes = await fetch('/api/v1/schools/institutions/mine', {
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            signal: AbortSignal.timeout(10000),
-          });
+          const schoolRes = await authenticatedFetch(
+            buildApiUrl('/api/v1/schools/institutions/mine'),
+            {
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              signal: AbortSignal.timeout(10000),
+            }
+          );
           if (schoolRes.ok) {
             const schoolJson = await schoolRes.json();
             const insts: Array<{ name?: string; carbon_org_id?: string }> =

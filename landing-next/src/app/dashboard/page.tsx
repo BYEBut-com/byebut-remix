@@ -224,11 +224,44 @@ async function StatsGrid() {
     },
   ];
 
+  const emptyDevices = !unavailable && stats.devices.total === 0;
+
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {cards.map((card) => (
-        <StatCard key={card.title} {...card} />
-      ))}
+    <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {cards.map((card) => (
+          <StatCard key={card.title} {...card} />
+        ))}
+      </div>
+      {(unavailable || emptyDevices) && (
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-emerald-500/30 bg-zinc-900/70 px-5 py-4">
+          <div className="text-sm text-zinc-300">
+            <span className="font-semibold text-emerald-400">
+              {unavailable
+                ? 'Sin conexión con tus métricas'
+                : 'Todavía no tenés dispositivos vinculados'}
+            </span>{' '}
+            —{' '}
+            {unavailable
+              ? 'Verificá tu sesión o vinculá un dispositivo para empezar a ver datos en tiempo real.'
+              : 'Conectá tu primer equipo para medir tiempo de pantalla, reglas y ahorro de CO₂.'}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/dashboard/devices"
+              className="rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 transition-colors"
+            >
+              Vincular dispositivo
+            </Link>
+            <Link
+              href="/onboarding/family"
+              className="rounded-lg border border-zinc-700 px-3.5 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800 transition-colors"
+            >
+              Configurar reglas
+            </Link>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -249,12 +282,12 @@ interface QuickAction {
 
 const QUICK_ACTIONS: QuickAction[] = [
   {
-    href: '/admin/internal/devices',
+    href: '/dashboard/devices',
     label: 'Dispositivos',
     description: 'Agregar y gestionar tus equipos',
     icon: Smartphone,
     accent: 'text-emerald-400',
-    internal: true,
+    internal: false,
   },
   {
     href: '/dashboard/carbon',
@@ -285,12 +318,12 @@ const QUICK_ACTIONS: QuickAction[] = [
     accent: 'text-blue-400',
   },
   {
-    href: '/admin/internal/settings',
+    href: '/dashboard/settings',
     label: 'Configuración',
     description: 'Preferencias de cuenta',
     icon: Settings,
     accent: 'text-slate-300',
-    internal: true,
+    internal: false,
   },
 ];
 

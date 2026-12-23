@@ -7,12 +7,19 @@ import { authenticatedFetch, buildApiUrl } from '@/lib/api';
 import { FAMILY_PRICING, DATA_PRICING } from '@/lib/pricing';
 import { MEDIAFORGE_PRICING } from '@byebut/pricing';
 import {
+  SUITE_LABELS,
+  VERTICAL_SUITES,
+  type SuiteId,
+  type VerticalSuiteMeta,
+} from '@/lib/verticalSuites';
+import {
   ShieldCheck,
   Database,
   Wand2,
   Users,
   Gamepad2,
   Building2,
+  Layers,
   Check,
   ArrowRight,
   Loader2,
@@ -71,19 +78,19 @@ function PlanCard({
   const btnClass =
     'mt-auto inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ' +
     (highlight
-      ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+      ? 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'
       : 'bg-white/10 text-white hover:bg-white/20');
   const inner = (
     <>
       <h3 className="text-lg font-semibold text-white">{name}</h3>
-      <p className="text-xs text-slate-400 mt-1 mb-4">{description}</p>
+      <p className="text-xs text-zinc-400 mt-1 mb-4">{description}</p>
       <div className="mb-4">
         <span className="text-3xl font-bold text-white">{price}</span>
-        {period && <span className="text-sm text-slate-400">/{period}</span>}
+        {period && <span className="text-sm text-zinc-400">/{period}</span>}
       </div>
       <ul className="space-y-2 mb-6 flex-1">
         {features.map((f) => (
-          <li key={f} className="flex items-start gap-2 text-sm text-slate-300">
+          <li key={f} className="flex items-start gap-2 text-sm text-zinc-300">
             <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             {f}
           </li>
@@ -128,7 +135,7 @@ function SectionTitle({
         </div>
         <h2 className="text-2xl font-bold text-white">{title}</h2>
       </div>
-      <p className="text-sm text-slate-400 max-w-2xl">{subtitle}</p>
+      <p className="text-sm text-zinc-400 max-w-2xl">{subtitle}</p>
     </div>
   );
 }
@@ -186,14 +193,14 @@ export default function PricingPage() {
   const mfPlans = MEDIAFORGE_PRICING.plans;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white">
+    <div className="min-h-screen bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-950 text-white">
       <div className="max-w-6xl mx-auto px-4 py-16 space-y-16">
         {/* Hero */}
         <div className="text-center space-y-4">
           <h1 className="text-4xl sm:text-5xl font-bold tracking-tight">
             Precios claros. Ahorro que se nota.
           </h1>
-          <p className="text-slate-400 max-w-2xl mx-auto">
+          <p className="text-zinc-400 max-w-2xl mx-auto">
             Cada plan se cobra por Mercado Pago — tarjeta de débito o crédito, y también podés pagar
             con saldo de tu cuenta MP. Probá 7 días gratis, sin tarjeta. Y en los modelos por
             resultado, pagás menos cuanto más ahorrás.
@@ -253,7 +260,7 @@ export default function PricingPage() {
               onClick={() => startCheckout('factcheck', FC_CHECKOUT, { plan: 'business' })}
             />
           </div>
-          <p className="text-xs text-slate-500 mt-3">
+          <p className="text-xs text-zinc-500 mt-3">
             También podés comprar packs de créditos sueltos desde la landing de{' '}
             <Link href="/factcheck" className="text-emerald-400 hover:underline">
               FactCheck
@@ -291,7 +298,7 @@ export default function PricingPage() {
             />
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 flex flex-col">
               <h3 className="text-lg font-semibold text-white mb-1">Enterprise / Custom</h3>
-              <p className="text-xs text-slate-400 mb-4">
+              <p className="text-xs text-zinc-400 mb-4">
                 Volúmenes, condiciones de servicio e integraciones sujetos a propuesta.
               </p>
               <ul className="space-y-2 mb-6 flex-1">
@@ -300,7 +307,7 @@ export default function PricingPage() {
                   'Condiciones documentadas por contrato',
                   'Integraciones a evaluar',
                 ].map((f) => (
-                  <li key={f} className="flex items-start gap-2 text-sm text-slate-300">
+                  <li key={f} className="flex items-start gap-2 text-sm text-zinc-300">
                     <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                     {f}
                   </li>
@@ -401,7 +408,7 @@ export default function PricingPage() {
               href="/signup?plan=family-premium"
             />
           </div>
-          <p className="text-xs text-slate-500 mt-3">
+          <p className="text-xs text-zinc-500 mt-3">
             Cobro en UYU por Mercado Pago — débito o crédito. Consultá las condiciones de
             facturación y descuentos vigentes en el dashboard.
           </p>
@@ -450,8 +457,62 @@ export default function PricingPage() {
           </div>
         </section>
 
+        {/* ── Ecosistema por Suites y Verticales ───────────────────── */}
+        <section>
+          <SectionTitle
+            icon={Layers}
+            title="Ecosistema por Suites y Verticales"
+            subtitle="Todas las verticales del motor ByeBut agrupadas por suite, con su modelo de acceso o estado."
+          />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {(Object.keys(SUITE_LABELS) as SuiteId[]).map((suiteId) => {
+              const items: VerticalSuiteMeta[] = Object.values(VERTICAL_SUITES).filter(
+                (v) => v.suite === suiteId
+              );
+              return (
+                <div
+                  key={suiteId}
+                  className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 flex flex-col"
+                >
+                  <h3 className="text-base font-semibold text-white mb-3">
+                    {SUITE_LABELS[suiteId]}
+                  </h3>
+                  <ul className="space-y-2 text-xs flex-1">
+                    {items.map((v) => {
+                      const isPrep = v.monetization === 'en-preparacion';
+                      const href = isPrep
+                        ? `/contact?vertical=${encodeURIComponent(v.vertical)}`
+                        : `/dashboard/${v.vertical}`;
+                      return (
+                        <li
+                          key={v.vertical}
+                          className="flex items-center justify-between gap-2 border-b border-white/5 pb-1.5 last:border-0 last:pb-0"
+                        >
+                          <Link
+                            href={href}
+                            className="font-medium text-zinc-200 hover:text-emerald-400 transition-colors capitalize"
+                          >
+                            {v.vertical.replace(/-/g, ' ')}
+                          </Link>
+                          <span
+                            className={`text-[11px] text-right ${
+                              isPrep ? 'text-amber-300/90' : 'text-zinc-400'
+                            }`}
+                          >
+                            {v.monetizationLabel}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
         {/* Nota final */}
-        <div className="text-center text-xs text-slate-500 pb-8">
+        <div className="text-center text-xs text-zinc-500 pb-8">
           <Building2 className="w-4 h-4 inline mr-1 -mt-0.5" />
           ¿Sos organización?{' '}
           <Link href="/contact" className="text-emerald-400 hover:underline">

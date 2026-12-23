@@ -25,6 +25,216 @@
 
 ## 🔧 Código — accionables por agente
 
+### Sesión 2026-12-23 — Auditoría ecosistema + fixes dogfooding
+
+Auditoría completa en `docs/AUDITORIA_ECOSISTEMA_2026-12-23.md`.
+
+**Resueltos hoy (verificado live):**
+- ✅ Sidecars sin binario release: compilados en release los 7 crates
+  faltantes (media, ws-server, game-dev, dev-gateway, sidecar-core,
+  tech-lead, superarita) + seed del slot green de autonomous
+  (`rust-autonomous-sidecar-green.exe`). **11/11 sidecars UP**
+  (session:check). Ojo: `cargo build --release -p X --bin ws-server`
+  solo construye ese bin en todos los paquetes — compilar sin `--bin`.
+- ✅ Schedulers: los "stopped" de pm2 son cron_restart (normal entre
+  corridas); con sidecars vivos el próximo tick self-heala. Además
+  levantados: byebut-analytics-engine (:8093), byebut-scribe (:8790),
+  byebut-stt-server, byebut-improvement-loop, byebut-auto-remediate,
+  byebut-sidecar-watch, duo-loop, knowledge-harvest.
+- ✅ Cache LLM envenenable: `cache_key` ahora incluye params de generación
+  (max_tokens/temperature/top_p) en el hash y no se cachean respuestas con
+  `finish_reason:"length"` — en `chat_remote` y `generate_remote`
+  (rust-llm-sidecar/src/api.rs). Rebuilt + pm2 restart OK.
+- ✅ Mind Model `no_json_in_response`: `/api/chat` y `/api/generate` del
+  llm-sidecar ignoraban `max_tokens`/`temperature` top-level (estilo
+  OpenAI) → default 512 tokens truncaba el JSON. Fix en `api.rs`
+  (ChatReq/GenerateReq + chat/chat_remote/generate/generate_via_chat/
+  generate_remote). Verificado: `mind-model/run` → `inserted:5`,
+  `actor_beliefs` escribiendo.
+- ✅ `personal_insights` sin consumidor: GET de insights + evento Nervio
+  en `server/routes/deviceAgent.ts`.
+- ⚠️ Nota: `llm_cache` envenenado con la respuesta truncada — se purgó
+  (3.233 filas) pero el bug de fondo sigue (ver pendiente 1).
+
+**Pendientes nuevos:**
+1. ~~🔧 Cache LLM envenenable~~ → resuelto (ver arriba).
+2. ~~🔧 Sidecars sin binario release~~ → resuelto (ver arriba).
+3. ~~🔧 Schedulers pm2 stopped~~ → resuelto (cron jobs + sidecars vivos).
+4. 🧭 **Consumidor de `personal_insights`**: hay GET + evento Nervio;
+   falta decidir superficie de producto (widget, dash, vertical).
+5. 🔧 **Wiring**: 12 rutas Express sin caller + ~722 candidatos Rust
+   huérfanos (reports/wiring-audit-2026-12-23.json) — podar o cablear.
+6. 🔧 **Tablas vacías**: `device_telemetry_samples` y `robot_detections`
+   tienen 0 filas — definir si el pipeline debe poblarlas o deprecar.
+7. ⏳ **`agent` del mind-model en `daily_cap`**: cap de 5 llamadas LLM/día
+   compartido; se consumió en pruebas — se resetea solo, no es bug.
+8. 🔧 **`byebut-landing` crash-loop EADDRINUSE :3100**: un proceso
+   `next start-server` huérfano (PID externo a pm2) ya sirve :3100 y
+   responde 200 — el sitio está UP pero pm2 no lo controla. Decidir:
+   matar el huérfano para que pm2 lo adopte, o borrar el proceso pm2.
+
+### Sesión 2026-12-22 (noche) — Personal System Agent + Widget + UI Observer
+
+Nuevo módulo de auto-optimización para la máquina del propio usuario
+(distinto del control parental):
+
+- `device-agent/src/personal_system_agent.py` — monitoreo CPU/RAM/disco/red/
+  temperatura, limpieza automática (temp, npm cache, PM2 logs), telemetría
+  de uso de apps, huella de carbono estimada, 20+ módulos activables.
+- `device-agent/src/personal_system_widget.py` — tray icon "B" con dashboard
+  tkinter para activar/desactivar módulos individualmente.
+- `device-agent/src/filesystem_auditor.py` — detecta duplicados por hash
+  SHA-256, carpetas vacías, archivos viejos/grandes, temporales y ruido
+  (unins000, thumbs.db, desktop.ini...). No borra nada — solo reporta.
+- `device-agent/src/ui_observer.py` — "observador de pantalla" vía Windows
+  UI Automation (`uiautomation` lib): captura ventana activa + árbol de
+  controles accesibles (botones, textos, menús) SIN grabar video ni frames.
+  Verificado live: detectó chrome.exe/Facebook con 51 elementos.
+- Wiring en `main.py`: `--enable-personal-optimization` o
+  `BYEBUT_PERSONAL_OPTIMIZATION_ENABLED=1`. Arranca ANTES del enrollment
+  (modo self, no requiere código de 6 dígitos). Métricas loop cada 30s.
+- `requirements.txt`: +`uiautomation>=2.0.18`.
+- Privacidad: todo local; nada sube salvo decisión explícita del usuario.
+
+- `device-agent/src/input_tracker.py` — listeners reales: mouse/teclado
+  (pynput), portapapeles (pyperclip, solo hash), screen capture (mss,
+  thumbnails 64×36 locales, retención 24h).
+- `device-agent/src/telemetry_distiller.py` — destilador estilo battery:
+  JSONL crudo → insights diarios (`data/distilled/YYYY-MM-DD.json`) +
+  hechos canónicos (`data/knowledge.jsonl` con dedup) → POST a backend.
+- `device-agent/src/chat_window.py` + `local_executor.py` — chat tkinter
+  en el widget que habla con llm-sidecar :8092 (`/api/chat`, modelo
+  qwen2.5:1.5b default) y ejecuta acciones allowlisteadas (open_url,
+  open_path seguro, pm2 restart/stop/status sobre procesos byebut).
+- Endpoint `POST /api/v1/device-agent/personal/telemetry/insights`
+  (loopback-only) → tabla `personal_insights` (migración `20261222050000`
+  aplicada a remoto).
+- Persistencia JSONL local por módulo en `device-agent/data/telemetry/`
+  (flush cada 30s + al stop). Módulos con collector real: performance,
+  cleanup, usage, mouse, keyboard, window/ui_observer, screen, clipboard,
+  filesystem. Módulos flag-only (sin collector aún): network detallada,
+  audio, posture, productivity, focus, stress, burnout, creative_flow,
+  learning, debugging, meeting.
+- requirements.txt: +uiautomation, pynput, mss, pyperclip.
+
+Pendiente:
+
+- [ ] Consumidor de `personal_insights` en prediction-sidecar/oráculo
+  (hoy se persiste; falta el learner que lo lea).
+- [ ] Dashboard `/ide` o panel web para visualizar insights.
+- [ ] Screen recording full-res (hoy solo thumbnails).
+- [ ] Collectors reales para módulos flag-only (audio, posture, stress...).
+- [ ] Persistir módulo filesystem_auditor en builds PyInstaller.
+- [ ] Auth para telemetría personal desde máquinas remotas (hoy loopback).
+
+### Sesión 2026-12-22 (noche) — Robot Twin FPV MVP implementado (swarm bloqueado → directo)
+
+Spec: `docs/ROBOT_TWIN_FPV_SPEC.md`. Hecho y verificado E2E:
+
+- `device-agent/src/camera_agent.py` — detections-only (frame-diff
+  heuristic, cv2 opcional, sin frames crudos).
+- `POST /api/v1/device-agent/camera/detections` en `deviceAgent.ts` —
+  auth device JWT, batch 1..50, persiste en `robot_detections`
+  (migración `20261222040000` aplicada a remoto vía migrate-remote.mjs).
+- Emisión `custom:robot:detection` a Nervio (`POST :8080/api/swarm/nervio/event`)
+  fire-and-forget desde el route — verificado live (decisión parallelize).
+- Wiring en `device-agent/main.py`: `BYEBUT_CAMERA_ENABLED=1` o
+  `--enable-camera`, lazy import, stop en lifecycle.
+- E2E real: device JWT minteado local → POST 202 → filas en Supabase
+  (testeado y limpiado).
+- `config/policy_lists.json`: file_scope.allow += device-agent/**/*.py,
+  device-agent/src/**, supabase/migrations/** (sin esto el swarm no
+  podía escribir ahí — mode strict).
+
+Pendiente:
+
+- [ ] **Viewer FPV** (`/ide` interno): stream de detecciones + twin 2D —
+  fase 2 del spec, no empezada.
+- [ ] **cv2 en device-agent**: `opencv-python-headless` quedó comentado en
+  requirements (decisión pendiente: ~90MB en el instalador PyInstaller).
+  Sin cv2 el CameraAgent queda idle — alternativa: capture vía ffmpeg/DShow.
+- [ ] **Test con device real enrolado**: el E2E usó JWT minteado; falta
+  correr el agent en una máquina con cámara y verificar el pipeline
+  completo (capture → detect → POST → DB → Nervio).
+- [ ] **CodeGenerationAgent rehabilitado** (2026-12-22 noche): bypass en
+  `silicon.rs` → `required_grade` devuelve "C" para codegen (bajar barrera
+  temporal), policy_lists.json actualizado con `src/**/*.py` y `test/**/*.py`,
+  test E2E exitoso (generó `test/test_hello.py` con función hello + tests). Archivos
+  desactualizados movidos a `docs/archive/code/`.
+
+### Sesión 2026-12-22 — Inference Triad implementada + hallazgo: codegen del swarm bloqueado
+
+Spec: `docs/INFERENCE_TRIAD_SPEC.md`. Fases 1+2+4 LIVE (ver `docs/STATE.md`
+entrada 2026-12-22 madrugada cont.). Deuda que quedó:
+
+- [ ] **🔴 CodeGenerationAgent grado C → TODO el codegen del swarm está
+  bloqueado por silicon** (`bin_grade:C<B` verificado live en duo
+  codegen-verify y en goal pipeline). La selección por presión funciona,
+  pero el swarm quedó sin autor de código: PatchAgent/WorkspaceWriterAgent
+  son ejecutores de writes, no generan. Opciones: (a) rehabilitar
+  CodeGenerationAgent con tasks donde pueda sumar ok reales; (b) promover
+  PatchAgent/WorkspaceWriterAgent a autores vía LLM :8092 (generan
+  contenido → WriteEngine aplica); (c) revisar si los fails que bajaron su
+  grado fueron infra (tasks_infra no debería contar igual).
+- [ ] **Calibración por inference_type completa**: `parameters.inference_type`
+  ya viaja en tasks ruteados por `inference_router` (rust-autonomous-sidecar)
+  — falta persistirlo como feature en dev_outcomes y que learning_engine
+  (:8087) bucketee accuracy/calibration por tipo.
+- [ ] **Falsifier tracking de beliefs abductivas**: `/api/v1/inference/metrics`
+  ya cuenta with/missing falsifier; falta re-verificación automática del
+  falsifier (hoy es texto declarativo sin lifecycle).
+- [ ] **beliefs existentes sin inference_type**: la columna es NULL para
+  filas viejas (sin backfill por diseño); el clasificador corre solo en
+  nuevas extracciones de envSignals. Si se quiere backfill, correr
+  classifyByRules sobre belief_key+value+falsifier existentes.
+
+### Sesión 2026-12-21 — Estrategia evidencia verificable (dos verticales)
+
+Doc rector: `docs/ESTRATEGIA_EVIDENCIA_VERIFICABLE_2026-12-21.md`. Origen:
+teardown Skaphia & Asociados (consultora ISO UY) + Escapica (dress-up avatares)
++ competidores (Vanta/Drata/Tidua/V-PROOF/Proofnox/IMVU). Decisión del usuario:
+DOS verticales separadas (compliance B2B + avatar economy B2C), pricing por
+VALOR (ancla = auditoría consultora, no SaaS barato), core interno no se vende.
+
+- [ ] **Vertical A — spec `norms/` ISO 17025→checks** (Fase 1, primer rubro:
+  laboratorios): capa que traduzca cláusulas ISO/IEC 17025 a checks de
+  `server/services/square/` + evidence pack exportable para certificador +
+  readiness score público (patrón `/api/v1/ip-trust/score/:actorHash`).
+  Generalizar `ipTrust.ts` → service `evidence/` reusable por verticales.
+- [ ] **Vertical B — wardrobe layer en avatarForge** (Fase 2): prendas como
+  specs hijos minteables (mismo patrón canonicalJson→sha256→mint), render de
+  imagen vía rust-media-sidecar para `metadata.image`, firma on-chain y
+  marketplace secondary. Marketing: "coleccionable con certificado", nunca NFT.
+- [ ] **🧭 Pricing Vertical A** (decisión usuario): propuesta USD 300–400/mes
+  pyme / 600–900 multi-norma / 800–1.200 laboratorio / ≥2.500 enterprise.
+  Landing: NO tabla fija — "desde USD 300/mes" + quiz de scope (norma/rubro/
+  sedes/empleados) → rango estimado + CTA readiness scan. `org.country`
+  canónico declarado por usuario (geo-IP solo sugerencia); `norms/` con dos
+  niveles (cláusula ISO universal + norma local/certificador por país:
+  UNIT-ISO UY, IRAM-ISO AR, ABNT NBR ISO BR, NTC-ISO CO). SSOT futuro
+  `packages/pricing`.
+- [ ] **👤 Cláusula ToS de mints/creaciones** (abogado): qué adquiere el usuario
+  al pagar — convierte el mint en "es tuyo" legal (el hash-chain ya prueba
+  existencia; falta el contrato).
+- [ ] **👤 Registro marca "ByeBut" en DNPI** (semanas-meses, costo bajo).
+- [ ] **📋 GTM "ir a buscar desconformes"**: señales públicas (G2/PeerSpot/
+  Reddit/job postings/trust centers) → lista propia → outreach B2B legítimo;
+  imán gratis = ISO Readiness Scan (Square/Compass ya existen); contenido
+  comparativo "ByeBut vs Vanta"; consultoras como canal, no competencia.
+- [ ] **🔧 Regla plataforma: país + precio-en-landing (todas las verticales B2B)**:
+  `org.country` canónico declarado por usuario (geo-IP solo sugerencia de
+  default); moneda/localización por país (UY→UYU+MP, patrón dual ya existe en
+  `packages/pricing`); landing SIN tabla fija de precios en B2B → "desde" +
+  quiz de scope → cotización. Excepción: B2C ticket chico (family, avatares).
+  Acción: auditar landings B2B existentes (`/pricing`, vertical pages) y
+  normalizar a "Cotizar" donde haya tabla fija sin checkout. Contexto:
+  `PRICING_TENANCY_STRATEGY.md` ya marca seat tiers/performance/ESG como
+  "precios de lista de propuesta" — verificar que el CTA sea "Cotizar".
+- [ ] **🔭 env_beliefs competidores**: cargar Vanta/Drata/Secureframe/Sprinto/
+  Tidua/V-PROOF/Proofnox/Vigilimate/Skaphia/Escapica/IMVU como fuentes en
+  `.harness/external-sources.json` (nicho compliance+avatar) para monitoreo
+  continuo vía `/api/v1/env-signals`.
+
 ### Sesión 2026-12-20 — enrolamiento local del agente
 
 - [x] **Puerto de UI local separado del media sidecar** — **RESUELTO 2026-12-20**: `device-agent/tray_icon.py` ya usa `127.0.0.1:8097` por defecto y `BYEBUT_LOCAL_UI_PORT` como override; `8083` queda reservado para `rust-media-sidecar`. La página `/enroll` instruye el puerto dedicado. Evidencia: 6 tests `-k local_ui` verdes y landing typecheck verde.

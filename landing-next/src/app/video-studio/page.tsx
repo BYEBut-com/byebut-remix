@@ -23,9 +23,11 @@ import {
   VideoComposerAdvanced,
 } from '@/components/video';
 import ImageGenerator from '@/components/video/ImageGenerator';
+import MotionCraftPanel from '@/components/video/MotionCraftPanel';
 import { Header } from '@/components/sections/Header';
 
-type TabName = 'library' | 'composer' | 'scheduler' | 'image-generator' | 'video-generator';
+type TabName =
+  'library' | 'composer' | 'scheduler' | 'image-generator' | 'video-generator' | 'motion-craft';
 
 const STUDIO_TABS: ReadonlyArray<ChronosTabItem<TabName>> = [
   { id: 'library', label: 'Biblioteca', icon: <Play className="w-4 h-4" /> },
@@ -37,6 +39,7 @@ const STUDIO_TABS: ReadonlyArray<ChronosTabItem<TabName>> = [
     icon: <ImageIcon className="w-4 h-4" />,
   },
   { id: 'video-generator', label: 'Generador de Video', icon: <Video className="w-4 h-4" /> },
+  { id: 'motion-craft', label: 'Craft & Tokens', icon: <Sparkles className="w-4 h-4" /> },
 ];
 
 export default function VideoStudioPage() {
@@ -111,6 +114,13 @@ export default function VideoStudioPage() {
           {activeTab === 'video-generator' && (
             <div>
               <VideoGeneratorTabContent />
+            </div>
+          )}
+
+          {/* Motion Craft & Tokens Tab */}
+          {activeTab === 'motion-craft' && (
+            <div>
+              <MotionCraftPanel />
             </div>
           )}
         </ViewTransitionStage>

@@ -9,6 +9,7 @@ import { LoadingSkeleton } from '@/components/dashboard/widgets/LoadingSkeleton'
 import { useDashboardData } from '@/hooks/dashboard/useDashboardData';
 import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
 import { useAuth } from '@/contexts/AuthContext';
+import { authenticatedFetch, buildApiUrl } from '@/lib/api';
 import { InactiveRewardsPanel } from './components/InactiveRewardsPanel';
 import WellnessHeroPanel from '@/components/dashboard/dashboard/WellnessHeroPanel';
 import GamificationPanel from '@/components/dashboard/dashboard/GamificationPanel';
@@ -115,9 +116,7 @@ export default function FamilyDashboard() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch('/api/v1/dashboard/accounts', {
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
+        const res = await authenticatedFetch(buildApiUrl('/api/v1/dashboard/accounts'), {
           signal: AbortSignal.timeout(10000),
         });
         if (!res.ok) return;

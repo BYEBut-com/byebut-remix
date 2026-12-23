@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { authenticatedFetch, buildApiUrl } from '@/lib/api';
 import Link from 'next/link';
 import { Network, Building2, RefreshCw, ArrowRight, Plus, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,11 +38,14 @@ export default function EnterpriseDepartmentsPage() {
   const loadDepartments = useCallback(async (orgId: string) => {
     setDepartmentsLoading(true);
     try {
-      const res = await fetch(`/api/v1/organizations/${orgId}/departments`, {
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(10000),
-      });
+      const res = await authenticatedFetch(
+        buildApiUrl(`/api/v1/organizations/${orgId}/departments`),
+        {
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(10000),
+        }
+      );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       setDepartments(Array.isArray(json?.data) ? json.data : []);
@@ -55,7 +59,7 @@ export default function EnterpriseDepartmentsPage() {
   const load = useCallback(async () => {
     setState('loading');
     try {
-      const res = await fetch('/api/v1/organizations', {
+      const res = await authenticatedFetch(buildApiUrl('/api/v1/organizations'), {
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         signal: AbortSignal.timeout(10000),
@@ -92,15 +96,18 @@ export default function EnterpriseDepartmentsPage() {
     setSubmitting(true);
     setActionError(null);
     try {
-      const res = await fetch(`/api/v1/organizations/${org.id}/departments`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: form.name.trim(),
-          description: form.description.trim() || undefined,
-        }),
-      });
+      const res = await authenticatedFetch(
+        buildApiUrl(`/api/v1/organizations/${org.id}/departments`),
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: form.name.trim(),
+            description: form.description.trim() || undefined,
+          }),
+        }
+      );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setForm({ name: '', description: '' });
       void loadDepartments(org.id);
@@ -115,10 +122,13 @@ export default function EnterpriseDepartmentsPage() {
     if (!org) return;
     setActionError(null);
     try {
-      const res = await fetch(`/api/v1/organizations/${org.id}/departments/${deptId}`, {
-        method: 'DELETE',
-        credentials: 'include',
-      });
+      const res = await authenticatedFetch(
+        buildApiUrl(`/api/v1/organizations/${org.id}/departments/${deptId}`),
+        {
+          method: 'DELETE',
+          credentials: 'include',
+        }
+      );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       void loadDepartments(org.id);
     } catch {

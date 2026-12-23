@@ -10,6 +10,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { buildApiUrl } from '@/lib/api';
 import {
   Users,
   Clock,
@@ -527,7 +528,7 @@ export default function ChildrenPage() {
     setError(null);
     try {
       const token = session?.access_token;
-      const res = await fetch('/api/child-devices/list', {
+      const res = await authenticatedFetch(buildApiUrl('/api/child-devices/list'), {
         credentials: 'include',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         signal: AbortSignal.timeout(6000),
@@ -555,7 +556,7 @@ export default function ChildrenPage() {
     setAgentReleaseLoading(true);
     setAgentReleaseError(null);
     try {
-      const res = await fetch('/api/v1/device-agent/version', {
+      const res = await authenticatedFetch(buildApiUrl('/api/v1/device-agent/version'), {
         credentials: 'include',
         headers: authHeaders(),
         signal: AbortSignal.timeout(6000),
@@ -611,7 +612,7 @@ export default function ChildrenPage() {
       const entries = await Promise.all(
         list.map(async (device) => {
           const [screenRes, rulesRes] = await Promise.allSettled([
-            fetch(`/api/child-devices/${device.id}/screen-time`, {
+            authenticatedFetch(buildApiUrl(`/api/child-devices/${device.id}/screen-time`), {
               headers: authHeaders(),
               signal: AbortSignal.timeout(6000),
             }),
@@ -659,7 +660,7 @@ export default function ChildrenPage() {
     setEnrollmentError(null);
     setEnrollmentStatus(null);
     try {
-      const res = await fetch('/api/v1/devices/enrollment/start', {
+      const res = await authenticatedFetch(buildApiUrl('/api/v1/devices/enrollment/start'), {
         method: 'POST',
         headers: authHeaders(),
         body: JSON.stringify({ platform: 'windows' }),
@@ -729,8 +730,8 @@ export default function ChildrenPage() {
 
       polling = true;
       try {
-        const res = await fetch(
-          `/api/v1/devices/enrollment/status/${encodeURIComponent(enrollment.token)}`,
+        const res = await authenticatedFetch(
+          buildApiUrl(`/api/v1/devices/enrollment/status/${encodeURIComponent(enrollment.token)}`),
           { headers: authHeaders(), signal: AbortSignal.timeout(6000) }
         );
         const body: unknown = await res.json();
@@ -787,10 +788,13 @@ export default function ChildrenPage() {
     const paused = isPaused(device);
     setActionLoading(device.id);
     try {
-      const res = await fetch(`/api/child-devices/${device.id}/${paused ? 'resume' : 'pause'}`, {
-        method: 'POST',
-        headers: authHeaders(),
-      });
+      const res = await authenticatedFetch(
+        buildApiUrl(`/api/child-devices/${device.id}/${paused ? 'resume' : 'pause'}`),
+        {
+          method: 'POST',
+          headers: authHeaders(),
+        }
+      );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data?.message || data?.error || `Error ${res.status}`);
@@ -822,7 +826,7 @@ export default function ChildrenPage() {
     if (!confirmed) return;
     setActionLoading(device.id);
     try {
-      const res = await fetch(`/api/child-devices/${device.id}`, {
+      const res = await authenticatedFetch(buildApiUrl(`/api/child-devices/${device.id}`), {
         method: 'DELETE',
         headers: authHeaders(),
       });
