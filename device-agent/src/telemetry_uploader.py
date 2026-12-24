@@ -110,7 +110,8 @@ class TelemetryUploader:
     def _collect_metrics(self) -> List[TelemetrySample]:
         """Collect current system metrics."""
         samples: List[TelemetrySample] = []
-        now_ts = time.time()
+        # Backend contract: ts is epoch MILLISECONDS (new Date(ts) server-side).
+        now_ts = time.time() * 1000
 
         # CPU percent
         try:

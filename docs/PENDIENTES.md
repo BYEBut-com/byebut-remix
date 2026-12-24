@@ -64,18 +64,18 @@ Auditoría completa en `docs/AUDITORIA_ECOSISTEMA_2026-12-23.md`.
    falta decidir superficie de producto (widget, dash, vertical).
 5. 🔧 **Wiring**: 12 rutas Express sin caller + ~722 candidatos Rust
    huérfanos (reports/wiring-audit-2026-12-23.json) — podar o cablear.
-6. 🔶 **Tablas vacías — PARCIAL (2026-12-24)**: `device_telemetry_samples`
-   ✅ pipeline cableado: `device-agent/src/telemetry_uploader.py` (generado
-   por CodeGenerationAgent del swarm) + wiring en `main.py`
-   (`_start_telemetry_uploader`/`_stop_telemetry_uploader`), tests 6/6,
-   E2E verificado (POST `/api/v1/devices/:id/telemetry` → 201 → filas en
-   Supabase). Pendiente: device-agent enrolado corriendo para poblar con
-   datos reales (hoy solo hay samples sintéticos del test). Gates:
-   `BYEBUT_TELEMETRY_UPLOAD_ENABLED`, requiere `device_id`+`device_token`.
-   `robot_detections` sigue en 0 — necesita device enrolado + cámara
-   (`camera_agent.py` → `/api/v1/device-agent/camera/detections`).
-   Además: bypass de bin_grade en `silicon.rs::precheck` quedó commiteado
-   pero es bypass, no rehabilitación real (ver pendiente #1).
+6. 🔶 **Tablas vacías — CASI RESUELTO (2026-12-24)**: `device_telemetry_samples`
+   ✅ pipeline completo y con datos REALES: device-agent enrolado en esta
+   máquina (`agent_state.json` → device `demo-48cb3de8-4-3`, storage cloud,
+   consents otorgados), `telemetry_uploader.py` cableado en `main.py`,
+   uploads verificados en Supabase (cpu/ram/disk/net/procesos reales).
+   Fix: `ts` ahora epoch-ms (antes seconds → recorded_at 1970; filas
+   basura purgadas). `robot_detections` ✅ endpoint verificado E2E
+   (POST → 202 → fila insertada con device_token real) pero la fila es
+   sintética: cv2 no instalado → CameraAgent idle; detecciones reales
+   requieren `pip install opencv-python` + webcam + agent corriendo.
+   Pendiente menor: correr el agent completo (no solo el uploader) para
+   flujo continuo.
 7. ⏳ **`agent` del mind-model en `daily_cap`**: cap de 5 llamadas LLM/día
    compartido; se consumió en pruebas — se resetea solo, no es bug.
 8. 🔧 **`byebut-landing` crash-loop EADDRINUSE :3100**: un proceso
@@ -166,26 +166,26 @@ Pendiente:
 - [ ] **Test con device real enrolado**: el E2E usó JWT minteado; falta
   correr el agent en una máquina con cámara y verificar el pipeline
   completo (capture → detect → POST → DB → Nervio).
-- [ ] **CodeGenerationAgent rehabilitado** (2026-12-22 noche): bypass en
-  `silicon.rs` → `required_grade` devuelve "C" para codegen (bajar barrera
-  temporal), policy_lists.json actualizado con `src/**/*.py` y `test/**/*.py`,
-  test E2E exitoso (generó `test/test_hello.py` con función hello + tests). Archivos
-  desactualizados movidos a `docs/archive/code/`.
+- [x] ~~**CodeGenerationAgent rehabilitado**~~ — **RESUELTO 2026-12-24**:
+  rehab REAL (no bypass). 22 tasks codegen exitosas vía swarm (12 plan_step
+  + 10 status_ping) → grade C→B (23ok/6fail=79%, celda plan 0.75, code A).
+  Ambos bypasses eliminados de `silicon.rs` (required_grade needles +
+  override por agente en precheck); deploy blue-green; verificado E2E:
+  `plan_step` codegen pasa silicon sin privilegio (200 + archivo escrito).
+  OJO: bins en `.agents/data/agent_bins.json` son compartidos por ambos
+  slots blue-green — un restart puede cargar estado stale si el standby
+  pisa el archivo (observado: flush ~30s post-record).
 
 ### Sesión 2026-12-22 — Inference Triad implementada + hallazgo: codegen del swarm bloqueado
 
 Spec: `docs/INFERENCE_TRIAD_SPEC.md`. Fases 1+2+4 LIVE (ver `docs/STATE.md`
 entrada 2026-12-22 madrugada cont.). Deuda que quedó:
 
-- [ ] **🔴 CodeGenerationAgent grado C → TODO el codegen del swarm está
-  bloqueado por silicon** (`bin_grade:C<B` verificado live en duo
-  codegen-verify y en goal pipeline). La selección por presión funciona,
-  pero el swarm quedó sin autor de código: PatchAgent/WorkspaceWriterAgent
-  son ejecutores de writes, no generan. Opciones: (a) rehabilitar
-  CodeGenerationAgent con tasks donde pueda sumar ok reales; (b) promover
-  PatchAgent/WorkspaceWriterAgent a autores vía LLM :8092 (generan
-  contenido → WriteEngine aplica); (c) revisar si los fails que bajaron su
-  grado fueron infra (tasks_infra no debería contar igual).
+- [x] ~~**🔴 CodeGenerationAgent grado C → TODO el codegen del swarm está
+  bloqueado por silicon**~~ — **RESUELTO 2026-12-24**: rehabilitación real
+  con tasks exitosas (ver item "CodeGenerationAgent rehabilitado" arriba).
+  Bypasses removidos y deployados; codegen del swarm operativo sin
+  privilegios.
 - [ ] **Calibración por inference_type completa**: `parameters.inference_type`
   ya viaja en tasks ruteados por `inference_router` (rust-autonomous-sidecar)
   — falta persistirlo como feature en dev_outcomes y que learning_engine

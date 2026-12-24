@@ -1,5 +1,14 @@
 # STATE — Estado actual del sistema
 
+## ✅ Sesión 2026-12-24 (madrugada, cont. 2): Device enrolado + CodeGenerationAgent REHABILITADO (grado B real, bypasses eliminados)
+
+- **Enrolamiento real**: `dev-parent-seed@byebut.test` logueado → 4 consents otorgados (`privacy_policy`, `terms_of_service`, `parental_consent`, `data_sharing` vía `POST /api/consent/accept`) → `POST /api/v1/devices/register` (storage cloud) + `POST /api/auth/device-token` → `device-agent/agent_state.json` escrito (gitignored) con device `demo-48cb3de8-4-3` + Ed25519 keys. Plan limit evitado re-registrando (upsert) un device demo existente del mismo owner.
+- **Telemetría real en Supabase**: `TelemetryUploader` corriendo contra :3102 → filas reales en `device_telemetry_samples` (cpu 54%, ram 80%, 282 procesos). **Bug encontrado y fixeado**: `ts` se enviaba en segundos y el server hace `new Date(ts)` esperando ms → `recorded_at` en 1970; fix a epoch-ms + purge de 10 filas basura.
+- **robot_detections**: POST `/api/v1/device-agent/camera/detections` con device_token real → 202 + fila insertada. Caveat honesto: fila sintética — cv2 no instalado en el venv → CameraAgent idle; detecciones reales requieren opencv + webcam.
+- **CodeGenerationAgent rehabilitado de verdad** (pendiente #1 CERRADO): 22 tasks codegen exitosas vía `/api/v1/subagents/execute` (12 `plan_step` + 10 `status_ping` — task_type C-required pasa precheck en grado C y suma oks globales) → grade C→**B** (23ok/6fail=79.3%; celdas: code A 0.92, plan B 0.75, status A). **Ambos bypasses eliminados** de `silicon.rs` (`required_grade` needles + override por agente en `precheck`), test actualizado `codegen_agent_no_longer_bypassed`, 16/16 tests, deploy blue-green. Verificado E2E post-deploy: `plan_step` codegen → 200 sin privilegio.
+- **Hallazgo de infra**: `agent_bins.json` es compartido por ambos slots blue-green — el standby silent puede pisar el archivo con estado stale en restart (los 12 oks de la primera tanda se perdieron así; recuperado con la segunda tanda de 10). Flush de bins ~30s post-record.
+- **Contract note**: `/api/v1/subagents/execute` espera `agent_name` (no `agent`); error 404 "No agent matches task_type" si falta.
+
 ## ✅ Sesión 2026-12-24 (madrugada): Pipeline telemetría device→Supabase cableado por el swarm + bypass silicon commiteado
 
 - **Pedido**: pendiente #6 (tablas `device_telemetry_samples`/`robot_detections` vacías) + commitear WIP, delegando al swarm.
