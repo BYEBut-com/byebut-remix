@@ -1,5 +1,20 @@
 {
-  "generated_at": "2026-12-23T19:57:52.879070Z",
-  "alerts": [],
-  "count": 0
+  "generated_at": "2026-12-24T22:22:34.787311Z",
+  "alerts": [
+    {
+      "type": "system_load",
+      "metric": "cpu",
+      "value": 66.66641221374046,
+      "suggestion": "CPU promedio 66.7% \u2014 sistema sobrecargado. Revisar procesos corriendo.",
+      "detected_at": "2026-12-24T22:22:34.787311Z"
+    },
+    {
+      "type": "system_load",
+      "metric": "ram",
+      "value": 83.47175572519083,
+      "suggestion": "RAM promedio 83.5% \u2014 memoria cr\u00edtica. Considerar upgrade o limpieza.",
+      "detected_at": "2026-12-24T22:22:34.787311Z"
+    }
+  ],
+  "count": 2
 }

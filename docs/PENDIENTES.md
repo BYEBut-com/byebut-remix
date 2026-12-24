@@ -25,6 +25,46 @@
 
 ## 🔧 Código — accionables por agente
 
+### Sesión 2026-12-24 (tarde) — Goal norms/17025: 3 bugs de infra expuestos
+
+Goal `7088d087` (ISO 17025 via swarm) falló pero evidenció bugs reales:
+
+- [ ] 🔧 **Goal pipeline pisa archivos existentes**: los writer steps usan
+  `mode: Overwrite` aunque el goal diga "reutilizar" — intentó reescribir
+  `server/services/ipTrust.ts` (12 exports eliminados; la verificación
+  post-escritura lo frenó y se restauró vía git). Fix: guard en
+  `code_generation_agent.rs` — Overwrite solo si `allowed_files` lo pide
+  explícito o el archivo está en scope de escritura del goal.
+- [ ] 🔧 **`agent_bins.json` stomping blue-green (confirmado 2da vez)**:
+  el slot standby pisa el archivo compartido con estado stale — la celda
+  `(CodeGenerationAgent × plan)` osciló B↔C en disco vs memoria. Fix real:
+  bins por slot (`agent_bins.{slot}.json`) o merge al flush.
+- [ ] 🔧 **Rejects de silicon cuentan como fail**: cada `SILICON REJECTED`
+  de un goal suma `tasks_fail` a la celda → doom loop (goal falla → celda
+  baja → más rejects). Fix: los rejects no deberían grabar outcome, o ir a
+  `tasks_infra`.
+- [ ] 🔧 **UnitTestAgent verifica con `cargo test` del monolito** para
+  trabajo TypeScript en `server/` — siempre falla (exit 101). Fix: elegir
+  verificador por tipo de archivo tocado (tsc/vitest para TS).
+- [x] 🔧 **codegen_verifier no mapeaba `.js`→`.ts`** — ✅ RESUELTO
+  2026-12-24 noche: `path_resolves` ahora prueba la variante
+  `.ts`/`.tsx`/`.mts`/`.cts` cuando el specifier termina en
+  `.js`/`.jsx`/`.mjs`/`.cjs` (`codegen_verifier.rs`). Además se
+  arreglaron 2 errores de compilación pre-existentes en
+  `code_generation_agent.rs` (campo `error` faltante en
+  `GeneratedCodeFile`). Deploy blue-green LIVE verificado: task
+  `smoke-verify-jsmap-3` con import `../types.js` → `success=true`.
+  Nota: el rebuild quedó bloqueado ~40min por un lease huérfano de
+  Nervio (commitment `open` de un rebuild muerto) + rebuilds zombie
+  del watcher — resuelto liberando el commitment a mano vía
+  `POST /api/swarm/nervio/event` kind `implement`.
+- [ ] 🧭 **Estrategia de goals por bloques**: goals multi-archivo con reuso
+  de infra fallan en loop; preferir `execute`/`pipeline` explícito por
+  bloques con `mode: Create` en paths nuevos (ver sesión tarde).
+- ✅ **norms/ ISO 17025 Fase 1 core**: implementado directo (ver entrada
+  Vertical A abajo). Draft del swarm (`norms/iptrust.ts`) usado como base
+  de cláusulas y descartado (hash fake, imports simulados).
+
 ### Sesión 2026-12-23 — Auditoría ecosistema + fixes dogfooding
 
 Auditoría completa en `docs/AUDITORIA_ECOSISTEMA_2026-12-23.md`.
@@ -206,11 +246,24 @@ teardown Skaphia & Asociados (consultora ISO UY) + Escapica (dress-up avatares)
 DOS verticales separadas (compliance B2B + avatar economy B2C), pricing por
 VALOR (ancla = auditoría consultora, no SaaS barato), core interno no se vende.
 
-- [ ] **Vertical A — spec `norms/` ISO 17025→checks** (Fase 1, primer rubro:
-  laboratorios): capa que traduzca cláusulas ISO/IEC 17025 a checks de
-  `server/services/square/` + evidence pack exportable para certificador +
-  readiness score público (patrón `/api/v1/ip-trust/score/:actorHash`).
-  Generalizar `ipTrust.ts` → service `evidence/` reusable por verticales.
+- [~] **Vertical A — spec `norms/` ISO 17025→checks** (Fase 1, primer rubro:
+  laboratorios): ✅ **core stateless IMPLEMENTADO 2026-12-24** —
+  `server/services/norms/` (types/catalog/engine) + `server/routes/norms.ts`
+  montado en `/api/v1/norms` (standards, standards/:id, local-norms[/:country],
+  POST /assess → readiness_score + mandatory_score + pack_hash sha256
+  canónico). 24 cláusulas 17025 → 27 checks; normas locales UY/AR/BR/CO.
+  Tests 12/12 + ipTrust suite verdes, tsc limpio, endpoint verificado live.
+  **Noche 2026-12-24**: catálogo refactorizado a `catalog.ts` (registry) +
+  `catalog/iso-*.ts` por estándar; el swarm generó por bloques
+  (`scripts/strategy/norms-catalog-blocks.mjs`, 4 tasks `smoke-norms-*`)
+  ISO 9001/14001/22000/45001 — compilados y verificados, registrados.
+  `/standards` sirve 5 estándares live (17025, 9001, 14001, 22001, 45001).
+  **Migración APLICADA** (`migrate-remote --apply`: norm_assessments +
+  video_signals pendientes de sesiones previas) — `POST /assess` ahora
+  persiste (upsert por pack_hash) y `GET /score/:packHash` verifica
+  integridad recomputando el hash canónico. Verificado live.
+  Pendiente de Fase 1: dashboard/UI del score, generalizar `ipTrust.ts` →
+  service `evidence/` reusable por verticales.
 - [ ] **Vertical B — wardrobe layer en avatarForge** (Fase 2): prendas como
   specs hijos minteables (mismo patrón canonicalJson→sha256→mint), render de
   imagen vía rust-media-sidecar para `metadata.image`, firma on-chain y
@@ -687,3 +740,14 @@ Cruce completo en `docs/audits/site-audit-byebut.com-2026-12-03.md`. La mayoría
 
 
 - [ ] **WorkspaceWriterAgent no crea archivos nuevos** (detectado 2026-12-21, goal `verticals-readiness-audit-2026-12-20` → failed): el step de escritura hace `patch` sobre `reports/vertical-readiness-2026-12-20.md` y aborta con "patch requiere archivo existente". Cualquier goal que deba producir un reporte/doc nuevo falla siempre en el writer. Fix candidato: mode `create` en WorkspaceWriterAgent o step previo que toque el archivo vacío. Además RepoInspectorAgent en ese goal devolvió grep ruidoso (2000 archivos, matches en `.agents/data`) — el relevamiento por vertical hay que hacerlo con queries acotadas o lectura directa.
+
+### Sesión 2026-12-23 — Trend Signals: minería de metadata pública de video ✅ (fase 0)
+
+Spec: `docs/TREND_SIGNALS_SPEC.md` (nace del análisis del short viral `leW5H-VfMnk` — ~8M vistas, outlier ~30x subs). Pipeline fase 0 materializado: `.harness/video-watchlist.json` + `scripts/research/video-signals-harvest.mjs` (RSS/oEmbed/Data API, todo T1 keyless salvo `YOUTUBE_API_KEY` opcional) → `.agents/data/public-research/video-signals.jsonl` + `scripts/research/video-pattern-distill.mjs` → `video-patterns.jsonl` (patrones abstractos, evidence por video_id, fuera de batería canónica). Migración `20261223120000_video_signals.sql` lista para fase 2. npm scripts: `signals:videos`, `signals:videos:dry`, `signals:videos:distill`.
+
+- [x] Verificar channel_ids del watchlist (2026-12-24) — los 14 resueltos contra `channels.list`; `to_verify` ya estaba vacío. Handles confirmados: @mkbhd, @adrienai, @dotcsv.
+- [x] `YOUTUBE_API_KEY` en `.env` (2026-12-24) — harvest con stats T1 verificado (195 videos con views/likes/subs).
+- [x] Corrida E2E: `npm run signals:videos` → `npm run signals:videos:distill` (2026-12-24) — 23 patrones en `video-patterns.jsonl`. Fix aplicado: `max_tokens` 1800→4096 en el distiller (el JSON se truncaba y parseaba como "sin patrones").
+- [ ] Aplicar migración `20261223120000_video_signals.sql` cuando se promueva a tabla (fase 2): `npm run migrate:remote:apply`.
+- [ ] Fase 2 (post-validación): endpoint `/api/v1/trends/{niche}`, oráculo prediction-sidecar (velocidad/outlier → sostenibilidad de formato), briefs Studio/marketing, env_beliefs `trend:<niche>:*` con falsifier.
+- [x] Delegación swarm por nicho (2026-12-24): 7 tasks a :8084 (DataAnalystAgent) — los agentes devolvieron telemetría, no análisis de archivos → **gap resuelto**: nuevo `SignalAnalystAgent` (análisis abierto de datos vía LLM + escritura a canonical battery) LIVE en :8084. Síntesis inicial hecha por Devin → `.agents/data/public-research/niche-analysis-2026-12-24.md`. Futuras corridas por nicho: `POST :8084/api/v1/subagents/execute {agent_name:"SignalAnalystAgent", parameters:{paths:[...], question, filter_field:"niche", filter_value, write_paths:[...]}}`.

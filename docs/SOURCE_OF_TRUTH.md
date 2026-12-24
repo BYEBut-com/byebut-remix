@@ -40,6 +40,8 @@
 | `canonical-rotate` | — |
 | `byebut-etl-swarm` | — |
 | `byebut-env-signals` | — |
+| `byebut-deploy` | 4041 |
+| `byebut-cloudflared` | — |
 <!-- /GENERATED:services -->
 
 ---

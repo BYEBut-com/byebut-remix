@@ -54,6 +54,15 @@ El swarm puede trabajar end-to-end sobre repos hermanos (AbisaliS,
 - **Dojo**: 4 episodios semánticos en `scripts/dojo/episodes-extra.mjs` (detect scam, discriminación benigno, honeypot, assess compromised).
 - **Superficie usuario**: `POST /api/v1/social-guard/scan` (acepta `use_llm` opt-in) y `/batch` (`server/routes/socialGuard.ts`) — auth de usuario (no admin), solo modos `detect`/`scan_batch`; `generate_honeypot`/`assess` quedan admin-only vía `/api/v1/subagents/execute`. UI: `/dashboard/social-guard` (landing-next, client component).
 
+## Subagent: SignalAnalystAgent (2026-12-24 — registry completo: **80 agentes**)
+
+- **SignalAnalystAgent** (`subagents/signal_analyst_agent.rs`, figura Euclides, dominio analisis, `workspace_write`): analista de datos abierto — lee artefactos del repo (`.agents/data/`, `reports/`, `.harness/`, `docs/`) y los razona vía LLM (:8092, `byebut_llm_client` + `acquire_llm_permit`). Cierra el gap de los agentes deterministas (devuelven telemetría, no análisis).
+- **Params**: `paths[]`/`path` (JSONL/JSON/MD/CSV), `question`, `filter_field`+`filter_value` (filtro JSONL por campo), `write_battery` (default true), `report_name`, `max_tokens`.
+- **Consumidores del output**: (1) append a `.agents/training/canonical/self_generated/research_learnings.jsonl` (shape QA `research_learning` — lo inyecta `canonical_rag` en prompts de todos los agentes); (2) reporte opcional `.agents/data/public-research/<report_name>.md`.
+- **Seguridad**: paths solo relativos bajo los 4 dirs allowlisteados (canonicalize anti-symlink, sin `..` ni absolutos), cap 512KB/archivo y ~96KB de input al LLM (head+tail si excede). LLM fail-open honesto.
+- **Nervio/policy**: al ser `workspace_write` exige `write_paths` declarados en parameters (gate pre-ejecución); `config/policy_lists.json` file_scope ahora incluye `.agents/data/**`, `.agents/training/**`, `.harness/**` (2026-12-24).
+- **Spec**: `.agents/forge-specs/signal-analyst-agent.json` (generado por `scripts/agent-forge.mjs --write`).
+
 ## Staff agents — capa organizativa DevinDash-style (2026-12-09 — registry completo: **68 agentes**)
 
 Doce agentes dedicados que cubren los roles "staff" que antes eran manuales

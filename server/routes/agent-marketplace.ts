@@ -81,6 +81,7 @@ router.post('/compose', async (req: Request, res: Response) => {
       agents,
       parameters: parameters || {},
       status: 'validated',
+      implemented: false,
       message: 'Composición validada (implementación pendiente de GoalPipeline)',
     };
 
@@ -112,6 +113,7 @@ router.post('/evict', async (req: Request, res: Response) => {
       agent,
       reason,
       status: 'pending_review',
+      implemented: false,
       message: 'Evicción registrada para review manual (implementación pendiente de policy engine)',
     };
 

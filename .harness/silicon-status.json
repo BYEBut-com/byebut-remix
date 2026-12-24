@@ -1,0 +1,2740 @@
+{
+  "binning": {
+    "agents": [
+      {
+        "agent": "AccessibilityTestAgent",
+        "avg_ms": 0,
+        "cells": {
+          "accessibility": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "payment": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "?",
+        "last_seen": "2026-12-19T07:51:54.705953600+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 2
+      },
+      {
+        "agent": "AssetDiscoveryAgent",
+        "avg_ms": 198,
+        "cells": {
+          "inventory": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "?",
+        "last_seen": "2026-12-19T07:51:56.719944100+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 2
+      },
+      {
+        "agent": "AssetGeneratorAgent",
+        "avg_ms": 4895,
+        "cells": {
+          "asset": {
+            "grade": "A",
+            "samples": 346,
+            "success_rate": 0.997
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0.001,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:26:54.215847300+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 0.997,
+        "tasks_fail": 1,
+        "tasks_infra": 7,
+        "tasks_ok": 353
+      },
+      {
+        "agent": "AutoRepairAgent",
+        "avg_ms": 90,
+        "cells": {
+          "auto": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 1
+          },
+          "correction": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "plan": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "repair": {
+            "grade": "A",
+            "samples": 272,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T06:00:10.443897400+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 306
+      },
+      {
+        "agent": "BrowserAgent",
+        "avg_ms": 8669,
+        "cells": {
+          "browser": {
+            "grade": "A",
+            "samples": 355,
+            "success_rate": 0.997
+          },
+          "qa": {
+            "grade": "?",
+            "samples": 3,
+            "success_rate": 1
+          },
+          "screenshot": {
+            "grade": "A",
+            "samples": 8,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0.001,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:26:53.770167400+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 0.997,
+        "tasks_fail": 1,
+        "tasks_infra": 1,
+        "tasks_ok": 375
+      },
+      {
+        "agent": "CasinoGameAgent",
+        "avg_ms": 1339,
+        "cells": {
+          "casino": {
+            "grade": "A",
+            "samples": 354,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0.001,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:26:53.326763300+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 0.997,
+        "tasks_fail": 1,
+        "tasks_infra": 9,
+        "tasks_ok": 363
+      },
+      {
+        "agent": "ChronosAgent",
+        "avg_ms": 24,
+        "cells": {
+          "chronos": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "duo": {
+            "grade": "A",
+            "samples": 7,
+            "success_rate": 1
+          },
+          "infer": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "selfplay": {
+            "grade": "A",
+            "samples": 92,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T18:43:08.650174800+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 102
+      },
+      {
+        "agent": "CiDoctorAgent",
+        "avg_ms": 22,
+        "cells": {
+          "ci": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "?",
+        "last_seen": "2026-12-19T07:51:54.975984200+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 1
+      },
+      {
+        "agent": "CodeAnalysisAgent",
+        "avg_ms": 327,
+        "cells": {
+          "analysis": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "code": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 1
+          },
+          "duo": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 1
+          },
+          "plan": {
+            "grade": "A",
+            "samples": 22,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T18:47:47.263312400+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 27
+      },
+      {
+        "agent": "CodeGenerationAgent",
+        "avg_ms": 23951,
+        "cells": {
+          "code": {
+            "grade": "A",
+            "samples": 12,
+            "success_rate": 0.917
+          },
+          "generate": {
+            "grade": "?",
+            "samples": 3,
+            "success_rate": 0
+          },
+          "plan": {
+            "grade": "C",
+            "samples": 42,
+            "success_rate": 0.69
+          },
+          "status": {
+            "grade": "A",
+            "samples": 10,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0.42,
+        "failure_risk": 0.362,
+        "grade": "B",
+        "last_seen": "2026-12-24T18:50:34.281349900+00:00",
+        "risk": "medium",
+        "senescent": false,
+        "success_rate": 0.746,
+        "tasks_fail": 17,
+        "tasks_infra": 6,
+        "tasks_ok": 50
+      },
+      {
+        "agent": "CodeHealthAgent",
+        "avg_ms": 619,
+        "cells": {
+          "code": {
+            "grade": "A",
+            "samples": 6,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-19T11:02:23.383783+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 6
+      },
+      {
+        "agent": "CommandExecAgent",
+        "avg_ms": 212088,
+        "cells": {
+          "exec": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "?",
+        "last_seen": "2026-12-21T15:40:56.524366700+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 2
+      },
+      {
+        "agent": "CompassAgent",
+        "avg_ms": 8841,
+        "cells": {
+          "compass": {
+            "grade": "A",
+            "samples": 318,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0.001,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:26:54.591609700+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 0.997,
+        "tasks_fail": 1,
+        "tasks_infra": 34,
+        "tasks_ok": 330
+      },
+      {
+        "agent": "CompilerFixAgent",
+        "avg_ms": 129,
+        "cells": {
+          "compiler": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "?",
+        "last_seen": "2026-12-24T06:00:11.853966300+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 2
+      },
+      {
+        "agent": "ComplianceAgent",
+        "avg_ms": 51,
+        "cells": {
+          "audit": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "compliance": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "?",
+        "last_seen": "2026-12-21T19:00:11.286816800+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 3
+      },
+      {
+        "agent": "ContextAgent",
+        "avg_ms": 845,
+        "cells": {
+          "context": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "selfplay": {
+            "grade": "A",
+            "samples": 84,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T17:52:14.283830900+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 85
+      },
+      {
+        "agent": "ContextBrokerAgent",
+        "avg_ms": 7587,
+        "cells": {
+          "broker": {
+            "grade": "A",
+            "samples": 459,
+            "success_rate": 1
+          },
+          "deep": {
+            "grade": "A",
+            "samples": 143,
+            "success_rate": 1
+          },
+          "repair": {
+            "grade": "A",
+            "samples": 33,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T18:46:01.264098100+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 2,
+        "tasks_ok": 653
+      },
+      {
+        "agent": "CreativityAgent",
+        "avg_ms": 4229,
+        "cells": {
+          "architectureanalysis": {
+            "grade": "A",
+            "samples": 27,
+            "success_rate": 1
+          },
+          "bugfix": {
+            "grade": "A",
+            "samples": 35,
+            "success_rate": 1
+          },
+          "codereview": {
+            "grade": "A",
+            "samples": 24,
+            "success_rate": 1
+          },
+          "creative": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "documentation": {
+            "grade": "A",
+            "samples": 31,
+            "success_rate": 1
+          },
+          "performanceoptimization": {
+            "grade": "A",
+            "samples": 19,
+            "success_rate": 1
+          },
+          "refactoring": {
+            "grade": "A",
+            "samples": 38,
+            "success_rate": 1
+          },
+          "securityaudit": {
+            "grade": "A",
+            "samples": 36,
+            "success_rate": 1
+          },
+          "testgeneration": {
+            "grade": "A",
+            "samples": 42,
+            "success_rate": 1
+          },
+          "verify": {
+            "grade": "A",
+            "samples": 329,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:30:12.400790800+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 594
+      },
+      {
+        "agent": "DebtTrackerAgent",
+        "avg_ms": 43694,
+        "cells": {
+          "debt": {
+            "grade": "A",
+            "samples": 8,
+            "success_rate": 1
+          },
+          "duo": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 1
+          },
+          "selfplay": {
+            "grade": "A",
+            "samples": 76,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T18:04:43.071183+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 87
+      },
+      {
+        "agent": "DiffReviewAgent",
+        "avg_ms": 4892,
+        "cells": {
+          "code": {
+            "grade": "A",
+            "samples": 5,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-19T09:13:37.662417600+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 5
+      },
+      {
+        "agent": "DocFreshnessAgent",
+        "avg_ms": 34747,
+        "cells": {
+          "doc": {
+            "grade": "A",
+            "samples": 147,
+            "success_rate": 1
+          },
+          "refresh": {
+            "grade": "A",
+            "samples": 118,
+            "success_rate": 1
+          },
+          "repair": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "selfplay": {
+            "grade": "A",
+            "samples": 73,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T18:16:29.479512100+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 356
+      },
+      {
+        "agent": "DocsVerifierAgent",
+        "avg_ms": 7380,
+        "cells": {
+          "doc": {
+            "grade": "A",
+            "samples": 364,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0.002,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:26:56.754747600+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 0.995,
+        "tasks_fail": 2,
+        "tasks_infra": 5,
+        "tasks_ok": 374
+      },
+      {
+        "agent": "DocumentationAgent",
+        "avg_ms": 4404,
+        "cells": {
+          "doc": {
+            "grade": "A",
+            "samples": 352,
+            "success_rate": 1
+          },
+          "duo": {
+            "grade": "A",
+            "samples": 8,
+            "success_rate": 1
+          },
+          "plan": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "research": {
+            "grade": "?",
+            "samples": 3,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:26:54.523152500+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 1,
+        "tasks_ok": 377
+      },
+      {
+        "agent": "DuoSimAgent",
+        "avg_ms": 3027,
+        "cells": {
+          "duo": {
+            "grade": "A",
+            "samples": 346,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0.002,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:26:53.307910500+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 0.994,
+        "tasks_fail": 2,
+        "tasks_infra": 10,
+        "tasks_ok": 356
+      },
+      {
+        "agent": "E2ETestAgent",
+        "avg_ms": 0,
+        "cells": {},
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "?",
+        "last_seen": "2026-12-19T08:13:41.855079+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 1,
+        "tasks_ok": 0
+      },
+      {
+        "agent": "EnvMeshAgent",
+        "avg_ms": 18593,
+        "cells": {
+          "env": {
+            "grade": "A",
+            "samples": 126,
+            "success_rate": 1
+          },
+          "refresh": {
+            "grade": "A",
+            "samples": 121,
+            "success_rate": 1
+          },
+          "repair": {
+            "grade": "A",
+            "samples": 28,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0.001,
+        "grade": "A",
+        "last_seen": "2026-12-24T16:52:51.144651500+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 0.997,
+        "tasks_fail": 1,
+        "tasks_infra": 5,
+        "tasks_ok": 289
+      },
+      {
+        "agent": "FusionDelegateAgent",
+        "avg_ms": 2438,
+        "cells": {
+          "fusion": {
+            "grade": "A",
+            "samples": 308,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:26:53.254690900+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 42,
+        "tasks_ok": 316
+      },
+      {
+        "agent": "GapAnalyzerAgent",
+        "avg_ms": 25,
+        "cells": {
+          "gap": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "?",
+        "last_seen": "2026-12-21T10:45:25.889115300+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 2
+      },
+      {
+        "agent": "GitAgent",
+        "avg_ms": 0,
+        "cells": {
+          "git": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 0
+          }
+        },
+        "ewma_fail": 0.1,
+        "failure_risk": 0.415,
+        "grade": "?",
+        "last_seen": "2026-12-20T03:23:36.721576600+00:00",
+        "risk": "high",
+        "senescent": false,
+        "success_rate": 0,
+        "tasks_fail": 1,
+        "tasks_infra": 0,
+        "tasks_ok": 0
+      },
+      {
+        "agent": "GroundTruthAgent",
+        "avg_ms": 134,
+        "cells": {
+          "valuate": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "?",
+        "last_seen": "2026-12-19T07:51:56.681018900+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 1
+      },
+      {
+        "agent": "GuardianBriefingAgent",
+        "avg_ms": 522,
+        "cells": {
+          "guardian": {
+            "grade": "A",
+            "samples": 153,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T16:52:50.278163100+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 166
+      },
+      {
+        "agent": "ImprovementDiscoveryAgent",
+        "avg_ms": 623,
+        "cells": {
+          "improvement": {
+            "grade": "A",
+            "samples": 10,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T06:00:09.601013100+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 10
+      },
+      {
+        "agent": "InsightsAgent",
+        "avg_ms": 7754,
+        "cells": {
+          "architecture": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "architectureanalysis": {
+            "grade": "A",
+            "samples": 38,
+            "success_rate": 1
+          },
+          "bugfix": {
+            "grade": "A",
+            "samples": 30,
+            "success_rate": 1
+          },
+          "codereview": {
+            "grade": "A",
+            "samples": 26,
+            "success_rate": 1
+          },
+          "design": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "documentation": {
+            "grade": "A",
+            "samples": 38,
+            "success_rate": 1
+          },
+          "mission": {
+            "grade": "A",
+            "samples": 126,
+            "success_rate": 1
+          },
+          "performanceoptimization": {
+            "grade": "A",
+            "samples": 28,
+            "success_rate": 1
+          },
+          "plan": {
+            "grade": "A",
+            "samples": 9,
+            "success_rate": 1
+          },
+          "refactoring": {
+            "grade": "A",
+            "samples": 24,
+            "success_rate": 1
+          },
+          "securityaudit": {
+            "grade": "A",
+            "samples": 33,
+            "success_rate": 1
+          },
+          "selfplay": {
+            "grade": "A",
+            "samples": 78,
+            "success_rate": 1
+          },
+          "synthesize": {
+            "grade": "?",
+            "samples": 3,
+            "success_rate": 1
+          },
+          "testgeneration": {
+            "grade": "A",
+            "samples": 41,
+            "success_rate": 1
+          },
+          "verify": {
+            "grade": "A",
+            "samples": 452,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T18:29:02.208521200+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 5,
+        "tasks_ok": 943
+      },
+      {
+        "agent": "IntegrationTestAgent",
+        "avg_ms": 0,
+        "cells": {},
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "?",
+        "last_seen": "2026-12-19T08:01:57.462335800+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 1,
+        "tasks_ok": 0
+      },
+      {
+        "agent": "MarketAgent",
+        "avg_ms": 4083,
+        "cells": {
+          "architectureanalysis": {
+            "grade": "A",
+            "samples": 13,
+            "success_rate": 1
+          },
+          "bugfix": {
+            "grade": "A",
+            "samples": 16,
+            "success_rate": 1
+          },
+          "codereview": {
+            "grade": "A",
+            "samples": 15,
+            "success_rate": 1
+          },
+          "documentation": {
+            "grade": "A",
+            "samples": 22,
+            "success_rate": 1
+          },
+          "performanceoptimization": {
+            "grade": "A",
+            "samples": 23,
+            "success_rate": 1
+          },
+          "refactoring": {
+            "grade": "A",
+            "samples": 18,
+            "success_rate": 1
+          },
+          "securityaudit": {
+            "grade": "A",
+            "samples": 23,
+            "success_rate": 1
+          },
+          "testgeneration": {
+            "grade": "A",
+            "samples": 37,
+            "success_rate": 1
+          },
+          "verify": {
+            "grade": "A",
+            "samples": 502,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:15:02.061321100+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 684
+      },
+      {
+        "agent": "MathPrimitivesAgent",
+        "avg_ms": 27,
+        "cells": {
+          "math": {
+            "grade": "A",
+            "samples": 384,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0.003,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:26:52.996241800+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 0.99,
+        "tasks_fail": 4,
+        "tasks_infra": 3,
+        "tasks_ok": 397
+      },
+      {
+        "agent": "ObservabilityAgent",
+        "avg_ms": 4725,
+        "cells": {
+          "observability": {
+            "grade": "A",
+            "samples": 365,
+            "success_rate": 1
+          },
+          "selfplay": {
+            "grade": "A",
+            "samples": 88,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T17:44:35.635178700+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 467
+      },
+      {
+        "agent": "PatchAgent",
+        "avg_ms": 361,
+        "cells": {
+          "code": {
+            "grade": "B",
+            "samples": 13,
+            "success_rate": 0.769
+          }
+        },
+        "ewma_fail": 0.159,
+        "failure_risk": 0.184,
+        "grade": "B",
+        "last_seen": "2026-12-24T05:00:13.104951300+00:00",
+        "risk": "medium",
+        "senescent": false,
+        "success_rate": 0.769,
+        "tasks_fail": 3,
+        "tasks_infra": 0,
+        "tasks_ok": 10
+      },
+      {
+        "agent": "PatentForgeAgent",
+        "avg_ms": 5338,
+        "cells": {
+          "patent": {
+            "grade": "A",
+            "samples": 18,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-20T00:55:12.961157900+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 18
+      },
+      {
+        "agent": "PerformanceTestAgent",
+        "avg_ms": 14,
+        "cells": {
+          "performance": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "?",
+        "last_seen": "2026-12-19T07:51:37.408026100+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 1
+      },
+      {
+        "agent": "PlanningAgent",
+        "avg_ms": 34046,
+        "cells": {
+          "architectureanalysis": {
+            "grade": "A",
+            "samples": 17,
+            "success_rate": 1
+          },
+          "bugfix": {
+            "grade": "A",
+            "samples": 7,
+            "success_rate": 1
+          },
+          "codereview": {
+            "grade": "A",
+            "samples": 12,
+            "success_rate": 1
+          },
+          "design": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "documentation": {
+            "grade": "A",
+            "samples": 9,
+            "success_rate": 1
+          },
+          "duo": {
+            "grade": "A",
+            "samples": 7,
+            "success_rate": 1
+          },
+          "generate": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "implement": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "infer": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "performanceoptimization": {
+            "grade": "A",
+            "samples": 12,
+            "success_rate": 1
+          },
+          "plan": {
+            "grade": "A",
+            "samples": 20,
+            "success_rate": 1
+          },
+          "planning": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "refactoring": {
+            "grade": "A",
+            "samples": 18,
+            "success_rate": 1
+          },
+          "securityaudit": {
+            "grade": "A",
+            "samples": 27,
+            "success_rate": 1
+          },
+          "strategic": {
+            "grade": "A",
+            "samples": 50,
+            "success_rate": 1
+          },
+          "testgeneration": {
+            "grade": "A",
+            "samples": 29,
+            "success_rate": 1
+          },
+          "verify": {
+            "grade": "A",
+            "samples": 415,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T18:46:37.420183300+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 2,
+        "tasks_ok": 642
+      },
+      {
+        "agent": "PluginBuilderAgent",
+        "avg_ms": 3725,
+        "cells": {
+          "unity": {
+            "grade": "A",
+            "samples": 349,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0.001,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:26:54.248963600+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 0.997,
+        "tasks_fail": 1,
+        "tasks_infra": 5,
+        "tasks_ok": 357
+      },
+      {
+        "agent": "PredictionValidationAgent",
+        "avg_ms": 21738,
+        "cells": {
+          "no": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 0
+          },
+          "validate": {
+            "grade": "A",
+            "samples": 862,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0.001,
+        "grade": "A",
+        "last_seen": "2026-12-24T18:44:54.632959800+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 0.998,
+        "tasks_fail": 2,
+        "tasks_infra": 0,
+        "tasks_ok": 884
+      },
+      {
+        "agent": "PredictionsAgent",
+        "avg_ms": 1953,
+        "cells": {
+          "predict": {
+            "grade": "A",
+            "samples": 361,
+            "success_rate": 1
+          },
+          "prediction": {
+            "grade": "A",
+            "samples": 89,
+            "success_rate": 1
+          },
+          "predictions": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:26:53.345930800+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 1,
+        "tasks_ok": 470
+      },
+      {
+        "agent": "PsiqueAgent",
+        "avg_ms": 2843,
+        "cells": {
+          "beliefs": {
+            "grade": "A",
+            "samples": 49,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:26:53.373604900+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 8,
+        "tasks_ok": 49
+      },
+      {
+        "agent": "ReleaseTesterAgent",
+        "avg_ms": 2215,
+        "cells": {
+          "release": {
+            "grade": "A",
+            "samples": 366,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:26:53.287325300+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 378
+      },
+      {
+        "agent": "RepoInspectorAgent",
+        "avg_ms": 2713,
+        "cells": {
+          "duo": {
+            "grade": "A",
+            "samples": 7,
+            "success_rate": 1
+          },
+          "plan": {
+            "grade": "A",
+            "samples": 22,
+            "success_rate": 1
+          },
+          "repo": {
+            "grade": "A",
+            "samples": 241,
+            "success_rate": 1
+          },
+          "workflow": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0.002,
+        "grade": "A",
+        "last_seen": "2026-12-24T01:30:04.887655600+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 0.993,
+        "tasks_fail": 2,
+        "tasks_infra": 9,
+        "tasks_ok": 285
+      },
+      {
+        "agent": "RepoProfilerAgent",
+        "avg_ms": 162882,
+        "cells": {
+          "repo": {
+            "grade": "A",
+            "samples": 9,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-20T00:51:19.384545600+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 9
+      },
+      {
+        "agent": "SecurityAgent",
+        "avg_ms": 3,
+        "cells": {
+          "security": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "?",
+        "last_seen": "2026-12-24T06:00:13.050750400+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 4,
+        "tasks_ok": 2
+      },
+      {
+        "agent": "SecurityTestAgent",
+        "avg_ms": 42544,
+        "cells": {
+          "audit": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "billing": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "doc": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "security": {
+            "grade": "A",
+            "samples": 182,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T18:16:01.231069100+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 194
+      },
+      {
+        "agent": "SemanticReviewAgent",
+        "avg_ms": 68,
+        "cells": {
+          "repo": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "semantic": {
+            "grade": "A",
+            "samples": 7,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-20T06:00:09.820422700+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 8
+      },
+      {
+        "agent": "SimScenarioAgent",
+        "avg_ms": 2955,
+        "cells": {
+          "sim": {
+            "grade": "A",
+            "samples": 351,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0.002,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:26:53.177077+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 0.994,
+        "tasks_fail": 2,
+        "tasks_infra": 7,
+        "tasks_ok": 361
+      },
+      {
+        "agent": "SwarmDigestAgent",
+        "avg_ms": 1351,
+        "cells": {
+          "swarm": {
+            "grade": "A",
+            "samples": 19,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:15:00.689280600+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 19
+      },
+      {
+        "agent": "TechnologyAgent",
+        "avg_ms": 7230,
+        "cells": {
+          "architectureanalysis": {
+            "grade": "A",
+            "samples": 16,
+            "success_rate": 1
+          },
+          "bugfix": {
+            "grade": "A",
+            "samples": 7,
+            "success_rate": 1
+          },
+          "codereview": {
+            "grade": "A",
+            "samples": 15,
+            "success_rate": 1
+          },
+          "documentation": {
+            "grade": "A",
+            "samples": 20,
+            "success_rate": 1
+          },
+          "performanceoptimization": {
+            "grade": "A",
+            "samples": 15,
+            "success_rate": 1
+          },
+          "refactoring": {
+            "grade": "A",
+            "samples": 16,
+            "success_rate": 1
+          },
+          "securityaudit": {
+            "grade": "A",
+            "samples": 23,
+            "success_rate": 1
+          },
+          "testgeneration": {
+            "grade": "A",
+            "samples": 19,
+            "success_rate": 1
+          },
+          "verify": {
+            "grade": "A",
+            "samples": 285,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:20:11.187522300+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 429
+      },
+      {
+        "agent": "TestExecutionAgent",
+        "avg_ms": 2,
+        "cells": {
+          "plan": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 1
+          },
+          "test": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "?",
+        "last_seen": "2026-12-24T18:50:34.328996+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 3
+      },
+      {
+        "agent": "UnitTestAgent",
+        "avg_ms": 57881,
+        "cells": {
+          "plan": {
+            "grade": "A",
+            "samples": 7,
+            "success_rate": 1
+          },
+          "unit": {
+            "grade": "A",
+            "samples": 795,
+            "success_rate": 0.995
+          },
+          "workflow": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 1
+          },
+          "workspace": {
+            "grade": "?",
+            "samples": 4,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0.003,
+        "grade": "A",
+        "last_seen": "2026-12-24T18:45:06.766799500+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 0.992,
+        "tasks_fail": 7,
+        "tasks_infra": 77,
+        "tasks_ok": 821
+      },
+      {
+        "agent": "WebSearchAgent",
+        "avg_ms": 5507,
+        "cells": {
+          "plan": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 1
+          },
+          "web": {
+            "grade": "A",
+            "samples": 444,
+            "success_rate": 0.998
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0.001,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:26:55.048077+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 0.998,
+        "tasks_fail": 1,
+        "tasks_infra": 1,
+        "tasks_ok": 464
+      },
+      {
+        "agent": "WiringAuditAgent",
+        "avg_ms": 10142,
+        "cells": {
+          "wiring": {
+            "grade": "A",
+            "samples": 931,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0.001,
+        "grade": "A",
+        "last_seen": "2026-12-24T18:45:16.869143300+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 0.998,
+        "tasks_fail": 2,
+        "tasks_infra": 51,
+        "tasks_ok": 950
+      },
+      {
+        "agent": "WorkflowAgent",
+        "avg_ms": 3853,
+        "cells": {
+          "architectureanalysis": {
+            "grade": "A",
+            "samples": 11,
+            "success_rate": 1
+          },
+          "bugfix": {
+            "grade": "A",
+            "samples": 31,
+            "success_rate": 1
+          },
+          "codereview": {
+            "grade": "A",
+            "samples": 20,
+            "success_rate": 1
+          },
+          "documentation": {
+            "grade": "A",
+            "samples": 32,
+            "success_rate": 1
+          },
+          "performanceoptimization": {
+            "grade": "A",
+            "samples": 21,
+            "success_rate": 1
+          },
+          "refactoring": {
+            "grade": "A",
+            "samples": 24,
+            "success_rate": 1
+          },
+          "securityaudit": {
+            "grade": "A",
+            "samples": 33,
+            "success_rate": 1
+          },
+          "testgeneration": {
+            "grade": "A",
+            "samples": 41,
+            "success_rate": 1
+          },
+          "verify": {
+            "grade": "A",
+            "samples": 252,
+            "success_rate": 1
+          },
+          "workflow": {
+            "grade": "?",
+            "samples": 3,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T07:25:11.789878100+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 479
+      },
+      {
+        "agent": "WorkspaceWriterAgent",
+        "avg_ms": 16,
+        "cells": {
+          "plan": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 0
+          },
+          "workspace": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 0.5
+          }
+        },
+        "ewma_fail": 0.263,
+        "failure_risk": 0.433,
+        "grade": "?",
+        "last_seen": "2026-12-21T22:21:35.428690800+00:00",
+        "risk": "high",
+        "senescent": false,
+        "success_rate": 0.25,
+        "tasks_fail": 3,
+        "tasks_infra": 9,
+        "tasks_ok": 1
+      }
+    ],
+    "grade_counts": {
+      "?": 15,
+      "A": 43,
+      "B": 2
+    },
+    "min_samples": 5,
+    "mode": "enforce",
+    "risk_gate": "enforce",
+    "risk_high_threshold": 0.4,
+    "risk_would_reject": 0,
+    "would_reject": 10
+  },
+  "doctrine": "un chip no es poderoso por el tamaño del transistor sino por la organización de billones de interruptores simples",
+  "enabled": true,
+  "energy": {
+    "by_type": [
+      {
+        "task_family": "verify",
+        "units": 1620
+      },
+      {
+        "task_family": "duo",
+        "units": 1620
+      },
+      {
+        "task_family": "validate",
+        "units": 1180
+      },
+      {
+        "task_family": "wiring",
+        "units": 840
+      },
+      {
+        "task_family": "doc",
+        "units": 600
+      },
+      {
+        "task_family": "plan",
+        "units": 600
+      },
+      {
+        "task_family": "unit",
+        "units": 590
+      },
+      {
+        "task_family": "predict",
+        "units": 540
+      },
+      {
+        "task_family": "mission",
+        "units": 360
+      },
+      {
+        "task_family": "broker",
+        "units": 310
+      },
+      {
+        "task_family": "web",
+        "units": 290
+      },
+      {
+        "task_family": "math",
+        "units": 270
+      },
+      {
+        "task_family": "asset",
+        "units": 270
+      },
+      {
+        "task_family": "release",
+        "units": 270
+      },
+      {
+        "task_family": "casino",
+        "units": 270
+      },
+      {
+        "task_family": "beliefs",
+        "units": 270
+      },
+      {
+        "task_family": "sim",
+        "units": 270
+      },
+      {
+        "task_family": "compass",
+        "units": 270
+      },
+      {
+        "task_family": "observability",
+        "units": 270
+      },
+      {
+        "task_family": "browser",
+        "units": 270
+      },
+      {
+        "task_family": "unity",
+        "units": 270
+      },
+      {
+        "task_family": "fusion",
+        "units": 250
+      },
+      {
+        "task_family": "repair",
+        "units": 200
+      },
+      {
+        "task_family": "refresh",
+        "units": 140
+      },
+      {
+        "task_family": "security",
+        "units": 120
+      },
+      {
+        "task_family": "securityaudit",
+        "units": 110
+      },
+      {
+        "task_family": "testgeneration",
+        "units": 110
+      },
+      {
+        "task_family": "performanceoptimization",
+        "units": 100
+      },
+      {
+        "task_family": "bugfix",
+        "units": 100
+      },
+      {
+        "task_family": "documentation",
+        "units": 100
+      },
+      {
+        "task_family": "codereview",
+        "units": 100
+      },
+      {
+        "task_family": "refactoring",
+        "units": 100
+      },
+      {
+        "task_family": "deep",
+        "units": 100
+      },
+      {
+        "task_family": "architectureanalysis",
+        "units": 100
+      },
+      {
+        "task_family": "guardian",
+        "units": 70
+      },
+      {
+        "task_family": "repo",
+        "units": 70
+      },
+      {
+        "task_family": "strategic",
+        "units": 60
+      },
+      {
+        "task_family": "swarm",
+        "units": 60
+      },
+      {
+        "task_family": "env",
+        "units": 60
+      },
+      {
+        "task_family": "code",
+        "units": 40
+      },
+      {
+        "task_family": "prediction",
+        "units": 40
+      },
+      {
+        "task_family": "improvement",
+        "units": 20
+      },
+      {
+        "task_family": "selfplay",
+        "units": 19
+      },
+      {
+        "task_family": "debt",
+        "units": 10
+      },
+      {
+        "task_family": "status",
+        "units": 10
+      },
+      {
+        "task_family": "compiler",
+        "units": 10
+      }
+    ],
+    "daily_cap": 100000,
+    "day": "2026-12-24",
+    "history": {
+      "2026-12-16": 7981,
+      "2026-12-17": 35132,
+      "2026-12-18": 31767,
+      "2026-12-19": 45144,
+      "2026-12-20": 27464,
+      "2026-12-21": 21343,
+      "2026-12-22": 14224,
+      "2026-12-23": 6192
+    },
+    "spent_units": 13349,
+    "tasks_today": 1093,
+    "thermal": "nominal",
+    "thermal_sheds": 0
+  },
+  "event_bus": {
+    "by_event": {
+      "agent.completed": 109,
+      "agent.failed": 20,
+      "agent.gated": 18,
+      "power.prewarm_candidate": 12,
+      "write_intent": 38
+    },
+    "by_repo": {
+      "byebut-remix": 185,
+      "unscoped": 12
+    },
+    "persistence": {
+      "autorestore": false,
+      "autosave_secs": 0,
+      "file": "C:\\Users\\byebu\\Desktop\\ByeBut Remix\\.local-runtime\\event-stats.json",
+      "snapshot_exists": true,
+      "snapshot_exported_at": "2026-12-24T16:49:16.613753+00:00"
+    },
+    "recent_events": [
+      {
+        "agent_name": "CodeGenerationAgent",
+        "event": "agent.gated",
+        "execution_time_ms": 0,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": null,
+        "task_type": "plan_step",
+        "timestamp": "2026-12-24T18:50:34.336510900+00:00"
+      },
+      {
+        "agent_name": "CodeGenerationAgent",
+        "event": "agent.gated",
+        "execution_time_ms": 0,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": null,
+        "task_type": "plan_step",
+        "timestamp": "2026-12-24T18:50:34.336038700+00:00"
+      },
+      {
+        "agent_name": "CodeGenerationAgent",
+        "event": "agent.gated",
+        "execution_time_ms": 0,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": null,
+        "task_type": "plan_step",
+        "timestamp": "2026-12-24T18:50:34.335576400+00:00"
+      },
+      {
+        "agent_name": "CodeGenerationAgent",
+        "event": "agent.gated",
+        "execution_time_ms": 0,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": null,
+        "task_type": "plan_step",
+        "timestamp": "2026-12-24T18:50:34.335065600+00:00"
+      },
+      {
+        "agent_name": "TestExecutionAgent",
+        "event": "agent.completed",
+        "execution_time_ms": 0,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": true,
+        "task_type": "plan_step",
+        "timestamp": "2026-12-24T18:50:34.334386300+00:00"
+      },
+      {
+        "agent_name": "CodeGenerationAgent",
+        "event": "agent.completed",
+        "execution_time_ms": 80247,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": false,
+        "task_type": "plan_step",
+        "timestamp": "2026-12-24T18:50:34.286148100+00:00"
+      },
+      {
+        "agent_name": "CodeGenerationAgent",
+        "event": "agent.failed",
+        "execution_time_ms": null,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": false,
+        "task_type": "failure",
+        "timestamp": "2026-12-24T18:50:34.286070800+00:00"
+      },
+      {
+        "agent_name": "DocumentWriterAgent",
+        "event": "write_intent",
+        "execution_time_ms": null,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": null,
+        "task_type": "write",
+        "timestamp": "2026-12-24T18:50:29.111094+00:00"
+      },
+      {
+        "agent_name": "CodeGenerationAgent",
+        "event": "agent.completed",
+        "execution_time_ms": 43680,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": false,
+        "task_type": "plan_step",
+        "timestamp": "2026-12-24T18:49:13.911330+00:00"
+      },
+      {
+        "agent_name": "CodeGenerationAgent",
+        "event": "agent.failed",
+        "execution_time_ms": null,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": false,
+        "task_type": "failure",
+        "timestamp": "2026-12-24T18:49:13.911270200+00:00"
+      },
+      {
+        "agent_name": "DocumentWriterAgent",
+        "event": "write_intent",
+        "execution_time_ms": null,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": null,
+        "task_type": "write",
+        "timestamp": "2026-12-24T18:49:08.204213800+00:00"
+      },
+      {
+        "agent_name": "CodeGenerationAgent",
+        "event": "agent.completed",
+        "execution_time_ms": 42789,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": false,
+        "task_type": "plan_step",
+        "timestamp": "2026-12-24T18:48:30.143592600+00:00"
+      },
+      {
+        "agent_name": "CodeGenerationAgent",
+        "event": "agent.failed",
+        "execution_time_ms": null,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": false,
+        "task_type": "failure",
+        "timestamp": "2026-12-24T18:48:30.143530+00:00"
+      },
+      {
+        "agent_name": "DocumentWriterAgent",
+        "event": "write_intent",
+        "execution_time_ms": null,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": null,
+        "task_type": "write",
+        "timestamp": "2026-12-24T18:47:56.549848400+00:00"
+      },
+      {
+        "agent_name": "CodeAnalysisAgent",
+        "event": "agent.completed",
+        "execution_time_ms": 38,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": true,
+        "task_type": "plan_step",
+        "timestamp": "2026-12-24T18:47:47.268865+00:00"
+      },
+      {
+        "agent_name": "CodeGenerationAgent",
+        "event": "agent.completed",
+        "execution_time_ms": 63224,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": false,
+        "task_type": "plan_step",
+        "timestamp": "2026-12-24T18:47:47.153165400+00:00"
+      },
+      {
+        "agent_name": "CodeGenerationAgent",
+        "event": "agent.failed",
+        "execution_time_ms": null,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": false,
+        "task_type": "failure",
+        "timestamp": "2026-12-24T18:47:47.153109300+00:00"
+      },
+      {
+        "agent_name": "DocumentWriterAgent",
+        "event": "write_intent",
+        "execution_time_ms": null,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": null,
+        "task_type": "write",
+        "timestamp": "2026-12-24T18:47:10.990528100+00:00"
+      },
+      {
+        "agent_name": "CodeGenerationAgent",
+        "event": "agent.completed",
+        "execution_time_ms": 35574,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": true,
+        "task_type": "plan_step",
+        "timestamp": "2026-12-24T18:46:37.355706100+00:00"
+      },
+      {
+        "agent_name": "DocumentWriterAgent",
+        "event": "write_intent",
+        "execution_time_ms": null,
+        "repo": "byebut-remix",
+        "source": "rust-autonomous-sidecar",
+        "success": null,
+        "task_type": "write",
+        "timestamp": "2026-12-24T18:46:03.859585900+00:00"
+      }
+    ],
+    "stream": "byebut:agent_events",
+    "timestamp": "2026-12-24T18:50:59.915301200+00:00",
+    "top_failing_agents": [
+      {
+        "agent": "UnitTestAgent",
+        "agent_faults": 0,
+        "avg_ms": 92383.85,
+        "executions": 20,
+        "failure_rate": 0.4,
+        "failure_scopes": {
+          "verification_negative": 8
+        },
+        "failures": 8,
+        "last_event_at": "2026-12-24T18:45:06.771057800+00:00",
+        "success_rate_attributable": 1,
+        "successes": 12
+      },
+      {
+        "agent": "CodeGenerationAgent",
+        "agent_faults": 11,
+        "avg_ms": 25082.053571428572,
+        "executions": 56,
+        "failure_rate": 0.21428571428571427,
+        "failure_scopes": {
+          "agent_error": 11,
+          "caller_error": 1
+        },
+        "failures": 12,
+        "last_event_at": "2026-12-24T18:50:34.336510900+00:00",
+        "success_rate_attributable": 0.7027027027027027,
+        "successes": 26
+      },
+      {
+        "agent": "DocFreshnessAgent",
+        "agent_faults": 0,
+        "avg_ms": 14961,
+        "executions": 3,
+        "failure_rate": 0,
+        "failure_scopes": {},
+        "failures": 0,
+        "last_event_at": "2026-12-24T18:16:29.485108900+00:00",
+        "success_rate_attributable": 1,
+        "successes": 3
+      },
+      {
+        "agent": "InsightsAgent",
+        "agent_faults": 0,
+        "avg_ms": 3925.2,
+        "executions": 5,
+        "failure_rate": 0,
+        "failure_scopes": {},
+        "failures": 0,
+        "last_event_at": "2026-12-24T18:29:02.222001600+00:00",
+        "success_rate_attributable": 1,
+        "successes": 5
+      },
+      {
+        "agent": "WiringAuditAgent",
+        "agent_faults": 0,
+        "avg_ms": 5046.25,
+        "executions": 12,
+        "failure_rate": 0,
+        "failure_scopes": {},
+        "failures": 0,
+        "last_event_at": "2026-12-24T18:45:16.888749600+00:00",
+        "success_rate_attributable": 1,
+        "successes": 12
+      },
+      {
+        "agent": "PredictionValidationAgent",
+        "agent_faults": 0,
+        "avg_ms": 8528.583333333334,
+        "executions": 12,
+        "failure_rate": 0,
+        "failure_scopes": {},
+        "failures": 0,
+        "last_event_at": "2026-12-24T18:44:54.643259900+00:00",
+        "success_rate_attributable": 1,
+        "successes": 12
+      },
+      {
+        "agent": "CodeAnalysisAgent",
+        "agent_faults": 0,
+        "avg_ms": 38.8,
+        "executions": 5,
+        "failure_rate": 0,
+        "failure_scopes": {},
+        "failures": 0,
+        "last_event_at": "2026-12-24T18:47:47.268865+00:00",
+        "success_rate_attributable": 1,
+        "successes": 5
+      }
+    ],
+    "total_events": 197
+  },
+  "noc": {
+    "avg_route_ms": 6,
+    "by_task_type": [
+      {
+        "avg_route_ms": 0,
+        "routed": 2254,
+        "task_type": "verify"
+      },
+      {
+        "avg_route_ms": 0,
+        "routed": 1221,
+        "task_type": "wiring_audit"
+      },
+      {
+        "avg_route_ms": 15,
+        "routed": 892,
+        "task_type": "validate_predictors"
+      },
+      {
+        "avg_route_ms": 2,
+        "routed": 843,
+        "task_type": "unit_test"
+      },
+      {
+        "avg_route_ms": 0,
+        "routed": 506,
+        "task_type": "broker"
+      },
+      {
+        "avg_route_ms": 0,
+        "routed": 494,
+        "task_type": "web_search"
+      },
+      {
+        "avg_route_ms": 3,
+        "routed": 421,
+        "task_type": "doc_verify"
+      },
+      {
+        "avg_route_ms": 1,
+        "routed": 400,
+        "task_type": "math_npv"
+      },
+      {
+        "avg_route_ms": 0,
+        "routed": 393,
+        "task_type": "sim_scenario"
+      },
+      {
+        "avg_route_ms": 0,
+        "routed": 393,
+        "task_type": "doc_search"
+      },
+      {
+        "avg_route_ms": 0,
+        "routed": 392,
+        "task_type": "duo_sim_scenario"
+      },
+      {
+        "avg_route_ms": 0,
+        "routed": 392,
+        "task_type": "compass_state"
+      },
+      {
+        "avg_route_ms": 0,
+        "routed": 392,
+        "task_type": "predict"
+      },
+      {
+        "avg_route_ms": 0,
+        "routed": 392,
+        "task_type": "release_test"
+      },
+      {
+        "avg_route_ms": 0,
+        "routed": 392,
+        "task_type": "browser"
+      },
+      {
+        "avg_route_ms": 0,
+        "routed": 392,
+        "task_type": "observability"
+      },
+      {
+        "avg_route_ms": 0,
+        "routed": 388,
+        "task_type": "fusion"
+      },
+      {
+        "avg_route_ms": 0,
+        "routed": 385,
+        "task_type": "casino"
+      },
+      {
+        "avg_route_ms": 0,
+        "routed": 385,
+        "task_type": "unity_plugin"
+      },
+      {
+        "avg_route_ms": 1,
+        "routed": 385,
+        "task_type": "asset_generation"
+      }
+    ],
+    "interconnect": {
+      "hier_threshold_ms": 50,
+      "min_routes": 200,
+      "mode": "flat"
+    },
+    "max_route_ms": 73726,
+    "persisted": true,
+    "routed_total": 16260,
+    "state_file": "C:\\Users\\byebu\\Desktop\\ByeBut Remix\\rust-autonomous-sidecar\\..\\.agents/data\\noc_metrics.json"
+  },
+  "predictions": {
+    "at_risk_agents": [
+      {
+        "agent": "WorkspaceWriterAgent",
+        "avg_ms": 16,
+        "cells": {
+          "plan": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 0
+          },
+          "workspace": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 0.5
+          }
+        },
+        "ewma_fail": 0.263,
+        "failure_risk": 0.433,
+        "grade": "?",
+        "last_seen": "2026-12-21T22:21:35.428690800+00:00",
+        "risk": "high",
+        "senescent": false,
+        "success_rate": 0.25,
+        "tasks_fail": 3,
+        "tasks_infra": 9,
+        "tasks_ok": 1
+      },
+      {
+        "agent": "GitAgent",
+        "avg_ms": 0,
+        "cells": {
+          "git": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 0
+          }
+        },
+        "ewma_fail": 0.1,
+        "failure_risk": 0.415,
+        "grade": "?",
+        "last_seen": "2026-12-20T03:23:36.721576600+00:00",
+        "risk": "high",
+        "senescent": false,
+        "success_rate": 0,
+        "tasks_fail": 1,
+        "tasks_infra": 0,
+        "tasks_ok": 0
+      },
+      {
+        "agent": "CodeGenerationAgent",
+        "avg_ms": 23951,
+        "cells": {
+          "code": {
+            "grade": "A",
+            "samples": 12,
+            "success_rate": 0.917
+          },
+          "generate": {
+            "grade": "?",
+            "samples": 3,
+            "success_rate": 0
+          },
+          "plan": {
+            "grade": "C",
+            "samples": 42,
+            "success_rate": 0.69
+          },
+          "status": {
+            "grade": "A",
+            "samples": 10,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0.42,
+        "failure_risk": 0.362,
+        "grade": "B",
+        "last_seen": "2026-12-24T18:50:34.281349900+00:00",
+        "risk": "medium",
+        "senescent": false,
+        "success_rate": 0.746,
+        "tasks_fail": 17,
+        "tasks_infra": 6,
+        "tasks_ok": 50
+      },
+      {
+        "agent": "PatchAgent",
+        "avg_ms": 361,
+        "cells": {
+          "code": {
+            "grade": "B",
+            "samples": 13,
+            "success_rate": 0.769
+          }
+        },
+        "ewma_fail": 0.159,
+        "failure_risk": 0.184,
+        "grade": "B",
+        "last_seen": "2026-12-24T05:00:13.104951300+00:00",
+        "risk": "medium",
+        "senescent": false,
+        "success_rate": 0.769,
+        "tasks_fail": 3,
+        "tasks_infra": 0,
+        "tasks_ok": 10
+      }
+    ],
+    "bottleneck_routes": [
+      {
+        "avg_route_ms": 350,
+        "routed": 3,
+        "task_type": "research_web"
+      },
+      {
+        "avg_route_ms": 306,
+        "routed": 242,
+        "task_type": "repo_inspect"
+      },
+      {
+        "avg_route_ms": 152,
+        "routed": 7,
+        "task_type": "security_audit"
+      },
+      {
+        "avg_route_ms": 69,
+        "routed": 12,
+        "task_type": "workflow"
+      },
+      {
+        "avg_route_ms": 69,
+        "routed": 26,
+        "task_type": "code_generation"
+      }
+    ],
+    "slowest_agents": [
+      {
+        "agent": "CommandExecAgent",
+        "avg_ms": 212088,
+        "cells": {
+          "exec": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "?",
+        "last_seen": "2026-12-21T15:40:56.524366700+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 2
+      },
+      {
+        "agent": "RepoProfilerAgent",
+        "avg_ms": 162882,
+        "cells": {
+          "repo": {
+            "grade": "A",
+            "samples": 9,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-20T00:51:19.384545600+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 9
+      },
+      {
+        "agent": "UnitTestAgent",
+        "avg_ms": 57881,
+        "cells": {
+          "plan": {
+            "grade": "A",
+            "samples": 7,
+            "success_rate": 1
+          },
+          "unit": {
+            "grade": "A",
+            "samples": 795,
+            "success_rate": 0.995
+          },
+          "workflow": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 1
+          },
+          "workspace": {
+            "grade": "?",
+            "samples": 4,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0.003,
+        "grade": "A",
+        "last_seen": "2026-12-24T18:45:06.766799500+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 0.992,
+        "tasks_fail": 7,
+        "tasks_infra": 77,
+        "tasks_ok": 821
+      },
+      {
+        "agent": "DebtTrackerAgent",
+        "avg_ms": 43694,
+        "cells": {
+          "debt": {
+            "grade": "A",
+            "samples": 8,
+            "success_rate": 1
+          },
+          "duo": {
+            "grade": "?",
+            "samples": 2,
+            "success_rate": 1
+          },
+          "selfplay": {
+            "grade": "A",
+            "samples": 76,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T18:04:43.071183+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 87
+      },
+      {
+        "agent": "SecurityTestAgent",
+        "avg_ms": 42544,
+        "cells": {
+          "audit": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "billing": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "doc": {
+            "grade": "?",
+            "samples": 1,
+            "success_rate": 1
+          },
+          "security": {
+            "grade": "A",
+            "samples": 182,
+            "success_rate": 1
+          }
+        },
+        "ewma_fail": 0,
+        "failure_risk": 0,
+        "grade": "A",
+        "last_seen": "2026-12-24T18:16:01.231069100+00:00",
+        "risk": "low",
+        "senescent": false,
+        "success_rate": 1,
+        "tasks_fail": 0,
+        "tasks_infra": 0,
+        "tasks_ok": 194
+      }
+    ]
+  },
+  "senescence": {
+    "err_rate_threshold": 0.5,
+    "events_this_process": 1,
+    "forge_specs_dir": "C:\\Users\\byebu\\Desktop\\ByeBut Remix\\rust-autonomous-sidecar\\..\\.agents/data\\forge_specs",
+    "log": "C:\\Users\\byebu\\Desktop\\ByeBut Remix\\rust-autonomous-sidecar\\..\\.agents/data\\senescence_events.jsonl",
+    "max_tasks": 50000
+  }
+}

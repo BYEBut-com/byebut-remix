@@ -33,6 +33,8 @@ Regla de oro: AGENTS.md manda sobre este archivo si hay conflicto.
 | `canonical-rotate` | — |
 | `byebut-etl-swarm` | — |
 | `byebut-env-signals` | — |
+| `byebut-deploy` | 4041 |
+| `byebut-cloudflared` | — |
 <!-- /GENERATED:services -->
 
 ## Frontend: Next.js 16 (`landing-next/`)

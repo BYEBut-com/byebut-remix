@@ -1,8 +1,9 @@
 # E2E Encryption Implementation Guide
 
-**Status:** ✅ **PRODUCTION READY** - Implemented using Web Crypto API (ECDH-P256 + AES-256-GCM)
-**Complexity:** High (cryptography is hard, using standard W3C Web Crypto API)
-**Timeline:** Completed - No further implementation needed
+**Status:** 📐 **DESIGN SPEC / REFERENCE** — ⚠️ CORRECCIÓN 2026-12-24: la sección "Current Implementation" apuntaba a `src/lib/crypto/simpleE2E.ts`, archivo que **no existe en disco** (nunca se commiteó). El código TypeScript de este documento es un **diseño de referencia**, NO implementación vigente.
+**Implementación real (vigente):** `rust-sidecar-core/src/modules/crypto_envelope.rs` (`ZeroKnowledgeEnvelope`: AES-256-GCM + Ed25519 real vía `ed25519_dalek` + nonces + ventana anti-replay) junto a `rust-sidecar-core/src/modules/blind_relay.rs` (relay ciego zero-knowledge). El sidecar actúa como router que NO puede descifrar payloads.
+**Complejidad:** High (cryptography is hard)
+**Timeline:** Spec de diseño; la implementación Rust ya existe en el sidecar.
 
 ---
 
@@ -45,11 +46,13 @@ Public Key A                               Public Key B
 
 ---
 
-## Current Implementation (Production Ready)
+## Reference Design (NOT implemented in TypeScript)
 
-### File: `src/lib/crypto/simpleE2E.ts`
+> ⚠️ El archivo `src/lib/crypto/simpleE2E.ts` que este documento describía **no existe**. El código de abajo es un diseño de referencia aspiracional. La implementación vigente está en Rust: `rust-sidecar-core/src/modules/crypto_envelope.rs` + `blind_relay.rs`.
 
-This is a **production-ready implementation** using the W3C Web Crypto API standard. It implements real E2E encryption with:
+### Intended file (never committed): `src/lib/crypto/simpleE2E.ts`
+
+This was meant to be a **production-ready implementation** using the W3C Web Crypto API standard. It implements real E2E encryption with:
 
 - **ECDH-P256** for asymmetric key exchange
 - **AES-256-GCM** for symmetric payload encryption with authentication
@@ -70,9 +73,9 @@ export async function encryptPayload(data: any, recipientPublicKey: string): Pro
 
 ---
 
-## Production Implementation (Web Crypto API - ALREADY IMPLEMENTED)
+## Reference Implementation (Web Crypto API — design only, NOT in repo)
 
-### Key Generation (Already Implemented)
+### Key Generation (Reference Design)
 
 Each device generates a key pair **once** when first installed:
 
@@ -107,7 +110,7 @@ export async function generateKeyPair(): Promise<{
 - **Public key:** Store in database (users table, column `public_key`)
 - **Private key:** Store in browser `IndexedDB` or device secure storage (NEVER send to server)
 
-### Encryption (Already Implemented)
+### Encryption (Reference Design)
 
 ```typescript
 export async function encryptPayload(data: any, recipientPublicKey: string): Promise<Uint8Array> {
@@ -147,7 +150,7 @@ export async function encryptPayload(data: any, recipientPublicKey: string): Pro
 - Only the holder of the matching private key can decrypt
 - Relay sees only random bytes (no metadata, no content)
 
-### Decryption (Already Implemented)
+### Decryption (Reference Design)
 
 ```typescript
 export async function decryptPayload(
@@ -451,11 +454,9 @@ Device revocation is immediate (relay blocks messages from revoked device_id).
 
 ## Next Steps
 
-1. **Install libsodium.js:** `npm install libsodium-wrappers`
-2. **Implement `src/lib/crypto/e2e.ts`** with real crypto
-3. **Update `BlindRelayClient`** to use real encryption
-4. **Write tests** (unit + integration)
-5. **Security audit** by external firm (Q3 2026)
+1. ~~Implementar E2E en TypeScript~~ — **ya resuelto en Rust**: `crypto_envelope.rs` (AES-256-GCM + Ed25519 + anti-replay) y `blind_relay.rs` son la implementación vigente del blind relay.
+2. **Pendiente real:** exponer/consumir el envelope Rust desde el cliente web si se requiere E2E en browser (hoy el E2E vive device-to-device vía sidecar).
+3. **Security audit** por firma externa sobre `crypto_envelope.rs` (Q3 2026)
 
 ---
 

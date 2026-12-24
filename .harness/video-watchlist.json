@@ -1,0 +1,98 @@
+{
+  "_comment": "Watchlist de canales YouTube para trend signals. channel_id resuelto 2026-12-23 vía externalId del handle y reverificado 2026-12-24 contra YouTube Data API (channels.list) — los 14 IDs devuelven el canal esperado (@mkbhd, @adrienai, @dotcsv incluidos). Para agregar: resolver el UC… del canal y sumar acá.",
+  "channels": [
+    {
+      "channel_id": "UCBJycsmduvYEL83R_U4JriQ",
+      "name": "MKBHD",
+      "niche": "creator-tools",
+      "lang": "en"
+    },
+    {
+      "channel_id": "UCXuqSBlHAE6Xw-yeJA0Tunw",
+      "name": "Linus Tech Tips",
+      "niche": "creator-tools",
+      "lang": "en"
+    },
+    {
+      "channel_id": "UCX6OQ3DkcsbYNE6H8uQQuVA",
+      "name": "MrBeast",
+      "niche": "creator-tools",
+      "lang": "en"
+    },
+    {
+      "channel_id": "UCRijo3ddMTht_IHyNSNXpNQ",
+      "name": "Dude Perfect",
+      "niche": "creator-tools",
+      "lang": "en"
+    },
+    {
+      "channel_id": "UCY1kMZp36IQSyNx_9h4mpCg",
+      "name": "Mark Rober",
+      "niche": "ai-tools",
+      "lang": "en"
+    },
+    {
+      "channel_id": "UCSoIbXmWEyvXcHK-umtPpqw",
+      "name": "AdrienAI",
+      "niche": "ai-tools",
+      "lang": "en"
+    },
+    {
+      "channel_id": "UCy5znSnfMsDwaLlROnZ7Qbg",
+      "name": "DotCSV",
+      "niche": "ai-tools",
+      "lang": "es"
+    },
+    {
+      "channel_id": "UCHnyfMqiRRG1u-2MsSQLbXA",
+      "name": "Veritasium",
+      "niche": "edtech",
+      "lang": "en"
+    },
+    {
+      "channel_id": "UCsXVk37bltHxD1rDPwtNM8Q",
+      "name": "Kurzgesagt",
+      "niche": "edtech",
+      "lang": "en"
+    },
+    {
+      "channel_id": "UCxPD7bsocoAMq8Dj18kmGyQ",
+      "name": "MoureDev",
+      "niche": "edtech-es",
+      "lang": "es"
+    },
+    {
+      "channel_id": "UCZJ7m7EnCNodqnu5SAtg8eQ",
+      "name": "HolaSoyGerman",
+      "niche": "entertainment-es",
+      "lang": "es"
+    },
+    {
+      "channel_id": "UCYzPXprvl5Y-Sf0g4vX-m6g",
+      "name": "jacksepticeye",
+      "niche": "gaming",
+      "lang": "en"
+    },
+    {
+      "channel_id": "UC7_YxT-KID8kRbqZo7MyscQ",
+      "name": "Markiplier",
+      "niche": "gaming",
+      "lang": "en"
+    },
+    {
+      "channel_id": "UCYJTfZSjqUraGJu_GwCwHpw",
+      "name": "Common Sense Media",
+      "niche": "family-tech",
+      "lang": "en"
+    }
+  ],
+  "to_verify": [],
+  "manual_videos": [],
+  "config": {
+    "refresh_hours": 20,
+    "request_delay_ms": 350,
+    "user_agent": "ByeBut-TrendSignals/1.0 (+https://byebut.com; public metadata research)",
+    "youtube_api_key_env": "YOUTUBE_API_KEY",
+    "output_jsonl": ".agents/data/public-research/video-signals.jsonl"
+  }
+}

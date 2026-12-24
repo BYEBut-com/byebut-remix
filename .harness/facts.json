@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T23:55:17.519Z",
+  "generated_at": "2026-12-24T22:03:33.744Z",
   "repo": "byebut-remix",
   "routes": {
     "dashboard": [
@@ -209,6 +209,14 @@
     {
       "name": "byebut-env-signals",
       "port": null
+    },
+    {
+      "name": "byebut-deploy",
+      "port": 4041
+    },
+    {
+      "name": "byebut-cloudflared",
+      "port": null
     }
   ],
   "agents": [
@@ -279,6 +287,7 @@
     "SecurityTestAgent",
     "SemanticReviewAgent",
     "ServiceGuardianAgent",
+    "SignalAnalystAgent",
     "SimScenarioAgent",
     "SwarmDigestAgent",
     "TechnologyAgent",
@@ -751,6 +760,7 @@
     "DEVICE_JWT_SECRET",
     "DEV_GATEWAY_URL",
     "DISABLE_RATE_LIMITING",
+    "DISTILL_DEBUG",
     "DOC_AUTOMATION_ENABLED",
     "DOC_FRESHNESS",
     "DOC_FRESHNESS_APPLY",
@@ -802,6 +812,7 @@
     "GAME_DEV_SIDECAR_PORT",
     "GAME_DEV_SIDECAR_URL",
     "GATEWAY_DEBT_WATCHER",
+    "GATEWAY_ENFORCE_MODE",
     "GATEWAY_HOST",
     "GATEWAY_INSPECTOR_INTERVAL",
     "GATEWAY_MEMORY_THRESHOLD_GB",
@@ -1082,6 +1093,7 @@
     "X_CONSUMER_KEY",
     "X_CONSUMER_SECRET",
     "YOUTUBE_ACCESS_TOKEN",
+    "YOUTUBE_API_KEY",
     "YOUTUBE_CHANNEL_ID"
   ],
   "npm_scripts": [
@@ -1154,6 +1166,7 @@
     "etl:swarm",
     "format",
     "format:check",
+    "gateway:distill",
     "generate-secrets",
     "generate:docs",
     "generate:openapi",
@@ -1217,6 +1230,9 @@
     "session:check",
     "setup:env",
     "signals:registry",
+    "signals:videos",
+    "signals:videos:distill",
+    "signals:videos:dry",
     "smoke:all",
     "smoke:curl",
     "smoke:e2e",
