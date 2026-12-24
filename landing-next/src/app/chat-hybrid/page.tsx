@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 
 const API_URL = 'http://127.0.0.1:8097/query';
 
@@ -11,6 +11,18 @@ export default function ChatHybridPage() {
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const recognitionRef = useRef<any>(null);
+
+  // El manifest file-based (app/manifest.ts) pisa metadata.manifest en todo el
+  // sitio, así que el link se swapea client-side sólo en esta página para que
+  // "Instalar app" use /manifest-chat.json (nombre e íconos propios del chat).
+  useEffect(() => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    const prev = link?.getAttribute('href');
+    link?.setAttribute('href', '/manifest-chat.json');
+    return () => {
+      if (link && prev) link.setAttribute('href', prev);
+    };
+  }, []);
 
   const handleSubmit = async (e: any) => {
     e.preventDefault();

@@ -102,8 +102,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5"
         />
-        <link rel="manifest" href="/manifest.json" />
-
         {/* Favicon - solo usar iconos de /icons/ */}
         <link rel="icon" href="/favicon.ico" />
         <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png" />

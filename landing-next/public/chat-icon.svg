@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>ByeBut Chat</title>
+  <desc>Ícono de la app de chat ByeBut</desc>
+  <rect width="512" height="512" rx="112" fill="#0D9488"/>
+  <path fill="#FFFFFF" d="M176 296 L112 352 L240 296 Z"/>
+  <rect x="140" y="120" width="232" height="176" rx="44" fill="#FFFFFF"/>
+  <circle cx="200" cy="208" r="20" fill="#0D9488"/>
+  <circle cx="256" cy="208" r="20" fill="#0D9488"/>
+  <circle cx="312" cy="208" r="20" fill="#0D9488"/>
+</svg>

@@ -1,0 +1,37 @@
+{
+  "name": "ByeBut Chat",
+  "short_name": "Chat",
+  "description": "Chat híbrido ByeBut: consultas respondidas por los agentes del enjambre.",
+  "start_url": "/chat-hybrid",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B0F19",
+  "theme_color": "#0B0F19",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/icons/chat-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/chat-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/chat-maskable-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/chat-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
