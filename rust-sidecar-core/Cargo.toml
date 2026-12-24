@@ -63,7 +63,7 @@ base64 = "0.21"
 hex = "0.4"
 hmac = "0.12"
 sha2 = { workspace = true }
-ed25519-dalek = { version = "2.1", features = ["rand_core"] }
+ed25519-dalek = { version = "2.1", features = ["rand_core", "zeroize"] }
 aes-gcm = "0.10"
 rand_core = "0.6"
 

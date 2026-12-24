@@ -614,7 +614,7 @@ fn generate_segment_predictions_inner(
     context: &BusinessContext,
     tracker: Option<Arc<PredictionTrackingSystem>>,
 ) -> Vec<OptimizationPrediction> {
-    match context.segment {
+    let mut predictions = match context.segment {
         BusinessSegment::Families => match tracker {
             Some(t) => {
                 ParentalControlPredictor::with_shared_tracking(t).generate_predictions(context)
@@ -838,5 +838,20 @@ fn generate_segment_predictions_inner(
             }]);
             predictions
         }
+    };
+
+    // TODAS las predicciones de este módulo son plantillas heurísticas:
+    // scores, costos, ROI, confidence e intervalos son cifras fijas
+    // ilustrativas, NO derivadas de datos medidos del negocio. Se
+    // degradan a InsufficientData y se estampa el disclaimer en cada
+    // predicción para que la API /predictions/segment y el unified
+    // engine no las presenten como análisis validado.
+    for p in &mut predictions {
+        p.validation_status = ValidationStatus::InsufficientData;
+        p.assumptions.push(
+            "Heuristic template — scores/costs/ROI/confidence are illustrative estimates, not derived from measured data"
+                .to_string(),
+        );
     }
+    predictions
 }

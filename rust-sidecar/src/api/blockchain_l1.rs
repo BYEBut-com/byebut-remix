@@ -789,7 +789,12 @@ async fn solana_pending(state: web::Data<Arc<BlockchainL1State>>) -> impl Respon
     let b = state.solana_bridge.lock().await;
     match b.get_pending_transactions() {
         Ok(txs) => {
-            HttpResponse::Ok().json(serde_json::json!({ "count": txs.len(), "transactions": txs }))
+            HttpResponse::Ok().json(serde_json::json!({
+                "count": txs.len(),
+                "transactions": txs,
+                "simulated": true,
+                "note": "Bridge simulado — los tx hashes no corresponden a transacciones on-chain reales",
+            }))
         }
         Err(e) => err_json(e),
     }
@@ -798,7 +803,12 @@ async fn solana_pending(state: web::Data<Arc<BlockchainL1State>>) -> impl Respon
 #[actix_web::get("/bridge/solana/stats")]
 async fn solana_stats(state: web::Data<Arc<BlockchainL1State>>) -> impl Responder {
     let b = state.solana_bridge.lock().await;
-    HttpResponse::Ok().json(b.stats())
+    let stats = b.stats().clone();
+    HttpResponse::Ok().json(serde_json::json!({
+        "stats": stats,
+        "simulated": true,
+        "note": "Bridge simulado — las estadísticas reflejan operaciones locales sin efecto on-chain",
+    }))
 }
 
 #[actix_web::post("/bridge/solana/pause")]
@@ -1296,7 +1306,7 @@ async fn formal_verify_types(
 }
 
 // ============================================================================
-// SOLIDITY COMPILER (local approximation — no solc binary)
+// SOLIDITY COMPILER (real solc — binary or solc-js via Node; errors if unavailable)
 // ============================================================================
 
 #[derive(Deserialize)]

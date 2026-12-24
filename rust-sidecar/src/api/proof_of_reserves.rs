@@ -2,11 +2,18 @@
 //!
 //! Endpoints para consultar el Merkle Root, generar proofs para usuarios,
 //! obtener el balance total y la distribución cold/hot.
+//!
+//! HONESTIDAD: el engine guarda balances en un HashMap en memoria. La única
+//! forma de cargar datos es `POST /set-balance` (auto-reportado) o
+//! `POST /init-demo` (datos de ejemplo). NO hay integración con custodia real
+//! ni con el estado on-chain — todos los responses declaran `simulated: true`.
 
 use crate::modules::proof_of_reserves::{MerkleProof, ProofOfReservesEngine};
 use actix_web::{web, HttpResponse, Responder, Scope};
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
+
+const SIM_NOTE: &str = "Balances auto-reportados en memoria — sin custodia real ni fuente on-chain";
 
 /// Estado compartido del API de Proof of Reserves
 pub struct ProofOfReservesApiState {
@@ -37,6 +44,8 @@ pub async fn get_merkle_root(state: web::Data<ProofOfReservesApiState>) -> impl 
         Some(root) => HttpResponse::Ok().json(serde_json::json!({
             "success": true,
             "merkle_root": root,
+            "simulated": true,
+            "note": SIM_NOTE,
             "timestamp": chrono::Utc::now().to_rfc3339()
         })),
         None => HttpResponse::NotFound().json(ErrorResponse {
@@ -59,7 +68,9 @@ pub async fn get_user_proof(
     match engine.generate_proof(&user_id) {
         Ok(proof) => HttpResponse::Ok().json(serde_json::json!({
             "success": true,
-            "proof": proof
+            "proof": proof,
+            "simulated": true,
+            "note": SIM_NOTE,
         })),
         Err(e) => HttpResponse::NotFound().json(ErrorResponse {
             error: "PROOF_GENERATION_FAILED".to_string(),
@@ -78,6 +89,8 @@ pub async fn get_total_balance(state: web::Data<ProofOfReservesApiState>) -> imp
         "success": true,
         "total_balance": total,
         "currency": "BYE",
+        "simulated": true,
+        "note": SIM_NOTE,
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))
 }
@@ -93,6 +106,8 @@ pub async fn get_cold_hot_distribution(
     HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "distribution": distribution,
+        "simulated": true,
+        "note": SIM_NOTE,
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))
 }
@@ -105,7 +120,9 @@ pub async fn get_state(state: web::Data<ProofOfReservesApiState>) -> impl Respon
     match engine.get_state() {
         Ok(state_data) => HttpResponse::Ok().json(serde_json::json!({
             "success": true,
-            "state": state_data
+            "state": state_data,
+            "simulated": true,
+            "note": SIM_NOTE,
         })),
         Err(e) => HttpResponse::InternalServerError().json(ErrorResponse {
             error: "STATE_ERROR".to_string(),
@@ -133,6 +150,8 @@ pub async fn verify_proof(
         "valid": is_valid,
         "user_id": req.proof.user_id,
         "balance": req.proof.balance,
+        "simulated": true,
+        "note": SIM_NOTE,
         "verified_at": chrono::Utc::now().to_rfc3339()
     }))
 }
@@ -147,6 +166,8 @@ pub async fn init_demo_data(state: web::Data<ProofOfReservesApiState>) -> impl R
             "success": true,
             "message": "Datos de demostración inicializados correctamente",
             "merkle_root": root,
+            "simulated": true,
+            "note": "Datos de EJEMPLO — no corresponden a custodia real",
             "timestamp": chrono::Utc::now().to_rfc3339()
         })),
         Err(e) => HttpResponse::InternalServerError().json(ErrorResponse {
@@ -174,6 +195,8 @@ pub async fn set_user_balance(
     HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "message": format!("Balance del usuario {} actualizado a {} $BYE", req.user_id, req.balance),
+        "simulated": true,
+        "note": SIM_NOTE,
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))
 }
@@ -192,7 +215,9 @@ pub async fn get_user_balance(
             "success": true,
             "user_id": user_id,
             "balance": balance,
-            "currency": "BYE"
+            "currency": "BYE",
+            "simulated": true,
+            "note": SIM_NOTE,
         })),
         None => HttpResponse::NotFound().json(ErrorResponse {
             error: "USER_NOT_FOUND".to_string(),

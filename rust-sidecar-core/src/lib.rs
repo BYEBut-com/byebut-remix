@@ -41,7 +41,6 @@ pub use swarm_harness;
 pub mod swarm_integration;
 
 // Re-export key modules for easier access
-pub use modules::auth::AuthEngine;
 pub use modules::blind_relay;
 pub use modules::co2_tracker;
 pub use modules::crypto_envelope;

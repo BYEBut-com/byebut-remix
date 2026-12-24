@@ -339,6 +339,9 @@ async fn segment_predictions(
     };
     HttpResponse::Ok().json(serde_json::json!({
         "status": "ok",
+        "simulated": true,
+        "basis": "heuristic_templates",
+        "note": "Segment predictions are fixed heuristic templates — scores/costs/ROI/confidence are illustrative, not derived from measured business data",
         "segment": context.segment,
         "count": predictions.len(),
         "predictions": predictions,

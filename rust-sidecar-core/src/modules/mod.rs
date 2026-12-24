@@ -5,7 +5,6 @@
 //! - Blind Relay (E2E encrypted synchronization)
 //! - Wellness Engine (consolidated curfew, habits, fatigue)
 //! - XP Calculator (gamification logic)
-//! - Auth Engine (JWT authentication)
 //! - Policy Validator (compliance enforcement)
 //! - DRP Orchestrator (Disaster Recovery)
 //! - ESG Reporting Engine (GRI, SASB, TCFD, ESRS)
@@ -14,7 +13,6 @@
 //! - System Bridge (inter-service communication)
 //! - Logging Engine (rotating file logs)
 
-pub mod auth;
 pub mod blind_relay;
 pub mod co2_tracker;
 pub mod common;

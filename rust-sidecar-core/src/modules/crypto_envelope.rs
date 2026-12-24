@@ -20,6 +20,7 @@ use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use uuid::Uuid;
+use zeroize::{Zeroize, Zeroizing};
 
 // Constants
 pub const PROTOCOL_VERSION: u8 = 1;
@@ -505,7 +506,7 @@ impl KeyRing {
     pub fn add_signing_key(
         &mut self,
         key_id: &str,
-        seed: [u8; 32],
+        mut seed: [u8; 32],
     ) -> Result<String, KeyRingError> {
         self.ensure_absent(key_id)?;
         let signing_key = SigningKey::from_bytes(&seed);
@@ -522,15 +523,16 @@ impl KeyRing {
                 retired_at: None,
             },
         );
+        seed.zeroize();
         Ok(verifying_hex)
     }
 
     /// Genera un par Ed25519 nuevo (OS CSPRNG) y lo registra como `key_id`.
     /// Devuelve la clave pública (hex).
     pub fn generate_signing_key(&mut self, key_id: &str) -> Result<String, KeyRingError> {
-        let mut seed = [0u8; 32];
-        rand::thread_rng().fill_bytes(&mut seed);
-        self.add_signing_key(key_id, seed)
+        let mut seed = Zeroizing::new([0u8; 32]);
+        rand::thread_rng().fill_bytes(&mut *seed);
+        self.add_signing_key(key_id, *seed)
     }
 
     /// Importa una clave pública Ed25519 como entrada *verify-only*
@@ -571,7 +573,7 @@ impl KeyRing {
     }
 
     /// Registra una clave de datos AES-256 (32 bytes) para cifrar payloads.
-    pub fn add_data_key(&mut self, key_id: &str, key: [u8; 32]) -> Result<(), KeyRingError> {
+    pub fn add_data_key(&mut self, key_id: &str, mut key: [u8; 32]) -> Result<(), KeyRingError> {
         self.ensure_absent(key_id)?;
         self.entries.insert(
             key_id.to_string(),
@@ -585,6 +587,7 @@ impl KeyRing {
                 retired_at: None,
             },
         );
+        key.zeroize();
         Ok(())
     }
 
@@ -634,12 +637,14 @@ impl KeyRing {
     pub fn sign(&self, key_id: Option<&str>, msg: &[u8]) -> Result<(String, String), KeyRingError> {
         let resolved = self.resolve_signing_key_id(key_id)?;
         let entry = &self.entries[&resolved];
-        let seed_bytes = hex::decode(&entry.secret_hex)
-            .map_err(|e| KeyRingError::Crypto(format!("bad seed hex: {e}")))?;
+        let seed_bytes = Zeroizing::new(
+            hex::decode(&entry.secret_hex)
+                .map_err(|e| KeyRingError::Crypto(format!("bad seed hex: {e}")))?,
+        );
         if seed_bytes.len() != 32 {
             return Err(KeyRingError::Crypto("Ed25519 seed must be 32 bytes".into()));
         }
-        let mut seed = [0u8; 32];
+        let mut seed = Zeroizing::new([0u8; 32]);
         seed.copy_from_slice(&seed_bytes);
         let signing_key = SigningKey::from_bytes(&seed);
         let signature = signing_key.sign(msg);
@@ -835,8 +840,10 @@ impl KeyRing {
     }
 
     fn aes256gcm_from_entry(entry: &KeyRingEntry) -> Result<Aes256Gcm, KeyRingError> {
-        let key_bytes = hex::decode(&entry.secret_hex)
-            .map_err(|e| KeyRingError::Crypto(format!("bad data key hex: {e}")))?;
+        let key_bytes = Zeroizing::new(
+            hex::decode(&entry.secret_hex)
+                .map_err(|e| KeyRingError::Crypto(format!("bad data key hex: {e}")))?,
+        );
         if key_bytes.len() != 32 {
             return Err(KeyRingError::Crypto("AES-256 key must be 32 bytes".into()));
         }

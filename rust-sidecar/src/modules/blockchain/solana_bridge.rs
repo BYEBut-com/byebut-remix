@@ -99,7 +99,9 @@ pub struct PdaAddress {
     pub bump: u8,
 }
 
-/// Resultado de una operación de lock
+/// Resultado de una operación de lock.
+/// `simulated` es siempre `true`: este bridge NO interactúa con Solana real —
+/// el source_tx_hash es generado localmente y no existe transacción on-chain.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LockResult {
     /// ID de la transacción
@@ -112,9 +114,14 @@ pub struct LockResult {
     pub merkle_proof: Vec<[u8; 32]>,
     /// Tiempo de procesamiento (ms)
     pub processing_time_ms: f64,
+    /// Siempre true — ejecución simulada, sin red Solana
+    #[serde(default)]
+    pub simulated: bool,
 }
 
-/// Resultado de una operación de mint
+/// Resultado de una operación de mint.
+/// `simulated` es siempre `true`: el `solana_tx_hash` es un valor aleatorio
+/// local, NO una firma de transacción real en Solana.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MintResult {
     /// ID de la transacción
@@ -127,9 +134,13 @@ pub struct MintResult {
     pub token_account_pda: PdaAddress,
     /// Tiempo de procesamiento (ms)
     pub processing_time_ms: f64,
+    /// Siempre true — ejecución simulada, sin red Solana
+    #[serde(default)]
+    pub simulated: bool,
 }
 
-/// Resultado de una operación de unlock
+/// Resultado de una operación de unlock.
+/// `simulated` es siempre `true`: este bridge NO interactúa con Solana real.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UnlockResult {
     /// ID de la transacción
@@ -142,9 +153,14 @@ pub struct UnlockResult {
     pub merkle_proof: Vec<[u8; 32]>,
     /// Tiempo de procesamiento (ms)
     pub processing_time_ms: f64,
+    /// Siempre true — ejecución simulada, sin red Solana
+    #[serde(default)]
+    pub simulated: bool,
 }
 
-/// Resultado de una operación de burn
+/// Resultado de una operación de burn.
+/// `simulated` es siempre `true`: el `solana_tx_hash` es un valor aleatorio
+/// local, NO una firma de transacción real en Solana.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BurnResult {
     /// ID de la transacción
@@ -157,6 +173,9 @@ pub struct BurnResult {
     pub token_account_pda: PdaAddress,
     /// Tiempo de procesamiento (ms)
     pub processing_time_ms: f64,
+    /// Siempre true — ejecución simulada, sin red Solana
+    #[serde(default)]
+    pub simulated: bool,
 }
 
 /// Solana Bridge
@@ -300,6 +319,7 @@ impl SolanaBridge {
             merkle_root,
             merkle_proof,
             processing_time_ms,
+            simulated: true,
         })
     }
 
@@ -373,6 +393,7 @@ impl SolanaBridge {
             tx_id: tx_id.to_string(),
             solana_tx_hash,
             token_mint: self.config.wrapped_bye_program.clone(),
+            simulated: true,
             token_account_pda,
             processing_time_ms,
         })
@@ -464,6 +485,7 @@ impl SolanaBridge {
             merkle_root,
             merkle_proof,
             processing_time_ms,
+            simulated: true,
         })
     }
 
@@ -540,6 +562,7 @@ impl SolanaBridge {
             burned_amount: tx.amount,
             token_account_pda,
             processing_time_ms,
+            simulated: true,
         })
     }
 

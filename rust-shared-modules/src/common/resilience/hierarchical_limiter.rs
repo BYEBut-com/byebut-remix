@@ -53,6 +53,7 @@ pub enum DenyReason {
 // @debt(id="debt-0a8e1e1f555ca170", rank=19, roi=0.4)
 // @debt(id="debt-0a8e1e1f555ca170", rank=19, roi=0.4)
 // @debt(id="debt-0a8e1e1f555ca170", rank=19, roi=0.4)
+// @debt(id="debt-0a8e1e1f555ca170", rank=19, roi=0.4)
 // @debt(id="debt-0a8e1e1f555ca170", rank=18, roi=0.4)
 // @debt(id="debt-0a8e1e1f555ca170", rank=18, roi=0.4)
 // @debt(id="debt-0a8e1e1f555ca170", rank=27, roi=0.4)

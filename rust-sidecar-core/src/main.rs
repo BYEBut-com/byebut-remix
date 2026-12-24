@@ -24,7 +24,6 @@ use actix_web::{middleware, web, App, HttpResponse, HttpServer};
 use rust_shared_modules::meta_orchestrator::MetaOrchestrator; // Wave 4 Task 6.1: Meta-Orchestrator integration
 use rust_sidecar_core::compliance::{init_compliance, start_compliance_monitor};
 use rust_sidecar_core::init_logging;
-use rust_sidecar_core::modules::auth::AuthEngine;
 use rust_sidecar_core::modules::blind_relay;
 use rust_sidecar_core::modules::co2_tracker::Co2Tracker;
 use rust_sidecar_core::modules::drp_orchestrator::DrpOrchestrator;
@@ -368,12 +367,9 @@ async fn main() -> std::io::Result<()> {
         Err(e) => tracing::warn!("[SWARM_HARNESS] init falló (degraded): {}", e),
     }
 
-    // ─── Auth Engine (JWT) ─────────────────────────────────────────────
-    // SECURITY: JWT_SECRET must be set via environment variable.
-    // Never use a hardcoded fallback in production.
-    let jwt_secret = env::var("JWT_SECRET")
-        .expect("FATAL: JWT_SECRET environment variable is required. Set it in .env or as a system variable. See rust-sidecar-core/.env.example.");
-    let auth_engine = AuthEngine::new(jwt_secret);
+    // NOTE: JWT_SECRET is still read by modules that need it (e.g. DRP device
+    // JWTs). There is no AuthEngine in this crate — user auth lives in
+    // rust-sidecar (GoTrue/Supabase). Do not reintroduce a local fake auth.
 
     // Optional shared-secret guard for non-health routes. When SIDECAR_API_KEY is
     // set, callers must send `X-Sidecar-Key` (or `?key=` for WebSocket clients).
@@ -514,7 +510,6 @@ async fn main() -> std::io::Result<()> {
             .configure(rust_sidecar_core::api::wellness::configure)
             .configure(rust_sidecar_core::api::blind_relay::configure)
             .app_data(web::Data::new(db_pool.clone()))
-            .app_data(web::Data::new(auth_engine.clone()))
             .app_data(web::Data::new(relay_state.clone()))
             .app_data(web::Data::new(system_bridge.clone()))
             .app_data(web::Data::new(service_bridge.clone()))
