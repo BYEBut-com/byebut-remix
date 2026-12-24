@@ -50,6 +50,7 @@ Reglas duras:
 - `deployed-sha` solo se actualiza si el health-gate pasa; si falla, el próximo ciclo reintenta.
 - `deploy.lock` serializa: un deploy a la vez (45min stale timeout).
 - Dirty tree: los JSONL de `.agents/training/` se autogeneran — si un pull remoto los toca, aborta (conocimiento no se descarta).
+- **Dirty-tree guard (2026-12-24)**: el build compila el *working tree*, no el commit. Si `git status --porcelain` muestra cambios sin commitear en paths buildeables (`rust-*/`, `server/`, `packages/`, `landing-next/`, `package*.json`, incl. untracked), el deploy **aborta con `dirty-tree`** antes de buildear — el WIP de otra sesión/agente nunca rompe producción. El aborto es barato (no compila nada) y se reintenta solo cuando el WIP se commitea o stashea. `--dry-run` solo loguea el warning. Incidente que lo motivó: WIP de `sidecar_auth` (HMAC) sin commitear → `cargo build` falló → deploy abortado; blue-green mantuvo los binarios viejos sanos.
 
 ## Endpoints (loopback :4041)
 
@@ -101,6 +102,7 @@ vercel deploy --prod                            # DESDE LA RAÍZ, nunca landing-
 
 | Situación | Acción |
 |---|---|
+| Deploy abortó `dirty-tree` | Hay WIP sin commitear en dirs buildeables (típico: otra sesión de agente trabajando). El deploy reintenta solo; para destrabar: commitear/stashear el WIP, o `git status --porcelain` para ver los paths. |
 | Deploy falló | `GET /status` → `logTail`; `logs/deploy-<ts>.log` completo. `deployed-sha` no se movió → reintenta solo. |
 | PC se reinició | pm2-startup levanta todo; `byebut-deploy` retoma poller; `byebut-cloudflared` retoma túnel. Verificar `curl localhost:4041/healthz`. |
 | Túnel caído | `pm2 logs byebut-cloudflared`; `cloudflared tunnel info byebut-prod`. |

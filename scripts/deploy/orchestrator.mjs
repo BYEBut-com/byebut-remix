@@ -159,8 +159,8 @@ function classify(changedPaths) {
     if (top === 'landing-next') actions.webBuild = true;
     else if (['server', 'packages'].includes(top) || p === 'package.json' || p === 'package-lock.json')
       actions.apiReload = true;
-    else if (/^rust-[^/]+$/.test(top) || top === 'rust-sidecar') dirs.add(top);
     else if (top === 'rust-shared-modules') SIDECARS.forEach((s) => dirs.add(s.dir));
+    else if (/^rust-[^/]+$/.test(top) || top === 'rust-sidecar') dirs.add(top);
     else if (top === 'supabase') actions.notes.push('supabase: revisar migraciones manualmente');
     else actions.notes.push(`${top}: docs/config — sin rebuild`);
   }
@@ -169,6 +169,34 @@ function classify(changedPaths) {
     for (const s of SIDECARS.filter((s) => s.dir === d)) actions.sidecars.add(s.name);
   }
   return actions;
+}
+
+/** Paths con cambios sin commitear (dirty tree) que dispararían build.
+ *  El deploy compila el working tree, no el commit: WIP ajeno sin
+ *  commitear en dirs buildeables rompe el build (visto 2026-12-24:
+ *  sidecar_auth WIP → cargo falló, deploy abortado). */
+function dirtyBuildPaths() {
+  const st = git(['status', '--porcelain']);
+  if (!st.ok || !st.out) return [];
+  const dirty = [];
+  for (const line of st.out.split('\n')) {
+    if (!line.trim()) continue;
+    let p = line.slice(3).trim();
+    const arrow = p.indexOf(' -> ');
+    if (arrow > -1) p = p.slice(arrow + 4);
+    dirty.push(p.replace(/^"|"$/g, ''));
+  }
+  return dirty.filter((p) => {
+    const top = p.split('/')[0];
+    return (
+      top === 'landing-next' ||
+      ['server', 'packages'].includes(top) ||
+      p === 'package.json' ||
+      p === 'package-lock.json' ||
+      top === 'rust-shared-modules' ||
+      /^rust-[^/]+$/.test(top)
+    );
+  });
 }
 
 async function runStep(name, fn) {
@@ -293,6 +321,21 @@ async function main() {
     const actions = classify(changedPaths);
     log(`cambios: ${changedPaths.length} paths → sidecars=[${[...actions.sidecars].join(',')}] api=${actions.apiReload} web=${actions.webBuild}`);
     entry.changedPaths = changedPaths.length;
+
+    // 4b. Dirty-tree guard: si hay WIP sin commitear en paths buildeables,
+    // el build compilaría código que no es el commit deployado → abortar.
+    const dirty = dirtyBuildPaths();
+    if (dirty.length > 0) {
+      entry.dirtyPaths = dirty.slice(0, 50);
+      if (DRY_RUN) {
+        log(`[dry-run] dirty-tree: ${dirty.length} paths sin commitear buildeables → abortaría`);
+      } else {
+        entry.errors.push(`dirty-tree: ${dirty.length} paths sin commitear en dirs buildeables`);
+        log(`dirty-tree: ${dirty.length} paths sin commitear buildeables → abort (commitear/stashear el WIP primero)`);
+        log(`   ${dirty.slice(0, 10).join(', ')}${dirty.length > 10 ? '…' : ''}`);
+        throw new Error('dirty-tree');
+      }
+    }
 
     if (DRY_RUN) {
       entry.ok = true;
