@@ -1,12 +1,20 @@
 # Deployment — Opciones y estado
 
-> Movido desde `AGENTS.md` §17 el 2026-11-20. **Verificar contra disco antes de usar**: el contenido es del 2026-10-09 y puede estar desactualizado (trabajo reciente apunta a Railway como plataforma).
+> Verificar contra disco antes de usar. **Actualización 2026-12-24**: Railway quedó descartado por falta de cuota (servicio `byebut-remix` en `Failed`, CLI `Unauthorized`). La opción vigente es **self-hosted en la PC local + Cloudflare Tunnel** — ver `docs/BYEBUT_DEPLOY.md`.
 
 ---
 
-## 17. OPCIONES DE DEPLOYMENT (estado 2026-10-09)
+## OPCIÓN VIGENTE: Self-hosted PC + Cloudflare Tunnel ($0)
 
-### Opción Principal: Vercel + Render Hybrid (FREE)
+- Esta PC (pm2 24/7) ES producción: Express :3102, 11 sidecars, Next :3100.
+- `api.byebut.com` → Cloudflare Tunnel → :3102 (outbound only, sin abrir puertos).
+- Frontend sigue en Vercel (`byebut.com`), rewrites `/api/*` → `NEXT_PUBLIC_API_URL`.
+- Deploys: `byebut-deploy` (:4041) — poller git + webhook + `POST /deploy|/rollback`.
+- Doc completo: `docs/BYEBUT_DEPLOY.md`
+
+## Opciones históricas
+
+### Opción Principal (histórica): Vercel + Render Hybrid (FREE)
 
 - Next.js → Vercel (sin cold boot)
 - Express Backend → Render (cold boot 30-60s)
@@ -23,8 +31,8 @@ CI/CD: `.github/workflows/railway-vercel-integrated-deploy.yml`
 Docs: `docs/HETZNER_COOLIFY_MIGRATION.md`
 Scripts: `scripts/setup-hetzner-coolify.sh` / `.ps1`
 
-### Opción Fallback: Railway (~$189/mes)
+### Opción Fallback: Railway (~$189/mes) — DESCARTADA 2026-12-24
 
-Para staging o prototipado rápido. Docs: `RAILWAY_SETUP.md`.
+Sin cuota disponible; servicio en `Failed`. Si se retoma: docs en `docs/railway/` y `.env.railway*`.
 
 ---

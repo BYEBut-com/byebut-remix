@@ -1,0 +1,376 @@
+#!/usr/bin/env node
+/**
+ * orchestrator.mjs — Pipeline de deploy self-hosted "ByeBut Deploy".
+ *
+ * Flujo: fetch → detectar drift (origin/main nuevo o HEAD movido) →
+ * pull --ff-only si hace falta → clasificar paths → build/reload por
+ * servicio → health-gate → ledger. Falla honesto: nunca fuerza pull
+ * sobre dirty tree ni marca deployed-sha si el health-gate falla.
+ *
+ * Uso:
+ *   node scripts/deploy/orchestrator.mjs [--dry-run] [--reason manual|poll|webhook]
+ *   node scripts/deploy/orchestrator.mjs --rollback
+ *   node scripts/deploy/orchestrator.mjs --status
+ *
+ * Estado (gitignored, .local-runtime/):
+ *   deployed-sha          último SHA deployado OK
+ *   deploy.lock           single-flight (pid + timestamp)
+ *   deploy-ledger.jsonl   un registro por intento
+ *   deploy-status.json    último resultado (para /status del server)
+ */
+import { spawnSync } from 'node:child_process';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { request } from 'node:http';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { SIDECARS } from '../setup/dev.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const RUNTIME_DIR = join(ROOT, '.local-runtime');
+const DEPLOYED_PATH = join(RUNTIME_DIR, 'deployed-sha');
+const LOCK_PATH = join(RUNTIME_DIR, 'deploy.lock');
+const LEDGER_PATH = join(RUNTIME_DIR, 'deploy-ledger.jsonl');
+const STATUS_PATH = join(RUNTIME_DIR, 'deploy-status.json');
+const IS_WINDOWS = process.platform === 'win32';
+const DRY_RUN = process.argv.includes('--dry-run');
+const ROLLBACK = process.argv.includes('--rollback');
+const STATUS_ONLY = process.argv.includes('--status');
+const reasonArgIdx = process.argv.indexOf('--reason');
+const REASON = reasonArgIdx > -1 ? process.argv[reasonArgIdx + 1] : 'manual';
+const LOCK_STALE_MS = 45 * 60 * 1000; // un deploy más largo que esto es sospechoso
+
+// pm2 puede spawnear con env incompleto (sin USERPROFILE/HOME) → git no
+// encuentra el credential manager y el fetch cuelga pidiendo auth.
+// GIT_TERMINAL_PROMPT=0 hace que falle rápido en vez de colgar 60s.
+function baseEnv() {
+  const home = process.env.USERPROFILE || process.env.HOME || homedir();
+  return {
+    ...process.env,
+    USERPROFILE: process.env.USERPROFILE || home,
+    HOME: process.env.HOME || home,
+    GIT_TERMINAL_PROMPT: '0',
+  };
+}
+
+mkdirSync(RUNTIME_DIR, { recursive: true });
+
+const logLines = [];
+function log(msg) {
+  const line = `[deploy ${new Date().toISOString()}] ${msg}`;
+  console.log(line);
+  logLines.push(line);
+}
+
+function git(args, opts = {}) {
+  const res = spawnSync('git', args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    shell: IS_WINDOWS,
+    windowsHide: true,
+    env: baseEnv(),
+    ...opts,
+  });
+  return {
+    ok: res.status === 0,
+    out: (res.stdout || '').trim(),
+    err: (res.stderr || '').trim(),
+  };
+}
+
+function pidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err.code === 'EPERM';
+  }
+}
+
+function acquireLock() {
+  if (existsSync(LOCK_PATH)) {
+    try {
+      const st = JSON.parse(readFileSync(LOCK_PATH, 'utf8'));
+      if (pidAlive(st.pid) && Date.now() - st.startedAt < LOCK_STALE_MS) {
+        return { ok: false, holder: st };
+      }
+    } catch {
+      /* lock ilegible → se roba */
+    }
+  }
+  writeFileSync(LOCK_PATH, JSON.stringify({ pid: process.pid, startedAt: Date.now() }));
+  return { ok: true };
+}
+
+function releaseLock() {
+  try {
+    const st = JSON.parse(readFileSync(LOCK_PATH, 'utf8'));
+    if (st.pid === process.pid) rmSync(LOCK_PATH, { force: true });
+  } catch {
+    /* noop */
+  }
+}
+
+function ledger(entry) {
+  appendFileSync(LEDGER_PATH, JSON.stringify({ ts: new Date().toISOString(), ...entry }) + '\n');
+}
+
+function writeStatus(status) {
+  writeFileSync(STATUS_PATH, JSON.stringify({ ...status, ts: new Date().toISOString() }, null, 2));
+}
+
+function readDeployedSha() {
+  try {
+    return readFileSync(DEPLOYED_PATH, 'utf8').trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+function httpOk(url, timeoutMs = 8000) {
+  return new Promise((resolveOk) => {
+    const req = request(url, { method: 'GET', timeout: timeoutMs }, (res) => {
+      res.resume();
+      resolveOk(res.statusCode >= 200 && res.statusCode < 500);
+    });
+    req.on('timeout', () => {
+      req.destroy();
+      resolveOk(false);
+    });
+    req.on('error', () => resolveOk(false));
+    req.end();
+  });
+}
+
+/** Clasifica paths cambiados → acciones de deploy. */
+function classify(changedPaths) {
+  const actions = { sidecars: new Set(), apiReload: false, webBuild: false, notes: [] };
+  const dirs = new Set();
+  for (const p of changedPaths) {
+    const top = p.split('/')[0];
+    if (top === 'landing-next') actions.webBuild = true;
+    else if (['server', 'packages'].includes(top) || p === 'package.json' || p === 'package-lock.json')
+      actions.apiReload = true;
+    else if (/^rust-[^/]+$/.test(top) || top === 'rust-sidecar') dirs.add(top);
+    else if (top === 'rust-shared-modules') SIDECARS.forEach((s) => dirs.add(s.dir));
+    else if (top === 'supabase') actions.notes.push('supabase: revisar migraciones manualmente');
+    else actions.notes.push(`${top}: docs/config — sin rebuild`);
+  }
+  // dirs de crate → sidecars que viven ahí (varios pueden compartir dir)
+  for (const d of dirs) {
+    for (const s of SIDECARS.filter((s) => s.dir === d)) actions.sidecars.add(s.name);
+  }
+  return actions;
+}
+
+async function runStep(name, fn) {
+  log(`── step: ${name}`);
+  const t0 = Date.now();
+  const res = await fn();
+  log(`   ${res.ok ? 'OK' : 'FAIL'} en ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  return res;
+}
+
+function runCmd(cmd, args, opts = {}) {
+  const res = spawnSync(cmd, args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    shell: IS_WINDOWS,
+    windowsHide: true,
+    timeout: opts.timeoutMs,
+    env: { ...baseEnv(), ...opts.env },
+  });
+  return {
+    ok: res.status === 0,
+    out: `${res.stdout || ''}\n${res.stderr || ''}`.trim(),
+  };
+}
+
+async function healthCheckServices(sidecarNames) {
+  const results = [];
+  for (const name of sidecarNames) {
+    const svc = SIDECARS.find((s) => s.name === name);
+    if (!svc) continue;
+    const ok = await httpOk(svc.health);
+    results.push({ name, health: svc.health, ok });
+    if (!ok) log(`   health FAIL ${name} (${svc.health})`);
+  }
+  return results;
+}
+
+async function main() {
+  const startedAt = Date.now();
+  const lock = acquireLock();
+  if (!lock.ok) {
+    console.log(`[deploy] otro deploy en curso (pid ${lock.holder?.pid}) — salgo`);
+    process.exit(0);
+  }
+
+  const deployedSha = readDeployedSha();
+  const headSha = git(['rev-parse', 'HEAD']).out;
+  const entry = {
+    reason: REASON,
+    from: deployedSha,
+    to: headSha,
+    actions: [],
+    ok: false,
+    errors: [],
+  };
+
+  try {
+    if (STATUS_ONLY) {
+      console.log(JSON.stringify({ deployed: deployedSha, head: headSha, status: existsSync(STATUS_PATH) ? JSON.parse(readFileSync(STATUS_PATH, 'utf8')) : null }, null, 2));
+      return;
+    }
+
+    if (ROLLBACK) {
+      // v1: revierte el último commit (típicamente el último deploy) y redeploya.
+      // Historial preservado; conflictos → aborta sin tocar nada.
+      const prev = git(['rev-parse', 'HEAD~1']);
+      if (!prev.ok) throw new Error('no hay HEAD~1 para revertir');
+      const rev = git(['revert', '--no-edit', 'HEAD']);
+      if (!rev.ok) throw new Error(`git revert falló: ${rev.err}`);
+      log(`rollback: revert de HEAD aplicado (${prev.out.slice(0, 8)})`);
+      entry.actions.push('git-revert-HEAD');
+      // cae al flujo normal: HEAD cambió → diff deployedSha..HEAD incluye el revert
+    }
+
+    // 1. Fetch
+    const fetchRes = runCmd('git', ['fetch', 'origin', '--prune'], { timeoutMs: 120_000 });
+    if (!fetchRes.ok) {
+      entry.errors.push(`git fetch falló: ${fetchRes.out.slice(0, 300)}`);
+      throw new Error('fetch-failed');
+    }
+
+    // 2. ¿origin/main tiene commits que HEAD no tiene? → pull --ff-only
+    const remoteSha = git(['rev-parse', 'origin/main']).out;
+    const headNow = git(['rev-parse', 'HEAD']).out;
+    const behind = git(['rev-list', '--count', 'HEAD..origin/main']).out;
+    if (behind && parseInt(behind, 10) > 0) {
+      if (DRY_RUN) {
+        log(`[dry-run] origin/main está ${behind} commits adelante — haría pull --ff-only`);
+      } else {
+        const pull = git(['merge', '--ff-only', 'origin/main']);
+        if (!pull.ok) {
+          entry.errors.push(`pull --ff-only rechazado (¿dirty tree o divergencia?): ${pull.err.slice(0, 300)}`);
+          throw new Error('pull-failed');
+        }
+        log(`pull --ff-only: +${behind} commits de origin/main`);
+        entry.actions.push(`pull+${behind}`);
+      }
+    }
+
+    const targetSha = git(['rev-parse', 'HEAD']).out;
+    entry.to = targetSha;
+
+    // 3. ¿Hay algo que deployar?
+    if (!deployedSha) {
+      if (!DRY_RUN) writeFileSync(DEPLOYED_PATH, targetSha);
+      entry.ok = true;
+      entry.actions.push('baseline: deployed-sha inicializado');
+      log(`baseline: deployed-sha = ${targetSha.slice(0, 8)} (sin deploy)`);
+      return;
+    }
+    if (targetSha === deployedSha && !ROLLBACK) {
+      entry.ok = true;
+      entry.actions.push('no-changes');
+      log('no-changes: HEAD == deployed-sha');
+      return;
+    }
+
+    // 4. Clasificar
+    const diff = git(['diff', '--name-only', `${deployedSha}..${targetSha}`]);
+    if (!diff.ok) throw new Error(`git diff falló: ${diff.err}`);
+    const changedPaths = diff.out ? diff.out.split('\n').filter(Boolean) : [];
+    const actions = classify(changedPaths);
+    log(`cambios: ${changedPaths.length} paths → sidecars=[${[...actions.sidecars].join(',')}] api=${actions.apiReload} web=${actions.webBuild}`);
+    entry.changedPaths = changedPaths.length;
+
+    if (DRY_RUN) {
+      entry.ok = true;
+      entry.actions.push('dry-run');
+      log('[dry-run] clasificación hecha, no se ejecuta nada');
+      return;
+    }
+
+    // 5. Ejecutar acciones
+    const failures = [];
+
+    if (actions.sidecars.size > 0) {
+      const dirs = [...new Set(SIDECARS.filter((s) => actions.sidecars.has(s.name)).map((s) => s.dir))];
+      const step = await runStep(`rebuild sidecars (${dirs.join(', ')})`, async () => {
+        const res = runCmd('node', ['scripts/setup/rebuild-sidecar.mjs', ...dirs], { timeoutMs: 60 * 60 * 1000 });
+        return { ok: res.ok, detail: res.out.slice(-2000) };
+      });
+      entry.actions.push(`rebuild:${dirs.join(',')}`);
+      if (!step.ok) failures.push('sidecar-rebuild');
+      const health = await healthCheckServices([...actions.sidecars]);
+      entry.health = health;
+      for (const h of health) if (!h.ok) failures.push(`health:${h.name}`);
+    }
+
+    if (actions.apiReload) {
+      const step = await runStep('reload byebut-api', async () => {
+        const res = runCmd('pm2', ['reload', 'byebut-api', '--update-env'], { timeoutMs: 120_000 });
+        return { ok: res.ok, detail: res.out.slice(-1000) };
+      });
+      entry.actions.push('reload:byebut-api');
+      if (!step.ok) failures.push('api-reload');
+      await new Promise((r) => setTimeout(r, 5000));
+      const ok = await httpOk('http://127.0.0.1:3102/health');
+      entry.health = [...(entry.health || []), { name: 'byebut-api', health: 'http://127.0.0.1:3102/health', ok }];
+      if (!ok) failures.push('health:byebut-api');
+    }
+
+    if (actions.webBuild) {
+      const step = await runStep('next build + reload byebut-landing', async () => {
+        const build = runCmd('npm', ['run', 'build'], { timeoutMs: 45 * 60 * 1000 });
+        if (!build.ok) return { ok: false, detail: build.out.slice(-2000) };
+        const reload = runCmd('pm2', ['reload', 'byebut-landing', '--update-env'], { timeoutMs: 120_000 });
+        return { ok: reload.ok, detail: reload.out.slice(-1000) };
+      });
+      entry.actions.push('build+reload:byebut-landing');
+      if (!step.ok) failures.push('web-build');
+      await new Promise((r) => setTimeout(r, 8000));
+      const ok = await httpOk('http://127.0.0.1:3100/');
+      entry.health = [...(entry.health || []), { name: 'byebut-landing', health: 'http://127.0.0.1:3100/', ok }];
+      if (!ok) failures.push('health:byebut-landing');
+    }
+
+    entry.errors = failures;
+    entry.ok = failures.length === 0;
+    entry.durationMs = Date.now() - startedAt;
+
+    if (entry.ok) {
+      writeFileSync(DEPLOYED_PATH, targetSha);
+      log(`deploy OK → ${targetSha.slice(0, 8)} (${entry.durationMs}ms)`);
+    } else {
+      log(`deploy FAIL: ${failures.join(', ')} — deployed-sha NO se actualiza (reintenta en el próximo ciclo)`);
+    }
+  } catch (err) {
+    entry.errors.push(String(err.message || err));
+    entry.durationMs = Date.now() - startedAt;
+    log(`deploy abortado: ${err.message || err}`);
+  } finally {
+    if (!STATUS_ONLY) {
+      ledger(entry);
+      writeStatus({ ...entry, logTail: logLines.slice(-40) });
+    }
+    releaseLock();
+  }
+
+  process.exit(entry.ok ? 0 : 1);
+}
+
+main().catch((err) => {
+  console.error('[deploy] error fatal:', err);
+  process.exit(1);
+});

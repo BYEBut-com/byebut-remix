@@ -3356,6 +3356,34 @@
       "kind": "secret",
       "targets": ["local-root"],
       "consumers": ["server", "rust-sidecars"]
+    },
+    {
+      "key": "BYEBUT_DEPLOY_PORT",
+      "kind": "system",
+      "targets": ["local-root"],
+      "consumers": ["deploy-server"],
+      "notes": "Puerto loopback del control plane ByeBut Deploy (scripts/deploy/deploy-server.mjs). Default 4041."
+    },
+    {
+      "key": "BYEBUT_DEPLOY_TOKEN",
+      "kind": "secret",
+      "targets": ["local-root"],
+      "consumers": ["deploy-server"],
+      "notes": "Bearer token para /deploy /rollback /status /ledger. Generado 2026-12-24."
+    },
+    {
+      "key": "BYEBUT_DEPLOY_POLL_SECS",
+      "kind": "system",
+      "targets": ["local-root"],
+      "consumers": ["deploy-server"],
+      "notes": "Intervalo del poller git→deploy en segundos. 0 desactiva. Default 300."
+    },
+    {
+      "key": "BYEBUT_GITHUB_WEBHOOK_SECRET",
+      "kind": "secret",
+      "targets": ["local-root"],
+      "consumers": ["deploy-server"],
+      "notes": "Secreto HMAC-SHA256 para POST /github-webhook (push a main → deploy)."
     }
   ]
 }

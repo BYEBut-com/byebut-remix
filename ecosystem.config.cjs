@@ -81,9 +81,9 @@ module.exports = {
         ...cleanProxyEnv,
         NEXT_PRIVATE_DISABLE_TURBOPACK: '1',
         NODE_ENV: 'development',
-        // Next rewrites /api/* → Express. El API de pm2 vive en :3102
-        // (PORT en byebut-api); sin esto cae al default :3102.
-        BACKEND_URL: 'http://localhost:3102',
+        // Next rewrites /api/* → la Aduana (:4040, edge filter que forwardea
+        // a Express :3102). BACKEND_URL = edge, no Express directo.
+        BACKEND_URL: 'http://127.0.0.1:4040',
         // Área interna (/admin/internal/*, /ide): sin esto el build de prod
         // la oculta con 404 (checkAdminAccess → 'hidden'). Solo loopback local.
         ENABLE_INTERNAL_IDE: 'true',
@@ -105,8 +105,12 @@ module.exports = {
         ...cleanProxyEnv,
         PORT: '3102',
         FRONTEND_URL: 'http://localhost:3100',
-        ALLOWED_ORIGINS: 'http://localhost:3100,http://localhost:3102',
-        CORS_ALLOWED_ORIGINS: 'http://localhost:3100,http://localhost:3102',
+        // api.byebut.com (Cloudflare Tunnel → este mismo :3102) es el origen
+        // público del backend — el frontend en Vercel lo consume vía rewrites.
+        ALLOWED_ORIGINS:
+          'http://localhost:3100,http://localhost:3102,https://byebut.com,https://www.byebut.com',
+        CORS_ALLOWED_ORIGINS:
+          'http://localhost:3100,http://localhost:3102,https://byebut.com,https://www.byebut.com',
         // dotenv no pisa vars ya presentes en el entorno del daemon PM2 —
         // inyectar explícito garantiza que el server use las keys de .env.
         ...(envFromFile('SUPABASE_URL') ? { SUPABASE_URL: envFromFile('SUPABASE_URL') } : {}),
@@ -354,6 +358,9 @@ module.exports = {
         ...cleanProxyEnv,
         GATEWAY_PORT: '4040',
         RUST_LOG: 'info',
+        // Workspace root = repo root: sensor JSONL en .agents/data/gateway/.
+        GATEWAY_WORKSPACE_ROOT: ROOT,
+        GATEWAY_ENFORCE_MODE: 'audit',
         // Upstreams reales del stack pm2 (el gateway no carga .env).
         EXPRESS_BACKEND_URL: 'http://127.0.0.1:3102',
         NEXT_FRONTEND_URL: 'http://127.0.0.1:3100',
@@ -641,6 +648,42 @@ module.exports = {
         ...cleanProxyEnv,
       },
       ...logs('env-signals'),
+    },
+    {
+      // ByeBut Deploy — control plane del deploy self-hosted (:4041, loopback).
+      // Orquesta git→build→health→rollback; poller de origin/main cada
+      // BYEBUT_DEPLOY_POLL_SECS + webhook GitHub HMAC. Ver docs/BYEBUT_DEPLOY.md
+      name: 'byebut-deploy',
+      cwd: ROOT,
+      script: 'C:\\Program Files\\nodejs\\node.exe',
+      args: 'scripts/deploy/deploy-server.mjs',
+      interpreter: 'none',
+      env: {
+        ...cleanProxyEnv,
+        BYEBUT_DEPLOY_PORT: envFromFile('BYEBUT_DEPLOY_PORT') || '4041',
+        ...(envFromFile('BYEBUT_DEPLOY_TOKEN') ? { BYEBUT_DEPLOY_TOKEN: envFromFile('BYEBUT_DEPLOY_TOKEN') } : {}),
+        ...(envFromFile('BYEBUT_DEPLOY_POLL_SECS') ? { BYEBUT_DEPLOY_POLL_SECS: envFromFile('BYEBUT_DEPLOY_POLL_SECS') } : {}),
+        ...(envFromFile('BYEBUT_GITHUB_WEBHOOK_SECRET')
+          ? { BYEBUT_GITHUB_WEBHOOK_SECRET: envFromFile('BYEBUT_GITHUB_WEBHOOK_SECRET') }
+          : {}),
+      },
+      ...base,
+      ...logs('deploy'),
+    },
+    {
+      // Cloudflare Tunnel — expone api.byebut.com → :3102 y ws.byebut.com → :8085.
+      // Requiere túnel nombrado 'byebut-prod' creado (cloudflared tunnel create).
+      // Sin credenciales queda en restart-loop inofensivo hasta configurarlo.
+      name: 'byebut-cloudflared',
+      cwd: ROOT,
+      script: 'C:\\Program Files (x86)\\cloudflared\\cloudflared.exe',
+      args: 'tunnel run byebut-prod',
+      interpreter: 'none',
+      env: {
+        ...cleanProxyEnv,
+      },
+      ...base,
+      ...logs('cloudflared'),
     },
   ],
 };
