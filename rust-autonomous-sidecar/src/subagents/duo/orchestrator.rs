@@ -22,6 +22,7 @@
 use futures_util::future::join_all;
 use serde_json::{json, Value};
 use std::time::Instant;
+use tracing::warn;
 
 use super::verdict::{self, Assessment, Verdict};
 use super::{duo_disabled, duo_timeout, resolve, trace_path_for, traces_jsonl_path, ResolvedDuo};
@@ -80,13 +81,28 @@ fn crate_for_file(file_path: &str) -> Option<(String, String)> {
     let root = repo_root();
     let rel = std::path::Path::new(file_path);
     if rel.is_absolute() {
+        warn!(
+            file_path,
+            "duo.crate_for_file: path absoluto, no resuelve a crate relativo al workspace"
+        );
         return None;
     }
     let file_dir = root.join(rel);
-    let mut dir = file_dir.parent()?.to_path_buf();
+    let mut dir = match file_dir.parent() {
+        Some(p) => p.to_path_buf(),
+        None => {
+            warn!(file_path, "duo.crate_for_file: sin directorio padre");
+            return None;
+        }
+    };
     // Sin este check, un path inexistente camina hasta el Cargo.toml del
     // workspace root y "resuelve" el crate equivocado (workspace entero).
     if !dir.is_dir() {
+        warn!(
+            file_path,
+            dir = %dir.display(),
+            "duo.crate_for_file: directorio del archivo no existe, verifier heredará params del proposer"
+        );
         return None;
     }
     for _ in 0..5 {
@@ -113,6 +129,10 @@ fn crate_for_file(file_path: &str) -> Option<(String, String)> {
             break;
         }
     }
+    warn!(
+        file_path,
+        "duo.crate_for_file: no se encontró Cargo.toml en 5 niveles, verifier heredará params del proposer"
+    );
     None
 }
 
@@ -183,6 +203,12 @@ fn verifier_param_overrides(
             // Solo si el archivo vive en un crate: sin manifest_path el
             // cargo check caería al workspace entero (timeout 300s).
             let Some((manifest, _)) = crate_info else {
+                warn!(
+                    verifier,
+                    file_path = %file,
+                    "duo.verifier_param_overrides: no se resolvió crate para CompilerFixAgent, \
+                     verifier queda con params heredados del proposer (riesgo de cargo check sobre workspace entero)"
+                );
                 return out;
             };
             out.insert("file_path".to_string(), json!(file));

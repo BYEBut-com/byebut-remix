@@ -50,6 +50,9 @@
       "scripts/**",
       "reports/**/*",
       "reports/*.json",
+      ".agents/data/**",
+      ".agents/training/**",
+      ".harness/**",
       "packages/**/*.ts",
       "supabase/functions/**/*.ts",
       "supabase/migrations/**",
@@ -58,6 +61,25 @@
       "src/**/*.py",
       "test/**/*.py"
     ],
-    "denied": ["**/.env*", "**/secrets/**"]
+    "denied": [
+      "**/.env*",
+      "**/secrets/**",
+      "**/*.pem",
+      "**/*.key",
+      "**/*.p12",
+      "**/*.pfx",
+      "**/*.jks",
+      "**/*.keystore",
+      "**/*.ppk",
+      "**/id_rsa*",
+      "**/id_ed25519*",
+      "**/.npmrc",
+      "**/.netrc",
+      "**/.pgpass",
+      "**/.git-credentials",
+      "**/credentials*.json",
+      "**/service-account*.json",
+      "**/serviceAccount*.json"
+    ]
   }
 }

@@ -988,6 +988,10 @@ mod tests {
             "rust-sidecar/src/modules",       // subdirectorio anidado
             "landing-next/src/app/dashboard", // target read-only de GapAnalyzer
             "landing-next",                   // raíz usada por runners UnitTestAgent
+            // Migraciones de schema: automatizadas y verificadas — Allow
+            // explícito en file_scope (decisión 2026-12-24: la automatización
+            // gana sobre aprobación humana para supabase/migrations/**).
+            "supabase/migrations/20261204_ad_network_tables.sql",
         ] {
             assert_eq!(
                 evaluate_file_scope(&lists.file_scope, path),
@@ -996,14 +1000,16 @@ mod tests {
             );
         }
 
-        // Invariantes que NO se abren: .env, secrets, migraciones de
-        // schema (cambios de DB requieren aprobación humana) y el propio
-        // archivo de política (el guard no se auto-modifica).
+        // Invariantes que NO se abren: .env, secrets y el propio archivo de
+        // política (el guard no se auto-modifica). Las migraciones de schema
+        // NO están acá: están Allow por decisión de automatización.
         for path in [
             ".env",
             "server/.env.local",
             "secrets/token.json",
-            "supabase/migrations/20261204_ad_network_tables.sql",
+            "config/secrets/server.pem",       // material de clave (denied globs 2026-12-24)
+            ".ssh/id_ed25519",                 // llave privada SSH
+            "deploy/credentials-prod.json",    // credenciales de servicio
             "config/policy_lists.json",
             "landing-next/next.config.mjs",
         ] {

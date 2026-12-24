@@ -423,6 +423,11 @@ pub const PANTHEON: &[PantheonEntry] = &[
         figure: "Psique",
         domain: "memoria",
     },
+    PantheonEntry {
+        agent: "SignalAnalystAgent",
+        figure: "Euclides",
+        domain: "analisis",
+    },
 ];
 
 /// Entrada del panteón para un agente técnico, si existe.

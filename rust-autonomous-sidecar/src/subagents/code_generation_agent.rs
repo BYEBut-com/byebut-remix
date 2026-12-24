@@ -106,6 +106,13 @@ pub struct SpecChunk {
 pub struct GeneratedCodeFile {
     pub path: String,
     pub content: String,
+    /// Si el parser o el propio modelo detecta que este archivo puntual
+    /// no pudo generarse correctamente (path inválido, contenido vacío,
+    /// etc.), se marca acá en vez de descartar el GeneratedCodeResponse
+    /// completo. generate_files_sequentially debe aislar el fallo por
+    /// archivo y seguir con el resto en lugar de abortar el task entero.
+    #[serde(default)]
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1034,7 +1041,7 @@ fn parse_delimited_files(output: &str) -> Result<Vec<GeneratedCodeFile>, String>
             .join("\n")
             .trim()
             .to_string();
-        files.push(GeneratedCodeFile { path, content });
+        files.push(GeneratedCodeFile { path, content, error: None });
         rest = &body[end..];
     }
     if files.is_empty() {
@@ -1088,6 +1095,7 @@ pub fn parse_generated_files(
                         vec![GeneratedCodeFile {
                             path: allowed_files[0].path.clone(),
                             content,
+                            error: None,
                         }]
                     } else {
                         return Err(format!(

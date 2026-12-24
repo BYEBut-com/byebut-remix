@@ -525,7 +525,20 @@ fn npm_dep_names(dir: &Path, workspace_root: &Path) -> std::collections::HashSet
 /// ¿`base` resuelve a un archivo o dir-index real en disco?
 /// Cubre: path con extensión exacta, path sin extensión (+RESOLVE_EXTS)
 /// y directorio con index.* (INDEX_EXTS).
+/// Además mapea specifiers ESM `.js`/`.jsx`/`.mjs`/`.cjs` a sus fuentes
+/// `.ts`/`.tsx`/`.mts`/`.cts` — convención nodenext/bundler usada en
+/// `server/` (un `import '../types.js'` apunta a `types.ts`).
 fn path_resolves(base: &Path) -> bool {
+    if path_resolves_exact(base) {
+        return true;
+    }
+    if let Some(ts_variant) = ts_variant_for_js_spec(base) {
+        return path_resolves_exact(&ts_variant);
+    }
+    false
+}
+
+fn path_resolves_exact(base: &Path) -> bool {
     if base.is_file() {
         return true;
     }
@@ -544,6 +557,25 @@ fn path_resolves(base: &Path) -> bool {
         }
     }
     false
+}
+
+/// Si `base` termina en una extensión JS de specifier ESM, devuelve el
+/// path con la extensión TS equivalente (`.js`→`.ts`, `.jsx`→`.tsx`,
+/// `.mjs`→`.mts`, `.cjs`→`.cts`).
+fn ts_variant_for_js_spec(base: &Path) -> Option<PathBuf> {
+    let s = base.to_string_lossy();
+    let (stem, ts_ext) = if let Some(stem) = s.strip_suffix(".js") {
+        (stem, ".ts")
+    } else if let Some(stem) = s.strip_suffix(".jsx") {
+        (stem, ".tsx")
+    } else if let Some(stem) = s.strip_suffix(".mjs") {
+        (stem, ".mts")
+    } else if let Some(stem) = s.strip_suffix(".cjs") {
+        (stem, ".cts")
+    } else {
+        return None;
+    };
+    Some(PathBuf::from(format!("{}{}", stem, ts_ext)))
 }
 
 /// Bare specifier npm: ¿está declarado como dep o existe en node_modules?

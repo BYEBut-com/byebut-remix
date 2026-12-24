@@ -197,6 +197,10 @@
     "docs:verify": "node scripts/docs/verify-docs.mjs",
     "docs:gen": "node scripts/docs/gen-facts.mjs --write-docs",
     "signals:registry": "node scripts/research/gen-external-sources.mjs",
+    "signals:videos": "node --env-file=.env scripts/research/video-signals-harvest.mjs",
+    "signals:videos:dry": "node --env-file=.env scripts/research/video-signals-harvest.mjs --dry-run",
+    "signals:videos:distill": "node scripts/research/video-pattern-distill.mjs",
+    "gateway:distill": "node scripts/gateway/distill-traffic.mjs",
     "docs:refresh": "npm run docs:gen && npm run generate:openapi && npm run docs:verify",
     "docs:check": "node --test scripts/docs/gen-facts.test.mjs && npm run docs:verify && npm run check:openapi",
     "check:openapi": "npm --prefix server run check:openapi"

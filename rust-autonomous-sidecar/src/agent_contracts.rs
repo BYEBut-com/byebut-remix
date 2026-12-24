@@ -1186,6 +1186,23 @@ pub const CONTRACTS: &[AgentContract] = &[
         fallback: Some("EnvSignals manual vía POST /api/v1/env-signals/run (admin)"),
         references: &[REGISTRY_DOC],
     },
+    AgentContract {
+        agent: "SignalAnalystAgent",
+        purpose: "Analista de datos abierto del repo: lee artefactos de datos (.agents/data/**, reports/, .harness/** — JSONL/JSON/MD/CSV), los pasa por el LLM (:8092 vía byebut_llm_client) con una pregunta del caller y devuelve análisis estructurado. Todo hallazgo queda persistido en la battery canónica de research (consumida por canonical_rag en prompts de todos los agentes) y opcionalmente como reporte en .agents/data/public-research/. Cierra el gap: los agentes deterministas devuelven telemetría, éste razona sobre datos arbitrarios.",
+        task_types: &["signal_analysis", "dataset_explore", "open_analysis", "data_insight"],
+        inputs: &["path","paths","question","niche","filter_field","filter_value","domain","write_battery","report_name","max_tokens"],
+        outputs: &["analysis","summary","records_read","battery_record_id","report_path"],
+        limits: &[
+            "Solo lee archivos dentro del repo bajo .agents/data/, reports/, .harness/, docs/ — path traversal y symlinks rechazados",
+            "Cap de input al LLM (~120KB por archivo, sample de líneas si es JSONL) — nunca manda el archivo entero si es grande",
+            "Fail-open honesto: LLM caído o archivo inexistente devuelve error, nunca inventa análisis",
+            "Escribe en canonical battery solo records QA de research_learnings.jsonl (dedup por hash) — no toca otras batteries",
+            "No ejecuta código ni shell — solo lectura de datos + LLM + escritura de reportes",
+        ],
+        write_scope: "workspace_write",
+        fallback: Some("Análisis manual por el agente externo o video-pattern-distill.mjs para el pipeline de trend signals"),
+        references: &[REGISTRY_DOC],
+    },
 ];
 
 /// Contrato estático de un agente, si existe.

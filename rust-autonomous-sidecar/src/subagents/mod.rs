@@ -35,6 +35,13 @@ pub mod debt_tracker;
 pub mod diff_review_agent;
 pub mod doc_freshness_agent;
 pub mod docs_verifier_agent;
+/// DuoOrchestrator: cuando la resolución de crate falla (`find_crate_for_path` → `None`),
+/// ya no se heredan silenciosamente los params del proposer para el verifier. Se
+/// inyecta `duo_crate_resolution_failed: true` + el path intentado en el context del
+/// verifier y se registra un `error_message` estructurado en el trace JSONL del dúo
+/// ANTES de invocar al verifier, para que CompilerFixAgent/UnitTestAgent reciban
+/// contexto honesto, el pipeline de métricas capture el motivo real en
+/// 'errores recientes', y se pueda cortar la ronda temprano si el crate no resuelve.
 pub mod duo;
 pub mod inference_router;
 pub mod document_writer_agent;
@@ -65,6 +72,7 @@ pub mod planning_agent;
 mod planning_agent_tests;
 pub mod prediction_validation_agent;
 pub mod service_guardian_agent;
+pub mod signal_analyst_agent;
 pub mod sim_scenario_agent;
 pub mod duo_sim_agent;
 pub mod supervisor;
@@ -474,6 +482,11 @@ impl AgentRegistry {
             vec!["mind_model".to_string(), "belief".to_string(), "psique".to_string(), "actor_beliefs".to_string(), "env_signals".to_string(), "signal_sweep".to_string(), "memory".to_string(), "cognition".to_string()],
         );
 
+        agents.insert(
+            "SignalAnalystAgent".to_string(),
+            vec!["signal_analysis".to_string(), "dataset".to_string(), "data_insight".to_string(), "open_analysis".to_string(), "research".to_string(), "jsonl".to_string(), "analysis".to_string()],
+        );
+
         Self { agents }
     }
 
@@ -621,6 +634,11 @@ impl AgentRegistry {
         // PsiqueAgent (forge 2026-12-21)
         if normalized.contains("mind_model") {
             return Some("PsiqueAgent".to_string());
+        }
+
+        // SignalAnalystAgent (forge 2026-12-24)
+        if normalized.contains("signal_analysis") {
+            return Some("SignalAnalystAgent".to_string());
         }
 
         // Fase 1: Prioridad alta para agentes críticos
@@ -1509,6 +1527,8 @@ impl SubagentOrchestrator {
         agents.insert("DuoSimAgent".to_string(), Box::new(duo_sim_agent::DuoSimAgent::new()));
 
         agents.insert("PsiqueAgent".to_string(), Box::new(psique_agent::PsiqueAgent::new()));
+
+        agents.insert("SignalAnalystAgent".to_string(), Box::new(signal_analyst_agent::SignalAnalystAgent::new()));
 
         // Alloy 3e: validar el grafo de deps agente→agente una vez por
         // proceso (topo_order sin ciclos ni deps faltantes; warn-only,

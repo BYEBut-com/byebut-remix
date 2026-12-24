@@ -187,7 +187,10 @@ const SERVICES: &[ServiceSpec] = &[
         pm2_app: "byebut-dev-gateway",
         port: 4040,
         health_path: "/health",
-        dormible: true,
+        // NO dormible: la Aduana es el edge filter de TODO el tráfico
+        // /api/* (BACKEND_URL/NEXT_PUBLIC_API_URL → :4040). Si duerme,
+        // se cae la API entera.
+        dormible: false,
         idle_secs: 900,
         aliases: &["byebut-dev-gateway", "dev-gateway", "gateway", "4040"],
     },
