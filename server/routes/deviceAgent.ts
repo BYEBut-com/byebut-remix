@@ -147,16 +147,37 @@ function strArray(v: unknown): string[] {
 router.get('/rules', requireDeviceAuth, async (req: Request, res: Response) => {
   try {
     const deviceId = req.device?.device_id;
+    const userId = req.device?.user_id;
     if (!deviceId) {
       return res.status(401).json({ error: 'UNAUTHORIZED', message: 'Device token required' });
     }
 
-    const { data: rules, error } = await supabaseAdmin
-      .from('device_rules')
-      .select('id, rule_type, rule_config, schedule, is_active, priority')
-      .eq('child_device_id', deviceId)
-      .eq('is_active', true)
-      .order('priority', { ascending: false });
+    // device_rules.child_device_id es uuid (FK a devices_unified.id) pero el
+    // device JWT trae el device_id TEXT — resolver el uuid primero o el
+    // query falla con invalid uuid syntax (500 RULES_QUERY_FAILED).
+    const { data: deviceRow, error: deviceErr } = await supabaseAdmin
+      .from('devices_unified')
+      .select('id')
+      .eq('device_id', deviceId)
+      .eq('owner_id', userId ?? '')
+      .maybeSingle();
+    if (deviceErr) {
+      logger.error('[device-agent] rules device lookup failed', {
+        deviceId,
+        error: deviceErr.message,
+      });
+      return res.status(500).json({ error: 'RULES_QUERY_FAILED' });
+    }
+    const childDeviceUuid = deviceRow?.id as string | undefined;
+
+    const { data: rules, error } = childDeviceUuid
+      ? await supabaseAdmin
+          .from('device_rules')
+          .select('id, rule_type, rule_config, schedule, is_active, priority')
+          .eq('child_device_id', childDeviceUuid)
+          .eq('is_active', true)
+          .order('priority', { ascending: false })
+      : { data: [], error: null };
 
     if (error) {
       logger.error('[device-agent] rules query failed', { deviceId, error: error.message });
