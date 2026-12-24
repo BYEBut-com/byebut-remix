@@ -5810,3 +5810,6 @@
 {"game_id":"byebut-slots-ways","bet":20,"payout":72,"nonce":488,"ts":"2026-12-24T00:11:04.494233200+00:00"}
 {"game_id":"byebut-slots-hold","bet":5,"payout":0,"nonce":485,"ts":"2026-12-24T00:22:24.241790600+00:00"}
 {"game_id":"byebut-crash","bet":1,"payout":0,"nonce":497,"ts":"2026-12-24T00:34:41.979154400+00:00"}
+{"game_id":"byebut-slots-wheel","bet":5,"payout":0,"nonce":564,"ts":"2026-12-24T00:42:47.903883800+00:00"}
+{"game_id":"byebut-slots-pick","bet":5,"payout":0,"nonce":551,"ts":"2026-12-24T00:44:17.477960800+00:00"}
+{"game_id":"byebut-slots-respins","bet":100,"payout":0,"nonce":528,"ts":"2026-12-24T00:59:41.942857300+00:00"}

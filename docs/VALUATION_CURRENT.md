@@ -1,5 +1,5 @@
 # VALUATION_CURRENT — generado por ground-truth engine
-> 2026-12-24T00:16:28.726Z · git `2a57c5d6` · corrida `2026-12-24_82724356`
+> 2026-12-24T00:44:29.019Z · git `98550940` · corrida `2026-12-24_d22592d6`
 > **Regla**: solo métricas `verified` entran a las fórmulas. Todo lo demás está etiquetado.
 
 ## Headline
@@ -15,13 +15,13 @@
 - LOC por área: rust-workspace=592,360 · server-express=227,230 · frontend-next=253,776 · packages=1,205 · scripts=78,396 · contracts-solidity=1,555 · specs=19,348 · generated-apps=4,040 · crates-extra=0
 - Archivos de test: 256
 - Wiring: `reports/wiring-audit-2026-12-24.json`
-- Runtime: 8/11 servicios UP (express-server, rust-dev-core-gateway, rust-sidecar, rust-media-sidecar, rust-autonomous-sidecar, rust-prediction-sidecar, rust-game-dev-sidecar, rust-sidecar-core)
+- Runtime: 11/11 servicios UP (landing-next, express-server, rust-dev-core-gateway, rust-sidecar, rust-media-sidecar, rust-autonomous-sidecar, ws-server, rust-prediction-sidecar, rust-game-dev-sidecar, rust-sidecar-core, rust-llm-sidecar)
 - Billing live: undefined (sin detalle)
 
 ## Censo de superficie (S12 — todo conteo verified)
 - **Frontend**: 226 páginas (62 dashboard en 46 verticales, 44 admin, 5 IDE) · 667 componentes · 39 hooks
 - **Backend**: 302 route files · ~1603 endpoints Express · 1217 route defs Rust · 278 services
-- **Datos**: 125 migraciones · ~317 CREATE TABLE · canonical battery 604MB / 86 archivos
+- **Datos**: 125 migraciones · ~317 CREATE TABLE · canonical battery 589MB / 86 archivos
 - **Agentes**: 81 módulos subagentes · 12 skills · 11 sidecars
 - **Tests/deps/docs**: 256 test files · 1205 docs · 642 scripts · 427 markers TODO/FIXME
 

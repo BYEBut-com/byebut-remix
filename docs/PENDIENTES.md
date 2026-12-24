@@ -64,8 +64,18 @@ Auditoría completa en `docs/AUDITORIA_ECOSISTEMA_2026-12-23.md`.
    falta decidir superficie de producto (widget, dash, vertical).
 5. 🔧 **Wiring**: 12 rutas Express sin caller + ~722 candidatos Rust
    huérfanos (reports/wiring-audit-2026-12-23.json) — podar o cablear.
-6. 🔧 **Tablas vacías**: `device_telemetry_samples` y `robot_detections`
-   tienen 0 filas — definir si el pipeline debe poblarlas o deprecar.
+6. 🔶 **Tablas vacías — PARCIAL (2026-12-24)**: `device_telemetry_samples`
+   ✅ pipeline cableado: `device-agent/src/telemetry_uploader.py` (generado
+   por CodeGenerationAgent del swarm) + wiring en `main.py`
+   (`_start_telemetry_uploader`/`_stop_telemetry_uploader`), tests 6/6,
+   E2E verificado (POST `/api/v1/devices/:id/telemetry` → 201 → filas en
+   Supabase). Pendiente: device-agent enrolado corriendo para poblar con
+   datos reales (hoy solo hay samples sintéticos del test). Gates:
+   `BYEBUT_TELEMETRY_UPLOAD_ENABLED`, requiere `device_id`+`device_token`.
+   `robot_detections` sigue en 0 — necesita device enrolado + cámara
+   (`camera_agent.py` → `/api/v1/device-agent/camera/detections`).
+   Además: bypass de bin_grade en `silicon.rs::precheck` quedó commiteado
+   pero es bypass, no rehabilitación real (ver pendiente #1).
 7. ⏳ **`agent` del mind-model en `daily_cap`**: cap de 5 llamadas LLM/día
    compartido; se consumió en pruebas — se resetea solo, no es bug.
 8. 🔧 **`byebut-landing` crash-loop EADDRINUSE :3100**: un proceso
