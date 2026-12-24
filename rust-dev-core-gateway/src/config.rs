@@ -21,6 +21,28 @@ pub struct UpstreamTarget {
     pub enabled: bool,
 }
 
+/// Modo de enforcement del filtro GUARDIAN:
+/// - `off`: no se escanea nada.
+/// - `audit` (default): escanea y loguea findings, nunca bloquea.
+/// - `enforce`: findings con severidad HIGH/CRITICAL → 403.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EnforceMode {
+    Off,
+    Audit,
+    Enforce,
+}
+
+impl EnforceMode {
+    fn from_env_value(raw: Option<String>) -> Self {
+        match raw.as_deref().map(|s| s.trim().to_lowercase()) {
+            Some(v) if v == "off" || v == "0" || v == "false" => Self::Off,
+            Some(v) if v == "enforce" || v == "block" || v == "1" => Self::Enforce,
+            _ => Self::Audit,
+        }
+    }
+}
+
 /// Complete gateway configuration
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GatewayConfig {
@@ -46,6 +68,12 @@ pub struct GatewayConfig {
     pub response_cache_enabled: bool,
     /// Enable GUARDIAN transit security scanning
     pub security_scanning_enabled: bool,
+    /// Enforcement mode for transit findings (off|audit|enforce)
+    pub enforce_mode: EnforceMode,
+    /// Max requests per minute per client IP through the proxy.
+    /// 0 = disabled (default). Ojo: en dev todo entra por 127.0.0.1,
+    /// así que un límite >0 actúa como tope GLOBAL de la API.
+    pub rate_limit_per_min: u32,
     /// Process names to monitor for OOM prevention
     pub monitored_processes: Vec<String>,
 }
@@ -156,6 +184,14 @@ impl GatewayConfig {
             security_scanning_enabled: env::var("GATEWAY_SECURITY_SCANNING")
                 .map(|v| v != "0" && v.to_lowercase() != "false")
                 .unwrap_or(true),
+            enforce_mode: EnforceMode::from_env_value(env::var("GATEWAY_ENFORCE_MODE").ok()),
+            rate_limit_per_min: env::var("GATEWAY_RATE_LIMIT_PER_MIN")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                // Default 0 (off): en dev todo el tráfico entra por loopback
+                // (browser local o Next server-side) → "por IP" sería un
+                // límite global que puede ahogar ráfagas legítimas.
+                .unwrap_or(0),
             monitored_processes: vec![
                 "node".to_string(),
                 "Code".to_string(),

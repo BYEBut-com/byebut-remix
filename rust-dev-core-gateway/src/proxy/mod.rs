@@ -9,9 +9,10 @@
 pub mod route_map;
 
 use self::route_map::RouteMap;
-use crate::auditor::transit_scanner::TransitScanner;
+use crate::auditor::transit_scanner::{TransitScanner, TransitSecurityFinding};
 use crate::cache::{CachedResponse, ResponseCache};
-use crate::config::GatewayConfig;
+use crate::config::{EnforceMode, GatewayConfig};
+use crate::traffic_log::JsonlSink;
 use actix_web::{web, HttpRequest, HttpResponse};
 use chrono::Utc;
 use dashmap::DashMap;
@@ -30,6 +31,9 @@ pub struct RouteObservation {
     pub latency_ms: u64,
     pub timestamp: String,
     pub request_id: String,
+    /// Cantidad de findings GUARDIAN en este request (0 = limpio).
+    #[serde(default)]
+    pub security_findings: u32,
 }
 
 /// The reverse proxy state shared across actix workers
@@ -50,6 +54,12 @@ pub struct ProxyState {
     pub response_cache: Arc<ResponseCache>,
     /// Path prefixes eligible for response caching (from GATEWAY_CACHE_PATHS)
     pub cache_prefixes: Vec<String>,
+    /// Sensor: JSONL persistente del tráfico observado (La Aduana).
+    pub traffic_sink: Arc<JsonlSink>,
+    /// Sensor: JSONL de findings GUARDIAN (secretos, inyección, traversal).
+    pub findings_sink: Arc<JsonlSink>,
+    /// Rate limit por IP: ip -> (window_start_unix_secs, count).
+    pub rate_windows: Arc<DashMap<String, (u64, u32)>>,
 }
 
 impl ProxyState {
@@ -59,6 +69,12 @@ impl ProxyState {
             .timeout(std::time::Duration::from_secs(30))
             .build()
             .expect("valid proxy HTTP client configuration");
+
+        let aduana_dir = config
+            .workspace_root
+            .join(".agents")
+            .join("data")
+            .join("gateway");
 
         Self {
             client,
@@ -75,7 +91,32 @@ impl ProxyState {
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty())
                 .collect(),
+            traffic_sink: Arc::new(JsonlSink::new(aduana_dir.clone(), "traffic")),
+            findings_sink: Arc::new(JsonlSink::new(aduana_dir, "security-findings")),
+            rate_windows: Arc::new(DashMap::new()),
         }
+    }
+
+    /// Rate limit de ventana fija por IP (1 minuto).
+    /// Devuelve `true` si el request EXCEDE el límite configurado.
+    pub fn rate_limit_exceeded(&self, client_key: &str) -> bool {
+        let limit = self.config.rate_limit_per_min;
+        if limit == 0 {
+            return false;
+        }
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let mut entry = self
+            .rate_windows
+            .entry(client_key.to_string())
+            .or_insert((now, 0));
+        if now.saturating_sub(entry.0) >= 60 {
+            *entry = (now, 0);
+        }
+        entry.1 += 1;
+        entry.1 > limit
     }
 
     /// A request is cache-eligible only for GETs under a configured prefix,
@@ -93,36 +134,31 @@ impl ProxyState {
         })
     }
 
-    /// Determine which upstream service should handle this request based on the path
+    /// Determine which upstream service should handle this request.
+    ///
+    /// La Aduana es FILTER edge, no router de dominio: TODO el tráfico
+    /// proxied va a `express-backend`, que resuelve sidecars con su
+    /// lógica completa (blue-green active slot, `x-sidecar-key`,
+    /// AgentCredential VC, health checks). Routers directos gateway→
+    /// sidecar se evaluaron y se descartaron: bypaseaban la auth de
+    /// Express y el slot activo blue-green (un rebuild mueve el activo
+    /// a otro puerto y el upstream estático queda apuntando al standby).
     pub fn resolve_upstream(&self, path: &str) -> Option<&str> {
-        // Route resolution logic:
-        // /api/v1/* → express-backend (3002)
-        // /api/v1/media/* → rust-media-sidecar (8083) when available
-        // /api/v1/predictions/* → rust-prediction-sidecar (8087)
-        // /api/v1/drp/*, /api/v1/esg/*, /api/v1/co2/* → rust-sidecar-core (8080)
-        // /api/v1/subagents/* → rust-autonomous-sidecar (8084)
-        // Everything else → express-backend as default
-        if path.starts_with("/api/v1/predictions/") {
-            Some("rust-prediction-sidecar")
-        } else if path.starts_with("/api/v1/media/") {
-            Some("rust-media-sidecar")
-        } else if path.starts_with("/api/v1/subagents/") {
-            Some("rust-autonomous-sidecar")
-        } else if path.starts_with("/api/v1/drp/")
-            || path.starts_with("/api/v1/esg/")
-            || path.starts_with("/api/v1/co2/")
-            || path.starts_with("/api/v1/intelligence/")
-        {
-            Some("rust-sidecar-core")
-        } else if path.starts_with("/api/") {
+        let _ = path; // la ruta concreta la resuelve Express, no la Aduana
+        if self.config.upstreams.get("express-backend").map(|u| u.enabled).unwrap_or(false) {
             Some("express-backend")
         } else {
-            None // Not an API call — don't proxy
+            None
         }
     }
 
-    /// Record a route observation for coverage tracking
-    pub fn record_observation(&self, obs: RouteObservation) {
+    /// Record a route observation for coverage tracking + persistencia JSONL.
+    /// `findings` son los hallazgos GUARDIAN del request (si hubo scan).
+    pub fn record_observation(
+        &self,
+        obs: RouteObservation,
+        findings: &[TransitSecurityFinding],
+    ) {
         self.total_requests
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 
@@ -136,6 +172,36 @@ impl ProxyState {
                 upstream = %obs.upstream_target,
                 "[ADUANA] Ruta huérfana o no implementada detectada"
             );
+        }
+
+        // Persistencia: una línea por request (siempre) + una por finding.
+        // El sensor sobrevive restarts — antes todo moría en el DashMap.
+        let obs_json = serde_json::json!({
+            "kind": "traffic",
+            "method": obs.method,
+            "path": obs.path,
+            "upstream": obs.upstream_target,
+            "status": obs.status_code,
+            "latency_ms": obs.latency_ms,
+            "request_id": obs.request_id,
+            "timestamp": obs.timestamp,
+            "security_findings": findings.len(),
+        });
+        self.traffic_sink.append(&obs_json);
+
+        for f in findings {
+            self.findings_sink.append(&serde_json::json!({
+                "kind": "security_finding",
+                "rule": f.rule,
+                "severity": f.severity,
+                "description": f.description,
+                "method": obs.method,
+                "path": obs.path,
+                "upstream": obs.upstream_target,
+                "status": obs.status_code,
+                "request_id": obs.request_id,
+                "timestamp": obs.timestamp,
+            }));
         }
 
         self.route_observations
@@ -181,13 +247,86 @@ pub async fn proxy_handler(
     let path = req.path().to_string();
     let request_id = uuid::Uuid::new_v4().to_string();
 
-    // GUARDIAN transit scan (audit mode: findings are logged + reported via
-    // response header, never block the request).
-    let transit_findings = if state.config.security_scanning_enabled && !body.is_empty() {
-        TransitScanner::scan_payload(&path, &body)
+    // Rate limit por IP (default off en dev: todo el tráfico llega vía
+    // loopback — Next server-side o browser local — así que "por IP" es
+    // global; se habilita con GATEWAY_RATE_LIMIT_PER_MIN si hace falta).
+    let client_key = req
+        .peer_addr()
+        .map(|a| a.ip().to_string())
+        .unwrap_or_else(|| "unknown".to_string());
+    if state.rate_limit_exceeded(&client_key) {
+        state.record_observation(
+            RouteObservation {
+                method: method.clone(),
+                path: path.clone(),
+                upstream_target: "rate-limited".to_string(),
+                status_code: 429,
+                latency_ms: started_at.elapsed().as_millis() as u64,
+                timestamp: Utc::now().to_rfc3339(),
+                request_id: request_id.clone(),
+                security_findings: 0,
+            },
+            &[],
+        );
+        return HttpResponse::TooManyRequests().json(serde_json::json!({
+            "error": "GATEWAY_RATE_LIMITED",
+            "path": path,
+        }));
+    }
+
+    // GUARDIAN transit scan — body + headers (audit mode: findings se
+    // loguean + reportan vía header; en enforce mode los HIGH bloquean).
+    let transit_findings = if state.config.security_scanning_enabled {
+        let mut f = if !body.is_empty() {
+            TransitScanner::scan_payload(&path, &body)
+        } else {
+            Vec::new()
+        };
+        let header_pairs: Vec<(String, String)> = req
+            .headers()
+            .iter()
+            .filter_map(|(n, v)| v.to_str().ok().map(|s| (n.as_str().to_string(), s.to_string())))
+            .collect();
+        f.extend(TransitScanner::scan_headers(&path, &header_pairs));
+        f
     } else {
         Vec::new()
     };
+
+    // Modo enforce: findings bloqueantes (HIGH/CRITICAL) → 403 sin upstream.
+    if state.config.enforce_mode == EnforceMode::Enforce
+        && transit_findings.iter().any(|f| f.is_blocking())
+    {
+        let blocking_rules: Vec<&str> = transit_findings
+            .iter()
+            .filter(|f| f.is_blocking())
+            .map(|f| f.rule.as_str())
+            .collect();
+        tracing::warn!(
+            path = %path,
+            rules = ?blocking_rules,
+            "[ADUANA][GUARDIAN] Request BLOCKED by enforce mode"
+        );
+        state.record_observation(
+            RouteObservation {
+                method: method.clone(),
+                path: path.clone(),
+                upstream_target: "blocked".to_string(),
+                status_code: 403,
+                latency_ms: started_at.elapsed().as_millis() as u64,
+                timestamp: Utc::now().to_rfc3339(),
+                request_id: request_id.clone(),
+                security_findings: transit_findings.len() as u32,
+            },
+            &transit_findings,
+        );
+        return HttpResponse::Forbidden().json(serde_json::json!({
+            "error": "GATEWAY_SECURITY_BLOCK",
+            "path": path,
+            "rules": blocking_rules,
+        }));
+    }
+
     if !transit_findings.is_empty() {
         tracing::warn!(
             path = %path,
@@ -236,7 +375,21 @@ pub async fn proxy_handler(
     let upstream_name = match state.resolve_upstream(&path) {
         Some(name) => name,
         None => {
-            // Not an API route — return 404 without proxying
+            // Not an API route — return 404 without proxying (se registra:
+            // el sensor quiere ver también lo que NO está mapeado).
+            state.record_observation(
+                RouteObservation {
+                    method: method.clone(),
+                    path: path.clone(),
+                    upstream_target: "unmapped".to_string(),
+                    status_code: 404,
+                    latency_ms: started_at.elapsed().as_millis() as u64,
+                    timestamp: Utc::now().to_rfc3339(),
+                    request_id: request_id.clone(),
+                    security_findings: security_findings_count as u32,
+                },
+                &transit_findings,
+            );
             return HttpResponse::NotFound().json(serde_json::json!({
                 "error": "GATEWAY_ROUTE_NOT_MAPPED",
                 "path": path,
@@ -323,15 +476,19 @@ pub async fn proxy_handler(
                 "[ADUANA] Upstream request failed: {}", err
             );
 
-            state.record_observation(RouteObservation {
-                method,
-                path,
-                upstream_target: upstream_name.to_string(),
-                status_code: 502,
-                latency_ms,
-                timestamp: Utc::now().to_rfc3339(),
-                request_id,
-            });
+            state.record_observation(
+                RouteObservation {
+                    method,
+                    path,
+                    upstream_target: upstream_name.to_string(),
+                    status_code: 502,
+                    latency_ms,
+                    timestamp: Utc::now().to_rfc3339(),
+                    request_id,
+                    security_findings: security_findings_count as u32,
+                },
+                &transit_findings,
+            );
 
             return HttpResponse::BadGateway().json(serde_json::json!({
                 "error": "GATEWAY_UPSTREAM_ERROR",
@@ -344,15 +501,19 @@ pub async fn proxy_handler(
     let status_code = response.status().as_u16();
 
     // Record observation for route coverage tracking
-    state.record_observation(RouteObservation {
-        method: method.clone(),
-        path: path.clone(),
-        upstream_target: upstream_name.to_string(),
-        status_code,
-        latency_ms,
-        timestamp: Utc::now().to_rfc3339(),
-        request_id: request_id.clone(),
-    });
+    state.record_observation(
+        RouteObservation {
+            method: method.clone(),
+            path: path.clone(),
+            upstream_target: upstream_name.to_string(),
+            status_code,
+            latency_ms,
+            timestamp: Utc::now().to_rfc3339(),
+            request_id: request_id.clone(),
+            security_findings: security_findings_count as u32,
+        },
+        &transit_findings,
+    );
 
     // Collect upstream headers before consuming the body (bytes() takes self).
     let upstream_headers: Vec<(String, String)> = response
@@ -421,40 +582,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn resolve_upstream_routes_predictions_to_prediction_sidecar() {
+    fn resolve_upstream_routes_everything_to_express() {
+        // La Aduana es filter edge: TODO va a Express (router de dominio).
         let config = GatewayConfig::from_env();
         let state = ProxyState::new(config);
-        assert_eq!(
-            state.resolve_upstream("/api/v1/predictions/analyze"),
-            Some("rust-prediction-sidecar")
-        );
+        for path in [
+            "/api/v1/predictions/analyze",
+            "/api/v1/media/generate-image",
+            "/api/v1/subagents/execute",
+            "/api/v1/generator/create-app",
+            "/public/lot/org/lot-1",
+            "/anything/else",
+        ] {
+            assert_eq!(state.resolve_upstream(path), Some("express-backend"), "path: {}", path);
+        }
     }
 
     #[test]
-    fn resolve_upstream_routes_media_to_media_sidecar() {
-        let config = GatewayConfig::from_env();
+    fn resolve_upstream_none_when_express_disabled() {
+        let mut config = GatewayConfig::from_env();
+        config.upstreams.get_mut("express-backend").unwrap().enabled = false;
         let state = ProxyState::new(config);
-        assert_eq!(
-            state.resolve_upstream("/api/v1/media/generate-image"),
-            Some("rust-media-sidecar")
-        );
-    }
-
-    #[test]
-    fn resolve_upstream_routes_generic_api_to_express() {
-        let config = GatewayConfig::from_env();
-        let state = ProxyState::new(config);
-        assert_eq!(
-            state.resolve_upstream("/api/v1/generator/create-app"),
-            Some("express-backend")
-        );
-    }
-
-    #[test]
-    fn resolve_upstream_returns_none_for_non_api_paths() {
-        let config = GatewayConfig::from_env();
-        let state = ProxyState::new(config);
-        assert_eq!(state.resolve_upstream("/dashboard/family"), None);
+        assert_eq!(state.resolve_upstream("/api/v1/x"), None);
     }
 
     #[test]

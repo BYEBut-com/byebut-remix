@@ -27,7 +27,9 @@ async fn main() -> std::io::Result<()> {
 
     let config = GatewayConfig::from_env();
     let port = config.port;
-    let bind_addr = format!("0.0.0.0:{}", port);
+    // Respeta config.host (default 127.0.0.1): la Aduana es edge local,
+    // no debe exponerse a la LAN sin auth.
+    let bind_addr = format!("{}:{}", config.host, port);
 
     // Initialize Memory Sentinel (SPARK engine)
     let sentinel = MemorySentinel::new(config.clone());

@@ -72,7 +72,9 @@ const URLS = {
   // ws-server Rust. El upstream canónico es RUST_WS_UPSTREAM_URL (:8085).
   ws: envUrl('RUST_WS_UPSTREAM_URL') ?? `http://127.0.0.1:${envPort('RUST_WS_PORT', 8085)}`,
   gateway: `http://127.0.0.1:${envPort('GATEWAY_PORT', 4040)}`,
-  express: envUrl('EXPRESS_URL', 'API_URL', 'BACKEND_URL') ?? 'http://127.0.0.1:3102',
+  // OJO: BACKEND_URL apunta a la Aduana (:4040) — el edge filter, no
+  // Express. Probeá Express directo por EXPRESS_URL/API_URL o :3102.
+  express: envUrl('EXPRESS_URL', 'API_URL', 'EXPRESS_BACKEND_URL') ?? 'http://127.0.0.1:3102',
   landing: envUrl('FRONTEND_URL', 'LANDING_URL', 'NEXT_PUBLIC_SITE_URL') ?? 'http://127.0.0.1:3100',
   ollama: envUrl('BYEBUT_OLLAMA_URL', 'OLLAMA_URL') ?? 'http://127.0.0.1:11434',
 };
@@ -185,12 +187,13 @@ const SERVICE_SPECS: ServiceSpec[] = [
     governor_name: 'rust-llm-sidecar',
   },
   {
+    // Edge filter de TODO /api/* — nunca duerme (power.rs dormible:false).
     service: 'rust-dev-core-gateway',
     port: 4040,
     url: URLS.gateway,
     health_path: '/health',
-    role: 'dormible',
-    dormible: true,
+    role: 'edge',
+    dormible: false,
     governor_name: 'rust-dev-core-gateway',
   },
 ];
@@ -715,6 +718,21 @@ function collectSquare(): NetworkSnapshot['square'] {
   }
 }
 
+async function collectGateway(): Promise<Record<string, unknown>> {
+  const get = async (path: string, timeoutMs = 5000) => {
+    const r = await probeHttp(`${URLS.gateway}${path}`, { timeoutMs });
+    return r.ok ? { ok: true, data: r.data } : { ok: false, error: r.error ?? `HTTP ${r.status}` };
+  };
+  const [summary, metrics] = await Promise.all([
+    get('/api/v1/gateway/summary', 4000),
+    get('/api/v1/gateway/metrics', 5000),
+  ]);
+  return {
+    summary: summary.ok ? summary.data : { error: summary.error },
+    metrics: metrics.ok ? metrics.data : { error: metrics.error },
+  };
+}
+
 // ─── Snapshot principal ────────────────────────────────────────────────
 
 let cache: { at: number; snapshot: NetworkSnapshot } | null = null;
@@ -729,7 +747,7 @@ export async function getNetworkSnapshot(force = false): Promise<NetworkSnapshot
 
   inFlight = (async () => {
     const started = Date.now();
-    const [governor, swarmDev, swarmProduct, prediction, infra, repo, wiring, square] =
+    const [governor, swarmDev, swarmProduct, prediction, infra, repo, wiring, square, gateway] =
       await Promise.all([
         collectPowerGovernor(),
         collectSwarmDev(),
@@ -739,6 +757,7 @@ export async function getNetworkSnapshot(force = false): Promise<NetworkSnapshot
         Promise.resolve(collectRepo()),
         collectWiring(),
         Promise.resolve(collectSquare()),
+        collectGateway(),
       ]);
 
     const services = await collectServices(governor.byName);
@@ -754,6 +773,7 @@ export async function getNetworkSnapshot(force = false): Promise<NetworkSnapshot
       repo,
       wiring,
       square,
+      gateway,
       fields: [], // los completa scoring.ts
       gaps: [], // los completa scoring.ts/gaps.ts
     };

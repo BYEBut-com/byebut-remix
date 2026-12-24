@@ -201,6 +201,46 @@ function scoreConnect(snap: NetworkSnapshot): CompassField {
     );
   }
 
+  // La Aduana (:4040) — sensor del tráfico proxied. Métricas vivas del
+  // gateway (Fase 0+): si el tráfico real pasa por ahí, esto es la señal
+  // más rica del sistema. blocked_by_guardian > 0 = filtro actuando.
+  const gw = snap.gateway as Record<string, any> | undefined;
+  const gwMetrics = gw?.metrics as Record<string, any> | undefined;
+  if (gwMetrics && !gwMetrics.error && typeof gwMetrics.total_requests === 'number') {
+    const total = gwMetrics.total_requests as number;
+    const blocked = (gwMetrics.blocked_by_guardian ?? 0) as number;
+    const unmapped = (gwMetrics.unmapped_requests ?? 0) as number;
+    signals.push(
+      sig(
+        'aduana_traffic',
+        'Aduana: requests observados en ventana',
+        total,
+        total > 0 ? 'ok' : 'unknown',
+        ':4040 /api/v1/gateway/metrics',
+        2
+      ),
+      sig(
+        'aduana_guardian',
+        'Aduana: bloqueos GUARDIAN + rutas sin mapear',
+        `blocked=${blocked} unmapped=${unmapped} enforce=${gwMetrics.enforce_mode ?? '?'}`,
+        blocked > 0 ? 'degraded' : 'ok',
+        ':4040 metrics (blocked_by_guardian/unmapped)',
+        1
+      )
+    );
+  } else {
+    signals.push(
+      sig(
+        'aduana_traffic',
+        'Aduana: métricas de tráfico',
+        gw?.error ? String(gw.error) : 'sin datos',
+        'unknown',
+        ':4040 /api/v1/gateway/metrics',
+        1
+      )
+    );
+  }
+
   // Escuadra (square): conformidad estructural — docs↔código↔contratos↔config.
   const square = snap.square as Record<string, any> | undefined;
   if (square && !square.error && !square.missing && typeof square.squareness === 'number') {

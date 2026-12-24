@@ -92,6 +92,8 @@ export interface NetworkSnapshot {
   repo: Record<string, unknown>;
   /** Wiring audit estático (Express↔frontend↔sidecars↔env). */
   wiring: Record<string, unknown> | { error: string; deferred?: boolean };
+  /** La Aduana (:4040): métricas vivas del tráfico proxied + findings GUARDIAN. */
+  gateway?: Record<string, unknown> | { error: string };
   /** Escuadra (square): estado de conformidad leído de
    *  .agents/data/square/state-latest.json — archivo, no HTTP. */
   square?:

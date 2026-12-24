@@ -44,6 +44,7 @@ pub mod dispatcher;
 pub mod health_monitor;
 pub mod proxy;
 pub mod sentinel;
+pub mod traffic_log;
 
 pub use config::GatewayConfig;
 

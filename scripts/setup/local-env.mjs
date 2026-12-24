@@ -134,9 +134,13 @@ export function prepareLocalEnvironment(environment = process.env) {
     VITE_SUPABASE_URL: localSupabaseUrl,
     VITE_SUPABASE_ANON_KEY: localSupabaseAnonKey,
     VITE_SUPABASE_PUBLISHABLE_KEY: localSupabase.publishableKey,
-    NEXT_PUBLIC_API_URL: 'http://127.0.0.1:3102',
-    NEXT_PUBLIC_BACKEND_URL: 'http://127.0.0.1:3102',
-    BACKEND_URL: 'http://127.0.0.1:3102',
+    // La Aduana (:4040) es el edge filter: TODO el tráfico /api/* del
+    // frontend pasa por ella (scanning + métricas + persistencia) y ella
+    // forwardea a Express :3102, que sigue siendo el router de dominio
+    // (blue-green, x-sidecar-key, agent VC). BACKEND_URL = edge, no Express.
+    NEXT_PUBLIC_API_URL: 'http://127.0.0.1:4040',
+    NEXT_PUBLIC_BACKEND_URL: 'http://127.0.0.1:4040',
+    BACKEND_URL: 'http://127.0.0.1:4040',
     RUST_SIDECAR_URL: 'http://127.0.0.1:8080',
     NEXT_PUBLIC_RUST_SIDECAR_URL: 'http://127.0.0.1:8080',
     RUST_AUTONOMOUS_SIDECAR_URL: 'http://127.0.0.1:8084',

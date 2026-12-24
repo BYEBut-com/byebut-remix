@@ -94,23 +94,54 @@ function parseExpressRoutes() {
   // apiV1Router is mounted at BOTH /api/v1 and legacy /api → emit both variants
   // Surface: el middleware del mount declara la superficie (admin vs user).
   const mounts = []; // {prefix, file, admin}
-  // args may contain middleware calls with parens — capture up to ');' at EOL
-  for (const m of loader.matchAll(/apiV1Router\.use\(\s*'([^']+)'\s*,([\s\S]*?)\)\s*;/g)) {
-    const args = m[2];
-    const idMatch = args.match(/(\w+)\s*$/);
+  // Balanced-paren scan: los mounts pueden tener middleware inline con ');'
+  // adentro (ej. '/subagents' con (req,res,next)=>{...}) — un regex no-greedy
+  // se corta en el primer ');' y el mount queda invisible (todas las rutas
+  // del router se perdían → falsos "frontend_calls_missing_backend").
+  const scanUseCalls = (recv) => {
+    const calls = [];
+    const re = new RegExp(`${recv}\\.use\\(`, 'g');
+    let m;
+    while ((m = re.exec(loader))) {
+      const start = m.index + m[0].length;
+      let depth = 1, i = start, quote = null;
+      for (; i < loader.length && depth > 0; i++) {
+        const c = loader[i];
+        if (quote) {
+          if (c === '\\') i++;
+          else if (c === quote) quote = null;
+          continue;
+        }
+        if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
+        if (c === '(') depth++;
+        else if (c === ')') depth--;
+      }
+      calls.push(loader.slice(start, i - 1));
+    }
+    return calls;
+  };
+  const useArgs = (raw) => {
+    const pm = raw.match(/^\s*'([^']+)'\s*,([\s\S]*)$/);
+    return pm ? { prefix: pm[1], args: pm[2] } : null;
+  };
+  for (const raw of scanUseCalls('apiV1Router')) {
+    const parsed = useArgs(raw);
+    if (!parsed) continue;
+    const idMatch = parsed.args.match(/(\w+)\s*$/);
     const file = idMatch && imports.get(idMatch[1]);
     if (!file) continue;
-    const admin = /\brequireAdmin\b/.test(args);
-    const authed = /\b(?:extractJWT|authenticateUser|requireAuth)\b/.test(args);
-    mounts.push({ prefix: `/api/v1${m[1]}`, file, admin, authed });
-    mounts.push({ prefix: `/api${m[1]}`, file, admin, authed });
+    const admin = /\brequireAdmin\b/.test(parsed.args);
+    const authed = /\b(?:extractJWT|authenticateUser|requireAuth)\b/.test(parsed.args);
+    mounts.push({ prefix: `/api/v1${parsed.prefix}`, file, admin, authed });
+    mounts.push({ prefix: `/api${parsed.prefix}`, file, admin, authed });
   }
   // direct app mounts
-  for (const m of loader.matchAll(/app\.use\(\s*'([^']+)'\s*,([\s\S]*?)\)\s*;/g)) {
-    const args = m[2];
-    const idMatch = args.match(/(\w+)\s*$/);
+  for (const raw of scanUseCalls('app')) {
+    const parsed = useArgs(raw);
+    if (!parsed) continue;
+    const idMatch = parsed.args.match(/(\w+)\s*$/);
     const file = idMatch && imports.get(idMatch[1]);
-    if (file) mounts.push({ prefix: m[1], file, direct: true, admin: /\brequireAdmin\b/.test(args), authed: /\b(?:extractJWT|authenticateUser|requireAuth)\b/.test(args) });
+    if (file) mounts.push({ prefix: parsed.prefix, file, direct: true, admin: /\brequireAdmin\b/.test(parsed.args), authed: /\b(?:extractJWT|authenticateUser|requireAuth)\b/.test(parsed.args) });
   }
   // app.use('/api/v1', apiV1Router) and app.use('/api', apiV1Router)
   const v1Aliases = [];

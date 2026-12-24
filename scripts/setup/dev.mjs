@@ -155,6 +155,12 @@ export const SIDECARS = [
       GATEWAY_HOST: '127.0.0.1',
       GATEWAY_PORT: '4040',
       RUST_LOG: 'info',
+      // Workspace root = repo root: el sensor JSONL escribe en
+      // .agents/data/gateway/ y el debt watcher escanea el monorepo.
+      GATEWAY_WORKSPACE_ROOT: ROOT,
+      // Filtro GUARDIAN: audit (default) — los findings HIGH se loguean
+      // y persisten pero no bloquean hasta calibrar falsos positivos.
+      GATEWAY_ENFORCE_MODE: 'audit',
       // Upstreams reales del stack (3100/3102/8091 — el gateway no carga .env).
       EXPRESS_BACKEND_URL: 'http://127.0.0.1:3102',
       NEXT_FRONTEND_URL: 'http://127.0.0.1:3100',
