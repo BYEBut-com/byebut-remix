@@ -137,6 +137,7 @@ import ipTrustRoutes from './ipTrust.js';
 import envSignalsRoutes from './envSignals.js';
 import mindModelRoutes from './mindModel.js';
 import inferenceRoutes from './inference.js';
+import normsRoutes from './norms.js';
 import userPreferencesRoutes from './userPreferences.js';
 import contextRoutes from './context.js';
 import ecosystemRoutes from './ecosystem.js';
@@ -405,6 +406,12 @@ export function loadRoutes(app: Express) {
   // métricas de uso. POST /classify público; GET /metrics público
   // (solo agregados). Spec: docs/INFERENCE_TRIAD_SPEC.md.
   apiV1Router.use('/inference', inferenceRoutes);
+
+  // Norms Layer — Compliance Evidence Vertical A (Fase 1, stateless).
+  // GET catálogo/local-norms públicos; POST /assess evalúa readiness con
+  // evidencia declarada → reporte + pack_hash exportable. Sin persistencia
+  // (schema requiere migración humana). Spec: docs/ESTRATEGIA_EVIDENCIA_VERIFICABLE_2026-12-21.md §3.1.
+  apiV1Router.use('/norms', normsRoutes);
   apiV1Router.use('/user/preferences', userPreferencesRoutes);
 
   // Context API: dashboard_config por segmento + rag-query (Ollama local).

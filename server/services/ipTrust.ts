@@ -28,7 +28,7 @@ export function sha256Hex(input: string): string {
  * preserva el orden de las keys — sin esto, el hash escrito difiere del
  * hash recalculado al leer (detectado en verificación E2E 2026-12-21).
  */
-function canonicalJson(value: unknown): string {
+export function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   const obj = value as Record<string, unknown>;
