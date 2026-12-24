@@ -294,6 +294,7 @@ class DeviceAgent:
         # BYEBUT_CAMERA_ENABLED=1 o --enable-camera). Detections salen por
         # POST /api/v1/device-agent/camera/detections; nunca frames crudos.
         self.camera_agent = None
+        self.telemetry_uploader = None
         self.enable_camera = os.getenv('BYEBUT_CAMERA_ENABLED', '0').lower() in ('1', 'true', 'yes')
 
         # Personal system agent (self-optimization for user's desktop — opt-in via
@@ -1662,6 +1663,9 @@ class DeviceAgent:
         # Start camera agent (detections-only "eyes" — Robot Twin FPV)
         self._start_camera_agent()
 
+        # Telemetry uploader → device_telemetry_samples (Wearable Bridge Fase A)
+        self._start_telemetry_uploader()
+
         # Main loop - STATE-DRIVEN (Layer 1 - Brain of 5-layer architecture)
         logger.info("Starting state-driven main loop...")
         logger.info("Architecture Layer 1: Brain - The loop asks based on state gaps, not time-based polling")
@@ -2099,6 +2103,39 @@ class DeviceAgent:
         thread.start()
         logger.info("Personal metrics loop started")
 
+    def _start_telemetry_uploader(self) -> None:
+        """Start telemetry upload to device_telemetry_samples if enrolled.
+
+        Lazy import: telemetry_uploader lives in src/ and must never break
+        the device agent. Requires device_id + device_token (enrolled).
+        """
+        if not self.device_id or not self.device_token:
+            logger.info("Telemetry uploader skipped: device not enrolled yet")
+            return
+        try:
+            try:
+                from src.telemetry_uploader import TelemetryUploader
+            except ImportError:
+                from telemetry_uploader import TelemetryUploader  # type: ignore
+
+            self.telemetry_uploader = TelemetryUploader(
+                backend_url=self.backend_url,
+                device_id_getter=lambda: self.device_id,
+                device_token_getter=lambda: self.device_token,
+            )
+            self.telemetry_uploader.start()
+            logger.info("Telemetry uploader started")
+        except Exception as e:
+            logger.error(f"Failed to start telemetry uploader: {e}")
+            self.telemetry_uploader = None
+
+    def _stop_telemetry_uploader(self) -> None:
+        if self.telemetry_uploader is not None:
+            try:
+                self.telemetry_uploader.stop()
+            except Exception as e:
+                logger.error(f"Failed to stop telemetry uploader: {e}")
+            self.telemetry_uploader = None
     def _stop_camera_agent(self) -> None:
         if self.camera_agent is not None:
             try:
@@ -2128,6 +2165,7 @@ class DeviceAgent:
         """Stop the agent"""
         self.should_run = False
         self._stop_camera_agent()
+        self._stop_telemetry_uploader()
         self._stop_personal_system_agent()
         
         # Cleanup storage manager

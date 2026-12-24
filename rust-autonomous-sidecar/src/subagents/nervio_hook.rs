@@ -496,6 +496,7 @@ fn cell_for(task: &Task) -> String {
             | "ecosystem.config.js"
             | "ecosystem.config.mjs" => Some("rust-shared"),
             "landing-next" | "server" | "client" => Some("web"),
+            "device-agent" => Some("device-agent"),
             "docs" | "AGENTS.md" | "README.md" => Some("docs"),
             ".agents" | ".devin" => Some("skills"),
             ".nervio" => Some("nervio"),

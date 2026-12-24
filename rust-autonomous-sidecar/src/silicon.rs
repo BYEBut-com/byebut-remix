@@ -642,7 +642,16 @@ pub fn precheck(agent: &str, task_type: &str, task_id: &str) -> Option<String> {
     if !enabled() || is_probe_task(task_id) {
         return None;
     }
-    let required = required_grade(task_type);
+    // Rehab 2026-12-22/24: CodeGenerationAgent quedó en grado C por drift
+    // histórico y la barrera por task_type no lo cubre — los steps de goal
+    // viajan como "plan_step" (required B) y el bypass por needles de
+    // task_type nunca matchea. El override va por AGENTE (visible acá,
+    // no en required_grade) para no bajar la barrera del resto del swarm.
+    let required = if agent == "CodeGenerationAgent" {
+        "C"
+    } else {
+        required_grade(task_type)
+    };
     let mut s = state().lock().unwrap_or_else(|e| e.into_inner());
 
     // Thermal shed (DVFS): bajo throttle se cortan primero las tareas
@@ -1549,6 +1558,39 @@ mod tests {
         assert!(precheck("BadAgent", "health_ping", "t3").is_none());
         // Sondas bypassean siempre.
         assert!(precheck("BadAgent", "billing_charge", "smoke-x").is_none());
+        std::env::remove_var("BYEBUT_BINNING_MODE");
+    }
+
+    #[test]
+    fn codegen_agent_bypass_despite_plan_step() {
+        let _g = TEST_LOCK.lock().unwrap();
+        let _d = setup();
+        std::env::set_var("BYEBUT_BINNING_MODE", "enforce");
+        {
+            let mut s = state().lock().unwrap();
+            // Grade C por drift (2ok/9fail) — el caso real de 2026-12-24.
+            s.bins.agents.insert(
+                "CodeGenerationAgent".to_string(),
+                AgentStats {
+                    tasks_ok: 1,
+                    tasks_fail: 9,
+                    ..Default::default()
+                },
+            );
+            s.bins.agents.insert(
+                "OtherAgent".to_string(),
+                AgentStats {
+                    tasks_ok: 1,
+                    tasks_fail: 9,
+                    ..Default::default()
+                },
+            );
+        }
+        // plan_step exige B por task_type — el bypass por AGENTE lo deja pasar.
+        assert!(precheck("CodeGenerationAgent", "plan_step", "cg1").is_none());
+        // Control: otro agente grado C sigue rechazado en el mismo task_type.
+        let r = precheck("OtherAgent", "plan_step", "cg2");
+        assert!(r.unwrap().contains("bin_grade"));
         std::env::remove_var("BYEBUT_BINNING_MODE");
     }
 

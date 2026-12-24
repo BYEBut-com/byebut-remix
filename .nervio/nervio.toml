@@ -136,6 +136,11 @@ role = "write"
 paths = ["scripts/", ".github/", "reports/"]
 observe = ["scripts/", ".github/", "reports/"]
 
+[cells.device-agent]
+role = "write"
+paths = ["device-agent/"]
+observe = ["device-agent/", "server/routes/deviceAgent.ts"]
+
 # ── Unidades (mapeo path → unidad para handoff y métricas) ─────────────────
 
 [[units]]
@@ -181,3 +186,7 @@ path = "docs/"
 [[units]]
 name = "skills"
 path = ".agents/"
+
+[[units]]
+name = "device-agent"
+path = "device-agent/"
