@@ -628,5 +628,19 @@ module.exports = {
       },
       ...logs('etl-swarm'),
     },
+    {
+      // Cron de señales externas (109 fuentes en .harness/external-sources.json)
+      name: 'byebut-env-signals',
+      cwd: ROOT,
+      script: 'C:\\Program Files\\nodejs\\node.exe',
+      args: 'scripts/research/run-env-signals.mjs',
+      interpreter: 'none',
+      cron_restart: '0 */6 * * *',
+      autorestart: false,
+      env: {
+        ...cleanProxyEnv,
+      },
+      ...logs('env-signals'),
+    },
   ],
 };

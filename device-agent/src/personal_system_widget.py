@@ -10,6 +10,8 @@ Allows toggling individual modules, viewing metrics, and controlling the agent.
 """
 
 import os
+import re
+import subprocess
 import threading
 import time
 from typing import Dict, Optional, Callable
@@ -26,7 +28,7 @@ except ImportError:
 
 try:
     import tkinter as tk
-    from tkinter import ttk
+    from tkinter import ttk, filedialog
     TKINTER_AVAILABLE = True
 except ImportError:
     TKINTER_AVAILABLE = False
@@ -386,7 +388,7 @@ class DashboardWindow:
         mode_menu = ttk.Combobox(
             top_bar,
             textvariable=self.chat_mode_var,
-            values=["local_llm", "local_swarm", "web"],
+            values=["local_llm", "local_swarm", "local_goal", "web"],
             state="readonly",
             width=14,
         )
@@ -414,6 +416,13 @@ class DashboardWindow:
             padx=8,
             pady=8,
         )
+        self.chat_log.tag_configure("header", foreground="#00FFFF", font=("Consolas", 10, "bold"))
+        self.chat_log.tag_configure("ok", foreground="#7FFF9F", font=("Consolas", 10, "bold"))
+        self.chat_log.tag_configure("err", foreground="#FF6B6B", font=("Consolas", 10, "bold"))
+        self.chat_log.tag_configure("link", foreground="#38BDF8", underline=True)
+        self.chat_log.tag_bind("link", "<Enter>", lambda _e: self.chat_log.configure(cursor="hand2"))
+        self.chat_log.tag_bind("link", "<Leave>", lambda _e: self.chat_log.configure(cursor=""))
+        self.chat_log.tag_bind("link", "<Button-1>", self._on_link_click)
         self.chat_log.pack(fill=tk.BOTH, expand=True, padx=8, pady=4)
 
         for item in self.chat_client.load_history(limit=30):
@@ -422,6 +431,17 @@ class DashboardWindow:
 
         input_frame = tk.Frame(parent, bg="#0B0F19")
         input_frame.pack(fill=tk.X, padx=8, pady=(4, 8))
+
+        self.plus_btn = tk.Button(
+            input_frame,
+            text="+",
+            command=self._show_plus_menu,
+            bg="#1A1D2E",
+            fg="#00FFFF",
+            font=("Arial", 11, "bold"),
+            width=3,
+        )
+        self.plus_btn.pack(side=tk.LEFT, padx=(0, 6))
 
         self.chat_entry = tk.Entry(
             input_frame,
@@ -443,11 +463,101 @@ class DashboardWindow:
         )
         self.send_btn.pack(side=tk.RIGHT)
 
-    def _append_chat_line(self, text: str) -> None:
+    def _insert_token(self, token: str) -> None:
+        """Inserta un token (@mención, archivo o carpeta) en el input del chat."""
+        current = self.chat_entry.get()
+        prefix = " " if current and not current.endswith(" ") else ""
+        self.chat_entry.insert(tk.END, f"{prefix}{token} ")
+        self.chat_entry.focus_set()
+
+    def _pick_file(self) -> None:
+        path = filedialog.askopenfilename(title="Seleccionar archivo")
+        if path:
+            self._insert_token(f"@archivo:{path}")
+
+    def _pick_folder(self) -> None:
+        path = filedialog.askdirectory(title="Seleccionar carpeta")
+        if path:
+            self._insert_token(f"@carpeta:{path}")
+
+    def _show_plus_menu(self) -> None:
+        """Despliega el menú '+' en español (Navegador, Acción, Menciones, Carpetas, Archivos)."""
+        menu = tk.Menu(self.root, tearoff=0, bg="#1A1D2E", fg="white", activebackground="#00FFFF", activeforeground="#0B0F19")
+        menu.add_command(label="🌐 Navegador", command=lambda: self._insert_token("@navegador"))
+        menu.add_command(label="⚡ Acción", command=lambda: self._insert_token("@accion"))
+
+        mentions_menu = tk.Menu(menu, tearoff=0, bg="#1A1D2E", fg="white", activebackground="#00FFFF", activeforeground="#0B0F19")
+        for agent in ("PlanningAgent", "CodeGenerationAgent", "PatchAgent", "InsightsAgent", "WorkspaceWriterAgent"):
+            mentions_menu.add_command(label=f"@{agent}", command=lambda a=agent: self._insert_token(f"@{a}"))
+        menu.add_cascade(label="👤 Menciones", menu=mentions_menu)
+
+        menu.add_separator()
+        menu.add_command(label="📁 Carpetas", command=self._pick_folder)
+        menu.add_command(label="📄 Archivos", command=self._pick_file)
+
+        x = self.plus_btn.winfo_rootx()
+        y = self.plus_btn.winfo_rooty() - 120
+        menu.tk_popup(x, y)
+
+    def _on_link_click(self, event: tk.Event) -> None:
+        """Abre el archivo clickeado en VS Code o con el visor de Windows."""
+        idx = self.chat_log.index(f"@{event.x},{event.y}")
+        ranges = self.chat_log.tag_ranges("link")
+        for i in range(0, len(ranges), 2):
+            if self.chat_log.compare(ranges[i], "<=", idx) and self.chat_log.compare(idx, "<=", ranges[i + 1]):
+                path = self.chat_log.get(ranges[i], ranges[i + 1]).strip()
+                if not os.path.isabs(path):
+                    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+                    path = os.path.join(repo_root, path)
+                if os.path.exists(path):
+                    try:
+                        subprocess.Popen(["code", path], shell=True)
+                    except Exception:
+                        os.startfile(path)
+                break
+
+    def _append_chat_line(self, text: str, tag: Optional[str] = None) -> None:
         self.chat_log.configure(state=tk.NORMAL)
-        self.chat_log.insert(tk.END, text + "\n")
+        if tag:
+            self.chat_log.insert(tk.END, text + "\n", tag)
+        else:
+            # Resaltar rutas de archivos como links clickeables
+            pattern = re.compile(r'((?:[A-Za-z]:\\|[\w.-]+/)[\w./\\-]+\.(?:py|ts|tsx|js|mjs|rs|md|json|sql|toml|cjs))')
+            pos = 0
+            for m in pattern.finditer(text):
+                if m.start() > pos:
+                    self.chat_log.insert(tk.END, text[pos:m.start()])
+                self.chat_log.insert(tk.END, m.group(1), "link")
+                pos = m.end()
+            if pos < len(text):
+                self.chat_log.insert(tk.END, text[pos:])
+            self.chat_log.insert(tk.END, "\n")
         self.chat_log.see(tk.END)
         self.chat_log.configure(state=tk.DISABLED)
+
+    def _poll_goal_loop(self, task_id: str) -> None:
+        """Hace polling de un goal local hasta que termine y muestra el reporte estructurado."""
+        for _ in range(48):  # hasta ~2 min
+            time.sleep(2.5)
+            try:
+                data = self.chat_client.poll_goal(task_id)
+                status = str(data.get("status", "")).upper()
+                if status in ("COMPLETED", "SUCCEEDED", "DONE", "FAILED", "ERROR", "CANCELLED"):
+                    summary = data.get("summary") or data.get("plan") or "Ejecución finalizada."
+                    output = data.get("output") or data.get("result") or "(sin output)"
+                    tag = "ok" if status in ("COMPLETED", "SUCCEEDED", "DONE") else "err"
+                    def _render() -> None:
+                        self._append_chat_line(f"─── Goal {task_id} [{status}] ───", tag)
+                        self._append_chat_line("Qué se realizó:", "header")
+                        self._append_chat_line(f"  {summary}")
+                        self._append_chat_line("Output:", "header")
+                        self._append_chat_line(f"  {output}")
+                        self._append_chat_line("Estado:", "header")
+                        self._append_chat_line(f"  {status} (verificado en :8084)\n", tag)
+                    self.root.after(0, _render)
+                    return
+            except Exception:
+                pass
 
     def _send_chat(self) -> None:
         prompt = self.chat_entry.get().strip()
@@ -455,7 +565,7 @@ class DashboardWindow:
             return
         self.chat_entry.delete(0, tk.END)
         mode = self.chat_mode_var.get()
-        self._append_chat_line(f"Vos [{mode}]: {prompt}")
+        self._append_chat_line(f"Vos [{mode}]: {prompt}", "header")
 
         ctx = None
         if self.include_ctx_var.get() and self.metrics_provider:
@@ -475,6 +585,10 @@ class DashboardWindow:
                 self.root.after(0, _finish)
             except Exception:
                 pass
+            if mode == "local_goal":
+                m = re.search(r"ID:\s*([A-Za-z0-9-]+)", reply)
+                if m and m.group(1) != "enqueued":
+                    threading.Thread(target=self._poll_goal_loop, args=(m.group(1),), daemon=True).start()
 
         threading.Thread(target=_worker, daemon=True).start()
 

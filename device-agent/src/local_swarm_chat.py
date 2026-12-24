@@ -74,6 +74,26 @@ class LocalSwarmChatClient:
             raw = resp.read().decode("utf-8")
             return json.loads(raw)
 
+    def _get_json(
+        self, url: str, headers: Optional[Dict[str, str]] = None, timeout: int = 15
+    ) -> Dict[str, Any]:
+        req_headers: Dict[str, str] = {}
+        if headers:
+            req_headers.update(headers)
+        req = urllib.request.Request(url, headers=req_headers, method="GET")
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read().decode("utf-8")
+            return json.loads(raw)
+
+    def poll_goal(self, task_id: str) -> Dict[str, Any]:
+        """Consulta el estado actual de un goal/task en el swarm local."""
+        headers: Dict[str, str] = {}
+        if self.sidecar_key:
+            headers["x-sidecar-key"] = self.sidecar_key
+        if self.agent_vc:
+            headers["x-agent-vc"] = self.agent_vc
+        return self._get_json(f"{self.swarm_url}/api/v1/autonomous/tasks/{task_id}", headers=headers)
+
     def send_message(
         self,
         prompt: str,
@@ -89,7 +109,7 @@ class LocalSwarmChatClient:
         self.append_history("user", prompt, mode)
 
         enriched_prompt = prompt
-        if local_context and mode in ("local_llm", "local_swarm"):
+        if local_context and mode in ("local_llm", "local_swarm", "local_goal"):
             ctx_str = (
                 f"[Contexto local PC: CPU {local_context.get('cpu_percent', 0):.0f}%, "
                 f"RAM {local_context.get('ram_percent', 0):.0f}%, "
@@ -142,6 +162,24 @@ class LocalSwarmChatClient:
                     or resp.get("summary")
                     or json.dumps(resp, ensure_ascii=False)
                 )
+            elif mode == "local_goal":
+                headers = {}
+                if self.sidecar_key:
+                    headers["x-sidecar-key"] = self.sidecar_key
+                if self.agent_vc:
+                    headers["x-agent-vc"] = self.agent_vc
+                resp = self._post_json(
+                    f"{self.swarm_url}/api/v1/subagents/goal",
+                    {
+                        "goal": enriched_prompt,
+                        "parameters": {"source": "windows_local_chat", "local_only": True},
+                    },
+                    headers=headers,
+                    timeout=60,
+                )
+                task_id = resp.get("task_id") or resp.get("id") or "enqueued"
+                status = resp.get("status") or "RUNNING"
+                reply = f"Goal lanzado [{status}] — ID: {task_id}\nPoll: GET {self.swarm_url}/api/v1/autonomous/tasks/{task_id}"
             else:
                 resp = self._post_json(
                     f"{self.web_url}/api/v1/subagents/execute",

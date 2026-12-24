@@ -39,6 +39,7 @@
 | `canonical-sync` | — |
 | `canonical-rotate` | — |
 | `byebut-etl-swarm` | — |
+| `byebut-env-signals` | — |
 <!-- /GENERATED:services -->
 
 ---

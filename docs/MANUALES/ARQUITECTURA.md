@@ -42,6 +42,7 @@ Monorepo fullstack: Next.js (`landing-next`) + Express (`server`) + swarm de age
 | `canonical-sync` | — |
 | `canonical-rotate` | — |
 | `byebut-etl-swarm` | — |
+| `byebut-env-signals` | — |
 <!-- /GENERATED:services -->
 
 **Slot activo del swarm**: el sidecar autónomo corre blue-green; el slot vivo se lee de `.local-runtime/subagent-active.json` (hoy `:9084`). Los missions y tasks van SIEMPRE contra el slot activo, nunca hardcodear el puerto. Auth: header `X-Sidecar-Key` o `?key=$SIDECAR_API_KEY` (está en `.env` raíz).

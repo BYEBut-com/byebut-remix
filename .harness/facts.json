@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T23:18:19.528Z",
+  "generated_at": "2026-12-23T23:55:17.519Z",
   "repo": "byebut-remix",
   "routes": {
     "dashboard": [
@@ -204,6 +204,10 @@
     },
     {
       "name": "byebut-etl-swarm",
+      "port": null
+    },
+    {
+      "name": "byebut-env-signals",
       "port": null
     }
   ],
