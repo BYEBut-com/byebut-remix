@@ -9,6 +9,8 @@
 - **Hallazgo de infra**: `agent_bins.json` es compartido por ambos slots blue-green — el standby silent puede pisar el archivo con estado stale en restart (los 12 oks de la primera tanda se perdieron así; recuperado con la segunda tanda de 10). Flush de bins ~30s post-record.
 - **Contract note**: `/api/v1/subagents/execute` espera `agent_name` (no `agent`); error 404 "No agent matches task_type" si falta.
 
+- **Continuación (mismo bloque)**: `opencv-python` instalado + webcam idx 0 verificada (frames 640x480 reales). Agent completo corriendo en pm2 `byebut-device-agent` (tray/updater/anti-tampering off, camera on) → telemetría fluyendo continua a `device_telemetry_samples` (batch cada 60s). **Bug real fixeado**: `GET /api/v1/device-agent/rules` → 500 `RULES_QUERY_FAILED` porque `device_rules.child_device_id` es uuid pero el device JWT trae `device_id` TEXT → route ahora resuelve `devices_unified.id` antes de consultar (200 verificado, commit 4ca8956b). `pm2 save` hecho. Detecciones de cámara: agente captura cada 5s, esperando movimiento real ≥2% para emitir (frame-diff heuristic).
+
 ## ✅ Sesión 2026-12-24 (madrugada): Pipeline telemetría device→Supabase cableado por el swarm + bypass silicon commiteado
 
 - **Pedido**: pendiente #6 (tablas `device_telemetry_samples`/`robot_detections` vacías) + commitear WIP, delegando al swarm.
