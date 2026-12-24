@@ -2,6 +2,12 @@
  * exists.global - WebAuthn / Passkeys Hardware Enclave Engine
  * FIDO2 / TouchID / FaceID / Secure Enclave integration.
  * Zero-seed-phrase cryptographic key management.
+ *
+ * ⚠️ DEMO / SIMULATION ONLY — part of the /identity-dev playground module.
+ * This does NOT call the real WebAuthn API (navigator.credentials) for
+ * authentication: `authenticatePasskey` fabricates a "signature" as
+ * SHA-256(clientData) and returns `verified: true` unconditionally.
+ * It is NOT a Passkey implementation — do not present it as one.
  */
 
 import { CryptoEngine } from '../crypto/crypto';

@@ -1,6 +1,11 @@
 /**
  * ByeBut $BYE Token — SPL Token-2022 Specification & On-Chain Tokenomics
  *
+ * ⚠️ ESTADO: documento de SPEC/diseño. El token NO está deployado —
+ * `mintAddress`, `mintAuthority`, `freezeAuthority` y `treasuryAddress`
+ * son placeholders o defaults de entorno. No afirmar en UI/docs que
+ * existe un token $BYE on-chain hasta que haya un deploy real.
+ *
  * ┌────────────────────────────────────────────────────────────────────────────────┐
  * │                      TOKEN $BYE — SOLANA SPL TOKEN-2022                       │
  * │                                                                               │
@@ -205,8 +210,11 @@ export function calculatePoDMintAmount(params: {
 }
 
 /**
- * Genera la firma criptográfica para autorizar el minteo de $BYE.
- * Solo el programa PoD Verifier (on-chain) puede ejecutar esta instrucción.
+ * Genera un HASH de autorización de minteo para la spec/simulación.
+ * ⚠️ NO es una firma: es sha256 sobre datos públicos — cualquiera puede
+ * computarlo. No autoriza nada on-chain (no hay programa desplegado).
+ * Solo el programa PoD Verifier (on-chain, futuro) podría ejecutar la
+ * instrucción `mintFromPoD` real.
  */
 export function generateMintAuthorization(params: {
   walletAddress: string;

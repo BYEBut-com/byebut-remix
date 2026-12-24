@@ -271,7 +271,7 @@ export class ExistsClient {
     const keyPair: KeyPair = {
       privateKeyHex: clean,
       publicKeyHex,
-      keyType: 'Ed25519-Verification',
+      keyType: 'HMAC-SHA256-Symmetric',
       fingerprint,
       createdAt: Date.now(),
     };

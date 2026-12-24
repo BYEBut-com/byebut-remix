@@ -2,6 +2,10 @@
  * exists.global - zkTLS / Web Proofs Attestation Engine
  * Zero-Knowledge MPC-TLS transcripts and selective disclosure.
  * Import proofs from any HTTPS Web2 service without API partnerships.
+ *
+ * ⚠️ DEMO / SIMULATION ONLY — /identity-dev playground module.
+ * "zkTLS proofs" here are local hash chains, not real MPC-TLS
+ * transcripts: no notary, no TLS session, no selective-disclosure crypto.
  */
 
 import { CryptoEngine } from '../crypto/crypto';

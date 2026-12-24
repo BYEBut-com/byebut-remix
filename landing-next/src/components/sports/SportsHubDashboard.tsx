@@ -27,6 +27,7 @@ interface Challenge {
   title?: string;
   reward?: number;
   status?: string;
+  demo?: boolean;
 }
 
 interface LeaderboardEntry {
@@ -459,7 +460,14 @@ export function SportsHubDashboard() {
               ) : (
                 challenges.map((c) => (
                   <li key={c.id} className="flex justify-between py-2">
-                    <span>{c.title || c.id}</span>
+                    <span>
+                      {c.title || c.id}
+                      {c.demo ? (
+                        <span className="ml-2 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+                          demo
+                        </span>
+                      ) : null}
+                    </span>
                     <span className="text-xs text-slate-500">{c.status || 'activo'}</span>
                   </li>
                 ))

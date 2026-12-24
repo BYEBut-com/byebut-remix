@@ -1,6 +1,11 @@
 import { ZKCircuitType, ZKProof, ZKVerificationResult } from './types';
 import { CryptoEngine } from '../crypto/crypto';
 
+/**
+ * ⚠️ DEMO / SIMULATION ONLY — /identity-dev playground module.
+ * "ZK proofs" here are SHA-256 commitments over JSON, not real
+ * zero-knowledge proofs (no circuit, no verifier key, no soundness).
+ */
 export class ZKEngine {
   /**
    * Generates a Zero-Knowledge Proof for a specific circuit

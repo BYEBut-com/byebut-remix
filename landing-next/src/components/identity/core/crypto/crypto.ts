@@ -2,12 +2,20 @@
  * exists.global - Core Cryptographic Engine
  * Zero external dependencies, pure TypeScript, browser and Node.js compatible.
  * Uses Web Cryptography API (SubtleCrypto) for hardware-accelerated security.
+ *
+ * ⚠ DEMO / SIMULATION ONLY — not production cryptography.
+ * This module only powers the /identity-dev playground. It does NOT implement
+ * Ed25519, ECDH or any asymmetric signature scheme: the "public key" is a
+ * SHA-256 derived identifier and "signatures" are symmetric HMAC-SHA256
+ * (verification requires the private key, so there is no non-repudiation).
+ * Production E2E crypto lives in rust-sidecar-core
+ * (modules/crypto_envelope.rs + modules/blind_relay.rs).
  */
 
 export interface KeyPair {
   publicKeyHex: string;
   privateKeyHex: string;
-  keyType: 'Ed25519-Verification' | 'Secp256k1-Recovery';
+  keyType: 'HMAC-SHA256-Symmetric';
   fingerprint: string;
   createdAt: number;
 }
@@ -83,16 +91,18 @@ export class CryptoEngine {
   }
 
   /**
-   * Generates a new sovereign 256-bit KeyPair
+   * Generates a new 256-bit random secret + derived public identifier.
+   * NOTE: "publicKeyHex" is NOT an asymmetric public key — it is a
+   * SHA-256-derived identifier (demo only, see file header).
    */
   public static async generateKeyPair(): Promise<KeyPair> {
     const entropy = this.getRandomBytes(32);
     const privateKeyHex = '0x' + this.bytesToHex(entropy);
 
-    // Derive public key via double SHA-256 + salt
+    // Derive public identifier via double SHA-256 + salt
     const pubSeed = await this.sha256(entropy);
     const pubHash = await this.sha256('exists:pub:' + pubSeed);
-    const publicKeyHex = '0x04' + pubHash; // uncompressed format representation
+    const publicKeyHex = '0x04' + pubHash; // derived identifier, NOT a secp256k1 point
 
     // Fingerprint (first 16 chars of hash)
     const fingerprint = (await this.sha256(publicKeyHex)).slice(0, 16);
@@ -100,7 +110,7 @@ export class CryptoEngine {
     return {
       privateKeyHex,
       publicKeyHex,
-      keyType: 'Ed25519-Verification',
+      keyType: 'HMAC-SHA256-Symmetric',
       fingerprint,
       createdAt: Date.now(),
     };
@@ -116,20 +126,23 @@ export class CryptoEngine {
 
     const pubSeed = await this.sha256(this.hexToBytes(digest));
     const pubHash = await this.sha256('exists:pub:' + pubSeed);
-    const publicKeyHex = '0x04' + pubHash;
+    const publicKeyHex = '0x04' + pubHash; // derived identifier, NOT a secp256k1 point
     const fingerprint = (await this.sha256(publicKeyHex)).slice(0, 16);
 
     return {
       privateKeyHex,
       publicKeyHex,
-      keyType: 'Ed25519-Verification',
+      keyType: 'HMAC-SHA256-Symmetric',
       fingerprint,
       createdAt: Date.now(),
     };
   }
 
   /**
-   * Signs a payload with a private key (HMAC-SHA256 authenticated signature)
+   * "Signs" a payload with HMAC-SHA256 keyed by the private key.
+   * WARNING: this is symmetric — anyone holding privateKeyHex can both
+   * produce and verify the tag. There is NO non-repudiation and NO
+   * asymmetric signature. Demo only (see file header).
    */
   public static async signPayload(payload: string, privateKeyHex: string): Promise<string> {
     const rawKey = this.hexToBytes(privateKeyHex);
@@ -152,7 +165,9 @@ export class CryptoEngine {
   }
 
   /**
-   * Verifies an authenticated payload signature
+   * Verifies a payload tag. Requires the private key because the scheme is
+   * symmetric HMAC — a verifier cannot check authenticity without the secret.
+   * Demo only (see file header).
    */
   public static async verifySignature(
     payload: string,
