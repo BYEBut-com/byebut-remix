@@ -137,6 +137,7 @@ import ipTrustRoutes from './ipTrust.js';
 import envSignalsRoutes from './envSignals.js';
 import mindModelRoutes from './mindModel.js';
 import inferenceRoutes from './inference.js';
+import userPreferencesRoutes from './userPreferences.js';
 import contextRoutes from './context.js';
 import ecosystemRoutes from './ecosystem.js';
 import esgRoutes from './esg.js';
@@ -404,6 +405,7 @@ export function loadRoutes(app: Express) {
   // métricas de uso. POST /classify público; GET /metrics público
   // (solo agregados). Spec: docs/INFERENCE_TRIAD_SPEC.md.
   apiV1Router.use('/inference', inferenceRoutes);
+  apiV1Router.use('/user/preferences', userPreferencesRoutes);
 
   // Context API: dashboard_config por segmento + rag-query (Ollama local).
   // Antes /api/context/* no existía → useUserContext/AIInsightsPanel 404.

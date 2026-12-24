@@ -21,11 +21,31 @@ class LocalSwarmChatClient:
     """Cliente local-first para hablar con el Swarm o LLM local."""
 
     def __init__(self, history_path: Optional[str] = None) -> None:
+        self._load_repo_env()
         self.llm_url = os.environ.get("BYEBUT_LOCAL_LLM_URL", "http://127.0.0.1:8092")
         self.swarm_url = os.environ.get("BYEBUT_LOCAL_SWARM_URL", "http://127.0.0.1:8084")
         self.web_url = os.environ.get("BYEBUT_API_URL", "http://127.0.0.1:3102")
         self.sidecar_key = os.environ.get("SIDECAR_API_KEY", "")
         self.agent_vc = os.environ.get("BYEBUT_AGENT_VC", "")
+
+    @staticmethod
+    def _load_repo_env() -> None:
+        """Carga SIDECAR_API_KEY / BYEBUT_AGENT_VC desde .env si no están en el entorno."""
+        env_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
+        if not os.path.exists(env_path):
+            return
+        try:
+            with open(env_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    k, v = k.strip(), v.strip().strip('"').strip("'")
+                    if k in ("SIDECAR_API_KEY", "BYEBUT_AGENT_VC", "BYEBUT_LOCAL_LLM_URL", "BYEBUT_LOCAL_SWARM_URL"):
+                        os.environ.setdefault(k, v)
+        except Exception:
+            pass
 
         if history_path is None:
             base_dir = os.path.join(os.path.expanduser("~"), ".byebut")

@@ -556,8 +556,12 @@ class DashboardWindow:
                         self._append_chat_line(f"  {status} (verificado en :8084)\n", tag)
                     self.root.after(0, _render)
                     return
-            except Exception:
-                pass
+            except Exception as e:
+                if "404" in str(e):
+                    self.root.after(0, lambda: self._append_chat_line(
+                        f"─── Goal {task_id}: ya no está en memoria de :8084 (finalizado o sidecar reiniciado) ───\n", "err"
+                    ))
+                    return
 
     def _send_chat(self) -> None:
         prompt = self.chat_entry.get().strip()
