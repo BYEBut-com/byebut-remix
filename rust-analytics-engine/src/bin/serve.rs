@@ -151,12 +151,52 @@ async fn main() -> std::io::Result<()> {
             PathBuf::from("../../.agents/state/prediction_execution_records.jsonl")
         });
 
-    println!("rust-analytics-engine :{port} — cargando {jsonl:?}");
+    // El store rota por tamaño (learning_engine MAX_STORE_BYTES): el
+    // activo `prediction_execution_records.jsonl` + archives
+    // `prediction_execution_records.<ts>.jsonl` en el mismo dir. Sin
+    // esto cada rotación achicaba la tabla a la ventana reciente.
+    let mut store_files = vec![jsonl.clone()];
+    if let (Some(dir), Some(stem)) = (
+        jsonl.parent(),
+        jsonl.file_stem().and_then(|s| s.to_str()),
+    ) {
+        let mut archives: Vec<PathBuf> = std::fs::read_dir(dir)
+            .map(|rd| {
+                rd.filter_map(|e| e.ok().map(|e| e.path()))
+                    .filter(|p| {
+                        p.file_name()
+                            .and_then(|n| n.to_str())
+                            .map(|n| {
+                                n != jsonl.file_name().and_then(|f| f.to_str()).unwrap_or("")
+                                    && n.starts_with(stem)
+                                    && n.as_bytes().get(stem.len()) == Some(&b'.')
+                                    && n.ends_with(".jsonl")
+                            })
+                            .unwrap_or(false)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        archives.sort();
+        store_files.extend(archives);
+    }
+
+    println!("rust-analytics-engine :{port} — cargando {} store(s)", store_files.len());
     let t = Instant::now();
-    let (records, bad) = engine::load_exec_jsonl(&jsonl)
-        .unwrap_or_else(|e| panic!("no se pudo leer {jsonl:?}: {e}"));
+    let mut records = Vec::new();
+    let mut bad = 0u64;
+    for path in &store_files {
+        let (r, b) = engine::load_exec_jsonl(path)
+            .unwrap_or_else(|e| panic!("no se pudo leer {path:?}: {e}"));
+        records.extend(r);
+        bad += b;
+    }
     let n = records.len();
-    println!("jsonl parse: {n} records ({bad} líneas malas) en {} ms", t.elapsed().as_millis());
+    println!(
+        "jsonl parse: {n} records ({bad} líneas malas, {} archivos) en {} ms",
+        store_files.len(),
+        t.elapsed().as_millis()
+    );
 
     let t = Instant::now();
     let ctx = engine::session_with_exec(&records)
