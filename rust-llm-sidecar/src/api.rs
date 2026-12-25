@@ -2139,20 +2139,44 @@ async fn remote_chat_with_fallback(
         .take(1 + max_fallbacks)
         .collect();
     let mut last_err = String::new();
+    // 429 = rate limit del provider (TPM/OTPM), no muerte del brazo: el
+    // provider pide "try again in Xs" y la ventana se libera sola. Sin
+    // retry-in-place cada call caía a la cadena de fallback (providers
+    // muertos 401/403) y devolvía 502 aunque el modelo pedido estuviera
+    // sano — incidente swarm 2026-12-25 (gpt-oss-120b, TPM 8000).
+    let max_429 = std::env::var("BYEBUT_LLM_429_RETRIES")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(3);
     for cand in &candidates {
-        match remote_chat_try(&state.http, &state.cfg, cand, payload).await {
-            Ok(resp) => {
-                if cand != &model.name {
-                    tracing::warn!("[llm-sidecar] fallback remote: {} → {}", model.name, cand);
+        let mut attempt_429 = 0usize;
+        loop {
+            match remote_chat_try(&state.http, &state.cfg, cand, payload).await {
+                Ok(resp) => {
+                    if cand != &model.name {
+                        tracing::warn!("[llm-sidecar] fallback remote: {} → {}", model.name, cand);
+                    }
+                    return Ok(RemoteChatOk {
+                        resp,
+                        model: cand.clone(),
+                    });
                 }
-                return Ok(RemoteChatOk {
-                    resp,
-                    model: cand.clone(),
-                });
-            }
-            Err(e) => {
-                tracing::warn!("[llm-sidecar] remote falló {cand}: {e}");
-                last_err = format!("{cand}: {e}");
+                Err(e) => {
+                    let is_429 = e.contains("429");
+                    if is_429 && attempt_429 < max_429 {
+                        attempt_429 += 1;
+                        let wait = retry_after_secs(&e)
+                            .unwrap_or_else(|| (attempt_429 as u64 * 3).min(15));
+                        tracing::warn!(
+                            "[llm-sidecar] {cand} 429 — retry {attempt_429}/{max_429} en {wait}s"
+                        );
+                        tokio::time::sleep(std::time::Duration::from_secs(wait)).await;
+                        continue;
+                    }
+                    tracing::warn!("[llm-sidecar] remote falló {cand}: {e}");
+                    last_err = format!("{cand}: {e}");
+                    break;
+                }
             }
         }
     }
@@ -2160,6 +2184,21 @@ async fn remote_chat_with_fallback(
         "remote providers agotados ({} intentos): {last_err}",
         candidates.len()
     ))
+}
+
+/// Parsea "try again in 21.5s" (formato Groq) u otro "in N.NNNs" del
+/// cuerpo del 429. Devuelve segundos (redondeado arriba, cap 60s).
+fn retry_after_secs(err: &str) -> Option<u64> {
+    let lower = err.to_lowercase();
+    let idx = lower.find("try again in")?;
+    let rest = &err[idx + "try again in".len()..];
+    let num: String = rest
+        .chars()
+        .skip_while(|c| !c.is_ascii_digit())
+        .take_while(|c| c.is_ascii_digit() || *c == '.')
+        .collect();
+    let secs: f64 = num.parse().ok()?;
+    Some((secs.ceil() as u64).clamp(1, 60))
 }
 
 /// /api/generate sobre modelo remote → DeepSeek /chat/completions.
