@@ -395,7 +395,12 @@ impl GameLearningBridge {
                 "tags": ["game_dev", slug],
             });
 
-            match client.post(&url).json(&payload).send().await {
+            let mut req = client.post(&url).json(&payload);
+            if let Ok(key) = std::env::var("SIDECAR_API_KEY") {
+                req = req.header("x-sidecar-key", key);
+            }
+            let req = rust_shared_modules::sidecar_auth::sign_reqwest(req, "POST", "/api/v1/learning/metrics");
+            match req.send().await {
                 Ok(resp) if resp.status().is_success() => sent += 1,
                 Ok(resp) => {
                     failed += 1;

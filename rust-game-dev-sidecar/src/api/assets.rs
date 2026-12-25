@@ -252,16 +252,20 @@ pub async fn generate_asset(
                             .timeout(std::time::Duration::from_secs(2))
                             .build()
                         {
-                            let _ = c
+                            let req = c
                                 .post(format!("http://127.0.0.1:{}/api/v1/co2/track", port))
                                 .header("x-sidecar-key", key)
                                 .json(&serde_json::json!({
                                     "device_type": "server",
                                     "screen_time_hours": (elapsed_ms as f64) / 3_600_000.0,
                                     "organization_id": "byebut-game-dev"
-                                }))
-                                .send()
-                                .await;
+                                }));
+                            let req = rust_shared_modules::sidecar_auth::sign_reqwest(
+                                req,
+                                "POST",
+                                "/api/v1/co2/track",
+                            );
+                            let _ = req.send().await;
                         }
                     });
                 }

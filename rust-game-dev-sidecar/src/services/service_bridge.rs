@@ -116,13 +116,19 @@ impl ServiceBridge {
             .ok()
             .filter(|k| !k.is_empty());
 
+        // Path firmado = pathname del request final (sin query ni host),
+        // que es lo que ve el guard del sidecar destino.
+        let sign_path = reqwest::Url::parse(&url)
+            .map(|u| u.path().to_string())
+            .unwrap_or_default();
+
         let response = if let Some(payload) = payload {
             let mut rb = self.client.post(&url);
             if let Some(k) = api_key.as_deref() {
                 rb = rb.header("x-sidecar-key", k);
             }
-            rb.json(payload)
-                .send()
+            let rb = rust_shared_modules::sidecar_auth::sign_reqwest(rb.json(payload), "POST", &sign_path);
+            rb.send()
                 .await
                 .map_err(|error| ServiceBridgeError::RequestFailed(error.to_string()))?
         } else {
@@ -130,6 +136,7 @@ impl ServiceBridge {
             if let Some(k) = api_key.as_deref() {
                 rb = rb.header("x-sidecar-key", k);
             }
+            let rb = rust_shared_modules::sidecar_auth::sign_reqwest(rb, "GET", &sign_path);
             rb.send()
                 .await
                 .map_err(|error| ServiceBridgeError::RequestFailed(error.to_string()))?
