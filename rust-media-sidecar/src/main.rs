@@ -23,13 +23,13 @@ use modules::fusion::{
     quantum_simulator::QuantumSimulator,
     rdf_engine::{RDFEngine, RDFParams},
 };
-use modules::inpainting::{InpaintingRequest, OutpaintingRequest, InpaintingResponse, apply_inpainting, apply_outpainting};
-use modules::luts::{LUTRequest, LUTResponse, apply_lut};
+use modules::inpainting::{InpaintingRequest, OutpaintingRequest, apply_inpainting, apply_outpainting};
+use modules::luts::{LUTRequest, apply_lut};
 use modules::media_learning_engine::{MediaLearningBridge, MediaLearningEngine};
 use modules::sovereign_render_engine::{
     generate_image as bsre_generate_image, generate_video as bsre_generate_video, SovereignRequest,
 };
-use modules::super_resolution::{SuperResolutionRequest, SuperResolutionResponse, apply_super_resolution};
+use modules::super_resolution::{SuperResolutionRequest, apply_super_resolution};
 use audio_recorder::AudioRecorder;
 
 const DEFAULT_HOST: &str = "127.0.0.1";
