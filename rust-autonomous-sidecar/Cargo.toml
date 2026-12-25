@@ -32,6 +32,7 @@ toml = "0.8"
 # Logging & Tracing
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+tracing-appender = "0.2"
 
 # Error handling
 anyhow = { workspace = true }

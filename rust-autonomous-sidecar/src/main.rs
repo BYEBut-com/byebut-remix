@@ -7156,12 +7156,19 @@ async fn sidecar_api_key_guard(
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
-    // Initialize tracing
+    // Initialize tracing. Writer NO-BLOCKING: fmt() default escribe a
+    // stdout de forma síncrona — bajo saturación del host pm2 deja de
+    // drenar el pipe y el write() bloquea el runtime entero (TCP sigue
+    // aceptando por backlog pero HTTP nunca responde — el wedge
+    // recurrente de :9084). El canal acotado dropea líneas si se
+    // satura en vez de congelar el proceso.
+    let (log_writer, _log_guard) = tracing_appender::non_blocking(std::io::stdout());
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::from_default_env()
                 .add_directive(tracing::Level::INFO.into()),
         )
+        .with_writer(log_writer)
         .init();
 
     // Load environment variables. dotenv() se detiene en el .env más
