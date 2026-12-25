@@ -13,6 +13,17 @@
       "agent_name": "RepoInspectorAgent",
       "task_type": "repo_inspect",
       "parameters": {
+        "mode": "inspect",
+        "paths": [
+          "docs/QUICK_START.md",
+          "docs/api/SERVICES.md",
+          "docs/architecture/OVERVIEW.md",
+          "byebut-pwa",
+          "byebut_app",
+          "supabase/migrations",
+          "ecosystem.config.cjs",
+          ".local-runtime/subagent-active.json"
+        ],
         "instruction": "Construir snapshot factual mínimo para auditar docs: (1) servicios/puertos reales desde ecosystem.config.cjs + .local-runtime/subagent-active.json, (2) cantidad de agentes registrados (rust-autonomous-sidecar/src/agent_contracts.rs o GET /api/v1/autonomous/agents), (3) stack frontend/backend vigente (landing-next Next.js + server Express), (4) última migración en supabase/migrations/, (5) si existen los paths docs/QUICK_START.md, docs/api/SERVICES.md, docs/architecture/OVERVIEW.md, byebut-pwa/, byebut_app/. Devolver hechos, no opiniones."
       }
     },

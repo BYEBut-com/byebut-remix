@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T02:53:44.540971Z",
+  "generated_at": "2026-12-25T17:28:26.657175Z",
   "alerts": [
     {
       "type": "system_load",
       "metric": "cpu",
-      "value": 73.84407894736842,
-      "suggestion": "CPU promedio 73.8% \u2014 sistema sobrecargado. Revisar procesos corriendo.",
-      "detected_at": "2026-12-25T02:53:44.540971Z"
+      "value": 63.069256017505474,
+      "suggestion": "CPU promedio 63.1% \u2014 sistema sobrecargado. Revisar procesos corriendo.",
+      "detected_at": "2026-12-25T17:28:26.657175Z"
     }
   ],
   "count": 1

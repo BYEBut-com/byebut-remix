@@ -48,7 +48,7 @@
 | `strategic_learnings.jsonl`                                                                                  | 62      | prediction:strategic                                                           |
 | `github_repos.jsonl`                                                                                         | 35      | harvest legacy con extractos; excluido de RAG                                  |
 | `frontend_learnings.jsonl`                                                                                   | 31      | QA shape                                                                       |
-| `research_learnings.jsonl`                                                                                   | 38      | knowledge flywheel                                                             |
+| `research_learnings.jsonl`.*| 83      | knowledge flywheel (+45 records GitHub patterns 2026-12-25).                |
 | `math2corpus.jsonl`                                                                                          | 51      | corpus math (MANIFEST viejo decía 636 — stale)                                 |
 | `self_training.jsonl`                                                                                        | 38      | SFT auto-generados (contiene records degenerados históricos)                   |
 | `game_dev_learning.jsonl`                                                                                    | 15      | SFT casino/gamedev                                                             |
