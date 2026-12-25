@@ -1,19 +1,18 @@
 'use client';
 
 /**
- * HeroAgentOrchestrator — Chronos-UI 3026 (vibrant edition)
+ * HeroAgentOrchestrator — Envato-style capability grid
  *
- * Hero del ecosistema ByeBut:
- * - Video ambiente generado localmente por SovereignRenderEngine
- *   (rust-media-sidecar :8083 — sin herramientas externas).
- * - Auroras multicolor (emerald/cyan/violet/amber) + grilla espacial GPU-only.
- * - Tarjeta glass "asset soberano" que demuestra generación propia en vivo.
- * - CTAs magnéticos con sheen especular y acceso directo al Omni-Command (⌘K).
+ * Hero del ecosistema ByeBut inspirado en Envato Elements:
+ * - Columna izquierda: métricas volumétricas de capacidades (sidecars, modelos, agents, dashboards)
+ * - Columna derecha: lista de tools/capacidades (media, LLM routing, swarm, prediction, security, CO2, rules)
+ * - Search bar prominent para búsqueda de capacidades
+ * - Sin nombrada de verticales marketing-style (familias, escuelas, empresas) — solo capacidades técnicas
+ * - Fondo: video ambiente generado localmente + auroras vibrantes (emerald/cyan/violet/amber)
  */
 
 import Link from 'next/link';
-import Image from 'next/image';
-import { ArrowRight, Command, Globe, Search, Shield, Sparkles, Wand2, Zap } from 'lucide-react';
+import { ArrowRight, Command, Search, Shield, Sparkles, Wand2, Zap } from 'lucide-react';
 import { MagneticSurface } from '@/components/interactive/MotionPrimitives';
 import { openOmniCommand } from '@/lib/chronos-engine';
 
@@ -58,51 +57,72 @@ export function HeroAgentOrchestrator() {
       <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-transparent to-[#09090b]/55" />
 
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-12 lg:gap-8 items-center">
-          {/* Columna narrativa */}
-          <div className="text-center lg:text-left space-y-7">
-            {/* Badge */}
-            <div className="chronos-rise chronos-stagger-1 flex flex-wrap items-center justify-center lg:justify-start gap-3">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/15 backdrop-blur-md">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
-                <p className="text-xs font-medium text-zinc-200 tracking-wide uppercase">
-                  Un motor · tres formas de ganar
-                </p>
-              </div>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 backdrop-blur-sm">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
-                </span>
-                <p className="text-xs font-medium text-emerald-300 tracking-wide">
-                  Motores locales en vivo
-                </p>
-              </div>
-            </div>
-
-            {/* Headline cinética escalonada — degradado multicolor */}
-            <h1 className="chronos-rise chronos-stagger-2 font-display text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight leading-[1.06]">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-10 lg:gap-16 items-start">
+          {/* Columna izquierda: métricas de capacidades (estilo Envato) */}
+          <div className="space-y-8">
+            {/* Headline corto */}
+            <h1 className="chronos-rise font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08]">
               <span className="bg-gradient-to-r from-zinc-50 via-zinc-200 to-zinc-400 bg-clip-text text-transparent">
-                Controlá tu ecosistema digital
+                Tu toolkit digital
               </span>
               <br />
               <span className="bg-gradient-to-r from-emerald-300 via-cyan-300 to-violet-400 bg-clip-text text-transparent">
-                y que te ahorre plata
+                soberano y autónomo
               </span>
             </h1>
 
-            {/* Subtitle */}
-            <p className="chronos-rise chronos-stagger-3 text-lg sm:text-xl text-zinc-300 font-normal leading-relaxed max-w-2xl mx-auto lg:mx-0">
-              ByeBut Cloud, Agent para Windows, CLI y protocolos abiertos para IAs: soberanía de
-              datos, automatización que reduce consumo y verificación real en cada vertical.
-            </p>
+            {/* Grid de métricas volumétricas */}
+            <div className="chronos-rise chronos-stagger-2 grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div className="rounded-lg border border-white/10 bg-white/[0.03] backdrop-blur-sm p-4 hover:bg-white/[0.06] transition-colors">
+                <p className="text-2xl font-bold text-zinc-100">11</p>
+                <p className="text-xs text-zinc-400 mt-1">Sidecars activos</p>
+              </div>
+              <div className="rounded-lg border border-white/10 bg-white/[0.03] backdrop-blur-sm p-4 hover:bg-white/[0.06] transition-colors">
+                <p className="text-2xl font-bold text-zinc-100">24</p>
+                <p className="text-xs text-zinc-400 mt-1">Modelos LLM</p>
+              </div>
+              <div className="rounded-lg border border-white/10 bg-white/[0.03] backdrop-blur-sm p-4 hover:bg-white/[0.06] transition-colors">
+                <p className="text-2xl font-bold text-zinc-100">12+</p>
+                <p className="text-xs text-zinc-400 mt-1">Agents del swarm</p>
+              </div>
+              <div className="rounded-lg border border-white/10 bg-white/[0.03] backdrop-blur-sm p-4 hover:bg-white/[0.06] transition-colors">
+                <p className="text-2xl font-bold text-zinc-100">8</p>
+                <p className="text-xs text-zinc-400 mt-1">Dashboards</p>
+              </div>
+              <div className="rounded-lg border border-white/10 bg-white/[0.03] backdrop-blur-sm p-4 hover:bg-white/[0.06] transition-colors">
+                <p className="text-2xl font-bold text-zinc-100">5</p>
+                <p className="text-xs text-zinc-400 mt-1">Superpoderes Rust</p>
+              </div>
+              <div className="rounded-lg border border-white/10 bg-white/[0.03] backdrop-blur-sm p-4 hover:bg-white/[0.06] transition-colors">
+                <p className="text-2xl font-bold text-zinc-100">∞</p>
+                <p className="text-xs text-zinc-400 mt-1">Assets locales</p>
+              </div>
+            </div>
 
-            {/* CTAs magnéticos + trigger Omni-Command */}
-            <div className="chronos-rise chronos-stagger-4 pt-3 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5">
+            {/* Search bar prominent */}
+            <div className="chronos-rise chronos-stagger-3 relative">
+              <input
+                type="search"
+                placeholder="¿Qué necesitás automatizar hoy?"
+                className="w-full rounded-xl border border-white/15 bg-white/[0.05] backdrop-blur-md px-5 py-4 text-zinc-100 placeholder-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:border-emerald-400/50 transition-all"
+                aria-label="Buscar capacidades"
+              />
+              <button
+                type="button"
+                onClick={() => openOmniCommand()}
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-zinc-400 hover:border-violet-400/50 hover:bg-white/[0.08] hover:text-white transition-colors"
+                aria-label="Abrir buscador avanzado"
+              >
+                <Search className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* CTAs */}
+            <div className="chronos-rise chronos-stagger-4 flex flex-col sm:flex-row items-center gap-3">
               <MagneticSurface>
                 <Link
                   href="/signup"
-                  className="chronos-sheen inline-flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-400 via-cyan-400 to-violet-500 text-zinc-950 hover:from-emerald-300 hover:via-cyan-300 hover:to-violet-400 font-semibold px-8 py-4 rounded-xl transition-all duration-200 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 shadow-lg shadow-emerald-500/25"
+                  className="chronos-sheen inline-flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-400 via-cyan-400 to-violet-500 text-zinc-950 hover:from-emerald-300 hover:via-cyan-300 hover:to-violet-400 font-semibold px-8 py-3.5 rounded-xl transition-all duration-200 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 shadow-lg shadow-emerald-500/25"
                 >
                   <span>Empezar gratis</span>
                   <ArrowRight className="w-5 h-5" aria-hidden="true" />
@@ -111,75 +131,86 @@ export function HeroAgentOrchestrator() {
               <MagneticSurface strength={0.14}>
                 <Link
                   href="#pricing"
-                  className="inline-flex items-center justify-center gap-2 border border-white/15 bg-white/5 backdrop-blur-md text-zinc-100 hover:bg-white/10 hover:border-white/30 font-medium px-7 py-4 rounded-xl transition-colors duration-150 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                  className="inline-flex items-center justify-center gap-2 border border-white/15 bg-white/5 backdrop-blur-md text-zinc-100 hover:bg-white/10 hover:border-white/30 font-medium px-7 py-3.5 rounded-xl transition-colors duration-150 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
                 >
-                  <span>Ver planes y ahorro</span>
+                  <span>Ver planes</span>
                 </Link>
               </MagneticSurface>
-              <button
-                type="button"
-                onClick={() => openOmniCommand()}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-4 text-sm text-zinc-300 backdrop-blur-sm transition-colors hover:border-violet-400/50 hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-                aria-label="Abrir explorador instantáneo Chronos"
-              >
-                <Search className="w-4 h-4 text-violet-300" aria-hidden="true" />
-                <span className="hidden md:inline">Explorar</span>
-                <kbd className="inline-flex items-center gap-0.5 rounded border border-white/15 bg-black/40 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
-                  <Command className="w-2.5 h-2.5" aria-hidden="true" />K
-                </kbd>
-              </button>
-            </div>
-
-            {/* Trust indicators */}
-            <div className="chronos-rise chronos-stagger-4 pt-6 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-xs text-zinc-400">
-              <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-                <span>Soberanía de datos</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Zap className="w-4 h-4 text-cyan-400" aria-hidden="true" />
-                <span>Ahorro energético medible</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Globe className="w-4 h-4 text-violet-400" aria-hidden="true" />
-                <span>IA local + manifiesto abierto /api/chronos/manifest</span>
-              </div>
             </div>
           </div>
 
-          {/* Columna visual: asset generado por el propio motor (dogfooding) */}
-          <div className="chronos-rise chronos-stagger-3 relative hidden lg:block">
-            <div className="relative rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl p-3 shadow-2xl shadow-black/50 chronos-float">
-              <div className="relative overflow-hidden rounded-xl">
-                <Image
-                  src="/images/brand/hero-sovereign-v1.png"
-                  alt="Visual generado localmente por el motor soberano de ByeBut"
-                  width={1024}
-                  height={1024}
-                  className="h-auto w-full object-cover"
-                  priority
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#09090b]/80 via-transparent to-transparent" />
-              </div>
-              <div className="flex items-center justify-between px-2 pt-3 pb-1">
-                <div className="flex items-center gap-2 text-[11px] text-zinc-400">
-                  <Wand2 className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
-                  <span>Generado por SovereignRenderEngine</span>
+          {/* Columna derecha: lista de tools/capacidades (estilo Envato) */}
+          <div className="chronos-rise chronos-stagger-3 space-y-6">
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] backdrop-blur-sm p-5">
+              <h2 className="text-sm font-semibold text-zinc-200 mb-4 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-amber-300" aria-hidden="true" />
+                Capacidades del motor
+              </h2>
+              <ul className="space-y-2.5">
+                <li className="flex items-center gap-3 text-sm text-zinc-300">
+                  <div
+                    className="flex h-1.5 w-1.5 rounded-full bg-emerald-400"
+                    aria-hidden="true"
+                  />
+                  <span>Media Generation (imagen/video soberanos)</span>
+                </li>
+                <li className="flex items-center gap-3 text-sm text-zinc-300">
+                  <div className="flex h-1.5 w-1.5 rounded-full bg-cyan-400" aria-hidden="true" />
+                  <span>LLM Routing (Gemini, Claude, Groq)</span>
+                </li>
+                <li className="flex items-center gap-3 text-sm text-zinc-300">
+                  <div className="flex h-1.5 w-1.5 rounded-full bg-violet-400" aria-hidden="true" />
+                  <span>Swarm Orchestrator (multi-agente)</span>
+                </li>
+                <li className="flex items-center gap-3 text-sm text-zinc-300">
+                  <div className="flex h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />
+                  <span>Prediction Engine (autonomous)</span>
+                </li>
+                <li className="flex items-center gap-3 text-sm text-zinc-300">
+                  <div
+                    className="flex h-1.5 w-1.5 rounded-full bg-emerald-400"
+                    aria-hidden="true"
+                  />
+                  <span>Security Sentry (crypto envelope)</span>
+                </li>
+                <li className="flex items-center gap-3 text-sm text-zinc-300">
+                  <div className="flex h-1.5 w-1.5 rounded-full bg-cyan-400" aria-hidden="true" />
+                  <span>CO2 Tracker (energía)</span>
+                </li>
+                <li className="flex items-center gap-3 text-sm text-zinc-300">
+                  <div className="flex h-1.5 w-1.5 rounded-full bg-violet-400" aria-hidden="true" />
+                  <span>Rule Engine (decisión)</span>
+                </li>
+              </ul>
+            </div>
+
+            {/* Features rápidas */}
+            <div className="space-y-3">
+              <div className="flex items-start gap-3 rounded-lg border border-white/5 bg-white/[0.02] p-3">
+                <Shield className="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-medium text-zinc-200">Todo cableado y verificado</p>
+                  <p className="text-xs text-zinc-500 mt-0.5">End-to-end medido, no asunciones</p>
                 </div>
-                <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
-                  local · 414ms
-                </span>
               </div>
-            </div>
-            {/* Chips flotantes alrededor de la tarjeta */}
-            <div className="absolute -left-6 top-8 rounded-lg border border-cyan-400/30 bg-cyan-950/60 backdrop-blur-md px-3 py-2 text-[11px] font-medium text-cyan-200 shadow-lg chronos-float-slow">
-              imagen soberana
-            </div>
-            <div className="absolute -right-4 bottom-10 rounded-lg border border-violet-400/30 bg-violet-950/60 backdrop-blur-md px-3 py-2 text-[11px] font-medium text-violet-200 shadow-lg chronos-float-slower">
-              video ambiente · mp4
-            </div>
-            <div className="absolute -bottom-5 left-10 rounded-lg border border-emerald-400/30 bg-emerald-950/60 backdrop-blur-md px-3 py-2 text-[11px] font-medium text-emerald-200 shadow-lg chronos-float">
-              0 APIs externas
+              <div className="flex items-start gap-3 rounded-lg border border-white/5 bg-white/[0.02] p-3">
+                <Wand2 className="w-5 h-5 text-amber-300 mt-0.5 shrink-0" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-medium text-zinc-200">Sin APIs externas para media</p>
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    Generación soberana en rust-media-sidecar
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 rounded-lg border border-white/5 bg-white/[0.02] p-3">
+                <Zap className="w-5 h-5 text-cyan-400 mt-0.5 shrink-0" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-medium text-zinc-200">IA local + manifiesto abierto</p>
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    Protocolos para IAs en /api/chronos/manifest
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
