@@ -23,6 +23,18 @@ import { resolveAutonomousSidecarUrl } from './activeSidecar.js';
 // Blue-green: resolver por llamada — el slot activo puede ser :9084.
 const GOVERNOR_URL = () => resolveAutonomousSidecarUrl();
 const POWER_TIMEOUT_MS = 35_000; // wake_timeout default del governor es 30s
+const GOVERNOR_PROBE_TIMEOUT_MS = 1_500;
+const GOVERNOR_STANDBY_URL = 'http://127.0.0.1:8084';
+// Si ningún governor candidato responde, los ensures siguientes fallan
+// instantáneo durante la ventana — un solo stall de 35s por ventana en
+// vez de uno por request (el slot activo puede colgar intermitentemente
+// bajo saturación del host y el standby corre el mismo governor).
+const GOVERNOR_CIRCUIT_COOLDOWN_MS = 15_000;
+let governorCircuitOpenUntil = 0;
+// Memoria corta por candidato: un slot colgado se salta sin pagar el
+// probe en cada request; se re-prueba solo al expirar el TTL.
+const GOVERNOR_DEAD_TTL_MS = 10_000;
+const governorDeadUntil = new Map<string, number>();
 
 const PORT_TO_SERVICE: Record<number, string> = {
   8080: 'byebut-sidecar',
@@ -65,24 +77,64 @@ function sidecarHeaders(): Record<string, string> {
   return key ? { 'x-sidecar-key': key } : {};
 }
 
+/** Candidatos a governor: slot activo (blue-green) + standby :8084. */
+function governorCandidates(): string[] {
+  const urls = [resolveAutonomousSidecarUrl(), GOVERNOR_STANDBY_URL];
+  return Array.from(new Set(urls.map((u) => u.replace(/\/$/, ''))));
+}
+
+/** Sonda barata: el governor colgado acepta TCP pero nunca responde. */
+async function governorAlive(base: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${base}/health`, {
+      signal: AbortSignal.timeout(GOVERNOR_PROBE_TIMEOUT_MS),
+      headers: sidecarHeaders(),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Asegura que el servicio esté despierto. Devuelve el resultado del
- * governor o null si el governor no responde (degradación honesta:
+ * governor o null si ningún governor responde (degradación honesta:
  * el caller sigue como antes del power governor).
+ *
+ * Orden: slot activo primero (es el que conoce el flip blue-green),
+ * standby :8084 como respaldo — ambos corren el mismo `power.rs`.
+ * Antes de pagar el timeout completo de wake (35s) se sondea /health:
+ * un slot colgado se descarta en ~1.5s y se prueba el siguiente.
  */
 export async function powerEnsure(service: string): Promise<PowerEnsureResult | null> {
-  try {
-    const res = await fetch(`${GOVERNOR_URL()}/api/v1/power/ensure`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...sidecarHeaders() },
-      body: JSON.stringify({ service }),
-      signal: AbortSignal.timeout(POWER_TIMEOUT_MS),
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as PowerEnsureResult;
-  } catch {
-    return null;
+  if (Date.now() < governorCircuitOpenUntil) return null;
+  let anyAlive = false;
+  for (const base of governorCandidates()) {
+    if (Date.now() < (governorDeadUntil.get(base) ?? 0)) continue;
+    if (!(await governorAlive(base))) {
+      governorDeadUntil.set(base, Date.now() + GOVERNOR_DEAD_TTL_MS);
+      continue;
+    }
+    anyAlive = true;
+    try {
+      const res = await fetch(`${base}/api/v1/power/ensure`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...sidecarHeaders() },
+        body: JSON.stringify({ service }),
+        signal: AbortSignal.timeout(POWER_TIMEOUT_MS),
+      });
+      if (res.ok) {
+        governorDeadUntil.delete(base);
+        return (await res.json()) as PowerEnsureResult;
+      }
+      governorDeadUntil.set(base, Date.now() + GOVERNOR_DEAD_TTL_MS);
+    } catch {
+      governorDeadUntil.set(base, Date.now() + GOVERNOR_DEAD_TTL_MS);
+      // governor vivo pero ensure falló — probar el siguiente candidato
+    }
   }
+  if (!anyAlive) governorCircuitOpenUntil = Date.now() + GOVERNOR_CIRCUIT_COOLDOWN_MS;
+  return null;
 }
 
 /**

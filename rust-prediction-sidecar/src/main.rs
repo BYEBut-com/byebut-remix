@@ -527,6 +527,11 @@ async fn main() -> std::io::Result<()> {
                 "/api/v1/predictions/autopilot/run",
                 actix_web::web::post().to(rust_prediction_sidecar::api::autopilot::trigger),
             )
+            // vai va ANTES de configure_predictions_with_state: el scope
+            // "/api/v1/predictions/{id}" de predictions parsea el segmento
+            // como UUID y devolvía 400 invalid_uuid a /predictions/vai
+            // (actix no hace fallthrough — gana el primero registrado).
+            .configure(rust_prediction_sidecar::api::configure_vai)
             .configure(move |cfg| {
                 rust_prediction_sidecar::api::predictions::configure_predictions_with_state(
                     cfg,
@@ -560,7 +565,6 @@ async fn main() -> std::io::Result<()> {
             // /api/v1/predictions/* y devolvía 404 a /crypto/* (actix no
             // hace fallthrough entre scopes — gana el primero registrado).
             .configure(rust_prediction_sidecar::api::configure_crypto_health)
-            .configure(rust_prediction_sidecar::api::configure_vai)
             .configure(rust_prediction_sidecar::api::configure_ollama_inference)
             .configure(rust_prediction_sidecar::api::configure_meta_orchestrator)
             .configure(move |cfg| {
