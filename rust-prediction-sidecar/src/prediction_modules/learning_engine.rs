@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
-use tracing::{debug, warn};
+use tracing::{debug, info, warn};
 use uuid::Uuid;
 
 // ============================================================================
@@ -407,6 +407,12 @@ const EXECUTION_HISTORY_CAP: usize = 50_000;
 /// Bytes de cola del JSONL a replayar en `load_persisted` — ~73K
 /// records de margen sobre el cap (avg ~1.1KB/record).
 const LOAD_TAIL_BYTES: u64 = 80 * 1024 * 1024;
+/// Tamaño máximo del JSONL activo antes de rotar a un archive
+/// timestamped en el mismo directorio (`{stem}.<UTC ts>.jsonl` —
+/// orden lexicográfico = cronológico). Sin cota el archivo llegó a
+/// 458MB en ~6 semanas; los archives quedan inmutables para
+/// forense/analytics y `load_persisted` backfillea desde el más nuevo.
+const MAX_STORE_BYTES: u64 = 512 * 1024 * 1024;
 
 /// Learning Engine
 pub struct PredictionLearningEngine {
@@ -450,6 +456,71 @@ fn read_tail(path: &PathBuf, tail_bytes: u64) -> Option<String> {
         s.drain(..=pos);
     }
     Some(s)
+}
+
+/// Archives rotados del store: `{stem}.<timestamp>.jsonl` en el mismo
+/// directorio. El timestamp ordena cronológicamente — el "más nuevo"
+/// es el último alfabéticamente. Excluye el archivo activo.
+fn newest_archive(path: &PathBuf) -> Option<PathBuf> {
+    let dir = path.parent()?;
+    let stem = path.file_stem()?.to_str()?;
+    let active_name = path.file_name()?.to_str()?;
+    let mut archives: Vec<PathBuf> = std::fs::read_dir(dir)
+        .ok()?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .map(|n| {
+                    n != active_name
+                        && n.starts_with(stem)
+                        && n.as_bytes().get(stem.len()) == Some(&b'.')
+                        && n.ends_with(".jsonl")
+                })
+                .unwrap_or(false)
+        })
+        .collect();
+    archives.sort();
+    archives.pop()
+}
+
+/// Renombra el store activo a `{stem}.<UTC timestamp>.jsonl` (mismo
+/// directorio → rename atómico). El archivo nuevo nace vacío en el
+/// próximo append — no se crea acá para no dejar un archivo de 0
+/// bytes si el proceso muere entre rotate y append.
+fn rotate_store(path: &PathBuf) {
+    let (Some(dir), Some(stem)) = (path.parent(), path.file_stem().and_then(|s| s.to_str()))
+    else {
+        return;
+    };
+    let stamp = Utc::now().format("%Y%m%d-%H%M%S%.3f");
+    for attempt in 0..100u32 {
+        let suffix = if attempt == 0 {
+            String::new()
+        } else {
+            format!("-{attempt}")
+        };
+        let archive = dir.join(format!("{stem}.{stamp}{suffix}.jsonl"));
+        match std::fs::rename(path, &archive) {
+            Ok(()) => {
+                info!(
+                    "[LearningEngine] store rotado (cap {}MB) → {}",
+                    MAX_STORE_BYTES / (1024 * 1024),
+                    archive.display()
+                );
+                return;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => {
+                warn!("[LearningEngine] rotación de {} falló: {}", path.display(), e);
+                return;
+            }
+        }
+    }
+    warn!(
+        "[LearningEngine] rotación de {} abortada: colisión de nombre",
+        path.display()
+    );
 }
 
 /// Path default del store: `<workspace>/.agents/state/prediction_execution_records.jsonl`
@@ -510,10 +581,26 @@ impl PredictionLearningEngine {
         let Some(path) = &self.store_path else {
             return 0;
         };
-        let content = match read_tail(path, LOAD_TAIL_BYTES) {
-            Some(c) => c,
-            None => return 0,
-        };
+        // Cola del archivo activo. Si el activo es más chico que el
+        // tail (p.ej. recién rotado), se prepende la cola del archive
+        // más nuevo para no perder la ventana de recencia — el archive
+        // es historia más vieja, va primero y el dedup por id prefiere
+        // la versión del activo.
+        let mut segments: Vec<String> = Vec::new();
+        let active_len = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+        if active_len < LOAD_TAIL_BYTES {
+            if let Some(archive) = newest_archive(path) {
+                if let Some(c) = read_tail(&archive, LOAD_TAIL_BYTES) {
+                    segments.push(c);
+                }
+            }
+        }
+        match read_tail(path, LOAD_TAIL_BYTES) {
+            Some(c) => segments.push(c),
+            None if segments.is_empty() => return 0,
+            None => {}
+        }
+        let content = segments.join("\n");
         let mut order: Vec<Uuid> = Vec::new();
         let mut by_id: HashMap<Uuid, PredictionExecutionRecord> = HashMap::new();
         for line in content.lines() {
@@ -563,6 +650,17 @@ impl PredictionLearningEngine {
                 return;
             }
         };
+        // Rotación por tamaño antes del append: rename atómico al
+        // archive timestamped; el OpenOptions de abajo crea el nuevo.
+        if let Ok(meta) = std::fs::metadata(path) {
+            if meta
+                .len()
+                .saturating_add(line.len() as u64 + 1)
+                > MAX_STORE_BYTES
+            {
+                rotate_store(path);
+            }
+        }
         use std::io::Write;
         match std::fs::OpenOptions::new()
             .create(true)
@@ -1401,6 +1499,52 @@ mod tests {
         assert_eq!(history[0].ensemble_members.len(), 1);
 
         let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_dir(&dir);
+    }
+
+    #[test]
+    fn rotate_store_moves_active_to_timestamped_archive() {
+        let dir = std::env::temp_dir().join(format!("byebut_le_rot_{}", std::process::id()));
+        std::fs::create_dir_all(&dir)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let active = dir.join("records.jsonl");
+        std::fs::write(&active, "{}\n")
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+
+        rotate_store(&active);
+
+        assert!(!active.exists());
+        let archive = newest_archive(&active).expect("debe existir el archive rotado");
+        let name = archive.file_name().unwrap().to_str().unwrap();
+        assert!(name.starts_with("records."));
+        assert!(name.ends_with(".jsonl"));
+        // El activo no puede matchear como su propio archive.
+        assert_ne!(archive, active);
+
+        let _ = std::fs::remove_file(&archive);
+        let _ = std::fs::remove_dir(&dir);
+    }
+
+    #[test]
+    fn rotated_store_backfills_from_newest_archive() {
+        let dir = std::env::temp_dir().join(format!("byebut_le_backfill_{}", std::process::id()));
+        std::fs::create_dir_all(&dir)
+            .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+        let active = dir.join("records.jsonl");
+        // Activo vacío/inexistente (recién rotado) + archive con data.
+        let archive = dir.join("records.20260101-000000.000.jsonl");
+        let record = sample_record();
+        std::fs::write(
+            &archive,
+            serde_json::to_string(&record).unwrap() + "\n",
+        )
+        .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
+
+        let engine = PredictionLearningEngine::with_store(active.clone());
+        assert_eq!(engine.load_persisted(), 1);
+        assert_eq!(engine.get_execution_history().len(), 1);
+
+        let _ = std::fs::remove_file(&archive);
         let _ = std::fs::remove_dir(&dir);
     }
 

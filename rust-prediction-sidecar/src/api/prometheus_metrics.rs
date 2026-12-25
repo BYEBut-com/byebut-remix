@@ -16,15 +16,19 @@
 //! resuelve, escribe un execution record con `features.oracle`/`oracle_kind`.
 //! `byebut_oracle_resolved_total` se deriva de ahí (ver `oracle_id_of`).
 //!
-//! Cache: el JSONL crece sin bound, así que el parseo se cachea 60s y se
-//! invalida antes si cambia el mtime del archivo.
+//! Cache: el JSONL rota por tamaño (ver `MAX_STORE_BYTES` en
+//! learning_engine) y crece entre scrapes, así que el parseo es
+//! INCREMENTAL por archivo — cada store lleva un cursor de bytes
+//! consumidos y solo se parsean las líneas nuevas. Los archives
+//! rotados son inmutables: se parsean una vez y quedan cacheados.
+//! Antes se re-parseaba el archivo entero (458MB) en cada scrape con
+//! mtime nuevo — costo de CPU permanente en el hot path.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-
-const CACHE_TTL: Duration = Duration::from_secs(60);
+use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Directorio de state default: `<workspace>/.agents/state`.
 /// Override por env (`BYEBUT_METRICS_STATE_DIR`) — útil para tests/ops.
@@ -129,14 +133,10 @@ fn oracle_id_of(v: &serde_json::Value) -> Option<String> {
     Some("unattributed".into())
 }
 
-/// Parsea el JSONL completo. Líneas vacías se ignoran; líneas corruptas
-/// cuentan en `parse_errors` y se saltean.
-fn parse_records(path: &Path) -> RecordStats {
-    let mut stats = RecordStats::default();
-    let Ok(content) = std::fs::read_to_string(path) else {
-        return stats; // archivo ausente o ilegible → stats vacíos
-    };
-    for line in content.lines() {
+/// Parsea un chunk de líneas completas y acumula en `stats`.
+/// Líneas vacías se ignoran; corruptas cuentan en `parse_errors`.
+fn parse_chunk(chunk: &str, stats: &mut RecordStats) {
+    for line in chunk.lines() {
         let line = line.trim();
         if line.is_empty() {
             continue;
@@ -162,41 +162,108 @@ fn parse_records(path: &Path) -> RecordStats {
             *stats.oracle_resolved.entry(oid).or_insert(0) += 1;
         }
     }
-    stats
 }
 
-fn file_mtime(path: &Path) -> Option<SystemTime> {
-    std::fs::metadata(path).and_then(|m| m.modified()).ok()
-}
-
-fn cached_stats(path: &Path) -> RecordStats {
-    #[derive(Clone)]
-    struct Cached {
-        path: PathBuf,
-        mtime: Option<SystemTime>,
-        loaded_at: Instant,
-        stats: RecordStats,
+impl RecordStats {
+    fn merge(&mut self, other: &RecordStats) {
+        for (k, v) in &other.total {
+            *self.total.entry(k.clone()).or_insert(0) += v;
+        }
+        for (k, v) in &other.with_outcome {
+            *self.with_outcome.entry(k.clone()).or_insert(0) += v;
+        }
+        for (k, v) in &other.member_votes {
+            *self.member_votes.entry(k.clone()).or_insert(0) += v;
+        }
+        for (k, v) in &other.oracle_resolved {
+            *self.oracle_resolved.entry(k.clone()).or_insert(0) += v;
+        }
+        self.parse_errors += other.parse_errors;
     }
-    static CACHE: OnceLock<Mutex<Option<Cached>>> = OnceLock::new();
-    let cell = CACHE.get_or_init(|| Mutex::new(None));
-    let mtime = file_mtime(path);
-    if let Ok(guard) = cell.lock() {
-        if let Some(c) = guard.as_ref() {
-            if c.path == path && c.mtime == mtime && c.loaded_at.elapsed() < CACHE_TTL {
-                return c.stats.clone();
+}
+
+/// Cursor incremental por archivo: `consumed` = bytes ya parseados,
+/// siempre al final de una línea completa.
+struct FileCursor {
+    consumed: u64,
+    stats: RecordStats,
+}
+
+/// Stores del learning engine en `dir`: el activo
+/// `prediction_execution_records.jsonl` + los archives rotados
+/// `prediction_execution_records.<ts>.jsonl` (mismo prefijo, terminan
+/// en .jsonl — los `.bak-*` quedan afuera). Ordenados por nombre =
+/// cronológico.
+fn exec_store_files(dir: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
+        .map(|rd| {
+            rd.filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| {
+                    p.file_name()
+                        .and_then(|n| n.to_str())
+                        .map(|n| {
+                            n.starts_with("prediction_execution_records")
+                                && n.ends_with(".jsonl")
+                        })
+                        .unwrap_or(false)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    files.sort();
+    files
+}
+
+/// Stats agregadas de TODOS los stores (activo + archives), parseo
+/// incremental: solo se leen los bytes nuevos desde el cursor de cada
+/// archivo. Un archivo que encoge (rotación que recrea el activo bajo
+/// el mismo nombre) resetea su cursor y stats.
+fn cached_stats(dir: &Path) -> RecordStats {
+    let files = exec_store_files(dir);
+    static CACHE: OnceLock<Mutex<HashMap<PathBuf, FileCursor>>> = OnceLock::new();
+    let cell = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut total = RecordStats::default();
+    let Ok(mut guard) = cell.lock() else {
+        return total;
+    };
+    guard.retain(|p, _| files.contains(p));
+    for path in &files {
+        let Ok(meta) = std::fs::metadata(path) else {
+            continue;
+        };
+        let len = meta.len();
+        let cur = guard.entry(path.clone()).or_insert(FileCursor {
+            consumed: 0,
+            stats: RecordStats::default(),
+        });
+        if len < cur.consumed {
+            cur.consumed = 0;
+            cur.stats = RecordStats::default();
+        }
+        if len > cur.consumed {
+            let Ok(mut f) = std::fs::File::open(path) else {
+                continue;
+            };
+            if f.seek(SeekFrom::Start(cur.consumed)).is_err() {
+                continue;
+            }
+            let mut buf = String::new();
+            if f.read_to_string(&mut buf).is_err() {
+                continue;
+            }
+            // Solo líneas completas: la cola puede quedar a mitad de
+            // un append concurrente — se consume hasta el último '\n'.
+            if let Some(nl) = buf.rfind('\n') {
+                let chunk_len = nl + 1;
+                let mut delta = RecordStats::default();
+                parse_chunk(&buf[..chunk_len], &mut delta);
+                cur.stats.merge(&delta);
+                cur.consumed += chunk_len as u64;
             }
         }
+        total.merge(&cur.stats);
     }
-    let stats = parse_records(path);
-    if let Ok(mut guard) = cell.lock() {
-        *guard = Some(Cached {
-            path: path.to_path_buf(),
-            mtime,
-            loaded_at: Instant::now(),
-            stats: stats.clone(),
-        });
-    }
-    stats
+    total
 }
 
 // ============================================================================
@@ -285,7 +352,7 @@ pub fn render_metrics_from_dir(dir: &Path) -> String {
     let mut parse_errors_total = 0u64;
 
     // -- Execution records (JSONL, cached) --
-    let stats = cached_stats(&dir.join("prediction_execution_records.jsonl"));
+    let stats = cached_stats(dir);
     parse_errors_total += stats.parse_errors;
 
     out.push_str(
