@@ -13,6 +13,7 @@ use crate::prediction_modules::validation::{
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::io::{Read, Seek, SeekFrom};
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 use tracing::{debug, warn};
@@ -394,6 +395,18 @@ const ALPHA_RECENT_WINDOW: usize = 25;
 /// Ventana de records recientes para `recent_history` — los backends
 /// globales (media/EMA) no necesitan clonar los ~30K records por predict.
 const RECENT_HISTORY_WINDOW: usize = 5000;
+/// Cap de `execution_history` en RAM. El JSONL en disco sigue siendo
+/// la fuente completa (append-only); la memoria guarda solo la ventana
+/// de recencia — con ~400K records el engine pesaba ~1.6GB RSS y
+/// contribuía a la presión de host que colgaba otros sidecars.
+/// Ningún consumidor hace lookup por id (solo bulk: recent/domain/
+/// execution_history + métricas ya agregadas), así que evictar es
+/// seguro — los backends estadísticos usan ventanas ≤ EMA_WINDOW=20
+/// y medias por dominio sobre la ventana reciente.
+const EXECUTION_HISTORY_CAP: usize = 50_000;
+/// Bytes de cola del JSONL a replayar en `load_persisted` — ~73K
+/// records de margen sobre el cap (avg ~1.1KB/record).
+const LOAD_TAIL_BYTES: u64 = 80 * 1024 * 1024;
 
 /// Learning Engine
 pub struct PredictionLearningEngine {
@@ -407,9 +420,36 @@ pub struct PredictionLearningEngine {
     /// Path JSONL append-only donde se persisten los execution records.
     /// None = solo memoria (tests, engines efímeros).
     store_path: Option<PathBuf>,
+    /// Orden de primera aparición de los ids en `execution_history` —
+    /// permite evictar los más viejos cuando se supera EXECUTION_HISTORY_CAP.
+    history_order: Arc<RwLock<VecDeque<Uuid>>>,
     /// Ensemble forecaster opcional: cada `record_execution` con
     /// `ensemble_members` actualiza sus pesos por (dominio, método).
     ensemble_forecaster: Option<Arc<EnsembleForecaster>>,
+}
+
+/// Lee solo la cola de un archivo (últimos `tail_bytes`), descartando
+/// la primera línea parcial. None si el archivo no existe o no se puede
+/// leer — el caller trata None como "nada que replayar".
+fn read_tail(path: &PathBuf, tail_bytes: u64) -> Option<String> {
+    use std::fs::File;
+    let mut f = File::open(path).ok()?;
+    let len = f.metadata().ok()?.len();
+    if len <= tail_bytes {
+        let mut s = String::new();
+        f.read_to_string(&mut s).ok()?;
+        return Some(s);
+    }
+    f.seek(SeekFrom::Start(len - tail_bytes)).ok()?;
+    let mut s = String::new();
+    f.read_to_string(&mut s).ok()?;
+    // La primera línea del tail puede estar cortada por el seek —
+    // descartarla: un record parcial no parsea y se saltea igual,
+    // pero cortar por '\n' es más barato que un serde fallido.
+    if let Some(pos) = s.find('\n') {
+        s.drain(..=pos);
+    }
+    Some(s)
 }
 
 /// Path default del store: `<workspace>/.agents/state/prediction_execution_records.jsonl`
@@ -431,6 +471,7 @@ impl PredictionLearningEngine {
             accuracy_metrics: Arc::new(RwLock::new(HashMap::new())),
             unknown_unknowns: Arc::new(RwLock::new(Vec::new())),
             store_path: None,
+            history_order: Arc::new(RwLock::new(VecDeque::new())),
             ensemble_forecaster: None,
         }
     }
@@ -459,12 +500,19 @@ impl PredictionLearningEngine {
     /// Dedup por prediction_id: queda la ÚLTIMA versión de cada id,
     /// preservando el orden de primera aparición. Devuelve cuántos
     /// registros únicos se cargaron.
+    ///
+    /// Solo se replaya la COLA del archivo (últimos LOAD_TAIL_BYTES):
+    /// el JSONL es append-only y el engine en RAM está capeado a
+    /// EXECUTION_HISTORY_CAP — cargar 400K+ records saturaba el heap
+    /// (~1.6GB RSS) sin que ningún consumidor use la historia completa.
+    /// El disco conserva el archivo entero para forense/auditoría.
     pub fn load_persisted(&self) -> usize {
         let Some(path) = &self.store_path else {
             return 0;
         };
-        let Ok(content) = std::fs::read_to_string(path) else {
-            return 0;
+        let content = match read_tail(path, LOAD_TAIL_BYTES) {
+            Some(c) => c,
+            None => return 0,
         };
         let mut order: Vec<Uuid> = Vec::new();
         let mut by_id: HashMap<Uuid, PredictionExecutionRecord> = HashMap::new();
@@ -565,6 +613,33 @@ impl PredictionLearningEngine {
             history.insert(record.prediction_id, record.clone());
             is_new
         };
+        // Cap de recencia: ids nuevos entran al final del orden; al
+        // superar EXECUTION_HISTORY_CAP se evicta el más viejo. Los
+        // updates de ids existentes NO reordenan (primer avistamiento
+        // define la posición — O(1), sin scan del deque).
+        if is_new_id {
+            let evicted: Vec<Uuid> = {
+                let mut order = self.history_order.write().expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+                );
+                order.push_back(record.prediction_id);
+                let mut ev = Vec::new();
+                while order.len() > EXECUTION_HISTORY_CAP {
+                    if let Some(old) = order.pop_front() {
+                        ev.push(old);
+                    }
+                }
+                ev
+            };
+            if !evicted.is_empty() {
+                let mut history = self.execution_history.write().expect(
+                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production",
+                );
+                for old in evicted {
+                    history.remove(&old);
+                }
+            }
+        }
         // Índice por dominio (alpha dinámico): O(1) por ingest en vez
         // del scan O(N) que hacía calculate_dynamic_alpha.
         {

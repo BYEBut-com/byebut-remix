@@ -27,6 +27,73 @@
 
 ### Sesión 2026-12-25 — Auditoría de coherencia documental (1.210 docs)
 
+- [x] 🔧 **RAG corpus stale en índice FTS por-sidecar** — ✅ 2026-12-25:
+  `dataset_examples: 84374` en :8084 vs 3.748 limpio. Causa: el
+  autonomous sidecar usa su propio
+  `rust-autonomous-sidecar/.agents/data/canonical_fts.sqlite` (CWD →
+  `agents_data_path`) y el rebuild incremental nunca re-parseaba
+  archivos sin cambios de size+mtime → filas del parser viejo
+  sobrevivían. Fix: migración `user_version=5` en `canonical_fts.rs`
+  (marca→wipe, patrón v2–v4) + `rebuild_full` del índice local →
+  4.013 examples servidos. Lección: todo cambio de `parse_record_line`
+  exige bump de `user_version`.
+- [x] 🔧 **`dev.mjs up --profile web` moría en Start-Process** — ✅
+  2026-12-25: `start-local.ps1` buscaba
+  `rust-sidecar/target/debug/byebut-sidecar.exe` pero el workspace
+  Cargo compila a `target/debug/` en la raíz. Fix: fallback al target
+  dir del workspace + throw explícito si no existe. Web stack arriba,
+  claims:verify 27 PASS / 4 WARN / 0 FAIL.
+- [ ] 🔧 **Deuda menor detectada (no urgente)**: `self_training.jsonl`
+  tiene records casi duplicados (`repo:output_transformation`, mismo
+  query distinto `task_id` → distinto `dedup_key`); el race de
+  `install_triggers` en blue-green (dos slots, misma sqlite) falló una
+  vez con "trigger already exists" — considerar retry en `open()`.
+
+### Sesión 2026-12-25 (tarde) — Auditoría E2E flujo predicciones/oráculo
+
+- [x] 🔧 **Todo proxy a sidecars gobernados colgado 35s por request** — ✅
+  2026-12-25: `powerEnsure` (interceptor axios global de `powerWakePatch`)
+  esperaba `POST :9084/api/v1/power/ensure` con timeout 35s; el slot
+  activo `:9084` (green) colgaba intermitentemente bajo saturación del
+  host (RAM ~95%, CPU ~90%) → `/api/v1/predictions/*` público moría en
+  35.03s exactos ( AbortSignal ). Fix en `server/services/powerGovernor.ts`:
+  sonda `/health` de 1.5s por candidato + fallback al standby `:8084`
+  (mismo `power.rs`) + memoria de muerto 10s por candidato + circuit
+  breaker 15s si ningún governor responde. Verificado: 35s → 40ms.
+- [x] 🔧 **`GET /api/v1/predictions/vai` devolvía 400 invalid_uuid** — ✅
+  2026-12-25: la ruta `/api/v1/predictions/{id}` de `predictions.rs`
+  (registrada antes que el scope `configure_vai`) parseaba "vai" como
+  UUID — actix no hace fallthrough entre scopes. Fix: `configure_vai`
+  movido ANTES de `configure_predictions_with_state` en `main.rs`
+  (mismo patrón documentado que crypto_health vs ollama_inference).
+  Verificado live: 200 con VAI real + anchor L1 `anchored:true`.
+  OJO: cualquier scope futuro con GET de UN segmento bajo
+  `/api/v1/predictions/*` registrado después de predictions sufre lo
+  mismo — evaluar guard o convención de orden.
+- [x] ✅ **RAM del prediction sidecar capeada — medido 2026-12-25**:
+  `.agents/state/prediction_execution_records.jsonl` = **458 MB /
+  407.503 líneas** (historia real, sin duplicados). Fix aplicado en
+  `learning_engine.rs`: `EXECUTION_HISTORY_CAP=50.000` (evicción FIFO
+  por orden de inserción vía `history_order`) + `load_persisted` lee
+  solo la cola del archivo (`LOAD_TAIL_BYTES=80MB`, `read_tail`) en
+  vez del `read_to_string` completo. Boot: 61.437 records parseados
+  → 50K retenidos. **RSS: ~1.6 GB → ~266 MB estable** (medido post
+  deploy blue-green). Ningún consumidor hace lookup por id sobre
+  historia vieja (solo bulk: recent/domain/execution_history y
+  métricas ya agregadas). Queda abierto: (b) el archivo en disco
+  sigue creciendo append-only sin rotación (458MB y subiendo —
+  evaluar archive por fecha o SQLite); `prediction_feedback.jsonl`
+  = 92MB aparte (distill lo parsea incremental, mejor situación).
+- [ ] 🔧 **Slot `:9084` (autonomous green) cuelga intermitentemente**:
+  dos veces en la sesión aceptaba TCP pero no respondía ni /health
+  (última vez ~1h tras restart). Mismo binario que :8084 que está
+  sano — diferencia: :9084 corre los schedulers activos (tasks de
+  2.7MB, EnvMeshDrift de ~90s) bajo host al ~95% RAM. Workaround
+  aplicado: fallback de governor a :8084. Falta: root-cause del stall
+  (¿serde sync de payloads grandes? ¿presión de memoria?) y evaluar
+  si `subagent-active.json` debería tener health-check antes de
+  promover un slot (hoy `resolveAutonomousSidecarUrl` confía a ciegas).
+
 - [x] 🔧 **Triage + archivado masivo de docs huérfanos** — ✅ 2026-12-25:
   326 docs → `docs/archive/2026-12/` (manifest `.harness/docs-archive-manifest-2026-12-24.json`,
   triage `.harness/docs-triage-2026-12-24.md`), 38 reportes de fase `.agents/*.md` →
@@ -34,10 +101,17 @@
 - [ ] 🔧 **201 docs huérfanos sin fecha pendientes de revisión humana** — lista en
   `.harness/docs-archive-plan.json` → `review[]`. Son specs/gobierno sin dueño ni markers
   de infra retirada; no se movieron por las dudas.
-- [ ] 🔧 **DocFreshnessAgent no cubre subdirectorios** — solo inventaria `docs/*.md` de
-  primer nivel y `apply_addendums` solo sella fechas (no verifica contenido). Los docs
-  stale de `MANUALES/`, `audits/`, `adr/`, `archive/` quedan fuera. Ampliar cobertura o
-  reemplazar por verificación semántica (mission `docs-coherence-audit-2026-12-24` en curso).
+- [x] 🔧 **DocFreshnessAgent cobertura + verificación de contenido** — ✅ 2026-12-25:
+  ahora inventaria `docs/**/*.md` (incluye MANUALES/, audits/, adr/, specs/)
+  y verifica CLAIMS de contenido contra disco, no solo sella fechas:
+  paths con top-dir conocido (phantom `rust-*`/`byebut-*` flageados),
+  `npm run <script>` vs package.json raíz, rutas `/dashboard|/admin/internal|/ide`
+  vs `.harness/facts.json`, env vars vs `.env*`/`ecosystem.config.cjs`.
+  Nuevo campo `unverified_claims` por doc + total `docs_unverified_claims`
+  en `totals`. Fix en el camino: las fuentes (package.json/.env/facts.json)
+  se leen con `workspace.join()` — antes usaban cwd del proceso
+  (rust-autonomous-sidecar/) y todo npm script legítimo salía flaggeado.
+  Placeholders `YYYY-MM-DD`/`..` excluidos. Queda como señal, no como gate.
 - [x] 🔧 **Swarm saturado por loops** — ✅ 2026-12-25 (sanitización aplicada en vivo):
   - `BYEBUT_SWARM_TRAINER_INTERVAL_SECS`: 300s → **0** en slot activo :9084
     (era ~864 sesiones/día × 3 llamadas LLM sobre snippets sintéticos
@@ -52,6 +126,18 @@
     `i-wiring-audit` 2h→24h (duplicaban el trabajo del battery verifier).
   - Verificado en logs del :9084: "Swarm Trainer disabled" +
     "[BatteryVerifier] activo: cada 21600s". Health OK, 79 subagents.
+  - **Causa raíz del drift corregida** (2026-12-25): el env del slot se
+    autoinheritaba de pm2 entre deploys (`pm2ProcessEnv` en
+    `rebuild-sidecar.mjs`) — los valores live parchados a mano volvían al
+    rebuild. Fix: `slotEnv` en modo full ahora aplica el env canónico de
+    `dev.mjs` (`s.env`) encima del heredado, y `SILENT_ENV_OVERRIDES`
+    suma kill-switches para que el standby NO duplique schedulers:
+    `BYEBUT_BATTERY_VERIFIER=off`, `BYEBUT_CURRICULUM=off`,
+    `DOC_FRESHNESS=off`, `ENVMESH_DRIFT=off`,
+    `BYEBUT_UPTIME_INTERVAL_SECS=0` (antes el standby corría battery
+    cada 600s + doc-freshness + curriculum 6h + envmesh 6h + uptime 60s
+    en paralelo al activo — doble saturación oculta). dev.mjs canonizado:
+    trainer `0`, battery `21600`.
 - [x] 🔧 **Diana sin capacidad de acción (loop de deuda muerto)** — ✅ 2026-12-25:
   DebtTrackerAgent producía ~127KB/scan que nadie consumía. Nuevo puente
   `scripts/strategy/debt-triage.mjs` (cron pm2 `debt-triage` 03:30): escanea
@@ -63,9 +149,10 @@
   `.agents/data/debt-triage-latest.json` + `debt-triage.log.jsonl` y en el
   report.md del loop. Cadena completa: Diana escanea →PlanningAgent planifica
   →humano/swarm ejecuta →auto-apply-loop aplica patches seguros con
-  cargo check + rollback. Pendiente a futuro (requiere rebuild Rust):
-  que DebtTrackerAgent emita `debt.scan_completed` al event bus para que
-  MissionDeductor/event_reactor reaccionen sin cron.
+  cargo check + rollback. Nivel Rust deployado 2026-12-25: DebtTrackerAgent
+  emite `debt.scan_completed` al event bus y event_reactor lo expone en su
+  snapshot (`debt_scan_latest`) — los hallazgos de Diana ya son visibles
+  para el reactor/MissionDeductor sin esperar al cron.
 - [x] 🔧 **Battery RAG canonical con facts stale** — ✅ 2026-12-25: 20 records
   stale movidos a `.agents/training/quarantine/canonical_stale_2026-12-24.jsonl`
   (Ollama/byebut-mistral, puertos :3000/:3002, conflicto :8080, pipeline viejo,
@@ -75,9 +162,18 @@
   (RepoInspectorAgent es grep, no analista; DocumentationAgent noop 7ms;
   acceptance_verified=null) — la curación se hizo a mano. Evidencia:
   `.harness/rag-curation.mjs`.
-- [ ] 🔧 **Mission `docs-coherence-audit-2026-12-24` falló en step 0**
-  (RepoInspectorAgent requiere `parameters.pattern` — mismo bug ya visto en duo).
-  Datos parciales rescatados en `.agents/data/docs-coherence/freshness-scan-2026-12-25.json`:
+- [x] 🔧 **Mission `docs-coherence-audit-2026-12-24` falló en step 0**
+  — ✅ RESUELTO 2026-12-25: el step pedía un "snapshot factual" pero
+  RepoInspectorAgent solo tenía `grep` (requiere `pattern`) y `read`
+  (requiere `files`). Se agregó `mode:"inspect"` al agente
+  (`repo_inspector_agent.rs::execute_inspect`): snapshot determinista
+  sin LLM — services/ports desde `ecosystem.config.cjs`, agentes
+  registrados desde `agent_contracts.rs`, última migración,
+  existencia de `paths` dados, stack desde package.json y
+  `.local-runtime/subagent-active.json`. Step 0 de la misión actualizado
+  a `mode:"inspect"` + `paths`. Verificado live en :9084
+  (`success:true`, 131 agentes, 32 servicios). Datos parciales
+  rescatados en `.agents/data/docs-coherence/freshness-scan-2026-12-25.json`:
   282 docs "stale" por freshness (OJO: stale≠incorrecto — incluye docs vivos como
   FACTCHECK_API.md) y 28 con broken_refs (puertos/direcciones fantasma). Sirve de
   input para la siguiente pasada de coherencia.
@@ -86,23 +182,35 @@
 
 Goal `7088d087` (ISO 17025 via swarm) falló pero evidenció bugs reales:
 
-- [ ] 🔧 **Goal pipeline pisa archivos existentes**: los writer steps usan
-  `mode: Overwrite` aunque el goal diga "reutilizar" — intentó reescribir
-  `server/services/ipTrust.ts` (12 exports eliminados; la verificación
-  post-escritura lo frenó y se restauró vía git). Fix: guard en
-  `code_generation_agent.rs` — Overwrite solo si `allowed_files` lo pide
-  explícito o el archivo está en scope de escritura del goal.
-- [ ] 🔧 **`agent_bins.json` stomping blue-green (confirmado 2da vez)**:
-  el slot standby pisa el archivo compartido con estado stale — la celda
-  `(CodeGenerationAgent × plan)` osciló B↔C en disco vs memoria. Fix real:
-  bins por slot (`agent_bins.{slot}.json`) o merge al flush.
-- [ ] 🔧 **Rejects de silicon cuentan como fail**: cada `SILICON REJECTED`
-  de un goal suma `tasks_fail` a la celda → doom loop (goal falla → celda
-  baja → más rejects). Fix: los rejects no deberían grabar outcome, o ir a
-  `tasks_infra`.
-- [ ] 🔧 **UnitTestAgent verifica con `cargo test` del monolito** para
-  trabajo TypeScript en `server/` — siempre falla (exit 101). Fix: elegir
-  verificador por tipo de archivo tocado (tsc/vitest para TS).
+- [x] 🔧 **Goal pipeline pisa archivos existentes** — ✅ RESUELTO
+  2026-12-25: `path_is_read_context` en `infer_allowed_files_cap`
+  (`goal_pipeline.rs`) excluye del allowlist paths mencionados solo con
+  verbos de reuso/lectura ("reutilizando X", "patrón de Y", "spec en Z");
+  escritura explícita cercana conserva el path (ambiguo → conserva).
+  Además `allowed_files` ahora descarta basename desnudo cuando existe
+  `dir/<mismo nombre>` calificado (regresión goal 69aed830: codegen
+  escribía en raíz). 2 tests stale actualizados al contrato vigente
+  (PatchAgent sin edits → reasignado a CodeGenerationAgent; writer con
+  señales de código → idem, assert sobre allowed_files).
+- [x] 🔧 **`agent_bins.json` stomping blue-green** — ✅ RESUELTO
+  2026-12-25: `save_bins` (`silicon.rs`) hace merge-on-flush contra
+  disco antes de escribir (`merge_bins_freshest`/`merge_agent_stats`):
+  contadores monótonos por `max()`, campos no monótonos (ewma_fail,
+  last_grade, senescence) los aporta el lado con `last_seen` más
+  reciente. Cubre agents y by_family.
+- [x] 🔧 **Rejects de silicon cuentan como fail** — ✅ RESUELTO
+  2026-12-25: `"silicon rejected"` y `"containment rejected"` agregados
+  a `INFRASTRUCTURE_MARKERS` en `classify_failure_kind` (`mod.rs`) →
+  `infra_error` → `tasks_infra`, no `tasks_fail`. El gate frenó al
+  agente antes de ejecutar: es falla de plataforma, no del agente.
+- [x] 🔧 **UnitTestAgent verifica con `cargo test` del monolito** —
+  ✅ RESUELTO 2026-12-25: `infer_js_test_scope` (`goal_pipeline.rs`)
+  inyecta `target_path`+`ecosystem="npm"` al UnitTestAgent sintético
+  cuando el goal/step apunta a `server/` o `landing-next/` con
+  señales TS (.ts/.tsx/vitest/jest). `detect_test_command` ya no cae
+  al Cargo.toml raíz; corre el script `test` del package (vitest).
+  29/29 tests goal_pipeline + 42 silicon/failure-kind en verde;
+  cargo check limpio.
 - [x] 🔧 **codegen_verifier no mapeaba `.js`→`.ts`** — ✅ RESUELTO
   2026-12-24 noche: `path_resolves` ahora prueba la variante
   `.ts`/`.tsx`/`.mts`/`.cts` cuando el specifier termina en
@@ -867,3 +975,16 @@ Spec: `docs/TREND_SIGNALS_SPEC.md` (nace del análisis del short viral `leW5H-Vf
 - [ ] Aplicar migración `20261223120000_video_signals.sql` cuando se promueva a tabla (fase 2): `npm run migrate:remote:apply`.
 - [ ] Fase 2 (post-validación): endpoint `/api/v1/trends/{niche}`, oráculo prediction-sidecar (velocidad/outlier → sostenibilidad de formato), briefs Studio/marketing, env_beliefs `trend:<niche>:*` con falsifier.
 - [x] Delegación swarm por nicho (2026-12-24): 7 tasks a :8084 (DataAnalystAgent) — los agentes devolvieron telemetría, no análisis de archivos → **gap resuelto**: nuevo `SignalAnalystAgent` (análisis abierto de datos vía LLM + escritura a canonical battery) LIVE en :8084. Síntesis inicial hecha por Devin → `.agents/data/public-research/niche-analysis-2026-12-24.md`. Futuras corridas por nicho: `POST :8084/api/v1/subagents/execute {agent_name:"SignalAnalystAgent", parameters:{paths:[...], question, filter_field:"niche", filter_value, write_paths:[...]}}`.
+
+### Sesión 2026-12-25 — Chat Hub loop + Deploy states + HMAC coverage (Devin)
+
+- [x] **P0 infra**: fix crash-loop `byebut-api` — `server/routes/media.ts` (archivo nuevo) importaba `authenticateToken` inexistente → `requireAuth`. Restart `byebut-autonomous-sidecar-green` (:9084 estaba hung; :8084 blue siempre sano). Stack verde: web/api 200, 11/11 sidecars, claims 0 FAIL.
+- [x] **Chat Hub (Sistema 1)**: feedback persiste `action_taken/task_id/outcome`; rating=down → improvement-queue.json (dedup sha1 fuente+extracto, clasificación bug/perf/accuracy/quality, proposed_action + success_criterion, requires_approval); endpoints admin `GET/POST /api/v1/chat-hub/improvement-queue`; suggestions con action/source/requires_approval/success_criterion; stats con filtros source/rating/from/to; fuentes missing reportadas degraded. Tests 8/8 (`chatHub.test.ts`).
+- [x] **Deploy orchestrator (Sistema 6)**: estados formales `pending→fetching→gates→sidecar_rebuild→api_reload→web_build→health→deployed/failed/rolled_back` en status+ledger; `baseline-sha` separado (deployed-sha ya no se inicializa sin deploy); rollback revierte rango `deployedSha..HEAD` (antes solo HEAD); claims gate corre también con cambios de sidecars; health gate final cubre núcleo (landing/api/autonomous/prediction/media/llm/gateway) + sidecars tocados.
+- [x] **HMAC coverage (Sistema 4, parcial)**: `sidecarAuth.ts` suma `signedSidecarHeaders()` + interceptor axios global (auto-firma todo request con `x-sidecar-key`) + wrapper global fetch (mismo criterio, proceso API). Cobertura TS runtime ≈ total sin tocar 80 callers. `npm run hmac:coverage` genera `.local-runtime/hmac-coverage.{json,md}`: 101 senders / 28 guards.
+- [ ] **Senders Rust sin firma (29 archivos)**: migrar a `sign_reqwest`/`sidecar_auth::sign` — sidecar→sidecar y sidecar→Express siguen legacy. Candidato a misión swarm (PatchAgent) o pasada mecánica.
+- [ ] **Scripts .mjs fuera del proceso API** (~13 senders): fetch wrapper no los cubre; firmar manual o wrapper compartido.
+- [ ] **NO activar `SIDECAR_REQUIRE_HMAC=1`** hasta: senders Rust al 100%, soak local, tests HMAC verdes, rollback env reversible.
+- [ ] **type-check raíz rojo preexistente**: `tasacion-appraisal.ts`, `inference.ts`, `distillationLoopCron.ts` tienen errores TS en HEAD — sanear o el gate global nunca pasa.
+- [ ] **Deploy bloqueado por dirty-tree**: 61 paths buildeables sin commitear → GitAgent debe commitear por tandas antes de que orchestrator deploye.
+- [ ] **Sistemas pendientes del spec**: Claims SKIP/STALE semantics fina (Sistema 2), Aduana soak→audit/enforce (Sistema 3), SpecAgent handoff/acceptance/repair (Sistema 5), session-next ejecutable (Sistema 7).
