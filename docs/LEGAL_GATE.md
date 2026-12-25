@@ -53,6 +53,17 @@ npm run legal:check -- --strict   # exit 1 si hay pending/missing → no publica
 - **`checked_at`**: fecha de la última evaluación humana/legal real — sin
   fecha es sospechoso por defecto (misma regla que docs).
 
+## Cómo bajar el copy de una vertical pending
+
+Mecanismo implementado (2026-12-25): `VerticalLegalNotice`
+(`landing-next/src/components/legal/VerticalLegalNotice.tsx`) + el set
+`PENDING_VERTICALS` de `landing-next/src/lib/legal-gate-status.ts` (espejo
+manual de este JSON — actualizarlo al cambiar estados). El banner "Acceso
+anticipado" ya está cableado en `DashboardShell` (todos los
+`/dashboard/<vertical>`), `VerticalLandingTemplate` (landings por segmento)
+y las páginas públicas `/energy`, `/energy-discovery`, `/games`,
+`/games/casino`. Si una vertical sale de `pending`, sacarla del set.
+
 ## Dónde corre automáticamente
 
 | Punto | Qué hace |

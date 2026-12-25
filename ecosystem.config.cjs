@@ -200,6 +200,9 @@ module.exports = {
         // ~430 ejecuciones/día de PredictionValidation/UnitTest/WiringAudit
         // con valor marginal — los records verified siguen fluyendo a 6h.
         BATTERY_VERIFIER_INTERVAL_SECS: '21600',
+        // Semantic RAG rebuild: 4 workers de embeddings saturaban CPU y
+        // congelaban actix. 1 worker = lento pero el sidecar responde.
+        BYEBUT_EMBED_WORKERS: '1',
         // SwarmTrainer OFF (2026-12-25, sanitización de loops): generaba una
         // sesión cada 300s = 3 llamadas LLM sobre snippets sintéticos
         // (is_prime, calculate_total) — ~860 runs/día de XP/gamificación sin
@@ -328,12 +331,12 @@ module.exports = {
         BYEBUT_LLM_PARALLEL: '4',
         BYEBUT_FUSION_MAIN_MODEL: 'gemini-3.6-flash',
         BYEBUT_FUSION_SIDEKICK_MODEL: 'gemini-flash-lite-latest',
-        // Cadena de fallback cross-provider para remote:* (2026-12-16):
-        // si el primario falla a nivel HTTP, prueba estos en orden.
-        // Diversidad real de providers: kaggle → gemini → gemini-lite.
-        BYEBUT_LLM_REMOTE_FALLBACKS: '3',
+        // Cadena de fallback cross-provider para remote:* (2026-12-25):
+        // prioriza providers sanos (Groq/SambaNova) antes de Kaggle/Gemini;
+        // si Gemini devuelve 401 el breaker interno lo salta por 15m.
+        BYEBUT_LLM_REMOTE_FALLBACKS: '4',
         BYEBUT_LLM_FALLBACK_MODELS:
-          'anthropic/claude-sonnet-5@default,gemini-3.5-flash,gemini-flash-lite-latest',
+          'openai/gpt-oss-120b,qwen/qwen3.8-27b,GLM-5.3,anthropic/claude-sonnet-5@default,gemini-3.5-flash,gemini-flash-lite-latest',
       },
       ...base,
       ...logs('llm'),

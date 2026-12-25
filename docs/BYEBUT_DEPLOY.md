@@ -1,8 +1,8 @@
-# BYEBUT DEPLOY — Railway propio self-hosted
+# BYEBUT DEPLOY — arquitectura self-hosted documentada
 
-> **Qué es**: el sistema de deployment propio de ByeBut. Esta PC (pm2, 24/7) ES el host de producción. Git → build → health-gate → ledger → rollback, disparado por polling + webhook. **Costo: $0**.
+> **Qué describe**: una arquitectura posible de deployment self-hosted: Express en una PC con pm2, publicado mediante Cloudflare Tunnel; Git → build → health-gate → ledger → rollback. Requiere mantener la PC y sus servicios disponibles. Este documento no demuestra que esa infraestructura esté activa ni que el costo total sea cero.
 >
-> **Estado**: ✅ LIVE 2026-12-24. Túnel `byebut-prod` conectado (api.byebut.com→:3102, ws.byebut.com→:8085), Vercel prod redeployado con `NEXT_PUBLIC_API_URL`/`BACKEND_URL`→api.byebut.com, smoke E2E verificado (`byebut.com` 200, `/api/v1/landing/content` sirviendo desde Express vía túnel).
+> **Estado operativo**: no verificado. La disponibilidad del backend, del túnel, del proyecto Vercel y del flujo web→API requiere comprobación en vivo. No tomes los comandos de este runbook como evidencia de que los servicios estén configurados o ejecutándose.
 
 ## Arquitectura
 
@@ -97,6 +97,7 @@ vercel deploy --prod                            # DESDE LA RAÍZ, nunca landing-
 ```
 
 `ALLOWED_ORIGINS`/`CORS_ALLOWED_ORIGINS` del Express ya incluyen `https://byebut.com,https://www.byebut.com` (ecosystem.config.cjs → byebut-api).
+El build de producción exige `BACKEND_URL` o `NEXT_PUBLIC_API_URL`; sin una URL HTTP(S) absoluta, falla explícitamente en vez de publicar rewrites apuntando a un destino obsoleto. En desarrollo, el default sigue siendo `http://localhost:3102`.
 
 ## Runbook
 

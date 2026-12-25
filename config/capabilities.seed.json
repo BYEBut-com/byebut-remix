@@ -50,7 +50,8 @@
         ],
         "verify_agent": "ImprovementDiscoveryAgent",
         "verify_params": {
-          "mode": "catalog"
+          "mode": "catalog",
+          "nervio_intent": "read"
         }
       }
     }

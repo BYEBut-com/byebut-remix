@@ -1,0 +1,586 @@
+{
+  "version": 1,
+  "_comment": "Modelo canÃ³nico de completitud de programa. Cada item tiene probes de evidencia viva; el engine puntÃºa 0-100 por secciÃ³n y global. Tipos de probe: http {url,expect}, file {path}, legal {vertical}. Fuente de verticales: .harness/legal-gate.json (generado 2026-12-25).",
+  "sections": [
+    {
+      "id": "platform",
+      "label": "Plataforma e infraestructura",
+      "weight": 0.3,
+      "items": [
+        {
+          "id": "sidecars",
+          "label": "Sidecars Rust (11)",
+          "probes": [
+            {
+              "type": "http",
+              "url": "http://127.0.0.1:8080/health",
+              "expect": 200
+            },
+            {
+              "type": "http",
+              "url": "http://127.0.0.1:9084/health",
+              "expect": 200
+            },
+            {
+              "type": "http",
+              "url": "http://127.0.0.1:8087/health",
+              "expect": 200
+            },
+            {
+              "type": "http",
+              "url": "http://127.0.0.1:8090/health",
+              "expect": 200
+            },
+            {
+              "type": "http",
+              "url": "http://127.0.0.1:8083/health",
+              "expect": 200
+            },
+            {
+              "type": "http",
+              "url": "http://127.0.0.1:8091/health",
+              "expect": 200
+            },
+            {
+              "type": "http",
+              "url": "http://127.0.0.1:8085/health",
+              "expect": 200
+            },
+            {
+              "type": "http",
+              "url": "http://127.0.0.1:8092/health",
+              "expect": 200
+            },
+            {
+              "type": "http",
+              "url": "http://127.0.0.1:8094/health",
+              "expect": 200
+            },
+            {
+              "type": "http",
+              "url": "http://127.0.0.1:8096/health",
+              "expect": 200
+            },
+            {
+              "type": "http",
+              "url": "http://127.0.0.1:4040/health",
+              "expect": 200
+            }
+          ]
+        },
+        {
+          "id": "web",
+          "label": "Web stack (api+landing)",
+          "probes": [
+            {
+              "type": "http",
+              "url": "http://127.0.0.1:3102/ready",
+              "expect": 200
+            },
+            {
+              "type": "http",
+              "url": "http://127.0.0.1:3102/api/v1/landing/content?locale=es",
+              "expect": 200
+            },
+            {
+              "type": "http",
+              "url": "http://127.0.0.1:3100/",
+              "expect": 200
+            }
+          ]
+        },
+        {
+          "id": "docs",
+          "label": "Docs verificables",
+          "probes": [
+            {
+              "type": "file",
+              "path": ".harness/facts.json"
+            },
+            {
+              "type": "file",
+              "path": "docs/STATE.md"
+            },
+            {
+              "type": "file",
+              "path": "docs/PENDIENTES.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "public",
+      "label": "Superficie pÃºblica",
+      "weight": 0.15,
+      "items": [
+        {
+          "id": "landing",
+          "label": "Landing + contenido",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/page.tsx"
+            },
+            {
+              "type": "http",
+              "url": "http://127.0.0.1:3102/api/v1/landing/content?locale=es",
+              "expect": 200
+            }
+          ]
+        },
+        {
+          "id": "pricing",
+          "label": "Pricing",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/pricing/page.tsx"
+            }
+          ]
+        },
+        {
+          "id": "auth-pages",
+          "label": "Auth (login/signup)",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/login/page.tsx"
+            },
+            {
+              "type": "file",
+              "path": "landing-next/src/app/signup/page.tsx"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verticals",
+      "label": "Verticales (dashboard + legal)",
+      "weight": 0.55,
+      "items": [
+        {
+          "id": "vertical:family",
+          "label": "family",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/family/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "family",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/family",
+            "legal_status": "partial"
+          }
+        },
+        {
+          "id": "vertical:school",
+          "label": "school",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/school/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "school",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/school",
+            "legal_status": "partial"
+          }
+        },
+        {
+          "id": "vertical:casino",
+          "label": "casino",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/casino/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "casino",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/casino",
+            "legal_status": "pending"
+          }
+        },
+        {
+          "id": "vertical:wallet",
+          "label": "wallet",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/wallet/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "wallet",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/wallet",
+            "legal_status": "pending"
+          }
+        },
+        {
+          "id": "vertical:zkp",
+          "label": "zkp",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/zkp/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "zkp",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/zkp",
+            "legal_status": "pending"
+          }
+        },
+        {
+          "id": "vertical:nft",
+          "label": "nft",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/nft/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "nft",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/nft",
+            "legal_status": "pending"
+          }
+        },
+        {
+          "id": "vertical:carbon",
+          "label": "carbon",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/carbon/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "carbon",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/carbon",
+            "legal_status": "partial"
+          }
+        },
+        {
+          "id": "vertical:esg",
+          "label": "esg",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/esg/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "esg",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/esg",
+            "legal_status": "partial"
+          }
+        },
+        {
+          "id": "vertical:esg-certificates",
+          "label": "esg-certificates",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/esg-certificates/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "esg-certificates",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/esg-certificates",
+            "legal_status": "pending"
+          }
+        },
+        {
+          "id": "vertical:eco-timing",
+          "label": "eco-timing",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/eco-timing/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "eco-timing",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/eco-timing",
+            "legal_status": "pending"
+          }
+        },
+        {
+          "id": "vertical:healthcare",
+          "label": "healthcare",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/healthcare/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "healthcare",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/healthcare",
+            "legal_status": "pending"
+          }
+        },
+        {
+          "id": "vertical:billing",
+          "label": "billing",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/billing/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "billing",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/billing",
+            "legal_status": "partial"
+          }
+        },
+        {
+          "id": "vertical:fintech",
+          "label": "fintech",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/fintech/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "fintech",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/fintech",
+            "legal_status": "pending"
+          }
+        },
+        {
+          "id": "vertical:devices",
+          "label": "devices",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/devices/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "devices",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/devices",
+            "legal_status": "partial"
+          }
+        },
+        {
+          "id": "vertical:energy",
+          "label": "energy",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/energy/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "energy",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/energy",
+            "legal_status": "pending"
+          }
+        },
+        {
+          "id": "vertical:tv-fleet",
+          "label": "tv-fleet",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/tv-fleet/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "tv-fleet",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/tv-fleet",
+            "legal_status": "pending"
+          }
+        },
+        {
+          "id": "vertical:factcheck",
+          "label": "factcheck",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/factcheck/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "factcheck",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/factcheck",
+            "legal_status": "partial"
+          }
+        },
+        {
+          "id": "vertical:video-studio",
+          "label": "video-studio",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/video-studio/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "video-studio",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/video-studio",
+            "legal_status": "partial"
+          }
+        },
+        {
+          "id": "vertical:identity",
+          "label": "identity",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/identity/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "identity",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/identity",
+            "legal_status": "partial"
+          }
+        },
+        {
+          "id": "vertical:government",
+          "label": "government",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/government/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "government",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/government",
+            "legal_status": "pending"
+          }
+        },
+        {
+          "id": "vertical:legal",
+          "label": "legal",
+          "probes": [
+            {
+              "type": "file",
+              "path": "landing-next/src/app/dashboard/legal/page.tsx",
+              "label": "dashboard page"
+            },
+            {
+              "type": "legal",
+              "vertical": "legal",
+              "label": "legal gate"
+            }
+          ],
+          "meta": {
+            "dashboard": "/dashboard/legal",
+            "legal_status": "covered"
+          }
+        }
+      ]
+    }
+  ]
+}

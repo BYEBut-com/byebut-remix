@@ -44,16 +44,23 @@ pero existen como namespaces del proyecto): `byebut.app`, `byebut.network`,
 4. Al crear un subdominio nuevo: registrarlo en la tabla de arriba en el mismo
    commit que lo use.
 
-## Estado de implementación (verificado 2026-11-19)
+## Estado de implementación (configuración en disco, 2026-12-25)
+
+La configuración de hosting descripta por `docs/DEPLOYMENT.md` y
+`docs/BYEBUT_DEPLOY.md` es Vercel para la landing, Express autoalojado en la PC
+vía Cloudflare Tunnel para la API y Supabase para Auth/Postgres. La frase de
+hosting en la viñeta de Supabase que sigue es histórica y no describe el destino
+actual. Esta sección documenta configuración, no confirma disponibilidad en
+vivo.
 
 - `byebut.com` ya aparece ~129 veces en el repo y `www.byebut.com` ~20 —
   es el dominio de facto; este documento lo vuelve SSOT.
-- **Vercel (verificado 2026-12-21)**: `byebut.com` y `www.byebut.com` están
-  asignados al proyecto de producción `byebut-remix`; su Root Directory es
-  `landing-next`. El proyecto aparte `landing-next` no tiene dominio propio.
-- **Supabase confirmado**: proyecto real `bcnlkieshcjseyyqnrwx.supabase.co`
-  (Auth + Postgres) referenciado en configs del repo. Railway aloja
-  backend + Redis. GitHub org: `BYEBut-com/byebut-remix`.
+- La configuración y las referencias a Vercel y Supabase que aparecen en el
+  repo no confirman el estado actual de esos servicios ni su disponibilidad.
+  La nota histórica que atribuía el backend y Redis a Railway ya no describe
+  el hosting disponible; el estado del backend y cualquier alternativa
+  self-hosted deben verificarse en vivo.
+- GitHub org: `BYEBut-com/byebut-remix`.
 - `BYEBUT_PUBLIC_URL` ya es consumido por `rust-prediction-sidecar/src/api/factcheck.rs`
   (ClaimReview + docs JSON).
 - Provisorios detectados en código/docs (candidatos a migrar a env vars):
