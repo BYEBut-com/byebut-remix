@@ -80,19 +80,36 @@
   → 50K retenidos. **RSS: ~1.6 GB → ~266 MB estable** (medido post
   deploy blue-green). Ningún consumidor hace lookup por id sobre
   historia vieja (solo bulk: recent/domain/execution_history y
-  métricas ya agregadas). Queda abierto: (b) el archivo en disco
-  sigue creciendo append-only sin rotación (458MB y subiendo —
-  evaluar archive por fecha o SQLite); `prediction_feedback.jsonl`
-  = 92MB aparte (distill lo parsea incremental, mejor situación).
-- [ ] 🔧 **Slot `:9084` (autonomous green) cuelga intermitentemente**:
-  dos veces en la sesión aceptaba TCP pero no respondía ni /health
-  (última vez ~1h tras restart). Mismo binario que :8084 que está
-  sano — diferencia: :9084 corre los schedulers activos (tasks de
-  2.7MB, EnvMeshDrift de ~90s) bajo host al ~95% RAM. Workaround
-  aplicado: fallback de governor a :8084. Falta: root-cause del stall
-  (¿serde sync de payloads grandes? ¿presión de memoria?) y evaluar
-  si `subagent-active.json` debería tener health-check antes de
-  promover un slot (hoy `resolveAutonomousSidecarUrl` confía a ciegas).
+  métricas ya agregadas). **Rotación implementada 2026-12-25**:
+  `MAX_STORE_BYTES=512MB` en `persist_record` → `rotate_store()` mueve
+  el activo a `prediction_execution_records.jsonl.bak-<ts>`; el
+  `load_persisted` backfillea desde los archives (tail 80MB c/u,
+  FIFO hasta llenar el cap) y `prometheus_metrics.rs` parsea
+  incremental multi-archivo (cursor por archivo, archives inmutables
+  cacheados por mtime); `rust-analytics-engine serve.rs` carga activo
+  + archives en `load_exec_jsonl`. `prediction_feedback.jsonl` = 92MB
+  aparte (distill lo parsea incremental, mejor situación) — sigue sin
+  rotación propia, evaluar mismo patrón si crece.
+- [x] 🔧 **Wedge de `:9084` root-cause encontrado y fixeado —
+  2026-12-25**: dump de proceso wedged (cdb/procdump) mostró los 6
+  arbiters actix + main congelados en `Mutex::lock_contended` dentro
+  de `CanonicalDataset::len()` → `canonical_dataset_len()` (llamado
+  por handlers de métricas/status por request). El lock retenido era
+  el `Mutex` del índice FTS (`self.fts`): una query SQLite puede
+  esperar `busy_timeout=60s` con otro proceso escribiendo
+  `canonical_fts.sqlite` (WAL cross-process) → cualquier query lenta
+  encolaba TODOS los requests, incluidos /health → TCP aceptaba, 0
+  CPU, HTTP muerto. Fix en `canonical_rag.rs`: campo `count`
+  cacheado en construcción (el corpus no muta por instancia — cada
+  reload crea dataset nuevo) y `len()` en modo FTS devuelve el
+  cache sin tocar el Mutex. Deployado blue-green (ambos slots
+  healthy). Queda deuda menor: `retrieve_hybrid_*` sigue tomando el
+  mutex FTS (stall ≤60s acotado por busy_timeout, ya no congela
+  /health); el `memory_fallback` lazy (`OnceLock::get_or_init` +
+  `load_memory_dataset` parsea corpus entero) puede tardar minutos
+  en el primer error FTS — candidato a pre-build en background.
+  Además quedó `tracing-appender` (file appender rotativo) en
+  `rust-autonomous-sidecar` para capturar logs del próximo wedge.
 
 - [x] 🔧 **Triage + archivado masivo de docs huérfanos** — ✅ 2026-12-25:
   326 docs → `docs/archive/2026-12/` (manifest `.harness/docs-archive-manifest-2026-12-24.json`,
