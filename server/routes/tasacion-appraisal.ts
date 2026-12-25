@@ -58,7 +58,6 @@ import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { validateApiKey } from '../services/apiKeys.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
-import { trackAPIUsage } from '../services/dataAnalyticsService.js';
 import { organizationRateLimiter } from '../middleware/rateLimiter.js';
 import logger from '../services/logger.js';
 import crypto from 'node:crypto';
@@ -140,7 +139,8 @@ function getChainHead(): any | null {
       return null;
     }
 
-    return JSON.parse(lines[lines.length - 1]);
+    const last = lines[lines.length - 1];
+    return last ? JSON.parse(last) : null;
   } catch (error) {
     logger.error('Failed to read chain head', { error });
     return null;
@@ -272,19 +272,19 @@ router.post('/', appraisalRateLimit, async (req: Request, res: Response) => {
       });
     }
 
-    const apiKeyValidation = await validateApiKey(apiKeyHeader, 'tasacion');
+    const apiKeyValidation = await validateApiKey(apiKeyHeader);
 
     if (!apiKeyValidation.valid) {
       return res.status(401).json({
         error: 'invalid_api_key',
-        message: apiKeyValidation.error || 'API key inválida o expirada',
+        message: 'API key inválida o expirada',
       });
     }
 
-    const { keyData, organization } = apiKeyValidation;
+    const organizationId = apiKeyValidation.organizationId;
 
-    // Adjuntar para rate limiter
-    (req as any).apiKeyData = keyData;
+    // Adjuntar para rate limiter (keyGenerator lee organization_id)
+    (req as any).apiKeyData = { organization_id: organizationId };
 
     // 2. Validar request body
     const parseResult = AppraisalRequestSchema.safeParse(req.body);
@@ -293,7 +293,7 @@ router.post('/', appraisalRateLimit, async (req: Request, res: Response) => {
       return res.status(400).json({
         error: 'invalid_request',
         message: 'Request body inválido',
-        details: parseResult.error.errors,
+        details: parseResult.error.issues,
       });
     }
 
@@ -424,17 +424,15 @@ router.post('/', appraisalRateLimit, async (req: Request, res: Response) => {
       }
     }
 
-    // 6. Track usage (metering)
-    try {
-      await trackAPIUsage(organization.id, 'tasacion_appraisal', 1);
-    } catch (error) {
-      logger.warn('Failed to track API usage', { error, organization_id: organization.id });
-    }
+    // 6. Metering: validateApiKey ya incrementa request_count atómicamente
+    // (RPC increment_api_key_usage) — no hay tracking extra acá.
 
     // 7. Agregar info de quota
+    const monthlyQuota = apiKeyValidation.monthlyRequestLimit ?? 0;
+    const requestsThisMonth = apiKeyValidation.requestsThisMonth ?? 0;
     appraisal.usage = {
-      requests_remaining: keyData.monthly_quota - (keyData.requests_this_month || 0),
-      monthly_quota: keyData.monthly_quota,
+      requests_remaining: monthlyQuota - requestsThisMonth,
+      monthly_quota: monthlyQuota,
     };
 
     // 8. Response time
@@ -444,7 +442,7 @@ router.post('/', appraisalRateLimit, async (req: Request, res: Response) => {
     logger.info('Appraisal generated', {
       appraisal_id: appraisal.appraisal_id,
       scope,
-      organization_id: organization.id,
+      organization_id: organizationId,
       response_time_ms: responseTime,
     });
 

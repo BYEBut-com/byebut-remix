@@ -20,7 +20,7 @@
  *   - Compass puede usar las métricas para forecast de calidad de conocimiento
  */
 
-import nodeCron from 'node-cron';
+import nodeCron, { type ScheduledTask } from 'node-cron';
 import { logger } from '../services/logger.js';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -64,7 +64,7 @@ async function runHarvest(): Promise<{
       const duration = Date.now() - started;
       // Extraer número de candidatos del output si es posible
       const candidatesMatch = out.match(/total:\s*(\d+)/);
-      const candidates = candidatesMatch ? parseInt(candidatesMatch[1], 10) : 0;
+      const candidates = candidatesMatch ? parseInt(candidatesMatch[1] ?? '0', 10) : 0;
       if (success) {
         logger.info('[DistillLoop] Harvest completed', { duration_ms: duration, candidates });
       } else {
@@ -103,7 +103,7 @@ async function runGate(
       const duration = Date.now() - started;
       // Extraer número de promovidos del output si es posible
       const promotedMatch = out.match(/promoted_written:\s*(\d+)/);
-      const promoted = promotedMatch ? parseInt(promotedMatch[1], 10) : 0;
+      const promoted = promotedMatch ? parseInt(promotedMatch[1] ?? '0', 10) : 0;
       if (success) {
         logger.info('[DistillLoop] Gate completed', { duration_ms: duration, promoted });
       } else {
@@ -188,7 +188,7 @@ async function runDistillationLoop(): Promise<void> {
 
 // ─── Scheduler ─────────────────────────────────────────────────────
 
-let cronTask: nodeCron.ScheduledTask | null = null;
+let cronTask: ScheduledTask | null = null;
 
 export function startDistillationCron(): void {
   if (!ENABLED) {

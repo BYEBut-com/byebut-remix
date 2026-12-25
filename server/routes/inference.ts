@@ -148,7 +148,8 @@ router.get('/metrics', async (_req: Request, res: Response) => {
         beliefs_by_type[`${table}:${t}`] = (beliefs_by_type[`${table}:${t}`] ?? 0) + 1;
         if (t === 'abductive') {
           const has = typeof r.falsifier === 'string' && r.falsifier.trim().length > 0;
-          abductive_falsifier[has ? 'with_falsifier' : 'missing_falsifier'] += 1;
+          const key = has ? 'with_falsifier' : 'missing_falsifier';
+          abductive_falsifier[key] = (abductive_falsifier[key] ?? 0) + 1;
         }
       }
     }
