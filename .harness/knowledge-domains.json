@@ -1,0 +1,543 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2026-12-25",
+  "canonical_zones": {
+    "staging_dir": ".agents/data/public-research/staging",
+    "snapshots_dir": ".agents/data/public-research/state",
+    "canonical_dir": ".agents/training/canonical",
+    "promoted_subdir": "self_generated"
+  },
+  "quality_gate": {
+    "thresholds": {
+      "promote": 0.65,
+      "review": 0.45
+    },
+    "weights": {
+      "relevance": 0.2,
+      "credibility": 0.2,
+      "recency": 0.15,
+      "technical_density": 0.2,
+      "verifiability": 0.15,
+      "license_ok": 0.1
+    },
+    "dedup": {
+      "exact_hash": "sha256_normalized",
+      "simhash_bits": 64,
+      "simhash_max_hamming": 3
+    },
+    "anti_verbatim_max_chars": 400,
+    "max_summary_chars": 1200,
+    "min_summary_chars": 80,
+    "confidence_tiers": {
+      "raw_signal": 0.4,
+      "synthesized_deterministic": 0.55,
+      "synthesized_corroborated": 0.65,
+      "verified_with_evidence": 0.8
+    }
+  },
+  "sources": {
+    "github_velocity": {
+      "enabled": true,
+      "tier": "primary",
+      "auth_env": "GITHUB_TOKEN",
+      "auth_required": false,
+      "note": "Official GitHub Search API con created:>/pushed:> + delta de stars en snapshots locales (sin scraping de trending)."
+    },
+    "stackexchange": {
+      "enabled": true,
+      "tier": "community",
+      "auth_required": false,
+      "license_spdx": "CC-BY-SA-4.0",
+      "note": "Preguntas + top answers (is_accepted / high-score). Solo metadata + síntesis original + link/atribución."
+    },
+    "arxiv": {
+      "enabled": true,
+      "tier": "primary",
+      "auth_required": false,
+      "cross_ref": "openalex",
+      "note": "Feed Atom con abstract, published/updated y categorías; enriquecido con citations de OpenAlex cuando matchea."
+    },
+    "official_rss": {
+      "enabled": true,
+      "tier": "primary",
+      "auth_required": false,
+      "note": "Feeds RSS/Atom oficiales de Next.js, Rust, Supabase, React, Tokio, web.dev."
+    },
+    "npm_stats": {
+      "enabled": true,
+      "tier": "primary",
+      "auth_required": false,
+      "note": "Descargas mensuales vía api.npmjs.org/downloads/point/last-month."
+    },
+    "hackernews": {
+      "enabled": true,
+      "tier": "aggregator",
+      "auth_required": false,
+      "note": "Algolia search_by_date con numericFilters created_at_i y points."
+    },
+    "reddit": {
+      "enabled": false,
+      "tier": "community",
+      "auth_env": "REDDIT_OAUTH_TOKEN",
+      "auth_required": true,
+      "note": "Opcional detrás de OAuth token; sin token devuelve skipped_no_auth (evita 403)."
+    },
+    "google_trends": {
+      "enabled": false,
+      "tier": "manual_t3",
+      "auth_required": false,
+      "note": "Sin API pública oficial estable; carga manual bajo demanda (T3)."
+    }
+  },
+  "oracle_domains": ["innovations", "style:byebut", "data"],
+  "predictor_exclude_prefixes": ["selfplay:", "prediction:feedback:selfplay:"],
+  "aliases": {
+    "vertical:esg": "vertical:carbon",
+    "vertical:parental-control": "vertical:families",
+    "vertical:digital-wellness": "vertical:families",
+    "vertical:marketing-autonomy": "vertical:marketing",
+    "vertical:construction-ai": "vertical:enterprise",
+    "Codebase": "codebase",
+    "repo": "codebase",
+    "Frontend": "frontend",
+    "architecture": "codebase",
+    "GameDev": "gamedev",
+    "gamedev": "gamedev",
+    "Operations": "infrastructure",
+    "ops": "infrastructure",
+    "Technology": "ai_ml",
+    "Prediction": "ai_ml",
+    "ESG": "vertical:carbon",
+    "ESGCompliance": "vertical:carbon",
+    "Sustainability": "vertical:carbon",
+    "Legal": "vertical:norms",
+    "Fusion": "innovations",
+    "Blockchain": "infrastructure",
+    "Media": "frontend",
+    "research:families_dashboard": "vertical:families",
+    "research:enterprise_saas": "vertical:enterprise",
+    "research:schools_dashboard": "vertical:schools",
+    "research:healthcare_compliance": "vertical:healthcare",
+    "research:carbon_esg": "vertical:carbon",
+    "research:casino_provably_fair": "vertical:casino",
+    "research:social_connectors": "vertical:marketing",
+    "research:iso_17025_qms": "vertical:norms",
+    "research:legal_gate": "vertical:norms",
+    "research:mercado_pago_checkout": "vertical:enterprise"
+  },
+  "domains": {
+    "codebase": {
+      "label": "Arquitectura, refactors y migraciones",
+      "target_file": "distilled_codebase.jsonl",
+      "ttl_days": null,
+      "min_records": 10,
+      "keywords": [
+        "rust",
+        "actix-web",
+        "tokio",
+        "monorepo",
+        "migration",
+        "refactor",
+        "architecture",
+        "sqlite",
+        "fts5",
+        "postgres"
+      ],
+      "github_queries": ["actix-web tokio rust architecture", "sqlite fts5 rag rust"],
+      "se_sites": [{ "site": "stackoverflow", "tagged": "rust;tokio" }],
+      "arxiv_categories": ["cs.SE", "cs.DC"],
+      "rss_feeds": ["https://blog.rust-lang.org/feed.xml"],
+      "npm_packages": ["typescript", "tsx"],
+      "hn_queries": ["rust sqlite", "rust tokio"],
+      "subreddits": ["rust", "softwarearchitecture"],
+      "credibility_min": { "github_stars": 150, "se_score": 10, "hn_points": 30 },
+      "consumers": ["agents", "predictor"]
+    },
+    "frontend": {
+      "label": "UI patterns, UX frameworks y rendimiento web",
+      "target_file": "distilled_frontend.jsonl",
+      "ttl_days": 180,
+      "min_records": 10,
+      "keywords": [
+        "nextjs",
+        "react",
+        "app router",
+        "tailwind",
+        "accessibility",
+        "core web vitals",
+        "animation",
+        "ux",
+        "server components"
+      ],
+      "github_queries": ["nextjs app router dashboard template", "react accessibility motion"],
+      "se_sites": [{ "site": "stackoverflow", "tagged": "next.js;react" }],
+      "arxiv_categories": ["cs.HC"],
+      "rss_feeds": ["https://nextjs.org/feed.xml", "https://web.dev/feed.xml"],
+      "npm_packages": ["next", "react", "tailwindcss", "framer-motion"],
+      "hn_queries": ["nextjs", "core web vitals"],
+      "subreddits": ["nextjs", "reactjs", "webdev"],
+      "credibility_min": { "github_stars": 150, "se_score": 10, "hn_points": 30 },
+      "consumers": ["agents", "predictor", "verticals"]
+    },
+    "gamedev": {
+      "label": "Engines, física, rendering y game-feel",
+      "target_file": "distilled_gamedev.jsonl",
+      "ttl_days": 180,
+      "min_records": 8,
+      "keywords": [
+        "godot",
+        "unity",
+        "bevy",
+        "webgl",
+        "shader",
+        "physics",
+        "procedural generation",
+        "sprite",
+        "rng",
+        "frame pacing"
+      ],
+      "github_queries": ["procedural generation game engine rust", "bevy godot rendering physics"],
+      "se_sites": [{ "site": "gamedev", "tagged": "physics;rendering" }],
+      "arxiv_categories": ["cs.GR"],
+      "rss_feeds": ["https://bevyengine.org/news/index.xml"],
+      "npm_packages": ["three", "pixi.js"],
+      "hn_queries": ["godot", "bevy"],
+      "subreddits": ["gamedev", "godot", "bevy"],
+      "credibility_min": { "github_stars": 100, "se_score": 8, "hn_points": 25 },
+      "consumers": ["agents", "predictor", "verticals"]
+    },
+    "infrastructure": {
+      "label": "Deploy, observabilidad, seguridad y databases",
+      "target_file": "distilled_infrastructure.jsonl",
+      "ttl_days": 180,
+      "min_records": 10,
+      "keywords": [
+        "supabase",
+        "postgres",
+        "rls",
+        "pm2",
+        "cloudflare",
+        "opentelemetry",
+        "circuit breaker",
+        "security",
+        "blue-green",
+        "redis"
+      ],
+      "github_queries": [
+        "supabase postgres rls security",
+        "blue green deployment rust observability"
+      ],
+      "se_sites": [
+        { "site": "security", "tagged": "oauth;api" },
+        { "site": "stackoverflow", "tagged": "postgresql;redis" }
+      ],
+      "arxiv_categories": ["cs.CR", "cs.DC"],
+      "rss_feeds": ["https://supabase.com/rss.xml"],
+      "npm_packages": ["@supabase/supabase-js", "ioredis"],
+      "hn_queries": ["postgres rls", "opentelemetry"],
+      "subreddits": ["devops", "PostgreSQL", "netsec"],
+      "credibility_min": { "github_stars": 150, "se_score": 10, "hn_points": 30 },
+      "consumers": ["agents", "predictor"]
+    },
+    "ai_ml": {
+      "label": "LLM patterns, RAG, calibración y fine-tuning",
+      "target_file": "distilled_ai_ml.jsonl",
+      "ttl_days": 120,
+      "min_records": 12,
+      "keywords": [
+        "rag",
+        "lora",
+        "qlora",
+        "fine-tuning",
+        "calibration",
+        "brier",
+        "reranker",
+        "embeddings",
+        "fts5",
+        "multi-agent"
+      ],
+      "github_queries": ["hybrid rag reranker benchmark", "qlora calibration llm evaluation"],
+      "se_sites": [{ "site": "stats", "tagged": "calibration;forecasting" }],
+      "arxiv_categories": ["cs.CL", "cs.LG", "cs.IR"],
+      "rss_feeds": ["https://huggingface.co/blog/feed.xml"],
+      "npm_packages": ["ai"],
+      "hn_queries": ["RAG benchmark", "fine-tuning"],
+      "subreddits": ["LocalLLaMA", "MachineLearning"],
+      "credibility_min": { "github_stars": 200, "se_score": 8, "hn_points": 40 },
+      "consumers": ["agents", "predictor", "oracle"]
+    },
+    "vertical:families": {
+      "label": "Familias, parental control y bienestar digital",
+      "target_file": "distilled_vertical_families.jsonl",
+      "ttl_days": 180,
+      "min_records": 6,
+      "keywords": [
+        "parental control",
+        "screen time",
+        "digital wellbeing",
+        "family safety",
+        "device curfew",
+        "energy saving tv"
+      ],
+      "github_queries": ["parental control open source", "screen time digital wellbeing"],
+      "se_sites": [],
+      "arxiv_categories": ["cs.HC", "cs.CY"],
+      "rss_feeds": [],
+      "npm_packages": [],
+      "hn_queries": ["parental control", "screen time"],
+      "subreddits": ["parenting", "privacy"],
+      "credibility_min": { "github_stars": 20, "se_score": 5, "hn_points": 15 },
+      "consumers": ["verticals", "agents", "predictor"]
+    },
+    "vertical:enterprise": {
+      "label": "Empresas SaaS, pricing, pagos LatAm y construction AI",
+      "target_file": "distilled_vertical_enterprise.jsonl",
+      "ttl_days": 180,
+      "min_records": 6,
+      "keywords": [
+        "saas pricing",
+        "mercado pago",
+        "webhook idempotency",
+        "b2b onboarding",
+        "construction ai",
+        "billing ledger"
+      ],
+      "github_queries": ["saas billing ledger idempotency", "construction ai computer vision"],
+      "se_sites": [{ "site": "stackoverflow", "tagged": "mercadopago;webhooks" }],
+      "arxiv_categories": ["cs.SE", "econ.GN"],
+      "rss_feeds": [],
+      "npm_packages": ["mercadopago", "stripe"],
+      "hn_queries": ["SaaS pricing", "idempotency"],
+      "subreddits": ["SaaS", "entrepreneur"],
+      "credibility_min": { "github_stars": 30, "se_score": 5, "hn_points": 20 },
+      "consumers": ["verticals", "agents", "predictor"]
+    },
+    "vertical:schools": {
+      "label": "Escuelas, edtech y dashboards por rol",
+      "target_file": "distilled_vertical_schools.jsonl",
+      "ttl_days": 180,
+      "min_records": 6,
+      "keywords": [
+        "edtech",
+        "school dashboard",
+        "student privacy",
+        "attendance analytics",
+        "classroom digital safety"
+      ],
+      "github_queries": ["open source school management lms", "edtech analytics dashboard"],
+      "se_sites": [],
+      "arxiv_categories": ["cs.CY", "cs.HC"],
+      "rss_feeds": [],
+      "npm_packages": [],
+      "hn_queries": ["edtech", "student privacy"],
+      "subreddits": ["edtech", "teachers"],
+      "credibility_min": { "github_stars": 25, "se_score": 5, "hn_points": 15 },
+      "consumers": ["verticals", "agents", "predictor"]
+    },
+    "vertical:healthcare": {
+      "label": "Healthcare, interoperabilidad FHIR y privacidad clínica",
+      "target_file": "distilled_vertical_healthcare.jsonl",
+      "ttl_days": 180,
+      "min_records": 6,
+      "keywords": [
+        "fhir",
+        "hl7",
+        "clinical audit log",
+        "pii encryption",
+        "telemedicine",
+        "healthcare privacy"
+      ],
+      "github_queries": ["fhir healthcare open source", "clinical audit trail encryption"],
+      "se_sites": [],
+      "arxiv_categories": ["cs.CR", "q-bio.QM"],
+      "rss_feeds": [],
+      "npm_packages": [],
+      "hn_queries": ["FHIR", "healthcare privacy"],
+      "subreddits": ["healthIT"],
+      "credibility_min": { "github_stars": 30, "se_score": 5, "hn_points": 15 },
+      "consumers": ["verticals", "agents", "predictor"]
+    },
+    "vertical:carbon": {
+      "label": "ESG, carbono Scope 1/2/3, energía y verificación",
+      "target_file": "distilled_vertical_carbon.jsonl",
+      "ttl_days": 180,
+      "min_records": 8,
+      "keywords": [
+        "esg",
+        "scope 1 2 3",
+        "carbon accounting",
+        "ghg protocol",
+        "macc curve",
+        "smart tv energy",
+        "smr nuclear"
+      ],
+      "github_queries": ["carbon accounting esg open source", "energy telemetry monitoring"],
+      "se_sites": [],
+      "arxiv_categories": ["cs.CY", "eess.SY"],
+      "rss_feeds": [],
+      "npm_packages": [],
+      "hn_queries": ["carbon accounting", "GHG protocol"],
+      "subreddits": ["sustainability", "energy"],
+      "credibility_min": { "github_stars": 30, "se_score": 5, "hn_points": 20 },
+      "consumers": ["verticals", "agents", "predictor"]
+    },
+    "vertical:casino": {
+      "label": "Gaming responsable, provably fair RNG y compliance",
+      "target_file": "distilled_vertical_casino.jsonl",
+      "ttl_days": 180,
+      "min_records": 6,
+      "keywords": [
+        "provably fair",
+        "commit reveal",
+        "blake3 rng",
+        "rtp simulation",
+        "responsible gaming",
+        "monte carlo slots"
+      ],
+      "github_queries": ["provably fair rng commit reveal", "responsible gaming analytics"],
+      "se_sites": [{ "site": "crypto", "tagged": "commitment-scheme;hmac" }],
+      "arxiv_categories": ["cs.CR", "math.PR"],
+      "rss_feeds": [],
+      "npm_packages": [],
+      "hn_queries": ["provably fair", "commit reveal"],
+      "subreddits": ["cryptography", "gamedev"],
+      "credibility_min": { "github_stars": 20, "se_score": 5, "hn_points": 15 },
+      "consumers": ["verticals", "agents", "predictor"]
+    },
+    "vertical:marketing": {
+      "label": "Marketing autónomo, atribución y copy verificable",
+      "target_file": "distilled_vertical_marketing.jsonl",
+      "ttl_days": 90,
+      "min_records": 6,
+      "keywords": [
+        "autonomous marketing",
+        "attribution",
+        "conversion rate",
+        "onboarding activation",
+        "seo programmatic",
+        "content flywheel"
+      ],
+      "github_queries": ["marketing automation open source", "analytics attribution funnel"],
+      "se_sites": [],
+      "arxiv_categories": ["cs.SI", "econ.GN"],
+      "rss_feeds": [],
+      "npm_packages": [],
+      "hn_queries": ["onboarding conversion", "attribution"],
+      "subreddits": ["marketing", "growthhacking"],
+      "credibility_min": { "github_stars": 30, "se_score": 5, "hn_points": 20 },
+      "consumers": ["verticals", "agents", "predictor"]
+    },
+    "vertical:norms": {
+      "label": "Normas técnicas, ISO 17025, fact-checking y legal Uruguay/LatAm",
+      "target_file": "distilled_vertical_norms.jsonl",
+      "ttl_days": null,
+      "min_records": 6,
+      "keywords": [
+        "iso 17025",
+        "fact checking",
+        "claimreview",
+        "agesic uruguay",
+        "dgi uruguay",
+        "bcu",
+        "legal compliance",
+        "verifiable credentials"
+      ],
+      "github_queries": [
+        "verifiable credentials w3c open source",
+        "fact checking claimreview schema"
+      ],
+      "se_sites": [],
+      "arxiv_categories": ["cs.CY", "cs.CL"],
+      "rss_feeds": [],
+      "npm_packages": [],
+      "hn_queries": ["verifiable credentials", "fact checking"],
+      "subreddits": [],
+      "credibility_min": { "github_stars": 25, "se_score": 5, "hn_points": 15 },
+      "consumers": ["verticals", "agents", "predictor"]
+    },
+    "innovations": {
+      "label": "Fusión de herramientas, nuevas IP y arquitecturas emergentes",
+      "target_file": "distilled_innovations.jsonl",
+      "ttl_days": 120,
+      "min_records": 10,
+      "keywords": [
+        "tool fusion",
+        "agent orchestration",
+        "local first",
+        "procedural engine",
+        "edge ai",
+        "patentable architecture",
+        "self-healing"
+      ],
+      "github_queries": ["multi agent orchestration self healing", "local first sync engine rust"],
+      "se_sites": [],
+      "arxiv_categories": ["cs.AI", "cs.MA"],
+      "rss_feeds": ["https://blog.rust-lang.org/feed.xml"],
+      "npm_packages": [],
+      "hn_queries": ["local-first", "multi-agent"],
+      "subreddits": ["LocalLLaMA", "programming"],
+      "credibility_min": { "github_stars": 100, "se_score": 8, "hn_points": 40 },
+      "consumers": ["oracle", "predictor", "agents"]
+    },
+    "style:byebut": {
+      "label": "Patrones propios ByeBut, doctrina y decisiones verificadas",
+      "target_file": "distilled_style_byebut.jsonl",
+      "ttl_days": null,
+      "min_records": 8,
+      "keywords": [
+        "byebut",
+        "three lenses",
+        "keephonest",
+        "oracle first",
+        "blue-green",
+        "nervio",
+        "battery flywheel",
+        "rioplatense"
+      ],
+      "github_queries": [],
+      "se_sites": [],
+      "arxiv_categories": [],
+      "rss_feeds": [],
+      "npm_packages": [],
+      "hn_queries": [],
+      "subreddits": [],
+      "credibility_min": { "github_stars": 0, "se_score": 0, "hn_points": 0 },
+      "consumers": ["oracle", "agents", "predictor"]
+    },
+    "data": {
+      "label": "Tendencias de mercado, stats de ecosistema y benchmarks",
+      "target_file": "distilled_data.jsonl",
+      "ttl_days": 90,
+      "min_records": 10,
+      "keywords": [
+        "benchmark",
+        "market trend",
+        "adoption",
+        "npm downloads",
+        "stars velocity",
+        "latency",
+        "throughput",
+        "cost per token"
+      ],
+      "github_queries": ["llm inference benchmark latency"],
+      "se_sites": [],
+      "arxiv_categories": ["cs.PF", "cs.LG"],
+      "rss_feeds": [],
+      "npm_packages": ["next", "react", "tailwindcss", "@supabase/supabase-js", "zod", "vitest"],
+      "hn_queries": ["LLM benchmark", "inference latency"],
+      "subreddits": [],
+      "credibility_min": { "github_stars": 100, "se_score": 5, "hn_points": 30 },
+      "consumers": ["oracle", "predictor", "agents"]
+    }
+  },
+  "agent_domain_map": {
+    "CodeGenerationAgent": ["codebase", "frontend", "infrastructure", "style:byebut"],
+    "PlanningAgent": ["codebase", "innovations", "style:byebut", "data", "ai_ml"],
+    "ArchitectureAgent": ["codebase", "infrastructure", "innovations", "style:byebut"],
+    "InsightsAgent": ["data", "innovations", "vertical:", "ai_ml"],
+    "MarketAgent": ["data", "vertical:marketing", "vertical:enterprise"],
+    "CasinoGameAgent": ["gamedev", "vertical:casino"],
+    "CreativityAgent": ["innovations", "frontend", "gamedev", "style:byebut"]
+  },
+  "rag_inject_allowlist": ["CodeGenerationAgent", "PlanningAgent"]
+}

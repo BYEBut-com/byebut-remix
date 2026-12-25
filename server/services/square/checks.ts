@@ -755,6 +755,105 @@ function checkDocRoutes(): SquareCheck {
   }
 }
 
+/** Loop de distillation (harvest + gate + promoción a battery). */
+function checkDistillLoop(): SquareCheck {
+  const id = 'distill_loop';
+  const label = 'Distillation loop (knowledge harvesting)';
+  const weight = 1.0;
+  const report = latestReport(/^distill-loop\.json$/);
+  if (!report) return unknownCheck(id, label, weight, 'reports/distill-loop.json');
+
+  const h = report.data.harvest as Record<string, unknown> | undefined;
+  const g = report.data.gate as Record<string, unknown> | undefined;
+  const p = report.data.promotion as Record<string, unknown> | undefined;
+  const hlth = report.data.health as { status?: string; reason?: string } | undefined;
+
+  const findings: SquareFinding[] = [];
+  let penalty = 0;
+
+  // Cobertura de dominios
+  const coverage = h?.coverage_ratio as number | undefined;
+  if (coverage !== undefined && coverage < 0.5) {
+    findings.push(
+      finding(
+        'low-coverage',
+        'warning',
+        `Cobertura baja de dominios (${(coverage * 100).toFixed(0)}%)`,
+        `Solo ${h?.domains_covered}/${h?.domains_total} dominios cosechados.`,
+        report.file
+      )
+    );
+    penalty += 15;
+  }
+
+  // Errores de promoción
+  const promoErrors = p?.errors as number | undefined;
+  if (promoErrors && promoErrors > 0) {
+    findings.push(
+      finding(
+        'promo-errors',
+        'warning',
+        `${promoErrors} errores de promoción al backend`,
+        (p?.error_details as string) || '',
+        report.file
+      )
+    );
+    penalty += promoErrors * 10;
+  }
+
+  // Latencia del gate (más de 10 min = warning)
+  const latency = g?.latency_ms as number | undefined;
+  if (latency && latency > 600_000) {
+    findings.push(
+      finding(
+        'high-latency',
+        'info',
+        `Gate lento (${(latency / 1000 / 60).toFixed(1)} min)`,
+        'Harvest → gate tardó más de 10 min.',
+        report.file
+      )
+    );
+    penalty += 5;
+  }
+
+  // Health status del loop
+  const healthStatus = hlth?.status;
+  const healthReason = hlth?.reason;
+  if (healthStatus === 'degraded') {
+    findings.push(
+      finding(
+        'loop-degraded',
+        'warning',
+        'Loop degradado',
+        healthReason || 'estado degradado',
+        report.file
+      )
+    );
+    penalty += 20;
+  } else if (healthStatus === 'stale') {
+    findings.push(
+      finding(
+        'loop-stale',
+        'warning',
+        'Loop stale',
+        healthReason || 'sin gate reciente',
+        report.file
+      )
+    );
+    penalty += 15;
+  } else if (healthStatus === 'idle') {
+    findings.push(
+      finding('loop-idle', 'info', 'Loop idle', healthReason || 'sin datos', report.file)
+    );
+    penalty += 5;
+  }
+
+  const score = Math.max(0, 100 - penalty);
+  const stale = stalePenalty(report.age_hours);
+  const status: CheckStatus = healthStatus === 'degraded' ? 'degraded' : (stale ?? 'ok');
+  return mkCheck(id, label, weight, report.file, status, score, findings, report.age_hours);
+}
+
 /** Referencias `references:` de agent_contracts.rs vs. filesystem. */
 function checkContractReferences(): SquareCheck {
   const id = 'contract_references';
@@ -854,6 +953,12 @@ export const CHECKS: CheckRunner[] = [
     label: 'Ground truth (valuación verificada)',
     weight: 0.5,
     run: () => checkGroundTruth(),
+  },
+  {
+    id: 'distill_loop',
+    label: 'Distillation loop (knowledge harvesting)',
+    weight: 1.0,
+    run: () => checkDistillLoop(),
   },
   {
     id: 'agent_contracts',

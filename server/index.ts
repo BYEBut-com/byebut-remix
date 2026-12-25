@@ -41,6 +41,7 @@ import { startDunningCron } from './scripts/dunningCronJob.js';
 import { startEmailCron } from './cron/emailCron.js';
 import { startStakingApyCron } from './cron/stakingApyCron.js';
 import { startPaymentReconciliationCron } from './cron/paymentReconciliation.js';
+import { startDistillationCron } from './cron/distillationLoopCron.js';
 import { startByeLedgerScrubCron } from './cron/byeLedgerScrubCron.js';
 import { startQueueProcessor } from './jobs/queue-processor.js';
 import { requireAuthDevBypass, requireAdmin } from './middleware/auth.js';
@@ -795,6 +796,15 @@ async function startServer() {
       } catch (stakingError) {
         logger.warn(
           '⚠️  Staking APY cron job initialization failed - continuing without automated staking rewards'
+        );
+      }
+
+      try {
+        startDistillationCron();
+        logger.info('🧠 Distillation loop cron job initialized (knowledge harvesting)');
+      } catch (distillError) {
+        logger.warn(
+          '⚠️  Distillation loop cron initialization failed - continuing without automated knowledge harvesting'
         );
       }
 

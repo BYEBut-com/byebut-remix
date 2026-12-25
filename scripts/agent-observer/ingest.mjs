@@ -21,6 +21,9 @@ const BUS_EVENTS = {
   SessionEnd: 'session.end',
   UserPromptSubmit: 'session.prompt',
   PostCompaction: 'session.compaction',
+  DistillHarvest: 'distill.harvest',
+  DistillGate: 'distill.gate',
+  DistillPromote: 'distill.promote',
 };
 
 // Redact secrets/PII before anything touches disk — prompts and tool I/O can

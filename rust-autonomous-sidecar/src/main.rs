@@ -3593,11 +3593,21 @@ async fn rag_pull(body: web::Json<RagPullRequest>) -> HttpResponse {
     let fetch_k = if domain_filter.is_some() { k * 4 } else { k };
 
     let result = web::block(move || {
-        let mut examples = ds.retrieve_hybrid(&query, fetch_k, qvec.as_deref());
-        if let Some(df) = &domain_filter {
-            examples.retain(|ex| ex.domain.to_lowercase().contains(df.as_str()));
-            examples.truncate(k);
-        }
+        let mut examples = if qvec.is_none() {
+            if let Some(df) = &domain_filter {
+                ds.retrieve_scoped(&query, k, &[df.as_str()])
+            } else {
+                ds.retrieve_hybrid(&query, fetch_k, None)
+            }
+        } else {
+            let mut ex = ds.retrieve_hybrid(&query, fetch_k, qvec.as_deref());
+            if let Some(df) = &domain_filter {
+                ex.retain(|e| e.domain.to_lowercase().starts_with(df.as_str()));
+                ex.truncate(k);
+            }
+            ex
+        };
+        examples.truncate(k);
         let few_shot = ds.format_few_shot_for(&examples, caller.as_deref());
         let items: Vec<serde_json::Value> = examples
             .iter()

@@ -87,6 +87,13 @@ export const PRODUCERS: ProducerDef[] = [
     timeout_ms: 300_000,
     heavy: true,
   },
+  {
+    check_id: 'distill_loop',
+    label: 'Distillation loop',
+    kind: 'script',
+    script: 'scripts/research/distill-metrics-producer.mjs',
+    timeout_ms: 30_000,
+  },
 ];
 
 export interface ProducerResult {

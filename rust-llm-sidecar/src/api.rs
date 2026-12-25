@@ -874,104 +874,26 @@ pub async fn embed(
             HttpResponse::BadRequest().json(json!({"error": "input must be string or array"}))
         );
     }
-    if crate::remote::is_remote(&model.source) {
-        let n = inputs.len() as i64;
-        return match remote_embed_raw(&state, &model, &inputs).await {
-            Ok(v) => {
-                let embeddings: Vec<Value> = v
-                    .get("data")
-                    .and_then(|d| d.as_array())
-                    .map(|a| {
-                        a.iter()
-                            .filter_map(|item| item.get("embedding").cloned())
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                record_task(
-                    &auth,
-                    &model.name,
-                    "embed",
-                    n,
-                    0,
-                    start,
-                    "ok",
-                    body.task_type.as_deref(),
-                );
-                Ok(HttpResponse::Ok().json(json!({
-                    "model": model.name,
-                    "embeddings": embeddings,
-                })))
-            }
-            Err(e) => {
-                record_task(
-                    &auth,
-                    &model.name,
-                    "embed",
-                    0,
-                    0,
-                    start,
-                    "remote_error",
-                    body.task_type.as_deref(),
-                );
-                Ok(HttpResponse::BadGateway().json(json!({"error": e})))
-            }
-        };
-    }
-    let port = match state.pool.ensure(&model).await {
-        Ok(p) => p,
-        Err(e) => {
+    match embed_inputs_cached(&state, &model, &inputs).await {
+        Ok((embeddings, all_cached)) => {
+            let status = if all_cached { "cache_hit" } else { "ok" };
             record_task(
                 &auth,
                 &model.name,
                 "embed",
-                0,
-                0,
-                start,
-                "runner_error",
-                body.task_type.as_deref(),
-            );
-            return Ok(HttpResponse::ServiceUnavailable().json(json!({"error": e})));
-        }
-    };
-    let base = format!("http://127.0.0.1:{}", port);
-    let payload = json!({"model": model.name, "input": inputs});
-
-    let out = state
-        .http
-        .post(format!("{}/v1/embeddings", base))
-        .json(&payload)
-        .send()
-        .await;
-    match out {
-        Ok(r) if r.status().is_success() => {
-            let v: Value = r.json().await.unwrap_or(json!({}));
-            let embeddings: Vec<Value> = v
-                .get("data")
-                .and_then(|d| d.as_array())
-                .map(|a| {
-                    a.iter()
-                        .filter_map(|item| item.get("embedding").cloned())
-                        .collect()
-                })
-                .unwrap_or_default();
-            record_task(
-                &auth,
-                &model.name,
-                "embed",
-                inputs.len() as i64,
+                if all_cached { 0 } else { inputs.len() as i64 },
                 0,
                 start,
-                "ok",
+                status,
                 body.task_type.as_deref(),
             );
             Ok(HttpResponse::Ok().json(json!({
                 "model": model.name,
                 "embeddings": embeddings,
+                "cache_hit": all_cached,
             })))
         }
-        Ok(r) => {
-            let status = r.status();
-            let text = r.text().await.unwrap_or_default();
+        Err((e, status_label)) => {
             record_task(
                 &auth,
                 &model.name,
@@ -979,25 +901,15 @@ pub async fn embed(
                 0,
                 0,
                 start,
-                "runner_error",
+                status_label,
                 body.task_type.as_deref(),
             );
-            Ok(HttpResponse::BadGateway().json(json!({
-                "error": format!("runner {}: {}", status, &text[..text.len().min(500)])
-            })))
-        }
-        Err(e) => {
-            record_task(
-                &auth,
-                &model.name,
-                "embed",
-                0,
-                0,
-                start,
-                "error",
-                body.task_type.as_deref(),
-            );
-            Ok(HttpResponse::BadGateway().json(json!({"error": e.to_string()})))
+            let mut resp = if status_label == "runner_unavailable" {
+                HttpResponse::ServiceUnavailable()
+            } else {
+                HttpResponse::BadGateway()
+            };
+            Ok(resp.json(json!({"error": e})))
         }
     }
 }
@@ -1303,103 +1215,60 @@ pub async fn openai_embeddings(
             .collect(),
         _ => Vec::new(),
     };
-    if crate::remote::is_remote(&model.source) {
-        let n = inputs.len() as i64;
-        return match remote_embed_raw(&state, &model, &inputs).await {
-            Ok(mut v) => {
-                if let Some(obj) = v.as_object_mut() {
-                    obj.insert("model".to_string(), json!(model.name));
-                }
-                record_task(
-                    &auth,
-                    &model.name,
-                    "openai_embed",
-                    n,
-                    0,
-                    start,
-                    "ok",
-                    body.task_type.as_deref(),
-                );
-                Ok(HttpResponse::Ok().json(v))
-            }
-            Err(e) => {
-                record(
-                    &auth,
-                    &model.name,
-                    "openai_embed",
-                    0,
-                    0,
-                    start,
-                    "remote_error",
-                );
-                Ok(HttpResponse::BadGateway().json(json!({
-                    "error": {"message": e, "type": "server_error"}
-                })))
-            }
-        };
+    if inputs.is_empty() {
+        return Ok(
+            HttpResponse::BadRequest().json(json!({"error": {"message": "input must be string or array", "type": "invalid_request_error"}}))
+        );
     }
-    let port = match state.pool.ensure(&model).await {
-        Ok(p) => p,
-        Err(e) => {
-            record(
-                &auth,
-                &model.name,
-                "openai_embed",
-                0,
-                0,
-                start,
-                "runner_error",
-            );
-            return Ok(HttpResponse::ServiceUnavailable().json(json!({
-                "error": {"message": e, "type": "server_error"}
-            })));
-        }
-    };
-    let payload = json!({"model": model.name, "input": inputs});
-    let out = state
-        .http
-        .post(format!("http://127.0.0.1:{}/v1/embeddings", port))
-        .json(&payload)
-        .send()
-        .await;
-    match out {
-        Ok(r) if r.status().is_success() => {
-            let mut v: Value = r.json().await.unwrap_or(json!({}));
-            if let Some(obj) = v.as_object_mut() {
-                obj.insert("model".to_string(), json!(model.name));
-            }
+    match embed_inputs_cached(&state, &model, &inputs).await {
+        Ok((embeddings, all_cached)) => {
+            let status = if all_cached { "cache_hit" } else { "ok" };
             record_task(
                 &auth,
                 &model.name,
                 "openai_embed",
-                inputs.len() as i64,
+                if all_cached { 0 } else { inputs.len() as i64 },
                 0,
                 start,
-                "ok",
+                status,
                 body.task_type.as_deref(),
             );
-            Ok(HttpResponse::Ok().json(v))
+            let data: Vec<Value> = embeddings
+                .into_iter()
+                .enumerate()
+                .map(|(index, embedding)| {
+                    json!({
+                        "object": "embedding",
+                        "index": index,
+                        "embedding": embedding,
+                    })
+                })
+                .collect();
+            Ok(HttpResponse::Ok().json(json!({
+                "object": "list",
+                "model": model.name,
+                "data": data,
+                "usage": {"prompt_tokens": if all_cached { 0 } else { inputs.len() }, "total_tokens": if all_cached { 0 } else { inputs.len() }},
+            })))
         }
-        Ok(r) => {
-            let status = r.status();
-            let text = r.text().await.unwrap_or_default();
-            record(
+        Err((e, status_label)) => {
+            record_task(
                 &auth,
                 &model.name,
                 "openai_embed",
                 0,
                 0,
                 start,
-                "runner_error",
+                status_label,
+                body.task_type.as_deref(),
             );
-            Ok(HttpResponse::BadGateway().json(json!({
-                "error": {"message": format!("runner {}: {}", status, &text[..text.len().min(500)]), "type": "server_error"}
-            })))
-        }
-        Err(e) => {
-            record(&auth, &model.name, "openai_embed", 0, 0, start, "error");
-            Ok(HttpResponse::BadGateway().json(json!({
-                "error": {"message": e.to_string(), "type": "server_error"}
+            let mut resp = if status_label == "runner_unavailable" {
+                HttpResponse::ServiceUnavailable()
+            } else {
+                HttpResponse::BadGateway()
+            };
+            Ok(resp.json(json!({
+                "error": {"message": e, "type": "server_error"}
             })))
         }
     }
@@ -1979,6 +1848,310 @@ fn cache_key(endpoint: &str, model: &str, content: &str) -> String {
     format!("{endpoint}|{model}|{:016x}", h.finish())
 }
 
+// --- Provider circuit breaker (auth/quota fail-fast) -------------------------
+
+struct ProviderBreaker {
+    open_until: Instant,
+    reason: String,
+}
+
+fn provider_breakers() -> &'static std::sync::Mutex<std::collections::HashMap<String, ProviderBreaker>>
+{
+    static MAP: std::sync::OnceLock<
+        std::sync::Mutex<std::collections::HashMap<String, ProviderBreaker>>,
+    > = std::sync::OnceLock::new();
+    MAP.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
+fn provider_breaker_open(provider_id: &str) -> Option<String> {
+    let mut guard = provider_breakers().lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(entry) = guard.get(provider_id) {
+        if entry.open_until > Instant::now() {
+            return Some(entry.reason.clone());
+        }
+        guard.remove(provider_id);
+    }
+    None
+}
+
+fn provider_breaker_trip(provider_id: &str, secs: u64, reason: String) {
+    let mut guard = provider_breakers().lock().unwrap_or_else(|e| e.into_inner());
+    let should_log = guard
+        .get(provider_id)
+        .map(|e| e.open_until <= Instant::now())
+        .unwrap_or(true);
+    guard.insert(
+        provider_id.to_string(),
+        ProviderBreaker {
+            open_until: Instant::now() + std::time::Duration::from_secs(secs),
+            reason: reason.clone(),
+        },
+    );
+    drop(guard);
+    if should_log {
+        tracing::warn!(
+            "[llm-sidecar] circuit breaker OPEN para provider '{provider_id}' por {secs}s: {reason}"
+        );
+    }
+}
+
+fn provider_breaker_clear(provider_id: &str) {
+    let mut guard = provider_breakers().lock().unwrap_or_else(|e| e.into_inner());
+    guard.remove(provider_id);
+}
+
+/// Clasifica un error HTTP remoto y abre el breaker si corresponde.
+fn maybe_trip_provider_breaker(provider_id: &str, status: reqwest::StatusCode, body: &str) {
+    let lower = body.to_lowercase();
+    if status == reqwest::StatusCode::UNAUTHORIZED
+        || lower.contains("access_token_type_unsupported")
+        || lower.contains("api key not valid")
+        || lower.contains("invalid api key")
+    {
+        provider_breaker_trip(
+            provider_id,
+            900,
+            format!("auth error HTTP {status} (revisar API key)"),
+        );
+    } else if status == reqwest::StatusCode::FORBIDDEN
+        && (lower.contains("quota")
+            || lower.contains("exceeds your available")
+            || lower.contains("permission_error")
+            || lower.contains("insufficient"))
+    {
+        provider_breaker_trip(
+            provider_id,
+            300,
+            format!("quota/permission HTTP {status}"),
+        );
+    }
+}
+
+// --- Cache y ejecución compartida de embeddings ------------------------------
+
+fn embed_max_chars() -> usize {
+    std::env::var("BYEBUT_EMBED_MAX_CHARS")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|v| *v >= 128)
+        .unwrap_or(1600)
+}
+
+fn local_embed_semaphore() -> &'static tokio::sync::Semaphore {
+    static SEM: std::sync::OnceLock<tokio::sync::Semaphore> = std::sync::OnceLock::new();
+    let permits = std::env::var("BYEBUT_EMBED_CONCURRENCY")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|v| *v >= 1)
+        .unwrap_or(1);
+    SEM.get_or_init(|| tokio::sync::Semaphore::new(permits))
+}
+
+fn truncate_embed_input(raw: &str, max_chars: usize) -> String {
+    let trimmed = raw.trim();
+    if trimmed.chars().count() <= max_chars {
+        trimmed.to_string()
+    } else {
+        trimmed.chars().take(max_chars).collect()
+    }
+}
+
+async fn local_embed_batch(
+    state: &web::Data<AppState>,
+    model: &ModelEntry,
+    texts: &[String],
+) -> Result<Vec<Value>, (String, &'static str)> {
+    let port = state
+        .pool
+        .ensure(model)
+        .await
+        .map_err(|e| (e, "runner_unavailable"))?;
+    let url = format!("http://127.0.0.1:{}/v1/embeddings", port);
+    let _permit = local_embed_semaphore()
+        .acquire()
+        .await
+        .map_err(|e| (format!("embed semaphore closed: {e}"), "runner_error"))?;
+
+    let payload = json!({"model": model.name, "input": texts});
+    let resp = state
+        .http
+        .post(&url)
+        .json(&payload)
+        .timeout(std::time::Duration::from_secs(90))
+        .send()
+        .await;
+    match resp {
+        Ok(r) if r.status().is_success() => {
+            let v: Value = r.json().await.unwrap_or(json!({}));
+            let embs: Vec<Value> = v
+                .get("data")
+                .and_then(|d| d.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|item| item.get("embedding").cloned())
+                        .collect()
+                })
+                .unwrap_or_default();
+            if embs.len() == texts.len() {
+                return Ok(embs);
+            }
+            tracing::warn!(
+                "[llm-sidecar] embed batch mismatch ({} vs {}) — reintentando individual",
+                embs.len(),
+                texts.len()
+            );
+        }
+        Ok(r) => {
+            let status = r.status();
+            let text = r.text().await.unwrap_or_default();
+            let snippet = &text[..text.len().min(300)];
+            tracing::warn!(
+                "[llm-sidecar] embed runner error model={} batch={} status={}: {}",
+                model.name,
+                texts.len(),
+                status,
+                snippet
+            );
+            if texts.len() == 1 {
+                return Err((format!("runner {status}: {snippet}"), "runner_error"));
+            }
+        }
+        Err(e) => {
+            tracing::warn!(
+                "[llm-sidecar] embed transport error model={} batch={}: {e}",
+                model.name,
+                texts.len()
+            );
+            if texts.len() == 1 {
+                return Err((e.to_string(), "error"));
+            }
+        }
+    }
+
+    // Fallback item-a-item: evita que un input problemático tumbe todo el lote.
+    let mut results = Vec::with_capacity(texts.len());
+    for item in texts {
+        let single_payload = json!({"model": model.name, "input": [item]});
+        let r = state
+            .http
+            .post(&url)
+            .json(&single_payload)
+            .timeout(std::time::Duration::from_secs(60))
+            .send()
+            .await
+            .map_err(|e| (e.to_string(), "error"))?;
+        if !r.status().is_success() {
+            let status = r.status();
+            let text = r.text().await.unwrap_or_default();
+            let snippet = &text[..text.len().min(300)];
+            tracing::warn!(
+                "[llm-sidecar] embed item error model={} len={} status={}: {}",
+                model.name,
+                item.len(),
+                status,
+                snippet
+            );
+            return Err((format!("runner {status}: {snippet}"), "runner_error"));
+        }
+        let v: Value = r.json().await.unwrap_or(json!({}));
+        let emb = v
+            .pointer("/data/0/embedding")
+            .cloned()
+            .ok_or_else(|| ("runner returned empty embedding".to_string(), "runner_error"))?;
+        results.push(emb);
+    }
+    Ok(results)
+}
+
+/// Resuelve embeddings con cache por input en `llm_cache`.
+/// Devuelve `(embeddings_en_orden, all_cached)`.
+async fn embed_inputs_cached(
+    state: &web::Data<AppState>,
+    model: &ModelEntry,
+    inputs: &[String],
+) -> Result<(Vec<Value>, bool), (String, &'static str)> {
+    let use_cache = llm_cache_enabled();
+    let max_chars = embed_max_chars();
+    let is_remote = crate::remote::is_remote(&model.source);
+
+    let mut out: Vec<Option<Value>> = vec![None; inputs.len()];
+    let mut miss_indices: Vec<usize> = Vec::new();
+    let mut miss_texts: Vec<String> = Vec::new();
+    let mut miss_keys: Vec<String> = Vec::new();
+
+    for (i, raw) in inputs.iter().enumerate() {
+        let prepared = if is_remote {
+            raw.clone()
+        } else {
+            truncate_embed_input(raw, max_chars)
+        };
+        let key = cache_key("embed", &model.name, &prepared);
+        if use_cache {
+            if let Some(cached) = store::cache_get(&key) {
+                if let Ok(vec_val) = serde_json::from_str::<Value>(&cached) {
+                    out[i] = Some(vec_val);
+                    continue;
+                }
+            }
+        }
+        miss_indices.push(i);
+        miss_texts.push(prepared);
+        miss_keys.push(key);
+    }
+
+    if miss_indices.is_empty() {
+        let resolved: Vec<Value> = out.into_iter().flatten().collect();
+        return Ok((resolved, true));
+    }
+
+    let fetched = if is_remote {
+        let v = remote_embed_raw(state, model, &miss_texts)
+            .await
+            .map_err(|e| (e, "remote_error"))?;
+        let embs: Vec<Value> = v
+            .get("data")
+            .and_then(|d| d.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|item| item.get("embedding").cloned())
+                    .collect()
+            })
+            .unwrap_or_default();
+        if embs.len() != miss_texts.len() {
+            return Err((
+                format!(
+                    "remote embed returned {} vectors for {} inputs",
+                    embs.len(),
+                    miss_texts.len()
+                ),
+                "remote_error",
+            ));
+        }
+        embs
+    } else {
+        local_embed_batch(state, model, &miss_texts).await?
+    };
+
+    for ((idx, key), emb) in miss_indices
+        .into_iter()
+        .zip(miss_keys.into_iter())
+        .zip(fetched.into_iter())
+    {
+        if use_cache {
+            if let Ok(serialized) = serde_json::to_string(&emb) {
+                store::cache_put(&key, "embed", &model.name, &serialized);
+            }
+        }
+        out[idx] = Some(emb);
+    }
+
+    let resolved: Vec<Value> = out.into_iter().flatten().collect();
+    if resolved.len() != inputs.len() {
+        return Err(("incomplete embeddings result".to_string(), "runner_error"));
+    }
+    Ok((resolved, false))
+}
+
 // --- Provider remoto (DeepSeek) ----------------------------------------------
 
 /// Forward {model,input} a {provider}/embeddings (shape OpenAI). Devuelve
@@ -1988,20 +2161,25 @@ async fn remote_embed_raw(
     model: &ModelEntry,
     inputs: &[String],
 ) -> Result<Value, String> {
-    let rcfg = crate::remote::provider_of(&model.source)
-        .and_then(crate::remote::config_for)
+    let provider_id = crate::remote::provider_of(&model.source).unwrap_or("");
+    if let Some(reason) = provider_breaker_open(provider_id) {
+        return Err(format!("{provider_id} breaker open: {reason}"));
+    }
+    let rcfg = crate::remote::config_for(provider_id)
         .ok_or_else(|| format!("remote model '{}' has no API key configured", model.name))?;
     let payload = json!({"model": model.name, "input": inputs});
     let r = crate::remote::embeddings(&state.http, &rcfg, &payload).await?;
     if !r.status().is_success() {
         let status = r.status();
         let text = r.text().await.unwrap_or_default();
+        maybe_trip_provider_breaker(provider_id, status, &text);
         return Err(format!(
             "remote {}: {}",
             status,
             &text[..text.len().min(500)]
         ));
     }
+    provider_breaker_clear(provider_id);
     r.json().await.map_err(|e| e.to_string())
 }
 
@@ -2026,11 +2204,11 @@ fn remote_fallback_models(cfg: &crate::config::Config, failed: &str) -> Vec<Stri
             .filter(|name| {
                 models::resolve(&models, name)
                     .map(|m| {
+                        let pid = crate::remote::provider_of(&m.source).unwrap_or("");
                         m.kind == ModelKind::Chat
                             && crate::remote::is_remote(&m.source)
-                            && crate::remote::provider_of(&m.source)
-                                .and_then(crate::remote::config_for)
-                                .is_some()
+                            && crate::remote::config_for(pid).is_some()
+                            && provider_breaker_open(pid).is_none()
                     })
                     .unwrap_or(false)
             })
@@ -2039,7 +2217,10 @@ fn remote_fallback_models(cfg: &crate::config::Config, failed: &str) -> Vec<Stri
     }
     let mut out = Vec::new();
     for p in crate::remote::providers() {
-        if out.len() >= 4 || crate::remote::config_for(p.id).is_none() {
+        if out.len() >= 4
+            || crate::remote::config_for(p.id).is_none()
+            || provider_breaker_open(p.id).is_some()
+        {
             continue;
         }
         if let Some(m) = models.iter().find(|m| {
@@ -2083,6 +2264,9 @@ async fn remote_chat_try(
     let m = models::resolve(&models, model_name)
         .ok_or_else(|| format!("model '{model_name}' not in registry"))?;
     let provider_id = crate::remote::provider_of(&m.source).unwrap_or("").to_string();
+    if let Some(reason) = provider_breaker_open(&provider_id) {
+        return Err(format!("{provider_id} breaker open: {reason}"));
+    }
     let rcfg = crate::remote::config_for(&provider_id)
         .ok_or_else(|| format!("{provider_id}: no API key configured"))?;
     let mut p = payload.clone();
@@ -2106,15 +2290,18 @@ async fn remote_chat_try(
             }
             if let Ok(r2) = crate::remote::chat_completion(http, &rcfg, &p2).await {
                 if r2.status().is_success() {
+                    provider_breaker_clear(&provider_id);
                     return Ok(r2);
                 }
             }
         }
+        maybe_trip_provider_breaker(&provider_id, status, &text);
         return Err(format!(
             "{provider_id} {status}: {}",
             &text[..text.len().min(300)]
         ));
     }
+    provider_breaker_clear(&provider_id);
     Ok(resp)
 }
 
