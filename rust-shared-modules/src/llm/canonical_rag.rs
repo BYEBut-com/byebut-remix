@@ -176,6 +176,15 @@ pub struct CanonicalDataset {
     /// (necesario para el retrieve híbrido en modo FTS).
     #[cfg(feature = "sqlite")]
     fts_rowids: std::sync::OnceLock<std::sync::Arc<Vec<i64>>>,
+    /// Conteo cacheado al construir el dataset — en modo FTS `len()`
+    /// devolvía `COUNT(*)` bajo el Mutex del índice, así que CUALQUIER
+    /// caller de `canonical_dataset_len()` (métricas/status por request)
+    /// se encolaba detrás de una query FTS lenta (busy_timeout 60s con
+    /// otro proceso escribiendo el SQLite) y congelaba todos los
+    /// arbiters actix — wedge observado 2026-12. El corpus no muta
+    /// post-construcción (cada reload crea un dataset nuevo), así que
+    /// el count es inmutable por instancia.
+    count: usize,
 }
 
 impl Default for CanonicalDataset {
@@ -190,6 +199,7 @@ impl Default for CanonicalDataset {
             fts_fallback: std::sync::OnceLock::new(),
             #[cfg(feature = "sqlite")]
             fts_rowids: std::sync::OnceLock::new(),
+            count: 0,
         }
     }
 }
@@ -312,6 +322,9 @@ pub(crate) fn parse_record_line(
     // Selfplay = señal de métricas, no conocimiento: se filtra en el
     // parser compartido para que memory Y FTS queden limpios a la vez.
     // Domain puede venir top-level o en metadata (ambos schemas existen).
+    // `prediction:feedback:*` (prediction_feedback.jsonl) es telemetría
+    // del prediction engine — predicho vs real, ~78K records SFT-shaped
+    // que se inyectaban en prompts (rag_usage.jsonl lo evidenció).
     if !rag_include_selfplay() {
         let domain = record
             .domain
@@ -324,9 +337,19 @@ pub(crate) fn parse_record_line(
                     .and_then(|v| v.as_str())
             })
             .unwrap_or("");
-        if domain.starts_with("selfplay") {
+        if domain.starts_with("selfplay") || domain.starts_with("prediction:feedback") {
             return None;
         }
+    }
+
+    // Turnos verificados del session observer (verify.mjs →
+    // writeDeterministicLearning): outcomes "Turno de sesión Devin
+    // exitosa…" — telemetría de ground-truth (ya vive en
+    // prediction_feedback.jsonl para el scorer), no conocimiento
+    // recuperable. ~1.7K records dominaban session_learnings.jsonl y se
+    // inyectaban como few-shot (rag_usage.jsonl lo evidenció).
+    if !rag_include_selfplay() && record.source.as_deref() == Some("verified:session_observer") {
+        return None;
     }
 
     let dedup_key = record
@@ -495,11 +518,11 @@ pub(crate) fn rag_include_jsonl(file_name: &str) -> bool {
     }
 }
 
-/// ¿Ingerir records `domain:"selfplay*"`? Son señal de stats/ground-truth
+/// ¿Ingerir records de telemetría (`domain:"selfplay*"` y
+/// `domain:"prediction:feedback*"`)? Son señal de stats/ground-truth
 /// (predictions feedback, self-play timing), no conocimiento recuperable —
-/// ~120K records `selfplay:*` (mayoría `selfplay:timing` con
-/// `was_successful:null`) dominaban el retrieval. Escape hatch:
-/// `BYEBUT_RAG_INCLUDE_SELFPLAY=1`.
+/// ~200K records dominaban el retrieval. Escape hatch:
+/// `BYEBUT_RAG_INCLUDE_SELFPLAY=1` (re-incluye ambos).
 pub(crate) fn rag_include_selfplay() -> bool {
     std::env::var("BYEBUT_RAG_INCLUDE_SELFPLAY")
         .map(|v| {
@@ -783,10 +806,12 @@ impl CanonicalDataset {
             fts_fallback: std::sync::OnceLock::new(),
             #[cfg(feature = "sqlite")]
             fts_rowids: std::sync::OnceLock::new(),
+            count: 0,
         };
         if let Some(rr) = repo_root {
             ds.load_docs(rr)?;
         }
+        ds.count = ds.examples.len();
         Ok(ds)
     }
 
@@ -804,6 +829,7 @@ impl CanonicalDataset {
         if let Some(rr) = repo_root {
             index.rebuild_docs(rr)?;
         }
+        let count = index.count_examples();
         Ok(Self {
             examples: Vec::new(),
             doc_terms: RwLock::new(Vec::new()),
@@ -815,6 +841,7 @@ impl CanonicalDataset {
             }),
             fts_fallback: std::sync::OnceLock::new(),
             fts_rowids: std::sync::OnceLock::new(),
+            count,
         })
     }
 
@@ -898,24 +925,105 @@ impl CanonicalDataset {
         self.retrieve_memory(query, k)
     }
 
-    /// Retrieve keyword sobre el corpus en RAM (camino histórico).
-    /// Idempotente y thread-safe: el primer retrieve paga el tokenize de
-    /// todos los ejemplos; los siguientes solo comparan sets.
+    /// Retrieve keyword con filtro NATIVO por prefijos de dominio
+    /// (case-insensitive) + boost leve por `confidence` (`1.0..=1.25`).
+    /// En modo FTS5 el filtro corre directo en SQL `WHERE` — evita que
+    /// dominios chicos queden tapados fuera del LIMIT global.
+    pub fn retrieve_scoped(
+        &self,
+        query: &str,
+        k: usize,
+        domain_prefixes: &[&str],
+    ) -> Vec<CanonicalExample> {
+        let prefixes: Vec<String> = domain_prefixes
+            .iter()
+            .map(|p| p.trim().to_lowercase())
+            .filter(|p| !p.is_empty())
+            .collect();
+        if prefixes.is_empty() {
+            return self.retrieve(query, k);
+        }
+        #[cfg(feature = "sqlite")]
+        if self.fts.is_some() {
+            return match self.retrieve_fts_prefixes(query, k, &prefixes) {
+                Ok(v) => v,
+                Err(e) => {
+                    eprintln!("canonical_rag: retrieve_scoped FTS falló ({e}) — fallback memory lazy");
+                    self.memory_fallback()
+                        .map(|ds| ds.retrieve_scoped(query, k, domain_prefixes))
+                        .unwrap_or_default()
+                }
+            };
+        }
+        self.retrieve_memory_prefixes(query, k, &prefixes)
+    }
+
+    /// Conteo rápido de ejemplos por prefijo de dominio (case-insensitive).
+    pub fn count_by_domain_prefix(&self, prefix: &str) -> usize {
+        let p = prefix.trim().to_lowercase();
+        if p.is_empty() {
+            return self.len();
+        }
+        #[cfg(feature = "sqlite")]
+        if self.fts.is_some() {
+            if let Some(index) = self.fts_index() {
+                if let Ok(c) = index.count_by_domain_prefix(&p) {
+                    return c;
+                }
+            }
+        }
+        self.examples
+            .iter()
+            .filter(|ex| ex.domain.to_lowercase().starts_with(&p))
+            .count()
+    }
+
+    /// Retrieve keyword sobre el corpus en RAM con filtro opcional por prefijos
+    /// de dominio + boost leve por confianza (`doc` usa prior neutro 0.5).
     fn retrieve_memory(&self, query: &str, k: usize) -> Vec<CanonicalExample> {
+        self.retrieve_memory_prefixes(query, k, &[])
+    }
+
+    fn retrieve_memory_prefixes(
+        &self,
+        query: &str,
+        k: usize,
+        domain_prefixes: &[String],
+    ) -> Vec<CanonicalExample> {
         self.ensure_doc_terms();
         let doc_terms = self.doc_terms();
         let query_terms = expand_query_terms(&tokenize(query));
         let min_score = if query_terms.len() >= 3 { 2 } else { 1 };
-        let mut scored: Vec<(usize, &CanonicalExample)> = self
+        let mut scored: Vec<(f32, usize, &CanonicalExample)> = self
             .examples
             .iter()
             .zip(doc_terms.iter())
-            .map(|(ex, doc_terms)| (keyword_score(&query_terms, doc_terms), ex))
-            .filter(|(score, _)| *score >= min_score)
+            .filter(|(ex, _)| {
+                if domain_prefixes.is_empty() {
+                    return true;
+                }
+                let d = ex.domain.to_lowercase();
+                domain_prefixes.iter().any(|p| d.starts_with(p.as_str()))
+            })
+            .map(|(ex, doc_terms)| {
+                let raw = keyword_score(&query_terms, doc_terms);
+                let conf = if ex.source == "doc" && ex.confidence == 0.0 {
+                    0.5
+                } else {
+                    ex.confidence.clamp(0.0, 1.0)
+                };
+                let weighted = (raw as f32) * (1.0 + 0.25 * conf as f32);
+                (weighted, raw, ex)
+            })
+            .filter(|(_, raw, _)| *raw >= min_score)
             .collect();
-        scored.sort_by(|a, b| b.0.cmp(&a.0));
+        scored.sort_by(|a, b| {
+            b.0.partial_cmp(&a.0)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then(b.1.cmp(&a.1))
+        });
         scored.truncate(k);
-        scored.into_iter().map(|(_, ex)| ex.clone()).collect()
+        scored.into_iter().map(|(_, _, ex)| ex.clone()).collect()
     }
 
     // ─── Backend FTS5 (SQLite) ────────────────────────────────────────
@@ -983,6 +1091,19 @@ impl CanonicalDataset {
         k: usize,
         domain_prefix: Option<&str>,
     ) -> Result<Vec<CanonicalExample>, String> {
+        let prefixes: Vec<String> = domain_prefix
+            .map(|p| vec![p.to_lowercase()])
+            .unwrap_or_default();
+        self.retrieve_fts_prefixes(query, k, &prefixes)
+    }
+
+    #[cfg(feature = "sqlite")]
+    fn retrieve_fts_prefixes(
+        &self,
+        query: &str,
+        k: usize,
+        domain_prefixes: &[String],
+    ) -> Result<Vec<CanonicalExample>, String> {
         let index = self
             .fts_index()
             .ok_or_else(|| "dataset sin índice FTS".to_string())?;
@@ -990,32 +1111,34 @@ impl CanonicalDataset {
         let Some(mq) = crate::llm::canonical_fts::match_query_from_terms(&terms) else {
             return Ok(Vec::new());
         };
-        let pool = fts_pool_size(k, domain_prefix.is_some());
-        let hits = index.retrieve_match(&mq, pool)?;
+        let pool = fts_pool_size(k, !domain_prefixes.is_empty());
+        let hits = index.retrieve_match_filtered(&mq, pool, domain_prefixes)?;
         let min_raw = if terms.len() >= 3 { 2 } else { 1 };
-        let mut scored: Vec<(usize, f64, CanonicalExample)> = Vec::new();
+        let mut scored: Vec<(f32, usize, f64, CanonicalExample)> = Vec::new();
         for h in hits {
             let bm25 = h.score;
             let ex = h.into_example();
-            if let Some(p) = domain_prefix {
-                if !ex.domain.starts_with(p) {
-                    continue;
-                }
-            }
             let kw = keyword_score(&terms, &example_terms(&ex));
             if kw < min_raw {
                 continue;
             }
-            scored.push((kw, bm25, ex));
+            let conf = if ex.source == "doc" && ex.confidence == 0.0 {
+                0.5
+            } else {
+                ex.confidence.clamp(0.0, 1.0)
+            };
+            let weighted = (kw as f32) * (1.0 + 0.25 * conf as f32);
+            scored.push((weighted, kw, bm25, ex));
         }
-        // Mismo criterio que memory (score desc); el bm25 desempata —
-        // en memory el desempate es el orden de carga del corpus.
+        // Score ponderado por confidence desc; kw y bm25 desempatan.
         scored.sort_by(|a, b| {
-            b.0.cmp(&a.0)
-                .then(b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal))
+            b.0.partial_cmp(&a.0)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then(b.1.cmp(&a.1))
+                .then(b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal))
         });
         scored.truncate(k);
-        Ok(scored.into_iter().map(|(_, _, ex)| ex).collect())
+        Ok(scored.into_iter().map(|(_, _, _, ex)| ex).collect())
     }
 
     /// Retrieve híbrido vía FTS5.
@@ -1065,18 +1188,16 @@ impl CanonicalDataset {
         });
 
         if semantic.is_none() {
-            // Keyword-only: pool FTS + re-score + umbral adaptativo.
+            // Keyword-only: filtro de dominio nativo en SQL WHERE + re-score.
             let pool = fts_pool_size(k, domain_prefix.is_some());
-            let hits = index.retrieve_match(&mq, pool)?;
+            let prefixes: Vec<String> = domain_prefix
+                .map(|p| vec![p.to_lowercase()])
+                .unwrap_or_default();
+            let hits = index.retrieve_match_filtered(&mq, pool, &prefixes)?;
             let mut scored: Vec<(f32, f64, CanonicalExample)> = Vec::new();
             for h in hits {
                 let bm25 = h.score;
                 let ex = h.into_example();
-                if let Some(p) = domain_prefix {
-                    if !ex.domain.starts_with(p) {
-                        continue;
-                    }
-                }
                 let kw = keyword_score(&terms, &example_terms(&ex));
                 if kw < min_raw {
                     continue;
@@ -1084,7 +1205,12 @@ impl CanonicalDataset {
                 let score = if absolute_kw {
                     kw as f32 / kw_denom
                 } else {
-                    kw as f32 // el caller no-semántico ordena por kw raw
+                    let conf = if ex.source == "doc" && ex.confidence == 0.0 {
+                        0.5
+                    } else {
+                        ex.confidence.clamp(0.0, 1.0)
+                    };
+                    (kw as f32) * (1.0 + 0.25 * conf as f32)
                 };
                 scored.push((score, bm25, ex));
             }
@@ -1555,9 +1681,11 @@ impl CanonicalDataset {
     pub fn len(&self) -> usize {
         #[cfg(feature = "sqlite")]
         if self.fts.is_some() {
-            if let Some(index) = self.fts_index() {
-                return index.count_examples();
-            }
+            // Count cacheado en construcción — NO tomar el Mutex del
+            // índice FTS acá: una query SQLite lenta (busy_timeout bajo
+            // contención cross-process) mantenía el lock y congelaba
+            // todos los callers de `canonical_dataset_len()`.
+            return self.count;
         }
         self.examples.len()
     }
@@ -1869,6 +1997,33 @@ mod tests {
     fn legacy_public_repository_harvest_is_excluded_from_rag() {
         assert!(!rag_include_jsonl("github_repos.jsonl"));
         assert!(rag_include_jsonl("research_learnings.jsonl"));
+    }
+
+    #[test]
+    fn telemetry_domains_are_excluded_from_rag() {
+        let golden = std::collections::HashSet::new();
+        let parse = |domain: &str| {
+            let line = format!(
+                r#"{{"confidence":0.8,"domain":"{domain}","expected_output":{{"was_successful":true}},"input":{{"query":"q"}},"repo":"byebut-remix"}}"#
+            );
+            parse_record_line(&line, "prediction_feedback.jsonl", "byebut-remix", &golden)
+        };
+        assert!(parse("selfplay:timing").is_none());
+        assert!(parse("prediction:feedback:agent_timing:x").is_none());
+        // Dominios legítimos vecinos NO se filtran.
+        assert!(parse("prediction:strategic").is_some());
+        assert!(parse("gamedev:casino_engine").is_some());
+    }
+
+    #[test]
+    fn verified_session_turns_are_excluded_from_rag() {
+        let golden = std::collections::HashSet::new();
+        // Record determinista de verify.mjs (turno de sesión verificado).
+        let noisy = r#"{"domain":"General","input":{"query":"devin session turn abc"},"expected_output":"Turno de sesión Devin exitosa. Goal del usuario: x","source":"verified:session_observer","repo":"byebut-remix"}"#;
+        assert!(parse_record_line(noisy, "session_learnings.jsonl", "byebut-remix", &golden).is_none());
+        // SCRIBE LLM-distilled (mismo archivo) sigue entrando.
+        let good = r#"{"domain":"Codebase","input":{"query":"how do I run tests?"},"expected_output":"cargo test -p x; verified","source":"agent:llm_distilled","repo":"byebut-remix"}"#;
+        assert!(parse_record_line(good, "session_learnings.jsonl", "byebut-remix", &golden).is_some());
     }
 
     #[test]
