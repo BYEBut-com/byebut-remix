@@ -210,21 +210,27 @@
 
 ## Próximos pasos
 
-✅ Specs creadas (2026-12-25):
-1. `2026-12-25-agent-outfit-anyone-virtual-try-on.md` — Outfit Change
-2. `2026-12-25-agent-ic-light-relight-recolour.md` — Relight & Recolour
-3. `2026-12-25-agent-background-swap-segmentation.md` — Background Swap
-4. `2026-12-25-agent-mockup-generator-apparel-device.md` — Mockup Generator
-5. `2026-12-25-agent-style-transfer.md` — Style Transfer
-6. `2026-12-25-agent-tts-ai-voice.md` — AI Voice (TTS)
-7. `2026-12-25-agent-music-generation.md` — AI Music
-8. `2026-12-25-agent-burst-mode-creative-variants.md` — Burst Mode
+✅ Specs creadas (2026-12-25) — absorción completa de conocimiento Envato + GitHub/papers:
+1. `2026-12-25-agent-outfit-anyone-virtual-try-on.md` — Outfit Change (dual-path diffusion, ReferenceNet)
+2. `2026-12-25-agent-ic-light-relight-recolour.md` — Relight & Recolour (text/background-conditioned, HDR consistency)
+3. `2026-12-25-agent-background-swap-segmentation.md` — Background Swap (YOLOv8 + alpha composición)
+4. `2026-12-25-agent-mockup-generator-apparel-device.md` — Mockup Generator (apparel + device + product shots)
+5. `2026-12-25-agent-style-transfer.md` — Style Transfer (fast + optimization-based)
+6. `2026-12-25-agent-tts-ai-voice.md` — AI Voice (Coqui TTS XTTS v2, voice cloning)
+7. `2026-12-25-agent-music-generation.md` — AI Music (MusicGen, text-to-music)
+8. `2026-12-25-agent-burst-mode-creative-variants.md` — Burst Mode (6 variantes paralelas, LLM + media)
+9. `2026-12-25-agent-luts-color-grading.md` — LUTs Color Grading (.cube, tetrahedral interpolation)
+10. `2026-12-25-agent-3d-generation-mesh.md` — 3D Mesh Generation (MeshFlow, Direct3D-V3, LN3Diff)
+11. `2026-12-25-agent-font-generation.md` — Font Generation (MX-Font, CF-Font, STEFANN)
+12. `2026-12-25-agent-character-swap-video.md` — Character Swap Video (MoCha, Kawarimi, SwapAnyone)
+13. `2026-12-25-agent-inpainting-outpainting.md` — Inpainting/Outpainting (SD inpainting, ControlNet, infinite canvas)
+14. `2026-12-25-agent-super-resolution.md` — Super-Resolution (Real-ESRGAN, ESRGAN)
+15. `2026-12-25-agent-stock-library-ingesta.md` — Stock Library Ingesta (Unsplash, Freesound, Pexels, Google Fonts, Sketchfab)
+16. `2026-12-25-agent-templates-generation.md` — Templates Generation (video/graphic/presentation)
 
 Pendientes:
-1. Spec detallada para StockLibraryAgent (ingesta Unsplash/Freesound/Pexels)
-2. Spec para Templates Generation (video/graphic/presentation)
-3. Spec para Image Editor (inpainting, outpainting, character swap)
-4. Implementación de specs creadas (orden a definir por usuario)
+- Implementación de specs creadas (orden a definir por usuario)
+- Marketplace layer (créditos, suscripciones, licencias)
 
 ---
 
