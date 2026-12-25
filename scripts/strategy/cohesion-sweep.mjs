@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { signedFetch } from '../lib/sidecar-sign.mjs';
 
 const ROOT = process.cwd();
 process.loadEnvFile?.('.env');
@@ -8,7 +9,7 @@ const MONOLITH = (process.env.RUST_SIDECAR_URL || 'http://127.0.0.1:8080').repla
 const KEY = process.env.SIDECAR_API_KEY || '';
 
 async function getJson(route) {
-  const response = await fetch(`${MONOLITH}${route}`, {
+  const response = await signedFetch(`${MONOLITH}${route}`, {
     headers: KEY ? { 'x-sidecar-key': KEY } : {},
     signal: AbortSignal.timeout(30_000),
   });

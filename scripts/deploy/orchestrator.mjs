@@ -36,6 +36,7 @@ import { SIDECARS } from '../setup/dev.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const RUNTIME_DIR = join(ROOT, '.local-runtime');
 const DEPLOYED_PATH = join(RUNTIME_DIR, 'deployed-sha');
+const BASELINE_PATH = join(RUNTIME_DIR, 'baseline-sha');
 const LOCK_PATH = join(RUNTIME_DIR, 'deploy.lock');
 const LEDGER_PATH = join(RUNTIME_DIR, 'deploy-ledger.jsonl');
 const STATUS_PATH = join(RUNTIME_DIR, 'deploy-status.json');
@@ -135,6 +136,14 @@ function readDeployedSha() {
   }
 }
 
+function readBaselineSha() {
+  try {
+    return readFileSync(BASELINE_PATH, 'utf8').trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 function httpOk(url, timeoutMs = 8000) {
   return new Promise((resolveOk) => {
     const req = request(url, { method: 'GET', timeout: timeoutMs }, (res) => {
@@ -207,6 +216,39 @@ async function runStep(name, fn) {
   return res;
 }
 
+/** Estados formales del pipeline (visibles en deploy-status.json). */
+const DEPLOY_STATES = [
+  'pending',
+  'fetching',
+  'gates',
+  'sidecar_rebuild',
+  'api_reload',
+  'web_build',
+  'health',
+  'deployed',
+  'failed',
+  'rolled_back',
+];
+
+function setState(entry, state) {
+  if (!DEPLOY_STATES.includes(state)) state = 'failed';
+  entry.state = state;
+  entry.phases = entry.phases || [];
+  entry.phases.push({ state, at: new Date().toISOString() });
+}
+
+/** Health gate núcleo: servicios públicos/sidecars críticos siempre verificados,
+ *  más cualquier sidecar modificado por el deploy. */
+const CORE_HEALTH = [
+  { name: 'byebut-landing', health: 'http://127.0.0.1:3100/' },
+  { name: 'byebut-api', health: 'http://127.0.0.1:3102/health' },
+  { name: 'rust-autonomous-sidecar', health: 'http://127.0.0.1:8084/health' },
+  { name: 'rust-prediction-sidecar', health: 'http://127.0.0.1:8087/health' },
+  { name: 'rust-media-sidecar', health: 'http://127.0.0.1:8083/health' },
+  { name: 'rust-llm-sidecar', health: 'http://127.0.0.1:8092/health' },
+  { name: 'rust-dev-core-gateway', health: 'http://127.0.0.1:4040/health' },
+];
+
 function runCmd(cmd, args, opts = {}) {
   const res = spawnSync(cmd, args, {
     cwd: ROOT,
@@ -248,30 +290,36 @@ async function main() {
     reason: REASON,
     from: deployedSha,
     to: headSha,
+    state: 'pending',
+    phases: [],
     actions: [],
     ok: false,
     errors: [],
   };
+  setState(entry, 'pending');
 
   try {
     if (STATUS_ONLY) {
-      console.log(JSON.stringify({ deployed: deployedSha, head: headSha, status: existsSync(STATUS_PATH) ? JSON.parse(readFileSync(STATUS_PATH, 'utf8')) : null }, null, 2));
+      console.log(JSON.stringify({ deployed: deployedSha, baseline: readBaselineSha(), head: headSha, status: existsSync(STATUS_PATH) ? JSON.parse(readFileSync(STATUS_PATH, 'utf8')) : null }, null, 2));
       return;
     }
 
     if (ROLLBACK) {
-      // v1: revierte el último commit (típicamente el último deploy) y redeploya.
-      // Historial preservado; conflictos → aborta sin tocar nada.
-      const prev = git(['rev-parse', 'HEAD~1']);
-      if (!prev.ok) throw new Error('no hay HEAD~1 para revertir');
-      const rev = git(['revert', '--no-edit', 'HEAD']);
-      if (!rev.ok) throw new Error(`git revert falló: ${rev.err}`);
-      log(`rollback: revert de HEAD aplicado (${prev.out.slice(0, 8)})`);
-      entry.actions.push('git-revert-HEAD');
+      // Redeploy del estado conocido-bueno: revierte el RANGO deployedSha..HEAD
+      // (no solo HEAD — cubre deploys con varios commits). El árbol resultante
+      // equivale al último SHA sano; historial preservado, rama intacta.
+      // Conflictos → aborta sin tocar nada (fail closed).
+      const range = deployedSha ? `${deployedSha}..HEAD` : 'HEAD';
+      const rev = git(['revert', '--no-edit', range]);
+      if (!rev.ok) throw new Error(`git revert ${range} falló: ${rev.err.slice(0, 300)}`);
+      log(`rollback: revert del rango ${range.slice(0, 20)} aplicado — árbol ≈ deployed-sha`);
+      entry.actions.push(`git-revert:${range}`);
+      setState(entry, 'rolled_back');
       // cae al flujo normal: HEAD cambió → diff deployedSha..HEAD incluye el revert
     }
 
     // 1. Fetch
+    setState(entry, 'fetching');
     const fetchRes = runCmd('git', ['fetch', 'origin', '--prune'], { timeoutMs: 120_000 });
     if (!fetchRes.ok) {
       entry.errors.push(`git fetch falló: ${fetchRes.out.slice(0, 300)}`);
@@ -301,10 +349,13 @@ async function main() {
 
     // 3. ¿Hay algo que deployar?
     if (!deployedSha) {
-      if (!DRY_RUN) writeFileSync(DEPLOYED_PATH, targetSha);
+      // Baseline: se registra el SHA de referencia para el primer diff, pero
+      // NO se marca como desplegado (no hubo build ni health check).
+      if (!DRY_RUN) writeFileSync(BASELINE_PATH, targetSha);
       entry.ok = true;
-      entry.actions.push('baseline: deployed-sha inicializado');
-      log(`baseline: deployed-sha = ${targetSha.slice(0, 8)} (sin deploy)`);
+      entry.actions.push('baseline-recorded (sin deploy)');
+      setState(entry, 'deployed');
+      log(`baseline: baseline-sha = ${targetSha.slice(0, 8)} (sin deploy — deployed-sha sigue vacío)`);
       return;
     }
     if (targetSha === deployedSha && !ROLLBACK) {
@@ -315,12 +366,24 @@ async function main() {
     }
 
     // 4. Clasificar
-    const diff = git(['diff', '--name-only', `${deployedSha}..${targetSha}`]);
+    setState(entry, 'gates');
+    const diffBase = deployedSha || readBaselineSha() || 'HEAD~1';
+    const diff = git(['diff', '--name-only', `${diffBase}..${targetSha}`]);
     if (!diff.ok) throw new Error(`git diff falló: ${diff.err}`);
     const changedPaths = diff.out ? diff.out.split('\n').filter(Boolean) : [];
     const actions = classify(changedPaths);
     log(`cambios: ${changedPaths.length} paths → sidecars=[${[...actions.sidecars].join(',')}] api=${actions.apiReload} web=${actions.webBuild}`);
     entry.changedPaths = changedPaths.length;
+
+    // Sin acciones de build no hay nada que deployar — no marcar deployed-sha
+    // sin haber buildeado/healthcheckeado (spec: baseline ≠ deployed).
+    if (actions.sidecars.size === 0 && !actions.apiReload && !actions.webBuild) {
+      entry.ok = true;
+      entry.actions.push('no-changes');
+      setState(entry, 'deployed');
+      log('no-changes: diff sin paths buildeables — no se toca deployed-sha');
+      return;
+    }
 
     // 4b. Dirty-tree guard: si hay WIP sin commitear en paths buildeables,
     // el build compilaría código que no es el commit deployado → abortar.
@@ -345,11 +408,12 @@ async function main() {
     }
 
     // 4c. Claims gate (truth gate): si el deploy toca superficie pública
-    // (web build o api reload), un claim publicado roto frena el deploy.
+    // (web build, api reload) o sidecars que pueden cambiar capacidades
+    // visibles, un claim publicado roto frena el deploy.
     // BYEBUT_DEPLOY_SKIP_CLAIMS=1 lo bypasea (emergencias, claim ya corregido
     // en el próximo commit). Legal gate es warn — los pending son deuda
     // conocida, no bloquean.
-    if (actions.webBuild || actions.apiReload) {
+    if (actions.webBuild || actions.apiReload || actions.sidecars.size > 0) {
       const claimsGate = await runStep('claims:verify gate', async () => {
         const res = runCmd('node', ['scripts/claims/verify-claims.mjs', '--json'], { timeoutMs: 120_000 });
         let counts = {};
@@ -387,6 +451,7 @@ async function main() {
     const failures = [];
 
     if (actions.sidecars.size > 0) {
+      setState(entry, 'sidecar_rebuild');
       const dirs = [...new Set(SIDECARS.filter((s) => actions.sidecars.has(s.name)).map((s) => s.dir))];
       const step = await runStep(`rebuild sidecars (${dirs.join(', ')})`, async () => {
         const res = runCmd('node', ['scripts/setup/rebuild-sidecar.mjs', ...dirs], { timeoutMs: 60 * 60 * 1000 });
@@ -400,6 +465,7 @@ async function main() {
     }
 
     if (actions.apiReload) {
+      setState(entry, 'api_reload');
       const step = await runStep('reload byebut-api', async () => {
         const res = runCmd('pm2', ['reload', 'byebut-api', '--update-env'], { timeoutMs: 120_000 });
         return { ok: res.ok, detail: res.out.slice(-1000) };
@@ -413,6 +479,7 @@ async function main() {
     }
 
     if (actions.webBuild) {
+      setState(entry, 'web_build');
       const step = await runStep('next build + reload byebut-landing', async () => {
         const build = runCmd('npm', ['run', 'build'], { timeoutMs: 45 * 60 * 1000 });
         if (!build.ok) return { ok: false, detail: build.out.slice(-2000) };
@@ -427,9 +494,31 @@ async function main() {
       if (!ok) failures.push('health:byebut-landing');
     }
 
+    // 6. Health gate final: núcleo siempre + sidecars modificados (dedup por health URL).
+    setState(entry, 'health');
+    {
+      const healthSeen = new Set();
+      const coreTargets = [...CORE_HEALTH];
+      for (const name of actions.sidecars) {
+        const svc = SIDECARS.find((s) => s.name === name);
+        if (svc) coreTargets.push({ name: svc.name, health: svc.health });
+      }
+      for (const t of coreTargets) {
+        if (healthSeen.has(t.health)) continue;
+        healthSeen.add(t.health);
+        const ok = await httpOk(t.health);
+        entry.health = [...(entry.health || []), { name: t.name, health: t.health, ok }];
+        if (!ok) {
+          failures.push(`health:${t.name}`);
+          log(`   health FAIL ${t.name} (${t.health})`);
+        }
+      }
+    }
+
     entry.errors = failures;
     entry.ok = failures.length === 0;
     entry.durationMs = Date.now() - startedAt;
+    setState(entry, entry.ok ? 'deployed' : 'failed');
 
     if (entry.ok) {
       writeFileSync(DEPLOYED_PATH, targetSha);
@@ -440,6 +529,7 @@ async function main() {
   } catch (err) {
     entry.errors.push(String(err.message || err));
     entry.durationMs = Date.now() - startedAt;
+    if (entry.state !== 'deployed') setState(entry, 'failed');
     log(`deploy abortado: ${err.message || err}`);
   } finally {
     if (!STATUS_ONLY) {

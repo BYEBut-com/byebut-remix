@@ -18,6 +18,7 @@
 import { readFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { signedFetch } from '../lib/sidecar-sign.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const env = {};
@@ -85,7 +86,7 @@ const pct = (arr, p) => {
 async function probe(url, opts = {}, timeoutMs = 10000) {
   const t0 = performance.now();
   try {
-    const res = await fetch(url, { ...opts, signal: AbortSignal.timeout(timeoutMs) });
+    const res = await signedFetch(url, { ...opts, signal: AbortSignal.timeout(timeoutMs) });
     const ms = performance.now() - t0;
     return { ok: res.ok, status: res.status, ms };
   } catch (e) {

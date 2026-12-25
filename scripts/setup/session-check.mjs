@@ -33,6 +33,7 @@ import { fileURLToPath } from 'node:url';
 import { SIDECARS } from './dev.mjs';
 import { isHealthyScheduledIdle, isFailedCronRun } from './pm2-health.mjs';
 import { detectSquatters } from './orphan-squatters.mjs';
+import { sidecarSignatureHeaders } from '../lib/sidecar-sign.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const JSON_OUT = process.argv.includes('--json');
@@ -307,7 +308,14 @@ async function checkPower() {
   const res = await new Promise((resolveOk) => {
     const req = request(
       new URL('/api/v1/power/status', target.baseUrl),
-      { method: 'GET', timeout: 4000, headers: { 'x-sidecar-key': key } },
+      {
+        method: 'GET',
+        timeout: 4000,
+        headers: {
+          'x-sidecar-key': key,
+          ...sidecarSignatureHeaders('GET', '/api/v1/power/status', key),
+        },
+      },
       (r) => {
         let body = '';
         r.on('data', (c) => (body += c));

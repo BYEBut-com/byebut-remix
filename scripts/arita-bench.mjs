@@ -32,6 +32,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SIDECARS } from './setup/dev.mjs';
+import { sidecarSignatureHeaders } from './lib/sidecar-sign.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = join(ROOT, '.agents', 'data', 'arita');
@@ -74,6 +75,9 @@ function httpProbe(url, { method = 'GET', headers = {}, body = null, timeoutMs =
       headers: {
         ...(payload ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) } : {}),
         ...headers,
+        ...(headers['x-sidecar-key']
+          ? sidecarSignatureHeaders(method, url, headers['x-sidecar-key'])
+          : {}),
     } }, (res) => {
       let data = '';
       res.on('data', (c) => (data += c));

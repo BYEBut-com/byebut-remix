@@ -49,6 +49,7 @@ import { connect } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SIDECARS } from './dev.mjs';
+import { sidecarSignatureHeaders } from '../lib/sidecar-sign.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const RUNTIME_DIR = join(ROOT, '.local-runtime');
@@ -401,6 +402,7 @@ function nervioPost(pathname, body) {
         headers: {
           'Content-Type': 'application/json',
           ...(apiKeyGlobal ? { 'x-sidecar-key': apiKeyGlobal } : {}),
+          ...(apiKeyGlobal ? sidecarSignatureHeaders('POST', u.pathname, apiKeyGlobal) : {}),
         },
       },
       (res) => {
@@ -435,7 +437,10 @@ function nervioGet(pathname) {
         path: u.pathname + u.search,
         method: 'GET',
         timeout: 5000,
-        headers: apiKeyGlobal ? { 'x-sidecar-key': apiKeyGlobal } : {},
+        headers: {
+          ...(apiKeyGlobal ? { 'x-sidecar-key': apiKeyGlobal } : {}),
+          ...(apiKeyGlobal ? sidecarSignatureHeaders('GET', u.pathname, apiKeyGlobal) : {}),
+        },
       },
       (res) => {
         let data = '';
@@ -570,7 +575,10 @@ function checkHealth(url, apiKey) {
         path: u.pathname,
         method: 'GET',
         timeout: 2000,
-        headers: apiKey ? { 'x-sidecar-key': apiKey } : {},
+        headers: {
+          ...(apiKey ? { 'x-sidecar-key': apiKey } : {}),
+          ...(apiKey ? sidecarSignatureHeaders('GET', u.pathname, apiKey) : {}),
+        },
       },
       (res) => {
         res.resume();

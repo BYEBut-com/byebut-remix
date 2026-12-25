@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { signedFetch } from '../lib/sidecar-sign.mjs';
 
 process.loadEnvFile?.('.env');
 const BASE = (process.env.RUST_PREDICTION_SIDECAR_URL || 'http://127.0.0.1:8087').replace(/\/+$/, '');
@@ -12,7 +13,7 @@ const TUNE_TIMEOUT_MS = 30_000; // timeout para tune
 
 let latestResult = { status: null, body: null, error: null };
 try {
-  const latest = await fetch(`${BASE}/api/v1/predictions/calibration/latest`, {
+  const latest = await signedFetch(`${BASE}/api/v1/predictions/calibration/latest`, {
     headers: KEY ? { 'x-sidecar-key': KEY } : {},
     signal: AbortSignal.timeout(45_000),
   });
@@ -30,7 +31,7 @@ try {
 // el shape real es {anchored, report:{...snapshot}}.
 let calibrationResult = { status: null, body: null, error: null };
 try {
-  const cal = await fetch(`${BASE}/api/v1/predictions/calibration`, {
+  const cal = await signedFetch(`${BASE}/api/v1/predictions/calibration`, {
     headers: KEY ? { 'x-sidecar-key': KEY } : {},
     signal: AbortSignal.timeout(10_000),
   });
@@ -45,7 +46,7 @@ try {
 let anchorResult = { attempted: !DRY_RUN, status: null, body: null, error: null };
 if (!DRY_RUN) {
   try {
-    const anchor = await fetch(`${BASE}/api/v1/predictions/calibration/anchor`, {
+    const anchor = await signedFetch(`${BASE}/api/v1/predictions/calibration/anchor`, {
       method: 'POST',
       headers: KEY ? { 'Content-Type': 'application/json', 'x-sidecar-key': KEY } : { 'Content-Type': 'application/json' },
       signal: AbortSignal.timeout(20_000),
@@ -82,7 +83,7 @@ if (shouldTune) {
   tuneResult.attempts = 1;
   console.log(`[calibration] Tuning: drift=${calBody.drift?.is_drifting} brier=${calBody.brier_score}`);
   try {
-    const tune = await fetch(`${BASE}/api/v1/predictions/tune`, {
+    const tune = await signedFetch(`${BASE}/api/v1/predictions/tune`, {
       method: 'POST',
       headers: KEY ? { 'Content-Type': 'application/json', 'x-sidecar-key': KEY } : { 'Content-Type': 'application/json' },
       body: JSON.stringify({}),

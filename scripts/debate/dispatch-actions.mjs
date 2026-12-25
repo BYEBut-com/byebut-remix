@@ -23,6 +23,7 @@
 import { existsSync, readFileSync, writeFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { signedFetch } from '../lib/sidecar-sign.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
 const env = {};
@@ -53,7 +54,7 @@ const MAX_ARG = process.argv.includes('--max')
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function api(base, method, path, body, timeoutMs = 30000) {
-  const res = await fetch(`${base}${path}`, {
+  const res = await signedFetch(`${base}${path}`, {
     method,
     headers: {
       'Content-Type': 'application/json',

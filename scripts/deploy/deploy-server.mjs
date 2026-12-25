@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const RUNTIME_DIR = join(ROOT, '.local-runtime');
 const DEPLOYED_PATH = join(RUNTIME_DIR, 'deployed-sha');
+const BASELINE_PATH = join(RUNTIME_DIR, 'baseline-sha');
 const STATUS_PATH = join(RUNTIME_DIR, 'deploy-status.json');
 const LEDGER_PATH = join(RUNTIME_DIR, 'deploy-ledger.jsonl');
 const LAST_SEEN_PATH = join(RUNTIME_DIR, 'deploy-last-seen.json');
@@ -177,6 +178,7 @@ const server = createServer(async (req, res) => {
       const status = existsSync(STATUS_PATH) ? JSON.parse(readFileSync(STATUS_PATH, 'utf8')) : null;
       return json(res, 200, {
         deployed: existsSync(DEPLOYED_PATH) ? readFileSync(DEPLOYED_PATH, 'utf8').trim() : null,
+        baseline: existsSync(BASELINE_PATH) ? readFileSync(BASELINE_PATH, 'utf8').trim() : null,
         lastStatus: status,
         running: deployRunning ? { startedAt: deployRunning.startedAt, reason: deployRunning.reason } : null,
       });

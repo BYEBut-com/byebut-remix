@@ -16,6 +16,7 @@ import { execSync } from 'node:child_process';
 import path from 'node:path';
 
 import { fileURLToPath } from 'node:url';
+import { signedFetch } from '../lib/sidecar-sign.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const REGISTRY = path.join(ROOT, 'scripts', 'keep-honest', 'claims.json');
 const args = new Set(process.argv.slice(2));
@@ -36,7 +37,7 @@ async function probeHttp(p) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(p.url, { method: p.method || 'GET', headers, signal: ctrl.signal });
+    const res = await signedFetch(p.url, { method: p.method || 'GET', headers, signal: ctrl.signal });
     const body = await res.text().catch(() => '');
     if (p.expect_status != null) {
       return res.status === p.expect_status ? { status: 'ok', detail: `HTTP ${res.status}` } : { status: 'drift', detail: `HTTP ${res.status} (esperado ${p.expect_status})` };

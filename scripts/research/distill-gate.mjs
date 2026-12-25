@@ -25,6 +25,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publishEvent } from '../agent-observer/event_bus.mjs';
+import { signedFetch } from '../lib/sidecar-sign.mjs';
 
 process.loadEnvFile?.('.env');
 
@@ -165,7 +166,7 @@ function queryForCandidate(c) {
 async function remoteDistillScore(c, breakdown, summary, query) {
   if (NO_REMOTE_SCORE) return null;
   try {
-    const res = await fetch(`${PREDICTION_URL}/api/v1/predictions/distill/score`, {
+    const res = await signedFetch(`${PREDICTION_URL}/api/v1/predictions/distill/score`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -237,7 +238,7 @@ async function promoteRecord(c, score, query, summary) {
       },
     },
   };
-  const res = await fetch(`${PREDICTION_URL}/api/v1/battery/record`, {
+  const res = await signedFetch(`${PREDICTION_URL}/api/v1/battery/record`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',

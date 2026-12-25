@@ -47,6 +47,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } fr
 import { spawn } from 'node:child_process';
 import { join, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { signedFetch } from '../lib/sidecar-sign.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
 const PIPER_BIN = process.env.BYEBUT_PIPER_BIN || join(ROOT, 'tools/piper/piper/piper.exe');
@@ -122,7 +123,7 @@ mkdirSync(AUDIO_DIR, { recursive: true });
 async function fetchLiveCapacity() {
   for (const base of SIDECAR_URLS) {
     try {
-      const res = await fetch(`${base}/api/v1/subagents/capacity`, {
+      const res = await signedFetch(`${base}/api/v1/subagents/capacity`, {
         headers: SIDECAR_KEY ? { 'x-sidecar-key': SIDECAR_KEY } : {},
         signal: AbortSignal.timeout(8000),
       });

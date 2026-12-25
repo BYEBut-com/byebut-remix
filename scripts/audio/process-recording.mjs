@@ -12,6 +12,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { signedFetch } from '../lib/sidecar-sign.mjs';
 
 const SIDECAR_URL = process.env.SIDECAR_URL || 'http://127.0.0.1:8080';
 const SIDECAR_KEY = process.env.SIDECAR_API_KEY;
@@ -101,7 +102,7 @@ async function transcribeChunk(samples, sampleRate) {
   // Round to 5 decimals: keeps ~66dB SNR (inaudible for STT) while halving JSON size
   const rounded = Array.from(samples, s => Math.round(s * 100000) / 100000);
   const body = JSON.stringify({ samples: rounded, sample_rate: sampleRate, channels: 1 });
-  const res = await fetch(`${SIDECAR_URL}/api/v1/speech/transcribe`, {
+  const res = await signedFetch(`${SIDECAR_URL}/api/v1/speech/transcribe`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-sidecar-key': SIDECAR_KEY },
     body,

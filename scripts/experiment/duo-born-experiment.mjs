@@ -13,6 +13,7 @@
 
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { join } from 'path';
+import { signedFetch } from '../lib/sidecar-sign.mjs';
 
 const SIDECAR_URL = process.env.BYEBUT_SIDECAR_URL || 'http://127.0.0.1:8084';
 const API_KEY = process.env.SIDECAR_API_KEY || process.env.BYEBUT_AGENT_VC_INTERNAL || '';
@@ -44,7 +45,7 @@ async function runDuoScenario(variant, seed = 42) {
     },
   };
 
-  const res = await fetch(`${SIDECAR_URL}/api/v1/subagents/execute`, {
+  const res = await signedFetch(`${SIDECAR_URL}/api/v1/subagents/execute`, {
     method: 'POST',
     headers: HEADERS,
     body: JSON.stringify(body),

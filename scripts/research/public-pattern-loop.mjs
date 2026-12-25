@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { signedFetch } from '../lib/sidecar-sign.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUTPUT_FILE = join(ROOT, '.agents', 'data', 'public-research', 'proposals.jsonl');
@@ -189,7 +190,7 @@ function parseSynthesis(content, evidence) {
 export async function synthesizePublicPattern({
   query,
   model = DEFAULT_MODEL,
-  fetchImpl = fetch,
+  fetchImpl = signedFetch,
   researchUrl = RESEARCH_URL,
   llmUrl = LLM_URL,
   auth = {},

@@ -115,6 +115,11 @@ try {
   if ($cargoExitCode -ne 0) { throw "La compilación del Rust Sidecar falló con código $cargoExitCode." }
 
   $rustBinary = Join-Path $rustDirectory 'target/debug/byebut-sidecar.exe'
+  if (-not (Test-Path $rustBinary)) {
+    # Workspace Cargo: el target dir compartido vive en la raíz del repo.
+    $rustBinary = Join-Path $root 'target/debug/byebut-sidecar.exe'
+  }
+  if (-not (Test-Path $rustBinary)) { throw "No se encontró el binario del Rust Sidecar: $rustBinary" }
   $services += Start-LocalService 'rust-sidecar' $rustBinary @() $rustDirectory @{
     NODE_ENV = 'development'
     RAILWAY_ENVIRONMENT = ''

@@ -51,6 +51,7 @@ import { logPrediction, getCalibrationReport } from '../tasacion/calibrate.mjs';
 
 // Hash-chain tamper-evident (FASE 3)
 import { appendToChain, verifyChain } from '../tasacion/chain.mjs';
+import { signedFetch } from '../lib/sidecar-sign.mjs';
 
 const ENGINE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TS = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -554,7 +555,7 @@ async function sensorMarketData() {
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 45000);
-      const res = await fetch(base.replace(/\/+$/, '') + '/api/v1/predictions/research/query', {
+      const res = await signedFetch(base.replace(/\/+$/, '') + '/api/v1/predictions/research/query', {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -1394,7 +1395,7 @@ async function registerWedgePredictions(wedgesOrq) {
   // pendientes actuales del proyecto → dedup por métrica
   const pendingMetrics = new Set();
   try {
-    const res = await fetch(`${base}/api/v1/business/predictions?project_id=${encodeURIComponent(PROJECT_ID)}`, {
+    const res = await signedFetch(`${base}/api/v1/business/predictions?project_id=${encodeURIComponent(PROJECT_ID)}`, {
       headers: { 'x-sidecar-key': key }, signal: AbortSignal.timeout(10000),
     });
     if (res.ok) {
@@ -1414,7 +1415,7 @@ async function registerWedgePredictions(wedgesOrq) {
       const metric = `custom:wedge_${slug}_arr_y${y}_usd`;
       if (pendingMetrics.has(metric)) { skipped++; continue; }
       try {
-        const res = await fetch(`${base}/api/v1/business/predictions`, {
+        const res = await signedFetch(`${base}/api/v1/business/predictions`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-sidecar-key': key },
           body: JSON.stringify({

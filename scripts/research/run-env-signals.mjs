@@ -4,6 +4,7 @@
  * Calls local Express :3102 /api/v1/env-signals/run with a bounded batch.
  */
 import 'dotenv/config';
+import { signedFetch } from '../lib/sidecar-sign.mjs';
 
 const API_URL = process.env.BYEBUT_API_URL || 'http://127.0.0.1:3102';
 const ADMIN_KEY = process.env.SIDECAR_API_KEY || process.env.ADMIN_API_KEY || '';
@@ -12,7 +13,7 @@ async function main() {
   const headers = { 'Content-Type': 'application/json' };
   if (ADMIN_KEY) headers['x-sidecar-key'] = ADMIN_KEY;
 
-  const res = await fetch(`${API_URL}/api/v1/env-signals/run`, {
+  const res = await signedFetch(`${API_URL}/api/v1/env-signals/run`, {
     method: 'POST',
     headers,
     body: JSON.stringify({ limit: 10, extract: true }),

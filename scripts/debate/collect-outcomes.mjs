@@ -15,6 +15,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { signedFetch } from '../lib/sidecar-sign.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
 const env = {};
@@ -42,12 +43,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const H = { 'Content-Type': 'application/json', 'x-sidecar-key': KEY, ...(VC ? { 'x-agent-vc': VC } : {}) };
 
 async function listTasks() {
-  const r = await fetch(`${SIDECAR}/api/v1/subagents/tasks`, { headers: H, signal: AbortSignal.timeout(20000) });
+  const r = await signedFetch(`${SIDECAR}/api/v1/subagents/tasks`, { headers: H, signal: AbortSignal.timeout(20000) });
   return (await r.json()).tasks || [];
 }
 async function anchor(kind, refId, payload) {
   try {
-    const r = await fetch(`${L1}/api/v1/blockchain-l1/anchor`, {
+    const r = await signedFetch(`${L1}/api/v1/blockchain-l1/anchor`, {
       method: 'POST', headers: H, body: JSON.stringify({ kind, ref_id: refId, payload }),
       signal: AbortSignal.timeout(15000),
     });

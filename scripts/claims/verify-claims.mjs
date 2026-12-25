@@ -11,10 +11,12 @@
  *   - type "manual": no probea; reporta el status declarado + verified_at.
  *
  * Resultado por claim:
- *   PASS  — probe ok (o manual con verified_at)
+ *   PASS  — probe ok (o manual con verified_at fresco)
  *   WARN  — probe ok pero status declarado es dev/unverified (candidato a subir)
  *   FAIL  — published y la evidencia no responde / falta la página
- *   SKIP  — evidencia no sondeable en este modo
+ *   SKIP  — evidencia no sondeable en este modo (deuda: no es PASS encubierto)
+ *   STALE — claim manual cuya atestación verified_at supera MANUAL_STALE_DAYS
+ *           (la promesa existe pero la evidencia envejeció — re-verificar)
  *
  * Exit code: 0 si no hay FAIL, 1 si hay al menos un claim publicado roto.
  *
@@ -45,6 +47,10 @@ const LOCAL_API = 'http://127.0.0.1:3102';
 const LOCAL_WEB = 'http://127.0.0.1:3100';
 const PROD_API = 'https://api.byebut.com';
 const PROD_WEB = 'https://byebut.com';
+
+// Atestación manual más vieja que esto = STALE (evidencia vencida).
+const MANUAL_STALE_DAYS = 30;
+const HISTORY_PATH = join(ROOT, '.local-runtime', 'claims-history.jsonl');
 
 // ---------- helpers ----------
 
@@ -196,10 +202,25 @@ function classify(claim, probe) {
   if (probe.ok === false) return claim.published ? 'FAIL' : 'WARN';
   if (probe.ok === true) {
     if (claim.status === 'dev' || claim.status === 'unverified') return 'WARN';
+    // Atestación manual vencida: la evidencia existió pero envejeció.
+    if (probe.probe === 'manual' && claim.verified_at) {
+      const ageDays = (Date.now() - new Date(claim.verified_at).getTime()) / 86400000;
+      if (Number.isFinite(ageDays) && ageDays > MANUAL_STALE_DAYS) return 'STALE';
+    }
     return 'PASS';
   }
   return 'SKIP';
 }
+
+// Qué falló, qué lo alimenta y cómo resolverlo — la UI y session:next
+// consumen estos campos en vez de re-interpretar el veredicto.
+const VERDICT_META = {
+  PASS: { reason: 'evidencia responde y madurez declarada alcanza', fix: null },
+  WARN: { reason: 'evidencia viva pero status declarado dev/unverified — no es producción completa', fix: 'subir claim.status si hay E2E, o bajar published' },
+  FAIL: { reason: 'claim publicado cuya evidencia no responde o falta la página', fix: 'arreglar el producto o bajar el claim en .harness/claims-ledger.json' },
+  SKIP: { reason: 'evidencia no sondeable en este modo — deuda, no PASS encubierto', fix: 'dar evidencia http/route sondeable o bajar published' },
+  STALE: { reason: `atestación manual mayor a ${MANUAL_STALE_DAYS} días — la evidencia envejeció`, fix: 're-verificar el claim y actualizar verified_at en el ledger' },
+};
 
 async function main() {
   if (!existsSync(LEDGER_PATH)) {
@@ -218,51 +239,78 @@ async function main() {
     })
   );
 
-  const counts = { PASS: 0, WARN: 0, FAIL: 0, SKIP: 0 };
+  const counts = { PASS: 0, WARN: 0, FAIL: 0, SKIP: 0, STALE: 0 };
   for (const r of results) counts[r.verdict] = (counts[r.verdict] ?? 0) + 1;
 
-  // Resultado siempre persistido: session-check, session:next y el deploy
-  // leen .local-runtime/claims-latest.json sin re-correr los probes.
+  const enriched = results.map((r) => ({
+    ...r,
+    reason: VERDICT_META[r.verdict]?.reason ?? '',
+    fix: VERDICT_META[r.verdict]?.fix ?? null,
+    evidence: r.probe.detail,
+  }));
+
+  // Resultado siempre persistido: session-check, session:next, el deploy y
+  // el Chat Hub leen .local-runtime/claims-latest.json sin re-correr probes.
+  // claims-history.jsonl guarda el histórico con timestamp por corrida.
   try {
     const rtDir = join(ROOT, '.local-runtime');
     mkdirSync(rtDir, { recursive: true });
+    const snapshot = {
+      generated_at: new Date().toISOString(),
+      mode: PROD ? 'prod' : 'local',
+      counts,
+      fails: results.filter((r) => r.verdict === 'FAIL').map((r) => r.claim.id),
+      warns: results.filter((r) => r.verdict === 'WARN').map((r) => r.claim.id),
+      stale: results.filter((r) => r.verdict === 'STALE').map((r) => r.claim.id),
+      skips: results.filter((r) => r.verdict === 'SKIP').map((r) => r.claim.id),
+      results: enriched.map((r) => ({
+        id: r.claim.id,
+        claim: r.claim.claim,
+        surface: r.claim.surface,
+        status: r.claim.status,
+        published: r.claim.published,
+        verdict: r.verdict,
+        reason: r.reason,
+        fix: r.fix,
+        evidence: r.evidence,
+      })),
+    };
+    writeFileSync(join(rtDir, 'claims-latest.json'), JSON.stringify(snapshot, null, 2));
     writeFileSync(
-      join(rtDir, 'claims-latest.json'),
-      JSON.stringify(
-        {
-          generated_at: new Date().toISOString(),
-          mode: PROD ? 'prod' : 'local',
-          counts,
-          fails: results.filter((r) => r.verdict === 'FAIL').map((r) => r.claim.id),
-          warns: results.filter((r) => r.verdict === 'WARN').map((r) => r.claim.id),
-        },
-        null,
-        2
-      )
+      HISTORY_PATH,
+      JSON.stringify({ ts: snapshot.generated_at, mode: snapshot.mode, counts, fails: snapshot.fails, warns: snapshot.warns, stale: snapshot.stale }) + '\n',
+      { flag: 'a' }
     );
   } catch {
     /* noop — la persistencia nunca rompe el gate */
   }
 
   if (JSON_OUT) {
-    console.log(JSON.stringify({ generated_at: new Date().toISOString(), mode: PROD ? 'prod' : 'local', counts, results: results.map((r) => ({ id: r.claim.id, claim: r.claim.claim, status: r.claim.status, published: r.claim.published, verdict: r.verdict, probe: r.probe })) }, null, 2));
+    console.log(JSON.stringify({ generated_at: new Date().toISOString(), mode: PROD ? 'prod' : 'local', counts, results: enriched.map((r) => ({ id: r.claim.id, claim: r.claim.claim, surface: r.claim.surface, status: r.claim.status, published: r.claim.published, verdict: r.verdict, reason: r.reason, fix: r.fix, evidence: r.evidence })) }, null, 2));
   } else {
     console.log(`Claims ledger — modo ${PROD ? 'PROD' : 'local'}${NO_HTTP ? ' (sin http)' : ''}`);
     console.log(`${'='.repeat(78)}`);
     for (const r of results) {
-      const icon = { PASS: '✅', WARN: '⚠️ ', FAIL: '❌', SKIP: '⏭️ ' }[r.verdict];
+      const icon = { PASS: '✅', WARN: '⚠️ ', FAIL: '❌', SKIP: '⏭️ ', STALE: '🕰️ ' }[r.verdict];
       console.log(`${icon} [${r.verdict}] ${r.claim.id}`);
       console.log(`     claim:    ${r.claim.claim}`);
       console.log(`     declared: ${r.claim.status}${r.claim.verified_at ? ` (verificado ${r.claim.verified_at})` : ''}`);
       console.log(`     probe:    ${r.probe.detail}`);
+      if (r.verdict !== 'PASS') console.log(`     fix:      ${VERDICT_META[r.verdict]?.fix ?? '-'}`);
     }
     console.log(`${'='.repeat(78)}`);
-    console.log(`Total: ${claims.length} claims — ✅ ${counts.PASS} · ⚠️ ${counts.WARN} · ❌ ${counts.FAIL} · ⏭️ ${counts.SKIP}`);
+    console.log(`Total: ${claims.length} claims — ✅ ${counts.PASS} · ⚠️ ${counts.WARN} · ❌ ${counts.FAIL} · ⏭️ ${counts.SKIP} · 🕰️ ${counts.STALE}`);
     if (counts.FAIL > 0) {
       console.log('FAIL = claim publicado cuya evidencia no responde. Corregir el claim o arreglar el producto.');
     }
     if (counts.WARN > 0) {
       console.log('WARN = evidencia viva pero madurez declarada baja (dev/unverified) — subir status si hay E2E.');
+    }
+    if (counts.SKIP > 0) {
+      console.log('SKIP = evidencia no sondeable — deuda registrada, no cuenta como PASS.');
+    }
+    if (counts.STALE > 0) {
+      console.log('STALE = atestación manual vencida (>30d) — re-verificar y actualizar verified_at.');
     }
   }
 
@@ -272,11 +320,11 @@ async function main() {
     const lines = [
       `# Claims verify — ${new Date().toISOString()}`,
       '',
-      `Modo: ${PROD ? 'prod' : 'local'} · Total ${claims.length} · PASS ${counts.PASS} · WARN ${counts.WARN} · FAIL ${counts.FAIL} · SKIP ${counts.SKIP}`,
+      `Modo: ${PROD ? 'prod' : 'local'} · Total ${claims.length} · PASS ${counts.PASS} · WARN ${counts.WARN} · FAIL ${counts.FAIL} · SKIP ${counts.SKIP} · STALE ${counts.STALE}`,
       '',
-      '| Claim | Superficie | Declarado | Veredicto | Evidencia |',
-      '|---|---|---|---|---|',
-      ...results.map((r) => `| ${r.claim.id} | ${r.claim.surface} | ${r.claim.status} | ${r.verdict} | ${r.probe.detail.replace(/\|/g, '/')} |`),
+      '| Claim | Superficie | Declarado | Veredicto | Evidencia | Cómo resolver |',
+      '|---|---|---|---|---|---|',
+      ...results.map((r) => `| ${r.claim.id} | ${r.claim.surface} | ${r.claim.status} | ${r.verdict} | ${r.probe.detail.replace(/\|/g, '/')} | ${(VERDICT_META[r.verdict]?.fix ?? '').replace(/\|/g, '/')} |`),
       '',
     ];
     writeFileSync(join(dir, 'claims-latest.md'), lines.join('\n'));

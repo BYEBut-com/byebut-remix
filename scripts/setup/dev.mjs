@@ -98,6 +98,10 @@ export const SIDECARS = [
       RUST_AUTONOMOUS_SIDECAR_PORT: '8084',
       RUST_LOG: 'info',
       BATTERY_VERIFIER_INTERVAL_SECS: '21600',
+      // Semantic RAG rebuild (embeddings Ollama): 4 workers saturaban el
+      // CPU y congelaban actix (requests encolados >15s, health muerto).
+      // 1 worker = rebuild más lento pero el sidecar sigue respondiendo.
+      BYEBUT_EMBED_WORKERS: '1',
       // Writers (PatchAgent, WorkspaceWriterAgent, etc.) corren sin aprobación;
       // 'destructive' (disk_cleanup, etc.) siempre pide aprobación igual.
       BYEBUT_REPAIR_REQUIRE_APPROVAL: 'off',
