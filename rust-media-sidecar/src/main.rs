@@ -24,13 +24,16 @@ use modules::fusion::{
     rdf_engine::{RDFEngine, RDFParams},
 };
 use modules::background_swap::{BackgroundSwapRequest, swap_background};
+use modules::burst_mode::{BurstModeRequest, generate_burst};
 use modules::inpainting::{InpaintingRequest, OutpaintingRequest, apply_inpainting, apply_outpainting};
 use modules::luts::{LUTRequest, apply_lut};
 use modules::media_learning_engine::{MediaLearningBridge, MediaLearningEngine};
+use modules::mockup_generator::{MockupRequest, generate_mockup};
 use modules::music::{MusicRequest, generate_music};
 use modules::sovereign_render_engine::{
     generate_image as bsre_generate_image, generate_video as bsre_generate_video, SovereignRequest,
 };
+use modules::stock_library::{StockIngestRequest, ingest_stock};
 use modules::style_transfer::{StyleTransferRequest, apply_style_transfer};
 use modules::super_resolution::{SuperResolutionRequest, apply_super_resolution};
 use modules::tts::{TTSRequest, synthesize_speech};
@@ -594,6 +597,42 @@ async fn background_swap_endpoint(req: web::Json<BackgroundSwapRequest>) -> Http
         Ok(response) => HttpResponse::Ok().json(response),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
             "error": "BACKGROUND_SWAP_FAILED",
+            "message": e
+        })),
+    }
+}
+
+// === Burst Mode Handler ===
+
+async fn burst_mode_endpoint(req: web::Json<BurstModeRequest>) -> HttpResponse {
+    match generate_burst(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "BURST_MODE_FAILED",
+            "message": e
+        })),
+    }
+}
+
+// === Mockup Generator Handler ===
+
+async fn mockup_generator_endpoint(req: web::Json<MockupRequest>) -> HttpResponse {
+    match generate_mockup(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "MOCKUP_GENERATOR_FAILED",
+            "message": e
+        })),
+    }
+}
+
+// === Stock Library Ingest Handler ===
+
+async fn stock_library_endpoint(req: web::Json<StockIngestRequest>) -> HttpResponse {
+    match ingest_stock(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "STOCK_LIBRARY_FAILED",
             "message": e
         })),
     }
@@ -1386,7 +1425,10 @@ async fn main() -> std::io::Result<()> {
                     .route("/tts", web::post().to(tts_endpoint))
                     .route("/music", web::post().to(music_endpoint))
                     .route("/style-transfer", web::post().to(style_transfer_endpoint))
-                    .route("/background-swap", web::post().to(background_swap_endpoint)),
+                    .route("/background-swap", web::post().to(background_swap_endpoint))
+                    .route("/burst-mode", web::post().to(burst_mode_endpoint))
+                    .route("/mockup", web::post().to(mockup_generator_endpoint))
+                    .route("/stock/ingest", web::post().to(stock_library_endpoint)),
             )
             .service(
                 web::scope("/api/v1/fusion")
