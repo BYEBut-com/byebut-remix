@@ -23,13 +23,17 @@ use modules::fusion::{
     quantum_simulator::QuantumSimulator,
     rdf_engine::{RDFEngine, RDFParams},
 };
+use modules::background_swap::{BackgroundSwapRequest, swap_background};
 use modules::inpainting::{InpaintingRequest, OutpaintingRequest, apply_inpainting, apply_outpainting};
 use modules::luts::{LUTRequest, apply_lut};
 use modules::media_learning_engine::{MediaLearningBridge, MediaLearningEngine};
+use modules::music::{MusicRequest, generate_music};
 use modules::sovereign_render_engine::{
     generate_image as bsre_generate_image, generate_video as bsre_generate_video, SovereignRequest,
 };
+use modules::style_transfer::{StyleTransferRequest, apply_style_transfer};
 use modules::super_resolution::{SuperResolutionRequest, apply_super_resolution};
+use modules::tts::{TTSRequest, synthesize_speech};
 use audio_recorder::AudioRecorder;
 
 const DEFAULT_HOST: &str = "127.0.0.1";
@@ -542,6 +546,54 @@ async fn apply_outpainting_endpoint(req: web::Json<OutpaintingRequest>) -> HttpR
         Ok(response) => HttpResponse::Ok().json(response),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
             "error": "OUTPAINTING_FAILED",
+            "message": e
+        })),
+    }
+}
+
+// === TTS Handler ===
+
+async fn tts_endpoint(req: web::Json<TTSRequest>) -> HttpResponse {
+    match synthesize_speech(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "TTS_FAILED",
+            "message": e
+        })),
+    }
+}
+
+// === Music Generation Handler ===
+
+async fn music_endpoint(req: web::Json<MusicRequest>) -> HttpResponse {
+    match generate_music(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "MUSIC_GENERATION_FAILED",
+            "message": e
+        })),
+    }
+}
+
+// === Style Transfer Handler ===
+
+async fn style_transfer_endpoint(req: web::Json<StyleTransferRequest>) -> HttpResponse {
+    match apply_style_transfer(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "STYLE_TRANSFER_FAILED",
+            "message": e
+        })),
+    }
+}
+
+// === Background Swap Handler ===
+
+async fn background_swap_endpoint(req: web::Json<BackgroundSwapRequest>) -> HttpResponse {
+    match swap_background(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "BACKGROUND_SWAP_FAILED",
             "message": e
         })),
     }
@@ -1330,7 +1382,11 @@ async fn main() -> std::io::Result<()> {
                     .route("/luts/apply", web::post().to(apply_lut_endpoint))
                     .route("/super-resolution", web::post().to(apply_super_resolution_endpoint))
                     .route("/inpaint", web::post().to(apply_inpainting_endpoint))
-                    .route("/outpaint", web::post().to(apply_outpainting_endpoint)),
+                    .route("/outpaint", web::post().to(apply_outpainting_endpoint))
+                    .route("/tts", web::post().to(tts_endpoint))
+                    .route("/music", web::post().to(music_endpoint))
+                    .route("/style-transfer", web::post().to(style_transfer_endpoint))
+                    .route("/background-swap", web::post().to(background_swap_endpoint)),
             )
             .service(
                 web::scope("/api/v1/fusion")

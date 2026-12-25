@@ -4,9 +4,13 @@
 
 pub mod adaptive_video;
 pub mod asset_postprocess; // asset-forge: postproceso determinista (chroma-key/trim/resize/grid)
+pub mod background_swap; // Background swap (segmentación por color)
 pub mod fusion; // Ultimate Fusion Engine - 10 fusiones revolucionarias (2026-11-02)
-pub mod inpainting; // Inpainting/Outpainting (Stable Diffusion)
+pub mod inpainting; // Inpainting/Outpainting (BSRE síntesis procedural)
 pub mod luts; // LUTs color grading (.cube Adobe/Resolve)
 pub mod media_learning_engine;
+pub mod music; // Music generation (BSRE audio synthesis)
 pub mod sovereign_render_engine; // BSRE — Motor soberano sin LLM
-pub mod super_resolution; // Super-resolution (Real-ESRGAN)
+pub mod style_transfer; // Style transfer (HSL palettes + FBM)
+pub mod super_resolution; // Super-resolution (bicubic + sharpen)
+pub mod tts; // TTS (BSRE audio synthesis)
