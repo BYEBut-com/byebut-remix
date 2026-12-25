@@ -36,6 +36,7 @@ use modules::sovereign_render_engine::{
 use modules::stock_library::{StockIngestRequest, ingest_stock};
 use modules::style_transfer::{StyleTransferRequest, apply_style_transfer};
 use modules::super_resolution::{SuperResolutionRequest, apply_super_resolution};
+use modules::templates::{TemplateRequest, generate_template};
 use modules::tts::{TTSRequest, synthesize_speech};
 use audio_recorder::AudioRecorder;
 
@@ -633,6 +634,18 @@ async fn stock_library_endpoint(req: web::Json<StockIngestRequest>) -> HttpRespo
         Ok(response) => HttpResponse::Ok().json(response),
         Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
             "error": "STOCK_LIBRARY_FAILED",
+            "message": e
+        })),
+    }
+}
+
+// === Templates Generation Handler ===
+
+async fn templates_endpoint(req: web::Json<TemplateRequest>) -> HttpResponse {
+    match generate_template(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "TEMPLATES_FAILED",
             "message": e
         })),
     }
@@ -1428,7 +1441,8 @@ async fn main() -> std::io::Result<()> {
                     .route("/background-swap", web::post().to(background_swap_endpoint))
                     .route("/burst-mode", web::post().to(burst_mode_endpoint))
                     .route("/mockup", web::post().to(mockup_generator_endpoint))
-                    .route("/stock/ingest", web::post().to(stock_library_endpoint)),
+                    .route("/stock/ingest", web::post().to(stock_library_endpoint))
+                    .route("/templates", web::post().to(templates_endpoint)),
             )
             .service(
                 web::scope("/api/v1/fusion")

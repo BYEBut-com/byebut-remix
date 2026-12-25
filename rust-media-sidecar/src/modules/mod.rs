@@ -16,4 +16,5 @@ pub mod sovereign_render_engine; // BSRE — Motor soberano sin LLM
 pub mod stock_library; // Stock library ingesta (HTTP fetch + cache)
 pub mod style_transfer; // Style transfer (HSL palettes + FBM)
 pub mod super_resolution; // Super-resolution (bicubic + sharpen)
+pub mod templates; // Templates generation (composición procedural)
 pub mod tts; // TTS (BSRE audio synthesis)
