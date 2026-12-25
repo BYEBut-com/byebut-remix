@@ -181,7 +181,11 @@ async fn probe_power_asleep(client: &reqwest::Client) -> std::collections::HashS
     };
     let url = std::env::var("BYEBUT_POWER_STATUS_URL")
         .unwrap_or_else(|_| "http://127.0.0.1:8084/api/v1/power/status".to_string());
-    let Ok(resp) = client.get(&url).header("x-sidecar-key", key).send().await else {
+    let mut req = client.get(&url).header("x-sidecar-key", key);
+    if let Ok(u) = reqwest::Url::parse(&url) {
+        req = rust_shared_modules::sidecar_auth::sign_reqwest(req, "GET", u.path());
+    }
+    let Ok(resp) = req.send().await else {
         return empty;
     };
     if !resp.status().is_success() {

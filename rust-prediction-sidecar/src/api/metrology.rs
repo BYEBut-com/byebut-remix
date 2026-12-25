@@ -42,15 +42,18 @@ async fn l1_anchor(
         .timeout(std::time::Duration::from_secs(15))
         .build()
         .unwrap_or_else(|_| reqwest::Client::new());
+    let url = format!("{}/api/v1/blockchain-l1/anchor", base);
+    let sign_path = reqwest::Url::parse(&url)
+        .map(|u| u.path().to_string())
+        .unwrap_or_else(|_| "/api/v1/blockchain-l1/anchor".to_string());
     for attempt in 0..2 {
-        let mut req = client
-            .post(format!("{}/api/v1/blockchain-l1/anchor", base))
-            .json(&json!({"kind": kind, "ref_id": ref_id, "payload": payload}));
+        let mut req = client.post(&url).json(&json!({"kind": kind, "ref_id": ref_id, "payload": payload}));
         if let Ok(key) = std::env::var("SIDECAR_API_KEY") {
             if !key.is_empty() {
                 req = req.header("x-sidecar-key", key);
             }
         }
+        req = rust_shared_modules::sidecar_auth::sign_reqwest(req, "POST", &sign_path);
         match req.send().await {
             Ok(resp) => {
                 let status = resp.status();
@@ -528,15 +531,18 @@ async fn vc_issue_document(payload: &serde_json::Value) -> (bool, u16, serde_jso
         .timeout(std::time::Duration::from_secs(15))
         .build()
         .unwrap_or_else(|_| reqwest::Client::new());
+    let url = format!("{}/api/vc/issue-document", base);
+    let sign_path = reqwest::Url::parse(&url)
+        .map(|u| u.path().to_string())
+        .unwrap_or_else(|_| "/api/vc/issue-document".to_string());
     for attempt in 0..2 {
-        let mut req = client
-            .post(format!("{}/api/vc/issue-document", base))
-            .json(payload);
+        let mut req = client.post(&url).json(payload);
         if let Ok(key) = std::env::var("SIDECAR_API_KEY") {
             if !key.is_empty() {
                 req = req.header("x-sidecar-key", key);
             }
         }
+        req = rust_shared_modules::sidecar_auth::sign_reqwest(req, "POST", &sign_path);
         match req.send().await {
             Ok(resp) => {
                 let status = resp.status();
@@ -1045,14 +1051,18 @@ async fn verify_certificate(path: web::Path<String>) -> impl Responder {
         .timeout(std::time::Duration::from_secs(5))
         .build()
         .unwrap_or_else(|_| reqwest::Client::new());
-    let mut req = client.get(format!(
+    let url = format!(
         "{}/api/v1/blockchain-l1/anchor/verify/{}",
         base, l1_hash
-    ));
+    );
+    let mut req = client.get(&url);
     if let Ok(key) = std::env::var("SIDECAR_API_KEY") {
         if !key.is_empty() {
             req = req.header("x-sidecar-key", key);
         }
+    }
+    if let Ok(u) = reqwest::Url::parse(&url) {
+        req = rust_shared_modules::sidecar_auth::sign_reqwest(req, "GET", u.path());
     }
     let anchor = match req.send().await {
         Ok(resp) => resp.json::<serde_json::Value>().await.unwrap_or(json!({})),

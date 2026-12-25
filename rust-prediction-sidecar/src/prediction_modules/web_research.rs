@@ -770,6 +770,12 @@ struct ArxivFeed {
 struct ArxivEntry {
     #[serde(default, rename = "title")]
     title: Option<String>,
+    #[serde(default, rename = "summary")]
+    summary: Option<String>,
+    #[serde(default, rename = "published")]
+    published: Option<String>,
+    #[serde(default, rename = "id")]
+    id: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -832,6 +838,10 @@ struct SeQuestion {
     score: i64,
     #[serde(default)]
     answer_count: i64,
+    #[serde(default)]
+    is_answered: bool,
+    #[serde(default)]
+    link: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1453,7 +1463,26 @@ impl WebResearchClient {
             let title = entry.title.clone().unwrap_or_default();
             let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
             if !title.is_empty() {
-                data_points.push(format!("arxiv_paper: \"{}\"", title));
+                let pub_date = entry
+                    .published
+                    .as_deref()
+                    .map(|p| p.chars().take(10).collect::<String>())
+                    .unwrap_or_else(|| "n/d".to_string());
+                let summary: String = entry
+                    .summary
+                    .as_deref()
+                    .unwrap_or("")
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ")
+                    .chars()
+                    .take(220)
+                    .collect();
+                let id_str = entry.id.as_deref().unwrap_or("");
+                data_points.push(format!(
+                    "arxiv_paper: \"{}\" ({}) — {} [{}]",
+                    title, pub_date, summary, id_str
+                ));
             }
         }
         ProviderOutcome::Ok(make_source("arXiv API", url, data_points))
@@ -1635,9 +1664,10 @@ impl WebResearchClient {
         }
         let mut data_points = vec![format!("stackexchange_questions: {}", body.items.len())];
         for item in body.items.iter().take(5) {
+            let link = item.link.as_deref().unwrap_or("");
             data_points.push(format!(
-                "se_question: \"{}\" ({} pts, {} answers)",
-                item.title, item.score, item.answer_count
+                "se_question: \"{}\" ({} pts, {} answers, answered={}) [{}]",
+                item.title, item.score, item.answer_count, item.is_answered, link
             ));
         }
         ProviderOutcome::Ok(make_source("Stack Exchange API", url, data_points))
@@ -2296,7 +2326,15 @@ fn quick_xml_parse(xml: &str) -> Option<ArxivFeed> {
     for block in xml.split("<entry>").skip(1) {
         let block = block.split("</entry>").next().unwrap_or(block);
         let title = extract_tag(block, "title");
-        entries.push(ArxivEntry { title });
+        let summary = extract_tag(block, "summary");
+        let published = extract_tag(block, "published");
+        let id = extract_tag(block, "id");
+        entries.push(ArxivEntry {
+            title,
+            summary,
+            published,
+            id,
+        });
         if entries.len() >= 10 {
             break;
         }

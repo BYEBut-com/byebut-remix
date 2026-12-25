@@ -142,9 +142,10 @@ pub struct TaskTypeSense {
 #[derive(Debug, Clone, Serialize)]
 pub struct BatteryCoverage {
     pub total_records: u64,
+    pub non_selfplay_records: u64,
     pub sft_records: u64,
     pub last_24h_records: u64,
-    /// Dominios con menos records (los "hambrientos" — bottom 5).
+    /// Dominios estratégicos/reales con menos records (excluye selfplay:*).
     pub weakest_domains: Vec<(String, u64)>,
     pub domain_count: usize,
 }
@@ -199,6 +200,27 @@ pub struct CacheSense {
     pub total_hits: u64,
     /// hits / (hits + requests remotos) en la ventana — ahorro real del gate.
     pub hit_rate: Option<f64>,
+}
+
+fn manifest_strategic_domains() -> Vec<String> {
+    let candidates = [
+        PathBuf::from(".harness/knowledge-domains.json"),
+        PathBuf::from("../.harness/knowledge-domains.json"),
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join(".harness")
+            .join("knowledge-domains.json"),
+    ];
+    for p in candidates {
+        if let Ok(raw) = std::fs::read_to_string(&p) {
+            if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) {
+                if let Some(domains) = val.get("domains").and_then(|d| d.as_object()) {
+                    return domains.keys().cloned().collect();
+                }
+            }
+        }
+    }
+    vec![]
 }
 
 fn rfc3339_cutoff(hours: u64) -> String {
@@ -276,17 +298,38 @@ pub fn sense_once(window_hours: u64) -> SenseReport {
         findings: vec![],
     };
 
-    // ── Battery coverage ──
+    // ── Battery coverage (prioriza dominios del manifiesto, excluye selfplay:*) ──
     let stats = rust_shared_modules::learning::BatteryStats::collect_default();
-    let mut weakest: Vec<(String, u64)> = stats
+    let non_selfplay_records: u64 = stats
         .by_domain
         .iter()
-        .map(|(d, c)| (d.clone(), *c))
-        .collect();
+        .filter(|(d, _)| !d.starts_with("selfplay:") && !d.starts_with("prediction:feedback:selfplay:"))
+        .map(|(_, c)| *c)
+        .sum();
+    let manifest_domains = manifest_strategic_domains();
+    let mut weakest: Vec<(String, u64)> = if !manifest_domains.is_empty() {
+        manifest_domains
+            .into_iter()
+            .map(|d| {
+                let c = stats.by_domain.get(&d).copied().unwrap_or(0);
+                (d, c)
+            })
+            .collect()
+    } else {
+        stats
+            .by_domain
+            .iter()
+            .filter(|(d, _)| {
+                !d.starts_with("selfplay:") && !d.starts_with("prediction:feedback:selfplay:")
+            })
+            .map(|(d, c)| (d.clone(), *c))
+            .collect()
+    };
     weakest.sort_by_key(|(_, c)| *c);
     weakest.truncate(5);
     report.battery = Some(BatteryCoverage {
         total_records: stats.total_records,
+        non_selfplay_records,
         sft_records: stats.sft_records,
         last_24h_records: stats.last_24h_records,
         weakest_domains: weakest,

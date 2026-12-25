@@ -649,17 +649,19 @@ async fn factcheck_handler(req: HttpRequest, body: web::Json<FactCheckRequest>) 
                 .timeout(std::time::Duration::from_secs(5))
                 .build()
                 .unwrap_or_else(|_| reqwest::Client::new());
-            let mut req = client
-                .post(format!("{}/api/v1/blockchain-l1/anchor", base))
-                .json(&serde_json::json!({
-                    "kind": "factcheck_report",
-                    "ref_id": report_hash,
-                    "payload": anchor_payload,
-                }));
+            let url = format!("{}/api/v1/blockchain-l1/anchor", base);
+            let mut req = client.post(&url).json(&serde_json::json!({
+                "kind": "factcheck_report",
+                "ref_id": report_hash,
+                "payload": anchor_payload,
+            }));
             if let Ok(key) = std::env::var("SIDECAR_API_KEY") {
                 if !key.is_empty() {
                     req = req.header("x-sidecar-key", key);
                 }
+            }
+            if let Ok(u) = reqwest::Url::parse(&url) {
+                req = rust_shared_modules::sidecar_auth::sign_reqwest(req, "POST", u.path());
             }
             let _ = req.send().await;
         });

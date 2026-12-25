@@ -66,6 +66,81 @@ const DEFAULT_WATCHLIST: &[(&str, &str)] = &[
     ),
 ];
 
+/// Carga la watchlist desde `.harness/knowledge-domains.json` (SSOT) con
+/// fallback seguro a `DEFAULT_WATCHLIST`.
+fn load_manifest_watchlist() -> Vec<(String, String)> {
+    let candidates = [
+        std::path::PathBuf::from(".harness/knowledge-domains.json"),
+        std::path::PathBuf::from("../.harness/knowledge-domains.json"),
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join(".harness")
+            .join("knowledge-domains.json"),
+    ];
+    for path in candidates {
+        let Ok(raw) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) else {
+            continue;
+        };
+        let Some(domains) = val.get("domains").and_then(|d| d.as_object()) else {
+            continue;
+        };
+        let mut out = Vec::new();
+        for (domain, cfg) in domains {
+            let kws: Vec<&str> = cfg
+                .get("keywords")
+                .and_then(|k| k.as_array())
+                .map(|arr| arr.iter().filter_map(|v| v.as_str()).take(4).collect())
+                .unwrap_or_default();
+            if kws.is_empty() {
+                continue;
+            }
+            out.push((domain.clone(), kws.join(" ")));
+        }
+        if !out.is_empty() {
+            return out;
+        }
+    }
+    DEFAULT_WATCHLIST
+        .iter()
+        .map(|(d, q)| (d.to_string(), q.to_string()))
+        .collect()
+}
+
+fn cursor_path() -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join(".agents")
+        .join("state")
+        .join("battery_regulator_cursor.json")
+}
+
+fn load_cursor() -> usize {
+    std::fs::read_to_string(cursor_path())
+        .ok()
+        .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+        .and_then(|v| v.get("cursor").and_then(|c| c.as_u64()))
+        .map(|c| c as usize)
+        .unwrap_or(0)
+}
+
+fn save_cursor(cursor: usize) {
+    let p = cursor_path();
+    if let Some(parent) = p.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let _ = std::fs::write(
+        &p,
+        serde_json::json!({
+            "cursor": cursor,
+            "updated_at": chrono::Utc::now().to_rfc3339(),
+        })
+        .to_string(),
+    );
+}
+
 #[derive(Debug, Clone)]
 pub struct RegulatorConfig {
     pub enabled: bool,
@@ -93,21 +168,16 @@ impl RegulatorConfig {
         let min_domain_records = std::env::var("BYEBUT_BATTERY_MIN_DOMAIN")
             .ok()
             .and_then(|v| v.parse::<u64>().ok())
-            .unwrap_or(3);
+            .unwrap_or(6);
         let max_queries_per_cycle = std::env::var("BYEBUT_BATTERY_MAX_QUERIES")
             .ok()
             .and_then(|v| v.parse::<usize>().ok())
-            .unwrap_or(2);
+            .unwrap_or(3);
         let watchlist = std::env::var("BYEBUT_BATTERY_DOMAINS")
             .ok()
             .map(|raw| parse_watchlist(&raw))
             .filter(|w| !w.is_empty())
-            .unwrap_or_else(|| {
-                DEFAULT_WATCHLIST
-                    .iter()
-                    .map(|(d, q)| (d.to_string(), q.to_string()))
-                    .collect()
-            });
+            .unwrap_or_else(load_manifest_watchlist);
         Self {
             enabled,
             interval_secs,
@@ -171,7 +241,21 @@ pub async fn balance_once(
             .filter(|(d, _)| domains.iter().any(|fd| fd == d))
             .cloned()
             .collect(),
-        None => cfg.watchlist.clone(),
+        None => {
+            // Rotación persistida por cursor: evita atascarse siempre en los
+            // mismos 2 dominios ya deduplicados ciclo tras ciclo.
+            let len = cfg.watchlist.len();
+            if len == 0 {
+                vec![]
+            } else {
+                let start = load_cursor() % len;
+                let mut rotated = Vec::with_capacity(len);
+                for i in 0..len {
+                    rotated.push(cfg.watchlist[(start + i) % len].clone());
+                }
+                rotated
+            }
+        }
     };
 
     let mut report = RegulatorReport {
@@ -239,6 +323,10 @@ pub async fn balance_once(
 
     if report.domains_deficient.is_empty() && report.queries_run == 0 {
         report.skipped_reason = Some("all watchlist domains at minimum".into());
+    }
+    if force_domains.is_none() && !cfg.watchlist.is_empty() {
+        let advance = report.queries_run.max(1);
+        save_cursor((load_cursor() + advance) % cfg.watchlist.len());
     }
     report
 }

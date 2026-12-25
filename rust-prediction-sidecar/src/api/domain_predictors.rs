@@ -2492,20 +2492,28 @@ async fn battery_finetune_progress(query: web::Query<BatteryProgressQuery>) -> i
     let target = query.target.unwrap_or(2000);
     let root = rust_shared_modules::learning::canonical_root();
     let worker_repo = repo.clone();
-    let (eligible, target, pct) = match tokio::task::spawn_blocking(move || {
-        rust_shared_modules::learning::finetune_progress_repo(&root, target, worker_repo.as_deref())
-    })
-    .await
-    {
-        Ok(progress) => progress,
-        Err(error) => return battery_worker_failed("finetune progress", error),
-    };
+    let (eligible, real_incl_feedback, selfplay_excluded, target, pct) =
+        match tokio::task::spawn_blocking(move || {
+            rust_shared_modules::learning::finetune_progress_split_repo(
+                &root,
+                target,
+                worker_repo.as_deref(),
+            )
+        })
+        .await
+        {
+            Ok(progress) => progress,
+            Err(error) => return battery_worker_failed("finetune progress", error),
+        };
     HttpResponse::Ok().json(serde_json::json!({
         "eligible": eligible,
+        "eligible_including_feedback": real_incl_feedback,
+        "selfplay_excluded": selfplay_excluded,
         "target": target,
         "pct": pct,
         "repo": repo,
         "threshold": rust_shared_modules::learning::FINE_TUNE_CONFIDENCE_THRESHOLD,
+        "note": "eligible excluye selfplay:* y prediction:feedback:* para reflejar masa crítica real SFT",
     }))
 }
 

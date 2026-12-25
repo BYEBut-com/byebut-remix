@@ -301,6 +301,21 @@ fn agent_vc_header() -> Option<(String, String)> {
         .map(|v| ("x-agent-vc".to_string(), v.trim().to_string()))
 }
 
+/// Firma HMAC del request saliente (x-sidecar-ts + x-sidecar-sig). El
+/// path firmado se extrae de la URL en runtime — sin query ni host, que
+/// es lo que ve `req.path()` del guard actix del otro lado. No-op si
+/// SIDECAR_API_KEY no está (mismo criterio que sidecar_key_header).
+fn sign_probe(
+    req: reqwest::RequestBuilder,
+    method: &str,
+    url: &str,
+) -> reqwest::RequestBuilder {
+    match reqwest::Url::parse(url) {
+        Ok(u) => rust_shared_modules::sidecar_auth::sign_reqwest(req, method, u.path()),
+        Err(_) => req,
+    }
+}
+
 /// Lista de probes del ciclo. Los nombres son estables — las stats del
 /// TimingPredictor se acumulan por step_name entre ciclos.
 fn probes() -> Vec<Probe> {
@@ -735,6 +750,7 @@ async fn run_probe(probe: &Probe) -> ProbeOutcome {
             if let Some((name, value)) = agent_vc_header() {
                 req = req.header(name, value);
             }
+            req = sign_probe(req, "POST", &url);
             match req.send().await {
                 Ok(resp) => {
                     let status = resp.status();
@@ -776,6 +792,7 @@ async fn run_probe(probe: &Probe) -> ProbeOutcome {
             if let Some((name, value)) = agent_vc_header() {
                 req = req.header(name, value);
             }
+            req = sign_probe(req, "POST", url.as_str());
             match req.send().await {
                 Ok(resp) => {
                     let status = resp.status();
@@ -839,6 +856,7 @@ async fn run_probe(probe: &Probe) -> ProbeOutcome {
             if let Some((name, value)) = agent_vc_header() {
                 req = req.header(name, value);
             }
+            req = sign_probe(req, if is_post { "POST" } else { "GET" }, &url);
             match req.send().await {
                 Ok(resp) => {
                     let status = resp.status();
