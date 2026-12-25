@@ -103,11 +103,16 @@
   cacheado en construcción (el corpus no muta por instancia — cada
   reload crea dataset nuevo) y `len()` en modo FTS devuelve el
   cache sin tocar el Mutex. Deployado blue-green (ambos slots
-  healthy). Queda deuda menor: `retrieve_hybrid_*` sigue tomando el
-  mutex FTS (stall ≤60s acotado por busy_timeout, ya no congela
-  /health); el `memory_fallback` lazy (`OnceLock::get_or_init` +
-  `load_memory_dataset` parsea corpus entero) puede tardar minutos
-  en el primer error FTS — candidato a pre-build en background.
+  healthy). **Hardening aplicado 2026-12-25 (mismo día)**: `fts_index()`
+  ahora es `try_lock` con deadline 2s → `None` → los retrieves caen al
+  memory_fallback en vez de encolarse indefinidamente; y
+  `prewarm_memory_fallback()` (spawn_blocking sobre el `OnceLock`)
+  corre tras cada reload del dataset en `spawn_semantic_rebuild` —
+  el fallback queda caliente antes del primer error FTS. Deployado
+  blue-green en autonomous (:9084/:8084) y prediction (:8087, misma
+  lib). `prediction_feedback.jsonl` (92MB) NO se rota a propósito:
+  es corpus canónico de entrenamiento (`self_generated/`), no
+  telemetría — se consume incremental por mtime en `distill.rs`.
   Además quedó `tracing-appender` (file appender rotativo) en
   `rust-autonomous-sidecar` para capturar logs del próximo wedge.
 
