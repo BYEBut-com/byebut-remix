@@ -283,7 +283,9 @@ impl PlanningAgent {
                 model: std::env::var("BYEBUT_PLANNING_MODEL")
                     .ok()
                     .filter(|v| !v.trim().is_empty())
-                    .unwrap_or_else(|| "byebut-mistral:latest".to_string()),
+                    // byebut-mistral borrado de Ollama — default vivo:
+                    // claude-sonnet-5 (ecosystem BYEBUT_PLANNING_MODEL).
+                    .unwrap_or_else(|| "anthropic/claude-sonnet-5@default".to_string()),
                 ..OllamaConfig::default()
             }),
         }

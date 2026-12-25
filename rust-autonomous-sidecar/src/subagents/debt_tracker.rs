@@ -106,7 +106,7 @@ impl Subagent for DebtTrackerAgent {
                 Ok(brief) => {
                     result["llm_remediation_brief"] = serde_json::json!({
                         "simulated": false,
-                        "model": "byebut-mistral:latest",
+                        "model": "gemini-flash-lite-latest",
                         "markdown": brief,
                     });
                 }

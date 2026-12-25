@@ -36,7 +36,9 @@ use walkdir::WalkDir;
 /// `BYEBUT_LLM_MODEL` permite cambiar el modelo global sin recompilar.
 pub(crate) fn byebut_llm_client() -> OllamaClient {
     let model = std::env::var("BYEBUT_LLM_MODEL")
-        .unwrap_or_else(|_| "byebut-mistral:latest".to_string());
+        // byebut-mistral fue borrado de Ollama (2026-12) y :8092 solo
+        // sirve providers remotos — el default viejo devolvía 404.
+        .unwrap_or_else(|_| "gemini-flash-lite-latest".to_string());
     byebut_llm_client_with_model(&model)
 }
 
@@ -73,7 +75,7 @@ fn model_for_task(task: &Task) -> String {
             .unwrap_or_else(|_| "qwen2.5:1.5b-instruct".to_string());
     }
     std::env::var("BYEBUT_LLM_MODEL")
-        .unwrap_or_else(|_| "byebut-mistral:latest".to_string())
+        .unwrap_or_else(|_| "qwen/qwen3.8-27b".to_string())
 }
 
 /// Dataset canónico + docs del repo, recargable en caliente.

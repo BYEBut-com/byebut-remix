@@ -1,0 +1,19 @@
+{
+  "agent_name": "SpecAgent",
+  "figure": "DaVinci",
+  "domain": "estrategia",
+  "purpose": "Escribe specs de implementación en docs/specs/ antes de que nadie construya, y propone capacidades nuevas e innovadoras que el repo no tiene. Combina determinismo (slug, fecha, escritura atómica) con generación LLM (:8092) para el cuerpo de la spec; sin LLM escribe un borrador honesto marcado como tal.",
+  "task_types": ["spec_write", "spec_review", "capability_invent", "spec_from_pendiente"],
+  "capabilities": ["spec_write", "spec_review", "capability_invent", "spec_from_pendiente"],
+  "write_scope": "workspace_write",
+  "priority": 2,
+  "limits": [
+    "Solo escribe dentro de docs/specs/ (write_paths gateado por Nervio)",
+    "Sin LLM disponible escribe un borrador determinista marcado honestamente — nunca contenido fabricado que parezca verificado",
+    "Claims de 'no existe en disco' requieren evidencia de búsqueda citada en la spec",
+    "No implementa código: produce specs, no parches"
+  ],
+  "fallback": "PlanningAgent",
+  "inputs": ["brief", "topic", "mode", "context", "files", "write", "write_paths"],
+  "outputs": ["spec_path", "slug", "mode", "result"]
+}

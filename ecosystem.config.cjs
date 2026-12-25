@@ -240,14 +240,19 @@ module.exports = {
         // 2026-11-30: gpt-oss-120b (Groq) devuelve respuesta VACÍA (proveedor
         // saturado), deepseek-chat 402 sin saldo, byebut-mistral local
         // deshabilitado. Único verificado respondiendo: gemini-flash-lite.
-        BYEBUT_LLM_MODEL: 'gemini-flash-lite-latest',
-        BYEBUT_FAST_MODEL: 'gemini-flash-lite-latest',
+        // 2026-12-25: Gemini key MUERTA (401 en :8092) y claude-sonnet
+        // (Kaggle) sin cuota — reserva de $0.04 por request de 3000
+        // tokens → 403 → 502 para todo el swarm. qwen3.8-27b (Groq) es
+        // el único verificado respondiendo en vivo. Re-apuntar a
+        // claude/gemini cuando se renueven key y cuota.
+        BYEBUT_LLM_MODEL: 'qwen/qwen3.8-27b',
+        BYEBUT_FAST_MODEL: 'qwen2.5:1.5b-instruct',
         // Model tiering (2026-12-20): planeación/review/surgeon/oracle a
         // claude-sonnet-5@default — verificado respondiendo por el mesh :8092
         // (~400ms). Volumen bajo, stakes alto. La ejecución masiva queda en
         // gemini-flash-lite/qwen (FAST/LLM/CODEGEN) para no quemar cuota.
-        BYEBUT_PLANNING_MODEL: 'anthropic/claude-sonnet-5@default',
-        BYEBUT_ORACLE_MODEL: 'anthropic/claude-sonnet-5@default',
+        BYEBUT_PLANNING_MODEL: 'qwen/qwen3.8-27b',
+        BYEBUT_ORACLE_MODEL: 'qwen/qwen3.8-27b',
         // Modo generativo ON: antes default 'fast' (template determinista)
         // porque Ollama local tardaba minutos; con :8092 remoto vuela.
         BYEBUT_PLANNING_MODE: 'llm',
@@ -261,7 +266,7 @@ module.exports = {
           'abisalis=C:\\Users\\byebu\\Desktop\\AbisaliS;orbita=C:\\Users\\byebu\\Desktop\\ssgrok-workspace;opiticode=C:/Users/byebu/Downloads/opiticode;kova=C:/Users/byebu/Downloads/kova-club;nomad=C:/Users/byebu/Downloads/nomad-hacker-kit;aurelia=C:/Users/byebu/Downloads/aurelia-xr-casino;superarita=C:/Users/byebu/Downloads/superarita',
         // DiffReviewAgent defaulteaba a qwen2.5-coder:7b (Ollama muerto → 503
         // en cohesion-remediate step 9). Apuntar al mesh :8092.
-        BYEBUT_REVIEW_MODEL: 'anthropic/claude-sonnet-5@default',
+        BYEBUT_REVIEW_MODEL: 'qwen/qwen3.8-27b',
         BYEBUT_SURGEON_MODEL: 'anthropic/claude-sonnet-5@default',
         // Embeddings locales vía :8092 → Ollama real (nomic-embed-text, 768d).
         // Gemini-embedding free-tier quedaba en quota 1000/día → remote_error.

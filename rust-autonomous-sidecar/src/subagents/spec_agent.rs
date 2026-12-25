@@ -215,14 +215,15 @@ fn missing_sections(body: &str, mode: &str) -> Vec<&'static str> {
         .iter()
         .copied()
         .filter(|h| {
-            if mode == "review" {
+            let found = if mode == "review" {
                 // La review no exige formato `## ` estricto: basta que el
                 // título de la sección aparezca (evita falsos positivos
                 // si el modelo usa ### o negrita).
                 norm.to_lowercase().contains(&h[3..].to_lowercase())
             } else {
                 norm.contains(h)
-            }
+            };
+            !found
         })
         .collect()
 }
@@ -243,7 +244,7 @@ async fn continue_truncated(
          Generá ÚNICAMENTE las secciones que faltan, en markdown, empezando directamente con el primer header faltante. \
          Si la última sección del parcial quedó cortada a mitad, completala brevemente antes de seguir. \
          No repitas secciones ya escritas ni agregues preámbulo. \
-         No escribas comentarios meta sobre el documento ("el parcial ya incluye...", "no hay truncamiento..."): \
+         No escribas comentarios meta sobre el documento (ej. 'el parcial ya incluye...', 'no hay truncamiento...'): \
          emití SOLO el markdown de las secciones pedidas. Secciones faltantes: {list}.\n\
          Español rioplatense, conciso."
     );

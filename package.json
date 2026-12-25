@@ -220,7 +220,8 @@
     "swarm:goal": "node scripts/swarm/swarm.mjs goal",
     "swarm:exec": "node scripts/swarm/swarm.mjs execute",
     "swarm:task": "node scripts/swarm/swarm.mjs task",
-    "swarm:watch": "node scripts/swarm/swarm.mjs watch"
+    "swarm:watch": "node scripts/swarm/swarm.mjs watch",
+    "swarm:git": "node scripts/swarm/swarm.mjs git"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1100.0",

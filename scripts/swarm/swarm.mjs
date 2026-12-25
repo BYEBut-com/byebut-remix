@@ -10,6 +10,11 @@
  *   node scripts/swarm/swarm.mjs execute <AgentName> '<json params>' [--task-id ID] [--wait]
  *   node scripts/swarm/swarm.mjs task <task_id>           # estado una vez
  *   node scripts/swarm/swarm.mjs watch <task_id> [--interval 15] [--timeout 3600]
+ *   node scripts/swarm/swarm.mjs git <op> [args...]       # GitAgent del swarm
+ *       ops lectura: status diff log show fetch branch_list remote stash_list
+ *       ops mutantes (exigen --yes): add commit push pull branch checkout switch stash restore
+ *       commit: -m "mensaje" [-- paths...] (paths → add previo automático)
+ *      Ej: swarm.mjs git status | git commit -m "fix: x" --yes | git commit -m "x" --yes -- src/a.ts
  *
  * Env:
  *   SWARM_URL   (default http://127.0.0.1:9084 — slot activo)
@@ -29,7 +34,18 @@ function envFromFile(key) {
   } catch { return undefined; }
 }
 
-const BASE = (process.env.SWARM_URL || 'http://127.0.0.1:9084').replace(/\/$/, '');
+// Slot activo: lo escribe rebuild-sidecar.mjs en cada flip blue-green
+// (.local-runtime/subagent-active.json). Sin esto el CLI quedaba pegado
+// al puerto del flip anterior y las tasks caían en el slot silent.
+function activeSidecarUrl() {
+  try {
+    const j = JSON.parse(readFileSync(resolve(ROOT, '.local-runtime/subagent-active.json'), 'utf8'));
+    const url = j?.active?.['rust-autonomous-sidecar'];
+    if (typeof url === 'string' && url) return url;
+  } catch { /* sin marker: fallback */ }
+  return 'http://127.0.0.1:9084';
+}
+const BASE = (process.env.SWARM_URL || activeSidecarUrl()).replace(/\/$/, '');
 const KEY = process.env.SIDECAR_API_KEY || envFromFile('SIDECAR_API_KEY');
 const VC = process.env.BYEBUT_AGENT_VC || envFromFile('BYEBUT_AGENT_VC');
 
@@ -175,6 +191,96 @@ async function main() {
     print(j);
     const id = j.task_id || arg('--task-id');
     if (id && has('--wait')) await watch(id, Number(arg('--interval') || 10), Number(arg('--timeout') || 1800));
+    return;
+  }
+
+  if (cmd === 'git') {
+    // GitAgent: todas las mutaciones de git pasan por el swarm (allowlist
+    // de ops + confirm=true). --yes es el consentimiento explícito del
+    // caller; sin él las ops mutantes se rechazan (igual que el gate del
+    // agente: commit/push/add/checkout/... exigen confirm).
+    const GIT_READ_OPS = new Set(['status', 'diff', 'log', 'show', 'fetch', 'branch_list', 'remote', 'stash_list']);
+    const GIT_WRITE_OPS = new Set(['add', 'commit', 'push', 'pull', 'branch', 'checkout', 'switch', 'stash', 'restore']);
+    const op = rest[0];
+    if (!op) { console.error('uso: swarm.mjs git <op> [args...] — ver header del script'); process.exit(2); }
+    if (!GIT_READ_OPS.has(op) && !GIT_WRITE_OPS.has(op)) {
+      console.error(`op '${op}' no permitida — válidas: ${[...GIT_READ_OPS, ...GIT_WRITE_OPS].join(', ')}`);
+      process.exit(2);
+    }
+
+    // Parseo de args: -m "msg", --flag, posicionales → parameters.args.
+    const positional = [];
+    let message;
+    for (let i = 1; i < rest.length; i++) {
+      const a = rest[i];
+      if (a === '-m' || a === '--message') { message = rest[++i]; }
+      else if (a === '--staged') { /* flag diff */ }
+      else if (a === '--yes') { /* confirm, manejado abajo */ }
+      else if (a === '--task-type' || a === '--limit') { i++; /* flag con valor: lo consume arg() */ }
+      else if (a === '--') { positional.push(...rest.slice(i + 1)); break; }
+      else if (a.startsWith('--')) { /* flag booleano ignorado */ }
+      else positional.push(a);
+    }
+    const parameters = { op };
+    if (positional.length) parameters.args = positional;
+    if (message) parameters.message = message;
+    if (op === 'diff' && rest.includes('--staged')) parameters.staged = true;
+    const lim = arg('--limit');
+    if (lim) parameters.limit = Number(lim);
+
+    // Nervio gate: GitAgent es workspace_write → todo intent sin paths
+    // declarados es fail-closed. Declaramos la intención real de cada op:
+    // - lectura pura → "read" (no exige write_paths)
+    // - muta refs/remoto sin tocar el árbol → "none" (push, branch, fetch)
+    // - muta el working tree → "write" + write_paths (paths del caller o ".")
+    const GIT_NEUTRAL_OPS = new Set(['push', 'branch', 'fetch']);
+    if (GIT_READ_OPS.has(op)) {
+      parameters.nervio_intent = 'read';
+    } else if (GIT_NEUTRAL_OPS.has(op)) {
+      parameters.nervio_intent = 'none';
+    } else {
+      parameters.nervio_intent = 'write';
+      parameters.write_paths = positional.length ? positional : ['.'];
+    }
+
+    const runGit = async (gitOp, params) => {
+      const body = { agent_name: 'GitAgent', parameters: { op: gitOp, ...params }, background: false };
+      // task_type canónico del contrato GitAgent (git_status, git_commit…):
+      // la familia "git" tiene su propia celda de grado en silicon — sin
+      // esto las ops caen en la familia default ("workflow") y un grado C
+      // ahí bloquea ops que la celda git permite. --task-type pisa.
+      const tt = arg('--task-type') || `git_${['branch_list', 'checkout', 'switch'].includes(gitOp) ? 'branch' : gitOp}`;
+      body.task_type = tt;
+      const j = await api('POST', '/api/v1/subagents/execute', body);
+      const r = j.result || j.response?.result || {};
+      return { op: gitOp, exit_code: r.exit_code, argv: r.argv, output: r.output_tail || r.stdout_tail || r.output, duration_ms: r.duration_ms, raw: j };
+    };
+
+    if (GIT_READ_OPS.has(op)) {
+      print(await runGit(op, parameters));
+      return;
+    }
+
+    // Ops mutantes: --yes obligatorio (doble gate: CLI + agente).
+    if (!has('--yes')) {
+      console.error(`op '${op}' es mutante — reintentá con --yes para confirmar (parameters.confirm=true)`);
+      process.exit(2);
+    }
+    parameters.confirm = true;
+
+    // commit con paths → stage explícito primero (git commit no toma paths).
+    if (op === 'commit' && positional.length) {
+      const addRes = await runGit('add', {
+        args: positional,
+        confirm: true,
+        nervio_intent: 'write',
+        write_paths: positional,
+      });
+      print(addRes);
+      if (addRes.exit_code !== 0) { console.error('[swarm] add falló — no se commitea'); process.exit(1); }
+      delete parameters.args;
+    }
+    print(await runGit(op, parameters));
     return;
   }
 
