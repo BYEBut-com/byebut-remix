@@ -1,5 +1,6 @@
 import { Header } from '@/components/sections/Header';
 import { FooterPremium } from '@/components/sections/FooterPremium';
+import { VerticalLegalNotice } from '@/components/legal/VerticalLegalNotice';
 import { BADGE_VARIANTS, badgeHtmlSnippet } from './badgeData';
 import { CopyButton } from './CopyButton';
 import { BadgeIssuer } from './BadgeIssuer';
@@ -7,13 +8,14 @@ import { BadgeIssuer } from './BadgeIssuer';
 export const metadata = {
   title: 'Badge Powered by BEDS-2026 | ByeBut',
   description:
-    'Badge oficial del estándar BEDS-2026 de ByeBut: señal de adopción para salas de entretenimiento, hoteles y empresas con eficiencia energética verificada — telemetría + evidencia MRV.',
+    'Badge oficial del estándar BEDS-2026 de ByeBut: señal de adopción para salas de entretenimiento, hoteles y empresas con telemetría energética BEDS — datos de consumo + evidencia MRV (en evaluación regulatoria).',
 };
 
 export default function BedsBadgePage() {
   return (
     <main className="min-h-screen bg-[#09090b] text-white">
       <Header />
+      <VerticalLegalNotice vertical="energy" />
 
       <section className="mx-auto max-w-5xl px-5 pb-10 pt-20 text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.25em] text-cyan-300">
@@ -24,8 +26,8 @@ export default function BedsBadgePage() {
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-zinc-400">
           El distintivo oficial para mostrar que tu dispositivo, pantalla o flota reporta{' '}
-          <strong className="text-zinc-200">eficiencia energética verificada</strong> por el
-          estándar BEDS-2026 — telemetría real + evidencia MRV, no solo un eco-mode.
+          <strong className="text-zinc-200">telemetría energética reportada</strong> por el estándar
+          BEDS-2026 — medición real + evidencia MRV, no solo un eco-mode.
         </p>
       </section>
 

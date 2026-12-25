@@ -20,7 +20,7 @@ export const healthcareConfig = {
   hero: {
     title: 'Bienestar Digital Healthcare',
     subtitle:
-      'Burnout detection y bienestar médico para profesionales de salud. Prevención de fatiga digital con privacidad por diseño y minimización de datos.',
+      'Detección de fatiga digital y bienestar para profesionales de salud. No constituye dispositivo médico ni diagnóstico; privacidad por diseño y minimización de datos. Acceso anticipado: en evaluación regulatoria.',
     ctaText: 'Solicitar Demo Healthcare',
     ctaLink: '/contact?type=healthcare&plan=healthcare-custom',
     gradient: 'from-pink-900 via-rose-900 to-slate-900',
@@ -53,8 +53,9 @@ export const healthcareConfig = {
     features: [
       {
         icon: '🧠',
-        title: 'Detección de Burnout',
-        description: 'Análisis de patrones para detectar fatiga digital temprana',
+        title: 'Detección de Fatiga Digital',
+        description:
+          'Estimación de patrones de fatiga digital para alerta temprana — no diagnóstica',
       },
       {
         icon: '🔒',
@@ -89,7 +90,7 @@ export const healthcareConfig = {
         features: [
           'Gestión de bienestar digital para el equipo de salud',
           `Base ${formatPrice(HC.monthlyBaseUSD, 'USD')} + ${formatPrice(HC.perUnitUSD, 'USD')}/cama/mes`,
-          'Participación en el ahorro energético medido',
+          'Reportes de bienestar del personal',
           'Privacidad por diseño: minimización de datos',
         ],
         ctaText: 'Comenzar',

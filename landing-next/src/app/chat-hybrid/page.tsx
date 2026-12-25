@@ -132,6 +132,13 @@ export default function ChatHybridPage() {
     setSessions(data.sessions);
     setCurrentId(data.currentId);
     setHydrated(true);
+    const prompt = new URLSearchParams(window.location.search).get('prompt');
+    if (prompt) {
+      setInput(prompt);
+      const url = new URL(window.location.href);
+      url.searchParams.delete('prompt');
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
     try {
       setReadIds(JSON.parse(localStorage.getItem(READ_KEY) || '[]'));
     } catch {

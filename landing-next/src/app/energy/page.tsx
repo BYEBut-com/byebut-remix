@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import EnergyLanding from './EnergyLanding';
+import { VerticalLegalNotice } from '@/components/legal/VerticalLegalNotice';
 import { serializeJsonLd } from '@/lib/structured-data';
 
 export const metadata: Metadata = {
   title: 'ByeBut Energy — Eficiencia verificable por dispositivo | BEDS-2026',
   description:
-    'BEDS-2026 es un protocolo abierto de eficiencia energética a nivel dispositivo: identidad, telemetría con dedup, comandos y MRV con emission factors trazables. Ahorro medible y evidencia exportable para pantallas, motores, electrodomésticos, GPUs, EVs y alumbrado.',
+    'Acceso anticipado — BEDS-2026 es un protocolo abierto de eficiencia energética a nivel dispositivo: identidad, telemetría con dedup, comandos y MRV con emission factors trazables. Ahorro potencial y evidencia exportable para pantallas, motores, electrodomésticos, GPUs, EVs y alumbrado; en evaluación regulatoria.',
   keywords: [
     'energy efficiency API',
     'device-level carbon accounting',
@@ -84,6 +85,7 @@ export default function EnergyPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(FAQ_JSON_LD) }}
       />
+      <VerticalLegalNotice vertical="energy" />
       <EnergyLanding />
     </>
   );

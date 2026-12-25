@@ -48,6 +48,7 @@ import TrialBanner from '@/components/dashboard/TrialBanner';
 import ModulePaywall from '@/components/dashboard/ModulePaywall';
 import { ChronosCommandTrigger } from '@/components/interactive/ChronosOmniCommand';
 import { resolveVerticalFromPath } from '@/lib/chronos-engine';
+import { VerticalLegalNotice } from '@/components/legal/VerticalLegalNotice';
 
 // Map icon name strings → Lucide components (avoids JSX in the config file)
 const ICON_MAP: Record<NavIconName, (props: LucideProps) => React.JSX.Element> = {
@@ -230,6 +231,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   const activeVertical = resolveVerticalFromPath(pathname);
 
+  // Legal gate (docs/LEGAL_GATE.md): el segmento del dashboard determina si
+  // la vertical está `pending` de evaluación regulatoria → banner de acceso
+  // anticipado. resolveVerticalFromPath colapsa aliases (esg-certificates→esg),
+  // así que usamos el segmento crudo del path.
+  const dashSegment = pathname?.startsWith('/dashboard/')
+    ? (pathname.split('/').filter(Boolean)[1] ?? null)
+    : null;
+
   return (
     <div
       data-vertical={activeVertical}
@@ -394,6 +403,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
           {/* Breadcrumb */}
           <Breadcrumb pathname={pathname} />
+
+          {/* Legal gate: aviso de acceso anticipado en verticales pending */}
+          <VerticalLegalNotice vertical={dashSegment} />
 
           {/* Route paywall: rutas gated por suscripción muestran
               ModulePaywall en vez del contenido. Mientras resuelve la

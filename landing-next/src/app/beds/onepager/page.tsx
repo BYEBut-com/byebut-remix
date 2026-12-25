@@ -1,9 +1,10 @@
 import { PrintButton } from './PrintButton';
+import { VerticalLegalNotice } from '@/components/legal/VerticalLegalNotice';
 
 export const metadata = {
   title: 'BEDS-2026 — One-pager | ByeBut Energy',
   description:
-    'Estándar BEDS-2026 de ByeBut: identidad, telemetría, comandos y evidencia MRV para flotas de dispositivos energéticos. Piloto de 30 días.',
+    'Estándar BEDS-2026 de ByeBut: identidad, telemetría, comandos y evidencia MRV para flotas de dispositivos energéticos. Piloto de 30 días (acceso anticipado, en evaluación regulatoria).',
 };
 
 const VERBS = [
@@ -21,13 +22,13 @@ const VERBS = [
   },
   {
     verb: 'MRV',
-    desc: 'Evidencia auditable de energía evitada y CO₂: la base de tus reportes ESRS/CSRD.',
+    desc: 'Evidencia de energía evitada y CO₂ basada en medición: insumo orientativo para reportes ESRS/CSRD.',
   },
 ];
 
 const INCLUDES = [
   'Piloto de 30 días sobre una zona o piso — sin compromiso de flota completa',
-  'Reporte ESRS mensual exportable por organización',
+  'Reporte mensual de consumo exportable por organización (formato orientativo a ESRS/CSRD)',
   'Badge "Powered by BEDS" para tu sitio (ver /beds/badge)',
   'Precio por pantalla/mes según vertical: salas de entretenimiento $12.5 · DOOH $8 · hotelería $3.5 · escuelas $1.5',
 ];
@@ -41,6 +42,10 @@ export default function BedsOnepagerPage() {
           .beds-sheet { box-shadow: none !important; }
         }
       `}</style>
+
+      <div className="print:hidden">
+        <VerticalLegalNotice vertical="energy" />
+      </div>
 
       <div className="mx-auto mb-6 flex max-w-[720px] justify-end px-5 print:hidden">
         <PrintButton />
@@ -73,7 +78,7 @@ export default function BedsOnepagerPage() {
               Los BEMS (sistemas de gestión energética de edificio) son ciegos al dispositivo
               individual.
             </li>
-            <li>Las carbon APIs estiman; BEDS mide, reporta y verifica por dispositivo.</li>
+            <li>Las carbon APIs estiman; BEDS mide y reporta por dispositivo.</li>
           </ul>
         </section>
 

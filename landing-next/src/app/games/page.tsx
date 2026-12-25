@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Header } from '@/components/sections/Header';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import { GamesLandingClient } from '@/components/games/GamesLandingClient';
+import { VerticalLegalNotice } from '@/components/legal/VerticalLegalNotice';
 
 export const metadata: Metadata = {
   title: 'ByeBut Games | Juegos provably-fair para operadores B2B',
@@ -37,6 +38,7 @@ export default function GamesPage() {
   return (
     <main>
       <Header segment="casino" />
+      <VerticalLegalNotice vertical="casino" />
       <GamesLandingClient />
       <FooterPremium segment="casino" />
     </main>

@@ -169,12 +169,22 @@ const nextConfig = {
   // Proxies hacia el motor Rust Sidecar
   async rewrites() {
     const configuredBackendUrl =
-      process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL;
-    const backendUrl = configuredBackendUrl?.match(/^https?:\/\//i)
-      ? configuredBackendUrl.replace(/\/$/, '')
-      : process.env.NODE_ENV === 'production'
-        ? 'https://byebut-remix-production.up.railway.app'
-        : 'http://localhost:3102';
+      process.env.BACKEND_URL?.trim() || process.env.NEXT_PUBLIC_API_URL?.trim();
+    const backendUrl = (() => {
+      const value = configuredBackendUrl;
+      if (!value) {
+        if (process.env.NODE_ENV === 'production') {
+          throw new Error(
+            'BACKEND_URL or NEXT_PUBLIC_API_URL must be configured for production rewrites'
+          );
+        }
+        return 'http://localhost:3102';
+      }
+      if (!/^https?:\/\/\S+$/i.test(value)) {
+        throw new Error('BACKEND_URL or NEXT_PUBLIC_API_URL must be an absolute HTTP(S) URL');
+      }
+      return value.replace(/\/+$/, '');
+    })();
     const llmSidecarUrl = (
       process.env.LLM_SIDECAR_URL ||
       process.env.NEXT_PUBLIC_LLM_SIDECAR_URL ||

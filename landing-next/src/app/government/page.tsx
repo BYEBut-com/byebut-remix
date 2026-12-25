@@ -4,7 +4,7 @@ import VerticalLandingBySegment from '@/components/landings/VerticalLandingBySeg
 export const metadata: Metadata = {
   title: 'ByeBut Government | Bienestar Digital Gubernamental + Compliance',
   description:
-    'Cumplimiento regulador, bienestar público y transparencia gubernamental con bienestar digital. Solución gubernamental de bienestar digital.',
+    'Acceso anticipado — Propuesta de bienestar digital y compliance para el sector público. En evaluación regulatoria; no constituye compromiso contractual.',
   keywords: [
     'bienestar gubernamental',
     'compliance regulador',

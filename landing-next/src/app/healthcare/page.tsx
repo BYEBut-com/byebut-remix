@@ -4,7 +4,7 @@ import VerticalLandingBySegment from '@/components/landings/VerticalLandingBySeg
 export const metadata: Metadata = {
   title: 'ByeBut Healthcare | Bienestar Digital en Salud + Staff Burnout',
   description:
-    'Mejora el bienestar de pacientes y reduce el burnout del staff con bienestar digital especializado. Solución de salud con monitoreo y analytics.',
+    'Acceso anticipado — Bienestar digital en salud: propuesta de monitoreo y analytics para pacientes y staff. No constituye asesoría médica ni diagnóstico; en evaluación regulatoria.',
   keywords: [
     'bienestar salud',
     'burnout staff',

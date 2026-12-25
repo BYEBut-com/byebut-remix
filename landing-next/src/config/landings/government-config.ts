@@ -82,12 +82,13 @@ export const governmentConfig = {
     tiers: [
       {
         name: 'Gestión Energética',
-        description: 'Modelo pay-per-savings: pagás según CO₂ evitado y energía medida',
+        description:
+          'Pago vinculado a CO₂/energía medida — medición en validación, esquema final por contrato',
         price: formatPrice(GOV.monthlyBaseUSD, 'USD'),
         period: '/mes',
         features: [
           `Instalación única: ${formatPrice(GOV.setupFeeUSD, 'USD')}`,
-          `+ ${formatPrice(GOV.perUnitUSD, 'USD')} por ton. de CO₂ evitada`,
+          `+ ${formatPrice(GOV.perUnitUSD, 'USD')} por ton. de CO₂ estimada como evitada`,
           'Soberanía de datos: despliegue on-premise',
           'Registros auditables para organismos de control',
         ],
@@ -95,13 +96,14 @@ export const governmentConfig = {
         ctaLink: '/contact?type=government&plan=base',
       },
       {
-        name: 'Certificación ESG',
-        description: 'Reporte de impacto verificable emitido por ByeBut',
+        name: 'Reporte de Impacto',
+        description:
+          'Reporte de impacto estimado emitido por ByeBut — no constituye certificación oficial',
         price: formatPrice(GOV.esgCertificationUSD ?? 0, 'USD'),
         period: 'única',
         features: [
-          'Certificación de reducción de emisiones',
-          'Reporte trazable para auditorías',
+          'Reporte de reducción de emisiones estimada',
+          'Datos trazables de la medición',
           'Acompañamiento en la medición',
         ],
         ctaText: 'Consultar',
@@ -124,7 +126,7 @@ export const governmentConfig = {
   ctaFinal: {
     title: '¿Listo para Transformar el Bienestar Digital de tu Gobierno?',
     subtitle:
-      'Comienza el proceso RFP con nuestra plataforma de bienestar digital on-prem con garantías de soberanía de datos.',
+      'Iniciá el proceso de evaluación con nuestra plataforma de bienestar digital on-prem con opción de soberanía de datos. Acceso anticipado, en evaluación regulatoria.',
     ctaText: 'Iniciar RFP',
     ctaLink: '/contact?type=government&plan=government-custom',
   },

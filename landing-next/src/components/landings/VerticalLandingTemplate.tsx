@@ -14,6 +14,7 @@ import VerticalTrustBenefits from './VerticalTrustBenefits';
 import CrossSectorNavigation from '@/components/sectors/CrossSectorNavigation';
 import SectorInnovationHub from '@/components/sectors/SectorInnovationHub';
 import { type Segment } from '@/lib/segments';
+import { VerticalLegalNotice } from '@/components/legal/VerticalLegalNotice';
 import { useInnovationPredictor } from '@/hooks/useInnovationPredictor';
 
 interface ProblemPoint {
@@ -83,6 +84,8 @@ interface VerticalLandingProps {
   };
   showCrossSectorNav?: boolean;
   showInnovationHub?: boolean;
+  /** Vertical del legal gate para el aviso de acceso anticipado (pending). */
+  legalVertical?: string;
 }
 
 export default function VerticalLandingTemplate({
@@ -97,6 +100,7 @@ export default function VerticalLandingTemplate({
   ctaFinal,
   showCrossSectorNav = true,
   showInnovationHub = false,
+  legalVertical,
 }: VerticalLandingProps) {
   const heroGradient = hero.gradient || GRADIENTS.enterprise.hero;
 
@@ -110,6 +114,8 @@ export default function VerticalLandingTemplate({
 
   return (
     <main className="public-page dark bg-[#09090b]">
+      {/* Legal gate: aviso de acceso anticipado si la vertical está pending */}
+      <VerticalLegalNotice vertical={legalVertical ?? segment} />
       <HeaderSegmentedTheme segment={segment} />
 
       {/* Hero Section */}

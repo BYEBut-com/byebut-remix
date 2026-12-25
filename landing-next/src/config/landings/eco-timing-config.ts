@@ -21,7 +21,7 @@ export const ecoTimingConfig = {
   hero: {
     title: 'Eco Timing',
     subtitle:
-      'Gestión energética inteligente de displays 4K en salas de entretenimiento. Ahorro sustancial de energía y reducción de huella de carbono sin comprometer la experiencia del cliente.',
+      'Gestión energética inteligente de displays 4K en salas de entretenimiento. Ahorro potencial de energía y reducción estimada de huella de carbono sin comprometer la experiencia del cliente. Acceso anticipado: vertical en evaluación regulatoria.',
     ctaText: 'Solicitar Demo Eco Timing',
     ctaLink: '/contact?type=eco-timing&plan=eco-timing-custom',
     gradient: 'from-amber-900 via-yellow-900 to-slate-900',
@@ -29,7 +29,7 @@ export const ecoTimingConfig = {
   problem: {
     title: 'El Desafío Energético en Salas de Entretenimiento',
     subtitle:
-      'Los displays 4K en salas de entretenimiento consumen enormes cantidades de energía. Eco-dimming inteligente reduce costos y huella de carbono sin afectar la experiencia.',
+      'Los displays 4K en salas de entretenimiento consumen enormes cantidades de energía. El eco-dimming inteligente busca reducir costos y huella de carbono sin afectar la experiencia; los ahorros reales dependen de la instalación y se miden caso a caso.',
     points: [
       {
         title: 'Costos Energéticos Altos',
@@ -70,8 +70,9 @@ export const ecoTimingConfig = {
       },
       {
         icon: '💰',
-        title: 'Pago por Resultado',
-        description: 'Modelo pay-per-savings según la energía medida como ahorrada',
+        title: 'Pago por Consumo Medido',
+        description:
+          'Modelo de pago vinculado a la energía medida como ahorrada; la medición está en validación y el esquema final se confirma por contrato',
       },
     ],
   },
@@ -85,7 +86,8 @@ export const ecoTimingConfig = {
     tiers: [
       {
         name: 'Eco-Dimming para Displays',
-        description: 'Modelo pay-per-savings: pagás según la energía medida como ahorrada',
+        description:
+          'Pago vinculado a la energía medida como ahorrada — medición en validación, esquema final por contrato',
         price: formatPrice(ECO_TIMING.monthlyBaseUSD, 'USD'),
         period: '/mes',
         popular: true,
@@ -99,13 +101,14 @@ export const ecoTimingConfig = {
         ctaLink: '/contact?type=eco-timing&plan=base',
       },
       {
-        name: 'Certificación ESG',
-        description: 'Reporte de impacto verificable emitido por ByeBut',
+        name: 'Reporte de Impacto',
+        description:
+          'Reporte de impacto estimado emitido por ByeBut — no constituye certificación oficial',
         price: formatPrice(ECO_TIMING.esgCertificationUSD ?? 0, 'USD'),
         period: 'única',
         features: [
-          'Certificación de ahorro energético',
-          'Reporte trazable para auditorías',
+          'Reporte de ahorro energético estimado',
+          'Datos trazables de la medición',
           'Acompañamiento en la medición',
         ],
         ctaText: 'Consultar',
@@ -130,9 +133,9 @@ export const ecoTimingConfig = {
     onPrem: false,
   },
   ctaFinal: {
-    title: '¿Listo para Reducir Costos Energéticos en tu Sala?',
+    title: '¿Conocemos juntos el potencial de Eco Timing?',
     subtitle:
-      'Comienza hoy con una demo personalizada de nuestra plataforma Eco Timing de eco-dimming inteligente.',
+      'Solicitá una demo personalizada de nuestra plataforma Eco Timing de eco-dimming inteligente. Acceso anticipado, en evaluación regulatoria.',
     ctaText: 'Solicitar Demo',
     ctaLink: '/contact?type=eco-timing&plan=eco-timing-custom',
   },

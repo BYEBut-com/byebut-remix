@@ -30,5 +30,5 @@ export type VerticalLandingKey = keyof typeof CONFIGS;
  */
 export default function VerticalLandingBySegment({ landing }: { landing: VerticalLandingKey }) {
   const config = CONFIGS[landing];
-  return <VerticalLandingTemplate {...config} />;
+  return <VerticalLandingTemplate {...config} legalVertical={landing} />;
 }

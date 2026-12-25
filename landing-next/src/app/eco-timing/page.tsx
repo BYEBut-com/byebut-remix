@@ -4,7 +4,7 @@ import VerticalLandingBySegment from '@/components/landings/VerticalLandingBySeg
 export const metadata: Metadata = {
   title: 'ByeBut Eco Timing | Eco-Dimming Inteligente + Ahorro Energético',
   description:
-    'Gestión energética inteligente de displays 4K en salas de entretenimiento. Ahorro sustancial y reducción de huella de carbono sin comprometer la experiencia del cliente.',
+    'Acceso anticipado — Gestión energética inteligente de displays 4K en salas de entretenimiento. Ahorro potencial y reducción de huella de carbono sin comprometer la experiencia del cliente; en evaluación regulatoria.',
   keywords: ['eco-timing', 'eco-dimming', 'ahorro energético', 'displays 4K', 'sostenibilidad'],
   openGraph: {
     title: 'ByeBut Eco Timing | Eco-Dimming Inteligente',

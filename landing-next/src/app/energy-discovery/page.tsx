@@ -25,6 +25,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { AlertCircle, Play, Zap, Atom, Leaf } from 'lucide-react';
 import { Header } from '@/components/sections/Header';
+import { VerticalLegalNotice } from '@/components/legal/VerticalLegalNotice';
 
 interface EnergyDiscovery {
   id: string;
@@ -151,6 +152,7 @@ export default function EnergyDiscoveryDashboard() {
   return (
     <div className="public-page min-h-screen bg-zinc-900 from-zinc-900 via-zinc-800 to-zinc-900">
       <Header />
+      <VerticalLegalNotice vertical="energy" />
       <div className="max-w-7xl mx-auto p-8">
         {/* Header */}
         <div className="mb-12">
