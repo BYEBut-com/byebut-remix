@@ -12,6 +12,7 @@ fn gateway_scope() -> actix_web::Scope {
     web::scope("/gateway")
         .route("/summary", web::get().to(dashboard::get_dashboard_summary))
         .route("/metrics", web::get().to(dashboard::get_gateway_metrics))
+        .route("/verify-chain", web::get().to(dashboard::get_chain_verify))
         .route("/debt", web::get().to(dashboard::get_debt_status))
         .route("/upstreams", web::get().to(dashboard::get_upstream_status))
         .route("/ws", web::get().to(websocket::ws_handler))

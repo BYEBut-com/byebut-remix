@@ -21,6 +21,7 @@ Regla de oro: AGENTS.md manda sobre este archivo si hay conflicto.
 | `byebut-scribe` | 8790 |
 | `byebut-agro-sensor-sim` | — |
 | `improvement-auto-apply` | — |
+| `debt-triage` | — |
 | `duo-loop` | — |
 | `swarm-digest` | — |
 | `cohesion-sweep` | — |

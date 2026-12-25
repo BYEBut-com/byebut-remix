@@ -63,6 +63,15 @@ El swarm puede trabajar end-to-end sobre repos hermanos (AbisaliS,
 - **Nervio/policy**: al ser `workspace_write` exige `write_paths` declarados en parameters (gate pre-ejecución); `config/policy_lists.json` file_scope ahora incluye `.agents/data/**`, `.agents/training/**`, `.harness/**` (2026-12-24).
 - **Spec**: `.agents/forge-specs/signal-analyst-agent.json` (generado por `scripts/agent-forge.mjs --write`).
 
+## Subagent: SpecAgent (2026-12-25 — Da Vinci, estrategia, `workspace_write`)
+
+- **SpecAgent** (`subagents/spec_agent.rs`, figura Da Vinci, dominio estrategia): arquitecto de specs — escribe planes de implementación en `docs/specs/` antes de construir (`mode:"spec"`), propone capacidades nuevas con evidencia de ausencia contra `.harness/facts.json` (`mode:"invent"`), critica specs (`mode:"review"` → `docs/specs/reviews/`).
+- **Generación**: cuerpo vía LLM (:8092, `byebut_llm_client` + `acquire_llm_permit`, `max_tokens` default 3000); sin LLM escribe **borrador determinista marcado** (`llm_used:false`), nunca contenido fabricado.
+- **Params**: `brief|topic|title` (req), `mode` (`spec|invent|review`, default spec), `context`, `read_paths|read_files|context_files` (máx 8 archivos, 6KB c/u, confinados al repo), `spec_path` (review), `write` (default true), `write_paths` (debe cubrir `docs/specs/` para persistir), `max_tokens`.
+- **Persistencia**: `docs/specs/YYYY-MM-DD-<slug>.md` (+`reviews/` para reviews); autoconfinado a `docs/specs/` (canonicalize anti-traversal) + `write_paths` declarado → doble gate con Nervio. Sin coverage devuelve `spec_markdown` en result sin escribir.
+- **Honestidad**: mode `invent` exige sección "Evidencia de ausencia" con keywords buscadas en facts.json; claims de novedad quedan `propuesta-a-verificar` (los confirma un humano).
+- **Spec fuente**: `.agents/forge-specs/spec-agent.json` (forjado por `scripts/agent-forge.mjs --write`, 2026-12-25). Formato de specs documentado en `docs/specs/README.md`.
+
 ## Staff agents — capa organizativa DevinDash-style (2026-12-09 — registry completo: **68 agentes**)
 
 Doce agentes dedicados que cubren los roles "staff" que antes eran manuales

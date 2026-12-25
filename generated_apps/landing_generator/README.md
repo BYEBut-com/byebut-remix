@@ -50,7 +50,7 @@ npm install
 npm run dev
 ```
 
-El frontend correrá en `http://localhost:3000`
+El frontend correrá en `http://localhost:3100`
 
 ### Variables de Entorno
 

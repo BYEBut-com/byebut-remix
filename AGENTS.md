@@ -35,6 +35,10 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | Template para análisis futuros                                      | `~/.devin/skills/byebut-analysis/SKILL.md`                                 |
 | Destilar conocimiento de la sesión a la battery RAG canónica        | `.agents/skills/byebut-knowledge-distill/`                                 |
 | Gate de cierre por evidencia (Session-proof: writes sin verify = block)| `scripts/agent-observer/session-proof.mjs` + `scripts/setup/session-hook.mjs` |
+| Onboarding guiado (qué atacar esta sesión)                            | `npm run session:next` (`scripts/setup/session-next.mjs`)               |
+| Claims ledger (promesa pública ↔ evidencia real)                     | `.harness/claims-ledger.json` + `npm run claims:verify` + `docs/CLAIMS_LEDGER.md` |
+| Scorecard de resiliencia (self-heal, fallos antes de caer)           | `npm run resilience:drill` (`scripts/resilience/chaos-drill.mjs`)       |
+| Gate legal por vertical (riesgos regulatorios por dashboard)         | `.harness/legal-gate.json` + `npm run legal:check` + `docs/LEGAL_GATE.md` |
 | Dirección de sesión (cómo el humano guía al agente)                 | `.agents/rules/session-direction.md`                                       |
 | Oracle-first design (consultar al predictor antes de decidir)      | `.agents/rules/oracle-first-design.md`                                     |
 | Motor de universos paralelos (simulador determinista, spec)        | `docs/UNIVERSE_SIM_SPEC.md`                                                |
@@ -48,6 +52,14 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 - **Se actualiza solo cuando cambia una invariante** (regla de trabajo, contrato, precedencia). El estado se actualiza en `docs/STATE.md`.
 - Si una sección contradice al disco, gana el disco — corregí este archivo al detectarlo.
 - Idioma: español rioplatense, voseo, directo. Explicar siglas la primera vez.
+
+### Ciclo de vida de docs (ownership distribuido por sector)
+
+- **Dueño por sector**: quien toca código/config de un área es dueño de los docs que describen esa área. Si cambiás `server/routes/payments.ts`, revisás los docs de payments; si cambiás un sidecar, su doc de contrato. El doc sin dueño es deuda.
+- **Al crear/modificar docs**: fecha o etiqueta de vigencia explícita (`Creado:`, `Última verificación:`, o fecha en el nombre para análisis puntuales). Un doc sin fecha es sospechoso por defecto.
+- **Al cerrar una feature/decisión**: el doc que la describe se actualiza o se archiva (`docs/archive/YYYY-MM/` + header `ARCHIVED <fecha>`) — nunca queda "vigente" describiendo algo muerto.
+- **Inventario y triage**: `.harness/docs-triage-2026-12-24.md` clasifica los ~1.200 docs por tier (canonico / spec-vigente / analisis-fechado / huerfano). Los huérfanos y análisis fechados >30 días sin referencias son candidatos a archive; regenerar el triage si cambia mucho el corpus.
+- **No revivir docs generados muertos**: `docs/api/SERVICES.md`, `docs/api/ROUTES.md`, `docs/architecture/OVERVIEW.md` y `ARCHITECTURE_DIAGRAM.md` fueron generados el 2026-08-02 por `scripts/utils/docs-generator.ts` (script muerto) y describen un stack inexistente — si se necesitan, se regeneran con `npm run docs:gen`, no se leen a mano.
 
 ## Tracking de trabajo en sesión
 

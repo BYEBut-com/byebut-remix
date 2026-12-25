@@ -97,14 +97,15 @@ export const SIDECARS = [
       HOST: '127.0.0.1',
       RUST_AUTONOMOUS_SIDECAR_PORT: '8084',
       RUST_LOG: 'info',
-      BATTERY_VERIFIER_INTERVAL_SECS: '600',
+      BATTERY_VERIFIER_INTERVAL_SECS: '21600',
       // Writers (PatchAgent, WorkspaceWriterAgent, etc.) corren sin aprobación;
       // 'destructive' (disk_cleanup, etc.) siempre pide aprobación igual.
       BYEBUT_REPAIR_REQUIRE_APPROVAL: 'off',
       // Swarm Trainer: auto-entrenamiento continuo con gamificación
       // Intervalo en segundos (default 300=5min, 0=off)
+      // OFF por defecto: quemaba ~2.500 runs/día de LLM en toys sintéticos.
       // Configurable en caliente: POST /api/v1/subagents/trainer/config {"interval_secs": N}
-      BYEBUT_SWARM_TRAINER_INTERVAL_SECS: '300',
+      BYEBUT_SWARM_TRAINER_INTERVAL_SECS: '0',
       // Multi-root del swarm: OptiCode queda registrado como workspace
       // escribible (`workspace:"opiticode"` en tasks/pipelines).
       BYEBUT_WORKSPACE_ROOTS:

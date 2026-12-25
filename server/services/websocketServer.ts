@@ -11,6 +11,7 @@ import type { Duplex } from 'node:stream';
 import { logger } from '../services/logger.js';
 import { verifySupabaseToken } from './supabaseClient.js';
 import { isRustWsProxyPath } from './rustWsProxy.js';
+import { clientIp, inspectWsFrame, recordWsConnect, wsConnectAllowed } from './wsSecurity.js';
 
 const WS_AUTH_TIMEOUT_MS = 10_000;
 const DEFAULT_WS_PORT = 8082;
@@ -72,6 +73,18 @@ class FamilyChatWebSocket {
         // El proxy /rust-ws/* al ws-server Rust tiene prioridad; este
         // handler acepta cualquier otro path (contrato histórico).
         if (isRustWsProxyPath(pathname)) return;
+
+        // Edge Aduana para WS: rate limit de connects por IP + registro
+        // del connect en el traffic JSONL (antes invisible para el sensor).
+        const ip = clientIp(req);
+        if (!wsConnectAllowed(ip)) {
+          logger.warn('WebSocket connect rate limit exceeded', { ip, path: pathname });
+          socket.write('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n');
+          socket.destroy();
+          return;
+        }
+        recordWsConnect({ route: pathname || '/', upstream: 'express:ws' });
+
         this.wss.handleUpgrade(req, socket, head, (ws) => {
           this.wss.emit('connection', ws, req);
         });
@@ -102,6 +115,14 @@ class FamilyChatWebSocket {
         try {
           const client = this.clients.get(clientId);
           if (!client) return;
+
+          // Scan Aduana del frame (audit): secretos/injection/traversal
+          // quedan en security-findings JSONL → findingsAlerter alerta.
+          inspectWsFrame({
+            route: (req.url || '/').split('?')[0] || '/',
+            upstream: 'express:ws',
+            data,
+          });
 
           const parsed = JSON.parse(data);
 

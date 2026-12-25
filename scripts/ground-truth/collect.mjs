@@ -41,6 +41,17 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
+// Sensores externos (nuevos)
+import { sensorDebtRisk } from './sensors/debt-risk.mjs';
+import { sensorClaimsAudit } from './sensors/claims-audit.mjs';
+import { sensorVerticalsReadiness } from './sensors/verticals-readiness.mjs';
+
+// Calibración (FASE 2)
+import { logPrediction, getCalibrationReport } from '../tasacion/calibrate.mjs';
+
+// Hash-chain tamper-evident (FASE 3)
+import { appendToChain, verifyChain } from '../tasacion/chain.mjs';
+
 const ENGINE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TS = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const DATE = new Date().toISOString().slice(0, 10);
@@ -1228,6 +1239,65 @@ function renderMd(snapshot) {
     L.push(`- **Agentes**: ${c.agents?.subagent_modules ?? '?'} módulos subagentes · ${c.agents?.skills ?? '?'} skills · ${c.agents?.sidecars ?? '?'} sidecars`);
     L.push(`- **Tests/deps/docs**: ${c.tests?.files ?? '?'} test files · ${c.docs?.md_files ?? '?'} docs · ${c.ops?.scripts ?? '?'} scripts · ${c.markers?.todo_fixme_hack ?? '?'} markers TODO/FIXME`);
   }
+  // Sensores nuevos (S13-S15)
+  if (snapshot.debt_risk) {
+    const d = snapshot.debt_risk;
+    L.push('');
+    L.push(`## Deuda Técnica y Riesgo (S13)`);
+    L.push(`- **Score agregado**: ${d.aggregate_score ?? 'N/A'}/100 (severity: ${d.severity ?? 'N/A'})`);
+    if (d.diana?.status === 'verified') {
+      L.push(`- **DIANA score**: ${d.diana.score} — ${d.diana.breakdown?.critical ?? 0} critical, ${d.diana.breakdown?.high ?? 0} high, ${d.diana.breakdown?.medium ?? 0} medium`);
+    } else {
+      L.push(`- **DIANA score**: ${d.diana?.status ?? 'unavailable'} (${d.diana?.reason ?? 'sin detalle'})`);
+    }
+    if (d.debt_markers?.status === 'verified') {
+      const m = d.debt_markers;
+      L.push(`- **Debt markers**: ${m.total ?? 0} total (TODO: ${m.by_type?.TODO ?? 0}, FIXME: ${m.by_type?.FIXME ?? 0}, XXX: ${m.by_type?.XXX ?? 0}, HACK: ${m.by_type?.HACK ?? 0})`);
+    }
+    if (d.test_coverage?.status === 'verified') {
+      L.push(`- **Test coverage**: ${(d.test_coverage.coverage_pct ?? 0).toFixed(1)}% — ${d.test_coverage.files_with_tests ?? 0}/${d.test_coverage.total_source_files ?? 0} archivos con tests`);
+    }
+    if (d.spof?.status === 'verified') {
+      L.push(`- **SPOF risk**: ${d.spof.count ?? 0} single points of failure — críticos: ${d.spof.critical ?? 0}`);
+    }
+    if (d.bus_factor?.status === 'verified') {
+      L.push(`- **Bus factor**: ${d.bus_factor.factor ?? 'N/A'} — contributors en top files: ${d.bus_factor.top_contributors ?? 'N/A'}`);
+    }
+    if (d.attack_surface?.status === 'verified') {
+      L.push(`- **Attack surface**: ${d.attack_surface.score ?? 'N/A'}/100 — endpoints públicos: ${d.attack_surface.public_endpoints ?? 0}, external deps: ${d.attack_surface.external_deps ?? 0}`);
+    }
+  }
+
+  if (snapshot.claims_audit) {
+    const c = snapshot.claims_audit;
+    L.push('');
+    L.push(`## Auditoría de Claims (S14)`);
+    L.push(`- **Total claims**: ${c.total_claims ?? 0} detectados en docs/`);
+    L.push(`- **Verificados**: ${c.verified ?? 0} (con evidencia en <5min)`);
+    L.push(`- **Claimed**: ${c.claimed ?? 0} (sin evidencia inmediata)`);
+    L.push(`- **Superseded**: ${c.superseded ?? 0} (reemplazados por datos nuevos)`);
+    L.push(`- **Blocked**: ${c.blocked ?? 0} (bloqueados por dependencias)`);
+    L.push(`- **Por tipo**: revenue=${c.by_type?.revenue ?? 0}, patent=${c.by_type?.patent ?? 0}, accuracy=${c.by_type?.accuracy ?? 0}, uniqueness=${c.by_type?.uniqueness ?? 0}, future_feature=${c.by_type?.future_feature ?? 0}`);
+    if (c.verified_claims && c.verified_claims.length > 0) {
+      L.push(`- **Sample verified**: ${c.verified_claims.slice(0, 3).map((x) => `"${x.text}" (${x.file}:${x.line})`).join(', ')}`);
+    }
+  }
+
+  if (snapshot.verticals_readiness) {
+    const v = snapshot.verticals_readiness;
+    L.push('');
+    L.push(`## Readiness de Verticales (S15)`);
+    L.push(`- **Total verticales**: ${v.total_verticals ?? 0} evaluados`);
+    L.push(`- **Score promedio**: ${v.average_score ?? 0}/100`);
+    L.push(`- **Por readiness**: production=${v.by_readiness?.production ?? 0}, beta=${v.by_readiness?.beta ?? 0}, alpha=${v.by_readiness?.alpha ?? 0}, prototype=${v.by_readiness?.prototype ?? 0}, concept=${v.by_readiness?.concept ?? 0}`);
+    if (v.top_5 && v.top_5.length > 0) {
+      L.push(`- **Top 5**: ${v.top_5.map((x) => `${x.vertical} (${x.score}pts, ${x.readiness})`).join(' · ')}`);
+    }
+    if (v.bottom_5 && v.bottom_5.length > 0) {
+      L.push(`- **Bottom 5**: ${v.bottom_5.map((x) => `${x.vertical} (${x.score}pts, ${x.readiness})`).join(' · ')}`);
+    }
+  }
+
   L.push('');
   L.push(`## Wedges (escenarios DCF — NO son forecasts)`);
   L.push(`| Wedge | Estado | DCF mid USD | Nota |`);
@@ -1395,6 +1465,11 @@ async function main() {
   const market = await sensorMarketData();
   const ip = sensorPatentForge();
   const census = sensorCensus();
+  
+  // Sensores nuevos (S13-S15)
+  const debtRisk = await sensorDebtRisk();
+  const claimsAudit = await sensorClaimsAudit();
+  const verticalsReadiness = await sensorVerticalsReadiness();
 
   const metrics = buildCanonical(repo, engine, reports, runtime, pricing, billing, deploy, market, ip);
   metrics.push(...censusMetrics(census));
@@ -1433,6 +1508,9 @@ async function main() {
       : { status: ip.status, reason: ip.reason },
     metrics, valuation,
     census: census.census || null,
+    debt_risk: debtRisk,
+    claims_audit: claimsAudit,
+    verticals_readiness: verticalsReadiness,
     wedges_orchestration: wedgesSummary,
     wedges: wedgesOrq.map((w) => ({
       name: w.name, status: w.status, origin: w.origin || 'config',
@@ -1464,6 +1542,49 @@ async function main() {
   }, null, 2));
   fs.writeFileSync(VALUATION_MD, renderMd(snapshot));
 
+  // ─── FASE 2: Logging de predicción ───────────────────────────────────────
+  try {
+    const predictionEntry = logPrediction({
+      domain: 'valuation',
+      predicted: {
+        piso_usd: valuation.replication_cost_usd.mid_usd,
+        realizable_usd: valuation.business_dcf_usd.mid,
+        seed_scenario_usd: valuation.headline.scenario_seed_usd.mid,
+        arr_usd: valuation.headline.arr_measured_usd ?? 0,
+        confidence_overall: valuation.confidence.overall,
+      },
+      confidence_pct: valuation.confidence.overall * 100,
+      method: 'ground-truth-engine',
+      snapshot_id: run_id,
+      source: 'collect.mjs',
+      git_sha: git,
+      inputs: {
+        total_lines: repo.total_lines,
+        wired_lines: repo.wired_lines ?? repo.total_lines,
+        services_up: runtime.services.filter((x) => x.status === 'up').length,
+        debt_score: debtRisk.aggregate_score,
+        claims_verified: claimsAudit.verified,
+        verticals_avg: verticalsReadiness.average_score,
+      },
+    });
+    // No bloquear si falla el logging
+  } catch (err) {
+    console.warn('Warning: failed to log prediction:', err.message);
+  }
+
+  // ─── FASE 3: Hash-chain tamper-evident ───────────────────────────────────
+  let chainLink = null;
+  try {
+    chainLink = appendToChain({
+      run_id,
+      timestamp: snapshot.measured_at,
+      snapshot,
+      valuation_md_path: VALUATION_MD,
+    });
+  } catch (err) {
+    console.warn('Warning: failed to append to chain:', err.message);
+  }
+
   if (JSON_ONLY) {
 
     console.log(JSON.stringify({ run_id, metrics_count: metrics.length, valuation: valuation.headline }, null, 2));
@@ -1475,10 +1596,43 @@ async function main() {
   console.log('  runtime:   ' + runtime.services.filter((x) => x.status === 'up').length + '/' + runtime.services.length + ' servicios UP');
   console.log('  engine:    ' + engine.status);
   console.log('  billing:   ' + billing.status + (billing.status === 'verified' ? ' — ARR $' + (billing.arr_usd ?? 0).toLocaleString('en-US') : ''));
+  console.log('  debt:      score ' + (debtRisk.aggregate_score ?? 'N/A') + ' — ' + (debtRisk.severity ?? 'N/A'));
+  console.log('  claims:    ' + (claimsAudit.verified ?? 0) + ' verified / ' + (claimsAudit.claimed ?? 0) + ' claimed / ' + (claimsAudit.superseded ?? 0) + ' superseded');
+  console.log('  verticals: avg ' + (verticalsReadiness.average_score ?? 0) + '/100 — ' + (verticalsReadiness.by_readiness?.production ?? 0) + ' production-ready');
   console.log('  piso:      $' + valuation.replication_cost_usd.mid_usd.toLocaleString('en-US') + ' (replicacion)');
   console.log('  escenario: $' + valuation.headline.scenario_seed_usd.mid.toLocaleString('en-US') + ' (seed, si hay GTM)');
   console.log('  persist:   ' + persisted.status + (persisted.reason ? ' (' + persisted.reason + ')' : ''));
   console.log('  oracle:    ' + oracleReg.status + ` (${oracleReg.registered ?? 0} preds registradas, ${oracleReg.skipped_existing ?? 0} ya pendientes)`);
+  
+  // Mostrar estado de calibración si existe
+  try {
+    const calibReport = getCalibrationReport();
+    if (calibReport.status === 'computed' && calibReport.matched > 0) {
+      const accuracies = Object.values(calibReport.by_method)
+        .map(m => m.accuracy_pct.toFixed(0) + '%')
+        .join(', ');
+      console.log('  calibrate: ' + calibReport.matched + ' matched events — avg accuracy ' + accuracies);
+    } else {
+      console.log('  calibrate: sin eventos reales — predicción logged');
+    }
+  } catch (err) {
+    console.log('  calibrate: sin eventos reales — predicción logged');
+  }
+
+  // Mostrar estado de la cadena tamper-evident
+  try {
+    const verification = verifyChain();
+    if (verification.status === 'verified') {
+      console.log('  chain:     ' + verification.links + ' links verificados — íntegra ✓');
+    } else if (verification.status === 'tampered') {
+      console.log('  chain:     TAMPERED — ' + verification.errors.length + ' errors detectados ⚠️');
+    } else {
+      console.log('  chain:     genesis — primera tasación registrada');
+    }
+  } catch (err) {
+    console.log('  chain:     error en verificación');
+  }
+  
   console.log('  outputs:   ' + path.relative(process.cwd(), JSON_OUT));
   console.log('             ' + path.relative(process.cwd(), VALUATION_JSON));
   console.log('             ' + path.relative(process.cwd(), VALUATION_MD));

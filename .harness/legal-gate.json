@@ -1,0 +1,239 @@
+{
+  "_comment": "Legal gate por vertical — cada superficie pública/comercial declara sus riesgos regulatorios y su estado de cobertura legal. Ver docs/LEGAL_GATE.md. Estados: covered (checklist completo + evidencia), partial (hay pendientes), pending (sin evaluación), exempt (no aplica — justificar en notes). legal:check cruza esto contra facts.json routes.dashboard.",
+  "version": 1,
+  "generated_at": "2026-12-24",
+  "global_pending": [
+    "ToS de mints/creaciones (abogado) — qué adquiere el usuario al pagar por un mint",
+    "Decisión P2P de $BYE (riesgo IEDE/BCU) — endpoint /api/v1/layer2/transfer ya permite P2P",
+    "Validación legal profesional UY (~USD 300) antes de ByeBut Pay en producción",
+    "Patente provisional USPTO/EPO/WIPO sin decidir",
+    "Auditoría de seguridad externa (pentest/SOC2) nunca realizada"
+  ],
+  "risk_requirements": {
+    "minors": [
+      "pagina_coppa",
+      "consentimiento_parental_verificable",
+      "analisis_gdpr_kids_uy",
+      "retencion_de_datos_menores"
+    ],
+    "casino": [
+      "juego_responsable_publicado",
+      "limites_y_autoexclusion",
+      "sin_menores",
+      "claim_no_engañoso"
+    ],
+    "crypto": [
+      "crypto_risk_disclosure",
+      "tos_tokens",
+      "decision_bcu_iede",
+      "sin_promesa_inversion"
+    ],
+    "esg": ["claims_ambientales_con_mrv", "no_greenwashing", "metodologia_publica"],
+    "health": ["disclaimers_no_medicos", "no_diagnostico", "datos_salud_sensibles_gdpr"],
+    "payments": [
+      "refund_policy",
+      "terminos_cobro_claros",
+      "facturacion_mp_valida",
+      "chargeback_readiness"
+    ],
+    "energy": ["claims_eficiencia_verificables", "normativa_local_uy_si_aplica"]
+  },
+  "verticals": [
+    {
+      "id": "family",
+      "dashboard": "/dashboard/family",
+      "risks": ["minors"],
+      "status": "partial",
+      "notes": "COPPA page + user_consents + parental_consent grant implementados; falta análisis GDPR-kids marco uruguayo (no solo US COPPA).",
+      "checked_at": null
+    },
+    {
+      "id": "school",
+      "dashboard": "/dashboard/school",
+      "risks": ["minors"],
+      "status": "partial",
+      "notes": "Dominio school + child_devices; datos de menores en contexto educativo = régimen más estricto.",
+      "checked_at": null
+    },
+    {
+      "id": "casino",
+      "dashboard": "/dashboard/casino",
+      "risks": ["casino"],
+      "status": "pending",
+      "notes": "Gaming responsable es claim regulatorio fuerte; BEDS_GTM_CASINO existe pero checklist legal no evaluado.",
+      "checked_at": null
+    },
+    {
+      "id": "wallet",
+      "dashboard": "/dashboard/wallet",
+      "risks": ["crypto", "payments"],
+      "status": "pending",
+      "notes": "Spend/topup/refund atómicos + treasury fail-closed; P2P decision abierta; CRYPTO_RISK_DISCLOSURE existe marcado experimental.",
+      "checked_at": null
+    },
+    {
+      "id": "zkp",
+      "dashboard": "/dashboard/zkp",
+      "risks": ["crypto"],
+      "status": "pending",
+      "notes": "ZKP gatekeeping + relay; sin evaluación legal.",
+      "checked_at": null
+    },
+    {
+      "id": "nft",
+      "dashboard": "/dashboard/nft",
+      "risks": ["crypto"],
+      "status": "pending",
+      "notes": "Avatar mints + NFT orders; ToS de mints pendiente de abogado — el mint debe ser 'es tuyo' legalmente.",
+      "checked_at": null
+    },
+    {
+      "id": "carbon",
+      "dashboard": "/dashboard/carbon",
+      "risks": ["esg"],
+      "status": "partial",
+      "notes": "MRV foundation + org reporting migrados; claims ambientales requieren metodología pública para no ser greenwashing.",
+      "checked_at": null
+    },
+    {
+      "id": "esg",
+      "dashboard": "/dashboard/esg",
+      "risks": ["esg"],
+      "status": "partial",
+      "notes": "ESG certificates dashboard; misma deuda de claims verificables.",
+      "checked_at": null
+    },
+    {
+      "id": "esg-certificates",
+      "dashboard": "/dashboard/esg-certificates",
+      "risks": ["esg"],
+      "status": "pending",
+      "notes": "Certificados ESG = claim legal directo; sin evaluación.",
+      "checked_at": null
+    },
+    {
+      "id": "eco-timing",
+      "dashboard": "/dashboard/eco-timing",
+      "risks": ["esg"],
+      "status": "pending",
+      "notes": "Marketplace eco-timing; claims ambientales sin MRV documentado.",
+      "checked_at": null
+    },
+    {
+      "id": "healthcare",
+      "dashboard": "/dashboard/healthcare",
+      "risks": ["health"],
+      "status": "pending",
+      "notes": "Vertical healthcare sin disclaimers no-médicos evaluados; datos de salud = categoría sensible.",
+      "checked_at": null
+    },
+    {
+      "id": "billing",
+      "dashboard": "/dashboard/billing",
+      "risks": ["payments"],
+      "status": "partial",
+      "notes": "billing_ledger + MP checkout existen; refund-policy publicada; validación profesional pendiente.",
+      "checked_at": null
+    },
+    {
+      "id": "fintech",
+      "dashboard": "/dashboard/fintech",
+      "risks": ["payments", "crypto"],
+      "status": "pending",
+      "notes": "Fintech toca regulación BCU/DGIS — evaluar antes de cualquier claim comercial.",
+      "checked_at": null
+    },
+    {
+      "id": "devices",
+      "dashboard": "/dashboard/devices",
+      "risks": ["minors"],
+      "status": "partial",
+      "notes": "Device enrolment + consentimientos + telemetría verificados E2E; device JWT + consents ok; falta marco legal UY de monitoreo de menores.",
+      "checked_at": null
+    },
+    {
+      "id": "energy",
+      "dashboard": "/dashboard/energy",
+      "risks": ["energy"],
+      "status": "pending",
+      "notes": "Vertical energía/BEDS-2026 en construcción; claims de eficiencia requieren norma verificable.",
+      "checked_at": null
+    },
+    {
+      "id": "tv-fleet",
+      "dashboard": "/dashboard/tv-fleet",
+      "risks": ["energy"],
+      "status": "pending",
+      "notes": "BEDS-2026 TV engine; eficiencia energética = claim regulable.",
+      "checked_at": null
+    },
+    {
+      "id": "factcheck",
+      "dashboard": "/dashboard/factcheck",
+      "risks": [],
+      "status": "partial",
+      "notes": "Servicio de fact-check con credits; responsabilidad legal por veredictos erróneos — definir disclaimer/ToS del servicio.",
+      "checked_at": null
+    },
+    {
+      "id": "video-studio",
+      "dashboard": "/dashboard/video-studio",
+      "risks": [],
+      "status": "partial",
+      "notes": "Generación IA de video: copyright del output + deepfake risk — requiere ToS de contenido generado.",
+      "checked_at": null
+    },
+    {
+      "id": "identity",
+      "dashboard": "/dashboard/identity",
+      "risks": [],
+      "status": "partial",
+      "notes": "Paquete de recuperación + narrativa identidad; KYC verifications migradas — evaluar Ley 19.670 protección datos UY.",
+      "checked_at": null
+    },
+    {
+      "id": "government",
+      "dashboard": "/dashboard/government",
+      "risks": [],
+      "status": "pending",
+      "notes": "Vertical gobierno = compras públicas; requiere figura legal societaria y referencias.",
+      "checked_at": null
+    },
+    {
+      "id": "legal",
+      "dashboard": "/dashboard/legal",
+      "risks": [],
+      "status": "covered",
+      "notes": "Las páginas legales mismas (terms/privacy/coppa/gdpr/refund/cookies/ip-policy/crypto-risk-disclosure) existen y están linkeadas.",
+      "checked_at": "2026-12-24"
+    }
+  ],
+  "exempt_verticals": [
+    "ide",
+    "admin-internal",
+    "settings",
+    "api",
+    "data",
+    "content",
+    "marketing",
+    "swarm-trainer",
+    "ads",
+    "office",
+    "social-guard",
+    "pricing-intelligence",
+    "marketplace",
+    "referrals",
+    "revenue",
+    "sales",
+    "service",
+    "sports",
+    "agro",
+    "hospitality",
+    "logistics",
+    "manufacturing",
+    "nonprofit",
+    "real-estate",
+    "retail",
+    "enterprise"
+  ]
+}

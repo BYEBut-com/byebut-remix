@@ -117,8 +117,40 @@ async fn main() -> std::io::Result<()> {
         }
     };
 
+    let public_edge_port = config.public_edge_port;
     let proxy_state = Arc::new(ProxyState::new(config));
+    proxy_state.restore_rate_windows();
     let meta_orchestrator_clone = meta_orchestrator.clone(); // Wave 4 Task 6.5b
+
+    // Public edge (:4042 default): listener dedicado para cloudflared →
+    // api.byebut.com. SOLO proxy transparente — sin rutas internas
+    // (/api/v1/gateway/*, /health propio) para no exponer la API de la
+    // Aduana a internet. Todo request (incl. /health) va a Express.
+    if let Some(public_edge_port) = public_edge_port {
+        let edge_state = proxy_state.clone();
+        let edge_bind = format!("127.0.0.1:{}", public_edge_port);
+        // HttpServer es !Send → hilo propio con su propio actix System.
+        std::thread::spawn(move || {
+            let sys = actix_web::rt::System::new();
+            sys.block_on(async move {
+                let server = HttpServer::new(move || {
+                    App::new()
+                        .app_data(web::Data::new(edge_state.clone()))
+                        .default_service(web::to(proxy_handler))
+                })
+                .bind(&edge_bind);
+                match server {
+                    Ok(s) => {
+                        log::info!("Public edge listener on {} (proxy-only)", edge_bind);
+                        if let Err(e) = s.run().await {
+                            log::error!("Public edge server stopped: {}", e);
+                        }
+                    }
+                    Err(e) => log::error!("Public edge bind {} failed: {}", edge_bind, e),
+                }
+            });
+        });
+    }
 
     log::info!("Dev-Core Gateway binding to {}", bind_addr);
 

@@ -454,6 +454,54 @@ function checkWiringGate() {
   return { available: true, ok, contractAgeMin: ageMin, summary: tail };
 }
 
+// Claims ledger (.harness/claims-ledger.json): promesas públicas vs evidencia.
+// Warn, no crítico — un FAIL puede deberse a stack web caído (ya reportado
+// como crítico aparte); el gate duro corre en el deploy orchestrator.
+// Resultado fresco: verify-claims persiste .local-runtime/claims-latest.json.
+function checkClaims() {
+  const script = join(ROOT, 'scripts', 'claims', 'verify-claims.mjs');
+  if (!existsSync(script)) return { available: false, note: 'sin scripts/claims/verify-claims.mjs' };
+  const res = spawnSync(process.execPath, [script, '--json'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    timeout: 90000,
+    windowsHide: true,
+  });
+  if (res.error) return { available: false, note: `claims:verify no corrió: ${res.error.message}` };
+  try {
+    const j = JSON.parse(res.stdout);
+    return { available: true, ok: (j.counts?.FAIL ?? 0) === 0, counts: j.counts, fails: j.fails ?? [], warns: j.warns ?? [] };
+  } catch {
+    return { available: false, note: 'claims:verify devolvió JSON inválido' };
+  }
+}
+
+// Legal gate (.harness/legal-gate.json): cobertura regulatoria por vertical.
+// Warn — los pending son deuda conocida, no bloquean iteración.
+function checkLegal() {
+  const script = join(ROOT, 'scripts', 'legal', 'legal-check.mjs');
+  if (!existsSync(script)) return { available: false, note: 'sin scripts/legal/legal-check.mjs' };
+  const res = spawnSync(process.execPath, [script, '--json'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    timeout: 30000,
+    windowsHide: true,
+  });
+  if (res.error) return { available: false, note: `legal:check no corrió: ${res.error.message}` };
+  try {
+    const j = JSON.parse(res.stdout);
+    const counts = j.counts ?? {};
+    return {
+      available: true,
+      ok: true,
+      counts,
+      blockers: (j.rows ?? []).filter((r) => r.verdict === 'pending' || r.verdict === 'missing').map((r) => r.id),
+    };
+  } catch {
+    return { available: false, note: 'legal:check devolvió JSON inválido' };
+  }
+}
+
 function readJson(path) {
   try {
     return JSON.parse(readFileSync(path, 'utf8'));
@@ -615,6 +663,8 @@ const [pm2, sidecars, web, data, scribe, squat, power] = await Promise.all([
 const cs = QUICK ? null : checkCompassSquare();
 const wiring = checkWiringGate();
 const docs = checkDocs();
+const claims = QUICK ? { available: false, note: 'skip (--quick)' } : checkClaims();
+const legal = QUICK ? { available: false, note: 'skip (--quick)' } : checkLegal();
 const remediation = checkRemediation();
 const mb = checkMotherboard(sidecars, pm2);
 
@@ -689,6 +739,8 @@ const report = {
   docs,
   remediation,
   motherboard: mb,
+  claims,
+  legal,
   squatters: {
     available: squat.available,
     note: squat.note ?? null,
@@ -773,6 +825,23 @@ if (JSON_OUT) {
     console.log(`docs-verify  ${docs.ok ? '✓ docs vs disco OK' : `⚠ ${docs.summary}`}`);
   } else {
     console.log(`docs-verify  ${docs.note}`);
+  }
+  if (claims.available) {
+    const c = claims.counts ?? {};
+    console.log(
+      `claims       ${claims.ok ? '✓' : '⚠'} ${c.PASS ?? 0} pass · ${c.WARN ?? 0} warn · ${c.FAIL ?? 0} FAIL · ${c.SKIP ?? 0} skip` +
+        (claims.fails?.length ? ` — rotos: ${claims.fails.join(', ')}` : '')
+    );
+  } else {
+    console.log(`claims       ${claims.note}`);
+  }
+  if (legal.available) {
+    const c = legal.counts ?? {};
+    console.log(
+      `legal-gate   ${legal.blockers?.length ? `⚠ ${legal.blockers.length} verticales bloquean publicación` : '✓ sin bloqueos'} — covered:${c.covered ?? 0} partial:${c.partial ?? 0} pending:${c.pending ?? 0} exempt:${c.exempt ?? 0}`
+    );
+  } else {
+    console.log(`legal-gate   ${legal.note}`);
   }
 
   if (mb.available) {

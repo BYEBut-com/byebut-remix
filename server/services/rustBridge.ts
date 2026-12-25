@@ -16,6 +16,7 @@ import { Readable } from 'stream';
 import { logger } from './logger.js';
 import { powerEnsure, powerServiceForUrl } from './powerGovernor.js';
 import { getCorrelationId } from './requestContext.js';
+import { sidecarSignatureHeaders } from './sidecarAuth.js';
 import { randomInt, randomUUID } from 'crypto';
 
 // Constants
@@ -605,6 +606,18 @@ export class RustSidecarBridge {
       if (correlationId) {
         config.headers['x-correlation-id'] = correlationId;
         config.headers['x-request-id'] = correlationId;
+      }
+      return config;
+    });
+
+    // Firma HMAC por request (anti-TOFU): los guards de los sidecars
+    // verifican x-sidecar-ts/x-sidecar-sig cuando vienen y los exigen
+    // con SIDECAR_REQUIRE_HMAC=1. Cubre TODOS los requests de este
+    // cliente axios.
+    this.client.interceptors.request.use((config) => {
+      const sig = sidecarSignatureHeaders(config.method, config.url);
+      for (const [k, v] of Object.entries(sig)) {
+        config.headers[k] = v;
       }
       return config;
     });

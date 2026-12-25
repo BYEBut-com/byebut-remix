@@ -25,6 +25,63 @@
 
 ## 🔧 Código — accionables por agente
 
+### Sesión 2026-12-25 — Auditoría de coherencia documental (1.210 docs)
+
+- [x] 🔧 **Triage + archivado masivo de docs huérfanos** — ✅ 2026-12-25:
+  326 docs → `docs/archive/2026-12/` (manifest `.harness/docs-archive-manifest-2026-12-24.json`,
+  triage `.harness/docs-triage-2026-12-24.md`), 38 reportes de fase `.agents/*.md` →
+  `.agents/reports/campaigns-2026-11/`. Doctrina nueva en AGENTS.md §"Ciclo de vida de docs".
+- [ ] 🔧 **201 docs huérfanos sin fecha pendientes de revisión humana** — lista en
+  `.harness/docs-archive-plan.json` → `review[]`. Son specs/gobierno sin dueño ni markers
+  de infra retirada; no se movieron por las dudas.
+- [ ] 🔧 **DocFreshnessAgent no cubre subdirectorios** — solo inventaria `docs/*.md` de
+  primer nivel y `apply_addendums` solo sella fechas (no verifica contenido). Los docs
+  stale de `MANUALES/`, `audits/`, `adr/`, `archive/` quedan fuera. Ampliar cobertura o
+  reemplazar por verificación semántica (mission `docs-coherence-audit-2026-12-24` en curso).
+- [x] 🔧 **Swarm saturado por loops** — ✅ 2026-12-25 (sanitización aplicada en vivo):
+  - `BYEBUT_SWARM_TRAINER_INTERVAL_SECS`: 300s → **0** en slot activo :9084
+    (era ~864 sesiones/día × 3 llamadas LLM sobre snippets sintéticos
+    `is_prime`/`calculate_total` — ~2.500 runs/día de gamificación sin valor
+    de producto, quemando cuota de providers remotos). El slot standby :8084
+    ya lo tenía en 0 — ahora ambos coinciden. Para reactivar subir intervalo
+    o rediseñar `generate_task_content` para consumir gaps reales.
+  - `BATTERY_VERIFIER_INTERVAL_SECS`: 600s → **21600s** (default 6h) — eran
+    ~430 ejecuciones/día de PredictionValidation/UnitTest/WiringAudit; los
+    records `verified` de la battery siguen fluyendo a cadencia sana.
+  - `.agents/loop/queue.jsonl`: `i-prediction-validation` 1h→24h y
+    `i-wiring-audit` 2h→24h (duplicaban el trabajo del battery verifier).
+  - Verificado en logs del :9084: "Swarm Trainer disabled" +
+    "[BatteryVerifier] activo: cada 21600s". Health OK, 79 subagents.
+- [x] 🔧 **Diana sin capacidad de acción (loop de deuda muerto)** — ✅ 2026-12-25:
+  DebtTrackerAgent producía ~127KB/scan que nadie consumía. Nuevo puente
+  `scripts/strategy/debt-triage.mjs` (cron pm2 `debt-triage` 03:30): escanea
+  UN scope por día en rotación (8 scopes, rust-shared-modules lo cubre
+  auto-apply-loop), dedup por fingerprint `file:line:debt_type` en
+  `.agents/data/debt-triage-state.json`, y encola hallazgos HIGH/CRITICAL
+  nuevos a PlanningAgent (frente `simplify` de la cola del improvement-loop,
+  write_scope llm_generate — plan, no muta). Resultados en
+  `.agents/data/debt-triage-latest.json` + `debt-triage.log.jsonl` y en el
+  report.md del loop. Cadena completa: Diana escanea →PlanningAgent planifica
+  →humano/swarm ejecuta →auto-apply-loop aplica patches seguros con
+  cargo check + rollback. Pendiente a futuro (requiere rebuild Rust):
+  que DebtTrackerAgent emita `debt.scan_completed` al event bus para que
+  MissionDeductor/event_reactor reaccionen sin cron.
+- [x] 🔧 **Battery RAG canonical con facts stale** — ✅ 2026-12-25: 20 records
+  stale movidos a `.agents/training/quarantine/canonical_stale_2026-12-24.jsonl`
+  (Ollama/byebut-mistral, puertos :3000/:3002, conflicto :8080, pipeline viejo,
+  "29 agentes") y 9 records vigentes agregados (codebase_020-024, capinv_020,
+  opsmap_015-016, ops_026). MANIFEST.md actualizado. OJO: la mission swarm
+  `docs-rag-curation-2026-12-24` reportó success pero NO escribió nada
+  (RepoInspectorAgent es grep, no analista; DocumentationAgent noop 7ms;
+  acceptance_verified=null) — la curación se hizo a mano. Evidencia:
+  `.harness/rag-curation.mjs`.
+- [ ] 🔧 **Mission `docs-coherence-audit-2026-12-24` falló en step 0**
+  (RepoInspectorAgent requiere `parameters.pattern` — mismo bug ya visto en duo).
+  Datos parciales rescatados en `.agents/data/docs-coherence/freshness-scan-2026-12-25.json`:
+  282 docs "stale" por freshness (OJO: stale≠incorrecto — incluye docs vivos como
+  FACTCHECK_API.md) y 28 con broken_refs (puertos/direcciones fantasma). Sirve de
+  input para la siguiente pasada de coherencia.
+
 ### Sesión 2026-12-24 (tarde) — Goal norms/17025: 3 bugs de infra expuestos
 
 Goal `7088d087` (ISO 17025 via swarm) falló pero evidenció bugs reales:
@@ -64,6 +121,65 @@ Goal `7088d087` (ISO 17025 via swarm) falló pero evidenció bugs reales:
 - ✅ **norms/ ISO 17025 Fase 1 core**: implementado directo (ver entrada
   Vertical A abajo). Draft del swarm (`norms/iptrust.ts`) usado como base
   de cláusulas y descartado (hash fake, imports simulados).
+
+### Sesión 2026-12-24 (noche) — Hardening seguridad: 6 gaps de la Aduana ✅
+
+Programa end-to-end sobre los 6 gaps honestos reportados por el usuario:
+
+- ✅ **Findings → alertas**: `server/services/findingsAlerter.ts` hace tail
+  de `security-findings-*.jsonl` y emite `threatMesh.emitAlert` en
+  HIGH/CRITICAL (dedup por `request_id:rule`, arranca en `server/index.ts`).
+- ✅ **Soak de enforce**: `scripts/gateway/soak-findings.mjs` (`npm run
+  gateway:soak`) analiza el JSONL y clasifica falsos positivos. Primera
+  corrida: 1 finding (`LEAKED_CREDENTIAL_IN_TRANSIT` en `/test-enforce`,
+  probable FP) → SAFE_TO_ENFORCE. Queda decisión humana subir
+  `GATEWAY_ENFORCE_MODE=enforce`.
+- ✅ **Rate limit persistente**: `rust-dev-core-gateway/src/proxy/mod.rs`
+  ahora persiste ventanas en `.agents/data/gateway/rate-windows.json`
+  (snapshot atómico, restore al boot, write throttled). Sobrevive
+  restarts del gateway.
+- ✅ **crypto.ts frontend**: `landing-next/.../crypto/crypto.ts` migrado
+  de HMAC simétrico casero a **ECDSA P-256 real** (WebCrypto). Formato
+  hex/`0x` preservado (privateKeyHex = scalar `d` 32B, publicKeyHex =
+  SEC1 `0x04‖x‖y`). `signPayload`/`verifySignature` ahora son firma
+  asimétrica real (no tenían callers fuera del módulo). `client.ts`
+  `importPrivateKey` usa `importKeyPairFromScalar`. OJO: identidades
+  guardadas con el esquema viejo generan fingerprint distinto al
+  re-importar (eran simulacro igual — no hay datos productivos).
+- ✅ **Service-to-service HMAC**: nuevo `rust-shared-modules/src/
+  sidecar_auth.rs` — firma `HMAC-SHA256(key, "METHOD\nPATH\nTS")` en
+  `x-sidecar-ts`/`x-sidecar-sig`, ventana ±300s, comparación constante.
+  Guards actualizados en autonomous :8084, prediction :8087, media,
+  game-dev :8090, sidecar-core y monolito :8080 (inline, sin dep) +
+  `/broadcast` del ws-server :8085 (multi-secret). Senders firmados:
+  `server/services/sidecarAuth.ts` + interceptors axios en
+  `rustBridge.ts` y `routes/subagents.ts`, `power.rs` ensure/touch,
+  `prediction_bridge.rs`. **Migración gradual**: firma inválida = 401
+  siempre; firma ausente solo pasa con `SIDECAR_REQUIRE_HMAC` unset.
+  Tests: `cargo test -p rust-shared-modules sidecar_auth` 2/2.
+- ✅ **WebSockets visibles para la Aduana**: nuevo
+  `server/services/wsSecurity.ts` — port TS del TransitScanner + sink
+  JSONL compartido. `rustWsProxy.ts` (:8085) y `websocketServer.ts`
+  (chat familiar) ahora: rate-limit 30 connects/min/IP, registran el
+  connect como `method:"WS"` en `traffic-*.jsonl`, y escanean frames
+  client→server (secretos/injection/traversal) → findings HIGH alertan
+  vía findingsAlerter. Modo audit (consistente con el gateway).
+
+**Residual Gap 2 (para activar `SIDECAR_REQUIRE_HMAC=1`):** quedan senders
+legacy sin firmar — `server/routes/{arita,avatarCode,analyze,
+autonomous-rust,agent_learning}.ts`, `services/{vcBridge,
+speculativeExecutor,square/*}`, `cron/byeSnapshotAnchorCron.ts`, y los
+callers Rust internos de autonomous (`agent_vc.rs`, `compass_agent.rs`,
+`graph_dispatcher.rs`, `curriculum.rs`, `wiring_audit_agent.rs`,
+`duo_sim_agent.rs`) + `rust-prediction-sidecar/src/api/*` y
+`rust-media-sidecar` :602/:665. Migración = agregar
+`sidecarSignatureHeaders(method,path)` (TS) o
+`sidecar_auth::sign_reqwest(req, method, path)` (Rust) por call site.
+Sidecars sin dep shared (superarita, pnl) no tienen el check — evaluar
+deps al activarse enforce.
+
+**Verificación**: `cargo check` limpio en los 5 sidecars + shared;
+`cargo test sidecar_auth` 2/2; `tsc --noEmit` landing-next limpio.
 
 ### Sesión 2026-12-23 — Auditoría ecosistema + fixes dogfooding
 

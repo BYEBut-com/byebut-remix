@@ -24,6 +24,7 @@ const LINKS = [
   { href: '/admin/internal/innovation', label: 'Innovation Hub' },
   { href: '/admin/internal/agent', label: 'Agent' },
   { href: '/admin/internal/agent-tasks', label: 'Agent Tasks' },
+  { href: '/admin/internal/chat-hub', label: 'Chat Hub' },
   { href: '/admin/internal/ai', label: 'AI' },
   { href: '/admin/internal/automation', label: 'Automation' },
   { href: '/admin/internal/debt-technical', label: 'Deuda técnica' },

@@ -14,6 +14,7 @@ import { requireAdmin } from '../middleware/adminAuth.js';
 import { getActiveAutonomousSidecarUrl } from '../services/activeSidecar.js';
 import { requireAdmin as requireAdminRole } from '../middleware/auth.js';
 import { agentVcHeaders } from '../services/agentVc.js';
+import { sidecarSignatureHeaders } from '../services/sidecarAuth.js';
 import { consumeGlyph, issueGlyph, verifyGlyph } from '../services/glyphService.js';
 
 const router = express.Router();
@@ -115,8 +116,8 @@ async function updateSidecarHealth() {
 const healthCheckTimer = setInterval(updateSidecarHealth, 30000);
 healthCheckTimer.unref();
 
-const getSubagentClient = () =>
-  axios.create({
+const getSubagentClient = () => {
+  const client = axios.create({
     timeout: 30000,
     headers: {
       // El sidecar exige x-sidecar-key en /api/v1/subagents/* y /api/v1/power/*.
@@ -128,6 +129,17 @@ const getSubagentClient = () =>
       ...agentVcHeaders(),
     },
   });
+  // Firma HMAC por request (anti-TOFU): x-sidecar-ts/x-sidecar-sig los
+  // verifican los guards Rust; obligatorios con SIDECAR_REQUIRE_HMAC=1.
+  client.interceptors.request.use((config) => {
+    const sig = sidecarSignatureHeaders(config.method, config.url);
+    for (const [k, v] of Object.entries(sig)) {
+      config.headers[k] = v;
+    }
+    return config;
+  });
+  return client;
+};
 
 async function proxySubagentRequest<T = any>(
   method: 'get' | 'post',
@@ -671,6 +683,7 @@ router.get('/nervio/handoff', async (req, res) => {
       timeout: 10000,
       headers: {
         ...(process.env.SIDECAR_API_KEY ? { 'x-sidecar-key': process.env.SIDECAR_API_KEY } : {}),
+        ...sidecarSignatureHeaders('get', '/api/swarm/nervio/handoff'),
       },
     });
     res.status(response.status).json(response.data);

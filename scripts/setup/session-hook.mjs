@@ -121,7 +121,9 @@ if (event === 'SessionStart') {
       hookEventName: 'SessionStart',
       additionalContext:
         'ByeBut session-start: antes de iterar código corré `npm run session:check` ' +
-        '(preflight: pm2, 9 sidecars, web, Postgres/Redis, Compass/Escuadra). ' +
+        '(preflight: pm2, 9 sidecars, web, Postgres/Redis, Compass/Escuadra, claims, legal-gate). ' +
+        'Para saber qué atacar primero en la sesión corré `npm run session:next` ' +
+        '(plan priorizado: infra → claims rotos → legal → Compass/Escuadra → PENDIENTES). ' +
         'Exit 1 = críticos caídos; el output indica cómo levantarlos. ' +
         'Al cerrar la sesión el hook verifica evidencia real del event stream ' +
         '(writes sin verify posterior = block con checks sugeridos). Si no ' +

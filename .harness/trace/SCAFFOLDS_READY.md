@@ -48,7 +48,7 @@
 
 1. cd byebut-pwa
 2. npm install
-3. npm run dev (localhost:3000)
+3. npm run dev (localhost:3100)
 4. Completar register/page.tsx
 5. Agregar dispositivos y alertas
 
@@ -101,7 +101,7 @@ cd byebut-pwa
 npm install
 npm run dev
 
-Navegá a http://localhost:3000/login
+Navegá a http://localhost:3100/login
 Intenta login (va a conectar a backend en 3002)
 
 ### Flutter Team

@@ -1,0 +1,499 @@
+{
+  "_comment": "Claims ledger — cada claim público del sitio mapeado a evidencia verificable. Fuente de verdad machine-readable; verificar con `npm run claims:verify`. Estados declarados: verified (E2E evidencia en STATE.md), wired (endpoint/ruta existe, wiring-gate ok, sin E2E), dev (parcial/demo), unverified (promesa sin evidencia). Un claim published+verified/wired/dev cuyo probe falla = FAIL. Ver docs/CLAIMS_LEDGER.md.",
+  "version": 1,
+  "generated_at": "2026-12-25",
+  "claims": [
+    {
+      "id": "landing.hero.signup-free",
+      "surface": "landing:hero",
+      "claim": "CTA 'Acceder Ahora sin Costo' / registro self-serve",
+      "kind": "cta",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "route",
+        "route": "/signup",
+        "note": "Página de registro existe y responde"
+      },
+      "verified_at": null,
+      "owner": "landing"
+    },
+    {
+      "id": "landing.pricing",
+      "surface": "landing:pricing",
+      "claim": "Planes y precios públicos (/pricing)",
+      "kind": "feature",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "route",
+        "route": "/pricing",
+        "note": "Página de pricing pública"
+      },
+      "verified_at": null,
+      "owner": "landing"
+    },
+    {
+      "id": "landing.accuracy-public",
+      "surface": "landing:accuracy",
+      "claim": "Accuracy pública del oráculo (T1) con disclaimers",
+      "kind": "metric",
+      "published": true,
+      "status": "verified",
+      "evidence": {
+        "type": "route",
+        "route": "/accuracy",
+        "note": "Fase 1 deployada 2026-12-18: accuracy pública + disclaimers"
+      },
+      "verified_at": "2026-12-18",
+      "owner": "prediction"
+    },
+    {
+      "id": "vertical.families",
+      "surface": "landing:families",
+      "claim": "Vertical Familias: control parental, retos, dispositivos hijos",
+      "kind": "vertical",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "route",
+        "route": "/dashboard/family",
+        "note": "Dashboard familiar + /families landing + migraciones child_devices"
+      },
+      "verified_at": null,
+      "owner": "families"
+    },
+    {
+      "id": "vertical.schools",
+      "surface": "landing:schools",
+      "claim": "Vertical Escuelas: dominio school + checkout piloto",
+      "kind": "vertical",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "route",
+        "route": "/dashboard/school",
+        "note": "Dashboard school + paywall B2B self-serve (School Pilot)"
+      },
+      "verified_at": null,
+      "owner": "schools"
+    },
+    {
+      "id": "vertical.enterprise",
+      "surface": "landing:enterprise",
+      "claim": "Vertical Empresas: departamentos, empleados, people",
+      "kind": "vertical",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "route",
+        "route": "/dashboard/enterprise",
+        "note": "Dashboard enterprise + migración enterprise_people"
+      },
+      "verified_at": null,
+      "owner": "enterprise"
+    },
+    {
+      "id": "vertical.factcheck",
+      "surface": "landing:factcheck",
+      "claim": "Fact-checker como servicio (créditos, API keys, bot)",
+      "kind": "feature",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "route",
+        "route": "/dashboard/factcheck",
+        "note": "Dashboard + factcheck_keys/credits + bot (F5 código listo, Twilio pendiente)"
+      },
+      "verified_at": null,
+      "owner": "factcheck"
+    },
+    {
+      "id": "vertical.video-studio",
+      "surface": "landing:video-studio",
+      "claim": "Video Studio: generación de video con media sidecar",
+      "kind": "vertical",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "route",
+        "route": "/dashboard/video-studio",
+        "note": "Dashboard + rust-media-sidecar :8083 generación imagen/video"
+      },
+      "verified_at": null,
+      "owner": "studio"
+    },
+    {
+      "id": "vertical.studio-appgen",
+      "surface": "landing:studio",
+      "claim": "ByeBut Studio: generador de apps",
+      "kind": "feature",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "route",
+        "route": "/studio",
+        "note": "Studio público + docs/STUDIO.md"
+      },
+      "verified_at": null,
+      "owner": "studio"
+    },
+    {
+      "id": "vertical.casino",
+      "surface": "landing:casino",
+      "claim": "Casino/Gaming responsable",
+      "kind": "vertical",
+      "published": true,
+      "status": "dev",
+      "evidence": {
+        "type": "route",
+        "route": "/dashboard/casino",
+        "note": "Dashboard + game-dev sidecar :8090 — juego responsable es claim regulatorio, ver LEGAL_GATE"
+      },
+      "verified_at": null,
+      "owner": "casino"
+    },
+    {
+      "id": "vertical.esg-carbon",
+      "surface": "landing:carbon+esg",
+      "claim": "ESG / huella de carbono medible (MRV, reportes org)",
+      "kind": "vertical",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "route",
+        "route": "/dashboard/carbon",
+        "note": "Migraciones carbon_mrv/carbon_org_reporting + dashboards carbon/esg"
+      },
+      "verified_at": null,
+      "owner": "esg"
+    },
+    {
+      "id": "vertical.devices-parental",
+      "surface": "landing:devices",
+      "claim": "Dispositivos hijo enrolables con telemetría y reglas",
+      "kind": "feature",
+      "published": true,
+      "status": "verified",
+      "evidence": {
+        "type": "route",
+        "route": "/dashboard/devices",
+        "note": "E2E 2026-12-24: device enrolado, telemetría real en device_telemetry_samples, consents otorgados"
+      },
+      "verified_at": "2026-12-24",
+      "owner": "devices"
+    },
+    {
+      "id": "feature.norms-iso",
+      "surface": "api:norms",
+      "claim": "Readiness ISO verificable (17025/9001/14001/22001/45001) con pack_hash recomputable",
+      "kind": "feature",
+      "published": true,
+      "status": "verified",
+      "evidence": {
+        "type": "http",
+        "url": "http://127.0.0.1:3102/api/v1/norms/standards",
+        "prod_url": "https://api.byebut.com/api/v1/norms/standards",
+        "expect_status": 200,
+        "note": "5 estándares live; assess persiste + score verifica hash canónico"
+      },
+      "verified_at": "2026-12-24",
+      "owner": "norms"
+    },
+    {
+      "id": "feature.env-beliefs",
+      "surface": "api:env-signals",
+      "claim": "Mind Model público: creencias sobre entorno con fuentes y falsifiers",
+      "kind": "feature",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "http",
+        "url": "http://127.0.0.1:3102/api/v1/env-signals/sources",
+        "prod_url": "https://api.byebut.com/api/v1/env-signals/sources",
+        "expect_status": 200,
+        "note": "GET /sources + /beliefs públicos; env_beliefs con source_urls+tier+falsifier"
+      },
+      "verified_at": "2026-12-21",
+      "owner": "mind-model"
+    },
+    {
+      "id": "feature.ip-trust",
+      "surface": "landing:report-ip",
+      "claim": "IP Trust Layer: denuncia de PI con evidencia hasheada y triage",
+      "kind": "feature",
+      "published": true,
+      "status": "verified",
+      "evidence": {
+        "type": "route",
+        "route": "/report-ip",
+        "note": "E2E 2026-12-21: reportes 201, auto-triage 3 lentes, chain_valid:true, rate-limit 429 real"
+      },
+      "verified_at": "2026-12-21",
+      "owner": "ip-trust"
+    },
+    {
+      "id": "feature.metrology-verify",
+      "surface": "landing:verify",
+      "claim": "Certificados de calibración verificables anclados en L1",
+      "kind": "feature",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "route",
+        "route": "/verify",
+        "note": "Metrology MVP: issuer registry + trust tiers + anclaje L1; /verify público"
+      },
+      "verified_at": null,
+      "owner": "metrology"
+    },
+    {
+      "id": "feature.predictions",
+      "surface": "landing:predictions",
+      "claim": "Motor de predicción con oráculo por dominio",
+      "kind": "feature",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "route",
+        "route": "/predictions",
+        "note": "Página + prediction-sidecar :8087 con calibración isotónica/conformal"
+      },
+      "verified_at": null,
+      "owner": "prediction"
+    },
+    {
+      "id": "feature.tasacion",
+      "surface": "landing:tasacion",
+      "claim": "API comercial de tasación (RepoProfiler multi-repo)",
+      "kind": "feature",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "route",
+        "route": "/tasacion",
+        "note": "Fase 2 2026-12-18: OpenAPI + docs públicas"
+      },
+      "verified_at": null,
+      "owner": "tasacion"
+    },
+    {
+      "id": "feature.beds-energy",
+      "surface": "landing:beds",
+      "claim": "BEDS-2026: eficiencia energética de dispositivos / Smart TV",
+      "kind": "vertical",
+      "published": true,
+      "status": "dev",
+      "evidence": {
+        "type": "route",
+        "route": "/beds/onepager",
+        "note": "One-pager público BEDS + /beds/badge; /beds raíz no existe (404) — el claim apunta al one-pager"
+      },
+      "verified_at": null,
+      "owner": "beds"
+    },
+    {
+      "id": "feature.crypto-wallet-bye",
+      "surface": "landing:wallet+web3",
+      "claim": "Wallet $BYE, transfers P2P, ZKP, NFT/avatars coleccionables",
+      "kind": "feature",
+      "published": true,
+      "status": "dev",
+      "evidence": {
+        "type": "route",
+        "route": "/dashboard/wallet",
+        "note": "Spend/topup/refund atómicos existen; P2P decision legal abierta (IEDE/BCU); ZKP gatekeeping — ver LEGAL_GATE"
+      },
+      "verified_at": null,
+      "owner": "crypto"
+    },
+    {
+      "id": "feature.tv-fleet",
+      "surface": "landing:tv",
+      "claim": "TV Fleet: gestión de Smart TVs / eficiencia energética",
+      "kind": "vertical",
+      "published": true,
+      "status": "dev",
+      "evidence": {
+        "type": "route",
+        "route": "/tv",
+        "note": "Dashboard tv-fleet existe; cobertura funcional parcial según STATE"
+      },
+      "verified_at": null,
+      "owner": "tv"
+    },
+    {
+      "id": "compliance.legal-pages",
+      "surface": "landing:legal",
+      "claim": "Páginas legales completas: terms, privacy, coppa, gdpr, refund, cookies, ip-policy",
+      "kind": "compliance",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "routes",
+        "routes": [
+          "/terms",
+          "/privacy",
+          "/coppa",
+          "/gdpr",
+          "/refund-policy",
+          "/cookies",
+          "/legal/ip-policy",
+          "/legal/crypto-risk-disclosure"
+        ],
+        "note": "Cada página legal individual debe existir y responder"
+      },
+      "verified_at": null,
+      "owner": "legal"
+    },
+    {
+      "id": "compliance.checkout-mp",
+      "surface": "landing:checkout",
+      "claim": "Checkout con Mercado Pago (operación UY)",
+      "kind": "compliance",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "route",
+        "route": "/checkout",
+        "note": "app/api/checkout whitelista planes MP; family-premium tiene pasarela"
+      },
+      "verified_at": null,
+      "owner": "payments"
+    },
+    {
+      "id": "compliance.minors-coppa",
+      "surface": "landing:coppa",
+      "claim": "Cumplimiento menores: COPPA/GDPR-kids, consentimientos parentales",
+      "kind": "compliance",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "route",
+        "route": "/coppa",
+        "note": "Página COPPA + user_consents + parental_consent grant — validar cobertura legal UY (no solo US)"
+      },
+      "verified_at": null,
+      "owner": "legal"
+    },
+    {
+      "id": "content.hero.global",
+      "surface": "landing:content/hero/*",
+      "claim": "hero (*): TU TIEMPO VALE ORO. DISFRUTALO AL MÁXIMO. CTA: \"Acceder Ahora sin Costo\"",
+      "kind": "cta",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "http",
+        "url": "http://127.0.0.1:3102/api/v1/landing/content?locale=es",
+        "prod_url": "https://api.byebut.com/api/v1/landing/content?locale=es",
+        "expect_status": 200,
+        "note": "content store sirve section=hero segment=*"
+      },
+      "verified_at": null,
+      "owner": "landing-content"
+    },
+    {
+      "id": "content.hero.families",
+      "surface": "landing:content/hero/families",
+      "claim": "hero (families): TIEMPO DE CALIDAD. HOGARES EN CALMA. CTA: \"Comenzar Experiencia Premium\"",
+      "kind": "cta",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "http",
+        "url": "http://127.0.0.1:3102/api/v1/landing/content?segment=families&locale=es",
+        "prod_url": "https://api.byebut.com/api/v1/landing/content?segment=families&locale=es",
+        "expect_status": 200,
+        "note": "content store sirve section=hero segment=families"
+      },
+      "verified_at": null,
+      "owner": "landing-content"
+    },
+    {
+      "id": "content.hero.enterprise",
+      "surface": "landing:content/hero/enterprise",
+      "claim": "hero (enterprise): EQUIPOS CON MÁS FOCO. BIENESTAR SOSTENIBLE. CTA: \"Desbloquear Potencial Corporativo\"",
+      "kind": "cta",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "http",
+        "url": "http://127.0.0.1:3102/api/v1/landing/content?segment=enterprise&locale=es",
+        "prod_url": "https://api.byebut.com/api/v1/landing/content?segment=enterprise&locale=es",
+        "expect_status": 200,
+        "note": "content store sirve section=hero segment=enterprise"
+      },
+      "verified_at": null,
+      "owner": "landing-content"
+    },
+    {
+      "id": "content.hero.schools",
+      "surface": "landing:content/hero/schools",
+      "claim": "hero (schools): APRENDIZAJE APASIONANTE. AULAS CONECTADAS. CTA: \"Impulsar tu Institución\"",
+      "kind": "cta",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "http",
+        "url": "http://127.0.0.1:3102/api/v1/landing/content?segment=schools&locale=es",
+        "prod_url": "https://api.byebut.com/api/v1/landing/content?segment=schools&locale=es",
+        "expect_status": 200,
+        "note": "content store sirve section=hero segment=schools"
+      },
+      "verified_at": null,
+      "owner": "landing-content"
+    },
+    {
+      "id": "content.benefits.global",
+      "surface": "landing:content/benefits/*",
+      "claim": "benefits (*): INGENIERÍA PARA TU TRANQUILIDAD",
+      "kind": "feature",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "http",
+        "url": "http://127.0.0.1:3102/api/v1/landing/content?locale=es",
+        "prod_url": "https://api.byebut.com/api/v1/landing/content?locale=es",
+        "expect_status": 200,
+        "note": "content store sirve section=benefits segment=*"
+      },
+      "verified_at": null,
+      "owner": "landing-content"
+    },
+    {
+      "id": "content.faq.global",
+      "surface": "landing:content/faq/*",
+      "claim": "faq (*): faq",
+      "kind": "feature",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "http",
+        "url": "http://127.0.0.1:3102/api/v1/landing/content?locale=es",
+        "prod_url": "https://api.byebut.com/api/v1/landing/content?locale=es",
+        "expect_status": 200,
+        "note": "content store sirve section=faq segment=*"
+      },
+      "verified_at": null,
+      "owner": "landing-content"
+    },
+    {
+      "id": "content.final_cta.global",
+      "surface": "landing:content/final_cta/*",
+      "claim": "final_cta (*): Tu tiempo vale",
+      "kind": "feature",
+      "published": true,
+      "status": "wired",
+      "evidence": {
+        "type": "http",
+        "url": "http://127.0.0.1:3102/api/v1/landing/content?locale=es",
+        "prod_url": "https://api.byebut.com/api/v1/landing/content?locale=es",
+        "expect_status": 200,
+        "note": "content store sirve section=final_cta segment=*"
+      },
+      "verified_at": null,
+      "owner": "landing-content"
+    }
+  ]
+}

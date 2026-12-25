@@ -1,0 +1,96 @@
+{
+  "name": "docs-coherence-audit-2026-12-24",
+  "description": "Auditoría semántica de coherencia de los docs de ALTA INFLUENCIA (referenciados por AGENTS.md, rules, skills, scripts vivos, STATE/PENDIENTES). Complementa docs-manuales-audit (doctrina) y docs:verify (catálogos generados) con verificación claim-por-claim contra disco de los docs que los agentes consumen como verdad.",
+  "goal": "Producir un veredicto por doc de la lista target: update (contenido falso/desactualizado → corrección concreta), archive (histórico/huérfano → mover a docs/archive/2026-12/ con header ARCHIVED), ok (vigente). Cada veredicto con evidencia de disco. NO reescribir docs masivamente: solo corregir drift factual evidente y archivar lo claramente muerto; el resto queda listado para decisión humana.",
+  "domain": "documentation governance agents rust nextjs",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "instruction": "Construir snapshot factual mínimo para auditar docs: (1) servicios/puertos reales desde ecosystem.config.cjs + .local-runtime/subagent-active.json, (2) cantidad de agentes registrados (rust-autonomous-sidecar/src/agent_contracts.rs o GET /api/v1/autonomous/agents), (3) stack frontend/backend vigente (landing-next Next.js + server Express), (4) última migración en supabase/migrations/, (5) si existen los paths docs/QUICK_START.md, docs/api/SERVICES.md, docs/architecture/OVERVIEW.md, byebut-pwa/, byebut_app/. Devolver hechos, no opiniones."
+      }
+    },
+    {
+      "agent_name": "DocsVerifierAgent",
+      "task_type": "doc_verify",
+      "parameters": {
+        "mode": "fast",
+        "files": [
+          "docs/api/SERVICES.md",
+          "docs/api/ROUTES.md",
+          "docs/api/README.md",
+          "docs/architecture/OVERVIEW.md",
+          "docs/architecture/ARCHITECTURE_DIAGRAM.md",
+          "docs/architecture/PROJECT_MAP.md",
+          "docs/architecture/PROJECT_OVERVIEW.md",
+          "docs/architecture/FLUJO_COMPLETO_SISTEMA.md",
+          "docs/ARCHITECTURE.md",
+          "docs/README.md",
+          "docs/QUICK_START.md",
+          "docs/TECHNICAL_DEBT.md",
+          "docs/TECH_RADAR.md",
+          "docs/TECHNICAL_DEBT_STATUS.md",
+          "docs/TRAINING_LOOP.md",
+          "docs/canonical.md",
+          "docs/LLM_SIDECAR.md",
+          "docs/GAME_DEV_SIDECAR.md",
+          "docs/TESTING_E2E.md",
+          "docs/TROUBLESHOOTING.md",
+          "docs/MIGRATIONS.md",
+          "docs/IDE.md",
+          "docs/roadmap/TODO.md",
+          "docs/metrics.md",
+          "docs/DEPLOY.md",
+          "docs/FUSION.md",
+          "docs/SQUARE.md",
+          "docs/swarm_health.md",
+          "docs/POWER.md",
+          "docs/COMPASS.md",
+          "docs/FACTCHECK_API.md",
+          "docs/FACTCHECK_BOT.md",
+          "docs/adr/README.md",
+          "docs/STATE_ARCHIVE_2026-11.md",
+          "docs/ANALISIS_48H_ROADMAP_2026-11-20.md",
+          "docs/ALLOY_MASTER_PLAN.md",
+          "docs/AUTOPILOT.md",
+          "docs/ENVMESH.md",
+          "docs/HETZNER_COOLIFY_MIGRATION.md",
+          "docs/QUICK_START.md",
+          "docs/railway/RAILWAY_PHASE1_DEPLOY_STEPS.md",
+          "docs/KNOWN_ISSUES.md",
+          "docs/INCIDENT.md"
+        ],
+        "instruction": "Para cada doc de la lista, verificar contra disco los claims verificables: paths citados existen, endpoints/puertos citados coinciden con ecosystem.config.cjs y código vivo, comandos npm citados existen en package.json, versiones de stack citadas coinciden con package.json/Cargo.toml. Detectar referencias a infra retirada (Ollama :11434, byebut-mistral, Railway, Vite :3000/:3001, React+Vite frontend). Clasificar cada doc: factual_error | stale_reference | infra_retirada | ok. Evidencia concreta por hallazgo."
+      }
+    },
+    {
+      "agent_name": "DocFreshnessAgent",
+      "task_type": "doc_freshness",
+      "parameters": {
+        "mode": "docs",
+        "stale_days": 30,
+        "max_docs": 1300,
+        "instruction": "Inventario de freshness de docs/*.md de primer nivel (sin apply_addendums — solo reporte). Cruzar con .harness/docs-triage-2026-12-24.md si existe: los docs ya clasificados como canonico/spec-vigente no deberían aparecer como stale salvo contradicción real. Reportar docs stale que NO estén en el triage o que el triage marcó como vigentes."
+      }
+    },
+    {
+      "agent_name": "DocumentationAgent",
+      "task_type": "doc_verify",
+      "parameters": {
+        "generate": true,
+        "instruction": "Sintetizar los hallazgos de los pasos anteriores y ESCRIBIR el veredicto en .agents/data/docs-coherence/verdicts-2026-12-24.json (crear el directorio si no existe). Formato: {generated_at, docs: [{path, verdict: update|archive|ok, reason, evidence[], suggested_action}]}. Reglas: (a) 'archive' solo para docs claramente históricos/huérfanos o que describen infra retirada sin valor vigente; (b) 'update' cuando el doc es canónico pero tiene drift factual — incluir la corrección concreta; (c) 'ok' para vigentes. NO archivar ni reescribir los docs en este paso: solo producir el veredicto. Máximo ~60 docs en el veredicto (los de mayor influencia)."
+      }
+    }
+  ],
+  "acceptance": [
+    "Cada doc target tiene veredicto explícito con evidencia de disco",
+    "Veredictos persistidos en .agents/data/docs-coherence/verdicts-2026-12-24.json",
+    "Ningún doc reescrito o movido en esta misión (solo veredictos)"
+  ]
+}

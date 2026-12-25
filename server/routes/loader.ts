@@ -188,6 +188,7 @@ import mediaLibraryRoutes from './mediaLibrary.js';
 import mediaForgeRoutes from './mediaForge.js';
 import tasacionRoutes from './tasacion.js';
 import tasacionKeysRoutes from './tasacionKeys.js';
+import tasacionAppraisalRoutes from './tasacion-appraisal.js';
 import benchRoutes from './bench.js';
 import pnlRoutes from './pnl.js';
 import i18nLiveRoutes from './i18nLive.js';
@@ -236,6 +237,7 @@ import referralsRoutes from './referrals.js';
 import verticalPricingRoutes from './verticalPricing.js';
 import externalDataRoutes from './externalData.js';
 import agentMarketplaceRoutes from './agent-marketplace.js';
+import chatHubRoutes from './chatHub.js';
 import provenanceRoutes from './provenance.js';
 import glyphRoutes from './glyphs.js';
 import marketReportRoutes from './marketReports.js';
@@ -286,6 +288,7 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/external', extractJWT(), authenticateUser(), externalDataRoutes);
   // Agent Marketplace - capability marketplace con leaderboard
   apiV1Router.use('/agent-marketplace', agentMarketplaceRoutes);
+  apiV1Router.use('/chat-hub', chatHubRoutes);
 
   // 2. Devices & Agent
   apiV1Router.use('/devices/enrollment', deviceEnrollmentRoutes);
@@ -439,6 +442,12 @@ export function loadRoutes(app: Express) {
   // (API key en el router, como mediaforge); NO es la superficie JWT de
   // /predictions (que es interna/admin). Naming público: nunca "predictor".
   apiV1Router.use('/tasacion', tasacionRoutes);
+
+  // Motor de Tasación — Appraisal API (FASE 4)
+  // Endpoint B2B de tasación integral: ground-truth + sensores + hash-chain.
+  // Auth: API key (mismo mecanismo que /tasacion), quota mensual.
+  apiV1Router.use('/tasacion/appraisal', tasacionAppraisalRoutes);
+
   // Motor de Tasación — keys self-service (JWT; emite/revona api_keys bb_*).
   // La auth va dentro del router (requireAuthDevBypass, igual que carbonOrg).
   apiV1Router.use('/tasacion-keys', tasacionKeysRoutes);

@@ -196,7 +196,18 @@ module.exports = {
         ...cleanProxyEnv,
         HOST: '127.0.0.1',
         RUST_LOG: 'info',
-        BATTERY_VERIFIER_INTERVAL_SECS: '600',
+        // Battery verifier cada 6h (default code). 600s saturaba el swarm:
+        // ~430 ejecuciones/día de PredictionValidation/UnitTest/WiringAudit
+        // con valor marginal — los records verified siguen fluyendo a 6h.
+        BATTERY_VERIFIER_INTERVAL_SECS: '21600',
+        // SwarmTrainer OFF (2026-12-25, sanitización de loops): generaba una
+        // sesión cada 300s = 3 llamadas LLM sobre snippets sintéticos
+        // (is_prime, calculate_total) — ~860 runs/día de XP/gamificación sin
+        // valor de producto y quemando cuota de providers remotos.
+        // Para reactivar: subir el intervalo (ej. '7200') o '0'=off.
+        // Si se quiere entrenamiento real, rediseñar generate_task_content
+        // para consumir gaps reales (PENDIENTES/failed missions), no toys.
+        BYEBUT_SWARM_TRAINER_INTERVAL_SECS: '0',
         // Self-audit del swarm cada 1h en desarrollo activo (default code: 6h).
         BYEBUT_SELF_AUDIT_SECS: '3600',
         // Programa swarm 6-missions (2026-11-28): bypass del capability gate
@@ -475,6 +486,26 @@ module.exports = {
       ...logs('improvement-auto-apply'),
     },
     {
+      // debt-triage — puente DebtTrackerAgent/DIANA → PlanningAgent:
+      // escanea UN scope por día (rotación semanal), dedup de hallazgos
+      // por fingerprint y encola planes de remediación HIGH/CRITICAL en la
+      // cola del improvement-loop (.agents/loop/queue.jsonl, frente
+      // simplify). Cierra el loop que antes moría en reportes sin consumidor.
+      // Estado: .agents/data/debt-triage-{state,latest}.json + .log.jsonl
+      name: 'debt-triage',
+      cwd: ROOT,
+      script: 'C:\\Program Files\\nodejs\\node.exe',
+      args: 'scripts/strategy/debt-triage.mjs',
+      interpreter: 'none',
+      cron_restart: '30 3 * * *',
+      autorestart: false,
+      env: {
+        ...cleanProxyEnv,
+        ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
+      },
+      ...logs('debt-triage'),
+    },
+    {
       name: 'duo-loop',
       cwd: ROOT,
       script: 'C:\\Program Files\\nodejs\\node.exe',
@@ -671,7 +702,8 @@ module.exports = {
       ...logs('deploy'),
     },
     {
-      // Cloudflare Tunnel — expone api.byebut.com → :3102 y ws.byebut.com → :8085.
+      // Cloudflare Tunnel — api.byebut.com y ws.byebut.com → :4042 (edge
+      // público de la Aduana) → Express :3102 (REST) / WS tunnel → :8085.
       // Requiere túnel nombrado 'byebut-prod' creado (cloudflared tunnel create).
       // Sin credenciales queda en restart-loop inofensivo hasta configurarlo.
       name: 'byebut-cloudflared',

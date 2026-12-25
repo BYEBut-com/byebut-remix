@@ -74,6 +74,7 @@ pub mod prediction_validation_agent;
 pub mod service_guardian_agent;
 pub mod signal_analyst_agent;
 pub mod sim_scenario_agent;
+pub mod spec_agent;
 pub mod duo_sim_agent;
 pub mod supervisor;
 pub mod predictions;
@@ -487,6 +488,11 @@ impl AgentRegistry {
             vec!["signal_analysis".to_string(), "dataset".to_string(), "data_insight".to_string(), "open_analysis".to_string(), "research".to_string(), "jsonl".to_string(), "analysis".to_string()],
         );
 
+        agents.insert(
+            "SpecAgent".to_string(),
+            vec!["spec_write".to_string(), "spec_review".to_string(), "capability_invent".to_string(), "spec_from_pendiente".to_string()],
+        );
+
         Self { agents }
     }
 
@@ -639,6 +645,11 @@ impl AgentRegistry {
         // SignalAnalystAgent (forge 2026-12-24)
         if normalized.contains("signal_analysis") {
             return Some("SignalAnalystAgent".to_string());
+        }
+
+        // SpecAgent (forge 2026-12-25)
+        if normalized.contains("spec_write") {
+            return Some("SpecAgent".to_string());
         }
 
         // Fase 1: Prioridad alta para agentes críticos
@@ -1529,6 +1540,8 @@ impl SubagentOrchestrator {
         agents.insert("PsiqueAgent".to_string(), Box::new(psique_agent::PsiqueAgent::new()));
 
         agents.insert("SignalAnalystAgent".to_string(), Box::new(signal_analyst_agent::SignalAnalystAgent::new()));
+
+        agents.insert("SpecAgent".to_string(), Box::new(spec_agent::SpecAgent::new()));
 
         // Alloy 3e: validar el grafo de deps agente→agente una vez por
         // proceso (topo_order sin ciclos ni deps faltantes; warn-only,

@@ -227,6 +227,25 @@ async fn sidecar_api_key_guard(
                 "invalid or missing X-Sidecar-Key",
             ));
         }
+
+        // Firma HMAC por request (anti-TOFU/replay): ver sidecar_auth.
+        let sig_ts = req
+            .headers()
+            .get("x-sidecar-ts")
+            .and_then(|v| v.to_str().ok());
+        let sig = req
+            .headers()
+            .get("x-sidecar-sig")
+            .and_then(|v| v.to_str().ok());
+        if let Err(msg) = rust_shared_modules::sidecar_auth::guard_check(
+            req.method().as_str(),
+            req.path(),
+            sig_ts,
+            sig,
+            expected,
+        ) {
+            return Err(actix_web::error::ErrorUnauthorized(msg));
+        }
     }
 
     next.call(req).await

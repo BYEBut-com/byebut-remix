@@ -262,19 +262,11 @@ export class ExistsClient {
       );
     }
 
-    const entropy = CryptoEngine.hexToBytes(clean);
-    const pubSeed = await CryptoEngine.sha256(entropy);
-    const pubHash = await CryptoEngine.sha256('exists:pub:' + pubSeed);
-    const publicKeyHex = '0x04' + pubHash;
-    const fingerprint = (await CryptoEngine.sha256(publicKeyHex)).slice(0, 16);
-
-    const keyPair: KeyPair = {
-      privateKeyHex: clean,
-      publicKeyHex,
-      keyType: 'HMAC-SHA256-Symmetric',
-      fingerprint,
-      createdAt: Date.now(),
-    };
+    // El hex de 64 chars es el scalar privado ECDSA P-256 (d). La clave
+    // pública se deriva con WebCrypto — antes se derivaba con SHA-256
+    // encadenado, lo que producía una "pública" que NO correspondía a la
+    // privada (no había firma verificable).
+    const keyPair = await CryptoEngine.importKeyPairFromScalar(clean);
 
     const didDocument = DIDDocumentBuilder.buildFromKeyPair(keyPair);
 

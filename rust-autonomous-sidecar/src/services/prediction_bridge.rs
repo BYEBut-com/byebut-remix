@@ -249,6 +249,12 @@ pub async fn fetch_predictions_for_domain(
     if let Some(key) = std::env::var("SIDECAR_API_KEY").ok().filter(|k| !k.trim().is_empty()) {
         req = req.header("X-Sidecar-Key", key);
     }
+    // Firma HMAC por request (anti-TOFU): el guard de :8087 la verifica.
+    req = rust_shared_modules::sidecar_auth::sign_reqwest(
+        req,
+        "POST",
+        "/api/v1/predictions/generate",
+    );
     let response = req
         .send()
         .await

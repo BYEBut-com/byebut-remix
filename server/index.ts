@@ -958,6 +958,17 @@ async function startServer() {
     }
 
     try {
+      // FindingsAlerter: tail de security-findings-*.jsonl de la Aduana →
+      // threatMesh.emitAlert en HIGH/CRITICAL (cierra el loop findings→swarm).
+      const { startFindingsAlerter } = await import('./services/findingsAlerter.js');
+      startFindingsAlerter();
+    } catch (error) {
+      logger.warn('FindingsAlerter initialization failed - continuing without finding alerts', {
+        error: String(error),
+      });
+    }
+
+    try {
       // Compass + Escuadra scheduler: sweeps programados (square → compass)
       // para que history/forecasts tengan serie temporal sin depender de
       // que alguien abra el dashboard. BYEBUT_COMPASS_SCHEDULER=off lo apaga.

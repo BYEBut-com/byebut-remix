@@ -113,7 +113,7 @@ cargo run
 cd landing_generator/frontend
 npm install
 npm run dev
-# Corre en http://localhost:3000
+# Corre en http://localhost:3100
 ```
 
 ### 3. Testing API

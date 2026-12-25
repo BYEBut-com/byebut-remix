@@ -74,6 +74,16 @@ pub struct GatewayConfig {
     /// 0 = disabled (default). Ojo: en dev todo entra por 127.0.0.1,
     /// así que un límite >0 actúa como tope GLOBAL de la API.
     pub rate_limit_per_min: u32,
+    /// Puerto del edge público (solo proxy transparente, sin API interna
+    /// ni health propio). cloudflared api.byebut.com apunta acá para que
+    /// TODO el tráfico prod pase por la Aduana sin exponer
+    /// /api/v1/gateway/* ni el health del gateway. None = deshabilitado.
+    pub public_edge_port: Option<u16>,
+    /// Tasa de inyección de honeytokens (0.0–1.0): fracción de responses
+    /// que llevan `X-Byebu-Canary: bbcanary_<uuid>`. Si el token reaparece
+    /// en un request posterior → finding HONEYTOKEN_REPLAY (HIGH).
+    /// 0 = deshabilitado. Default 0.02 (~1 cada 50 responses).
+    pub canary_rate: f64,
     /// Process names to monitor for OOM prevention
     pub monitored_processes: Vec<String>,
 }
@@ -192,6 +202,16 @@ impl GatewayConfig {
                 // (browser local o Next server-side) → "por IP" sería un
                 // límite global que puede ahogar ráfagas legítimas.
                 .unwrap_or(0),
+            public_edge_port: match env::var("GATEWAY_PUBLIC_EDGE_PORT").ok().as_deref() {
+                Some("0") | Some("false") | Some("off") => None,
+                Some(v) => v.parse::<u16>().ok().filter(|p| *p != 0),
+                None => Some(4042),
+            },
+            canary_rate: env::var("GATEWAY_CANARY_RATE")
+                .ok()
+                .and_then(|v| v.parse::<f64>().ok())
+                .unwrap_or(0.02)
+                .clamp(0.0, 1.0),
             monitored_processes: vec![
                 "node".to_string(),
                 "Code".to_string(),

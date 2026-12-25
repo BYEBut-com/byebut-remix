@@ -85,6 +85,12 @@
 - **Dominio**: gobernanza · **Alcance**: `workspace_write`
 - **Rol**: jefe de gabinete — agrega briefing + improvement proposals + doc-freshness + dev outcomes y escribe `.agents/staff/proposals-latest.json` con trabajo priorizado. **NO ejecuta — solo propone.**
 
+### Da Vinci — SpecAgent
+
+- **Dominio**: estrategia · **Alcance**: `workspace_write`
+- **Rol**: arquitecto de specs — escribe specs de implementación en `docs/specs/` antes de que nadie construya (`mode:"spec"`), propone capacidades nuevas con evidencia de ausencia contra `.harness/facts.json` (`mode:"invent"`), y critica specs existentes (`mode:"review"` → `docs/specs/reviews/`). Genera el cuerpo vía LLM (:8092, `byebut_llm_client` + `acquire_llm_permit`); sin LLM escribe un **borrador determinista marcado honestamente**, nunca contenido fabricado.
+- **Detalles**: solo escribe dentro de `docs/specs/` (autoconfinado + `write_paths` debe cubrirlo para persistir; sin coverage devuelve `spec_markdown` sin escribir). Params: `brief|topic|title`, `mode`, `context`, `read_paths`, `spec_path` (review), `write`, `write_paths`, `max_tokens`. Spec fuente: `.agents/forge-specs/spec-agent.json` (forjado 2026-12-25 por `agent-forge.mjs`).
+
 ### Belerofonte — PrShepherdAgent
 
 - **Dominio**: gobernanza · **Alcance**: `service_control`

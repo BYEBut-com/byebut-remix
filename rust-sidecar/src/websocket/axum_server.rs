@@ -724,6 +724,34 @@ fn broadcast_authorized(headers: &HeaderMap) -> bool {
         .filter_map(|h| headers.get(*h))
         .filter_map(|v| v.to_str().ok())
         .any(|provided| expected.iter().any(|e| e == provided))
+        && broadcast_signature_ok(headers, &expected)
+}
+
+/// Verificación de firma HMAC por request — delega en
+/// `rust_shared_modules::sidecar_auth` (mismo contrato que los guards
+/// actix): `x-sidecar-sig` = hex(HMAC-SHA256(secret,
+/// "POST\n/broadcast\nTS")), ventana ±300s. La firma tiene que ser
+/// válida contra ALGUNO de los secrets configurados; si falta, solo
+/// pasa cuando `SIDECAR_REQUIRE_HMAC` no está seteado.
+fn broadcast_signature_ok(headers: &HeaderMap, expected: &[String]) -> bool {
+    let ts = headers.get("x-sidecar-ts").and_then(|v| v.to_str().ok());
+    let sig = headers.get("x-sidecar-sig").and_then(|v| v.to_str().ok());
+    match (ts, sig) {
+        (Some(ts), Some(sig)) => expected.iter().any(|secret| {
+            rust_shared_modules::sidecar_auth::check(
+                "POST",
+                "/broadcast",
+                Some(ts),
+                Some(sig),
+                secret,
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs() as i64)
+                    .unwrap_or(0),
+            ) == rust_shared_modules::sidecar_auth::SigCheck::Ok
+        }),
+        _ => !rust_shared_modules::sidecar_auth::require_hmac(),
+    }
 }
 
 /// `POST /broadcast` — Internal endpoint for Express to deliver events.

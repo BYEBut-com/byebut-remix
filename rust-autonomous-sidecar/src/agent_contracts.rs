@@ -1203,6 +1203,22 @@ pub const CONTRACTS: &[AgentContract] = &[
         fallback: Some("Análisis manual por el agente externo o video-pattern-distill.mjs para el pipeline de trend signals"),
         references: &[REGISTRY_DOC],
     },
+    AgentContract {
+        agent: "SpecAgent",
+        purpose: "Escribe specs de implementación en docs/specs/ antes de que nadie construya, y propone capacidades nuevas e innovadoras que el repo no tiene. Combina determinismo (slug, fecha, escritura atómica) con generación LLM (:8092) para el cuerpo de la spec; sin LLM escribe un borrador honesto marcado como tal.",
+        task_types: &["spec_write", "spec_review", "capability_invent", "spec_from_pendiente"],
+        inputs: &["brief","topic","mode","context","files","write","write_paths"],
+        outputs: &["spec_path","slug","mode","result"],
+        limits: &[
+            "Solo escribe dentro de docs/specs/ (write_paths gateado por Nervio)",
+            "Sin LLM disponible escribe un borrador determinista marcado honestamente — nunca contenido fabricado que parezca verificado",
+            "Claims de 'no existe en disco' requieren evidencia de búsqueda citada en la spec",
+            "No implementa código: produce specs, no parches",
+        ],
+        write_scope: "workspace_write",
+        fallback: Some("PlanningAgent"),
+        references: &[REGISTRY_DOC],
+    },
 ];
 
 /// Contrato estático de un agente, si existe.

@@ -892,6 +892,15 @@ const SILENT_ENV_OVERRIDES = {
   // — trabajo que el standby no debe hacer. Los executes lo construyen
   // on-demand igual.
   BYEBUT_SWARM_TRAINER_INTERVAL_SECS: '0',
+  // Schedulers de fondo: el standby NO debe duplicar el trabajo del activo
+  // (battery verifier, doc freshness, curriculum, envmesh drift, uptime).
+  // Sin estos kill-switches el slot silent corría battery cada 600s +
+  // doc-freshness + curriculum 6h en paralelo al activo — doble saturación.
+  BYEBUT_BATTERY_VERIFIER: 'off',
+  BYEBUT_CURRICULUM: 'off',
+  DOC_FRESHNESS: 'off',
+  ENVMESH_DRIFT: 'off',
+  BYEBUT_UPTIME_INTERVAL_SECS: '0',
 };
 
 /** Env del slot: base pm2 (la del app "primario" — pm2FindEntry matchea
@@ -913,6 +922,16 @@ function slotEnv(s, slot, mode /* 'silent' | 'full' */) {
     for (const k of Object.keys(SILENT_ENV_OVERRIDES)) {
       if (s.env && k in s.env) env[k] = s.env[k];
       else delete env[k];
+    }
+    // Full: el env canónico de dev.mjs (s.env) pisa al pm2 heredado.
+    // Sin esto, pm2ProcessEnv se auto-hereda entre deploys y valores
+    // stale (ej. BATTERY_VERIFIER_INTERVAL_SECS=600) quedan congelados.
+    // Se re-aplican puerto/HOST del slot después para no pisar el slot b.
+    if (s.env) {
+      const { [slotPortEnvName(s)]: _canonicalPort, ...canonical } = s.env;
+      Object.assign(env, canonical);
+      env[slotPortEnvName(s)] = String(slot.port);
+      env.PORT = String(slot.port);
     }
   }
   return env;

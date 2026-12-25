@@ -9,7 +9,7 @@
 
 ### 1. Frontend (Next.js)
 
-- **Estado**: ✅ Corriendo en http://localhost:3000
+- **Estado**: ✅ Corriendo en http://localhost:3100
 - **Comando**: `cd frontend && npm run dev`
 - **Dependencias**: Instaladas (321 packages)
 
@@ -29,7 +29,7 @@
 
 ### Accede a la app:
 
-1. Frontend: http://localhost:3000
+1. Frontend: http://localhost:3100
 2. Backend API: http://localhost:3001/api/generate
 3. Health check: http://localhost:3001/health
 

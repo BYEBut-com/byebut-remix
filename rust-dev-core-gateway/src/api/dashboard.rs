@@ -148,3 +148,62 @@ pub async fn get_gateway_metrics(data: web::Data<Arc<ProxyState>>) -> impl Respo
         "note": "ventana rolling en memoria (últimas 100 obs/ruta); historia completa en .agents/data/gateway/*.jsonl",
     }))
 }
+
+/// GET /api/v1/gateway/verify-chain — verifica el hash-chain BLAKE3 de
+/// todos los JSONL del directorio de la Aduana. Si alguna línea fue
+/// editada, borrada o reordenada, el archivo reporta la primera rotura.
+/// Esto es lo que convierte el audit trail en evidencia tamper-evident.
+pub async fn get_chain_verify(data: web::Data<Arc<ProxyState>>) -> impl Responder {
+    let dir = data.traffic_sink.dir().to_path_buf();
+    let mut files = Vec::new();
+    let mut all_ok = true;
+
+    let entries = match std::fs::read_dir(&dir) {
+        Ok(e) => e,
+        Err(e) => {
+            return HttpResponse::InternalServerError().json(serde_json::json!({
+                "status": "error",
+                "error": format!("no se pudo leer {}: {}", dir.display(), e),
+            }));
+        }
+    };
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+            continue;
+        }
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
+        match crate::traffic_log::verify_jsonl_file(&path) {
+            Ok(report) => files.push(serde_json::json!({
+                "file": name,
+                "status": "ok",
+                "total_lines": report.total_lines,
+                "chained_ok": report.chained_ok,
+                "unchained_legacy": report.unchained,
+            })),
+            Err(reason) => {
+                all_ok = false;
+                files.push(serde_json::json!({
+                    "file": name,
+                    "status": "CHAIN_BREAK",
+                    "reason": reason,
+                }));
+            }
+        }
+    }
+
+    let status_code = if all_ok {
+        actix_web::http::StatusCode::OK
+    } else {
+        actix_web::http::StatusCode::CONFLICT
+    };
+    HttpResponse::build(status_code).json(serde_json::json!({
+        "status": if all_ok { "ok" } else { "chain_break_detected" },
+        "dir": dir.display().to_string(),
+        "files": files,
+    }))
+}

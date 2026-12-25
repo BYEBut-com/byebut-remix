@@ -42,6 +42,7 @@ pub mod power;
 pub mod prediction;
 pub mod prometheus;
 pub mod rules;
+pub mod sidecar_auth;
 pub mod spark;
 pub mod tech_debt_register;
 pub mod tech_debt_register_scanner;

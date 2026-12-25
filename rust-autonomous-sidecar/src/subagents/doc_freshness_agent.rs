@@ -47,7 +47,7 @@ const REPORTS_DIR: &str = "reports";
 const CANONICAL_DOCS: &[&str] = &["AGENTS.md"];
 const CANONICAL_DOC_GLOBS_DIRS: &[&str] = &["docs"];
 const LEARNINGS_DIR_REL: &str = ".agents/training/canonical/self_generated";
-const DEFAULT_MAX_DOCS: usize = 200;
+const DEFAULT_MAX_DOCS: usize = 400;
 const DEFAULT_STALE_DAYS: i64 = 30;
 const DEFAULT_DORMANT_DAYS: i64 = 30;
 
@@ -181,25 +181,47 @@ fn collect_doc_candidates(workspace: &Path, max_docs: usize) -> Vec<PathBuf> {
             docs.push(p);
         }
     }
-    // docs/*.md de primer nivel, ordenados por mtime desc, cap max_docs.
+    // docs/**/*.md hasta 1 nivel de subdirectorio (MANUALES/, adr/,
+    // decisions/, audits/ son doctrina viva — quedaban fuera del audit).
+    // Se excluyen dirs archive/_archive: documentan historia, no claims
+    // vigentes. Todos los candidatos compiten por mtime desc global.
     for dir_rel in CANONICAL_DOC_GLOBS_DIRS {
         let dir = workspace.join(dir_rel);
+        let mut md_files: Vec<PathBuf> = Vec::new();
         if let Ok(entries) = std::fs::read_dir(&dir) {
-            let mut md_files: Vec<PathBuf> = entries
-                .filter_map(|e| e.ok())
-                .map(|e| e.path())
-                .filter(|p| {
-                    p.extension().map(|x| x == "md").unwrap_or(false) && p.is_file()
-                })
-                .collect();
-            md_files.sort_by_key(|p| {
-                std::fs::metadata(p)
-                    .and_then(|m| m.modified())
-                    .ok()
-            });
-            md_files.reverse();
-            docs.extend(md_files);
+            for e in entries.filter_map(|e| e.ok()) {
+                let p = e.path();
+                if p.is_file()
+                    && p.extension().map(|x| x == "md").unwrap_or(false)
+                {
+                    md_files.push(p);
+                    continue;
+                }
+                if p.is_dir() {
+                    let name = e.file_name().to_string_lossy().to_lowercase();
+                    if name.contains("archive") || name.starts_with('_') {
+                        continue;
+                    }
+                    if let Ok(sub) = std::fs::read_dir(&p) {
+                        for se in sub.filter_map(|s| s.ok()) {
+                            let sp = se.path();
+                            if sp.is_file()
+                                && sp.extension().map(|x| x == "md").unwrap_or(false)
+                            {
+                                md_files.push(sp);
+                            }
+                        }
+                    }
+                }
+            }
         }
+        md_files.sort_by_key(|p| {
+            std::fs::metadata(p)
+                .and_then(|m| m.modified())
+                .ok()
+        });
+        md_files.reverse();
+        docs.extend(md_files);
     }
     // DOC_FRESHNESS_EXTRA_DOCS: CSV de paths extra.
     if let Ok(csv) = std::env::var("DOC_FRESHNESS_EXTRA_DOCS") {
@@ -225,6 +247,7 @@ struct DocAudit {
     repo_active_after: bool,
     missing_date: bool,
     broken_refs: Vec<String>,
+    unverified_claims: Vec<String>,
 }
 
 /// Dirs del workspace SIN "sidecar" en el nombre (los servicios son casi
@@ -385,6 +408,286 @@ fn verify_doc_references(workspace: &Path, text: &str) -> Vec<String> {
     broken
 }
 
+// ─── Verificación de claims de contenido ───────────────────────────────
+//
+// verify_doc_references cubre dirs/puertos. Esto verifica el resto de las
+// claims chequeables de forma determinista (sin LLM):
+// - paths del repo mencionados (backticks o tokens con extensión conocida)
+// - `npm run <script>` contra package.json
+// - rutas /dashboard/*, /admin/internal/*, /ide/* contra facts.json
+// - env vars BYEBUT_* contra .env.example + ecosystem.config.cjs + .env
+// Solo se reporta cuando el ancla existe (top-dir conocido, grupo de rutas
+// presente en facts.json, etc.) — nunca se adivina sobre repos externos.
+
+/// Top-level dirs del workspace que un path-reference puede reclamar.
+/// Si el top-dir no existe en disco, el token se ignora (repo externo,
+/// ej. BYEBUT_WORKSPACE_ROOTS).
+fn claim_top_dir(token: &str) -> Option<&str> {
+    let top = token.split('/').next()?;
+    const KNOWN: &[&str] = &[
+        "docs", "scripts", "server", "landing-next", "supabase",
+        ".agents", ".harness", ".devin", "device-agent", "_attic",
+        "rust-sidecar", "rust-sidecar-core", "rust-shared-modules",
+        "rust-autonomous-sidecar", "rust-prediction-sidecar",
+        "rust-llm-sidecar", "rust-game-dev-sidecar", "rust-media-sidecar",
+        "rust-dev-core-gateway", "rust-device-agent", "rust-intelligent-cache",
+        "rust-patent-forge", "landing", "shared",
+    ];
+    if KNOWN.contains(&top) {
+        return Some(top);
+    }
+    // Cualquier rust-*/byebut-* dir real del workspace también vale.
+    if (top.starts_with("rust-") || top.starts_with("byebut-")) && top.contains('-') {
+        return Some(top);
+    }
+    None
+}
+
+const CLAIM_PATH_EXTS: &[&str] = &[
+    "md", "rs", "ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "json",
+    "jsonl", "yml", "yaml", "toml", "sql", "ps1", "sh", "css", "html",
+    "env", "example", "lock", "txt", "csv",
+];
+
+fn clean_claim_token(raw: &str) -> Option<String> {
+    let mut t = raw.trim().trim_matches(|c| matches!(c, '`' | '"' | '\'' | '(' | ')' | '[' | ']' | '{' | '}' | '<' | '>' | ',' | ';' | '|' | '*'));
+    // Quitar anchors y refs de línea: path.md#sección, file.rs:123
+    if let Some(idx) = t.find('#') {
+        t = &t[..idx];
+    }
+    // :digits al final = línea; cortar solo si hay '/' antes (evita URLs)
+    if let Some(idx) = t.rfind(':') {
+        let tail = &t[idx + 1..];
+        if !tail.is_empty() && tail.chars().all(|c| c.is_ascii_digit()) && t.contains('/') {
+            t = &t[..idx];
+        }
+    }
+    t = t.trim_end_matches('/');
+    if t.is_empty() || t.contains("://") || t.contains(char::is_whitespace) || t.contains('$') {
+        return None;
+    }
+    // Extensión conocida O termina en '/' (dir ref).
+    let is_dir_ref = raw.trim_end().ends_with('/');
+    let has_ext = t.rsplit('.').next().map(|e| CLAIM_PATH_EXTS.contains(&e)).unwrap_or(false);
+    if !has_ext && !is_dir_ref {
+        return None;
+    }
+    if !t.contains('/') {
+        return None;
+    }
+    Some(t.to_string())
+}
+
+/// Fuentes de verdad contra las que se verifican los claims de contenido
+/// de un doc. Se construyen UNA vez por ejecución (antes cada doc leía
+/// package.json/.env/facts.json con rutas relativas al cwd del proceso —
+/// que es rust-autonomous-sidecar/, no la raíz del repo — y todo script
+/// npm legítimo salía flaggeado como inexistente).
+struct ClaimSources {
+    npm_scripts: std::collections::HashSet<String>,
+    routes: Option<Value>,
+    env_vars: std::collections::HashSet<String>,
+}
+
+fn build_claim_sources(workspace: &Path) -> ClaimSources {
+    let mut npm_scripts = std::collections::HashSet::new();
+    if let Ok(pkg) = std::fs::read_to_string(workspace.join("package.json")) {
+        if let Ok(v) = serde_json::from_str::<Value>(&pkg) {
+            if let Some(scripts) = v.get("scripts").and_then(|s| s.as_object()) {
+                for k in scripts.keys() {
+                    npm_scripts.insert(k.clone());
+                }
+            }
+        }
+    }
+
+    let routes = std::fs::read_to_string(workspace.join(".harness/facts.json"))
+        .ok()
+        .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+        .and_then(|v| v.get("routes").cloned());
+
+    let mut env_vars = std::collections::HashSet::new();
+    // .env* — solo nombres de clave, nunca valores.
+    for f in [".env", ".env.example", ".env.local", "server/.env", "server/.env.example"] {
+        if let Ok(text) = std::fs::read_to_string(workspace.join(f)) {
+            for line in text.lines() {
+                let line = line.trim();
+                if line.starts_with('#') {
+                    continue;
+                }
+                if let Some((k, _)) = line.split_once('=') {
+                    let k = k.trim();
+                    if !k.is_empty() && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+                        env_vars.insert(k.to_string());
+                    }
+                }
+            }
+        }
+    }
+    // ecosystem.config.cjs — claves del bloque env (KEY: 'value').
+    if let Ok(text) = std::fs::read_to_string(workspace.join("ecosystem.config.cjs")) {
+        // Identificadores UPPER_SNAKE seguidos de ':'
+        let bytes = text.as_bytes();
+        let mut i = 0;
+        while i < bytes.len() {
+            if bytes[i].is_ascii_uppercase() || bytes[i] == b'_' {
+                let start = i;
+                while i < bytes.len()
+                    && (bytes[i].is_ascii_uppercase()
+                        || bytes[i].is_ascii_digit()
+                        || bytes[i] == b'_')
+                {
+                    i += 1;
+                }
+                let name = &text[start..i];
+                if name.len() >= 5 {
+                    let rest = text[i..].trim_start();
+                    if rest.starts_with(':') {
+                        env_vars.insert(name.to_string());
+                    }
+                }
+            } else {
+                i += 1;
+            }
+        }
+    }
+
+    ClaimSources {
+        npm_scripts,
+        routes,
+        env_vars,
+    }
+}
+
+fn verify_doc_claims(workspace: &Path, text: &str, sources: &ClaimSources) -> Vec<String> {
+    let mut broken = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
+
+    // 1) Paths del repo: backticks primero (mayor precisión), luego tokens
+    //    bare con extensión conocida.
+    let mut candidates: Vec<String> = Vec::new();
+    // Backtick spans
+    let mut rest = text;
+    while let Some(start) = rest.find('`') {
+        let after = &rest[start + 1..];
+        if let Some(end) = after.find('`') {
+            candidates.push(after[..end].to_string());
+            rest = &after[end + 1..];
+        } else {
+            break;
+        }
+    }
+    // Bare tokens (whitespace/punct delimitados)
+    for tok in text.split(|c: char| {
+        c.is_whitespace() || matches!(c, '`' | '"' | '\'' | '(' | ')' | '[' | ']' | '{' | '}' | '<' | '>' | ',' | ';')
+    }) {
+        candidates.push(tok.to_string());
+    }
+
+    let mut path_claims = 0usize;
+    for raw in candidates {
+        let Some(token) = clean_claim_token(&raw) else { continue };
+        // Solo paths con top-dir conocido del workspace.
+        let Some(top) = claim_top_dir(&token) else { continue };
+        let top_exists = workspace.join(top).exists();
+        // rust-*/byebut-* que no existen en disco se reportan igual:
+        // en docs de ESTE repo son refs a dirs fantasma/retirados
+        // (rust-sidecar-core-shadow, byebut-app...). El resto de tops
+        // desconocidos se ignora (posible repo externo).
+        let phantom_top = !top_exists
+            && (top.starts_with("rust-") || top.starts_with("byebut-"));
+        if !top_exists && !phantom_top {
+            continue;
+        }
+        if path_claims >= 15 {
+            break;
+        }
+        if seen.insert(format!("path:{}", token)) && !workspace.join(&token).exists() {
+            path_claims += 1;
+            broken.push(format!("claim_path_inexistente:{}", token));
+        }
+    }
+
+    // 2) `npm run <script>` / npm run <script>
+    let npm_set = &sources.npm_scripts;
+    for (idx, _) in text.match_indices("npm run ") {
+        let rest = &text[idx + 8..];
+        let name: String = rest
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-' || *c == ':')
+            .collect();
+        if !name.is_empty() && seen.insert(format!("npm:{}", name)) && !npm_set.contains(&name) {
+            broken.push(format!("claim_npm_script_inexistente:{}", name));
+        }
+    }
+
+    // 3) Rutas de frontend contra facts.json (solo si el grupo existe).
+    if let Some(routes) = &sources.routes {
+        for (prefix, group) in [
+            ("/dashboard/", "dashboard"),
+            ("/admin/internal/", "admin_internal"),
+            ("/ide/", "ide"),
+        ] {
+            let mut search_from = 0;
+            while let Some(idx) = text[search_from..].find(prefix) {
+                let abs = search_from + idx;
+                let rest = &text[abs + prefix.len()..];
+                let seg: String = rest
+                    .chars()
+                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+                    .collect();
+                search_from = abs + prefix.len();
+                if seg.is_empty() || !seen.insert(format!("route:{}{}", prefix, seg)) {
+                    continue;
+                }
+                let known = routes
+                    .get(group)
+                    .and_then(|g| g.as_array())
+                    .map(|arr| {
+                        arr.iter().any(|v| {
+                            v.as_str()
+                                .map(|s| {
+                                    s.trim_matches(|c| {
+                                        c == '[' || c == ']' || c == '(' || c == ')'
+                                    }) == seg.as_str()
+                                })
+                                .unwrap_or(false)
+                        })
+                    })
+                    .unwrap_or(false);
+                if routes.get(group).is_some() && !known {
+                    broken.push(format!("claim_ruta_inexistente:{}{}", prefix, seg));
+                }
+            }
+        }
+    }
+
+    // 4) Env vars BYEBUT_* no declaradas en ningún lado.
+    let env_set = &sources.env_vars;
+    let mut env_seen = std::collections::BTreeSet::new();
+    let mut chars = text.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        if c == 'B' && text[i..].starts_with("BYEBUT_") {
+            let name: String = text[i..]
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                .collect();
+            if name.len() > 7 && env_seen.insert(name.clone()) && !env_set.contains(&name) {
+                broken.push(format!("claim_env_no_declarada:{}", name));
+            }
+        }
+    }
+
+    finalize_claims(broken)
+}
+
+fn finalize_claims(mut broken: Vec<String>) -> Vec<String> {
+    broken.sort();
+    broken.dedup();
+    broken.truncate(15);
+    broken
+}
+
 /// Remueve los bloques "## Auditoría de frescura — <fecha> (DocFreshnessAgent)"
 /// generados por apply_addendums. Sin esto, el propio marcador (que contiene
 /// la fecha de hoy) falsearía `declared_date`/`mtime` y el doc dejaría de
@@ -410,7 +713,13 @@ fn strip_generated_addendums(text: &str) -> String {
     out
 }
 
-fn audit_doc(workspace: &Path, path: &Path, include_git: bool, stale_days: i64) -> DocAudit {
+fn audit_doc(
+    workspace: &Path,
+    path: &Path,
+    include_git: bool,
+    stale_days: i64,
+    sources: &ClaimSources,
+) -> DocAudit {
     let rel = path
         .strip_prefix(workspace)
         .unwrap_or(path)
@@ -445,6 +754,7 @@ fn audit_doc(workspace: &Path, path: &Path, include_git: bool, stale_days: i64) 
     let stale = age_days.map(|a| a > stale_days).unwrap_or(false);
     let missing_date = declared_date.is_none();
     let broken_refs = verify_doc_references(workspace, &head_clean);
+    let unverified_claims = verify_doc_claims(workspace, &head_clean, sources);
     DocAudit {
         path: rel,
         declared_date,
@@ -456,6 +766,7 @@ fn audit_doc(workspace: &Path, path: &Path, include_git: bool, stale_days: i64) 
         repo_active_after: false, // se completa a nivel reporte
         missing_date,
         broken_refs,
+        unverified_claims,
     }
 }
 
@@ -626,6 +937,16 @@ fn suggested_actions(
                 "severity": "warn",
                 "ref": b,
                 "hint": "Referencia en doc que no matchea disco (dir/puerto inexistente o no declarado)",
+            }));
+        }
+        if !d.unverified_claims.is_empty() {
+            actions.push(json!({
+                "action": "doc_unverified_claims",
+                "doc": d.path,
+                "severity": "warn",
+                "claims": d.unverified_claims.len(),
+                "sample": d.unverified_claims.iter().take(5).cloned().collect::<Vec<_>>(),
+                "hint": "Claims de contenido que no verifican contra disco (paths, npm scripts, rutas frontend, env vars)",
             }));
         }
     }
@@ -953,8 +1274,15 @@ impl Subagent for DocFreshnessAgent {
             } else {
                 scoped
             };
+            let claim_sources = build_claim_sources(&workspace);
             for path in candidates {
-                doc_audits.push(audit_doc(&workspace, &path, include_git, stale_days));
+                doc_audits.push(audit_doc(
+                    &workspace,
+                    &path,
+                    include_git,
+                    stale_days,
+                    &claim_sources,
+                ));
             }
             // repo_active_after: doc effective_date < (today - stale_days)
             // Y el repo tuvo commits en esa ventana.
@@ -988,6 +1316,7 @@ impl Subagent for DocFreshnessAgent {
                     "repo_active_after": d.repo_active_after,
                     "missing_date": d.missing_date,
                     "broken_refs": d.broken_refs,
+                    "unverified_claims": d.unverified_claims,
                 })
             })
             .collect();
@@ -1017,6 +1346,7 @@ impl Subagent for DocFreshnessAgent {
             "docs_stale": stale_docs,
             "docs_missing_date": missing_dates,
             "docs_broken_refs": docs_json.iter().map(|d| d["broken_refs"].as_array().map(|a| a.len()).unwrap_or(0)).sum::<usize>(),
+            "docs_unverified_claims": docs_json.iter().map(|d| d["unverified_claims"].as_array().map(|a| a.len()).unwrap_or(0)).sum::<usize>(),
             "learnings_files": learnings_audits.len(),
             "learnings_records": learnings_audits.iter().map(|l| l.total_records).sum::<usize>(),
             "learnings_dormant_high_conf": dormant_total,
@@ -1270,6 +1600,7 @@ mod tests {
             repo_active_after: true,
             missing_date: false,
             broken_refs: vec![],
+            unverified_claims: vec![],
         };
         let first = append_freshness_addendum(&dir, &audit, Some("reports/x.json"), Some(42));
         assert!(first.is_some());

@@ -40,6 +40,10 @@ struct ReactorState {
     /// uptime healing: service_name → epoch del último restart despachado
     /// (cooldown — un servicio caído no se reinicia en loop).
     heal_last: HashMap<String, i64>,
+    /// Último `debt.scan_completed` recibido (DebtTrackerAgent/DIANA) —
+    /// expuesto en snapshot() para que Node-side (chat-hub, dashboards,
+    /// debt-triage) lea el estado de deuda sin ejecutar un scan nuevo.
+    debt_scan_latest: Option<Value>,
 }
 
 
@@ -260,6 +264,25 @@ fn publish_struggling(detail: &Value) {
     }
 }
 
+// ─── debt.scan_completed ───────────────────────────────────────────────
+//
+// DebtTrackerAgent (DIANA) publica el resumen de cada scan. El reactor lo
+// retiene en memoria y lo expone en snapshot() — NO reacciona con dispatch
+// porque la delegación ya existe: debt-triage.mjs encola hallazgos
+// HIGH/CRITICAL a PlanningAgent con dedup propio. Si en el futuro se
+// quiere reacción event-driven, acá va el hook (patrón dispatch_planning).
+
+fn on_debt_scan_completed(event: &AgentEvent) {
+    let mut st = state().lock().unwrap_or_else(|e| e.into_inner());
+    st.debt_scan_latest = Some(json!({
+        "received_at": event.timestamp,
+        "task_id": event.task_id,
+        "success": event.success,
+        "execution_time_ms": event.execution_time_ms,
+        "payload": event.payload,
+    }));
+}
+
 /// Snapshot para `GET /api/v1/subagents/event-reactor`.
 pub fn snapshot() -> Value {
     let st = state().lock().unwrap_or_else(|e| e.into_inner());
@@ -268,6 +291,7 @@ pub fn snapshot() -> Value {
         "spec_backlog": backlog,
         "spec_backlog_size": backlog.len(),
         "struggling_sessions": st.struggling.iter().rev().cloned().collect::<Vec<_>>(),
+        "debt_scan_latest": st.debt_scan_latest,
         "config": {
             "spec_autodispatch": env_on("BYEBUT_SPEC_AUTODISPATCH"),
             "struggle_threshold": env_u64("BYEBUT_STRUGGLE_THRESHOLD", 3),
@@ -407,5 +431,9 @@ pub fn init() {
         "uptime.check",
         Arc::new(on_uptime_check),
     );
-    tracing::info!("event reactor: suscrito a spec.candidate + session.turn_verified + uptime.check");
+    events.hub.subscribe(
+        "debt.scan_completed",
+        Arc::new(on_debt_scan_completed),
+    );
+    tracing::info!("event reactor: suscrito a spec.candidate + session.turn_verified + uptime.check + debt.scan_completed");
 }

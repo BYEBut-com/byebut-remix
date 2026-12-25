@@ -74,6 +74,32 @@ fn sidecar_key_header() -> Option<(String, String)> {
         .map(|k| ("x-sidecar-key".to_string(), k))
 }
 
+/// Headers de firma HMAC por request (x-sidecar-ts/x-sidecar-sig) para el
+/// governor. Mismo contrato que `crate::sidecar_auth::sign` pero sobre el
+/// path absoluto del endpoint (`/api/v1/power/ensure`), que es lo que ve
+/// `req.path()` del lado actix.
+fn sidecar_signature_headers(method: &str, path: &str) -> Vec<(String, String)> {
+    let Ok(key) = std::env::var("SIDECAR_API_KEY") else {
+        return Vec::new();
+    };
+    if key.trim().is_empty() {
+        return Vec::new();
+    }
+    let (ts, sig) = crate::sidecar_auth::sign(
+        method,
+        path,
+        key.trim(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0),
+    );
+    vec![
+        (crate::sidecar_auth::HEADER_TS.to_string(), ts),
+        (crate::sidecar_auth::HEADER_SIG.to_string(), sig),
+    ]
+}
+
 /// ensure por URL — wake-on-demand para servicios dormibles.
 /// Llamar antes del request real; ~1-3ms en caliente. Nunca propaga
 /// errores: si el governor está caído o el modo es monitor/off, el
@@ -93,6 +119,9 @@ pub async fn ensure_url(url: &str) {
     if let Some((k, v)) = sidecar_key_header() {
         req = req.header(k, v);
     }
+    for (k, v) in sidecar_signature_headers("POST", "/api/v1/power/ensure") {
+        req = req.header(k, v);
+    }
     let _ = req.send().await;
 }
 
@@ -110,6 +139,9 @@ pub fn touch_url(url: &str) {
         .timeout(Duration::from_secs(3))
         .json(&serde_json::json!({ "service": service }));
     if let Some((k, v)) = sidecar_key_header() {
+        req = req.header(k, v);
+    }
+    for (k, v) in sidecar_signature_headers("POST", "/api/v1/power/touch") {
         req = req.header(k, v);
     }
     // spawn best-effort: no bloquea al caller.

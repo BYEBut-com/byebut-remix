@@ -7,6 +7,7 @@
 //! maintaining a live route coverage map and injecting traceability headers.
 
 pub mod route_map;
+pub mod ws_tunnel;
 
 use self::route_map::RouteMap;
 use crate::auditor::transit_scanner::{TransitScanner, TransitSecurityFinding};
@@ -16,6 +17,7 @@ use crate::traffic_log::JsonlSink;
 use actix_web::{web, HttpRequest, HttpResponse};
 use chrono::Utc;
 use dashmap::DashMap;
+use futures_util::StreamExt;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -60,6 +62,13 @@ pub struct ProxyState {
     pub findings_sink: Arc<JsonlSink>,
     /// Rate limit por IP: ip -> (window_start_unix_secs, count).
     pub rate_windows: Arc<DashMap<String, (u64, u32)>>,
+    /// Snapshot en disco de `rate_windows` — sobrevive restarts del gateway.
+    rate_persist_path: std::path::PathBuf,
+    /// Último unix-secs en que se persistió el snapshot (throttle 30s).
+    rate_last_persist: Arc<std::sync::atomic::AtomicU64>,
+    /// Honeytokens emitidos: token -> (issued_unix_secs, path origen).
+    /// Si un token reaparece en un request posterior = replay/exfiltración.
+    pub canaries: Arc<DashMap<String, (u64, String)>>,
 }
 
 impl ProxyState {
@@ -92,8 +101,88 @@ impl ProxyState {
                 .filter(|s| !s.is_empty())
                 .collect(),
             traffic_sink: Arc::new(JsonlSink::new(aduana_dir.clone(), "traffic")),
-            findings_sink: Arc::new(JsonlSink::new(aduana_dir, "security-findings")),
+            findings_sink: Arc::new(JsonlSink::new(aduana_dir.clone(), "security-findings")),
             rate_windows: Arc::new(DashMap::new()),
+            rate_persist_path: aduana_dir.join("rate-windows.json"),
+            rate_last_persist: Arc::new(std::sync::atomic::AtomicU64::new(0)),
+            canaries: Arc::new(DashMap::new()),
+        }
+    }
+
+    /// Restaurar ventanas persistidas — llamar una vez tras construir el
+    /// state (fuera del constructor porque `Self` ya está armado).
+    pub fn restore_rate_windows(&self) {
+        self.load_rate_windows();
+    }
+
+    /// Carga el snapshot persistido de ventanas de rate limit (si existe).
+    /// Las entradas con ventana vieja se descartan al primer chequeo —
+    /// el load es best-effort: un archivo corrupto nunca rompe el arranque.
+    fn load_rate_windows(&self) {
+        let raw = match std::fs::read_to_string(&self.rate_persist_path) {
+            Ok(r) => r,
+            Err(_) => return,
+        };
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        if let Ok(map) = serde_json::from_str::<std::collections::HashMap<String, (u64, u32)>>(&raw) {
+            let mut loaded = 0u32;
+            for (k, (window_start, count)) in map {
+                // Solo ventanas de los últimos 2 minutos son relevantes.
+                if now.saturating_sub(window_start) < 120 {
+                    self.rate_windows.insert(k, (window_start, count));
+                    loaded += 1;
+                }
+            }
+            if loaded > 0 {
+                tracing::info!(loaded, "[ADUANA] rate-limit windows restauradas desde snapshot");
+            }
+        }
+    }
+
+    /// Persiste `rate_windows` a disco (throttled a 1 escritura / 30s).
+    /// Escritura atómica: tmp + rename. Se llama desde el path caliente del
+    /// proxy, así que el costo está acotado por el throttle + tamaño acotado
+    /// del mapa (evicta entradas con ventana > 5min antes de serializar).
+    fn maybe_persist_rate_windows(&self, now: u64) {
+        const THROTTLE_SECS: u64 = 30;
+        const MAX_ENTRIES: usize = 20_000;
+        let last = self
+            .rate_last_persist
+            .load(std::sync::atomic::Ordering::Relaxed);
+        if now.saturating_sub(last) < THROTTLE_SECS {
+            return;
+        }
+        if self
+            .rate_last_persist
+            .compare_exchange(
+                last,
+                now,
+                std::sync::atomic::Ordering::Relaxed,
+                std::sync::atomic::Ordering::Relaxed,
+            )
+            .is_err()
+        {
+            return; // otro worker ganó el throttle
+        }
+
+        // Evicción perezosa: solo ventanas del último minuto viajan al disco.
+        let mut snapshot: Vec<(String, (u64, u32))> = Vec::new();
+        self.rate_windows.retain(|k, v| {
+            let fresh = now.saturating_sub(v.0) < 60;
+            if fresh && snapshot.len() < MAX_ENTRIES {
+                snapshot.push((k.clone(), *v));
+            }
+            fresh
+        });
+
+        if let Ok(json) = serde_json::to_string(&snapshot) {
+            let tmp = self.rate_persist_path.with_extension("json.tmp");
+            if std::fs::write(&tmp, json).is_ok() {
+                let _ = std::fs::rename(&tmp, &self.rate_persist_path);
+            }
         }
     }
 
@@ -116,7 +205,10 @@ impl ProxyState {
             *entry = (now, 0);
         }
         entry.1 += 1;
-        entry.1 > limit
+        let exceeded = entry.1 > limit;
+        drop(entry);
+        self.maybe_persist_rate_windows(now);
+        exceeded
     }
 
     /// A request is cache-eligible only for GETs under a configured prefix,
@@ -211,6 +303,121 @@ impl ProxyState {
         self.route_map.record(obs);
     }
 
+    // ── Honeytokens ────────────────────────────────────────────────────
+    // La Aduana inyecta `X-Byebu-Canary: bbcanary_<uuid>` en una fracción
+    // de responses (GATEWAY_CANARY_RATE, default ~2%). El token es un
+    // secreto señuelo: si reaparece en un request posterior (header,
+    // query o body), alguien lo está reproduciendo = exfiltración o
+    // replay. Mismo principio que un canarytoken de red, pero a nivel
+    // HTTP en el único punto por el que pasa todo el tráfico.
+
+    /// Prefijo de los canarios — también es el ancla de detección.
+    pub const CANARY_PREFIX: &'static str = "bbcanary_";
+    /// TTL de un canario en memoria (24h) y tope del mapa.
+    const CANARY_TTL_SECS: u64 = 24 * 3600;
+    const CANARY_MAX: usize = 4096;
+
+    /// Decide si esta response lleva canario (lotería determinística
+    /// sobre el request_id — ya es un UUIDv4 aleatorio por request).
+    /// Devuelve el token a inyectar, o None.
+    pub fn maybe_issue_canary(&self, request_id: &str, path: &str) -> Option<String> {
+        let rate = self.config.canary_rate;
+        if rate <= 0.0 {
+            return None;
+        }
+        let Ok(uuid) = uuid::Uuid::parse_str(request_id) else {
+            return None;
+        };
+        let bytes = uuid.as_bytes();
+        let draw = u16::from_be_bytes([bytes[0], bytes[1]]) as f64 / 65536.0;
+        if draw >= rate {
+            return None;
+        }
+        let token = format!("{}{}", Self::CANARY_PREFIX, uuid::Uuid::new_v4().simple());
+        self.register_canary(&token, path);
+        Some(token)
+    }
+
+    fn register_canary(&self, token: &str, path: &str) {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        if self.canaries.len() >= Self::CANARY_MAX {
+            self.canaries
+                .retain(|_, (ts, _)| now.saturating_sub(*ts) < Self::CANARY_TTL_SECS);
+            if self.canaries.len() >= Self::CANARY_MAX {
+                return; // mapa saturado de canarios frescos: no emitir más
+            }
+        }
+        self.canaries
+            .insert(token.to_string(), (now, path.to_string()));
+    }
+
+    /// Extrae tokens `bbcanary_<32 hex>` de un texto arbitrario.
+    fn extract_canaries(text: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut rest = text;
+        while let Some(pos) = rest.find(Self::CANARY_PREFIX) {
+            rest = &rest[pos + Self::CANARY_PREFIX.len()..];
+            let candidate = &rest[..rest.len().min(32)];
+            if candidate.len() == 32
+                && candidate.bytes().all(|b| b.is_ascii_hexdigit())
+            {
+                out.push(format!("{}{}", Self::CANARY_PREFIX, candidate));
+            }
+        }
+        out
+    }
+
+    /// Busca replay de canarios en headers, query y body del request.
+    /// Cada token emitido que reaparece genera un finding HIGH
+    /// `HONEYTOKEN_REPLAY` (bloqueable en enforce mode).
+    pub fn detect_canary_replay(
+        &self,
+        req: &HttpRequest,
+        body: &[u8],
+        path: &str,
+    ) -> Vec<TransitSecurityFinding> {
+        if self.canaries.is_empty() {
+            return Vec::new();
+        }
+        let mut candidates: Vec<String> = Vec::new();
+        for (_, value) in req.headers() {
+            if let Ok(s) = value.to_str() {
+                candidates.extend(Self::extract_canaries(s));
+            }
+        }
+        if let Some(q) = req.uri().query() {
+            candidates.extend(Self::extract_canaries(q));
+        }
+        if !body.is_empty() {
+            if let Ok(text) = std::str::from_utf8(body) {
+                candidates.extend(Self::extract_canaries(text));
+            }
+        }
+
+        let mut findings = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for token in candidates {
+            if !seen.insert(token.clone()) {
+                continue;
+            }
+            if let Some(entry) = self.canaries.get(&token) {
+                let issued_path = entry.value().1.clone();
+                findings.push(TransitSecurityFinding {
+                    rule: "HONEYTOKEN_REPLAY".to_string(),
+                    description: format!(
+                        "Canary token emitido en {} reapareció en request a {} — posible exfiltración o replay",
+                        issued_path, path
+                    ),
+                    severity: "HIGH".to_string(),
+                });
+            }
+        }
+        findings
+    }
+
     /// Get summary stats for the proxy
     pub fn stats(&self) -> ProxyStats {
         let total = self
@@ -239,9 +446,33 @@ pub struct ProxyStats {
 /// The main proxy handler — intercepts requests and forwards to upstream
 pub async fn proxy_handler(
     req: HttpRequest,
-    body: web::Bytes,
+    payload: web::Payload,
     state: web::Data<Arc<ProxyState>>,
 ) -> HttpResponse {
+    // WebSocket upgrades no pasan por reqwest (no entiende 101) —
+    // se tunelizan a nivel L7 hacia Express, que proxea a :8085 con
+    // wsSecurity escaneando cada frame.
+    if ws_tunnel::is_ws_upgrade(&req) {
+        return ws_tunnel::ws_tunnel_handler(req, payload, state).await;
+    }
+
+    // Payload crudo → body buffer (mismo comportamiento que web::Bytes,
+    // pero deja el Payload disponible para el branch WS de arriba).
+    let mut body_buf = web::BytesMut::new();
+    let mut payload = payload;
+    while let Some(chunk) = payload.next().await {
+        match chunk {
+            Ok(c) => {
+                body_buf.extend_from_slice(&c);
+                if body_buf.len() > 32 * 1024 * 1024 {
+                    return HttpResponse::PayloadTooLarge().finish();
+                }
+            }
+            Err(_) => return HttpResponse::BadRequest().finish(),
+        }
+    }
+    let body = body_buf.freeze();
+
     let started_at = Instant::now();
     let method = req.method().to_string();
     let path = req.path().to_string();
@@ -288,6 +519,9 @@ pub async fn proxy_handler(
             .filter_map(|(n, v)| v.to_str().ok().map(|s| (n.as_str().to_string(), s.to_string())))
             .collect();
         f.extend(TransitScanner::scan_headers(&path, &header_pairs));
+        // Honeytoken replay: un canario emitido que vuelve en un request
+        // es señal dura de exfiltración — HIGH, bloqueable en enforce.
+        f.extend(state.detect_canary_replay(&req, &body, &path));
         f
     } else {
         Vec::new()
@@ -562,6 +796,12 @@ pub async fn proxy_handler(
     builder.insert_header(("X-DevCore-RequestId", request_id.as_str()));
     builder.insert_header(("X-DevCore-Latency-Ms", latency_ms.to_string()));
     builder.insert_header(("X-DevCore-Upstream", upstream_name));
+    // Honeytoken: ~GATEWAY_CANARY_RATE de responses llevan un secreto
+    // señuelo. Se inyecta acá (post-cache) para que las respuestas
+    // cacheadas no reutilicen el mismo token.
+    if let Some(canary) = state.maybe_issue_canary(&request_id, &path) {
+        builder.insert_header(("X-Byebu-Canary", canary.as_str()));
+    }
     if security_findings_count > 0 {
         builder.insert_header((
             "X-DevCore-Security-Findings",
@@ -613,5 +853,59 @@ mod tests {
         let stats = state.stats();
         assert_eq!(stats.total_requests_proxied, 0);
         assert_eq!(stats.orphan_route_hits, 0);
+    }
+
+    #[test]
+    fn canary_rate_zero_disables_issuance() {
+        let mut config = GatewayConfig::from_env();
+        config.canary_rate = 0.0;
+        let state = ProxyState::new(config);
+        assert!(state.maybe_issue_canary(&uuid::Uuid::new_v4().to_string(), "/x").is_none());
+        assert!(state.canaries.is_empty());
+    }
+
+    #[test]
+    fn canary_rate_one_always_issues_and_registers() {
+        let mut config = GatewayConfig::from_env();
+        config.canary_rate = 1.0;
+        let state = ProxyState::new(config);
+        let rid = uuid::Uuid::new_v4().to_string();
+        let token = state
+            .maybe_issue_canary(&rid, "/api/v1/test")
+            .expect("rate=1.0 must always issue");
+        assert!(token.starts_with(ProxyState::CANARY_PREFIX));
+        assert_eq!(token.len(), ProxyState::CANARY_PREFIX.len() + 32);
+        let path = state
+            .canaries
+            .get(&token)
+            .expect("canary registered")
+            .value()
+            .1
+            .clone();
+        assert_eq!(path, "/api/v1/test");
+    }
+
+    #[test]
+    fn extract_canaries_finds_tokens_in_text() {
+        let token = format!(
+            "{}{}",
+            ProxyState::CANARY_PREFIX,
+            uuid::Uuid::new_v4().simple()
+        );
+        let text = format!("prefix {} suffix bbcanary_ZZZ no-es-hex", token);
+        let found = ProxyState::extract_canaries(&text);
+        assert_eq!(found, vec![token]);
+    }
+
+    #[test]
+    fn canary_map_lookup_matches_issued_token() {
+        let mut config = GatewayConfig::from_env();
+        config.canary_rate = 1.0;
+        let state = ProxyState::new(config);
+        let token = state
+            .maybe_issue_canary(&uuid::Uuid::new_v4().to_string(), "/a")
+            .unwrap();
+        assert!(state.canaries.contains_key(&token));
+        assert!(!state.canaries.contains_key("bbcanary_00000000000000000000000000000000"));
     }
 }

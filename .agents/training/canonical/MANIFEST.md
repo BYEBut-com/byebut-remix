@@ -2,6 +2,7 @@
 
 **Created**: 2026-11-06 (Ola 2.5 of `reports/FLOW_INCONSISTENCY_AUDIT_2026-11-06.md`)
 **Last verified against disk**: 2026-11-29 (conteo por líneas JSONL real — la tabla de abajo es snapshot curado 2026-11-11; `self_generated/` creció a ~280K records, ver §Self-generated actual)
+**Last curated**: 2026-12-25 — 20 records stale movidos a `../quarantine/canonical_stale_2026-12-24.jsonl` (Ollama/byebut-mistral, puertos :3000/:3002, conflicto :8080, pipeline viejo) y 8 records vigentes agregados (codebase_020-024, capinv_020, opsmap_015-016, ops_026). Motivo: batería enseñaba infra retirada a todos los agentes vía canonical_rag.
 **Purpose**: Single source of truth for all datasets used to train/fine-tune ByeBut agents and the `byebut-mistral` Ollama model.
 
 ## Layout

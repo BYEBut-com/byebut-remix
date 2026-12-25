@@ -1,0 +1,47 @@
+{
+  "name": "docs-rag-curation-2026-12-24",
+  "description": "Curación de la battery RAG canónica: los facts de codebase/capability_inventory/sidecar_runtime_map son de nov-2026 y enseñan a TODOS los agentes datos stale (puertos viejos, rust-sidecar como conflicto, pipeline byebut-mistral/Ollama retirado). Regenerar los records afectados con hechos de disco actuales.",
+  "goal": "Que .agents/training/canonical/{codebase,operations}//*.jsonl no enseñen datos falsos: corregir o poner en quarantine los records que afirman puertos/arquitectura/pipeline retirados, y agregar records con los hechos vigentes (11 sidecars, gateway :4040/:4042, rust-llm-sidecar :8092 con providers remotos, sin Ollama). Respetar el schema de .agents/training/canonical/SCHEMA.json.",
+  "domain": "training data canonical rag documentation agents rust",
+  "deduce": false,
+  "auto_execute": true,
+  "stop_on_failure": false,
+  "parallel": false,
+  "synthesize": true,
+  "steps": [
+    {
+      "agent_name": "RepoInspectorAgent",
+      "task_type": "repo_inspect",
+      "parameters": {
+        "instruction": "Recolectar hechos vigentes para reescribir los facts stale de la battery: (1) workspace members reales desde Cargo.toml raíz + excludes, (2) mapa servicio→puerto desde ecosystem.config.cjs y .local-runtime/subagent-active.json (ojo: hay 11 sidecars, gateway :4040 interno + :4042 edge, api :3102, landing :3100), (3) LLM routing vigente desde docs/LLM_ROUTING.md (providers remotos, BYEBUT_LLM_*), confirmar que Ollama/byebut-mistral/:11434 está retirado, (4) estado del monolito rust-sidecar/ (excluido del workspace, ver docs/STATE.md). Devolver tabla hecho→fuente."
+      }
+    },
+    {
+      "agent_name": "DocumentationAgent",
+      "task_type": "doc_verify",
+      "parameters": {
+        "generate": true,
+        "instruction": "Curar la battery canónica (leer primero .agents/training/canonical/SCHEMA.json y MANIFEST.md para respetar formato): (1) en .agents/training/canonical/codebase/codebase_facts.jsonl los records codebase_001..005 contienen hechos stale (rust-sidecar 'excluido/CONFLICTO', pipeline byebut-mistral/Ollama, puertos viejos) — mover esos records a .agents/training/quarantine/codebase_facts-stale-2026-12-24.jsonl y agregar records nuevos (task_id codebase_020+) con los hechos vigentes del paso anterior; (2) en operations/sidecar_runtime_map.jsonl corregir igual los records con puertos/pipeline retirados; (3) en codebase/capability_inventory_2026_11.jsonl agregar nota/records de actualización o mover a quarantine si >50% es stale. NO tocar self_generated/ (append-only, se auto-regenera). Escribir resumen de cambios en .agents/data/docs-coherence/rag-curation-2026-12-24.md."
+      }
+    },
+    {
+      "agent_name": "DocsVerifierAgent",
+      "task_type": "doc_verify",
+      "parameters": {
+        "mode": "fast",
+        "files": [
+          ".agents/training/canonical/MANIFEST.md",
+          ".agents/training/canonical/codebase/codebase_facts.jsonl",
+          ".agents/training/canonical/operations/sidecar_runtime_map.jsonl"
+        ],
+        "instruction": "Verificar post-curación: (a) ningún record activo en codebase/operations afirma puertos viejos, Ollama :11434, byebut-mistral como vigente, ni rust-sidecar como miembro del workspace; (b) los records en quarantine existen y son JSONL válido; (c) MANIFEST.md refleja la curación (agregar línea de 'Last curated: 2026-12-24' si falta). Reportar PASS/FAIL por archivo."
+      }
+    }
+  ],
+  "acceptance": [
+    "Records stale movidos a quarantine (no borrados) y facts vigentes agregados",
+    "JSONL resultante válido según SCHEMA.json",
+    "MANIFEST.md actualizado con la curación",
+    "self_generated/ intacto"
+  ]
+}

@@ -119,11 +119,39 @@ impl Subagent for DebtTrackerAgent {
             }
         }
 
+        // Evento al bus: cierra el loop scan→reacción sin depender del
+        // cron debt-triage.mjs. Event reactor lo guarda en snapshot()
+        // (GET /api/v1/subagents/event-reactor → debt_scan_latest) y
+        // cualquier consumidor del bus (ObservabilityAgent, stats,
+        // chat-hub) ve el resultado sin pollear al agente.
+        let elapsed_ms = start.elapsed().as_millis() as u64;
+        crate::event_hub::publish_custom(rust_shared_modules::events::AgentEvent {
+            event: "debt.scan_completed".to_string(),
+            source: "DebtTrackerAgent".to_string(),
+            task_id: Some(task.task_id.clone()),
+            agent_name: Some(self.name()),
+            task_type: Some(task.task_type.clone()),
+            success: Some(true),
+            execution_time_ms: Some(elapsed_ms),
+            wall_time_ms: None,
+            repo: None,
+            timestamp: chrono::Utc::now().to_rfc3339(),
+            payload: serde_json::json!({
+                "target_path": target_path,
+                "total_scanned_items": diana_report.total_scanned_items,
+                "summary": result.get("diana_report").and_then(|r| r.get("summary")).cloned().unwrap_or(serde_json::Value::Null),
+                "top_priorities": result.get("diana_report").and_then(|r| r.get("top_priorities")).and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0),
+                "available_auto_patches": diana_report.available_auto_patches,
+                "scan_empty": empty_scan,
+                "llm_summary": task.parameters.get("llm_summary").and_then(|v| v.as_bool()).unwrap_or(false),
+            }),
+        });
+
         SubagentResult::success(
             task.task_id.clone(),
             self.name(),
             result,
-            start.elapsed().as_millis() as u64,
+            elapsed_ms,
         )
     }
 

@@ -1,0 +1,1306 @@
+[
+  {
+    "from": "docs/AGENTE_COLABORACION_CRUZADA_ESTADO_2026-11-03.md",
+    "to": "docs/archive/2026-12/AGENTE_COLABORACION_CRUZADA_ESTADO_2026-11-03.md"
+  },
+  {
+    "from": "docs/AGENTE_LEARNING_FEEDBACK_2026-11-03.md",
+    "to": "docs/archive/2026-12/AGENTE_LEARNING_FEEDBACK_2026-11-03.md"
+  },
+  {
+    "from": "docs/AGENT_INTEGRATION_STATUS_2026-11-03.md",
+    "to": "docs/archive/2026-12/AGENT_INTEGRATION_STATUS_2026-11-03.md"
+  },
+  {
+    "from": "docs/AGENT_MEDICAL_BAY_INTEGRATION_2026-11-03.md",
+    "to": "docs/archive/2026-12/AGENT_MEDICAL_BAY_INTEGRATION_2026-11-03.md"
+  },
+  {
+    "from": "docs/ANALISIS_CERTIFICADOS_DIGITALES_2026-10-29.md",
+    "to": "docs/archive/2026-12/ANALISIS_CERTIFICADOS_DIGITALES_2026-10-29.md"
+  },
+  {
+    "from": "docs/ANALISIS_ECOSISTEMA_AGENTES_2026-11-22.md",
+    "to": "docs/archive/2026-12/ANALISIS_ECOSISTEMA_AGENTES_2026-11-22.md"
+  },
+  {
+    "from": "docs/ANALISIS_MODELO_MINERS_2026-10-29.md",
+    "to": "docs/archive/2026-12/ANALISIS_MODELO_MINERS_2026-10-29.md"
+  },
+  {
+    "from": "docs/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md",
+    "to": "docs/archive/2026-12/ANALISIS_PRIORIDADES_PLAN_MAESTRO_2026-10-26.md"
+  },
+  {
+    "from": "docs/ANTICIPATORY_OPTIMIZATION_DECISIONS_2026-11-03.md",
+    "to": "docs/archive/2026-12/ANTICIPATORY_OPTIMIZATION_DECISIONS_2026-11-03.md"
+  },
+  {
+    "from": "docs/AUDITORIA_COMPLETA_ESTADO_FINAL_2026-11-03.md",
+    "to": "docs/archive/2026-12/AUDITORIA_COMPLETA_ESTADO_FINAL_2026-11-03.md"
+  },
+  {
+    "from": "docs/AUDITORIA_COMPLETA_PROMPT_2026-10-25.md",
+    "to": "docs/archive/2026-12/AUDITORIA_COMPLETA_PROMPT_2026-10-25.md"
+  },
+  {
+    "from": "docs/AUDITORIA_EXTRAORDINARIA_COMPLETA_2026-10-29.md",
+    "to": "docs/archive/2026-12/AUDITORIA_EXTRAORDINARIA_COMPLETA_2026-10-29.md"
+  },
+  {
+    "from": "docs/audits/AUTH_UX_AUDIT_2026-12-19.md",
+    "to": "docs/archive/2026-12/audits/AUTH_UX_AUDIT_2026-12-19.md"
+  },
+  {
+    "from": "docs/audits/coherence-map-2026-12-04.md",
+    "to": "docs/archive/2026-12/audits/coherence-map-2026-12-04.md"
+  },
+  {
+    "from": "docs/audits/copy-audit-2026-12-04.md",
+    "to": "docs/archive/2026-12/audits/copy-audit-2026-12-04.md"
+  },
+  {
+    "from": "docs/audits/copy-density-audit-2026-12-04.md",
+    "to": "docs/archive/2026-12/audits/copy-density-audit-2026-12-04.md"
+  },
+  {
+    "from": "docs/audits/design-system-audit-2026-12-04.md",
+    "to": "docs/archive/2026-12/audits/design-system-audit-2026-12-04.md"
+  },
+  {
+    "from": "docs/audits/DOCS-MANUALES-AUDIT_2026-12-19.md",
+    "to": "docs/archive/2026-12/audits/DOCS-MANUALES-AUDIT_2026-12-19.md"
+  },
+  {
+    "from": "docs/audits/EXPRESS-UNCALLED-ROUTES-AUDIT_2026-12-19.md",
+    "to": "docs/archive/2026-12/audits/EXPRESS-UNCALLED-ROUTES-AUDIT_2026-12-19.md"
+  },
+  {
+    "from": "docs/audits/FRONTEND-DEADCODE-SWEEP_2026-12-19.md",
+    "to": "docs/archive/2026-12/audits/FRONTEND-DEADCODE-SWEEP_2026-12-19.md"
+  },
+  {
+    "from": "docs/audits/HIGIENE-HUERFANOS_2026-12-19.md",
+    "to": "docs/archive/2026-12/audits/HIGIENE-HUERFANOS_2026-12-19.md"
+  },
+  {
+    "from": "docs/audits/IDE-panels-classification-2026-11-30.md",
+    "to": "docs/archive/2026-12/audits/IDE-panels-classification-2026-11-30.md"
+  },
+  {
+    "from": "docs/audits/IDEAS-EN-EL-AIRE_2026-12-19.md",
+    "to": "docs/archive/2026-12/audits/IDEAS-EN-EL-AIRE_2026-12-19.md"
+  },
+  {
+    "from": "docs/audits/microinteractions-audit-2026-12-04.md",
+    "to": "docs/archive/2026-12/audits/microinteractions-audit-2026-12-04.md"
+  },
+  {
+    "from": "docs/audits/ORPHAN-MODULES-DESIGN-REVIEW_2026-12-19.md",
+    "to": "docs/archive/2026-12/audits/ORPHAN-MODULES-DESIGN-REVIEW_2026-12-19.md"
+  },
+  {
+    "from": "docs/audits/PERF-BLOCKERS-ANALYSIS_2026-12-19.md",
+    "to": "docs/archive/2026-12/audits/PERF-BLOCKERS-ANALYSIS_2026-12-19.md"
+  },
+  {
+    "from": "docs/audits/responsive-audit-2026-12-04.md",
+    "to": "docs/archive/2026-12/audits/responsive-audit-2026-12-04.md"
+  },
+  {
+    "from": "docs/audits/SECURITY-SURFACE-AUDIT_2026-12-19.md",
+    "to": "docs/archive/2026-12/audits/SECURITY-SURFACE-AUDIT_2026-12-19.md"
+  },
+  {
+    "from": "docs/audits/ux-journey-audit-2026-12-04.md",
+    "to": "docs/archive/2026-12/audits/ux-journey-audit-2026-12-04.md"
+  },
+  {
+    "from": "docs/audits/VSCode-audit-2026-11-30.md",
+    "to": "docs/archive/2026-12/audits/VSCode-audit-2026-11-30.md"
+  },
+  {
+    "from": "docs/audits/VSCode-innovations-2026-11-30.md",
+    "to": "docs/archive/2026-12/audits/VSCode-innovations-2026-11-30.md"
+  },
+  {
+    "from": "docs/AUDIT_RESOLUTION_SUMMARY_2026-08-19.md",
+    "to": "docs/archive/2026-12/AUDIT_RESOLUTION_SUMMARY_2026-08-19.md"
+  },
+  {
+    "from": "docs/AUTONOMOUS_DELEGATION_REPORT_2026-11-03.md",
+    "to": "docs/archive/2026-12/AUTONOMOUS_DELEGATION_REPORT_2026-11-03.md"
+  },
+  {
+    "from": "docs/BENCHMARK_PLAN_2026-12-05.md",
+    "to": "docs/archive/2026-12/BENCHMARK_PLAN_2026-12-05.md"
+  },
+  {
+    "from": "docs/BICC_DEPLOYMENT_SUMMARY_2026-10-28.md",
+    "to": "docs/archive/2026-12/BICC_DEPLOYMENT_SUMMARY_2026-10-28.md"
+  },
+  {
+    "from": "docs/BICC_IMPLEMENTATION_EVALUATION_QUE_SEGUIMOS_2026-11-03.md",
+    "to": "docs/archive/2026-12/BICC_IMPLEMENTATION_EVALUATION_QUE_SEGUIMOS_2026-11-03.md"
+  },
+  {
+    "from": "docs/BLOCKCHAIN_COMPETITIVE_INTELLIGENCE_SPEC_2026-10-20.md",
+    "to": "docs/archive/2026-12/BLOCKCHAIN_COMPETITIVE_INTELLIGENCE_SPEC_2026-10-20.md"
+  },
+  {
+    "from": "docs/BLOG_IMPLEMENTATION_2026-10-28.md",
+    "to": "docs/archive/2026-12/BLOG_IMPLEMENTATION_2026-10-28.md"
+  },
+  {
+    "from": "docs/BLOG_REDESIGN_ANALYSIS_2026-10-28.md",
+    "to": "docs/archive/2026-12/BLOG_REDESIGN_ANALYSIS_2026-10-28.md"
+  },
+  {
+    "from": "docs/BLOG_VERIFICATION_INSTRUCTIONS_2026-10-28.md",
+    "to": "docs/archive/2026-12/BLOG_VERIFICATION_INSTRUCTIONS_2026-10-28.md"
+  },
+  {
+    "from": "docs/BOOTSTRAP_PLAN_2026-11-03.md",
+    "to": "docs/archive/2026-12/BOOTSTRAP_PLAN_2026-11-03.md"
+  },
+  {
+    "from": "docs/BYEBUT_PROPRIETARY_INNOVATION_ENGINE_2026-11-02.md",
+    "to": "docs/archive/2026-12/BYEBUT_PROPRIETARY_INNOVATION_ENGINE_2026-11-02.md"
+  },
+  {
+    "from": "docs/CAPABILITY_VALUATION_2026-11-19.md",
+    "to": "docs/archive/2026-12/CAPABILITY_VALUATION_2026-11-19.md"
+  },
+  {
+    "from": "docs/CASINO_UX_GAPS_2026-11-22.md",
+    "to": "docs/archive/2026-12/CASINO_UX_GAPS_2026-11-22.md"
+  },
+  {
+    "from": "docs/CHRONOS_ARCHITECTURE_2026-10-26.md",
+    "to": "docs/archive/2026-12/CHRONOS_ARCHITECTURE_2026-10-26.md"
+  },
+  {
+    "from": "docs/COHESION_ARCHITECTURE_2026-10-16.md",
+    "to": "docs/archive/2026-12/COHESION_ARCHITECTURE_2026-10-16.md"
+  },
+  {
+    "from": "docs/COHESION_FINAL_REPORT_2026-10-16.md",
+    "to": "docs/archive/2026-12/COHESION_FINAL_REPORT_2026-10-16.md"
+  },
+  {
+    "from": "docs/COHESION_TEST_RESULTS_2026-10-16.md",
+    "to": "docs/archive/2026-12/COHESION_TEST_RESULTS_2026-10-16.md"
+  },
+  {
+    "from": "docs/COMPETITOR_ANALYSIS_PRICING_2026-10-29.md",
+    "to": "docs/archive/2026-12/COMPETITOR_ANALYSIS_PRICING_2026-10-29.md"
+  },
+  {
+    "from": "docs/COMPREHENSIVE_EVOLUTION_REPORT_2026-11-03.md",
+    "to": "docs/archive/2026-12/COMPREHENSIVE_EVOLUTION_REPORT_2026-11-03.md"
+  },
+  {
+    "from": "docs/CONVERSATION_AUDIT_BLOCKCHAIN_DISCUSSION_2026-10-14.md",
+    "to": "docs/archive/2026-12/CONVERSATION_AUDIT_BLOCKCHAIN_DISCUSSION_2026-10-14.md"
+  },
+  {
+    "from": "docs/DATAVIZ_AGENT_EXPANSION_2026-10-20.md",
+    "to": "docs/archive/2026-12/DATAVIZ_AGENT_EXPANSION_2026-10-20.md"
+  },
+  {
+    "from": "docs/delegation_status_2026-11-11.md",
+    "to": "docs/archive/2026-12/delegation_status_2026-11-11.md"
+  },
+  {
+    "from": "docs/DELEGATION_SUMMARY_2026-11-03.md",
+    "to": "docs/archive/2026-12/DELEGATION_SUMMARY_2026-11-03.md"
+  },
+  {
+    "from": "docs/DEPLOYMENT_SESSION_2026-08-04.md",
+    "to": "docs/archive/2026-12/DEPLOYMENT_SESSION_2026-08-04.md"
+  },
+  {
+    "from": "docs/DIANA_ARCHITECTURE_2026-10-26.md",
+    "to": "docs/archive/2026-12/DIANA_ARCHITECTURE_2026-10-26.md"
+  },
+  {
+    "from": "docs/DISRUPTIVE_APP_GENERATOR_VALIDATION_REPORT_2026-11-03.md",
+    "to": "docs/archive/2026-12/DISRUPTIVE_APP_GENERATOR_VALIDATION_REPORT_2026-11-03.md"
+  },
+  {
+    "from": "docs/DLOCAL_INTEGRATION_GUIDE_2026-10-23.md",
+    "to": "docs/archive/2026-12/DLOCAL_INTEGRATION_GUIDE_2026-10-23.md"
+  },
+  {
+    "from": "docs/ECOSYSTEM_FUSION_ARCHITECTURE_2026-10-14.md",
+    "to": "docs/archive/2026-12/ECOSYSTEM_FUSION_ARCHITECTURE_2026-10-14.md"
+  },
+  {
+    "from": "docs/ESTADO_COHESION_COMPLETA_2026-11-03.md",
+    "to": "docs/archive/2026-12/ESTADO_COHESION_COMPLETA_2026-11-03.md"
+  },
+  {
+    "from": "docs/ESTRATEGIA_EJECUCION_MONETIZACION_2026-11-03.md",
+    "to": "docs/archive/2026-12/ESTRATEGIA_EJECUCION_MONETIZACION_2026-11-03.md"
+  },
+  {
+    "from": "docs/ESTRATEGIA_ESG_UNIFICADA_2026-11-03.md",
+    "to": "docs/archive/2026-12/ESTRATEGIA_ESG_UNIFICADA_2026-11-03.md"
+  },
+  {
+    "from": "docs/EXECUTION_REPORT_2026-11-03.md",
+    "to": "docs/archive/2026-12/EXECUTION_REPORT_2026-11-03.md"
+  },
+  {
+    "from": "docs/EXECUTIVE_SUMMARY_2026-11-03.md",
+    "to": "docs/archive/2026-12/EXECUTIVE_SUMMARY_2026-11-03.md"
+  },
+  {
+    "from": "docs/EXHAUSTIVE_ANALYSIS_UNUSED_CAPABILITIES_2026-11-03.md",
+    "to": "docs/archive/2026-12/EXHAUSTIVE_ANALYSIS_UNUSED_CAPABILITIES_2026-11-03.md"
+  },
+  {
+    "from": "docs/EXTRAORDINARY_LANDING_COMPLETE_2026-11-03.md",
+    "to": "docs/archive/2026-12/EXTRAORDINARY_LANDING_COMPLETE_2026-11-03.md"
+  },
+  {
+    "from": "docs/EXTRAORDINARY_LANDING_FINAL_2026-11-03.md",
+    "to": "docs/archive/2026-12/EXTRAORDINARY_LANDING_FINAL_2026-11-03.md"
+  },
+  {
+    "from": "docs/EXTRAORDINARY_LANDING_STORYTELLING_2026-11-03.md",
+    "to": "docs/archive/2026-12/EXTRAORDINARY_LANDING_STORYTELLING_2026-11-03.md"
+  },
+  {
+    "from": "docs/EXTRAORDINARY_LANDING_TECHNOLOGY_INTEGRATION_2026-11-03.md",
+    "to": "docs/archive/2026-12/EXTRAORDINARY_LANDING_TECHNOLOGY_INTEGRATION_2026-11-03.md"
+  },
+  {
+    "from": "docs/EXTRAORDINARY_PROJECT_FINAL_2026-11-03.md",
+    "to": "docs/archive/2026-12/EXTRAORDINARY_PROJECT_FINAL_2026-11-03.md"
+  },
+  {
+    "from": "docs/FINAL_INTEGRATION_STATUS_2026-11-03.md",
+    "to": "docs/archive/2026-12/FINAL_INTEGRATION_STATUS_2026-11-03.md"
+  },
+  {
+    "from": "docs/FINE_TUNING_INVESTIGATION_2026-10-19.md",
+    "to": "docs/archive/2026-12/FINE_TUNING_INVESTIGATION_2026-10-19.md"
+  },
+  {
+    "from": "docs/FIVE_IP_OPPORTUNITIES_2026-11-11.md",
+    "to": "docs/archive/2026-12/FIVE_IP_OPPORTUNITIES_2026-11-11.md"
+  },
+  {
+    "from": "docs/FULL_INTEGRATION_REPORT_2026-11-03.md",
+    "to": "docs/archive/2026-12/FULL_INTEGRATION_REPORT_2026-11-03.md"
+  },
+  {
+    "from": "docs/FUSION_ANALYSIS_2026-11-03.md",
+    "to": "docs/archive/2026-12/FUSION_ANALYSIS_2026-11-03.md"
+  },
+  {
+    "from": "docs/GAME_DEV_SDK_MARKET_ANALYSIS_2026-11-13.md",
+    "to": "docs/archive/2026-12/GAME_DEV_SDK_MARKET_ANALYSIS_2026-11-13.md"
+  },
+  {
+    "from": "docs/GAME_DEV_SDK_PREDICTOR_ANALYSIS_2026-10-22.md",
+    "to": "docs/archive/2026-12/GAME_DEV_SDK_PREDICTOR_ANALYSIS_2026-10-22.md"
+  },
+  {
+    "from": "docs/GAPS_ANALYSIS_2026-10-28.md",
+    "to": "docs/archive/2026-12/GAPS_ANALYSIS_2026-10-28.md"
+  },
+  {
+    "from": "docs/GUARDIAN_ARCHITECTURE_2026-10-26.md",
+    "to": "docs/archive/2026-12/GUARDIAN_ARCHITECTURE_2026-10-26.md"
+  },
+  {
+    "from": "docs/IDE_DASHBOARD_AGENT_DELEGATION_RESULTS_2026-11-03.md",
+    "to": "docs/archive/2026-12/IDE_DASHBOARD_AGENT_DELEGATION_RESULTS_2026-11-03.md"
+  },
+  {
+    "from": "docs/IDE_DASHBOARD_AGENT_ORCHESTRATION_2026-11-03.md",
+    "to": "docs/archive/2026-12/IDE_DASHBOARD_AGENT_ORCHESTRATION_2026-11-03.md"
+  },
+  {
+    "from": "docs/IDE_DASHBOARD_ANALYSIS_2026-11-03.md",
+    "to": "docs/archive/2026-12/IDE_DASHBOARD_ANALYSIS_2026-11-03.md"
+  },
+  {
+    "from": "docs/IDE_DASHBOARD_ORCHESTRATION_FINAL_REPORT_2026-11-03.md",
+    "to": "docs/archive/2026-12/IDE_DASHBOARD_ORCHESTRATION_FINAL_REPORT_2026-11-03.md"
+  },
+  {
+    "from": "docs/IDE_DEASHBOARD_ORCHESTRATION_REPORT_2026-11-03.md",
+    "to": "docs/archive/2026-12/IDE_DEASHBOARD_ORCHESTRATION_REPORT_2026-11-03.md"
+  },
+  {
+    "from": "docs/IDE_EXCELLENCE_VISION_2026-10-22.md",
+    "to": "docs/archive/2026-12/IDE_EXCELLENCE_VISION_2026-10-22.md"
+  },
+  {
+    "from": "docs/IMPLEMENTATION_PARALLEL_PLAN_2026-10-22.md",
+    "to": "docs/archive/2026-12/IMPLEMENTATION_PARALLEL_PLAN_2026-10-22.md"
+  },
+  {
+    "from": "docs/INACTIVE_REWARDS_ARCHITECTURE_2026-10-14.md",
+    "to": "docs/archive/2026-12/INACTIVE_REWARDS_ARCHITECTURE_2026-10-14.md"
+  },
+  {
+    "from": "docs/innovation_options_2026-11-11.md",
+    "to": "docs/archive/2026-12/innovation_options_2026-11-11.md"
+  },
+  {
+    "from": "docs/INNOVATION_PREDICTIONS_2026-10-26.md",
+    "to": "docs/archive/2026-12/INNOVATION_PREDICTIONS_2026-10-26.md"
+  },
+  {
+    "from": "docs/INNOVATION_STRATEGY_2026-11-02.md",
+    "to": "docs/archive/2026-12/INNOVATION_STRATEGY_2026-11-02.md"
+  },
+  {
+    "from": "docs/INTEGRACION_PREDICTOR_ORCHESTRATOR_LLM_2026-11-03.md",
+    "to": "docs/archive/2026-12/INTEGRACION_PREDICTOR_ORCHESTRATOR_LLM_2026-11-03.md"
+  },
+  {
+    "from": "docs/INTERACTIVE_LANDING_UX_STRATEGY_2026-11-03.md",
+    "to": "docs/archive/2026-12/INTERACTIVE_LANDING_UX_STRATEGY_2026-11-03.md"
+  },
+  {
+    "from": "docs/INVENTORY_COMPLETE_2026-11-08.md",
+    "to": "docs/archive/2026-12/INVENTORY_COMPLETE_2026-11-08.md"
+  },
+  {
+    "from": "docs/INVESTIGACION_ESTADO_AUTONOMO_SUBAGENTES_2026-10-22.md",
+    "to": "docs/archive/2026-12/INVESTIGACION_ESTADO_AUTONOMO_SUBAGENTES_2026-10-22.md"
+  },
+  {
+    "from": "docs/IP3_MULTI_AGENT_COORDINATION_2026-11-11.md",
+    "to": "docs/archive/2026-12/IP3_MULTI_AGENT_COORDINATION_2026-11-11.md"
+  },
+  {
+    "from": "docs/IP_PATENT_STRATEGY_2026-11-03.md",
+    "to": "docs/archive/2026-12/IP_PATENT_STRATEGY_2026-11-03.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_5_SUPERPODERES_RUST_2026-10-16.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_5_SUPERPODERES_RUST_2026-10-16.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_ADVERSARIAL_GAME_THEORY_ENGINE_2026-10-28.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_ADVERSARIAL_GAME_THEORY_ENGINE_2026-10-28.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_AUTONOMOUS_DEV_AGENT_2026-10-16.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_AUTONOMOUS_DEV_AGENT_2026-10-16.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_AUTONOMOUS_PATENT_FORGE_2026-10-27.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_AUTONOMOUS_PATENT_FORGE_2026-10-27.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_BICC_2026-10-26.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_BICC_2026-10-26.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_BICC_FULL_2026-10-28.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_BICC_FULL_2026-10-28.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_BIOLOGICAL_BIOMIMETIC_2026-10-16.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_BIOLOGICAL_BIOMIMETIC_2026-10-16.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_BLIND_RELAY_2026-10-28.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_BLIND_RELAY_2026-10-28.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_BYEPAY_SOVEREIGN_PAYMENT_PROTOCOL_2026-10-27.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_BYEPAY_SOVEREIGN_PAYMENT_PROTOCOL_2026-10-27.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_BYPAY_FULL_2026-10-28.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_BYPAY_FULL_2026-10-28.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_CHRONOS_2026-10-28.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_CHRONOS_2026-10-28.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_DEV_CORE_GATEWAY_2026-10-28.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_DEV_CORE_GATEWAY_2026-10-28.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_DIANA_2026-10-28.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_DIANA_2026-10-28.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_DRP_ORCHESTRATOR_2026-10-28.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_DRP_ORCHESTRATOR_2026-10-28.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_ECOSYSTEM_FUSION_2026-10-16.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_ECOSYSTEM_FUSION_2026-10-16.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_EDUCATIONAL_SOVEREIGN_SENTINEL_2026-10-27.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_EDUCATIONAL_SOVEREIGN_SENTINEL_2026-10-27.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_GUARDIAN_2026-10-28.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_GUARDIAN_2026-10-28.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_HYBRID_RAG_LOCAL_FIRST_2026-10-16.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_HYBRID_RAG_LOCAL_FIRST_2026-10-16.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_INACTIVE_REWARDS_2026-10-16.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_INACTIVE_REWARDS_2026-10-16.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_MARKET_RESEARCH_ENGINE_2026-10-28.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_MARKET_RESEARCH_ENGINE_2026-10-28.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_MASTER_INDEX_2026-10-16.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_MASTER_INDEX_2026-10-16.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_MULTI_AGENT_COHESION_2026-10-16.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_MULTI_AGENT_COHESION_2026-10-16.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_NEURAL_LEARNING_BRIDGE_2026-10-16.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_NEURAL_LEARNING_BRIDGE_2026-10-16.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_NEXUS_2026-10-28.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_NEXUS_2026-10-28.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_POST_QUANTUM_LATTICE_2026-10-16.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_POST_QUANTUM_LATTICE_2026-10-16.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_QUANTUM_SPECULATIVE_ENGINE_2026-10-28.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_QUANTUM_SPECULATIVE_ENGINE_2026-10-28.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_REPAIR_GOVERNANCE_LOOP_2026-11-17.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_REPAIR_GOVERNANCE_LOOP_2026-11-17.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_REPAIR_POLICY_SERVICE_GUARDIAN_OBSERVABILITY_AGE_2026-11-17.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_REPAIR_POLICY_SERVICE_GUARDIAN_OBSERVABILITY_AGE_2026-11-17.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_SOVEREIGN_RENDER_ENGINE_2026-10-28.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_SOVEREIGN_RENDER_ENGINE_2026-10-28.md"
+  },
+  {
+    "from": "docs/IP_REGISTRATION_SPARK_2026-10-28.md",
+    "to": "docs/archive/2026-12/IP_REGISTRATION_SPARK_2026-10-28.md"
+  },
+  {
+    "from": "docs/LANDING_ANALYSIS_FINDINGS_2026-10-28.md",
+    "to": "docs/archive/2026-12/LANDING_ANALYSIS_FINDINGS_2026-10-28.md"
+  },
+  {
+    "from": "docs/LANDING_ANALYSIS_REPORT_2026-10-28.md",
+    "to": "docs/archive/2026-12/LANDING_ANALYSIS_REPORT_2026-10-28.md"
+  },
+  {
+    "from": "docs/LANDING_GENERATION_DISRUPTION_STRATEGY_2026-11-03.md",
+    "to": "docs/archive/2026-12/LANDING_GENERATION_DISRUPTION_STRATEGY_2026-11-03.md"
+  },
+  {
+    "from": "docs/LANDING_IMPROVEMENTS_2026-10-28.md",
+    "to": "docs/archive/2026-12/LANDING_IMPROVEMENTS_2026-10-28.md"
+  },
+  {
+    "from": "docs/LANDING_IMPROVEMENTS_PHASE_2_COMPLETE_2026-10-28.md",
+    "to": "docs/archive/2026-12/LANDING_IMPROVEMENTS_PHASE_2_COMPLETE_2026-10-28.md"
+  },
+  {
+    "from": "docs/LANDING_INNOVATION_HUB_IMPLEMENTATION_2026-10-28.md",
+    "to": "docs/archive/2026-12/LANDING_INNOVATION_HUB_IMPLEMENTATION_2026-10-28.md"
+  },
+  {
+    "from": "docs/LANDING_PREDICTION_COORDINATION_2026-10-28.md",
+    "to": "docs/archive/2026-12/LANDING_PREDICTION_COORDINATION_2026-10-28.md"
+  },
+  {
+    "from": "docs/LANDING_PREDICTION_SUMMARY_2026-10-28.md",
+    "to": "docs/archive/2026-12/LANDING_PREDICTION_SUMMARY_2026-10-28.md"
+  },
+  {
+    "from": "docs/LEARNING_CRYPTOCURRENCY_ERRORS_2026-10-15.md",
+    "to": "docs/archive/2026-12/LEARNING_CRYPTOCURRENCY_ERRORS_2026-10-15.md"
+  },
+  {
+    "from": "docs/loop_telemetry_2026-11-11.md",
+    "to": "docs/archive/2026-12/loop_telemetry_2026-11-11.md"
+  },
+  {
+    "from": "docs/MAPA_INTERRUPTORES_2026-11-13.md",
+    "to": "docs/archive/2026-12/MAPA_INTERRUPTORES_2026-11-13.md"
+  },
+  {
+    "from": "docs/MARKETING_BUSINESS_OPPORTUNITIES_2026-10-23.md",
+    "to": "docs/archive/2026-12/MARKETING_BUSINESS_OPPORTUNITIES_2026-10-23.md"
+  },
+  {
+    "from": "docs/MAXIMUM_EFFICIENCY_ANALYSIS_2026-11-03.md",
+    "to": "docs/archive/2026-12/MAXIMUM_EFFICIENCY_ANALYSIS_2026-11-03.md"
+  },
+  {
+    "from": "docs/MCP_INTEGRATION_GUIDE_2026-10-16.md",
+    "to": "docs/archive/2026-12/MCP_INTEGRATION_GUIDE_2026-10-16.md"
+  },
+  {
+    "from": "docs/MEDIA_PRIORITY_ENGINES_ANALYSIS_2026-10-28.md",
+    "to": "docs/archive/2026-12/MEDIA_PRIORITY_ENGINES_ANALYSIS_2026-10-28.md"
+  },
+  {
+    "from": "docs/MEDIA_STUDIO_ROADMAP_AUTONOMOUS_2026-10-28.md",
+    "to": "docs/archive/2026-12/MEDIA_STUDIO_ROADMAP_AUTONOMOUS_2026-10-28.md"
+  },
+  {
+    "from": "docs/MICROSERVICES_ARCHITECTURE_RECOMMENDATION_2026-10-22.md",
+    "to": "docs/archive/2026-12/MICROSERVICES_ARCHITECTURE_RECOMMENDATION_2026-10-22.md"
+  },
+  {
+    "from": "docs/MIGRATION_CONSOLIDATION_STRATEGY_2026-10-13.md",
+    "to": "docs/archive/2026-12/MIGRATION_CONSOLIDATION_STRATEGY_2026-10-13.md"
+  },
+  {
+    "from": "docs/MONETIZATION_OPPORTUNITIES_INVESTIGATION_2026-11-03.md",
+    "to": "docs/archive/2026-12/MONETIZATION_OPPORTUNITIES_INVESTIGATION_2026-11-03.md"
+  },
+  {
+    "from": "docs/MULTI_DOMAIN_LEARNING_SUMMARY_2026-10-15.md",
+    "to": "docs/archive/2026-12/MULTI_DOMAIN_LEARNING_SUMMARY_2026-10-15.md"
+  },
+  {
+    "from": "docs/NERVIO_SWARM_BENCHMARK_2026-11-18.md",
+    "to": "docs/archive/2026-12/NERVIO_SWARM_BENCHMARK_2026-11-18.md"
+  },
+  {
+    "from": "docs/NERVIO_SWARM_BENCHMARK_20261118_195014.md",
+    "to": "docs/archive/2026-12/NERVIO_SWARM_BENCHMARK_20261118_195014.md"
+  },
+  {
+    "from": "docs/NEURAL_LEARNING_BRIDGE_COMPLETE_2026-10-16.md",
+    "to": "docs/archive/2026-12/NEURAL_LEARNING_BRIDGE_COMPLETE_2026-10-16.md"
+  },
+  {
+    "from": "docs/NEURAL_LEARNING_BRIDGE_ENHANCED_2026-10-16.md",
+    "to": "docs/archive/2026-12/NEURAL_LEARNING_BRIDGE_ENHANCED_2026-10-16.md"
+  },
+  {
+    "from": "docs/NEXUS_ARCHITECTURE_2026-10-26.md",
+    "to": "docs/archive/2026-12/NEXUS_ARCHITECTURE_2026-10-26.md"
+  },
+  {
+    "from": "docs/OMNI_TEST_ARCHITECTURE_2026-10-26.md",
+    "to": "docs/archive/2026-12/OMNI_TEST_ARCHITECTURE_2026-10-26.md"
+  },
+  {
+    "from": "docs/PATENT_APPLICATION_PRESENTATION_AGENT_2026-10-21.md",
+    "to": "docs/archive/2026-12/PATENT_APPLICATION_PRESENTATION_AGENT_2026-10-21.md"
+  },
+  {
+    "from": "docs/PATENT_APPLICATION_PRESENTATION_AGENT_WITH_OLLAMA_2026-10-21.md",
+    "to": "docs/archive/2026-12/PATENT_APPLICATION_PRESENTATION_AGENT_WITH_OLLAMA_2026-10-21.md"
+  },
+  {
+    "from": "docs/PERFORMANCE_COMPARISON_2026-11-03.md",
+    "to": "docs/archive/2026-12/PERFORMANCE_COMPARISON_2026-11-03.md"
+  },
+  {
+    "from": "docs/plans/BYEBUTPACK_ORCHESTRATION_MASTER_2026-10-28.md",
+    "to": "docs/archive/2026-12/plans/BYEBUTPACK_ORCHESTRATION_MASTER_2026-10-28.md"
+  },
+  {
+    "from": "docs/plans/BYEBUTPACK_PHASE1_TASKS_2026-10-28.md",
+    "to": "docs/archive/2026-12/plans/BYEBUTPACK_PHASE1_TASKS_2026-10-28.md"
+  },
+  {
+    "from": "docs/PLAN_EXTRAORDINARIO_CERTIFICADOS_2026-10-29.md",
+    "to": "docs/archive/2026-12/PLAN_EXTRAORDINARIO_CERTIFICADOS_2026-10-29.md"
+  },
+  {
+    "from": "docs/PREDICTION_ENGINES_PHASE1_IMPLEMENTATION_2026-10-28.md",
+    "to": "docs/archive/2026-12/PREDICTION_ENGINES_PHASE1_IMPLEMENTATION_2026-10-28.md"
+  },
+  {
+    "from": "docs/PREDICTION_ENGINES_PHASE2_IMPLEMENTATION_2026-10-28.md",
+    "to": "docs/archive/2026-12/PREDICTION_ENGINES_PHASE2_IMPLEMENTATION_2026-10-28.md"
+  },
+  {
+    "from": "docs/PREDICTION_ENGINES_PHASE2_REMAINING_STEPS_2026-10-28.md",
+    "to": "docs/archive/2026-12/PREDICTION_ENGINES_PHASE2_REMAINING_STEPS_2026-10-28.md"
+  },
+  {
+    "from": "docs/PREDICTION_ENGINES_PHASE3_IMPLEMENTATION_2026-10-28.md",
+    "to": "docs/archive/2026-12/PREDICTION_ENGINES_PHASE3_IMPLEMENTATION_2026-10-28.md"
+  },
+  {
+    "from": "docs/PREDICTION_ENGINE_EXCELLENCE_MANIFESTO_2026-10-23.md",
+    "to": "docs/archive/2026-12/PREDICTION_ENGINE_EXCELLENCE_MANIFESTO_2026-10-23.md"
+  },
+  {
+    "from": "docs/PREDICTION_ENGINE_HOLISTIC_ANALYSIS_2026-10-28.md",
+    "to": "docs/archive/2026-12/PREDICTION_ENGINE_HOLISTIC_ANALYSIS_2026-10-28.md"
+  },
+  {
+    "from": "docs/PREDICTION_ENGINE_INNOVATION_ANALYSIS_2026-10-28.md",
+    "to": "docs/archive/2026-12/PREDICTION_ENGINE_INNOVATION_ANALYSIS_2026-10-28.md"
+  },
+  {
+    "from": "docs/PREDICTION_SYSTEM_EXCELLENCE_FINAL_2026-11-06.md",
+    "to": "docs/archive/2026-12/PREDICTION_SYSTEM_EXCELLENCE_FINAL_2026-11-06.md"
+  },
+  {
+    "from": "docs/PREDICTION_VALIDATION_DELEGATION_REPORT_2026-11-06.md",
+    "to": "docs/archive/2026-12/PREDICTION_VALIDATION_DELEGATION_REPORT_2026-11-06.md"
+  },
+  {
+    "from": "docs/PREDICTION_VALIDATION_EXECUTION_REPORT_2026-11-06.md",
+    "to": "docs/archive/2026-12/PREDICTION_VALIDATION_EXECUTION_REPORT_2026-11-06.md"
+  },
+  {
+    "from": "docs/PREDICTION_VALIDATION_FINAL_REPORT_2026-11-06.md",
+    "to": "docs/archive/2026-12/PREDICTION_VALIDATION_FINAL_REPORT_2026-11-06.md"
+  },
+  {
+    "from": "docs/PREDICTIVE_GAPS_ANALYSIS_2026-10-28.md",
+    "to": "docs/archive/2026-12/PREDICTIVE_GAPS_ANALYSIS_2026-10-28.md"
+  },
+  {
+    "from": "docs/PREDICTOR_ESTADO_AUTONOMO_SUBAGENTES_2026-10-22.md",
+    "to": "docs/archive/2026-12/PREDICTOR_ESTADO_AUTONOMO_SUBAGENTES_2026-10-22.md"
+  },
+  {
+    "from": "docs/PREDICTOR_LANDING_BLOG_INTEGRATION_ARCHITECTURE_2026-10-28.md",
+    "to": "docs/archive/2026-12/PREDICTOR_LANDING_BLOG_INTEGRATION_ARCHITECTURE_2026-10-28.md"
+  },
+  {
+    "from": "docs/PREDICTOR_QUERY_GAME_DEV_SDK_2026-10-22.md",
+    "to": "docs/archive/2026-12/PREDICTOR_QUERY_GAME_DEV_SDK_2026-10-22.md"
+  },
+  {
+    "from": "docs/PREDICTOR_VALIDATION_RECALIBRATION_2026-11-06.md",
+    "to": "docs/archive/2026-12/PREDICTOR_VALIDATION_RECALIBRATION_2026-11-06.md"
+  },
+  {
+    "from": "docs/PRESENTATION_AGENT_ARCHITECTURE_2026-10-21.md",
+    "to": "docs/archive/2026-12/PRESENTATION_AGENT_ARCHITECTURE_2026-10-21.md"
+  },
+  {
+    "from": "docs/PRICING_REVENUE_ANALYSIS_2026-11-03.md",
+    "to": "docs/archive/2026-12/PRICING_REVENUE_ANALYSIS_2026-11-03.md"
+  },
+  {
+    "from": "docs/PROFILING_COMPLETE_SUMMARY_2026_10_01.md",
+    "to": "docs/archive/2026-12/PROFILING_COMPLETE_SUMMARY_2026_10_01.md"
+  },
+  {
+    "from": "docs/PROMPT_RUST_SWARM_REFACTORING_2026-11-03.md",
+    "to": "docs/archive/2026-12/PROMPT_RUST_SWARM_REFACTORING_2026-11-03.md"
+  },
+  {
+    "from": "docs/rag_coverage_2026-11-11.md",
+    "to": "docs/archive/2026-12/rag_coverage_2026-11-11.md"
+  },
+  {
+    "from": "docs/reports/AGENT_GENERATED_MONETIZATION_REPORT_2026-10-28.md",
+    "to": "docs/archive/2026-12/reports/AGENT_GENERATED_MONETIZATION_REPORT_2026-10-28.md"
+  },
+  {
+    "from": "docs/reports/BYEBUTPACK_PHASE1_COMPLETION_2026-10-28.md",
+    "to": "docs/archive/2026-12/reports/BYEBUTPACK_PHASE1_COMPLETION_2026-10-28.md"
+  },
+  {
+    "from": "docs/reports/COMPLETE_MARKETING_REPORT_2026-10-28.md",
+    "to": "docs/archive/2026-12/reports/COMPLETE_MARKETING_REPORT_2026-10-28.md"
+  },
+  {
+    "from": "docs/reports/CONSOLIDATED_STRATEGIC_INTELLIGENCE_2026-10-28.md",
+    "to": "docs/archive/2026-12/reports/CONSOLIDATED_STRATEGIC_INTELLIGENCE_2026-10-28.md"
+  },
+  {
+    "from": "docs/reports/INDUSTRY_PLATFORM_ANALYSIS_2026-10-28.md",
+    "to": "docs/archive/2026-12/reports/INDUSTRY_PLATFORM_ANALYSIS_2026-10-28.md"
+  },
+  {
+    "from": "docs/reports/INNOVATION_ANALYSIS_2026-10-28.md",
+    "to": "docs/archive/2026-12/reports/INNOVATION_ANALYSIS_2026-10-28.md"
+  },
+  {
+    "from": "docs/reports/MARKET_GAP_ANALYSIS_CONCATENATED_CAPABILITIES_2026-10-28.md",
+    "to": "docs/archive/2026-12/reports/MARKET_GAP_ANALYSIS_CONCATENATED_CAPABILITIES_2026-10-28.md"
+  },
+  {
+    "from": "docs/reports/MARKET_RESEARCH_COMPETITIVE_ANALYSIS_2026-10-28.md",
+    "to": "docs/archive/2026-12/reports/MARKET_RESEARCH_COMPETITIVE_ANALYSIS_2026-10-28.md"
+  },
+  {
+    "from": "docs/reports/MONETIZATION_GAP_ANALYSIS_2026-10-28.md",
+    "to": "docs/archive/2026-12/reports/MONETIZATION_GAP_ANALYSIS_2026-10-28.md"
+  },
+  {
+    "from": "docs/reports/REAL_TIME_MARKET_INTELLIGENCE_2026-10-28.md",
+    "to": "docs/archive/2026-12/reports/REAL_TIME_MARKET_INTELLIGENCE_2026-10-28.md"
+  },
+  {
+    "from": "docs/reports/TASK-MEDIA-03_IMPLEMENTATION_REPORT_2026-10-28.md",
+    "to": "docs/archive/2026-12/reports/TASK-MEDIA-03_IMPLEMENTATION_REPORT_2026-10-28.md"
+  },
+  {
+    "from": "docs/RESUMEN_EJECUTIVO_AUTENTICACION_CONDUCTUAL_2026-11-03.md",
+    "to": "docs/archive/2026-12/RESUMEN_EJECUTIVO_AUTENTICACION_CONDUCTUAL_2026-11-03.md"
+  },
+  {
+    "from": "docs/roadmap/REMEDIATION_ROADMAP_2026-10-07.md",
+    "to": "docs/archive/2026-12/roadmap/REMEDIATION_ROADMAP_2026-10-07.md"
+  },
+  {
+    "from": "docs/ROADMAP_END_TO_END_2026-11-10.md",
+    "to": "docs/archive/2026-12/ROADMAP_END_TO_END_2026-11-10.md"
+  },
+  {
+    "from": "docs/ROADMAP_ESG_ADS_2026-12-05.md",
+    "to": "docs/archive/2026-12/ROADMAP_ESG_ADS_2026-12-05.md"
+  },
+  {
+    "from": "docs/ROADMAP_ESTRATEGICO_PRIORIDADES_2026-10-28.md",
+    "to": "docs/archive/2026-12/ROADMAP_ESTRATEGICO_PRIORIDADES_2026-10-28.md"
+  },
+  {
+    "from": "docs/RUST_AUTONOMOUS_SIDECAR_IMPLEMENTATION_2026-10-22.md",
+    "to": "docs/archive/2026-12/RUST_AUTONOMOUS_SIDECAR_IMPLEMENTATION_2026-10-22.md"
+  },
+  {
+    "from": "docs/RUST_EDITIONS_PROFILING_SESSION_2026_10_01.md",
+    "to": "docs/archive/2026-12/RUST_EDITIONS_PROFILING_SESSION_2026_10_01.md"
+  },
+  {
+    "from": "docs/RUST_SHARED_MODULES_IMPLEMENTATION_PROGRESS_2026-10-24.md",
+    "to": "docs/archive/2026-12/RUST_SHARED_MODULES_IMPLEMENTATION_PROGRESS_2026-10-24.md"
+  },
+  {
+    "from": "docs/RUST_SIDECAR_TIMEOUT_INVESTIGATION_2026-10-22.md",
+    "to": "docs/archive/2026-12/RUST_SIDECAR_TIMEOUT_INVESTIGATION_2026-10-22.md"
+  },
+  {
+    "from": "docs/RUST_SIDECAR_TIMEOUT_INVESTIGATION_2026-10-22_FINAL.md",
+    "to": "docs/archive/2026-12/RUST_SIDECAR_TIMEOUT_INVESTIGATION_2026-10-22_FINAL.md"
+  },
+  {
+    "from": "docs/sales/MANUEL_CANNA_CERTIFICACION_2026-12-11.md",
+    "to": "docs/archive/2026-12/sales/MANUEL_CANNA_CERTIFICACION_2026-12-11.md"
+  },
+  {
+    "from": "docs/SECTORS_INTEGRATION_COMPLETE_2026-10-28.md",
+    "to": "docs/archive/2026-12/SECTORS_INTEGRATION_COMPLETE_2026-10-28.md"
+  },
+  {
+    "from": "docs/SECTOR_COHESION_IMPLEMENTATION_2026-10-28.md",
+    "to": "docs/archive/2026-12/SECTOR_COHESION_IMPLEMENTATION_2026-10-28.md"
+  },
+  {
+    "from": "docs/SED_EVALUATION_REPORT_2026-09-05.md",
+    "to": "docs/archive/2026-12/SED_EVALUATION_REPORT_2026-09-05.md"
+  },
+  {
+    "from": "docs/SEPARATION_STRATEGY_2026-11-11.md",
+    "to": "docs/archive/2026-12/SEPARATION_STRATEGY_2026-11-11.md"
+  },
+  {
+    "from": "docs/SERVICE_MESH_COMMUNICATION_PATTERN_2026-10-22.md",
+    "to": "docs/archive/2026-12/SERVICE_MESH_COMMUNICATION_PATTERN_2026-10-22.md"
+  },
+  {
+    "from": "docs/SESSION_SUMMARY_2026-11-03.md",
+    "to": "docs/archive/2026-12/SESSION_SUMMARY_2026-11-03.md"
+  },
+  {
+    "from": "docs/SPARK_ARCHITECTURE_2026-10-26.md",
+    "to": "docs/archive/2026-12/SPARK_ARCHITECTURE_2026-10-26.md"
+  },
+  {
+    "from": "docs/SPECIALIZED_ENGINES_ANALYSIS_2026-10-28.md",
+    "to": "docs/archive/2026-12/SPECIALIZED_ENGINES_ANALYSIS_2026-10-28.md"
+  },
+  {
+    "from": "docs/STRATEGIC_PATENT_ANALYSIS_AND_PREDICTIONS_2026-11-03.md",
+    "to": "docs/archive/2026-12/STRATEGIC_PATENT_ANALYSIS_AND_PREDICTIONS_2026-11-03.md"
+  },
+  {
+    "from": "docs/STRATEGIC_QUERY_V2_2026-11-18.md",
+    "to": "docs/archive/2026-12/STRATEGIC_QUERY_V2_2026-11-18.md"
+  },
+  {
+    "from": "docs/STRATEGIC_RISK_ORCHESTRATOR_ARCHITECTURE_2026-11-03.md",
+    "to": "docs/archive/2026-12/STRATEGIC_RISK_ORCHESTRATOR_ARCHITECTURE_2026-11-03.md"
+  },
+  {
+    "from": "docs/SUBAGENTS_EXECUTION_REPORT_2026-10-28.md",
+    "to": "docs/archive/2026-12/SUBAGENTS_EXECUTION_REPORT_2026-10-28.md"
+  },
+  {
+    "from": "docs/SYSTEM_READINESS_ASSESSMENT_2026-10-14.md",
+    "to": "docs/archive/2026-12/SYSTEM_READINESS_ASSESSMENT_2026-10-14.md"
+  },
+  {
+    "from": "docs/TECHNICAL_DEBT_SPRINT_PROGRESS_2026-10-13.md",
+    "to": "docs/archive/2026-12/TECHNICAL_DEBT_SPRINT_PROGRESS_2026-10-13.md"
+  },
+  {
+    "from": "docs/TECHNOLOGY_ROADMAP_2026-11-03.md",
+    "to": "docs/archive/2026-12/TECHNOLOGY_ROADMAP_2026-11-03.md"
+  },
+  {
+    "from": "docs/THREE_FOLD_EVOLUTION_PLAN_2026-10-23.md",
+    "to": "docs/archive/2026-12/THREE_FOLD_EVOLUTION_PLAN_2026-10-23.md"
+  },
+  {
+    "from": "docs/TURBOPACK_ANALYSIS_AND_INNOVATION_2026-10-28.md",
+    "to": "docs/archive/2026-12/TURBOPACK_ANALYSIS_AND_INNOVATION_2026-10-28.md"
+  },
+  {
+    "from": "docs/TURBOPACK_EXECUTIVE_SUMMARY_2026-10-28.md",
+    "to": "docs/archive/2026-12/TURBOPACK_EXECUTIVE_SUMMARY_2026-10-28.md"
+  },
+  {
+    "from": "docs/UDLP_IMPLEMENTATION_ROADMAP_2026-11-06.md",
+    "to": "docs/archive/2026-12/UDLP_IMPLEMENTATION_ROADMAP_2026-11-06.md"
+  },
+  {
+    "from": "docs/UDLP_PATENT_DISCLOSURE_REVIEW_2026-11-06.md",
+    "to": "docs/archive/2026-12/UDLP_PATENT_DISCLOSURE_REVIEW_2026-11-06.md"
+  },
+  {
+    "from": "docs/UDLP_PITCH_DECK_2026-11-06.md",
+    "to": "docs/archive/2026-12/UDLP_PITCH_DECK_2026-11-06.md"
+  },
+  {
+    "from": "docs/UDLP_US_PROVISIONAL_FILING_DRAFT_2026-12-01.md",
+    "to": "docs/archive/2026-12/UDLP_US_PROVISIONAL_FILING_DRAFT_2026-12-01.md"
+  },
+  {
+    "from": "docs/UNICORNIO_ANALISIS_AGENT_CHAT_2026-10-20.md",
+    "to": "docs/archive/2026-12/UNICORNIO_ANALISIS_AGENT_CHAT_2026-10-20.md"
+  },
+  {
+    "from": "docs/UNICORNIO_ROADMAP_2026-10-14.md",
+    "to": "docs/archive/2026-12/UNICORNIO_ROADMAP_2026-10-14.md"
+  },
+  {
+    "from": "docs/UX_VISUAL_COHERENCE_ANALYSIS_2026-10-22.md",
+    "to": "docs/archive/2026-12/UX_VISUAL_COHERENCE_ANALYSIS_2026-10-22.md"
+  },
+  {
+    "from": "docs/VALIDATION_REPORT_2026-10-04.md",
+    "to": "docs/archive/2026-12/VALIDATION_REPORT_2026-10-04.md"
+  },
+  {
+    "from": "docs/WORKTREE_ANALYSIS_2026-10-13.md",
+    "to": "docs/archive/2026-12/WORKTREE_ANALYSIS_2026-10-13.md"
+  },
+  {
+    "from": "docs/ACCION_INMEDIATA_EQUIPO_DEV.md",
+    "to": "docs/archive/2026-12/ACCION_INMEDIATA_EQUIPO_DEV.md"
+  },
+  {
+    "from": "docs/ADVANCED_FEATURES_IMPLEMENTATION.md",
+    "to": "docs/archive/2026-12/ADVANCED_FEATURES_IMPLEMENTATION.md"
+  },
+  {
+    "from": "docs/AD_NETWORK_STRATEGY.md",
+    "to": "docs/archive/2026-12/AD_NETWORK_STRATEGY.md"
+  },
+  {
+    "from": "docs/AGENTES_CONFIGURACION_COMPLETA_21AGO2026.md",
+    "to": "docs/archive/2026-12/AGENTES_CONFIGURACION_COMPLETA_21AGO2026.md"
+  },
+  {
+    "from": "docs/AGENT_DEVELOPMENT_GUIDELINES.md",
+    "to": "docs/archive/2026-12/AGENT_DEVELOPMENT_GUIDELINES.md"
+  },
+  {
+    "from": "docs/AGENT_MASTER_TRAINING.md",
+    "to": "docs/archive/2026-12/AGENT_MASTER_TRAINING.md"
+  },
+  {
+    "from": "docs/AGENT_SUPREME_TRAINING.md",
+    "to": "docs/archive/2026-12/AGENT_SUPREME_TRAINING.md"
+  },
+  {
+    "from": "docs/ALLOY_ANALYSIS_FAMILIA_C.md",
+    "to": "docs/archive/2026-12/ALLOY_ANALYSIS_FAMILIA_C.md"
+  },
+  {
+    "from": "docs/ALLOY_ANALYSIS_FAMILIA_D.md",
+    "to": "docs/archive/2026-12/ALLOY_ANALYSIS_FAMILIA_D.md"
+  },
+  {
+    "from": "docs/ANALISIS_ESTRATEGICO_ANDRES_PEREIRA.md",
+    "to": "docs/archive/2026-12/ANALISIS_ESTRATEGICO_ANDRES_PEREIRA.md"
+  },
+  {
+    "from": "docs/architecture/ARQUITECTURA_ACTUAL_VS_OBJETIVO.md",
+    "to": "docs/archive/2026-12/architecture/ARQUITECTURA_ACTUAL_VS_OBJETIVO.md"
+  },
+  {
+    "from": "docs/architecture/SECURITY_GUIDELINES.md",
+    "to": "docs/archive/2026-12/architecture/SECURITY_GUIDELINES.md"
+  },
+  {
+    "from": "docs/ARCHITECTURE_FRONTEND.md",
+    "to": "docs/archive/2026-12/ARCHITECTURE_FRONTEND.md"
+  },
+  {
+    "from": "docs/ARQUITECTURA_COMPLETA_ANALISIS_2026.md",
+    "to": "docs/archive/2026-12/ARQUITECTURA_COMPLETA_ANALISIS_2026.md"
+  },
+  {
+    "from": "docs/AUDITORIA_COMPLETA_AGOSTO_2026_V2.md",
+    "to": "docs/archive/2026-12/AUDITORIA_COMPLETA_AGOSTO_2026_V2.md"
+  },
+  {
+    "from": "docs/AUGUST_2026_RESOLUTION_SUMMARY.md",
+    "to": "docs/archive/2026-12/AUGUST_2026_RESOLUTION_SUMMARY.md"
+  },
+  {
+    "from": "docs/AUTOMATED_DEPLOYMENT_GUIDE.md",
+    "to": "docs/archive/2026-12/AUTOMATED_DEPLOYMENT_GUIDE.md"
+  },
+  {
+    "from": "docs/AUTOMATION_SYSTEM.md",
+    "to": "docs/archive/2026-12/AUTOMATION_SYSTEM.md"
+  },
+  {
+    "from": "docs/BEST_PRACTICES.md",
+    "to": "docs/archive/2026-12/BEST_PRACTICES.md"
+  },
+  {
+    "from": "docs/CARBON_ENGINE_IMPLEMENTATION.md",
+    "to": "docs/archive/2026-12/CARBON_ENGINE_IMPLEMENTATION.md"
+  },
+  {
+    "from": "docs/CASINO_THEME_MANAGER.md",
+    "to": "docs/archive/2026-12/CASINO_THEME_MANAGER.md"
+  },
+  {
+    "from": "docs/CLEANUP_PLAN.md",
+    "to": "docs/archive/2026-12/CLEANUP_PLAN.md"
+  },
+  {
+    "from": "docs/CRITICAL_RISKS_AND_MITIGATIONS.md",
+    "to": "docs/archive/2026-12/CRITICAL_RISKS_AND_MITIGATIONS.md"
+  },
+  {
+    "from": "docs/CURRENT_STATE.md",
+    "to": "docs/archive/2026-12/CURRENT_STATE.md"
+  },
+  {
+    "from": "docs/deployment/PRODUCTION_DEPLOY_SUMMARY.md",
+    "to": "docs/archive/2026-12/deployment/PRODUCTION_DEPLOY_SUMMARY.md"
+  },
+  {
+    "from": "docs/DEPLOYMENT_PIPELINE_RESOLVED.md",
+    "to": "docs/archive/2026-12/DEPLOYMENT_PIPELINE_RESOLVED.md"
+  },
+  {
+    "from": "docs/DEUDA_TECNICA_RESUELTA.md",
+    "to": "docs/archive/2026-12/DEUDA_TECNICA_RESUELTA.md"
+  },
+  {
+    "from": "docs/ENVMESH.md",
+    "to": "docs/archive/2026-12/ENVMESH.md"
+  },
+  {
+    "from": "docs/ESTADO_ACTUAL_PROYECTO.md",
+    "to": "docs/archive/2026-12/ESTADO_ACTUAL_PROYECTO.md"
+  },
+  {
+    "from": "docs/EXTERNAL_CAPABILITY_CATALOG.md",
+    "to": "docs/archive/2026-12/EXTERNAL_CAPABILITY_CATALOG.md"
+  },
+  {
+    "from": "docs/fase-2-altos-completa.md",
+    "to": "docs/archive/2026-12/fase-2-altos-completa.md"
+  },
+  {
+    "from": "docs/GITHUB_ACTIONS_CONFIGURATION.md",
+    "to": "docs/archive/2026-12/GITHUB_ACTIONS_CONFIGURATION.md"
+  },
+  {
+    "from": "docs/GITHUB_CLI_SETUP_WINDOWS.md",
+    "to": "docs/archive/2026-12/GITHUB_CLI_SETUP_WINDOWS.md"
+  },
+  {
+    "from": "docs/GITHUB_SECRETS_CONFIGURATION.md",
+    "to": "docs/archive/2026-12/GITHUB_SECRETS_CONFIGURATION.md"
+  },
+  {
+    "from": "docs/GROUND_TRUTH_ENGINE.md",
+    "to": "docs/archive/2026-12/GROUND_TRUTH_ENGINE.md"
+  },
+  {
+    "from": "docs/guides/DOCS_ENFORCEMENT_PWA.md",
+    "to": "docs/archive/2026-12/guides/DOCS_ENFORCEMENT_PWA.md"
+  },
+  {
+    "from": "docs/HEADLESS_MODE.md",
+    "to": "docs/archive/2026-12/HEADLESS_MODE.md"
+  },
+  {
+    "from": "docs/IMPLEMENTATION_STATUS_REAL.md",
+    "to": "docs/archive/2026-12/IMPLEMENTATION_STATUS_REAL.md"
+  },
+  {
+    "from": "docs/INNOVACION_24_7.md",
+    "to": "docs/archive/2026-12/INNOVACION_24_7.md"
+  },
+  {
+    "from": "docs/INTEGRACION_SPEED_INSIGHTS.md",
+    "to": "docs/archive/2026-12/INTEGRACION_SPEED_INSIGHTS.md"
+  },
+  {
+    "from": "docs/integrations/02-speed-insights.md",
+    "to": "docs/archive/2026-12/integrations/02-speed-insights.md"
+  },
+  {
+    "from": "docs/LAUNCH_CHECKLIST.md",
+    "to": "docs/archive/2026-12/LAUNCH_CHECKLIST.md"
+  },
+  {
+    "from": "docs/LLM_SIDECAR.md",
+    "to": "docs/archive/2026-12/LLM_SIDECAR.md"
+  },
+  {
+    "from": "docs/LOKI_GRAFANA_SETUP.md",
+    "to": "docs/archive/2026-12/LOKI_GRAFANA_SETUP.md"
+  },
+  {
+    "from": "docs/MIGRATION_CHECKLIST.md",
+    "to": "docs/archive/2026-12/MIGRATION_CHECKLIST.md"
+  },
+  {
+    "from": "docs/MULTI_LANGUAGE_TRAINING.md",
+    "to": "docs/archive/2026-12/MULTI_LANGUAGE_TRAINING.md"
+  },
+  {
+    "from": "docs/operations/MERGE_VALIDATION_CHECKLIST.md",
+    "to": "docs/archive/2026-12/operations/MERGE_VALIDATION_CHECKLIST.md"
+  },
+  {
+    "from": "docs/ops/infra-alignment-rules.md",
+    "to": "docs/archive/2026-12/ops/infra-alignment-rules.md"
+  },
+  {
+    "from": "docs/ORGANIZACION_COMPLETA_RELOJ_SUIZO.md",
+    "to": "docs/archive/2026-12/ORGANIZACION_COMPLETA_RELOJ_SUIZO.md"
+  },
+  {
+    "from": "docs/PLAN_MAESTRO_CERO_KILOMETROS.md",
+    "to": "docs/archive/2026-12/PLAN_MAESTRO_CERO_KILOMETROS.md"
+  },
+  {
+    "from": "docs/PRODUCT_SPECIFIC_ANALYSIS.md",
+    "to": "docs/archive/2026-12/PRODUCT_SPECIFIC_ANALYSIS.md"
+  },
+  {
+    "from": "docs/PROGRESO_COMPLETITUD_100.md",
+    "to": "docs/archive/2026-12/PROGRESO_COMPLETITUD_100.md"
+  },
+  {
+    "from": "docs/PROGRESO_FINAL_21AGO2026.md",
+    "to": "docs/archive/2026-12/PROGRESO_FINAL_21AGO2026.md"
+  },
+  {
+    "from": "docs/PWA_FLUTTER_PARALLEL_SUMMARY.md",
+    "to": "docs/archive/2026-12/PWA_FLUTTER_PARALLEL_SUMMARY.md"
+  },
+  {
+    "from": "docs/QUICKSTART_HETZNER.md",
+    "to": "docs/archive/2026-12/QUICKSTART_HETZNER.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_404_TROUBLESHOOTING.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_404_TROUBLESHOOTING.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_CONFIGURATION.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_CONFIGURATION.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_DASHBOARD_FINAL_FIX.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_DASHBOARD_FINAL_FIX.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_DEPLOYMENT_FIX.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_DEPLOYMENT_FIX.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_DEPLOYMENT_GUIDE.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_DEPLOYMENT_GUIDE.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_DEPLOYMENT_VERIFICATION.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_DEPLOYMENT_VERIFICATION.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_DEPLOY_GUIDE_DASHBOARD.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_DEPLOY_GUIDE_DASHBOARD.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_DEPLOY_INSTRUCTION_MANUAL.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_DEPLOY_INSTRUCTION_MANUAL.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_ENV_VARS_QUICK_SETUP.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_ENV_VARS_QUICK_SETUP.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_GUIDE.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_GUIDE.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_HEALTHCHECK_FIX.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_HEALTHCHECK_FIX.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_MANUAL_DEPLOYMENT_FINAL.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_MANUAL_DEPLOYMENT_FINAL.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_PHASE1_RESULTS_INTERPRETATION.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_PHASE1_RESULTS_INTERPRETATION.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_SECRETS_GENERATED.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_SECRETS_GENERATED.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_SPECIFIC_SETUP.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_SPECIFIC_SETUP.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_TOKEN_FIX.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_TOKEN_FIX.md"
+  },
+  {
+    "from": "docs/railway/RAILWAY_TROUBLESHOOTING.md",
+    "to": "docs/archive/2026-12/railway/RAILWAY_TROUBLESHOOTING.md"
+  },
+  {
+    "from": "docs/railway/RUST_SIDECAR_DEPLOYMENT_MANUAL.md",
+    "to": "docs/archive/2026-12/railway/RUST_SIDECAR_DEPLOYMENT_MANUAL.md"
+  },
+  {
+    "from": "docs/RESUMEN_REFACTORIZACION_COMPLETA.md",
+    "to": "docs/archive/2026-12/RESUMEN_REFACTORIZACION_COMPLETA.md"
+  },
+  {
+    "from": "docs/roadmap/HOJA_DE_RUTA_Y_DEUDA_TECNICA.md",
+    "to": "docs/archive/2026-12/roadmap/HOJA_DE_RUTA_Y_DEUDA_TECNICA.md"
+  },
+  {
+    "from": "docs/roadmap/SYSTEM_ROADMAP_AND_TECH_DEBT.md",
+    "to": "docs/archive/2026-12/roadmap/SYSTEM_ROADMAP_AND_TECH_DEBT.md"
+  },
+  {
+    "from": "docs/roadmap/TODO-ROOT.md",
+    "to": "docs/archive/2026-12/roadmap/TODO-ROOT.md"
+  },
+  {
+    "from": "docs/roadmap/TODO.md",
+    "to": "docs/archive/2026-12/roadmap/TODO.md"
+  },
+  {
+    "from": "docs/rust-editions-strategy.md",
+    "to": "docs/archive/2026-12/rust-editions-strategy.md"
+  },
+  {
+    "from": "docs/SECURITY_SETUP.md",
+    "to": "docs/archive/2026-12/SECURITY_SETUP.md"
+  },
+  {
+    "from": "docs/SELF_HEALING_LOOP.md",
+    "to": "docs/archive/2026-12/SELF_HEALING_LOOP.md"
+  },
+  {
+    "from": "docs/STAGING_MONITORING.md",
+    "to": "docs/archive/2026-12/STAGING_MONITORING.md"
+  },
+  {
+    "from": "docs/SUPABASE_CONFIGURATION.md",
+    "to": "docs/archive/2026-12/SUPABASE_CONFIGURATION.md"
+  },
+  {
+    "from": "docs/SUPABASE_PRODUCTION_SETUP.md",
+    "to": "docs/archive/2026-12/SUPABASE_PRODUCTION_SETUP.md"
+  },
+  {
+    "from": "docs/TASACION_COMO_FUNCIONA_HOY.md",
+    "to": "docs/archive/2026-12/TASACION_COMO_FUNCIONA_HOY.md"
+  },
+  {
+    "from": "docs/testing/00-p0-e2e-guide.md",
+    "to": "docs/archive/2026-12/testing/00-p0-e2e-guide.md"
+  },
+  {
+    "from": "docs/testing/01-p0-testing.md",
+    "to": "docs/archive/2026-12/testing/01-p0-testing.md"
+  },
+  {
+    "from": "docs/testing/MERGE_VALIDATION_CHECKLIST.md",
+    "to": "docs/archive/2026-12/testing/MERGE_VALIDATION_CHECKLIST.md"
+  },
+  {
+    "from": "docs/testing/TEST_COVERAGE_AUDIT.md",
+    "to": "docs/archive/2026-12/testing/TEST_COVERAGE_AUDIT.md"
+  },
+  {
+    "from": "docs/TESTING_E2E_RESULTADOS_21AGO2026.md",
+    "to": "docs/archive/2026-12/TESTING_E2E_RESULTADOS_21AGO2026.md"
+  },
+  {
+    "from": "docs/TESTING_STRATEGY.md",
+    "to": "docs/archive/2026-12/TESTING_STRATEGY.md"
+  },
+  {
+    "from": "docs/TEST_EXECUTION_GUIDE.md",
+    "to": "docs/archive/2026-12/TEST_EXECUTION_GUIDE.md"
+  },
+  {
+    "from": "docs/TEST_RESULTS_SUMMARY.md",
+    "to": "docs/archive/2026-12/TEST_RESULTS_SUMMARY.md"
+  },
+  {
+    "from": "docs/TWILIO_CONFIGURATION_COMPLETE_21AGO2026.md",
+    "to": "docs/archive/2026-12/TWILIO_CONFIGURATION_COMPLETE_21AGO2026.md"
+  },
+  {
+    "from": "docs/VALORACION_TECNICA_DETALLADA_AGOSTO_2026.md",
+    "to": "docs/archive/2026-12/VALORACION_TECNICA_DETALLADA_AGOSTO_2026.md"
+  },
+  {
+    "from": "docs/VERCEL_CONFIGURATION.md",
+    "to": "docs/archive/2026-12/VERCEL_CONFIGURATION.md"
+  },
+  {
+    "from": "docs/VERCEL_DEPLOYMENT_GUIDE.md",
+    "to": "docs/archive/2026-12/VERCEL_DEPLOYMENT_GUIDE.md"
+  },
+  {
+    "from": "docs/WEBHOOK_IDEMPOTENCY.md",
+    "to": "docs/archive/2026-12/WEBHOOK_IDEMPOTENCY.md"
+  }
+]

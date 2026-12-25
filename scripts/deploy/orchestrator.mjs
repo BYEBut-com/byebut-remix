@@ -344,6 +344,45 @@ async function main() {
       return;
     }
 
+    // 4c. Claims gate (truth gate): si el deploy toca superficie pública
+    // (web build o api reload), un claim publicado roto frena el deploy.
+    // BYEBUT_DEPLOY_SKIP_CLAIMS=1 lo bypasea (emergencias, claim ya corregido
+    // en el próximo commit). Legal gate es warn — los pending son deuda
+    // conocida, no bloquean.
+    if (actions.webBuild || actions.apiReload) {
+      const claimsGate = await runStep('claims:verify gate', async () => {
+        const res = runCmd('node', ['scripts/claims/verify-claims.mjs', '--json'], { timeoutMs: 120_000 });
+        let counts = {};
+        try {
+          counts = JSON.parse(res.out).counts ?? {};
+        } catch {
+          /* JSON inválido → se trata como no-ejecutable, no como FAIL */
+        }
+        const fails = counts.FAIL ?? 0;
+        return { ok: res.ok && fails === 0, detail: `PASS:${counts.PASS ?? '?'} WARN:${counts.WARN ?? '?'} FAIL:${fails} SKIP:${counts.SKIP ?? '?'}` };
+      });
+      entry.actions.push(`claims-gate:${claimsGate.ok ? 'ok' : 'FAIL'}`);
+      if (!claimsGate.ok && process.env.BYEBUT_DEPLOY_SKIP_CLAIMS !== '1') {
+        entry.errors.push('claims-gate: claims publicados rotos — deploy abortado (BYEBUT_DEPLOY_SKIP_CLAIMS=1 para bypasear)');
+        log(`claims-gate FAIL (${claimsGate.detail}) → abort`);
+        throw new Error('claims-gate');
+      }
+      if (!claimsGate.ok) log(`claims-gate FAIL bypaseado por BYEBUT_DEPLOY_SKIP_CLAIMS=1 (${claimsGate.detail})`);
+      else log(`claims-gate ok (${claimsGate.detail})`);
+
+      const legalGate = await runStep('legal:check (warn)', async () => {
+        const res = runCmd('node', ['scripts/legal/legal-check.mjs', '--json'], { timeoutMs: 30_000 });
+        try {
+          const j = JSON.parse(res.out);
+          const blockers = (j.rows ?? []).filter((r) => r.verdict === 'pending' || r.verdict === 'missing').length;
+          return { ok: true, detail: `${blockers} verticales no publicables (deuda conocida)` };
+        } catch {
+          return { ok: true, detail: 'legal-check no devolvió JSON' };
+        }
+      });
+      log(`legal-gate warn: ${legalGate.detail}`);
+    }
+
     // 5. Ejecutar acciones
     const failures = [];
 

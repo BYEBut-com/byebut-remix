@@ -9695,6 +9695,7 @@ dependencies = [
  "thiserror 1.0.69",
  "tokio",
  "tokio-test",
+ "tokio-tungstenite 0.21.0",
  "tracing",
  "tracing-subscriber",
  "uuid",

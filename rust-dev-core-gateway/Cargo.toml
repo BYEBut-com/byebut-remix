@@ -18,6 +18,7 @@ rust-shared-modules = { path = "../rust-shared-modules" }
 # Async runtime
 tokio = { workspace = true }
 async-trait = { workspace = true }
+tokio-tungstenite = "0.21"
 
 # Web framework (actix for consistency with other sidecars)
 actix-web = { workspace = true }

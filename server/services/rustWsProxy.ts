@@ -21,6 +21,7 @@ import type { Server as HttpServer, IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocket, WebSocketServer } from 'ws';
 import { logger } from './logger.js';
+import { clientIp, inspectWsFrame, recordWsConnect, wsConnectAllowed } from './wsSecurity.js';
 
 export const RUST_WS_PROXY_PREFIX = '/rust-ws';
 
@@ -38,11 +39,19 @@ function getUpstreamBase(): string {
   return base.replace(/^http/, 'ws').replace(/\/+$/, '');
 }
 
-function proxyConnection(client: WebSocket, targetUrl: string): void {
+function proxyConnection(client: WebSocket, targetUrl: string, route: string): void {
   const upstream = new WebSocket(targetUrl);
   const pending: Array<() => void> = [];
   let upstreamOpen = false;
   let closed = false;
+
+  // La conexión ya fue registrada en el upgrade handler (recordWsConnect).
+  // Acá solo inspeccionamos frames client→upstream: la Aduana escanea
+  // payloads WS con las mismas reglas que el body HTTP (audit mode).
+  const scanClientFrame = (data: WebSocket.RawData, isBinary: boolean) => {
+    if (isBinary) return;
+    inspectWsFrame({ route, upstream: 'ws:8085', data });
+  };
 
   const closeBoth = (code = 1011, reason = 'proxy error') => {
     if (closed) return;
@@ -56,6 +65,7 @@ function proxyConnection(client: WebSocket, targetUrl: string): void {
   };
 
   client.on('message', (data: WebSocket.RawData, isBinary: boolean) => {
+    scanClientFrame(data, isBinary);
     const send = () => {
       if (!closed && upstream.readyState === WebSocket.OPEN) {
         upstream.send(data, { binary: isBinary });
@@ -111,13 +121,25 @@ export function attachRustWsProxy(server: HttpServer): void {
     const pathname = rawUrl.split('?')[0] ?? '/';
     if (!isRustWsProxyPath(pathname)) return;
 
+    const ip = clientIp(req);
+    if (!wsConnectAllowed(ip)) {
+      logger.warn('[rust-ws-proxy] WS connect rate limit exceeded', { ip, path: pathname });
+      socket.write('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+
     // /rust-ws/ws → /ws ; /rust-ws/landing/ws → /landing/ws
     const upstreamPath = pathname.slice(RUST_WS_PROXY_PREFIX.length) || '/';
     const search = rawUrl.includes('?') ? rawUrl.slice(rawUrl.indexOf('?')) : '';
     const targetUrl = `${getUpstreamBase()}${upstreamPath}${search}`;
 
+    // Observabilidad: la conexión WS queda en el traffic JSONL de la
+    // Aduana (method="WS") — antes era invisible para el sensor.
+    recordWsConnect({ route: pathname, upstream: 'ws:8085' });
+
     handleUpgradeWss.handleUpgrade(req, socket, head, (client) => {
-      proxyConnection(client, targetUrl);
+      proxyConnection(client, targetUrl, pathname);
     });
   });
 
