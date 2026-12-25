@@ -23,10 +23,13 @@ use modules::fusion::{
     quantum_simulator::QuantumSimulator,
     rdf_engine::{RDFEngine, RDFParams},
 };
+use modules::inpainting::{InpaintingRequest, OutpaintingRequest, InpaintingResponse, apply_inpainting, apply_outpainting};
+use modules::luts::{LUTRequest, LUTResponse, apply_lut};
 use modules::media_learning_engine::{MediaLearningBridge, MediaLearningEngine};
 use modules::sovereign_render_engine::{
     generate_image as bsre_generate_image, generate_video as bsre_generate_video, SovereignRequest,
 };
+use modules::super_resolution::{SuperResolutionRequest, SuperResolutionResponse, apply_super_resolution};
 use audio_recorder::AudioRecorder;
 
 const DEFAULT_HOST: &str = "127.0.0.1";
@@ -496,6 +499,52 @@ fn carbon_fields(elapsed_ms: u64) -> (Option<f64>, Option<String>) {
         Some(estimate_carbon_g(elapsed_ms)),
         Some("cpu_time_estimate_65w_gridavg".to_string()),
     )
+}
+
+// === LUTs Handlers ===
+
+async fn apply_lut_endpoint(req: web::Json<LUTRequest>) -> HttpResponse {
+    match apply_lut(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "LUT_APPLY_FAILED",
+            "message": e
+        })),
+    }
+}
+
+// === Super-Resolution Handlers ===
+
+async fn apply_super_resolution_endpoint(req: web::Json<SuperResolutionRequest>) -> HttpResponse {
+    match apply_super_resolution(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "SUPER_RESOLUTION_FAILED",
+            "message": e
+        })),
+    }
+}
+
+// === Inpainting/Outpainting Handlers ===
+
+async fn apply_inpainting_endpoint(req: web::Json<InpaintingRequest>) -> HttpResponse {
+    match apply_inpainting(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "INPAINTING_FAILED",
+            "message": e
+        })),
+    }
+}
+
+async fn apply_outpainting_endpoint(req: web::Json<OutpaintingRequest>) -> HttpResponse {
+    match apply_outpainting(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "OUTPAINTING_FAILED",
+            "message": e
+        })),
+    }
 }
 
 async fn health_check() -> HttpResponse {
@@ -1277,7 +1326,11 @@ async fn main() -> std::io::Result<()> {
                     .route("/batch-generate", web::post().to(batch_generate))
                     .route("/quality-check", web::post().to(quality_check))
                     .route("/cache-status", web::get().to(cache_status))
-                    .route("/clear-cache", web::post().to(clear_cache)),
+                    .route("/clear-cache", web::post().to(clear_cache))
+                    .route("/luts/apply", web::post().to(apply_lut_endpoint))
+                    .route("/super-resolution", web::post().to(apply_super_resolution_endpoint))
+                    .route("/inpaint", web::post().to(apply_inpainting_endpoint))
+                    .route("/outpaint", web::post().to(apply_outpainting_endpoint)),
             )
             .service(
                 web::scope("/api/v1/fusion")
