@@ -30,11 +30,8 @@ import {
 const ProductsSurface = dynamic(() =>
   import('@/components/sections/ProductsSurface').then((m) => m.ProductsSurface)
 );
-const ToolsCatalog = dynamic(() =>
-  import('@/components/sections/EcosystemCatalog').then((m) => m.ToolsCatalog)
-);
-const SolutionsCatalog = dynamic(() =>
-  import('@/components/sections/EcosystemCatalog').then((m) => m.SolutionsCatalog)
+const EcosystemCatalog = dynamic(() =>
+  import('@/components/sections/EcosystemCatalog').then((m) => m.EcosystemCatalog)
 );
 const PlatformFeatures = dynamic(() =>
   import('@/components/sections/PlatformFeatures').then((m) => m.PlatformFeatures)
@@ -86,6 +83,49 @@ const EXPERIENCES = [
     icon: Terminal,
   },
 ] as const;
+
+// Acento cromático por experiencia — rompe la monotonía esmeralda del
+// resto de la página y refuerza que son tres caminos distintos.
+const EXPERIENCE_ACCENTS: Record<
+  string,
+  {
+    label: string;
+    iconHover: string;
+    iconIdle: string;
+    titleHover: string;
+    line: string;
+    bar: string;
+    cta: string;
+  }
+> = {
+  daily: {
+    label: 'text-emerald-400/80',
+    iconHover: 'group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10',
+    iconIdle: 'text-zinc-400 group-hover:text-emerald-400',
+    titleHover: 'group-hover:text-emerald-300',
+    line: 'bg-emerald-400/70',
+    bar: 'group-hover:bg-emerald-400/60',
+    cta: 'text-emerald-400',
+  },
+  team: {
+    label: 'text-violet-400/80',
+    iconHover: 'group-hover:border-violet-500/40 group-hover:bg-violet-500/10',
+    iconIdle: 'text-zinc-400 group-hover:text-violet-300',
+    titleHover: 'group-hover:text-violet-200',
+    line: 'bg-violet-400/70',
+    bar: 'group-hover:bg-violet-400/60',
+    cta: 'text-violet-300',
+  },
+  builders: {
+    label: 'text-cyan-400/80',
+    iconHover: 'group-hover:border-cyan-500/40 group-hover:bg-cyan-500/10',
+    iconIdle: 'text-zinc-400 group-hover:text-cyan-300',
+    titleHover: 'group-hover:text-cyan-200',
+    line: 'bg-cyan-400/70',
+    bar: 'group-hover:bg-cyan-400/60',
+    cta: 'text-cyan-300',
+  },
+};
 
 export default function LandingPageClient() {
   useMotionObservability(true);
@@ -202,6 +242,7 @@ export default function LandingPageClient() {
                 const Icon = exp.icon;
                 const expVertical =
                   exp.id === 'daily' ? 'family' : exp.id === 'team' ? 'enterprise' : 'developers';
+                const accent = EXPERIENCE_ACCENTS[exp.id];
                 return (
                   <RevealOnScroll key={exp.id} delayMs={idx * 70}>
                     <SpotlightBentoCard
@@ -216,7 +257,7 @@ export default function LandingPageClient() {
                         {/* Acento superior que se dibuja en hover */}
                         <span
                           aria-hidden="true"
-                          className="absolute top-0 left-6 right-6 h-px bg-emerald-400/70 scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300"
+                          className={`absolute top-0 left-6 right-6 h-px ${accent.line} scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300`}
                         />
                         <span
                           aria-hidden="true"
@@ -226,23 +267,29 @@ export default function LandingPageClient() {
                         </span>
                         <span
                           aria-hidden="true"
-                          className="absolute left-0 top-4 bottom-4 w-[2px] rounded-full bg-transparent group-hover:bg-emerald-400/60 transition-all duration-300"
+                          className={`absolute left-0 top-4 bottom-4 w-[2px] rounded-full bg-transparent ${accent.bar} transition-all duration-300`}
                         />
                         <div className="flex items-center justify-between mb-4 pl-2">
-                          <span className="font-mono text-[11px] font-medium text-emerald-400/80">
+                          <span className={`font-mono text-[11px] font-medium ${accent.label}`}>
                             {exp.label}
                           </span>
-                          <div className="w-9 h-9 rounded-lg bg-zinc-950/60 border border-zinc-800 flex items-center justify-center group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10 transition-all duration-300">
-                            <Icon className="w-4 h-4 text-zinc-400 group-hover:text-emerald-400 transition-colors" />
+                          <div
+                            className={`w-9 h-9 rounded-lg bg-zinc-950/60 border border-zinc-800 flex items-center justify-center transition-all duration-300 ${accent.iconHover}`}
+                          >
+                            <Icon className={`w-4 h-4 transition-colors ${accent.iconIdle}`} />
                           </div>
                         </div>
-                        <h3 className="font-display text-base font-bold text-zinc-100 mb-1.5 pl-2 tracking-tight group-hover:text-emerald-300 transition-colors">
+                        <h3
+                          className={`font-display text-base font-bold text-zinc-100 mb-1.5 pl-2 tracking-tight transition-colors ${accent.titleHover}`}
+                        >
                           {exp.title}
                         </h3>
                         <p className="text-xs leading-relaxed text-zinc-400 group-hover:text-zinc-300 transition-colors pl-2 mb-4">
                           {exp.description}
                         </p>
-                        <div className="pl-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all">
+                        <div
+                          className={`pl-2 flex items-center gap-1.5 text-[11px] font-semibold ${accent.cta} opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all`}
+                        >
                           <span>{exp.cta}</span>
                           <ArrowRight className="w-3 h-3" aria-hidden="true" />
                         </div>
@@ -271,15 +318,10 @@ export default function LandingPageClient() {
           <PlatformFeatures />
         </ScrollReveal>
 
-        {/* Productos y herramientas públicas (estilo suite) */}
+        {/* Ecosistema: herramientas + soluciones por sector en una sola
+            sección (antes eran dos secciones separadas — página más corta) */}
         <ScrollReveal>
-          <ToolsCatalog />
-        </ScrollReveal>
-
-        {/* Soluciones por sector — solo links a landings públicas reales
-            (las cards "comunidad en desarrollo" se podaron: no venden) */}
-        <ScrollReveal>
-          <SolutionsCatalog />
+          <EcosystemCatalog />
         </ScrollReveal>
 
         {/* Precios */}

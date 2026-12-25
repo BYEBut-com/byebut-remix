@@ -236,6 +236,121 @@ export function ToolsCatalog() {
   );
 }
 
+export function EcosystemCatalog() {
+  return (
+    <SectionShell
+      eyebrow="Ecosistema ByeBut"
+      title="Herramientas y soluciones en un solo lugar"
+      subtitle="Verificá, calculá, explorá y generá desde el navegador — y encontrá la vertical que resuelve tu caso."
+    >
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {TOOLS.map((tool, idx) => {
+          const Icon = tool.icon;
+          const tVert =
+            tool.id === 'factcheck'
+              ? 'legal'
+              : tool.id === 'tasacion'
+                ? 'fintech'
+                : tool.id === 'roi'
+                  ? 'energy'
+                  : tool.id === 'orbita'
+                    ? 'agro'
+                    : tool.id === 'games'
+                      ? 'casino'
+                      : tool.id === 'studio'
+                        ? 'developers'
+                        : tool.id;
+          return (
+            <RevealOnScroll key={tool.id} delayMs={idx * 45}>
+              <SpotlightBentoCard
+                vertical={tVert}
+                className="h-full rounded-xl border-zinc-800/60 bg-zinc-900/35 p-0"
+              >
+                <Link
+                  href={tool.href}
+                  className="group relative block h-full rounded-xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-zinc-950/60 border border-zinc-800/80 flex items-center justify-center mb-3 group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10 transition-all duration-300">
+                    <Icon className="w-5 h-5 text-zinc-400 group-hover:text-emerald-400 transition-colors" />
+                  </div>
+                  <h3 className="font-display text-sm font-bold text-zinc-50 mb-1.5 group-hover:text-emerald-300 transition-colors">
+                    {tool.name}
+                  </h3>
+                  <p className="text-xs text-zinc-500 leading-relaxed mb-3">{tool.description}</p>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--chronos-accent)] group-hover:translate-x-0.5 transition-transform">
+                    Probar
+                    <ArrowRight className="w-3 h-3" />
+                  </span>
+                </Link>
+              </SpotlightBentoCard>
+            </RevealOnScroll>
+          );
+        })}
+      </div>
+
+      <div className="mt-14">
+        <div className="flex items-center gap-3 mb-6">
+          <span className="h-px flex-1 bg-gradient-to-r from-transparent via-violet-500/40 to-transparent" />
+          <p className="text-xs font-medium text-violet-300 tracking-wide uppercase">
+            Soluciones por sector
+          </p>
+          <span className="h-px flex-1 bg-gradient-to-r from-transparent via-violet-500/40 to-transparent" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {SOLUTIONS.map((solution, idx) => {
+            const Icon = solution.icon;
+            const sVert =
+              solution.id === 'for-business'
+                ? 'fintech'
+                : solution.id === 'security'
+                  ? 'government'
+                  : solution.id;
+            return (
+              <RevealOnScroll key={solution.id} delayMs={idx * 55}>
+                <SpotlightBentoCard
+                  vertical={sVert}
+                  className="h-full rounded-xl border-zinc-800/60 bg-zinc-900/35 p-0"
+                >
+                  <Link
+                    href={solution.href}
+                    className="group relative block h-full rounded-xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                  >
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-10 h-10 rounded-lg bg-zinc-950/60 border border-zinc-800/80 flex items-center justify-center shrink-0 group-hover:border-violet-500/40 group-hover:bg-violet-500/10 transition-all duration-300">
+                        <Icon className="w-5 h-5 text-zinc-400 group-hover:text-violet-300 transition-colors" />
+                      </div>
+                      <h3 className="font-display text-sm font-bold text-zinc-50 group-hover:text-violet-200 transition-colors">
+                        {solution.name}
+                      </h3>
+                    </div>
+                    <p className="text-xs text-zinc-500 leading-relaxed mb-3">
+                      {solution.description}
+                    </p>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--chronos-accent)] group-hover:translate-x-0.5 transition-transform">
+                      Conocer la solución
+                      <ArrowRight className="w-3 h-3" />
+                    </span>
+                  </Link>
+                </SpotlightBentoCard>
+              </RevealOnScroll>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="text-center mt-10">
+        <Link
+          href="/demo"
+          className="inline-flex items-center gap-2 text-sm font-medium text-emerald-400 hover:text-emerald-300 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        >
+          Ver todas las demos en vivo
+          <ArrowRight className="w-4 h-4" />
+        </Link>
+      </div>
+    </SectionShell>
+  );
+}
+
 export function SolutionsCatalog() {
   return (
     <SectionShell

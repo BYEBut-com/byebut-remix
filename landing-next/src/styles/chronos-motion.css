@@ -493,3 +493,27 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   );
   opacity: 0.7;
 }
+
+/* ── 13. Flotación ambiental (hero vibrante) ─────────────────────────────── */
+
+@keyframes chronos-float-y {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(0, -14px, 0); }
+}
+
+@keyframes chronos-float-y-slow {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(0, -22px, 0) scale(1.03); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chronos-float {
+    animation: chronos-float-y 7s ease-in-out infinite;
+  }
+  .chronos-float-slow {
+    animation: chronos-float-y-slow 11s ease-in-out infinite;
+  }
+  .chronos-float-slower {
+    animation: chronos-float-y-slow 16s ease-in-out infinite reverse;
+  }
+}

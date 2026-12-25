@@ -185,8 +185,9 @@ async function main() {
     let parameters;
     try { parameters = JSON.parse(paramsRaw); }
     catch { parameters = { brief: paramsRaw }; }
-    const body = { agent_name: agent, parameters, task_id: arg('--task-id'), background: has('--wait') || has('--background') };
+    const body = { agent_name: agent, parameters, task_id: arg('--task-id'), task_type: arg('--task-type'), background: has('--wait') || has('--background') };
     if (!body.task_id) delete body.task_id;
+    if (!body.task_type) delete body.task_type;
     const j = await api('POST', '/api/v1/subagents/execute', body);
     print(j);
     const id = j.task_id || arg('--task-id');
