@@ -417,6 +417,21 @@ pub fn plan_to_pipeline_steps(
                     .and_then(|v| v.as_str())
                     .unwrap_or("");
                 let combined = format!("{} {}", goal_text, desc_text);
+                // Scope JS/TS primero: el repo root tiene Cargo.toml Y
+                // package.json — sin target_path explícito,
+                // detect_test_command elige cargo y `cargo test` del
+                // workspace falla siempre para trabajo TypeScript
+                // (bug goal norms/17025: verify de server/ → exit 101,
+                // 2026-12-24). ecosystem="npm" respeta el script `test`
+                // de cada package (vitest run en server/ y landing-next/).
+                if let Some((js_dir, js_eco)) = infer_js_test_scope(&combined) {
+                    parameters
+                        .entry("target_path".to_string())
+                        .or_insert_with(|| serde_json::json!(js_dir));
+                    parameters
+                        .entry("ecosystem".to_string())
+                        .or_insert_with(|| serde_json::json!(js_eco));
+                }
                 if !parameters.contains_key("target_path") {
                     if let Some(tp) = infer_crate_dir(&combined) {
                         parameters.insert("target_path".to_string(), serde_json::json!(tp));
@@ -1335,6 +1350,16 @@ fn infer_allowed_files_cap(
         if !has_known_ext {
             continue;
         }
+        // Read-context guard (goal norms/17025, 2026-12-24): un path
+        // mencionado junto a verbos de reuso/lectura ("reutilizando
+        // ipTrust.ts", "siguiendo el patrón de X", "spec en docs/Y.md")
+        // es INSUMO, no entregable — inferirlo como allowed_files con
+        // mode Overwrite habilitaba al codegen/writer a pisar archivos
+        // existentes que el goal pedía conservar. Si TODAS las menciones
+        // del path tienen contexto de lectura, se excluye del allowlist.
+        if path_is_read_context(&text, token) {
+            continue;
+        }
         if !paths.iter().any(|p| p == token) {
             paths.push(token.to_string());
         }
@@ -1342,6 +1367,17 @@ fn infer_allowed_files_cap(
             break;
         }
     }
+    // Preferir path calificado sobre basename desnudo (regresión goal
+    // 69aed830): si el texto menciona "dir/x.ts" y también "x.ts" suelto,
+    // el basename pelado quedaba primero en allowed_files y el writer/
+    // codegen escribía en la RAÍZ del workspace. Si existe una versión
+    // calificada del mismo filename, el basename se descarta.
+    let qualified_names: std::collections::HashSet<String> = paths
+        .iter()
+        .filter(|p| p.contains('/'))
+        .filter_map(|p| p.rsplit('/').next().map(|s| s.to_lowercase()))
+        .collect();
+    paths.retain(|p| p.contains('/') || !qualified_names.contains(&p.to_lowercase()));
     if paths.is_empty() {
         return None;
     }
@@ -1349,6 +1385,50 @@ fn infer_allowed_files_cap(
         .iter()
         .map(|p| serde_json::json!({"path": p, "mode": "Overwrite"}))
         .collect::<Vec<_>>()))
+}
+
+/// ¿Todas las menciones de `path` en `text` (ya lowercase) tienen contexto
+/// de LECTURA/reuso en vez de escritura? Ventana de ~140 chars alrededor
+/// de cada ocurrencia; si alguna mención no tiene marcador de lectura, el
+/// path se trata como posible entregable (conservador: solo excluye
+/// cuando la evidencia de reuso es clara).
+fn path_is_read_context(text: &str, path: &str) -> bool {
+    const READ_MARKERS: &[&str] = &[
+        "reutiliz", "reusar", "reuse", "reusing", "reused",
+        "existente", "existing", "ya existe",
+        "patron", "pattern", "siguiendo", "following", "based on",
+        "basado en", "basada en", "extend", "extender", "extending",
+        "hered", "inherit", "mismo ", "same ", "como ", "like ",
+        "referencia", "reference", "leer", "read ", "reads ",
+        "usando", "using ", "use ", "usa ",
+        "spec ", "pendiente en", "ver ",
+    ];
+    const WRITE_MARKERS: &[&str] = &[
+        "crear", "create", "escribir", "write", "generate", "generar",
+        "implement", "nuevo ", "new ", "overwrite", "reescribir",
+        "produccion", "deliverable", "entregable", "output",
+    ];
+    let mut found = false;
+    let mut idx = 0usize;
+    while let Some(rel) = text[idx..].find(path) {
+        found = true;
+        let start = idx + rel;
+        let end = (start + path.len() + 60).min(text.len());
+        let wstart = start.saturating_sub(100);
+        // Ventana: 100 chars antes + path + 60 después.
+        let window = &text[wstart..end];
+        let has_read = READ_MARKERS.iter().any(|m| window.contains(m));
+        let has_write = WRITE_MARKERS.iter().any(|m| window.contains(m));
+        // Escritura explícita cerca gana sobre lectura (ambiguo → conserva).
+        if !has_read || has_write {
+            return false;
+        }
+        idx = start + path.len();
+        if idx >= text.len() {
+            break;
+        }
+    }
+    found
 }
 
 /// Path preferido para steps ESCRITORES (PatchAgent, writers): igual que `infer_first_file_path`
@@ -1643,6 +1723,37 @@ pub(crate) fn infer_inspector_pattern(goal: &str, description: &str) -> Option<S
         {
             return Some(t.to_string());
         }
+    }
+    None
+}
+
+/// Scope de tests JS/TS: devuelve (target_path, ecosystem) cuando el
+/// texto del goal/step apunta a un package JavaScript conocido.
+///
+/// El repo root tiene Cargo.toml + package.json — `detect_test_command`
+/// en testing.rs chequea Cargo.toml primero, así que un UnitTestAgent
+/// sin scope corre `cargo test` del workspace Rust aunque el trabajo
+/// sea TypeScript (siempre exit 101; bug goal norms/17025, 2026-12-24).
+/// `ecosystem="npm"` delega en el script `test` de cada package (ambos
+/// usan vitest, que se respeta vía build_scoped_command).
+fn infer_js_test_scope(text: &str) -> Option<(&'static str, &'static str)> {
+    let t = text.to_lowercase();
+    let signals_ts = t.contains(".ts")
+        || t.contains(".tsx")
+        || t.contains("typescript")
+        || t.contains("vitest")
+        || t.contains("jest")
+        || t.contains("npm test")
+        || t.contains("tsc ")
+        || t.contains("tsx ");
+    if !signals_ts {
+        return None;
+    }
+    if t.contains("landing-next") || t.contains("landing_next") {
+        return Some(("landing-next", "npm"));
+    }
+    if t.contains("server/") || t.contains("server\\") || t.contains("/server") {
+        return Some(("server", "npm"));
     }
     None
 }
@@ -3218,22 +3329,28 @@ impl SubagentOrchestrator {
                 if is_patch {
                     if let Some(fp) = file_path.as_deref() {
                         let excerpt = oracle_file_excerpt_in(fp, step_ws.as_deref());
-                        let manifest = crate::subagents::import_manifest::manifest_for_file(
-                            fp,
-                            step_ws.as_deref(),
-                        );
-                        if let Some(edits) = oracle_patch_edits(
-                            fp,
-                            &oracle_instruction,
-                            b,
-                            excerpt.as_deref(),
-                            manifest.as_deref(),
-                        )
-                        .await
-                        {
-                            let mut m = serde_json::Map::new();
-                            m.insert("edits".to_string(), edits);
-                            resolved = Some(m);
+                        // Sin excerpt el archivo no existe o no es
+                        // legible — el oráculo inventaría anchors `search`
+                        // y el engine aborta con "patch requiere archivo
+                        // existente". Mejor non_executable honesto.
+                        if excerpt.is_some() {
+                            let manifest = crate::subagents::import_manifest::manifest_for_file(
+                                fp,
+                                step_ws.as_deref(),
+                            );
+                            if let Some(edits) = oracle_patch_edits(
+                                fp,
+                                &oracle_instruction,
+                                b,
+                                excerpt.as_deref(),
+                                manifest.as_deref(),
+                            )
+                            .await
+                            {
+                                let mut m = serde_json::Map::new();
+                                m.insert("edits".to_string(), edits);
+                                resolved = Some(m);
+                            }
                         }
                     }
                 } else if let Some(fp) = file_path.as_deref() {
@@ -3251,19 +3368,26 @@ impl SubagentOrchestrator {
                         // Fallback: archivo grande existente que el oráculo
                         // no pudo regenerar completo → edits grounded sobre
                         // excerpt real (el engine acepta `edits` en writers).
+                        // Solo si el archivo EXISTE: un deliverable
+                        // greenfield sin `content` no puede parcharse —
+                        // inyectar edits acá produce el abort
+                        // "patch requiere archivo existente" (goal
+                        // verticals-readiness-audit-2026-12-20).
                         let excerpt = oracle_file_excerpt_in(fp, step_ws.as_deref());
-                        if let Some(edits) = oracle_patch_edits(
-                            fp,
-                            &oracle_instruction,
-                            b,
-                            excerpt.as_deref(),
-                            manifest.as_deref(),
-                        )
-                        .await
-                        {
-                            let mut m = serde_json::Map::new();
-                            m.insert("edits".to_string(), edits);
-                            resolved = Some(m);
+                        if excerpt.is_some() {
+                            if let Some(edits) = oracle_patch_edits(
+                                fp,
+                                &oracle_instruction,
+                                b,
+                                excerpt.as_deref(),
+                                manifest.as_deref(),
+                            )
+                            .await
+                            {
+                                let mut m = serde_json::Map::new();
+                                m.insert("edits".to_string(), edits);
+                                resolved = Some(m);
+                            }
                         }
                     }
                 }
@@ -4401,7 +4525,13 @@ mod tests {
     }
 
     #[test]
-    fn patch_agent_step_without_edits_is_marked_non_executable() {
+    fn patch_agent_step_without_edits_is_reassigned_to_codegen() {
+        // Contrato vigente (~L371): PatchAgent sin edits[] no puede
+        // ejecutar — un search/replace inventado corrompe archivos — así
+        // que el pipeline lo REASIGNA a CodeGenerationAgent (greenfield)
+        // en vez de marcarlo no-ejecutable. El marker non_executable_reason
+        // quedó para el caso PatchAgent CON file_path pero sin edits tras
+        // la reasignación (defensivo).
         let plan = serde_json::json!({
             "goal": "arreglar el módulo",
             "steps": [
@@ -4413,11 +4543,11 @@ mod tests {
             ]
         });
         let steps = plan_to_pipeline_steps(&plan, "g", None);
-        let p = steps[0].parameters.as_ref().unwrap();
-        let reason = p["non_executable_reason"]
-            .as_str()
-            .expect("sin edits ni file_path → marker");
-        assert!(reason.contains("edits"), "reason: {reason}");
+        let s = &steps[0];
+        assert_eq!(s.agent_name.as_deref(), Some("CodeGenerationAgent"));
+        let p = s.parameters.as_ref().unwrap();
+        assert!(p.get("instruction").is_some());
+        assert!(p.get("non_executable_reason").is_none());
     }
 
     #[test]
@@ -4740,17 +4870,29 @@ mod tests {
             ]
         });
         let steps = plan_to_pipeline_steps(&plan, "gp", None);
-        let w = steps
+        // El step tiene señales de código (.ts) → se reasigna a
+        // CodeGenerationAgent; la preferencia qualified>basename ahora
+        // se verifica en allowed_files (el basename pelado se descarta
+        // cuando existe "dir/<mismo nombre>" en el mismo texto).
+        let s = steps
             .iter()
-            .find(|s| s.agent_name.as_deref() == Some("WorkspaceWriterAgent"))
-            .expect("writer step");
-        // El step de cobertura de verificación también es WorkspaceWriterAgent?
-        // No — deliverable coverage solo anexa para docs; verify anexa UnitTest.
-        let fp = w.parameters.as_ref().unwrap()["file_path"]
-            .as_str()
-            .unwrap()
-            .to_string();
-        assert_eq!(fp, "server/__tests__/energypricewiring.test.ts");
+            .find(|s| s.agent_name.as_deref() == Some("CodeGenerationAgent"))
+            .expect("codegen step");
+        let allowed = s.parameters.as_ref().unwrap()["allowed_files"]
+            .as_array()
+            .expect("allowed_files");
+        let paths: Vec<&str> = allowed
+            .iter()
+            .filter_map(|p| p.get("path").and_then(|v| v.as_str()))
+            .collect();
+        assert!(
+            paths.contains(&"server/__tests__/energypricewiring.test.ts"),
+            "allowed_files: {paths:?}"
+        );
+        assert!(
+            !paths.contains(&"energypricewiring.test.ts"),
+            "basename desnudo no debe sobrevivir: {paths:?}"
+        );
     }
 
     // ── Pasos omitidos / skipped (stop_on_failure) ─────────────────

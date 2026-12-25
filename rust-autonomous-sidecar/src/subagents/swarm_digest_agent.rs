@@ -51,6 +51,12 @@ const LATEST_REL: &str = ".agents/data/swarm-digest.json";
 const REPORTS_DIR: &str = "reports";
 const CANONICAL_REL: &str = ".agents/training/canonical/self_generated";
 const FEEDBACK_REL: &str = ".agents/data/rag_feedback.jsonl";
+/// Cota de bytes leídos por archivo por corrida. La battery canonica
+/// supera los 600MB (battery_inbox ~111MB, prediction_feedback ~94MB) —
+/// leer cada archivo entero cada hora explicaba los timeouts de 120s del
+/// scheduler swarm-digest. Con watermark por byte-offset solo se toca el
+/// delta append-only, acotado por este tope.
+const MAX_READ_BYTES: u64 = 8 * 1024 * 1024;
 const MIN_NEW_RECORDS_PER_FILE: usize = 100;
 const MAX_NEW_RECORDS_PER_FILE: usize = 5_000;
 
@@ -130,32 +136,62 @@ fn save_state(path: &Path, files: &HashMap<String, u64>, extra: Value) {
 
 // ─── Lectura de records nuevos ─────────────────────────────────────────
 
-/// Devuelve (nuevas_lineas_parseadas, total_lineas_vistas).
-/// Append-only: las líneas [seen..] son las nuevas. Si el archivo
-/// encogió (rotación), resetea a 0.
-fn read_new_lines(path: &Path, seen: u64, max_new: usize) -> (Vec<Value>, u64) {
-    let Ok(content) = std::fs::read_to_string(path) else {
-        return (Vec::new(), seen);
+/// Devuelve (records_nuevos_parseados, byte_offset_nuevo).
+/// Append-only: se leen solo los bytes [seen_bytes..] — nunca el archivo
+/// entero. `seen_bytes` es un watermark de BYTE OFFSET (el state viejo
+/// guardaba line-counts: valores menores que el tamaño real → la primera
+/// corrida post-migración re-escanea acotado por MAX_READ_BYTES/max_new y
+/// el offset queda correcto desde ahí).
+/// Si el archivo encogió (rotación), resetea a 0. Si la lectura se corta
+/// por MAX_READ_BYTES o max_new, el offset solo avanza hasta la última
+/// línea completa consumida — la próxima corrida continúa donde quedó.
+fn read_new_lines(path: &Path, seen_bytes: u64, max_new: usize) -> (Vec<Value>, u64) {
+    use std::io::{Read, Seek, SeekFrom};
+    let Ok(meta) = std::fs::metadata(path) else {
+        return (Vec::new(), seen_bytes);
     };
-    let lines: Vec<&str> = content.lines().collect();
-    let total = lines.len() as u64;
-    if total < seen {
-        // Rotación/truncado: empezar de cero.
-        let start = 0usize;
-        let end = (total as usize).min(max_new);
-        let parsed = lines[start..end]
-            .iter()
-            .filter_map(|l| serde_json::from_str::<Value>(l).ok())
-            .collect();
-        return (parsed, total);
+    let file_len = meta.len();
+    let offset = if file_len < seen_bytes { 0 } else { seen_bytes };
+    let Ok(mut f) = std::fs::File::open(path) else {
+        return (Vec::new(), offset);
+    };
+    if f.seek(SeekFrom::Start(offset)).is_err() {
+        return (Vec::new(), offset);
     }
-    let start = (seen as usize).min(lines.len());
-    let end = (lines.len()).min(start + max_new);
-    let parsed = lines[start..end]
-        .iter()
-        .filter_map(|l| serde_json::from_str::<Value>(l).ok())
-        .collect();
-    (parsed, total)
+    let mut buf = Vec::new();
+    if f.by_ref().take(MAX_READ_BYTES).read_to_end(&mut buf).is_err() {
+        return (Vec::new(), offset);
+    }
+    let reached_eof = offset + buf.len() as u64 >= file_len;
+    // Sin EOF: el último segmento puede ser una línea parcial — solo se
+    // consumen bytes hasta el último '\n' completo.
+    let usable = if reached_eof {
+        buf.len()
+    } else {
+        match buf.iter().rposition(|&b| b == b'\n') {
+            Some(i) => i + 1,
+            None => 0,
+        }
+    };
+    let mut parsed = Vec::new();
+    let mut consumed = 0usize;
+    for line in buf[..usable].split(|&b| b == b'\n') {
+        let line_len = line.len() + 1; // + '\n'
+        if line.iter().all(|b| b.is_ascii_whitespace()) {
+            consumed += line_len;
+            continue;
+        }
+        if parsed.len() >= max_new {
+            break;
+        }
+        if let Ok(s) = std::str::from_utf8(line) {
+            if let Ok(v) = serde_json::from_str::<Value>(s) {
+                parsed.push(v);
+            }
+        }
+        consumed += line_len;
+    }
+    (parsed, offset + consumed as u64)
 }
 
 fn record_domain(rec: &Value) -> String {
@@ -446,9 +482,9 @@ impl Subagent for SwarmDigestAgent {
                     .map(|p| p.to_string_lossy().replace('\\', "/"))
                     .unwrap_or_else(|_| path.to_string_lossy().to_string());
                 let prior = seen.get(&rel).copied().unwrap_or(0);
-                let (new_recs, total) = read_new_lines(&path, prior, max_new);
+                let (new_recs, new_offset) = read_new_lines(&path, prior, max_new);
                 all_new.extend(new_recs);
-                per_file_lines.insert(rel, total);
+                per_file_lines.insert(rel, new_offset);
             }
         }
 
@@ -551,7 +587,7 @@ impl Subagent for SwarmDigestAgent {
             "generated_at": chrono::Utc::now().to_rfc3339(),
             "window": {
                 "lookback_hours": lookback_hours,
-                "watermark_mode": "per-file line counts",
+                "watermark_mode": "per-file byte offsets",
             },
             "canonical": {
                 "files_scanned": files_scanned,
