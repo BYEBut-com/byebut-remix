@@ -186,6 +186,11 @@ fn spawn_semantic_rebuild(dataset: Arc<CanonicalDataset>) {
     let model = std::env::var("BYEBUT_EMBED_MODEL")
         .unwrap_or_else(|_| "nomic-embed-text:latest".to_string());
     tokio::spawn(async move {
+        // Pre-calienta el fallback memory del dataset FTS en background:
+        // el primer error FTS en runtime ya no paga el parse del corpus
+        // entero dentro del request path (OnceLock bloquea a todos los
+        // callers mientras tanto — minutos bajo presión de host).
+        dataset.prewarm_memory_fallback();
         if !rust_shared_modules::llm::canonical_rag::semantic_rebuild_due(dataset.len()) {
             return;
         }
